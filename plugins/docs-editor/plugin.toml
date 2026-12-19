@@ -1,10 +1,10 @@
 id = "docs-editor"
-name = "Docs Editor"
-version = "1.0.0"
-description = "Blazing-fast package-preserving DOCX word processor plugin with headings, rich formatting, and instant Drive save."
+name = "Docs Engine (.docx)"
+version = "2.0.0"
+description = "Full Rust/WASM Word Processor Engine for DOCX & DOCM — live collaboration, tracked changes, comments, tables, styles, and AI Companion."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/docs-editor"
-category = "productivity"
+category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
@@ -16,10 +16,10 @@ default_min_zone = "public"
 scopes = ["storage:kv", "files:read", "files:write"]
 
 [[contributes.editors]]
-id = "docx"
-title = "Docs Editor"
-extensions = [".docx"]
+id = "document"
+title = "Docs Engine"
+extensions = [".docx", ".docm"]
 mime_types = ["application/vnd.openxmlformats-officedocument.wordprocessingml.document"]
-mode = "canvas"
-entry = "assets/editor.html"
+mode = "engine"
+entry = "assets/worker.js"
 capabilities = ["view", "edit"]

@@ -8,6 +8,7 @@ members = [
     "plugins/docs-editor/backend",
     "plugins/sheets-editor/backend",
     "plugins/slides-editor/backend",
+    "plugins/pdf-editor/backend",
 ]
 
 [profile.release]

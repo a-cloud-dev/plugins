@@ -1,10 +1,10 @@
 id = "slides-editor"
-name = "Slides Editor"
-version = "1.0.0"
-description = "Blazing-fast presentation editor plugin for PPTX decks with filmstrip navigation, theme switcher, presenter mode, and Drive save."
+name = "Slides Engine (.pptx)"
+version = "2.0.0"
+description = "Full Rust/WASM Presentation Engine for PPTX & PPTM — live collaboration, shapes, images, master layouts, SlideShow, and AI Companion."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/slides-editor"
-category = "productivity"
+category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
@@ -16,10 +16,10 @@ default_min_zone = "public"
 scopes = ["storage:kv", "files:read", "files:write"]
 
 [[contributes.editors]]
-id = "pptx"
-title = "Slides Editor"
-extensions = [".pptx"]
+id = "presentation"
+title = "Slides Engine"
+extensions = [".pptx", ".pptm"]
 mime_types = ["application/vnd.openxmlformats-officedocument.presentationml.presentation"]
-mode = "canvas"
-entry = "assets/editor.html"
+mode = "engine"
+entry = "assets/worker.js"
 capabilities = ["view", "edit"]

@@ -4,27 +4,57 @@ use serde_json::{Value, json};
 fn bootstrap() -> Result<Value, String> {
     let mut spaces = collections::list("spaces", 100)?;
     let mut pages = collections::list("pages", 500)?;
+    let mut templates = collections::list("templates", 50)?;
     if spaces.is_empty() {
         let seeded = collections::insert(
             "spaces",
-            &json!({ "name": "Team Handbook", "key": "TEAM", "icon": "book", "description": "Shared team knowledge base" }),
+            &json!({ "name": "Team Handbook", "key": "TEAM", "description": "Shared team knowledge base" }),
         )?;
         if let Some(space_id) = seeded.get("id").and_then(Value::as_i64) {
-            let _ = collections::insert(
+            let root = collections::insert(
                 "pages",
                 &json!({
                     "spaceId": space_id,
                     "parentId": null,
                     "title": "Welcome to a.cloud Wiki",
-                    "body": "# Welcome to Wiki\n\nThis Wiki runs as a blazing-fast **1-Click WebAssembly plugin** stored directly in your PostgreSQL database.\n\n- Create spaces for every team or product\n- Organize nested pages with live Markdown preview\n- Link files directly from **Drive**\n- Restore any revision with one click\n",
+                    "body": "# Welcome to Wiki\n\nFull-featured **1-Click WebAssembly Wiki** backed by PostgreSQL.\n\n- Nested page trees & spaces\n- Templates, comments & reactions\n- Revision history, trash restore & Drive links\n",
                     "starred": true,
-                    "labels": ["onboarding"]
+                    "trashed": false,
+                    "labels": ["onboarding", "handbook"],
+                    "reactions": { "👍": 1 }
                 }),
-            );
+            )?;
+            if let Some(root_id) = root.get("id").and_then(Value::as_i64) {
+                let _ = collections::insert(
+                    "pages",
+                    &json!({
+                        "spaceId": space_id,
+                        "parentId": root_id,
+                        "title": "Architecture & Guidelines",
+                        "body": "# Architecture\n\nDocument design decisions, RFCs, and runbooks in nested sub-pages.\n",
+                        "starred": false,
+                        "trashed": false,
+                        "labels": ["engineering"],
+                        "reactions": {}
+                    }),
+                );
+            }
             spaces = collections::list("spaces", 100)?;
             pages = collections::list("pages", 500)?;
         }
     }
+    if templates.is_empty() {
+        let builtins = [
+            ("Meeting Notes", "# Meeting Notes\n\n**Date:** \n**Attendees:** \n\n## Agenda\n- \n\n## Action Items\n- [ ] \n"),
+            ("Technical RFC", "# RFC: Title\n\n## Problem\n\n## Proposal\n\n## Trade-offs\n\n## Rollout Plan\n"),
+            ("Incident Runbook", "# Runbook: Service\n\n## Symptoms\n\n## Triage Steps\n1. \n\n## Mitigation\n"),
+        ];
+        for (name, body) in builtins {
+            let _ = collections::insert("templates", &json!({ "name": name, "body": body }));
+        }
+        templates = collections::list("templates", 50)?;
+    }
+    let comments = collections::list("comments", 500).unwrap_or_default();
     let me = users::me().unwrap_or(Value::Null);
     let drive_files = files::list(None).unwrap_or_default();
     Ok(json!({
@@ -32,6 +62,8 @@ fn bootstrap() -> Result<Value, String> {
         "me": me,
         "spaces": spaces,
         "pages": pages,
+        "comments": comments,
+        "templates": templates,
         "files": drive_files
     }))
 }
@@ -45,16 +77,12 @@ fn handle(action: &str, payload: Value) -> Result<Value, String> {
             let desc = payload.get("description").and_then(Value::as_str).unwrap_or("");
             collections::insert("spaces", &json!({ "name": name, "key": key, "description": desc }))
         }
-        "space.delete" => {
-            let id = payload.get("id").and_then(Value::as_i64).ok_or("missing id")?;
-            collections::delete("spaces", id)?;
-            Ok(json!({ "ok": true }))
-        }
         "page.create" => {
             let space_id = payload.get("spaceId").and_then(Value::as_i64).ok_or("missing spaceId")?;
             let parent_id = payload.get("parentId").and_then(Value::as_i64);
             let title = payload.get("title").and_then(Value::as_str).unwrap_or("Untitled page");
             let body = payload.get("body").and_then(Value::as_str).unwrap_or("");
+            let labels = payload.get("labels").cloned().unwrap_or_else(|| json!([]));
             collections::insert(
                 "pages",
                 &json!({
@@ -63,7 +91,9 @@ fn handle(action: &str, payload: Value) -> Result<Value, String> {
                     "title": title,
                     "body": body,
                     "starred": false,
-                    "labels": []
+                    "trashed": false,
+                    "labels": labels,
+                    "reactions": {}
                 }),
             )
         }
@@ -86,11 +116,10 @@ fn handle(action: &str, payload: Value) -> Result<Value, String> {
                     }
                     obj.insert("body".to_owned(), json!(body));
                 }
-                if let Some(starred) = payload.get("starred").and_then(Value::as_bool) {
-                    obj.insert("starred".to_owned(), json!(starred));
-                }
-                if let Some(labels) = payload.get("labels") {
-                    obj.insert("labels".to_owned(), labels.clone());
+                for key in ["starred", "trashed", "labels", "parentId", "spaceId", "reactions"] {
+                    if let Some(val) = payload.get(key) {
+                        obj.insert(key.to_owned(), val.clone());
+                    }
                 }
             }
             collections::update("pages", id, &data)
@@ -108,6 +137,30 @@ fn handle(action: &str, payload: Value) -> Result<Value, String> {
                 .filter(|item| item.pointer("/data/pageId").and_then(Value::as_i64) == Some(page_id))
                 .collect();
             Ok(json!({ "ok": true, "revisions": filtered }))
+        }
+        "comment.create" => {
+            let page_id = payload.get("pageId").and_then(Value::as_i64).ok_or("missing pageId")?;
+            let body = payload.get("body").and_then(Value::as_str).unwrap_or("").trim();
+            if body.is_empty() {
+                return Err("empty comment".to_owned());
+            }
+            let me = users::me().unwrap_or(Value::Null);
+            let author = me
+                .get("displayName")
+                .or_else(|| me.get("username"))
+                .and_then(Value::as_str)
+                .unwrap_or("Member");
+            collections::insert("comments", &json!({ "pageId": page_id, "author": author, "body": body }))
+        }
+        "comment.delete" => {
+            let id = payload.get("id").and_then(Value::as_i64).ok_or("missing id")?;
+            collections::delete("comments", id)?;
+            Ok(json!({ "ok": true }))
+        }
+        "template.create" => {
+            let name = payload.get("name").and_then(Value::as_str).unwrap_or("Template").trim();
+            let body = payload.get("body").and_then(Value::as_str).unwrap_or("");
+            collections::insert("templates", &json!({ "name": name, "body": body }))
         }
         "page.link_file" => {
             let page_id = payload.get("pageId").and_then(Value::as_i64).ok_or("missing pageId")?;

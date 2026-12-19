@@ -1,6 +1,6 @@
 id = "wiki"
 name = "Wiki"
-version = "2.0.0"
+version = "2.1.0"
 runtime = "wasm"
 entry = "plugin.wasm"
 author = "a-cloud-dev/plugins"

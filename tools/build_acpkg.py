@@ -9,6 +9,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS_DIR = ROOT / "plugins"
+ENGINE_FILES = (
+    "worker.js",
+    "worker-handler.js",
+    "acloud_editor_wasm.js",
+    "acloud_editor_wasm_bg.wasm",
+)
 
 
 def build_wasm_backends():
@@ -23,7 +29,7 @@ def build_web_bundles():
     subprocess.run(["npm", "run", "build:all"], cwd=ROOT, check=True)
 
 
-def package_plugin(plugin_dir: Path, out_dir: Path) -> dict:
+def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) -> dict:
     manifest_path = plugin_dir / "plugin.toml"
     manifest = tomllib.loads(manifest_path.read_text())
     plugin_id = manifest["id"]
@@ -39,7 +45,12 @@ def package_plugin(plugin_dir: Path, out_dir: Path) -> dict:
 
     tar_buf = io.BytesIO()
     with tarfile.open(fileobj=tar_buf, mode="w") as tar:
+        seen: set[str] = set()
+
         def add_bytes(rel: str, data: bytes):
+            if rel in seen:
+                return
+            seen.add(rel)
             info = tarfile.TarInfo(rel)
             info.size = len(data)
             info.mode = 0o644
@@ -51,10 +62,27 @@ def package_plugin(plugin_dir: Path, out_dir: Path) -> dict:
         if readme.is_file():
             add_bytes("README.md", readme.read_bytes())
 
+        editors = manifest.get("contributes", {}).get("editors", [])
+        engine_kind = next(
+            (ed.get("id") for ed in editors if ed.get("mode") == "engine"),
+            None,
+        )
+        if engine_kind and engines_dir is not None:
+            src_engine = engines_dir / engine_kind
+            if not src_engine.is_dir():
+                raise FileNotFoundError(f"Real WASM engine dir missing: {src_engine}")
+            for fname in ENGINE_FILES:
+                fpath = src_engine / fname
+                if not fpath.is_file():
+                    raise FileNotFoundError(f"Missing engine file: {fpath}")
+                add_bytes(f"assets/{fname}", fpath.read_bytes())
+
         assets_dir = plugin_dir / "assets"
         if assets_dir.is_dir():
             for file in sorted(assets_dir.rglob("*")):
                 if file.is_file():
+                    if engine_kind and file.name == "editor.html":
+                        continue
                     add_bytes(f"assets/{file.relative_to(assets_dir).as_posix()}", file.read_bytes())
 
         docs_dir = plugin_dir / "docs"
@@ -68,32 +96,22 @@ def package_plugin(plugin_dir: Path, out_dir: Path) -> dict:
         input=tar_buf.getvalue(),
     )
     acpkg_path.write_bytes(zst_bytes)
-
-    raw = acpkg_path.read_bytes()
-    digest = hashlib.sha256(raw).hexdigest()
+    digest = hashlib.sha256(zst_bytes).hexdigest()
     return {
         "id": plugin_id,
         "name": manifest["name"],
         "version": version,
-        "description": manifest["description"],
-        "category": manifest.get("category", "productivity"),
-        "runtime": manifest["runtime"],
-        "author": manifest.get("author", "a-cloud-dev/plugins"),
-        "homepage": manifest.get("homepage"),
         "file": acpkg_name,
         "sha256": digest,
-        "size_bytes": len(raw),
-        "wasm_bytes": wasm_path.stat().st_size,
-        "min_zone": manifest.get("network", {}).get("default_min_zone", "public"),
-        "scopes": manifest.get("capabilities", {}).get("scopes", []),
-        "screenshots": manifest.get("screenshots", []),
-        "video": manifest.get("video"),
+        "size_bytes": len(zst_bytes),
+        "engine_kind": engine_kind,
     }
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--engines-dir", type=Path, default=None)
     parser.add_argument("--skip-build", action="store_true")
     args = parser.parse_args()
     if not args.skip_build:
@@ -104,7 +122,7 @@ def main():
     for plugin_dir in sorted(PLUGINS_DIR.iterdir()):
         if not plugin_dir.is_dir() or not (plugin_dir / "backend" / "Cargo.toml").is_file():
             continue
-        results.append(package_plugin(plugin_dir, args.out))
+        results.append(package_plugin(plugin_dir, args.out, args.engines_dir))
     print(json.dumps(results, indent=2))
 
 

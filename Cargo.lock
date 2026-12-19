@@ -19,6 +19,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-plugin-pdf-editor"
+version = "1.0.0"
+dependencies = [
+ "acloud-plugin-sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "acloud-plugin-projects"
 version = "2.0.0"
 dependencies = [

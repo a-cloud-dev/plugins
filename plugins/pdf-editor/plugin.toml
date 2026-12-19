@@ -1,0 +1,25 @@
+id = "pdf-editor"
+name = "PDF Engine (.pdf)"
+version = "1.0.0"
+description = "Full Rust/WASM PDF Viewer & Annotator Engine — fast page tiling, highlights, comments, form viewing, and instant Drive integration."
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/pdf-editor"
+category = "editors"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+
+[network]
+default_min_zone = "public"
+
+[capabilities]
+scopes = ["storage:kv", "files:read", "files:write"]
+
+[[contributes.editors]]
+id = "pdf"
+title = "PDF Engine"
+extensions = [".pdf"]
+mime_types = ["application/pdf"]
+mode = "engine"
+entry = "assets/worker.js"
+capabilities = ["view", "edit"]

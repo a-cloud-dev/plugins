@@ -1,10 +1,10 @@
 id = "sheets-editor"
-name = "Sheets Editor"
-version = "1.0.0"
-description = "Blazing-fast spreadsheet editor plugin for XLSX workbooks with multi-sheet tabs, formula engine, and package-preserving Drive save."
+name = "Sheets Engine (.xlsx)"
+version = "2.0.0"
+description = "Full Rust/WASM Spreadsheet Engine for XLSX & XLSM — live collaboration, full formula engine, multi-sheet formatting, and AI Companion."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/sheets-editor"
-category = "productivity"
+category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
@@ -16,10 +16,10 @@ default_min_zone = "public"
 scopes = ["storage:kv", "files:read", "files:write"]
 
 [[contributes.editors]]
-id = "xlsx"
-title = "Sheets Editor"
-extensions = [".xlsx"]
+id = "spreadsheet"
+title = "Sheets Engine"
+extensions = [".xlsx", ".xlsm"]
 mime_types = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
-mode = "canvas"
-entry = "assets/editor.html"
+mode = "engine"
+entry = "assets/worker.js"
 capabilities = ["view", "edit"]
