@@ -45,7 +45,7 @@ def package_plugin(plugin_dir: Path, out_dir: Path) -> dict:
             info.mode = 0o644
             tar.addfile(info, io.BytesIO(data))
 
-        add_bytes("plugin.toml", manifest_path.read_bytes())
+        add_bytes("manifest.toml", manifest_path.read_bytes())
         add_bytes("plugin.wasm", wasm_path.read_bytes())
         readme = plugin_dir / "README.md"
         if readme.is_file():
