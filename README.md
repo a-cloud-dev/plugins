@@ -1,15 +1,25 @@
-# a.cloud plugins
+# a.cloud Plugins
 
-This monorepo is the home for first-party a.cloud plugins. Each plugin will have its own version, tests and release notes.
+Official first-party plugins monorepo for [a.cloud](https://github.com/a-cloud-dev/a.cloud). Each plugin lives in `plugins/<id>/` with its own manifest, icon, screenshots, demo video, README, standalone smoke tests and **independent Semantic Versioning**.
 
-**Current status** · The first plugins are still being developed in [a.cloud](https://github.com/a-cloud-dev/a.cloud). See [the SDK and example plugins](https://github.com/a-cloud-dev/a.cloud/pull/32) for Forms, GitHub for Projects and Paperless-ngx. No packages are published from this repository yet.
+## First-Party Native Suite Plugins
 
-## Adding a plugin
+| Plugin | Version | Category | Description |
+| --- | --- | --- | --- |
+| [Projects](plugins/projects/README.md) | `1.0.0` | `engineering` | Boards, sprints, roadmaps, reports and plugin-extensible automations |
+| [Wiki](plugins/wiki/README.md) | `1.0.0` | `knowledge` | Spaces, collaborative rich pages, version history, comments and AI export |
 
-Use one directory per plugin under `plugins/<id>/`. Keep the manifest, source, assets, tests and a short setup guide together. Use the same ID in the directory name and `plugin.toml` so that changing a store category leaves paths intact.
+## Independent Semantic Versioning
 
-Document the permissions the plugin requests, the data it reads or writes and any services it contacts. Include an example configuration with placeholders for secrets.
+Every plugin is versioned independently via [Release Please](https://github.com/googleapis/release-please):
 
-## Releases
+- PR titles follow Conventional Commits (`feat(projects): ...`, `fix(wiki): ...`).
+- Pushing changes under `plugins/<id>/` opens an independent Release PR for that plugin (`chore(main): release <id> <version>`), bumping `plugins/<id>/plugin.toml` and updating `plugins/<id>/CHANGELOG.md`.
+- Merging a plugin's Release PR creates the tag `<id>-v<version>`, publishes a GitHub Release with reproducible `.tar.gz` + `.sha256` archives, and lets `a.cloud` pin the exact commit in `plugins/native.lock`.
 
-A change to one plugin should only require a release of that plugin. The planned release flow builds a versioned `.acpkg` and submits its metadata to the [registry](https://github.com/a-cloud-dev/registry). [Workspace templates](https://github.com/a-cloud-dev/workspaces) can then reference the plugin by ID.
+## Local Validation
+
+```bash
+python3 -m unittest discover -s tools -p 'test_*.py'
+python3 tools/plugin_ci.py --base $(git rev-list --max-parents=0 HEAD) --output /tmp/plugin-releases --smoke
+```

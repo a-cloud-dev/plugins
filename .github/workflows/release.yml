@@ -1,0 +1,59 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-24.04
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Package and upload plugin release archives
+        if: ${{ steps.release.outputs.releases_created == 'true' }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          PATHS_RELEASED: ${{ steps.release.outputs.paths_released }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          from pathlib import Path
+          out = Path(os.environ["RUNNER_TEMP"]) / "plugin-releases"
+          released = json.loads(os.environ.get("PATHS_RELEASED", "[]"))
+          items = []
+          for rel in released:
+            plugin_id = Path(rel).name
+            raw = subprocess.check_output(
+              ["python3", "tools/plugin_ci.py", "--plugin", plugin_id, "--output", str(out)],
+              text=True,
+            )
+            items.extend(json.loads(raw))
+          (out / "releases.json").write_text(json.dumps(items))
+          if items:
+            subprocess.run(
+              ["python3", "tools/plugin_release.py", "--directory", str(out), "--commit", os.environ["COMMIT"], "--tag-separator", "-v"],
+              check=True,
+            )
+          PY

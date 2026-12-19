@@ -1,0 +1,35 @@
+name: plugin checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Select Node for standalone TypeScript tests
+        run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1 || true)
+          if [ -n "$NODE" ]; then
+            echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+          fi
+      - name: Test release tooling
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
+      - name: Validate changed plugins
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          PR: ${{ github.event_name == 'pull_request' }}
+        run: |
+          if [ "$PR" = true ]; then BASE=$(git merge-base "$BASE" HEAD); fi
+          python3 tools/plugin_ci.py --base "$BASE" --output "$RUNNER_TEMP/plugin-releases" --smoke

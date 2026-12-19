@@ -1,0 +1,14 @@
+id = "wiki"
+name = "Wiki"
+version = "1.0.0"
+runtime = "native"
+category = "knowledge"
+description = "Spaces, collaborative rich pages, version history, comments and AI export"
+icon = "assets/icon.svg"
+screenshots = [
+  "docs/wiki.webp",
+  "docs/editor.webp",
+  "docs/search.webp",
+]
+video = "docs/demo.mp4"
+home = "/wiki"
