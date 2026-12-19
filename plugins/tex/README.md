@@ -1,15 +1,15 @@
 # TeX Editor
 
-Create multi-file LaTeX projects directly under `Drive/TeX` from publication templates (Blank, Article, Two-Column Journal, Thesis) or open any `.tex` / `.ltx` file from Drive. Built 100% on a.cloud's Material 3 component library with an Overleaf-style split workspace.
+Create multi-file LaTeX projects directly under `Drive/TeX` from publication templates (Blank, Article, Two-Column Journal, Thesis) or open any `.tex` / `.ltx` file from Drive. Built 100% on a.cloud's Material 3 component library with an Overleaf-class split workspace, built-in package manager, real BibTeX compilation, multi-user collaboration, and AI assistant integration.
 
 ## Features
 
-- **Project File Tree**: Browse nested folders (`sections/`, `chapters/`), create `.tex`, `.bib`, `.sty`, `.cls`, `.bst`, or `.txt` files, rename/move or move to trash, choose the main compile root, and insert `\input{…}` directives with one click.
-- **Document-Ordered Outline**: Navigate `\chapter`, `\section`, `\subsection`, and `\subsubsection` across every included project file in `\input{…}` reading order.
-- **Fast Local PDF Compilation**: Warm persistent pdfTeX browser worker with bundled minimal TeX Live tree, optional **Auto-compile**, multi-file `\input{…}` resolution, continuous multi-page PDF.js preview, zoom controls, and 20-second safety timeout.
-- **Structured Logs & Diagnostics**: Clickable error and warning cards with file/line badges, editor gutter markers, and a raw TeX output view.
-- **Pro Source Editing**: LaTeX syntax highlighting, active-line gutter, Find & Replace (`Ctrl/Cmd+F`), Tab indentation, automatic `\begin{…}` → `\end{…}` closing, formatting shortcuts (`Ctrl/Cmd+B/I/M`), snippet menu, resizable split panes, and live word count.
-- **Confirmed Exports**: Download the compiled PDF or hand off the current document to Overleaf after explicit host confirmation via the [documented Overleaf form](https://www.overleaf.com/devs).
+- **Project File Tree & Reading-Order Outline**: Browse nested folders (`sections/`, `chapters/`, `packages/`), create `.tex`, `.bib`, `.sty`, `.cls`, `.bst`, `.def`, or `.txt` files, rename/move or move to trash, choose the main compile root, insert `\input{…}` directives with one click, and navigate headings across all files in `\input{…}` reading order.
+- **Packages & Libraries Manager**: Search 144 bundled TeX Live packages (`amsmath`, `booktabs`, `geometry`, `hyperref`, `xcolor`, `tikz`, `natbib`, `microtype`, `beamer`, `acmart`, …), install extra `.sty` libraries (`siunitx`, `listings`, `algorithm2e`, `cleveref`, `todonotes`, `framed`, `subcaption`, `lipsum`) into `packages/` with one click, or install custom `.sty`/`.cls` packages.
+- **Full BibTeX Compiler & Citation Manager**: Multi-pass pdfTeX + built-in BibTeX engine (`plain`, `unsrt`, `alpha`, `abbrv`, `ieee`) resolves `\cite{…}` and renders the complete References section in the compiled PDF. Browse, search, add structured or raw BibTeX references, track cited status, and insert `\cite{key}` with one click.
+- **Real Collaboration**: Share entire TeX projects via a.cloud's native Share dialog, see active collaborators and their file/line locations live, auto-sync remote saves, post line-anchored review comments persisted in PostgreSQL, and inspect/diff/restore saved file revisions in Version History.
+- **AI LaTeX Assistant**: When AI is configured in a.cloud Admin, get in-editor LaTeX help (*Fix compile error*, *Write abstract*, *Booktabs table*, *Polish prose*, free-form chat) with 1-click LaTeX insertion and native AI Companion context.
+- **Fast Local PDF & Pro Editing**: Warm persistent pdfTeX browser worker (~450–800 ms multi-file + BibTeX compile), Auto-compile, continuous multi-page PDF.js preview, clickable structured error/warning logs with editor gutter dots, Find & Replace (`Ctrl/Cmd+F`), Tab indentation, `\begin{…}` auto-close, resizable split panes, live word count, and confirmed PDF/Overleaf exports.
 
 ## Build
 

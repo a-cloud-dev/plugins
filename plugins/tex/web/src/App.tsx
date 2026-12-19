@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   Bold,
   BookMarked,
+  BookOpen,
   Braces,
   Check,
   Columns2,
@@ -12,17 +13,22 @@ import {
   ExternalLink,
   Eye,
   FileText,
+  FolderTree,
   Heading,
+  History,
   Image as ImageIcon,
   Italic,
   Link2,
   List,
   ListOrdered,
   ListTree,
+  MessageSquare,
   Minus,
+  Package,
   PanelLeft,
   Play,
   Plus,
+  RefreshCw,
   Search,
   Settings2,
   Sigma,
@@ -43,20 +49,27 @@ import {
   postOpenInOverleaf,
   usePluginEditor,
 } from '@acloud/plugin-sdk'
+import { AiAssistPanel } from './AiAssistPanel'
+import { BibtexPanel } from './BibtexPanel'
+import { CommentsPanel, type Collaborator } from './CommentsPanel'
 import { CompileLog } from './CompileLog'
 import { FindBar } from './FindBar'
+import { HistoryPanel } from './HistoryPanel'
+import { PackagesPanel } from './PackagesPanel'
 import { PdfPreview } from './PdfPreview'
 import { ProjectTree } from './ProjectTree'
 import { SourceEditor } from './SourceEditor'
 import { compileTex, disposeCompiler } from './compile'
-import { countProjectWords, parseCompileLog } from './logParser'
+import { countProjectWords, parseCompileLog, type LogIssue } from './logParser'
+import { addUsePackage, removeUsePackage, type TexPackageSpec } from './packageCatalog'
 import { outline, Preview } from './preview'
 
 type Mode = 'split' | 'source' | 'preview'
+type SideTab = 'files' | 'packages' | 'bibtex' | 'comments' | 'history' | 'ai'
 
-const DEFAULT_SIDEBAR = 240
-const MIN_SIDEBAR = 180
-const MAX_SIDEBAR = 380
+const DEFAULT_SIDEBAR = 272
+const MIN_SIDEBAR = 210
+const MAX_SIDEBAR = 440
 
 export function App() {
   const [files, setFiles] = useState<ProjectSource[]>([])
@@ -72,10 +85,14 @@ export function App() {
 
   const [mode, setMode] = useState<Mode>(() => window.innerWidth < 720 ? 'source' : 'split')
   const [showSidebar, setShowSidebar] = useState(() => window.innerWidth >= 900)
+  const [sideTab, setSideTab] = useState<SideTab>('files')
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR)
   const [splitRatio, setSplitRatio] = useState(50)
   const [showFind, setShowFind] = useState(false)
   const [autoCompile, setAutoCompile] = useState(false)
+  const [collaborators, setCollaborators] = useState<Collaborator[]>([])
+  const [remoteChanged, setRemoteChanged] = useState<string[]>([])
+  const [pendingAiPrompt, setPendingAiPrompt] = useState<string | undefined>()
 
   const [pdf, setPdf] = useState<{ bytes: Uint8Array; files: ProjectSource[]; main: string; durationMs: number } | null>(null)
   const [pdfPage, setPdfPage] = useState<[number, number] | null>(null)
@@ -104,15 +121,19 @@ export function App() {
     setPdfPage(null)
     setLog('')
     setShowLog(false)
+    setRemoteChanged([])
     if (loaded.project) {
       setAutoCompile(true)
     }
   })
 
   const project = editor.file?.project
+  const aiEnabled = editor.file?.aiEnabled === true
   const canEdit = Boolean(editor.file?.canEdit && file?.canEdit)
   const latest = useRef(files)
   latest.current = files
+  const dirtyRef = useRef(dirty)
+  dirtyRef.current = dirty
 
   useEffect(() => {
     editor.registerSaveHandler(async () => {
@@ -139,6 +160,60 @@ export function App() {
     })
   }, [editor, files, dirty, project])
 
+  const syncFromServer = useCallback(async (forceAll = false) => {
+    if (!project) return
+    try {
+      const res = await editor.call<{ files: ProjectSource[] } | null>('tex:reload', {})
+      if (!res?.files) return
+      setFiles(prev => {
+        const localByPath = new Map(prev.map(item => [item.path, item]))
+        return res.files.map(remote => {
+          if (!forceAll && dirtyRef.current.has(remote.path)) {
+            return localByPath.get(remote.path) ?? remote
+          }
+          return remote
+        })
+      })
+      if (forceAll) {
+        setDirty(new Set())
+        editor.setDirty(false)
+      }
+      setRemoteChanged([])
+    } catch {
+      return
+    }
+  }, [editor, project])
+
+  useEffect(() => {
+    if (!project) return
+    let stopped = false
+    const beat = async () => {
+      if (stopped || document.hidden) return
+      try {
+        const res = await editor.call<{ collaborators: Collaborator[]; changedPaths: string[] }>('tex:presence', {
+          activePath: active,
+          line: position[0],
+        })
+        if (stopped || !res) return
+        setCollaborators(res.collaborators ?? [])
+        const changed = res.changedPaths ?? []
+        if (changed.length > 0) {
+          const conflicting = changed.filter(path => dirtyRef.current.has(path))
+          if (conflicting.length > 0) setRemoteChanged(conflicting)
+          else void syncFromServer(false)
+        }
+      } catch {
+        return
+      }
+    }
+    void beat()
+    const timer = window.setInterval(() => void beat(), 5000)
+    return () => {
+      stopped = true
+      window.clearInterval(timer)
+    }
+  }, [project, active, position[0], editor, syncFromServer])
+
   const openFile = useCallback((path: string) => {
     setActive(path)
     setPosition([1, 1])
@@ -147,10 +222,11 @@ export function App() {
     if (window.innerWidth < 720) setShowSidebar(false)
   }, [mode])
 
-  const addFile = async (path: string) => {
-    const added = await editor.call<ProjectSource>('tex:add', { path })
+  const addFile = async (path: string, initialText?: string) => {
+    const added = await editor.call<ProjectSource>('tex:add', initialText !== undefined ? { path, text: initialText } : { path })
     setFiles(previous => [...previous, added])
-    openFile(added.path)
+    if (initialText === undefined) openFile(added.path)
+    return added
   }
 
   const renameFile = async (path: string, nextPath: string) => {
@@ -309,11 +385,13 @@ export function App() {
 
   const wordCount = useMemo(() => countProjectWords(files), [files])
 
-  const update = useCallback((value: string) => {
-    setFiles(previous => previous.map(item => item.path === active ? { ...item, text: value } : item))
-    if (project) setDirty(previous => new Set(previous).add(active))
+  const updateFileText = useCallback((targetPath: string, value: string) => {
+    setFiles(previous => previous.map(item => item.path === targetPath ? { ...item, text: value } : item))
+    if (project) setDirty(previous => new Set(previous).add(targetPath))
     editor.setDirty(true)
-  }, [active, editor, project])
+  }, [editor, project])
+
+  const update = useCallback((value: string) => updateFileText(active, value), [active, updateFileText])
 
   const insert = useCallback((before: string, after = '') => {
     if (!canEdit) return
@@ -341,11 +419,65 @@ export function App() {
     const nextText = marker >= 0
       ? target.text.slice(0, marker) + directive + target.text.slice(marker)
       : target.text + '\n' + directive
-    setFiles(previous => previous.map(item => item.path === mainFile ? { ...item, text: nextText } : item))
-    if (project) setDirty(previous => new Set(previous).add(mainFile))
-    editor.setDirty(true)
+    updateFileText(mainFile, nextText)
     editor.toast(`Added \\input{${refPath}} to ${mainFile}`)
-  }, [files, mainFile, project, editor])
+  }, [files, mainFile, updateFileText, editor])
+
+  const togglePackage = async (spec: TexPackageSpec, currentlyActive: boolean) => {
+    if (currentlyActive) {
+      updateFileText(mainFile, removeUsePackage(mainSource, spec.name))
+      editor.toast(`Removed \\usepackage{${spec.name}}`)
+      return
+    }
+    if (!spec.bundled && spec.filePath && spec.source && project) {
+      if (!files.some(f => f.path === spec.filePath)) {
+        await addFile(spec.filePath, spec.source)
+      }
+    }
+    updateFileText(mainFile, addUsePackage(mainSource, spec.name, spec.options))
+    editor.toast(`Added \\usepackage{${spec.name}}`)
+  }
+
+  const installCustomPackage = async (name: string, ext: '.sty' | '.cls', code: string) => {
+    const path = `packages/${name}${ext}`
+    if (!files.some(f => f.path === path)) {
+      await addFile(path, code)
+    } else {
+      updateFileText(path, code)
+    }
+    if (ext === '.sty') {
+      updateFileText(mainFile, addUsePackage(mainSource, name))
+    }
+    editor.toast(`Installed ${path}`)
+  }
+
+  const changeBibStyle = (style: string) => {
+    let next = mainSource
+    if (/\\bibliographystyle\{[^{}]+\}/.test(next)) {
+      next = next.replace(/\\bibliographystyle\{[^{}]+\}/, `\\bibliographystyle{${style}}`)
+    } else {
+      const marker = next.lastIndexOf('\\end{document}')
+      const block = `\n\\bibliographystyle{${style}}\n\\bibliography{references}\n`
+      next = marker >= 0 ? next.slice(0, marker) + block + next.slice(marker) : next + block
+    }
+    updateFileText(mainFile, next)
+    editor.toast(`Citation style set to ${style}`)
+  }
+
+  const addBibEntry = async (snippet: string) => {
+    const existingBib = files.find(f => f.path.toLowerCase().endsWith('.bib'))
+    if (existingBib) {
+      const sep = existingBib.text.endsWith('\n') ? '\n' : '\n\n'
+      updateFileText(existingBib.path, existingBib.text + sep + snippet + '\n')
+      editor.toast(`Added entry to ${existingBib.path}`)
+    } else if (project) {
+      await addFile('references.bib', snippet + '\n')
+      if (!/\\bibliography\{/.test(mainSource)) {
+        changeBibStyle('plain')
+      }
+      editor.toast('Created references.bib with new entry')
+    }
+  }
 
   const selectSnippet = (value: string) => {
     if (value === 'section') insert('\\section{', '}\n')
@@ -354,12 +486,27 @@ export function App() {
     else if (value === 'align') insert('\n\\begin{align}\n  a &= b \\\\\n  ', '\n\\end{align}\n')
     else if (value === 'list') insert('\n\\begin{itemize}\n  \\item ', '\n\\end{itemize}\n')
     else if (value === 'enum') insert('\n\\begin{enumerate}\n  \\item ', '\n\\end{enumerate}\n')
-    else if (value === 'table') insert('\n\\begin{table}[h]\n\\centering\n\\begin{tabular}{lc}\n\\hline\nColumn A & Column B \\\\\n\\hline\nItem & ', ' \\\\\n\\hline\n\\end{tabular}\n\\caption{Table caption.}\n\\end{table}\n')
+    else if (value === 'table') insert('\n\\begin{table}[h]\n\\centering\n\\begin{tabular}{lc}\n\\toprule\nColumn A & Column B \\\\\n\\midrule\nItem & ', ' \\\\\n\\bottomrule\n\\end{tabular}\n\\caption{Table caption.}\n\\end{table}\n')
     else if (value === 'figure') insert('\n\\begin{figure}[h]\n\\centering\n% \\includegraphics[width=0.8\\linewidth]{figure}\n\\caption{', '}\n\\label{fig:example}\n\\end{figure}\n')
     else if (value === 'cite') insert('\\cite{', '}')
     else if (value === 'ref') insert('\\ref{', '}')
-    else if (value === 'footnote') insert('\\footnote{', '}')
     else if (value === 'document') insert('\\documentclass{article}\n\\usepackage{amsmath}\n\\begin{document}\n', '\n\\end{document}\n')
+  }
+
+  const openPanel = (tab: SideTab) => {
+    if (showSidebar && sideTab === tab) {
+      setShowSidebar(false)
+    } else {
+      setSideTab(tab)
+      setShowSidebar(true)
+    }
+  }
+
+  const askAiForIssue = (issue: LogIssue) => {
+    if (issue.line) jumpToFileLine(issue.file, issue.line)
+    setSideTab('ai')
+    setShowSidebar(true)
+    setPendingAiPrompt(`Fix this LaTeX error in ${issue.file} near line ${issue.line ?? 1}: "${issue.message}" (${issue.detail}). Explain briefly and provide the fixed LaTeX code block.`)
   }
 
   const startSidebarResize = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -383,7 +530,7 @@ export function App() {
     if (!container) return
     const onMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect()
-      const leftOffset = showSidebar ? sidebarWidth : 0
+      const leftOffset = 44 + (showSidebar ? sidebarWidth : 0)
       const avail = Math.max(200, rect.width - leftOffset)
       const pct = ((e.clientX - rect.left - leftOffset) / avail) * 100
       setSplitRatio(Math.max(28, Math.min(72, pct)))
@@ -402,14 +549,14 @@ export function App() {
   return <div className="ac-app ac-col tex-app">
     <Toolbar label="LaTeX">
       <div className="tools source-tools">
-        <ToolbarButton label="Toggle file tree & outline" icon={PanelLeft} pressed={showSidebar} onClick={() => setShowSidebar(v => !v)} />
+        <ToolbarButton label="Toggle sidebar" icon={PanelLeft} pressed={showSidebar} onClick={() => setShowSidebar(v => !v)} />
         <ToolbarDivider />
         <Menu restoreFocus={false} trigger={<ToolbarButton label="Insert" text="Insert" menu icon={Plus} disabled={!canEdit} />} entries={[
           { id: 'section', icon: Heading, label: 'Section', onSelect: () => selectSnippet('section') },
           { id: 'subsection', icon: Heading, label: 'Subsection', onSelect: () => selectSnippet('subsection') },
           { id: 'equation', icon: Sigma, label: 'Display equation', onSelect: () => selectSnippet('equation') },
           { id: 'align', icon: Sigma, label: 'Aligned equations', onSelect: () => selectSnippet('align') },
-          { id: 'table', icon: Table2, label: 'Table', onSelect: () => selectSnippet('table') },
+          { id: 'table', icon: Table2, label: 'Booktabs table', onSelect: () => selectSnippet('table') },
           { id: 'figure', icon: ImageIcon, label: 'Figure block', onSelect: () => selectSnippet('figure') },
           { id: 'list', icon: List, label: 'Bullet list', onSelect: () => selectSnippet('list') },
           { id: 'enum', icon: ListOrdered, label: 'Numbered list', onSelect: () => selectSnippet('enum') },
@@ -421,7 +568,7 @@ export function App() {
           <ToolbarButton disabled={!canEdit} label="Bold (Ctrl+B)" icon={Bold} onClick={() => insert('\\textbf{', '}')} />
           <ToolbarButton disabled={!canEdit} label="Italic (Ctrl+I)" icon={Italic} onClick={() => insert('\\emph{', '}')} />
           <ToolbarButton disabled={!canEdit} label="Inline math (Ctrl+M)" icon={Sigma} onClick={() => insert('$', '$')} />
-          <ToolbarButton disabled={!canEdit} label="Insert citation" icon={BookMarked} onClick={() => selectSnippet('cite')} />
+          <ToolbarButton disabled={!canEdit} label="Cite from BibTeX" icon={BookMarked} onClick={() => openPanel('bibtex')} />
         </div>
         <ToolbarDivider />
         <ToolbarButton
@@ -491,41 +638,113 @@ export function App() {
       </div>
     </Toolbar>
 
+    {remoteChanged.length > 0 && <div className="sync-banner" role="status">
+      <RefreshCw size={14} />
+      <span>Collaborator updated {remoteChanged.join(', ')}.</span>
+      <div className="spacer" />
+      <Button variant="tonal" compact onClick={() => void syncFromServer(true)}>Reload latest</Button>
+    </div>}
+
     <div className="workspace" ref={workspaceRef}>
+      <nav className="activity-rail" aria-label="TeX tools">
+        <ToolbarButton icon={FolderTree} label="Files & Outline" pressed={showSidebar && sideTab === 'files'} onClick={() => openPanel('files')} />
+        <ToolbarButton icon={Package} label="Packages & Libraries" pressed={showSidebar && sideTab === 'packages'} onClick={() => openPanel('packages')} />
+        <ToolbarButton icon={BookOpen} label="BibTeX & Citations" pressed={showSidebar && sideTab === 'bibtex'} onClick={() => openPanel('bibtex')} />
+        <ToolbarButton icon={MessageSquare} label="Review & Comments" pressed={showSidebar && sideTab === 'comments'} onClick={() => openPanel('comments')} />
+        <ToolbarButton icon={History} label="Version History" pressed={showSidebar && sideTab === 'history'} onClick={() => openPanel('history')} />
+        {aiEnabled && <ToolbarButton icon={Sparkles} label="AI Assistant" pressed={showSidebar && sideTab === 'ai'} onClick={() => openPanel('ai')} />}
+      </nav>
+
       {showSidebar && <>
         <aside className="outline" style={{ width: sidebarWidth }}>
-          {project && <ProjectTree
-            projectName={project.name}
+          {sideTab === 'files' && <>
+            {project && <ProjectTree
+              projectName={project.name}
+              files={files}
+              active={active}
+              mainFile={mainFile}
+              dirty={dirty}
+              onOpen={openFile}
+              onSetMain={path => {
+                setMainFile(path)
+                void compile(path)
+              }}
+              onInsertInput={editor.file?.canEdit ? insertInputIntoMain : undefined}
+              onAdd={editor.file?.canEdit ? path => addFile(path).then(() => undefined) : undefined}
+              onRename={editor.file?.canEdit ? renameFile : undefined}
+              onDelete={editor.file?.canEdit ? deleteFile : undefined}
+            />}
+            <div className="outline-section">
+              <div className="panel-title"><ListTree size={14} /> Outline</div>
+              {projectHeadings.length ? projectHeadings.map(h => {
+                const key = `${h.file}:${h.offset}`
+                return <RowButton
+                  key={key}
+                  title={project ? `${h.title} (${h.file})` : h.title}
+                  aria-current={activeHeadingKey === key ? 'location' : undefined}
+                  className={activeHeadingKey === key ? 'bg-selected text-selected-foreground' : ''}
+                  style={{ paddingLeft: 8 + Math.max(0, h.level) * 12 }}
+                  onClick={() => jumpToFileOffset(h.file, h.offset)}
+                >
+                  <span className="outline-title">{h.title}</span>
+                </RowButton>
+              }) : <p>Add a \section{'{…}'} to build an outline.</p>}
+            </div>
+          </>}
+
+          {sideTab === 'packages' && <PackagesPanel
+            mainSource={mainSource}
             files={files}
-            active={active}
-            mainFile={mainFile}
-            dirty={dirty}
-            onOpen={openFile}
-            onSetMain={path => {
-              setMainFile(path)
-              void compile(path)
-            }}
-            onInsertInput={editor.file?.canEdit ? insertInputIntoMain : undefined}
-            onAdd={editor.file?.canEdit ? addFile : undefined}
-            onRename={editor.file?.canEdit ? renameFile : undefined}
-            onDelete={editor.file?.canEdit ? deleteFile : undefined}
+            canEdit={Boolean(editor.file?.canEdit)}
+            hasProject={Boolean(project)}
+            onTogglePackage={togglePackage}
+            onInstallCustom={installCustomPackage}
           />}
-          <div className="outline-section">
-            <div className="panel-title"><ListTree size={14} /> Outline</div>
-            {projectHeadings.length ? projectHeadings.map(h => {
-              const key = `${h.file}:${h.offset}`
-              return <RowButton
-                key={key}
-                title={project ? `${h.title} (${h.file})` : h.title}
-                aria-current={activeHeadingKey === key ? 'location' : undefined}
-                className={activeHeadingKey === key ? 'bg-selected text-selected-foreground' : ''}
-                style={{ paddingLeft: 8 + Math.max(0, h.level) * 12 }}
-                onClick={() => jumpToFileOffset(h.file, h.offset)}
-              >
-                <span className="outline-title">{h.title}</span>
-              </RowButton>
-            }) : <p>Add a \section{'{…}'} to build an outline.</p>}
-          </div>
+
+          {sideTab === 'bibtex' && <BibtexPanel
+            files={files}
+            mainSource={mainSource}
+            canEdit={Boolean(editor.file?.canEdit)}
+            onCite={key => insert(`\\cite{${key}}`)}
+            onChangeStyle={changeBibStyle}
+            onAddEntry={addBibEntry}
+            onOpenBibFile={openFile}
+          />}
+
+          {sideTab === 'comments' && <CommentsPanel
+            activePath={active}
+            activeLine={position[0]}
+            collaborators={collaborators}
+            call={editor.call}
+            onJump={jumpToFileLine}
+          />}
+
+          {sideTab === 'history' && <HistoryPanel
+            activePath={active}
+            currentText={source}
+            canEdit={canEdit}
+            call={editor.call}
+            onRestored={(path, text) => {
+              setFiles(prev => prev.map(item => item.path === path ? { ...item, text } : item))
+              setDirty(prev => {
+                const next = new Set(prev)
+                next.delete(path)
+                return next
+              })
+              editor.toast(`Restored ${path}`)
+            }}
+          />}
+
+          {sideTab === 'ai' && aiEnabled && <AiAssistPanel
+            activePath={active}
+            source={source}
+            issues={issues}
+            canEdit={canEdit}
+            call={editor.call}
+            onInsertCode={code => insert(code + '\n')}
+            pendingPrompt={pendingAiPrompt}
+            onClearPending={() => setPendingAiPrompt(undefined)}
+          />}
         </aside>
         <div
           className="pane-splitter"
@@ -586,7 +805,9 @@ export function App() {
           log={log}
           issues={issues}
           compiling={compiling}
+          aiEnabled={aiEnabled}
           onJump={jumpToFileLine}
+          onAskAi={aiEnabled ? askAiForIssue : undefined}
           onCompile={() => void compile()}
           onClose={() => setShowLog(false)}
         /> : <div className="preview-scroll">

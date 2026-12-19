@@ -73,6 +73,8 @@ export type LoadedEditorFile = {
   mime: string
   canEdit: boolean
   exportFormat?: EditorInitPayload['exportFormat']
+  aiEnabled?: boolean
+  currentUser?: EditorInitPayload['currentUser']
   text: string
   bytes: Uint8Array
 }
@@ -133,6 +135,8 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
         mime: payload.mime,
         canEdit: payload.canEdit,
         exportFormat: payload.exportFormat,
+        aiEnabled: payload.aiEnabled,
+        currentUser: payload.currentUser,
         text,
         bytes,
       }

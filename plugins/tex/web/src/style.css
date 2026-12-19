@@ -513,6 +513,250 @@
   border-top: 1px solid var(--color-border);
 }
 
+.sync-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  background: color-mix(in srgb, var(--color-primary) 10%, var(--color-background));
+  border-bottom: 1px solid var(--color-border);
+  color: var(--color-foreground);
+}
+
+.activity-rail {
+  width: 44px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  background: var(--color-sidebar);
+  border-right: 1px solid var(--color-border);
+}
+
+.side-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+}
+
+.side-panel > .panel-title {
+  padding: 2px 4px 2px 6px;
+}
+
+.panel-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.panel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  padding: 0 2px 8px;
+}
+
+.panel-empty {
+  color: var(--color-muted-foreground);
+  font-size: 12.5px;
+  padding: 12px 6px;
+  margin: 0;
+}
+
+.pkg-card,
+.bib-card,
+.comment-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-background);
+}
+
+.pkg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.pkg-name,
+.bib-key {
+  font: 600 12.5px ui-monospace, 'SF Mono', Menlo, monospace;
+  color: var(--color-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pkg-desc,
+.bib-meta,
+.comment-text {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--color-muted-foreground);
+  overflow-wrap: anywhere;
+}
+
+.bib-title {
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--color-foreground);
+}
+
+.pkg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 2px;
+}
+
+.pkg-check {
+  color: #188038;
+  margin-left: auto;
+}
+
+.two-col-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.collab-presence-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  background: var(--color-background);
+}
+
+.collab-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--color-muted-foreground);
+}
+
+.collab-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: #188038;
+  flex-shrink: 0;
+}
+
+.collab-loc {
+  font: 11px ui-monospace, 'SF Mono', Menlo, monospace;
+  color: var(--color-muted-foreground);
+  flex-shrink: 0;
+}
+
+.comment-composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.comment-author {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-foreground);
+}
+
+.comment-time {
+  font-size: 11px;
+  color: var(--color-muted-foreground);
+}
+
+.history-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.history-diff {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: var(--color-background);
+}
+
+.diff-lines {
+  max-height: 180px;
+  overflow: auto;
+  font: 11.5px/1.45 ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.diff-line {
+  display: flex;
+  gap: 6px;
+  white-space: pre;
+  padding: 0 4px;
+}
+
+.diff-add {
+  background: color-mix(in srgb, #188038 14%, transparent);
+  color: #137333;
+}
+
+.diff-del {
+  background: color-mix(in srgb, #d93025 14%, transparent);
+  color: #c5221f;
+}
+
+.ai-quick-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 2px;
+}
+
+.ai-thread {
+  gap: 8px;
+}
+
+.ai-bubble {
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.ai-user {
+  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-background));
+  color: var(--color-foreground);
+}
+
+.ai-assistant {
+  background: var(--color-background);
+  border: 1px solid var(--color-border);
+  color: var(--color-foreground);
+}
+
 @media (max-width: 780px) {
   .formatting,
   .word-count { display: none; }

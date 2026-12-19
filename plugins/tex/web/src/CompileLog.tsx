@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AlertCircle, AlertTriangle, CheckCircle2, FileText, Play, Terminal, X } from 'lucide-react'
+import { AlertCircle, AlertTriangle, CheckCircle2, FileText, Play, Sparkles, Terminal, X } from 'lucide-react'
 import { Button, IconButton, RowButton, SegmentedControl, StatusChip } from '@acloud/plugin-sdk'
 import type { LogIssue } from './logParser'
 
@@ -7,12 +7,14 @@ type Props = {
   log: string
   issues: LogIssue[]
   compiling: boolean
+  aiEnabled?: boolean
   onJump: (file: string, line: number) => void
+  onAskAi?: (issue: LogIssue) => void
   onCompile: () => void
   onClose: () => void
 }
 
-export function CompileLog({ log, issues, compiling, onJump, onCompile, onClose }: Props) {
+export function CompileLog({ log, issues, compiling, aiEnabled, onJump, onAskAi, onCompile, onClose }: Props) {
   const [tab, setTab] = useState<'issues' | 'raw'>('issues')
   const errors = issues.filter(item => item.severity === 'error')
   const warnings = issues.filter(item => item.severity === 'warning')
@@ -34,6 +36,11 @@ export function CompileLog({ log, issues, compiling, onJump, onCompile, onClose 
         ]}
         onChange={setTab}
       />
+      {aiEnabled && errors.length > 0 && onAskAi && (
+        <Button variant="tonal" compact onClick={() => onAskAi(errors[0])}>
+          <Sparkles size={13} /> Fix with AI
+        </Button>
+      )}
       <Button variant="outlined" compact disabled={compiling} onClick={onCompile}><Play size={13} /> Recompile</Button>
       <IconButton icon={X} label="Close compile log" onClick={onClose} />
     </div>

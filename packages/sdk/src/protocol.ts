@@ -15,12 +15,16 @@ function readProject(value: unknown): EditorProject | undefined {
   }
 }
 
+export type EditorUser = { id: number; name: string }
+
 export type EditorInitPayload = {
   project?: EditorProject
   name: string
   mime: string
   canEdit: boolean
   exportFormat?: 'overleaf' | 'png'
+  aiEnabled?: boolean
+  currentUser?: EditorUser
   text?: string
   bytes?: ArrayBuffer
 }
@@ -132,6 +136,9 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
     }
 
     if (raw.type === 'acloud:init' && typeof raw.name === 'string') {
+      const cu = isRecord(raw.currentUser) && typeof raw.currentUser.id === 'number' && typeof raw.currentUser.name === 'string'
+        ? { id: raw.currentUser.id, name: raw.currentUser.name }
+        : undefined
       listener({
         type: 'acloud:init',
         name: raw.name,
@@ -139,6 +146,8 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
         mime: typeof raw.mime === 'string' ? raw.mime : 'application/octet-stream',
         canEdit: raw.canEdit === true,
         exportFormat: raw.exportFormat === 'overleaf' || raw.exportFormat === 'png' ? raw.exportFormat : undefined,
+        aiEnabled: raw.aiEnabled === true,
+        currentUser: cu,
         text: typeof raw.text === 'string' ? raw.text : undefined,
         bytes: raw.bytes instanceof ArrayBuffer ? raw.bytes : undefined,
       })
