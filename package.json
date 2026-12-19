@@ -8,18 +8,23 @@
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build:all": "npm run build --workspaces --if-present"
+    "build:all": "npm run build --workspaces --if-present",
+    "test:editors": "npm run build -w @acloud/plugin-tex -w @acloud/plugin-references -w @acloud/plugin-diagrams && node --test plugins/references/tests/bib.test.mjs && node tools/editor_smoke.mjs"
   },
   "dependencies": {
+    "@viz-js/viz": "^3.32.0",
     "fflate": "^0.8.2",
+    "katex": "^0.16.47",
     "lucide-react": "^0.511.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"
   },
   "devDependencies": {
+    "@types/katex": "^0.16.8",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.5.0",
+    "playwright": "^1.66.0",
     "typescript": "^5.8.3",
     "vite": "^6.3.5",
     "vite-plugin-singlefile": "^2.2.0"

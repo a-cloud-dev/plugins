@@ -71,6 +71,7 @@ export type LoadedEditorFile = {
   name: string
   mime: string
   canEdit: boolean
+  exportFormat?: EditorInitPayload['exportFormat']
   text: string
   bytes: Uint8Array
 }
@@ -81,6 +82,9 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
   const [dirty, setDirtyState] = useState(false)
   const [saving, setSaving] = useState(false)
   const saveHandlerRef = useRef<(() => void) | null>(null)
+  const writable = useRef(false)
+  const inFlight = useRef(false)
+  const changedSinceSave = useRef(false)
   const onInitRef = useRef(onInit)
 
   useEffect(() => {
@@ -88,6 +92,7 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
   }, [onInit])
 
   const setDirty = useCallback((next: boolean) => {
+    if (inFlight.current) changedSinceSave.current = next
     setDirtyState(next)
     postDirty(next)
   }, [])
@@ -97,11 +102,17 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
   }, [])
 
   const saveText = useCallback((text: string) => {
+    if (!writable.current || inFlight.current) return
+    inFlight.current = true
+    changedSinceSave.current = false
     setSaving(true)
     postSaveText(text)
   }, [])
 
   const saveBytes = useCallback((bytes: Uint8Array) => {
+    if (!writable.current || inFlight.current) return
+    inFlight.current = true
+    changedSinceSave.current = false
     setSaving(true)
     postSaveBytes(bytes)
   }, [])
@@ -119,9 +130,13 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
         name: payload.name,
         mime: payload.mime,
         canEdit: payload.canEdit,
+        exportFormat: payload.exportFormat,
         text,
         bytes,
       }
+      writable.current = loaded.canEdit
+      inFlight.current = false
+      changedSinceSave.current = false
       setFile(loaded)
       setDirtyState(false)
       setSaving(false)
@@ -133,9 +148,13 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
         handleInit(msg)
       } else if (msg.type === 'acloud:request-save') {
         saveHandlerRef.current?.()
-      } else if (msg.type === 'acloud:saved') {
+      } else if (msg.type === 'acloud:saved' || msg.type === 'acloud:save-failed') {
+        if (!inFlight.current) return
+        inFlight.current = false
         setSaving(false)
-        setDirtyState(false)
+        const unsaved = msg.type === 'acloud:save-failed' || changedSinceSave.current
+        setDirtyState(unsaved)
+        if (unsaved) postDirty(true)
       }
     })
     return unsub

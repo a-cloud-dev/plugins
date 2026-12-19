@@ -3,6 +3,14 @@
 version = 4
 
 [[package]]
+name = "acloud-plugin-diagrams"
+version = "1.0.0"
+dependencies = [
+ "acloud-plugin-sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "acloud-plugin-docs-editor"
 version = "1.0.0"
 dependencies = [
@@ -35,6 +43,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "acloud-plugin-references"
+version = "1.0.0"
+dependencies = [
+ "acloud-plugin-sdk",
+ "serde_json",
+]
+
+[[package]]
 name = "acloud-plugin-sdk"
 version = "0.1.0"
 dependencies = [
@@ -52,6 +68,14 @@ dependencies = [
 
 [[package]]
 name = "acloud-plugin-slides-editor"
+version = "1.0.0"
+dependencies = [
+ "acloud-plugin-sdk",
+ "serde_json",
+]
+
+[[package]]
+name = "acloud-plugin-tex"
 version = "1.0.0"
 dependencies = [
  "acloud-plugin-sdk",

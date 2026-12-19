@@ -4,6 +4,7 @@ export type EditorInitPayload = {
   name: string
   mime: string
   canEdit: boolean
+  exportFormat?: 'overleaf' | 'png'
   text?: string
   bytes?: ArrayBuffer
 }
@@ -13,6 +14,7 @@ export type HostMessage =
   | { type: 'acloud:rpc:result'; id: string; ok: boolean; result?: unknown; error?: string }
   | ({ type: 'acloud:init' } & EditorInitPayload)
   | { type: 'acloud:request-save' }
+  | { type: 'acloud:save-failed' }
   | { type: 'acloud:saved'; revision: string }
 
 type PendingRpc = {
@@ -81,6 +83,7 @@ export function rpcCall<T = unknown>(action: string, payload: unknown = {}): Pro
 
 export function subscribeHostMessages(listener: (msg: HostMessage) => void): () => void {
   const onMessage = (event: MessageEvent<unknown>) => {
+    if (event.source !== window.parent) return
     const raw = event.data
     if (!isRecord(raw) || typeof raw.type !== 'string') return
 
@@ -114,14 +117,15 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
         name: raw.name,
         mime: typeof raw.mime === 'string' ? raw.mime : 'application/octet-stream',
         canEdit: raw.canEdit === true,
+        exportFormat: raw.exportFormat === 'overleaf' || raw.exportFormat === 'png' ? raw.exportFormat : undefined,
         text: typeof raw.text === 'string' ? raw.text : undefined,
         bytes: raw.bytes instanceof ArrayBuffer ? raw.bytes : undefined,
       })
       return
     }
 
-    if (raw.type === 'acloud:request-save') {
-      listener({ type: 'acloud:request-save' })
+    if (raw.type === 'acloud:request-save' || raw.type === 'acloud:save-failed') {
+      listener({ type: raw.type })
       return
     }
 
@@ -132,4 +136,13 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
 
   window.addEventListener('message', onMessage)
   return () => window.removeEventListener('message', onMessage)
+}
+
+export function postOpenInOverleaf(text: string): void {
+  window.parent.postMessage({ type: 'acloud:overleaf', text }, '*')
+}
+
+export function postExportPng(bytes: Uint8Array): void {
+  const copy = bytes.slice().buffer
+  window.parent.postMessage({ type: 'acloud:export-png', bytes: copy }, '*', [copy])
 }

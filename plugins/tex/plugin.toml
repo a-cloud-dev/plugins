@@ -1,0 +1,27 @@
+id = "tex"
+name = "TeX"
+version = "1.0.0"
+description = "LaTeX source editor with local math preview and optional Overleaf export."
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/tex"
+screenshots = ["docs/editor.png"]
+readme = "README.md"
+category = "editors"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+
+[network]
+default_min_zone = "public"
+
+[capabilities]
+scopes = ["files:read", "files:write"]
+
+[[contributes.editors]]
+id = "latex"
+title = "TeX"
+extensions = [".tex", ".ltx"]
+mime_types = ["application/x-tex", "text/x-tex", "application/x-latex"]
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view", "edit"]

@@ -5,5 +5,8 @@
   "plugins/docs-editor": "2.0.0",
   "plugins/sheets-editor": "2.0.0",
   "plugins/slides-editor": "2.0.0",
+  "plugins/tex": "1.0.0",
+  "plugins/references": "1.0.0",
+  "plugins/diagrams": "1.0.0",
   "plugins/pdf-editor": "1.0.0"
 }

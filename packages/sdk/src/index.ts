@@ -7,6 +7,8 @@ export {
 export {
   applyThemeTokens,
   postDirty,
+  postOpenInOverleaf,
+  postExportPng,
   postNavigate,
   postReady,
   postSaveBytes,
