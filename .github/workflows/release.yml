@@ -53,7 +53,7 @@ jobs:
           (out / "releases.json").write_text(json.dumps(items))
           if items:
             subprocess.run(
-              ["python3", "tools/plugin_release.py", "--directory", str(out), "--commit", os.environ["COMMIT"], "--tag-separator", "-v"],
+              ["python3", "tools/plugin_release.py", "--directory", str(out), "--commit", os.environ["COMMIT"], "--tag-separator=-v"],
               check=True,
             )
           PY
