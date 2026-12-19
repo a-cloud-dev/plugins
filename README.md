@@ -2,7 +2,7 @@
 
 This monorepo is the home for first-party a.cloud plugins. Each plugin will have its own version, tests and release notes.
 
-**Current status** · The first plugins are still being developed in [a.cloud](https://github.com/HenrySchwerdt/a.cloud). See [the SDK and example plugins](https://github.com/HenrySchwerdt/a.cloud/pull/32) for Forms, GitHub for Projects and Paperless-ngx. No packages are published from this repository yet.
+**Current status** · The first plugins are still being developed in [a.cloud](https://github.com/a-cloud-dev/a.cloud). See [the SDK and example plugins](https://github.com/a-cloud-dev/a.cloud/pull/32) for Forms, GitHub for Projects and Paperless-ngx. No packages are published from this repository yet.
 
 ## Adding a plugin
 
