@@ -3,7 +3,7 @@
   "plugins/wiki": "2.1.0",
   "plugins/markdown-pro": "1.1.0",
   "plugins/docs-editor": "2.0.0",
-  "plugins/sheets-editor": "2.0.0",
+  "plugins/sheets-editor": "2.1.0",
   "plugins/slides-editor": "2.0.0",
   "plugins/pdf-editor": "1.0.0"
 }
