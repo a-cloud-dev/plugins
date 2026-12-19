@@ -1,0 +1,42 @@
+id = "markdown-pro"
+name = "Markdown Pro"
+version = "1.0.0"
+description = "Split-pane Markdown & MDX editor plugin for a.cloud Drive with live preview, ETag-safe saving, and PostgreSQL-backed plugin KV."
+author = "a.cloud"
+category = "editors"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+readme = "README.md"
+
+[network]
+default_min_zone = "public"
+depends_on = ["files"]
+worker_pool = "zone"
+allow_cross_zone_write_only = false
+
+[capabilities]
+http = []
+scopes = ["storage:kv", "files:read", "files:write", "ai:tools"]
+
+[[contributes.editors]]
+id = "markdown"
+title = "Markdown Pro"
+extensions = [".md", ".markdown"]
+mime_types = ["text/markdown", "text/x-markdown"]
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view", "edit"]
+
+[[contributes.slots]]
+id = "markdown-main"
+target = "app.main"
+mode = "declarative"
+entry = "status"
+title = "Markdown Pro"
+
+[[contributes.ai_tools]]
+name = "markdown_outline"
+description = "Return headings and structure summary for a Markdown document."
+write = false
+parameters = { type = "object", properties = { text = { type = "string" } }, required = ["text"] }

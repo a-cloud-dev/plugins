@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Markdown Pro</title>
+<style>
+  :root { color-scheme: light dark; font-family: system-ui, -apple-system, sans-serif; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: canvas; color: canvastext; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; height: 100%; }
+  @media (max-width: 768px) { .grid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; } }
+  textarea { width: 100%; height: 100%; border: 0; border-right: 1px solid color-mix(in srgb, canvastext 15%, transparent); padding: 20px; font: 14px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace; resize: none; background: transparent; color: inherit; outline: none; }
+  .preview { overflow: auto; padding: 20px 28px; line-height: 1.65; }
+  .preview h1, .preview h2, .preview h3 { margin: 1.1em 0 0.4em; line-height: 1.25; }
+  .preview h1:first-child, .preview h2:first-child { margin-top: 0; }
+  .preview code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; padding: 0.15em 0.35em; border-radius: 4px; background: color-mix(in srgb, canvastext 8%, transparent); font-size: 0.9em; }
+  .preview pre { padding: 12px; border-radius: 8px; overflow: auto; background: color-mix(in srgb, canvastext 8%, transparent); }
+  .preview pre code { background: none; padding: 0; }
+  .preview blockquote { margin: 0.8em 0; padding-left: 12px; border-left: 3px solid color-mix(in srgb, canvastext 30%, transparent); opacity: 0.85; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <textarea id="src" spellcheck="true" placeholder="Write Markdown…"></textarea>
+  <article id="out" class="preview"></article>
+</div>
+<script>
+const src = document.getElementById('src');
+const out = document.getElementById('out');
+let savedText = '';
+let editable = true;
+
+function esc(s) {
+  return s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+}
+
+function renderMd(raw) {
+  const lines = raw.split('\n');
+  let html = '';
+  let inCode = false;
+  let inList = false;
+  for (const line of lines) {
+    if (line.startsWith('```')) {
+      if (inList) { html += '</ul>'; inList = false; }
+      html += inCode ? '</code></pre>' : '<pre><code>';
+      inCode = !inCode;
+      continue;
+    }
+    if (inCode) { html += esc(line) + '\n'; continue; }
+    if (line.startsWith('- ') || line.startsWith('* ')) {
+      if (!inList) { html += '<ul>'; inList = true; }
+      html += '<li>' + inline(line.slice(2)) + '</li>';
+      continue;
+    }
+    if (inList) { html += '</ul>'; inList = false; }
+    if (line.startsWith('### ')) html += '<h3>' + inline(line.slice(4)) + '</h3>';
+    else if (line.startsWith('## ')) html += '<h2>' + inline(line.slice(3)) + '</h2>';
+    else if (line.startsWith('# ')) html += '<h1>' + inline(line.slice(2)) + '</h1>';
+    else if (line.startsWith('> ')) html += '<blockquote>' + inline(line.slice(2)) + '</blockquote>';
+    else if (line.trim() === '') html += '';
+    else html += '<p>' + inline(line) + '</p>';
+  }
+  if (inList) html += '</ul>';
+  if (inCode) html += '</code></pre>';
+  out.innerHTML = html;
+}
+
+function inline(text) {
+  return esc(text)
+    .replace(/`([^`]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*([^*]+)\*/g, '<em>$1</em>');
+}
+
+src.addEventListener('input', () => {
+  renderMd(src.value);
+  parent.postMessage({ type: 'acloud:dirty', dirty: src.value !== savedText }, '*');
+});
+
+window.addEventListener('keydown', (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    if (editable) parent.postMessage({ type: 'acloud:save', text: src.value }, '*');
+  }
+});
+
+window.addEventListener('message', (event) => {
+  const msg = event.data;
+  if (!msg || typeof msg !== 'object') return;
+  if (msg.type === 'acloud:init') {
+    savedText = typeof msg.text === 'string' ? msg.text : '';
+    editable = Boolean(msg.canEdit);
+    src.value = savedText;
+    src.readOnly = !editable;
+    renderMd(savedText);
+  } else if (msg.type === 'acloud:request-save') {
+    if (editable) parent.postMessage({ type: 'acloud:save', text: src.value }, '*');
+  } else if (msg.type === 'acloud:saved') {
+    savedText = src.value;
+    parent.postMessage({ type: 'acloud:dirty', dirty: false }, '*');
+  }
+});
+
+parent.postMessage({ type: 'acloud:ready' }, '*');
+</script>
+</body>
+</html>

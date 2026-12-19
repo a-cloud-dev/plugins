@@ -64,8 +64,8 @@ def validate(directory):
     if not ID.fullmatch(directory.name) or manifest["id"] != directory.name:
         raise ValueError(f"{directory.name}: invalid or mismatched id")
     version(manifest["version"])
-    if manifest["runtime"] != "native":
-        raise ValueError(f"{directory.name}: expected native runtime")
+    if manifest["runtime"] not in ("native", "wasm", "http"):
+        raise ValueError(f"{directory.name}: unsupported runtime {manifest['runtime']!r}")
     icon = local_file(directory, manifest["icon"])
     if icon.suffix.lower() != ".svg" or "<svg" not in icon.read_text():
         raise ValueError(f"{directory.name}: invalid SVG icon")
@@ -80,9 +80,6 @@ def validate(directory):
         if vpath.suffix.lower() not in (".mp4", ".webm"):
             raise ValueError(f"{directory.name}: unsupported video format {video}")
     readme = local_file(directory, "README.md").read_text()
-    docs = directory / "docs"
-    if not docs.is_dir() or not any(p.is_file() for p in docs.rglob("*")):
-        raise ValueError(f"{directory.name}: missing documentation")
     for target in re.findall(r"!?\[[^\]]*\]\(([^\s)]+)(?:\s+[^)]*)?\)", readme):
         parsed = urlsplit(target)
         if parsed.scheme in ("https", "http", "mailto") or target.startswith("#"):
@@ -90,11 +87,18 @@ def validate(directory):
         if parsed.scheme or parsed.netloc:
             raise ValueError(f"Unsupported README link: {target}")
         local_file(directory, unquote(parsed.path).removeprefix("./"))
-    source = directory / "src"
-    if not any(source.rglob("*.rs")):
-        raise ValueError(f"{directory.name}: missing Rust source")
-    if not any(p.is_file() for ext in ("*.tsx", "*.jsx", "*.ts", "*.js") for p in source.rglob(ext)):
-        raise ValueError(f"{directory.name}: missing frontend source")
+    if manifest["runtime"] == "native":
+        docs = directory / "docs"
+        if not docs.is_dir() or not any(p.is_file() for p in docs.rglob("*")):
+            raise ValueError(f"{directory.name}: missing documentation")
+        source = directory / "src"
+        if not any(source.rglob("*.rs")):
+            raise ValueError(f"{directory.name}: missing Rust source")
+        if not any(p.is_file() for ext in ("*.tsx", "*.jsx", "*.ts", "*.js") for p in source.rglob(ext)):
+            raise ValueError(f"{directory.name}: missing frontend source")
+    elif manifest["runtime"] == "wasm":
+        if not (directory / "plugin.wat").is_file() and not (directory / "plugin.wasm").is_file():
+            raise ValueError(f"{directory.name}: missing plugin.wat or plugin.wasm")
     return manifest
 
 
@@ -142,11 +146,13 @@ def archive(directory, manifest, output):
 
 
 def smoke_test(directory):
-    rust_files = sorted(str(path) for path in (directory / "src").rglob("*.rs"))
-    subprocess.run(
-        ["rustfmt", "--check", "--edition", "2024", "--config", "skip_children=true", *rust_files],
-        check=True,
-    )
+    src = directory / "src"
+    rust_files = sorted(str(path) for path in src.rglob("*.rs")) if src.is_dir() else []
+    if rust_files:
+        subprocess.run(
+            ["rustfmt", "--check", "--edition", "2024", "--config", "skip_children=true", *rust_files],
+            check=True,
+        )
     if directory.name in ("projects", "wiki"):
         environment = dict(os.environ, PLUGIN_SMOKE_DIR=str(directory))
         subprocess.run(

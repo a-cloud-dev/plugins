@@ -37,6 +37,18 @@
           "jsonpath": "$.version"
         }
       ]
+    },
+    "plugins/markdown-pro": {
+      "release-type": "simple",
+      "component": "markdown-pro",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [
+        {
+          "type": "toml",
+          "path": "plugin.toml",
+          "jsonpath": "$.version"
+        }
+      ]
     }
   }
 }

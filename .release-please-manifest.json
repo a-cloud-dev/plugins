@@ -1,4 +1,5 @@
 {
   "plugins/projects": "1.0.0",
-  "plugins/wiki": "1.0.0"
+  "plugins/wiki": "1.0.0",
+  "plugins/markdown-pro": "1.0.0"
 }
