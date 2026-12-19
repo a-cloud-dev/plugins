@@ -18,37 +18,37 @@
       "release-type": "simple",
       "component": "projects",
       "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "toml",
-          "path": "plugin.toml",
-          "jsonpath": "$.version"
-        }
-      ]
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
     },
     "plugins/wiki": {
       "release-type": "simple",
       "component": "wiki",
       "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "toml",
-          "path": "plugin.toml",
-          "jsonpath": "$.version"
-        }
-      ]
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
     },
     "plugins/markdown-pro": {
       "release-type": "simple",
       "component": "markdown-pro",
       "changelog-path": "CHANGELOG.md",
-      "extra-files": [
-        {
-          "type": "toml",
-          "path": "plugin.toml",
-          "jsonpath": "$.version"
-        }
-      ]
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
+    "plugins/docs-editor": {
+      "release-type": "simple",
+      "component": "docs-editor",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
+    "plugins/sheets-editor": {
+      "release-type": "simple",
+      "component": "sheets-editor",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
+    "plugins/slides-editor": {
+      "release-type": "simple",
+      "component": "slides-editor",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
     }
   }
 }

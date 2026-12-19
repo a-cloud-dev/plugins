@@ -97,8 +97,13 @@ def validate(directory):
         if not any(p.is_file() for ext in ("*.tsx", "*.jsx", "*.ts", "*.js") for p in source.rglob(ext)):
             raise ValueError(f"{directory.name}: missing frontend source")
     elif manifest["runtime"] == "wasm":
-        if not (directory / "plugin.wat").is_file() and not (directory / "plugin.wasm").is_file():
-            raise ValueError(f"{directory.name}: missing plugin.wat or plugin.wasm")
+        has_wasm = (
+            (directory / "plugin.wat").is_file()
+            or (directory / "plugin.wasm").is_file()
+            or (directory / "backend" / "Cargo.toml").is_file()
+        )
+        if not has_wasm:
+            raise ValueError(f"{directory.name}: missing backend/Cargo.toml, plugin.wat, or plugin.wasm")
     return manifest
 
 
@@ -153,7 +158,7 @@ def smoke_test(directory):
             ["rustfmt", "--check", "--edition", "2024", "--config", "skip_children=true", *rust_files],
             check=True,
         )
-    if directory.name in ("projects", "wiki"):
+    if directory.name in ("projects", "wiki") and (directory / "src").is_dir():
         environment = dict(os.environ, PLUGIN_SMOKE_DIR=str(directory))
         subprocess.run(
             ["node", "--experimental-strip-types", "--test", str(ROOT / "tools" / "plugin_smoke.mjs")],

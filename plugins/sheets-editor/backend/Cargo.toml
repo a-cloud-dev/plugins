@@ -1,0 +1,12 @@
+[package]
+name = "acloud-plugin-sheets-editor"
+version = "1.0.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+acloud-plugin-sdk = { path = "../../../crates/acloud-plugin-sdk" }
+serde_json = "1"

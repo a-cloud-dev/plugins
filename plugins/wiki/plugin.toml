@@ -1,9 +1,12 @@
 id = "wiki"
 name = "Wiki"
-version = "1.0.0"
-runtime = "native"
+version = "2.0.0"
+runtime = "wasm"
+entry = "plugin.wasm"
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/wiki"
 category = "knowledge"
-description = "Spaces, collaborative rich pages, version history, comments and AI export"
+description = "Spaces, collaborative Markdown pages, revision history, stars, and Drive attachments — installable with 1 click."
 icon = "assets/icon.svg"
 screenshots = [
   "docs/wiki.webp",
@@ -11,4 +14,17 @@ screenshots = [
   "docs/search.webp",
 ]
 video = "docs/demo.mp4"
-home = "/wiki"
+home = "/apps/wiki"
+
+[network]
+default_min_zone = "public"
+
+[capabilities]
+scopes = ["storage:collections", "storage:kv", "users:read", "files:read", "entity:links"]
+
+[[contributes.slots]]
+id = "wiki-main"
+target = "app.main"
+mode = "canvas"
+entry = "assets/index.html"
+title = "Wiki"

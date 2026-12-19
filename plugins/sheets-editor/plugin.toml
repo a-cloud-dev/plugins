@@ -1,0 +1,25 @@
+id = "sheets-editor"
+name = "Sheets Editor"
+version = "1.0.0"
+description = "Blazing-fast spreadsheet editor plugin for XLSX workbooks with multi-sheet tabs, formula engine, and package-preserving Drive save."
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/sheets-editor"
+category = "productivity"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+
+[network]
+default_min_zone = "public"
+
+[capabilities]
+scopes = ["storage:kv", "files:read", "files:write"]
+
+[[contributes.editors]]
+id = "xlsx"
+title = "Sheets Editor"
+extensions = [".xlsx"]
+mime_types = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"]
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view", "edit"]

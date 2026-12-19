@@ -1,0 +1,166 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react'
+import {
+  postDirty,
+  postNavigate,
+  postReady,
+  postSaveBytes,
+  postSaveText,
+  postToast,
+  rpcCall,
+  subscribeHostMessages,
+  type EditorInitPayload,
+} from './protocol'
+
+type PluginContextValue = {
+  call: <T = unknown>(action: string, payload?: unknown) => Promise<T>
+  toast: (message: string) => void
+  navigate: (href: string) => void
+  themeReady: boolean
+}
+
+const PluginContext = createContext<PluginContextValue | null>(null)
+
+export function PluginProvider({ children }: { children: ReactNode }) {
+  const [themeReady, setThemeReady] = useState(false)
+
+  useEffect(() => {
+    const unsub = subscribeHostMessages((msg) => {
+      if (msg.type === 'acloud:theme') {
+        setThemeReady(true)
+      }
+    })
+    postReady()
+    return unsub
+  }, [])
+
+  const call = useCallback(<T = unknown>(action: string, payload?: unknown) => {
+    return rpcCall<T>(action, payload)
+  }, [])
+
+  return (
+    <PluginContext.Provider
+      value={{
+        call,
+        toast: postToast,
+        navigate: postNavigate,
+        themeReady,
+      }}
+    >
+      {children}
+    </PluginContext.Provider>
+  )
+}
+
+export function usePlugin(): PluginContextValue {
+  const ctx = useContext(PluginContext)
+  if (!ctx) {
+    throw new Error('usePlugin must be used inside <PluginProvider>')
+  }
+  return ctx
+}
+
+export type LoadedEditorFile = {
+  name: string
+  mime: string
+  canEdit: boolean
+  text: string
+  bytes: Uint8Array
+}
+
+export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
+  const plugin = usePlugin()
+  const [file, setFile] = useState<LoadedEditorFile | null>(null)
+  const [dirty, setDirtyState] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const saveHandlerRef = useRef<(() => void) | null>(null)
+  const onInitRef = useRef(onInit)
+
+  useEffect(() => {
+    onInitRef.current = onInit
+  }, [onInit])
+
+  const setDirty = useCallback((next: boolean) => {
+    setDirtyState(next)
+    postDirty(next)
+  }, [])
+
+  const registerSaveHandler = useCallback((handler: () => void) => {
+    saveHandlerRef.current = handler
+  }, [])
+
+  const saveText = useCallback((text: string) => {
+    setSaving(true)
+    postSaveText(text)
+  }, [])
+
+  const saveBytes = useCallback((bytes: Uint8Array) => {
+    setSaving(true)
+    postSaveBytes(bytes)
+  }, [])
+
+  useEffect(() => {
+    const handleInit = (payload: EditorInitPayload) => {
+      const bytes = payload.bytes
+        ? new Uint8Array(payload.bytes)
+        : new TextEncoder().encode(payload.text ?? '')
+      const text =
+        payload.text !== undefined
+          ? payload.text
+          : new TextDecoder('utf-8', { fatal: false }).decode(bytes)
+      const loaded: LoadedEditorFile = {
+        name: payload.name,
+        mime: payload.mime,
+        canEdit: payload.canEdit,
+        text,
+        bytes,
+      }
+      setFile(loaded)
+      setDirtyState(false)
+      setSaving(false)
+      onInitRef.current?.(loaded)
+    }
+
+    const unsub = subscribeHostMessages((msg) => {
+      if (msg.type === 'acloud:init') {
+        handleInit(msg)
+      } else if (msg.type === 'acloud:request-save') {
+        saveHandlerRef.current?.()
+      } else if (msg.type === 'acloud:saved') {
+        setSaving(false)
+        setDirtyState(false)
+      }
+    })
+    return unsub
+  }, [])
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault()
+        saveHandlerRef.current?.()
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  return {
+    ...plugin,
+    file,
+    ready: file !== null,
+    dirty,
+    saving,
+    setDirty,
+    saveText,
+    saveBytes,
+    registerSaveHandler,
+  }
+}

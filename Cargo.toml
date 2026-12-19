@@ -1,0 +1,18 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/acloud-plugin-sdk",
+    "plugins/markdown-pro/backend",
+    "plugins/wiki/backend",
+    "plugins/projects/backend",
+    "plugins/docs-editor/backend",
+    "plugins/sheets-editor/backend",
+    "plugins/slides-editor/backend",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
