@@ -4,3 +4,5 @@ target/
 __pycache__/
 *.pyc
 dist/
+.core-ui/
+/plugins/tex/assets/editor.html

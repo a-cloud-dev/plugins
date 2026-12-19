@@ -39,6 +39,10 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
     if not wasm_path.is_file():
         raise FileNotFoundError(f"Compiled WASM not found: {wasm_path}")
 
+    for editor in manifest.get("contributes", {}).get("editors", []):
+        if editor.get("mode") == "canvas" and not (plugin_dir / editor["entry"]).is_file():
+            raise FileNotFoundError(f"Build the {plugin_id} editor before packaging")
+
     out_dir.mkdir(parents=True, exist_ok=True)
     acpkg_name = f"{plugin_id}-{version}.acpkg"
     acpkg_path = out_dir / acpkg_name

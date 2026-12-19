@@ -1,0 +1,15 @@
+.markdown-editor .ac-toolbar { padding-block: 7px; }
+.markdown-editor .ac-sidebar { gap: 6px; }
+.markdown-editor .ac-nav-item { justify-content: flex-start; }
+.markdown-editor textarea { min-width: 0; border-radius: 0; box-shadow: none; }
+.md-preview { background: var(--sidebar); font-size: 15px; line-height: 1.65; overflow-wrap: anywhere; }
+.md-preview > div { background: var(--card); padding: clamp(20px,4vw,48px); border: 1px solid var(--border); border-radius: 8px; min-height: 100%; box-shadow: 0 2px 6px #10182808; }
+.md-preview [id^=heading-] { letter-spacing: -.03em; }
+.md-preview [id^=heading-]:first-child { margin-top: 0 !important; }
+.md-status { display: flex; padding: 6px 16px; gap: 18px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground); }
+.md-status span:first-child { margin-right: auto; }
+@media (max-width: 700px) {
+  .markdown-editor > .ac-row { flex-direction: column; }
+  .markdown-editor .ac-sidebar { width: 100% !important; max-height: 25%; }
+  .markdown-editor .md-preview { padding: 10px !important; }
+}

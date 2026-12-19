@@ -1,3 +1,4 @@
+import { Textarea } from '@acloud/plugin-sdk'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlignCenter,
@@ -164,9 +165,8 @@ export function App() {
                   outline: isSel ? '1px solid color-mix(in srgb, var(--color-primary) 35%, transparent)' : 'none',
                   padding: '2px 6px',
                 }}
-                onClick={() => setSelectedId(block.id)}
               >
-                <textarea
+                <Textarea
                   rows={Math.max(1, Math.ceil((block.text.length + 1) / 72))}
                   value={block.text}
                   readOnly={!canEdit}

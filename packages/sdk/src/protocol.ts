@@ -34,6 +34,10 @@ export function applyThemeTokens(tokens: ThemeTokens): void {
   for (const [key, value] of Object.entries(tokens)) {
     if (key.startsWith('--') && typeof value === 'string' && value.trim()) {
       root.style.setProperty(key, value)
+      if (key.startsWith('--color-')) {
+        const name = key === '--color-subtle' ? 'subtle-foreground' : key.slice(8)
+        root.style.setProperty('--' + name, value)
+      }
     }
   }
 }
@@ -145,4 +149,9 @@ export function postOpenInOverleaf(text: string): void {
 export function postExportPng(bytes: Uint8Array): void {
   const copy = bytes.slice().buffer
   window.parent.postMessage({ type: 'acloud:export-png', bytes: copy }, '*', [copy])
+}
+
+export function postExportPdf(bytes: Uint8Array): void {
+  const copy = bytes.slice().buffer
+  window.parent.postMessage({ type: 'acloud:export-pdf', bytes: copy }, '*', [copy])
 }

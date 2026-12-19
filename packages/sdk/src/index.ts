@@ -1,3 +1,4 @@
+export { Disclosure, SearchField, RowButton, ToolbarButton, SegmentedControl, SegmentedIcons, Properties, Property, Checkbox, Frame, Menu, StatusChip, Dialog, IconButton, TextField, SelectField, TextareaField, Switch, Empty } from '../../../.core-ui'
 export {
   PluginProvider,
   usePlugin,
@@ -9,6 +10,7 @@ export {
   postDirty,
   postOpenInOverleaf,
   postExportPng,
+  postExportPdf,
   postNavigate,
   postReady,
   postSaveBytes,

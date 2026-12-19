@@ -1,3 +1,5 @@
+import { RowButton, Textarea } from '@acloud/plugin-sdk'
+import './style.css'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Bold,
@@ -22,8 +24,8 @@ type ViewMode = 'write' | 'split' | 'preview'
 
 export function App() {
   const [content, setContent] = useState('')
-  const [viewMode, setViewMode] = useState<ViewMode>('split')
-  const [showOutline, setShowOutline] = useState(false)
+  const [viewMode, setViewMode] = useState<ViewMode>(() => window.innerWidth < 680 ? 'write' : 'split')
+  const [showOutline, setShowOutline] = useState(() => window.innerWidth >= 1000)
   const textRef = useRef<HTMLTextAreaElement>(null)
   const contentRef = useRef(content)
   contentRef.current = content
@@ -85,7 +87,7 @@ export function App() {
   const canEdit = editor.file?.canEdit ?? false
 
   return (
-    <div className="ac-app ac-col">
+    <div className="ac-app ac-col markdown-editor">
       <Toolbar>
         <Button variant="text" iconOnly active={viewMode === 'write'} title="Write" onClick={() => persistPrefs('write', showOutline)}>
           <Pencil size={15} />
@@ -134,8 +136,7 @@ export function App() {
           <Link2 size={15} />
         </Button>
         <div style={{ flex: 1 }} />
-        <Chip>{wordCount} words</Chip>
-        <Chip>{readMins} min read</Chip>
+
         <Button
           variant="text"
           compact
@@ -160,21 +161,25 @@ export function App() {
                 </span>
               ) : (
                 outline.map((h) => (
-                  <button
+                  <RowButton
                     key={`${h.line}-${h.text}`}
                     type="button"
                     className="ac-nav-item"
                     style={{ paddingLeft: 8 + (h.level - 1) * 12, fontSize: 12 }}
                     onClick={() => {
+                      if (!textRef.current) {
+                        document.getElementById('heading-' + h.line)?.scrollIntoView()
+                        return
+                      }
                       const el = textRef.current
-                      if (!el) return
-                      const offset = content.split('\n').slice(0, h.line).join('\n').length
+                      const offset = content.split('\n').slice(0, h.line).reduce((sum, line) => sum + line.length + 1, 0)
                       el.focus()
                       el.setSelectionRange(offset, offset)
+                      el.scrollTop = Math.max(0, h.line * 23 - 36)
                     }}
                   >
                     <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.text}</span>
-                  </button>
+                  </RowButton>
                 ))
               )}
             </div>
@@ -182,7 +187,7 @@ export function App() {
         ) : null}
 
         {viewMode !== 'preview' ? (
-          <textarea
+          <Textarea aria-label="Markdown source"
             ref={textRef}
             value={content}
             readOnly={!canEdit}
@@ -216,13 +221,14 @@ export function App() {
         ) : null}
 
         {viewMode !== 'write' ? (
-          <div className="ac-scroll" style={{ flex: 1, padding: '24px 36px' }}>
+          <div className="ac-scroll md-preview" style={{ flex: 1, padding: '24px 36px' }}>
             <div style={{ maxWidth: 760, margin: '0 auto' }}>
               <MarkdownView source={content} onToggleTask={canEdit ? toggleTask : undefined} />
             </div>
           </div>
         ) : null}
       </div>
+      <footer className="md-status"><span>Markdown</span><span>{wordCount} words</span><span>{readMins} min read</span></footer>
     </div>
   )
 }

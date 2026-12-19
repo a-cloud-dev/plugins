@@ -1,6 +1,10 @@
+import { Textarea } from '@acloud/plugin-sdk'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   BookOpen,
+  ChevronRight,
+  PanelLeft,
+  X,
   Columns2,
   Download,
   Eye,
@@ -25,10 +29,14 @@ import {
   EmptyState,
   Input,
   Modal,
-  Toolbar,
-  ToolbarDivider,
+  RowButton,
+  SegmentedControl,
+  Select,
+  ToolbarButton,
+  TextField,
   usePlugin,
 } from '@acloud/plugin-sdk'
+import './style.css'
 import { MarkdownView } from '../../../markdown-pro/web/src/markdown'
 
 type SpaceRow = { id: number; data: { name: string; key: string; description?: string } }
@@ -69,6 +77,8 @@ export function App() {
   const [draftBody, setDraftBody] = useState('')
   const [draftLabels, setDraftLabels] = useState('')
   const [dirty, setDirty] = useState(false)
+  const [pendingNavigation, setPendingNavigation] = useState<(() => void) | null>(null)
+  const [railOpen, setRailOpen] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showNewSpace, setShowNewSpace] = useState(false)
   const [spaceName, setSpaceName] = useState('')
@@ -113,7 +123,29 @@ export function App() {
       setDraftLabels((activePage.data.labels ?? []).join(', '))
       setDirty(false)
     }
-  }, [activePage])
+  }, [activePageId])
+
+  const guarded = (action: () => void) => {
+    if (dirty) setPendingNavigation(() => action)
+    else action()
+  }
+
+  const selectPage = (id: number) => {
+    if (id === activePageId) { setRailOpen(false); return }
+    guarded(() => { setActivePageId(id); setMode('read'); setRailOpen(false); setShowComments(false) })
+  }
+
+  const breadcrumbs = useMemo(() => {
+    const chain: PageRow[] = []
+    const seen = new Set<number>()
+    let page = activePage
+    while (page && !seen.has(page.id)) {
+      seen.add(page.id)
+      chain.unshift(page)
+      page = pages.find(p => p.id === page?.data.parentId) ?? null
+    }
+    return chain
+  }, [activePage, pages])
 
   const visiblePages = useMemo(() => {
     const q = search.trim().toLowerCase()
@@ -160,11 +192,11 @@ export function App() {
     setSpaceName('')
     setSpaceKey('')
     await load()
-    if (res.item) setActiveSpaceId(res.item.id)
+    if (res.item) { setActiveSpaceId(res.item.id); setActivePageId(null); setMode('read') }
     toast('Space created')
   }
 
-  const createPage = async (parentId: number | null = null, title = 'Untitled page', body = '# Untitled page\n\n') => {
+  const createPageNow = async (parentId: number | null = null, title = 'Untitled page', body = '# Untitled page\n\n') => {
     if (!activeSpaceId) return
     const res = await call<{ item?: PageRow }>('page.create', { spaceId: activeSpaceId, parentId, title, body })
     setFilter('all')
@@ -174,6 +206,10 @@ export function App() {
       setMode('split')
     }
     toast(parentId ? 'Sub-page created' : 'Page created')
+  }
+
+  const createPage = (parentId: number | null = null, title = 'Untitled page', body = '# Untitled page\n\n') => {
+    guarded(() => { void createPageNow(parentId, title, body); setRailOpen(false) })
   }
 
   const savePage = async () => {
@@ -220,84 +256,62 @@ export function App() {
   }
 
   return (
-    <div className="ac-app">
-      <aside className="ac-sidebar">
-        <div className="ac-row" style={{ padding: '12px 12px 8px', justifyContent: 'space-between' }}>
-          <div className="ac-row" style={{ gap: 8, fontWeight: 600 }}>
-            <BookOpen size={17} color="var(--color-primary)" />
-            <span>Wiki</span>
+    <div className="ac-app wiki-app">
+      <aside className={'wiki-rail' + (railOpen ? ' open' : '')}>
+        <div className="wiki-rail-title"><BookOpen size={18} /><strong>Documentation</strong>
+          <Button variant="text" iconOnly title="Close page tree" className="wiki-rail-close" onClick={() => setRailOpen(false)}><X size={16} /></Button>
+          <Button variant="text" iconOnly title="Create space" onClick={() => setShowNewSpace(true)}><FolderPlus size={16} /></Button>
+        </div>
+        <div className="wiki-rail-controls">
+          <TextField label="Search pages" value={search} onChange={(e) => setSearch(e.target.value)} trailing={<Search size={15} />} />
+          <label className="wiki-label">Space</label>
+          <Select aria-label="Space" value={activeSpaceId ?? ''} onChange={e => {
+            const id = Number(e.target.value)
+            if (id !== activeSpaceId) guarded(() => {
+              setActiveSpaceId(id)
+              setActivePageId(pages.find(p => p.data.spaceId === id && !p.data.trashed)?.id ?? null)
+              setFilter('all'); setMode('read')
+            })
+          }}>
+            {!spaces.length && <option value="">No spaces</option>}
+            {spaces.map(space => <option key={space.id} value={space.id}>{space.data.name}</option>)}
+          </Select>
+          <div className="wiki-filter">
+            <SegmentedControl label="Page filter" value={filter} onChange={setFilter} items={[
+              { id: 'all', label: 'Pages' }, { id: 'starred', label: 'Starred', icon: Star }, { id: 'trash', label: 'Trash', icon: Trash2 },
+            ]} />
           </div>
-          <Button variant="tonal" compact onClick={() => setShowNewSpace(true)}>
-            <FolderPlus size={14} />
-            Space
-          </Button>
         </div>
-
-        <div style={{ padding: '0 10px 8px' }}>
-          <div style={{ position: 'relative' }}>
-            <Search size={14} style={{ position: 'absolute', left: 9, top: 9, opacity: 0.55 }} />
-            <Input placeholder="Search pages or labels..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: 28 }} />
-          </div>
+        <div className="wiki-tree-heading"><span>Page tree</span>
+          <Button variant="text" iconOnly title="New page" onClick={() => createPage()}><Plus size={16} /></Button>
+          <Button variant="text" iconOnly title="From template" onClick={() => setShowTemplates(true)}><LayoutTemplate size={15} /></Button>
         </div>
-
-        <div style={{ padding: '0 8px 8px', display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-          {spaces.map((space) => (
-            <Button key={space.id} variant={activeSpaceId === space.id ? 'tonal' : 'text'} compact onClick={() => setActiveSpaceId(space.id)}>
-              {space.data.name}
-            </Button>
-          ))}
-        </div>
-
-        <div className="ac-row" style={{ padding: '4px 10px', gap: 4 }}>
-          <Button variant="text" compact active={filter === 'all'} onClick={() => setFilter('all')}>All</Button>
-          <Button variant="text" compact active={filter === 'starred'} onClick={() => setFilter('starred')}>
-            <Star size={12} /> Starred
-          </Button>
-          <Button variant="text" compact active={filter === 'trash'} onClick={() => setFilter('trash')}>
-            <Trash2 size={12} /> Trash
-          </Button>
-        </div>
-
-        <div className="ac-row" style={{ padding: '4px 10px 6px', gap: 6 }}>
-          <Button variant="filled" compact style={{ flex: 1 }} onClick={() => void createPage(null)}>
-            <Plus size={14} /> New page
-          </Button>
-          <Button variant="outlined" compact onClick={() => setShowTemplates(true)} title="From template">
-            <LayoutTemplate size={14} />
-          </Button>
-        </div>
-
-        <div className="ac-scroll ac-col" style={{ padding: 8, gap: 2 }}>
-          {orderedTree.map(({ page, depth }) => (
-            <div key={page.id} className="ac-row" style={{ gap: 2 }}>
-              <button
-                type="button"
-                className={`ac-nav-item ${activePageId === page.id ? 'ac-nav-item-active' : ''}`}
-                style={{ paddingLeft: 10 + depth * 14, flex: 1 }}
-                onClick={() => setActivePageId(page.id)}
-              >
-                <FileText size={14} style={{ flexShrink: 0 }} />
-                <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{page.data.title}</span>
-                {page.data.starred ? <Star size={11} fill="currentColor" /> : null}
-              </button>
-              {!page.data.trashed ? (
-                <Button variant="text" iconOnly title="Add sub-page" onClick={() => void createPage(page.id, 'Sub-page', '# Sub-page\n\n')}>
-                  <FilePlus2 size={13} />
-                </Button>
-              ) : null}
-            </div>
-          ))}
+        <div className="wiki-tree">
+          {orderedTree.map(({ page, depth }) => <div key={page.id} className={'wiki-tree-row' + (activePageId === page.id ? ' selected' : '')} style={{ paddingLeft: 10 + Math.min(depth, 8) * 13 }}>
+            <RowButton className={'wiki-page-link ' + (activePageId === page.id ? 'bg-selected text-selected-foreground' : '')} onClick={() => selectPage(page.id)}>
+              <FileText size={15} /><span className="truncate">{page.data.title}</span>{page.data.starred && <Star size={12} />}
+            </RowButton>
+            {!page.data.trashed && <Button variant="text" iconOnly title="Add sub-page" onClick={() => createPage(page.id, 'Sub-page', '# Sub-page\n\n')}><FilePlus2 size={14} /></Button>}
+          </div>)}
+          {!orderedTree.length && <p className="wiki-muted">No pages in this view.</p>}
         </div>
       </aside>
 
-      <main className="ac-col" style={{ flex: 1 }}>
+      <main className="wiki-main">
         {activePage ? (
           <>
-            <Toolbar>
-              <Button variant="text" compact active={mode === 'read'} onClick={() => setMode('read')}><Eye size={14} /> Read</Button>
-              <Button variant="text" compact active={mode === 'split'} onClick={() => setMode('split')}><Columns2 size={14} /> Split</Button>
-              <Button variant="text" compact active={mode === 'edit'} onClick={() => setMode('edit')}><Pencil size={14} /> Edit</Button>
-              <ToolbarDivider />
+            <div className="wiki-header">
+              <div className="wiki-breadcrumbs">
+                <Button variant="text" iconOnly title="Toggle page tree" className="wiki-mobile-toggle" onClick={() => setRailOpen(v => !v)}><PanelLeft size={16} /></Button>
+                <span>{spaces.find(s => s.id === activeSpaceId)?.data.name ?? 'Wiki'}</span>
+                {breadcrumbs.map(p => <span className="wiki-crumb" key={p.id}><ChevronRight size={13} /><Button variant="text" type="button" onClick={() => selectPage(p.id)}>{p.data.title}</Button></span>)}
+              </div>
+              <div className="wiki-header-actions">
+              <SegmentedControl label="Page view" value={mode} onChange={setMode} items={[
+                { id: 'read', label: 'Read', icon: Eye },
+                { id: 'split', label: 'Split', icon: Columns2 },
+                { id: 'edit', label: 'Edit', icon: Pencil },
+              ]} />
               <Button
                 variant="text"
                 iconOnly
@@ -342,15 +356,17 @@ export function App() {
                     variant="text"
                     iconOnly
                     title="Move to trash"
+                    disabled={dirty}
                     onClick={() => void call('page.update', { id: activePage.id, trashed: true }).then(() => { toast('Moved to trash'); return load() })}
                   >
                     <Trash2 size={15} />
                   </Button>
                 </>
               )}
-            </Toolbar>
+              </div>
+            </div>
 
-            <div className="ac-row" style={{ flex: 1, minHeight: 0, alignItems: 'stretch' }}>
+            <div className="wiki-content">
               {mode !== 'read' ? (
                 <div className="ac-col" style={{ flex: 1, borderRight: mode === 'split' ? '1px solid var(--color-border)' : 'none', padding: 20, gap: 10 }}>
                   <Input
@@ -364,7 +380,7 @@ export function App() {
                     onChange={(e) => { setDraftLabels(e.target.value); setDirty(true) }}
                     style={{ fontSize: 12 }}
                   />
-                  <textarea
+                  <Textarea
                     value={draftBody}
                     onChange={(e) => { setDraftBody(e.target.value); setDirty(true) }}
                     style={{
@@ -376,19 +392,24 @@ export function App() {
               ) : null}
 
               {mode !== 'edit' ? (
-                <div className="ac-scroll" style={{ flex: 1, padding: '28px 40px' }}>
-                  <div style={{ maxWidth: 780, margin: '0 auto' }}>
-                    <h1 style={{ margin: '0 0 10px', fontSize: 30, fontWeight: 700 }}>{draftTitle}</h1>
+                <div className="wiki-reader">
+                  <article className="wiki-article">
+                    <h1>{draftTitle}</h1>
                     <div className="ac-row" style={{ gap: 6, marginBottom: 18, flexWrap: 'wrap' }}>
                       {(activePage.data.labels ?? []).map((l) => <Chip key={l} tone="primary">{l}</Chip>)}
+                    </div>
+                    <MarkdownView source={draftBody.replace(/^\s*#\s+([^\n]+)\n?/, (match, heading: string) => (heading.trim() === draftTitle.trim() || heading.trim() === activePage.data.title.trim()) ? '' : match)} />
+                    <div className="wiki-reactions">
+                      <span className="wiki-label">Reactions</span>
+                      <div className="wiki-reaction-buttons">
                       {EMOJIS.map((em) => (
                         <Button key={em} variant="outlined" compact onClick={() => void react(em)}>
                           {em} {activePage.data.reactions?.[em] ?? 0}
                         </Button>
                       ))}
+                      </div>
                     </div>
-                    <MarkdownView source={draftBody} />
-                  </div>
+                  </article>
                 </div>
               ) : null}
 
@@ -422,17 +443,26 @@ export function App() {
             </div>
           </>
         ) : (
+          <>
+          <div className="wiki-empty-header"><Button variant="text" iconOnly title="Toggle page tree" className="wiki-mobile-toggle" onClick={() => setRailOpen(v => !v)}><PanelLeft size={16} /></Button></div>
           <EmptyState
             icon={<BookOpen size={36} />}
             title="Select or create a page"
             description="Organize nested spaces, templates, comments, and Drive files."
             action={<Button variant="filled" onClick={() => void createPage(null)}><Plus size={15} /> Create first page</Button>}
           />
+          </>
         )}
       </main>
 
+      {pendingNavigation && <Modal title="Unsaved changes" onClose={() => setPendingNavigation(null)}
+        actions={<><Button onClick={() => setPendingNavigation(null)}>Stay here</Button>
+          <Button variant="filled" onClick={() => { const action = pendingNavigation; setPendingNavigation(null); setDirty(false); action() }}>Discard and continue</Button></>}>
+        <p>Changes to this page will be lost if you continue.</p>
+      </Modal>}
+
       {showNewSpace ? (
-        <Modal title="Create space" onClose={() => setShowNewSpace(false)} actions={<><Button onClick={() => setShowNewSpace(false)}>Cancel</Button><Button variant="filled" onClick={() => void createSpace()}>Create</Button></>}>
+        <Modal title="Create space" onClose={() => setShowNewSpace(false)} actions={<><Button onClick={() => setShowNewSpace(false)}>Cancel</Button><Button variant="filled" onClick={() => guarded(() => { void createSpace() })}>Create</Button></>}>
           <Input placeholder="Space name" value={spaceName} onChange={(e) => setSpaceName(e.target.value)} />
           <Input placeholder="Key (e.g. ENG)" value={spaceKey} onChange={(e) => setSpaceKey(e.target.value)} />
         </Modal>
@@ -452,15 +482,13 @@ export function App() {
         >
           <div className="ac-col" style={{ gap: 8 }}>
             {templates.map((tpl) => (
-              <button
+              <RowButton
                 key={tpl.id}
-                type="button"
-                className="ac-nav-item"
                 onClick={() => { setShowTemplates(false); void createPage(null, tpl.data.name, tpl.data.body) }}
               >
                 <LayoutTemplate size={14} />
                 <span>{tpl.data.name}</span>
-              </button>
+              </RowButton>
             ))}
           </div>
         </Modal>
@@ -490,10 +518,8 @@ export function App() {
             {driveFiles.length === 0 ? (
               <Button variant="tonal" compact onClick={() => navigate('/files')}>Open Drive</Button>
             ) : driveFiles.map((file) => (
-              <button
+              <RowButton
                 key={file.id}
-                type="button"
-                className="ac-nav-item"
                 onClick={() => {
                   if (!activePage) return
                   void call('page.link_file', { pageId: activePage.id, fileId: file.id, title: `${activePage.data.title} ↔ ${file.name}` })
@@ -506,7 +532,7 @@ export function App() {
                 }}
               >
                 <Paperclip size={14} /> <span>{file.name}</span>
-              </button>
+              </RowButton>
             ))}
           </div>
         </Modal>

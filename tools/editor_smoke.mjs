@@ -65,7 +65,8 @@ const browser = await chromium.launch()
 try {
   for (const [id, [name, text]] of Object.entries(fixtures)) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 760 } })
-    page.setDefaultTimeout(5000)
+    page.setDefaultTimeout(12000)
+    page.on('console', msg => { if (msg.type() === 'error') console.error(msg.text().slice(0,200)) })
     const errors = []
     page.on('pageerror', err => errors.push(err.message))
     await page.route('**/*', async route => {
@@ -98,6 +99,14 @@ try {
     await wait('acloud:ready')
     if (id === 'tex') {
       await frame.locator('.katex').first().waitFor()
+      await frame.getByText('Compile PDF', { exact: true }).click()
+      await frame.locator('canvas').waitFor({ timeout: 24000 }).catch(async error => {
+        console.error((await frame.locator('body').innerText()).slice(-1800))
+        throw error
+      })
+      await frame.getByRole('button', { name: 'Export compiled PDF' }).click()
+      await wait('acloud:export-pdf')
+      assert.equal(await page.evaluate(() => new TextDecoder().decode(window.messages.find(m => m.type === 'acloud:export-pdf').bytes.slice(0, 5))), '%PDF-')
       await frame.getByText('Overleaf', { exact: true }).click()
       await wait('acloud:overleaf')
       assert.equal(await page.evaluate(() => window.messages.find(m => m.type === 'acloud:overleaf').text), text)

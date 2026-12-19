@@ -1,6 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity,
+  Circle,
+  CircleCheck,
+  CircleDot,
+  Clock3,
+  Eye,
+  Signal,
   BarChart3,
   Clock,
   FolderKanban,
@@ -14,16 +20,18 @@ import {
   Search,
   Trash2,
 } from 'lucide-react'
+import './style.css'
 import {
   Button,
-  Chip,
+  Frame,
+  RowButton,
+  SegmentedControl,
+  StatusChip,
   EmptyState,
   Input,
   Modal,
   Select,
   Textarea,
-  Toolbar,
-  ToolbarDivider,
   usePlugin,
 } from '@acloud/plugin-sdk'
 
@@ -61,11 +69,18 @@ const COLUMNS: Array<{ id: Status; label: string }> = [
   { id: 'done', label: 'Done' },
 ]
 
-function priorityTone(p: Priority): 'neutral' | 'primary' | 'warning' | 'danger' {
-  if (p === 'urgent') return 'danger'
-  if (p === 'high') return 'warning'
-  if (p === 'medium') return 'primary'
-  return 'neutral'
+function StatusIcon({ status }: { status: Status }) {
+  const Icon = { backlog: Circle, in_progress: CircleDot, review: Eye, done: CircleCheck }[status]
+  return <Icon size={16} className={'project-status status-' + status} />
+}
+
+function PriorityIcon({ priority }: { priority: Priority }) {
+  return <Signal size={14} className={'project-priority priority-' + priority} aria-label={priority} />
+}
+
+function Avatar({ name }: { name: string }) {
+  const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase()).join('')
+  return <span className={'project-avatar' + (name ? '' : ' unassigned')} title={name || 'Unassigned'}>{initials || '–'}</span>
 }
 
 export function App() {
@@ -171,95 +186,75 @@ export function App() {
   }
 
   return (
-    <div className="ac-app">
-      <aside className="ac-sidebar">
-        <div className="ac-row" style={{ padding: '12px 12px 8px', justifyContent: 'space-between' }}>
-          <div className="ac-row" style={{ gap: 8, fontWeight: 600 }}>
-            <FolderKanban size={17} color="var(--color-primary)" />
-            <span>Projects</span>
+    <div className="ac-app projects-app">
+      <main className="projects-main">
+        <header className="projects-header">
+          <div className="projects-heading">
+            <div className="project-mark"><FolderKanban size={21} /></div>
+            <div className="projects-heading-text">
+              <div className="projects-eyebrow">Projects</div>
+              <h1>{activeProject?.data.name || 'Project workspace'}</h1>
+              {activeProject?.data.description && <p>{activeProject.data.description}</p>}
+            </div>
+            <div className="projects-heading-actions">
+              <Select aria-label="Select project" value={activeProjectId ?? ''} onChange={(e) => { setActiveProjectId(Number(e.target.value)); setSearch(''); setQuickFilter('all') }}>
+                {!projects.length && <option value="">No projects</option>}
+                {projects.map((p) => <option key={p.id} value={p.id}>{p.data.key} · {p.data.name}</option>)}
+              </Select>
+              <Button variant="outlined" onClick={() => setShowNewProject(true)}><Plus size={15} /> Project</Button>
+            </div>
           </div>
-          <Button variant="tonal" compact onClick={() => setShowNewProject(true)}><Plus size={14} /> Project</Button>
-        </div>
-        <div className="ac-scroll ac-col" style={{ padding: 8, gap: 2 }}>
-          {projects.map((p) => (
-            <button key={p.id} type="button" className={`ac-nav-item ${activeProjectId === p.id ? 'ac-nav-item-active' : ''}`} onClick={() => setActiveProjectId(p.id)}>
-              <Chip tone={activeProjectId === p.id ? 'primary' : 'neutral'}>{p.data.key}</Chip>
-              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.data.name}</span>
-            </button>
-          ))}
-        </div>
-      </aside>
-
-      <main className="ac-col" style={{ flex: 1 }}>
-        <Toolbar>
-          <Button variant="text" compact active={view === 'board'} onClick={() => setView('board')}><KanbanSquare size={14} /> Board</Button>
-          <Button variant="text" compact active={view === 'list'} onClick={() => setView('list')}><List size={14} /> List</Button>
-          <Button variant="text" compact active={view === 'roadmap'} onClick={() => setView('roadmap')}><GanttChart size={14} /> Sprints</Button>
-          <Button variant="text" compact active={view === 'releases'} onClick={() => setView('releases')}><Package size={14} /> Releases</Button>
-          <Button variant="text" compact active={view === 'dashboard'} onClick={() => setView('dashboard')}><BarChart3 size={14} /> Reports</Button>
-          <ToolbarDivider />
-          <Select value={quickFilter} onChange={(e) => setQuickFilter(e.target.value as QuickFilter)} style={{ width: 126, height: 30, padding: '2px 8px' }}>
-            <option value="all">All issues</option>
-            <option value="high">High & Urgent</option>
-            <option value="active">Active work</option>
-            <option value="unassigned">Unassigned</option>
+          <nav className="projects-nav" aria-label="Project views">
+            <SegmentedControl label="Project views" value={view} onChange={setView} items={[
+              { id: 'board', label: 'Board', icon: KanbanSquare }, { id: 'list', label: 'List', icon: List },
+              { id: 'roadmap', label: 'Sprints', icon: GanttChart }, { id: 'releases', label: 'Releases', icon: Package },
+              { id: 'dashboard', label: 'Reports', icon: BarChart3 },
+            ]} />
+          </nav>
+        </header>
+        <div className="projects-filters">
+          <Select aria-label="Filter issues" value={quickFilter} onChange={(e) => setQuickFilter(e.target.value as QuickFilter)}>
+            <option value="all">All issues</option><option value="high">High & Urgent</option>
+            <option value="active">Active work</option><option value="unassigned">Unassigned</option>
           </Select>
-          <div style={{ position: 'relative', width: 180 }}>
-            <Search size={13} style={{ position: 'absolute', left: 9, top: 9, opacity: 0.55 }} />
-            <Input placeholder="Search..." value={search} onChange={(e) => setSearch(e.target.value)} style={{ paddingLeft: 26, height: 30 }} />
+          <div className="projects-search"><Search size={15} />
+            <Input placeholder="Search issues" aria-label="Search issues" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
-          <div style={{ flex: 1 }} />
-          <Chip><Clock size={11} /> {totalHours.toFixed(1)}h</Chip>
-          <Button variant="filled" compact disabled={!activeProject} onClick={() => setShowNewIssue(true)}>
-            <Plus size={14} /> New issue
-          </Button>
-        </Toolbar>
+          <div className="projects-fill" />
+          <span className="projects-count">{projectIssues.length} issues</span>
+          <Button variant="filled" disabled={!activeProject} onClick={() => setShowNewIssue(true)}><Plus size={15} /> New issue</Button>
+        </div>
 
         {!activeProject ? (
           <EmptyState icon={<FolderKanban size={36} />} title="Create your first project" action={<Button variant="filled" onClick={() => setShowNewProject(true)}>New project</Button>} />
         ) : view === 'board' ? (
-          <div className="ac-scroll" style={{ padding: 16 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(220px, 1fr))', gap: 12, height: '100%' }}>
+          <div className="projects-board-scroll">
+            <div className="projects-board">
               {COLUMNS.map((col) => {
                 const colItems = projectIssues.filter((i) => i.data.status === col.id)
-                return (
-                  <div
-                    key={col.id}
-                    onDragOver={(e) => e.preventDefault()}
-                    onDrop={() => { if (dragId !== null) void moveIssue(dragId, col.id); setDragId(null) }}
-                    className="ac-col"
-                    style={{ background: 'var(--color-sidebar)', border: '1px solid var(--color-border)', borderRadius: 10, padding: 10, gap: 8 }}
-                  >
-                    <div className="ac-row" style={{ justifyContent: 'space-between', padding: '2px 4px' }}>
-                      <span style={{ fontWeight: 600, fontSize: 13 }}>{col.label}</span>
-                      <Chip>{colItems.length}</Chip>
-                    </div>
-                    <div className="ac-scroll ac-col" style={{ gap: 8 }}>
-                      {colItems.map((issue) => (
-                        <div key={issue.id} draggable onDragStart={() => setDragId(issue.id)} onClick={() => setEditing(issue)} className="ac-card" style={{ cursor: 'pointer', padding: 11, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          <div className="ac-row" style={{ justifyContent: 'space-between' }}>
-                            <span className="ac-muted" style={{ fontSize: 11, fontWeight: 600 }}>{issue.data.code}</span>
-                            <Chip tone={priorityTone(issue.data.priority)}>{issue.data.priority}</Chip>
-                          </div>
-                          <div style={{ fontWeight: 500, fontSize: 13.5 }}>{issue.data.title}</div>
-                          <div className="ac-row" style={{ justifyContent: 'space-between', fontSize: 11 }}>
-                            <span className="ac-muted">{issue.data.sprint}</span>
-                            <div className="ac-row" style={{ gap: 4 }}>
-                              {(issue.data.loggedHours ?? 0) > 0 ? <Chip>{issue.data.loggedHours}h</Chip> : null}
-                              {issue.data.assignee ? <Chip>{issue.data.assignee}</Chip> : null}
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
+                return <section key={col.id} className="project-column" onDragOver={(e) => e.preventDefault()}
+                  onDrop={() => { if (dragId !== null) void moveIssue(dragId, col.id).catch((e: Error) => { toast(e.message); void load() }); setDragId(null) }}>
+                  <div className="project-column-heading"><StatusIcon status={col.id} /><strong>{col.label}</strong><span>{colItems.length}</span></div>
+                  <div className="project-column-cards">
+                    {colItems.map((issue) => <Frame key={issue.id} tone="card" className="project-card-frame">
+                      <RowButton className="project-card-row" draggable onDragStart={() => setDragId(issue.id)} onDragEnd={() => setDragId(null)} onClick={() => setEditing(issue)}>
+                        <span className="project-issue-meta"><StatusIcon status={issue.data.status} /><span>{issue.data.code}</span><span className="projects-fill" /><Avatar name={issue.data.assignee} /></span>
+                        <span className="project-issue-title">{issue.data.title}</span>
+                        <span className="project-issue-footer"><span className="project-priority-label"><PriorityIcon priority={issue.data.priority} />{issue.data.priority}</span>
+                          <span className="projects-fill" />{issue.data.sprint && <span className="project-sprint">{issue.data.sprint}</span>}
+                          {(issue.data.loggedHours ?? 0) > 0 && <span className="project-hours"><Clock3 size={12} />{issue.data.loggedHours}h</span>}
+                        </span>
+                      </RowButton>
+                    </Frame>)}
+                    {!colItems.length && <div className="project-column-empty">No issues</div>}
                   </div>
-                )
+                </section>
               })}
             </div>
           </div>
         ) : view === 'list' ? (
           <div className="ac-scroll" style={{ padding: 16 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
+            <table className="projects-table" style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
               <thead>
                 <tr style={{ textAlign: 'left', borderBottom: '1px solid var(--color-border)' }}>
                   <th style={{ padding: 8 }}>Key</th><th style={{ padding: 8 }}>Title</th><th style={{ padding: 8 }}>Status</th><th style={{ padding: 8 }}>Priority</th><th style={{ padding: 8 }}>Sprint</th><th style={{ padding: 8 }}>Logged</th><th style={{ padding: 8 }}>Assignee</th>
@@ -267,14 +262,14 @@ export function App() {
               </thead>
               <tbody>
                 {projectIssues.map((issue) => (
-                  <tr key={issue.id} onClick={() => setEditing(issue)} style={{ borderBottom: '1px solid var(--color-border)', cursor: 'pointer' }}>
-                    <td style={{ padding: 8, fontWeight: 600 }}>{issue.data.code}</td>
+                  <tr key={issue.id} style={{ borderBottom: '1px solid var(--color-border)' }}>
+                    <td style={{ padding: 8 }}><RowButton onClick={() => setEditing(issue)}>{issue.data.code}</RowButton></td>
                     <td style={{ padding: 8 }}>{issue.data.title}</td>
-                    <td style={{ padding: 8 }}><Chip>{issue.data.status.replace('_', ' ')}</Chip></td>
-                    <td style={{ padding: 8 }}><Chip tone={priorityTone(issue.data.priority)}>{issue.data.priority}</Chip></td>
+                    <td style={{ padding: 8 }}><span className="project-table-label"><StatusIcon status={issue.data.status} />{COLUMNS.find((c) => c.id === issue.data.status)?.label}</span></td>
+                    <td style={{ padding: 8 }}><span className="project-table-label"><PriorityIcon priority={issue.data.priority} />{issue.data.priority}</span></td>
                     <td style={{ padding: 8 }}>{issue.data.sprint}</td>
                     <td style={{ padding: 8 }}>{(issue.data.loggedHours ?? 0).toFixed(1)}h</td>
-                    <td style={{ padding: 8 }}>{issue.data.assignee || '—'}</td>
+                    <td style={{ padding: 8 }}><span className="project-table-label"><Avatar name={issue.data.assignee} />{issue.data.assignee || 'Unassigned'}</span></td>
                   </tr>
                 ))}
               </tbody>
@@ -289,16 +284,16 @@ export function App() {
                 <div key={sprint} className="ac-card ac-col" style={{ gap: 10 }}>
                   <div className="ac-row" style={{ justifyContent: 'space-between' }}>
                     <span style={{ fontWeight: 600, fontSize: 15 }}>{sprint}</span>
-                    <Chip tone={pct === 100 ? 'success' : 'primary'}>{done}/{items.length} done ({pct}%)</Chip>
+                    <StatusChip tone={pct === 100 ? 'success' : 'primary'} label={`${done}/${items.length} done (${pct}%)`} />
                   </div>
                   <div style={{ height: 6, borderRadius: 99, background: 'var(--color-muted)', overflow: 'hidden' }}>
                     <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-primary)' }} />
                   </div>
                   {items.map((issue) => (
-                    <div key={issue.id} className="ac-row" onClick={() => setEditing(issue)} style={{ justifyContent: 'space-between', padding: '6px 8px', borderRadius: 6, cursor: 'pointer', background: 'var(--color-sidebar)' }}>
+                    <RowButton key={issue.id} onClick={() => setEditing(issue)} style={{ justifyContent: 'space-between' }}>
                       <div className="ac-row" style={{ gap: 8 }}><span className="ac-muted" style={{ fontSize: 12, fontWeight: 600 }}>{issue.data.code}</span><span>{issue.data.title}</span></div>
-                      <Chip tone={issue.data.status === 'done' ? 'success' : 'neutral'}>{issue.data.status}</Chip>
-                    </div>
+                      <StatusChip tone={issue.data.status === 'done' ? 'success' : 'neutral'} label={issue.data.status} />
+                    </RowButton>
                   ))}
                 </div>
               )
@@ -334,7 +329,7 @@ export function App() {
                       <strong>{rel.data.name}</strong>
                       {rel.data.targetDate ? <span className="ac-muted" style={{ fontSize: 12 }}>Target: {rel.data.targetDate}</span> : null}
                     </div>
-                    <Chip tone={rel.data.status === 'released' ? 'success' : 'primary'}>{rel.data.status} · {pct}%</Chip>
+                    <StatusChip tone={rel.data.status === 'released' ? 'success' : 'primary'} label={`${rel.data.status} · ${pct}%`} />
                   </div>
                   <div style={{ height: 6, borderRadius: 99, background: 'var(--color-muted)', overflow: 'hidden' }}>
                     <div style={{ width: `${pct}%`, height: '100%', background: 'var(--color-primary)' }} />
@@ -345,16 +340,16 @@ export function App() {
           </div>
         ) : (
           <div className="ac-scroll ac-col" style={{ padding: 18, gap: 14 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
+            <div className="projects-report-grid">
               {COLUMNS.map((c) => (
-                <div key={c.id} className="ac-card">
-                  <div className="ac-muted" style={{ fontSize: 12 }}>{c.label}</div>
+                <div key={c.id} className="project-report-card">
+                  <div className="project-table-label"><StatusIcon status={c.id} /><span className="ac-muted" style={{ fontSize: 12 }}>{c.label}</span></div>
                   <div style={{ fontSize: 28, fontWeight: 700 }}>{projectIssues.filter((i) => i.data.status === c.id).length}</div>
                 </div>
               ))}
             </div>
             <div className="ac-card ac-col" style={{ gap: 8 }}>
-              <div className="ac-row" style={{ gap: 6, fontWeight: 600 }}><Activity size={15} /> Recent Activity</div>
+              <div className="ac-row" style={{ gap: 6, fontWeight: 600 }}><Activity size={15} /> Recent activity</div>
               {projectActivity.length === 0 ? <span className="ac-muted">No activity recorded yet.</span> : projectActivity.map((a) => (
                 <div key={a.id} className="ac-row" style={{ justifyContent: 'space-between', fontSize: 13, padding: '4px 0', borderBottom: '1px solid var(--color-border)' }}>
                   <span><strong>{a.data.actor}</strong> — {a.data.summary}</span>

@@ -1,0 +1,16 @@
+id = "projects"
+name = "Projects"
+version = "1.0.0"
+runtime = "native"
+category = "engineering"
+description = "Boards, sprints, roadmaps, reports and plugin-extensible automations"
+icon = "assets/icon.svg"
+screenshots = [
+  "docs/board.webp",
+  "docs/board-dark.webp",
+  "docs/backlog.webp",
+  "docs/roadmap.webp",
+  "docs/reports.webp",
+]
+video = "docs/demo.mp4"
+home = "/projects"

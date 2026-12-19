@@ -1,3 +1,4 @@
+import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -8,7 +9,7 @@ export function createPluginViteConfig(pluginWebDir: string, outFileName: string
   const outDir = path.resolve(pluginWebDir, '..', 'assets')
   return defineConfig({
     root: pluginWebDir,
-    plugins: [react(), viteSingleFile()],
+    plugins: [react(), tailwindcss(), viteSingleFile()],
     resolve: {
       alias: {
         '@acloud/plugin-sdk': path.resolve(repoRoot, 'packages/sdk/src'),

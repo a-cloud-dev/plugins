@@ -1,7 +1,7 @@
 id = "tex"
 name = "TeX"
 version = "1.0.0"
-description = "LaTeX source editor with local math preview and optional Overleaf export."
+description = "LaTeX source editor with local PDF compilation and optional Overleaf export."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/tex"
 screenshots = ["docs/editor.png"]

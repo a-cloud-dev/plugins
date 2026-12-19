@@ -145,14 +145,13 @@ export function App() {
                   return (
                     <td
                       key={ref}
-                      onClick={() => setActiveCell(ref)}
                       style={{
                         padding: 0,
                         border: isSel ? '2px solid var(--color-primary)' : '1px solid var(--color-border)',
                         background: 'var(--color-background)',
                       }}
                     >
-                      <input
+                      <Input
                         value={display}
                         readOnly={!canEdit}
                         onFocus={() => setActiveCell(ref)}
