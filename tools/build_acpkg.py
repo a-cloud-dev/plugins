@@ -1,5 +1,4 @@
 import argparse
-import gzip
 import hashlib
 import io
 import json
@@ -64,9 +63,11 @@ def package_plugin(plugin_dir: Path, out_dir: Path) -> dict:
                 if file.is_file() and file.suffix.lower() in (".webp", ".png", ".svg", ".mp4", ".webm"):
                     add_bytes(f"docs/{file.relative_to(docs_dir).as_posix()}", file.read_bytes())
 
-    with acpkg_path.open("wb") as stream:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=stream, mtime=0) as gz:
-            gz.write(tar_buf.getvalue())
+    zst_bytes = subprocess.check_output(
+        ["zstd", "-q", "-15", "-c"],
+        input=tar_buf.getvalue(),
+    )
+    acpkg_path.write_bytes(zst_bytes)
 
     raw = acpkg_path.read_bytes()
     digest = hashlib.sha256(raw).hexdigest()
