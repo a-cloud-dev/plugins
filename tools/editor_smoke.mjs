@@ -107,9 +107,11 @@ try {
       await frame.getByRole('button', { name: 'Export compiled PDF' }).click()
       await wait('acloud:export-pdf')
       assert.equal(await page.evaluate(() => new TextDecoder().decode(window.messages.find(m => m.type === 'acloud:export-pdf').bytes.slice(0, 5))), '%PDF-')
-      await frame.getByText('Overleaf', { exact: true }).click()
+      await frame.getByRole('button', { name: 'More actions' }).click()
+      await frame.getByRole('menuitem', { name: 'Open in Overleaf' }).click()
       await wait('acloud:overleaf')
       assert.equal(await page.evaluate(() => window.messages.find(m => m.type === 'acloud:overleaf').text), text)
+      await page.waitForTimeout(250)
     } else if (id === 'diagrams') {
       await frame.locator('img').waitFor()
       await frame.getByText('Export PNG').click()
@@ -118,7 +120,7 @@ try {
       await frame.getByText('Measuring motion with sound waves').first().waitFor()
     }
     await page.evaluate(() => document.fonts.ready)
-    if (process.argv.includes('--screenshots')) {
+    if (process.argv.includes('--screenshots') && id !== 'tex') {
       await mkdir('plugins/' + id + '/docs', { recursive: true })
       await page.screenshot({ path: 'plugins/' + id + '/docs/editor.png' })
     }
@@ -146,6 +148,150 @@ try {
     console.log(id, 'passed')
     await page.close()
   }
+
+  const projectPage = await browser.newPage({ viewport: { width: 1360, height: 820 } })
+  projectPage.setDefaultTimeout(16000)
+  const projectErrors = []
+  projectPage.on('pageerror', err => projectErrors.push(err.message))
+  await projectPage.route('**/*', async route => {
+    const url = route.request().url()
+    if (url === 'https://test.invalid/') return route.fulfill({ contentType: 'text/html', body: '<body></body>' })
+    assert.equal(url, 'https://test.invalid/editor')
+    await route.fulfill({
+      contentType: 'text/html',
+      headers: { 'Content-Security-Policy': "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'" },
+      body: await readFile('plugins/tex/assets/editor.html'),
+    })
+  })
+  await projectPage.goto('https://test.invalid/')
+  const projectFiles = [
+    {
+      path: 'main.tex',
+      canEdit: true,
+      text: String.raw`\documentclass[twocolumn]{article}
+\usepackage{amsmath}
+
+\title{Wave Propagation in Layered Media}
+\author{Luna Rivera \and Sam Patel}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\input{sections/abstract}
+\input{sections/introduction}
+\input{sections/experiments}
+
+\end{document}
+`,
+    },
+    {
+      path: 'sections/abstract.tex',
+      canEdit: true,
+      text: String.raw`\begin{abstract}
+We present a concise analytical model for wave dispersion across coupled acoustic layers and validate it against high-speed track measurements.
+\end{abstract}
+`,
+    },
+    {
+      path: 'sections/introduction.tex',
+      canEdit: true,
+      text: String.raw`\section{Introduction}
+A wave carries energy through space at phase velocity $v = f\lambda$, where $f$ denotes frequency and $\lambda$ wavelength.
+
+\subsection{Doppler Shift}
+For a moving source with speed $v_s$, the observed frequency satisfies:
+\[
+  f' = f \left(\frac{v}{v - v_s}\right)
+\]
+`,
+    },
+    {
+      path: 'sections/experiments.tex',
+      canEdit: true,
+      text: String.raw`\section{Experiments}
+We evaluate convergence under step sizes $\eta > 0$:
+\begin{align}
+  \theta_{k+1} &= \theta_k - \eta \nabla \mathcal{L}(\theta_k) \\
+  \|\nabla \mathcal{L}(\theta_k)\|_2 &\le \varepsilon
+\end{align}
+`,
+    },
+    {
+      path: 'references.bib',
+      canEdit: true,
+      text: `@article{rivera2026,
+  author = {Rivera, Luna and Patel, Sam},
+  title = {Wave Propagation in Layered Media},
+  journal = {Acoustics Letters},
+  year = {2026}
+}
+`,
+    },
+  ]
+  await projectPage.evaluate(files => {
+    window.rpcs = []
+    const frame = document.createElement('iframe')
+    frame.sandbox = 'allow-scripts'
+    frame.style = 'position:fixed;inset:0;width:100%;height:100%;border:0'
+    window.addEventListener('message', ({ data }) => {
+      if (data.type === 'acloud:ready') {
+        frame.contentWindow.postMessage({
+          type: 'acloud:init',
+          name: 'main.tex',
+          canEdit: true,
+          exportFormat: 'overleaf',
+          project: { name: 'Wave Propagation', active: 'main.tex', files },
+          bytes: new TextEncoder().encode(files[0].text).buffer,
+        }, '*')
+      } else if (data.type === 'acloud:rpc') {
+        window.rpcs.push({ action: data.action, payload: data.payload })
+        if (data.action === 'tex:add') {
+          frame.contentWindow.postMessage({
+            type: 'acloud:rpc:result',
+            id: data.id,
+            ok: true,
+            result: { path: data.payload.path, text: '', canEdit: true },
+          }, '*')
+        } else if (data.action === 'tex:save') {
+          frame.contentWindow.postMessage({
+            type: 'acloud:rpc:result',
+            id: data.id,
+            ok: true,
+            result: { path: data.payload.path },
+          }, '*')
+        }
+      }
+    })
+    frame.src = '/editor'
+    document.body.append(frame)
+  }, projectFiles)
+
+  const pFrame = projectPage.frameLocator('iframe')
+  await pFrame.getByText('Wave Propagation').first().waitFor()
+  await pFrame.locator('canvas').first().waitFor({ timeout: 24000 })
+  await projectPage.evaluate(() => document.fonts.ready)
+  await projectPage.waitForTimeout(300)
+  if (process.argv.includes('--screenshots')) {
+    await mkdir('plugins/tex/docs', { recursive: true })
+    await projectPage.screenshot({ path: 'plugins/tex/docs/editor.png' })
+  }
+  await pFrame.getByRole('button', { name: 'introduction.tex', exact: true }).click()
+  const pSource = pFrame.locator('textarea').first()
+  assert.match(await pSource.inputValue(), /Doppler Shift/)
+  await pFrame.getByRole('button', { name: 'New file' }).click()
+  await pFrame.getByLabel('File path').fill('sections/conclusion.tex')
+  await pFrame.getByRole('button', { name: 'Create file' }).click()
+  await pFrame.getByRole('button', { name: 'conclusion.tex', exact: true }).waitFor()
+  await pSource.fill('\\section{Conclusion}\nAll tests passed.\n')
+  await pSource.press('Control+s')
+  await projectPage.waitForFunction(() => window.rpcs.some(r => r.action === 'tex:save' && r.payload.path === 'sections/conclusion.tex'))
+  await pFrame.getByRole('button', { name: 'Find and replace (Ctrl+F)' }).click()
+  await pFrame.getByLabel('Find in file').fill('Conclusion')
+  await pFrame.getByText('1 / 1').waitFor()
+  assert.deepEqual(projectErrors, [])
+  console.log('tex-project passed')
+  await projectPage.close()
 } finally {
   await browser.close()
 }

@@ -19,6 +19,8 @@ export {
   rpcCall,
   subscribeHostMessages,
   type EditorInitPayload,
+  type ProjectSource,
+  type EditorProject,
   type HostMessage,
   type ThemeTokens,
 } from './protocol'

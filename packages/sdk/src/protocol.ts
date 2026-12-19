@@ -1,6 +1,22 @@
 export type ThemeTokens = Record<string, string>
 
+export type ProjectSource = { path: string; text: string; canEdit: boolean }
+export type EditorProject = { name: string; active: string; files: ProjectSource[] }
+
+function readProject(value: unknown): EditorProject | undefined {
+  if (!isRecord(value) || typeof value.name !== 'string' || typeof value.active !== 'string' || !Array.isArray(value.files)) return
+  const files: ProjectSource[] = []
+  for (const file of value.files) {
+    if (!isRecord(file) || typeof file.path !== 'string' || typeof file.text !== 'string' || typeof file.canEdit !== 'boolean') return
+    files.push({ path: file.path, text: file.text, canEdit: file.canEdit })
+  }
+  if (files.some(file => file.path === value.active) && files.some(file => file.path === 'main.tex')) {
+    return { name: value.name, active: value.active, files }
+  }
+}
+
 export type EditorInitPayload = {
+  project?: EditorProject
   name: string
   mime: string
   canEdit: boolean
@@ -119,6 +135,7 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
       listener({
         type: 'acloud:init',
         name: raw.name,
+        project: readProject(raw.project),
         mime: typeof raw.mime === 'string' ? raw.mime : 'application/octet-stream',
         canEdit: raw.canEdit === true,
         exportFormat: raw.exportFormat === 'overleaf' || raw.exportFormat === 'png' ? raw.exportFormat : undefined,

@@ -68,6 +68,7 @@ export function usePlugin(): PluginContextValue {
 }
 
 export type LoadedEditorFile = {
+  project?: EditorInitPayload['project']
   name: string
   mime: string
   canEdit: boolean
@@ -128,6 +129,7 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
           : new TextDecoder('utf-8', { fatal: false }).decode(bytes)
       const loaded: LoadedEditorFile = {
         name: payload.name,
+        project: payload.project,
         mime: payload.mime,
         canEdit: payload.canEdit,
         exportFormat: payload.exportFormat,
