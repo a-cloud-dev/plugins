@@ -12,5 +12,5 @@
     (global.set $bump (i32.add (local.get $p) (local.get $n)))
     (local.get $p))
   (func (export "acloud_call") (param i32 i32 i32 i32) (result i64)
-    (call $host_call (i32.const 64) (i32.const 6) (i32.const 96) (i32.const 88)))
+    (call $host_call (i32.const 64) (i32.const 6) (i32.const 96) (i32.const 87)))
 )
