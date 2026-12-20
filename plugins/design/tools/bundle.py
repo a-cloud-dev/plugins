@@ -21,9 +21,12 @@ WASM_HEADER = """
 <script type="module">
 {snippet}
 {bindgen}
+{live}
 {bridge}
+const designLive = createDriveLive();
+const DriveSocket = designLive.DriveSocket;
 const designCanvas = document.querySelector("#figcraft_canvas");
-connectDrive(designCanvas);
+const failDesignLoad = connectDrive(designCanvas, window, designLive);
 try {{
     const encoded = document.querySelector("#acloud-figcraft-module");
     const compressed = Uint8Array.fromBase64(encoded.textContent);
@@ -33,6 +36,7 @@ try {{
     }});
     await __wbg_init({{ module_or_path: response }});
 }} catch (error) {{
+    failDesignLoad();
     document.querySelector("#figcraft_loading").textContent = "Design requires a current browser with WebAssembly and WebGL.";
     console.error("Could not start FigCraft:", error);
 }}
@@ -58,9 +62,14 @@ def pack(archive: bytes, assets: Path):
         bindgen, replaced = re.subn(r"^import \{ egui_text_agent_activate, egui_text_agent_listener, egui_text_agent_session \} from '\./snippets/eframe-[a-f0-9]+/inline0\.js';\n", "", bindgen)
         if replaced != 1 or re.search(r"^import\s", bindgen, re.M):
             raise ValueError("Unexpected FigCraft module imports")
+        socket = "new WebSocket(getStringFromWasm0(arg0, arg1))"
+        if bindgen.count(socket) != 1 or len(re.findall(r"\bnew WebSocket\b", bindgen)) != 1:
+            raise ValueError("Unexpected FigCraft WebSocket constructor")
+        bindgen = bindgen.replace(socket, "new DriveSocket(getStringFromWasm0(arg0, arg1))")
         snippet = upstream.read(snippet_name).decode("utf-8")
         bridge = (BASE / "tools" / "bridge.js").read_text(encoding="utf-8")
-        if any("</script" in source.lower() for source in (bindgen, snippet, bridge)):
+        live = (BASE / "tools" / "live.js").read_text(encoding="utf-8")
+        if any("</script" in source.lower() for source in (bindgen, snippet, bridge, live)):
             raise ValueError("FigCraft source cannot be inlined safely")
         html = upstream.read(root + "index.html").decode("utf-8")
         html, original_scripts = SCRIPT.subn("", html)
@@ -71,7 +80,7 @@ def pack(archive: bytes, assets: Path):
         html = html.replace(old_canvas,
             '<canvas id="figcraft_canvas" data-host="page" data-save="managed" data-control></canvas>')
         data = base64.b64encode(upstream.read(binary_name)).decode("ascii")
-        inline = WASM_HEADER.format(data=data, snippet=snippet, bindgen=bindgen, bridge=bridge)
+        inline = WASM_HEADER.format(data=data, snippet=snippet, bindgen=bindgen, bridge=bridge, live=live)
         html = html.replace("</body>", inline + "</body>")
         assets.mkdir(parents=True, exist_ok=True)
         (assets / "editor.html").write_text(html, encoding="utf-8")

@@ -31,9 +31,16 @@ jobs:
           echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
       - run: npm ci --ignore-scripts
       - run: npx playwright install chromium --only-shell
-      - run: node --test plugins/design/tests/bridge.test.mjs
+      - run: node --test plugins/design/tests/bridge.test.mjs plugins/design/tests/live.test.mjs
       - run: python3 plugins/design/tools/bundle.py
-      - run: node --test plugins/design/tests/editor.mjs
+      - run: node --test --test-concurrency=1 plugins/design/tests/editor.mjs plugins/design/tests/workflow.mjs plugins/design/tests/figma-real.mjs
+      - run: |
+          cd "$RUNNER_TEMP"
+          curl --fail --silent --show-error --location --retry 2 -o figcraft-server.tar.gz https://github.com/storytold/figcraft/releases/download/v0.21.0/figcraft-server-0.21.0-linux-x86_64.tar.gz
+          echo 'd230a13172be97f50bbc8f9324f81b5a0162c6ad52b9f18d35be052a0eb61469  figcraft-server.tar.gz' | sha256sum --check
+          tar xzf figcraft-server.tar.gz
+          cd "$GITHUB_WORKSPACE"
+          FIGCRAFT_TEST_SERVER="$RUNNER_TEMP/figcraft-server-0.21.0-linux-x86_64/figcraft-server" node --test plugins/design/tests/live.mjs
       - run: |
           rustup target add wasm32-unknown-unknown
           python3 tools/build_acpkg.py --plugin design --out "$RUNNER_TEMP/design-package"

@@ -2,10 +2,11 @@
 
 Design opens native `.figcraft` files from Drive in the [original FigCraft web editor](https://github.com/storytold/figcraft), not a screenshot or a separate hosted application. Use FigCraft’s canvas, layers, components, auto layout and prototypes. Drive permissions still govern whether the embedded editor may write the original.
 
-- **Save** writes the original `.figcraft` to Drive with the existing file revision check. The engine considers it saved only after Drive confirms that precise save.
+- **Without live collaboration enabled**, Save writes the original `.figcraft` to Drive with the existing file revision check. The engine considers it saved only after Drive confirms that precise save.
 - **Save As** downloads a separate native copy after a.cloud asks you to confirm. Further saves in that copied tab cannot overwrite the original Drive file. PNG, JPEG, WebP, SVG, and PDF exports are also separate downloads.
 - **Figma import is best effort.** Open a `.fig` from Drive in the Figma import view; it opens in memory and can only be saved as a separate `.figcraft` copy. You can also import a compatible Figma REST export in the File menu. Design never overwrites Figma originals and does not promise a lossless Figma round trip.
-- The editor’s native rendering needs WebGL2 or WebGPU. The sandbox does not permit outbound network connections; FigCraft’s standalone collaboration server is not part of this package. This package’s sharing is a.cloud Drive permissions and revision-safe saves, not simultaneous live editing.
+- **Live editing** is available for native designs when the a.cloud server enables its Design authority. The authority applies Drive access and confirms shared changes; the browser can still download a separate copy. Opening a Figma original never starts a live session. Without the authority, native files retain the normal revision-checked save flow.
+- The editor needs WebGL2 or WebGPU. The sandbox still permits no outbound connections. In live mode only, the parent can grant one binary channel for the current Drive file. FigCraft's standalone publishing, invite links and servers are not available inside a.cloud; use Drive sharing instead.
 
 ## Build and verify
 
@@ -22,10 +23,12 @@ To smoke test the original embedded editor with Chromium:
 ```sh
 python3 plugins/design/tools/bundle.py
 npx playwright install chromium --only-shell
-node --test plugins/design/tests/editor.mjs
+node --test plugins/design/tests/bridge.test.mjs plugins/design/tests/live.test.mjs plugins/design/tests/editor.mjs
 ```
 
 The test loads the embedded UI under the same opaque iframe and CSP as a.cloud, opens the engine-generated blank archive, edits and saves it, and reloads the edited document. For a known Figma test fixture, set `FIGCRAFT_TEST_FIG` to its absolute path.
+
+To verify real-time synchronization through the parent bridge, point `FIGCRAFT_TEST_SERVER` to the official v0.21.0 `figcraft-server` executable and run `node --test plugins/design/tests/live.mjs`. The test uses an isolated localhost server and temporary synthetic file. It checks two real sandboxed editors, reconnection, a view-only observer, and separate downloads. The test fixture is not the production authorization layer.
 
 ## Upstream attribution
 

@@ -22,7 +22,7 @@ extensions = [".figcraft"]
 mime_types = ["application/vnd.figcraft+zip"]
 mode = "canvas"
 entry = "assets/editor.html"
-capabilities = ["view", "edit"]
+capabilities = ["view", "edit", "acloud-design-open-v1", "acloud-design-live-v2"]
 
 [[contributes.editors]]
 id = "figma-import"
@@ -31,11 +31,11 @@ extensions = [".fig"]
 mime_types = []
 mode = "canvas"
 entry = "assets/editor.html"
-capabilities = ["view"]
+capabilities = ["view", "acloud-design-open-v1"]
 
 [descriptions]
-en = "Design inside Drive with FigCraft’s original canvas, layers, components, auto layout and prototypes. Save native FigCraft files back to Drive; import Figma files as separate copies."
-de = "Gestalte direkt in Drive mit FigCrafts Original-Canvas, Ebenen, Komponenten, Auto-Layout und Prototypen. Speichere FigCraft-Dateien in Drive und importiere Figma-Dateien als separate Kopien."
+en = "Design inside Drive with FigCraft’s original canvas, layers, components, auto layout and prototypes. Save native FigCraft files back to Drive or edit them together when the Design authority is enabled. Import Figma files as separate copies."
+de = "Gestalte direkt in Drive mit FigCrafts Original-Canvas, Ebenen, Komponenten, Auto-Layout und Prototypen. Speichere FigCraft-Dateien in Drive oder bearbeite sie gemeinsam, wenn der Live-Dienst für Design aktiviert ist. Importiere Figma-Dateien als separate Kopien."
 
 [[changelog]]
 version = "0.1.0"

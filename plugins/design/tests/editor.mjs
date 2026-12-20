@@ -46,6 +46,7 @@ test("loads the real FigCraft engine inside the opaque Drive sandbox and saves a
             bytes: Uint8Array.from(bytes).buffer,
         }), { bytes: [...field], editable: canEdit, name });
         await load(blank, true);
+        await page.waitForFunction(() => window.messages.some(message => message.type === "acloud:design-opened"));
         await frame.waitForFunction(async () => JSON.stringify(await window.figcraft?.docInspect().catch(() => null) ?? null).includes("Page 1"));
         const shape = await frame.evaluate(() => window.figcraft.execute("node.create", {
             type: "rectangle", name: "Integrated design rectangle", x: 50, y: 70, width: 240, height: 150,
@@ -87,6 +88,7 @@ test("loads the real FigCraft engine inside the opaque Drive sandbox and saves a
             await page.reload();
             await page.waitForFunction(() => window.messages.some(message => message.type === "acloud:ready"));
             await load(fixture, true, "northstar.fig");
+            await page.waitForFunction(() => window.messages.some(message => message.type === "acloud:design-opened"));
             const importFrame = page.frames()[1];
             await importFrame.waitForFunction(async () => {
                 const state = await window.figcraft?.docInspect().catch(() => null);
