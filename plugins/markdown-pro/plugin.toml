@@ -1,6 +1,6 @@
 id = "markdown-pro"
 name = "Markdown Pro"
-version = "1.1.0"
+version = "1.2.0"
 description = "React + TypeScript + Rust WASM split-pane Markdown editor plugin with outline, interactive tasklists, GFM tables, and persistent preferences."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/markdown-pro"

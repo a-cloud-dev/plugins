@@ -1,12 +1,12 @@
 {
-  "plugins/projects": "2.1.0",
-  "plugins/wiki": "2.1.0",
-  "plugins/markdown-pro": "1.1.0",
-  "plugins/docs-editor": "2.0.0",
-  "plugins/sheets-editor": "2.0.0",
-  "plugins/slides-editor": "2.0.0",
-  "plugins/tex": "1.0.0",
-  "plugins/references": "1.0.0",
-  "plugins/diagrams": "1.0.0",
-  "plugins/pdf-editor": "1.0.0"
+  "plugins/projects": "2.2.0",
+  "plugins/wiki": "2.2.0",
+  "plugins/markdown-pro": "1.2.0",
+  "plugins/docs-editor": "2.1.0",
+  "plugins/sheets-editor": "2.1.0",
+  "plugins/slides-editor": "2.1.0",
+  "plugins/tex": "1.1.0",
+  "plugins/references": "1.1.0",
+  "plugins/diagrams": "1.1.0",
+  "plugins/pdf-editor": "1.1.0"
 }
