@@ -8,11 +8,7 @@ homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/wiki"
 category = "knowledge"
 description = "Spaces, collaborative Markdown pages, revision history, stars, and Drive attachments — installable with 1 click."
 icon = "assets/icon.svg"
-screenshots = [
-  "docs/wiki.webp",
-  "docs/editor.webp",
-  "docs/search.webp",
-]
+screenshots = ["docs/wiki.webp", "docs/checklist.webp"]
 video = "docs/demo.mp4"
 home = "/apps/wiki"
 
@@ -28,3 +24,14 @@ target = "app.main"
 mode = "canvas"
 entry = "assets/index.html"
 title = "Wiki"
+
+[descriptions]
+en = "Write a team handbook in shared spaces. Edit pages together, discuss decisions in comments, and revisit earlier versions when plans change."
+de = "Schreibt euer Team-Handbuch in gemeinsamen Bereichen. Bearbeitet Seiten zusammen, besprecht Entscheidungen in Kommentaren und schaut bei Bedarf frühere Versionen nach."
+
+[[changelog]]
+version = "2.2.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Brought Wiki back as a native a.cloud app.", "Integrated shared editor controls into the plugin suite."]
+de = ["Wiki ist wieder als native a.cloud-App verfügbar.", "Die Plugin-Suite verwendet gemeinsame Editor-Bedienelemente."]

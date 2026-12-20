@@ -8,6 +8,8 @@ category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 
 [network]
 default_min_zone = "public"
@@ -23,3 +25,14 @@ mime_types = ["application/pdf"]
 mode = "engine"
 entry = "assets/worker.js"
 capabilities = ["view", "edit"]
+
+[descriptions]
+en = "Read PDFs in Drive, find passages, highlight text and leave comments. Browse thumbnails to reach a page without scrolling through the full file."
+de = "Lies PDFs in Drive, finde Textstellen, markiere sie und hinterlasse Kommentare. Springe über Seitenminiaturen direkt zur richtigen Seite."
+
+[[changelog]]
+version = "1.1.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Bundled the full Rust/WASM PDF engine."]
+de = ["Die vollständige Rust/WASM-PDF-Engine ist im Paket enthalten."]

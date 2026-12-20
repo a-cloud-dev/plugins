@@ -4,7 +4,8 @@ version = "1.1.0"
 description = "Multi-file LaTeX projects in Drive with chapter tabs, project search, BibTeX and local PDF compilation."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/tex"
-screenshots = ["docs/editor.png", "docs/mobile.png"]
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 readme = "README.md"
 category = "editors"
 runtime = "wasm"
@@ -28,3 +29,14 @@ capabilities = ["view", "edit"]
 
 [config.instance]
 server_tex_enabled = { type = "boolean", label = "Allow server compilation with TeX Live (requires the TeX worker)", default = "false" }
+
+[descriptions]
+en = "Write multi-file LaTeX projects in Drive. Switch between chapters, search your source, work with BibTeX, and compile a local PDF preview."
+de = "Schreibe LaTeX-Projekte mit mehreren Dateien in Drive. Wechsle zwischen Kapiteln, durchsuche den Quelltext, nutze BibTeX und kompiliere eine lokale PDF-Vorschau."
+
+[[changelog]]
+version = "1.1.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Aligned LaTeX editor controls with the shared a.cloud UI."]
+de = ["Die Bedienelemente des LaTeX-Editors wurden an die gemeinsame a.cloud-Oberfläche angepasst."]

@@ -4,7 +4,8 @@ version = "1.1.0"
 description = "Edit Graphviz DOT diagrams with a live local preview and PNG export."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/diagrams"
-screenshots = ["docs/editor.png"]
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 readme = "README.md"
 category = "editors"
 runtime = "wasm"
@@ -25,3 +26,14 @@ mime_types = ["text/vnd.graphviz"]
 mode = "canvas"
 entry = "assets/editor.html"
 capabilities = ["view", "edit"]
+
+[descriptions]
+en = "Write Graphviz DOT and see the diagram update as you edit. Export a PNG for documents and presentations without sending the source to a rendering service."
+de = "Schreibe Graphviz DOT und sieh beim Bearbeiten, wie sich das Diagramm verändert. Exportiere ein PNG für Dokumente und Präsentationen, ohne den Quelltext an einen Renderdienst zu senden."
+
+[[changelog]]
+version = "1.1.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Aligned the diagram editor controls with the shared a.cloud UI."]
+de = ["Die Bedienelemente des Diagramm-Editors wurden an die gemeinsame a.cloud-Oberfläche angepasst."]

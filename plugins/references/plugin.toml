@@ -4,7 +4,8 @@ version = "1.1.0"
 description = "A BibTeX literature library with source-preserving editing and citation tools."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/references"
-screenshots = ["docs/editor.png"]
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 readme = "README.md"
 category = "editors"
 runtime = "wasm"
@@ -25,3 +26,14 @@ mime_types = ["application/x-bibtex", "text/x-bibtex"]
 mode = "canvas"
 entry = "assets/editor.html"
 capabilities = ["view", "edit"]
+
+[descriptions]
+en = "Keep a BibTeX library in Drive. Find and edit references, preserve the original source format, and copy citation keys into your work."
+de = "Pflege deine BibTeX-Literaturdatenbank in Drive. Finde und bearbeite Quellen, behalte das ursprüngliche Dateiformat und kopiere Zitierschlüssel in deine Arbeit."
+
+[[changelog]]
+version = "1.1.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Aligned library editor controls with the shared a.cloud UI."]
+de = ["Die Bedienelemente der Literaturdatenbank wurden an die gemeinsame a.cloud-Oberfläche angepasst."]
