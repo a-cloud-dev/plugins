@@ -6,12 +6,10 @@ function PdfPage({
   document,
   page,
   zoom,
-  onVisible,
 }: {
   document: PDFDocumentProxy
   page: number
   zoom: number
-  onVisible?: (page: number) => void
 }) {
   const [width, setWidth] = useState(0)
   const host = useRef<HTMLDivElement>(null)
@@ -27,28 +25,13 @@ function PdfPage({
   }, [])
 
   useEffect(() => {
-    const node = host.current
-    if (!node || !onVisible) return
-    const observer = new IntersectionObserver(
-      entries => {
-        if (entries.some(entry => entry.isIntersecting && entry.intersectionRatio >= 0.45)) {
-          onVisible(page)
-        }
-      },
-      { threshold: [0.45] },
-    )
-    observer.observe(node)
-    return () => observer.disconnect()
-  }, [page, onVisible])
-
-  useEffect(() => {
     if (!width) return
     let cancelled = false
     let task: ReturnType<Awaited<ReturnType<PDFDocumentProxy['getPage']>>['render']> | undefined
     void document.getPage(page).then(pdfPage => {
       if (cancelled || !canvas.current) return
-      const available = Math.max(240, width - 36)
-      const scale = Math.min(1.85, available / pdfPage.getViewport({ scale: 1 }).width) * zoom / 100
+      const available = width
+      const scale = available / pdfPage.getViewport({ scale: 1 }).width * zoom / 100
       const viewport = pdfPage.getViewport({ scale })
       const ratio = Math.min(window.devicePixelRatio || 1, 2, 4096 / Math.max(viewport.width, viewport.height))
       const el = canvas.current
@@ -85,7 +68,33 @@ export function PdfPreview({
 }) {
   const [document, setDocument] = useState<PDFDocumentProxy | null>(null)
   const [error, setError] = useState('')
-  const [currentPage, setCurrentPage] = useState(1)
+  const pages = useRef<HTMLDivElement>(null)
+  const report = useRef(onMeta)
+  report.current = onMeta
+
+  useEffect(() => {
+    const scroller = pages.current?.parentElement
+    if (!document || !scroller) return
+    let current = 0
+    const updatePage = () => {
+      const top = scroller.getBoundingClientRect().top + 20
+      const children = pages.current?.children
+      if (!children?.length) return
+      let index = 0
+      while (index < children.length - 1 && children[index].getBoundingClientRect().bottom <= top) index++
+      if (current === index + 1) return
+      current = index + 1
+      report.current?.(current, document.numPages)
+    }
+    const size = new ResizeObserver(updatePage)
+    size.observe(scroller)
+    if (pages.current) size.observe(pages.current)
+    scroller.addEventListener('scroll', updatePage)
+    return () => {
+      size.disconnect()
+      scroller.removeEventListener('scroll', updatePage)
+    }
+  }, [document])
 
   useEffect(() => {
     const port = new PdfWorker()
@@ -96,8 +105,6 @@ export function PdfPreview({
     void loading.promise.then(doc => {
       if (!cancelled) {
         setDocument(doc)
-        setCurrentPage(1)
-        onMeta?.(1, doc.numPages)
       }
     }).catch(err => {
       if (!cancelled) setError(String(err))
@@ -112,7 +119,7 @@ export function PdfPreview({
   if (!document) return <p className="pdf-loading">Rendering PDF…</p>
 
   const total = document.numPages
-  return <div className="pdf-preview">
+  return <div className="pdf-preview" ref={pages}>
     {Array.from({ length: total }, (_, idx) => {
       const pageNum = idx + 1
       return <PdfPage
@@ -120,12 +127,6 @@ export function PdfPreview({
         document={document}
         page={pageNum}
         zoom={zoom}
-        onVisible={p => {
-          if (p !== currentPage) {
-            setCurrentPage(p)
-            onMeta?.(p, total)
-          }
-        }}
       />
     })}
   </div>

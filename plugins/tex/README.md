@@ -1,6 +1,16 @@
 # TeX Editor
 
-Create multi-file LaTeX projects directly under `Drive/TeX` from publication templates (Blank, Article, Two-Column Journal, Thesis) or open any `.tex` / `.ltx` file from Drive. Built 100% on a.cloud's Material 3 component library with an Overleaf-class split workspace, built-in package manager, real BibTeX compilation, multi-user collaboration, and AI assistant integration.
+Choose **New → TeX project** in Drive and select Blank, Article, Two-Column Journal or Thesis. The project lives in `Drive/TeX/<name>`. Opening `main.tex` or one of its chapters loads the project. Standalone `.tex` and `.ltx` files also work.
+
+![Editing a chapter alongside its compiled PDF](docs/editor.png)
+
+## Writing and reviewing
+
+Open a chapter in the file tree or jump to its heading in the outline. File tabs remember your selection and scroll position. Closing a tab leaves edits in the project. Save all changed files with Ctrl/Cmd+S.
+
+Use Ctrl/Cmd+F for the current file and Ctrl/Cmd+Shift+F for project search. Selecting a result opens its file and highlights the match. The PDF follows the selected main document. Use Ctrl/Cmd+Enter to compile, the page arrows to navigate, and the zoom percentage to fit the page to the pane.
+
+The editor uses the shared a.cloud controls. Project sharing includes presence and saved changes. The optional Overleaf handoff sends only the active file after confirmation.
 
 ## Features
 

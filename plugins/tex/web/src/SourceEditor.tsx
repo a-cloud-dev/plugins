@@ -40,9 +40,7 @@ export function SourceEditor({
   onShortcut?: (action: 'bold' | 'italic' | 'math' | 'find') => void
 }) {
   const painted = useRef<HTMLPreElement>(null)
-  const numbers = useRef<HTMLDivElement>(null)
-  const tokens = useMemo(() => highlight(source), [source])
-  const lineCount = useMemo(() => source.split('\n').length, [source])
+  const lines = useMemo(() => source.split('\n').map(highlight), [source])
 
   const issueByLine = useMemo(() => {
     const map = new Map<number, LogIssue>()
@@ -62,7 +60,6 @@ export function SourceEditor({
       painted.current.scrollTop = input.current.scrollTop
       painted.current.scrollLeft = input.current.scrollLeft
     }
-    if (numbers.current) numbers.current.scrollTop = input.current.scrollTop
   }
 
   const position = () => {
@@ -75,7 +72,7 @@ export function SourceEditor({
 
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
     const mod = event.metaKey || event.ctrlKey
-    if (mod && event.key.toLowerCase() === 'f') {
+    if (mod && !event.shiftKey && event.key.toLowerCase() === 'f') {
       event.preventDefault()
       onShortcut?.('find')
       return
@@ -145,30 +142,27 @@ export function SourceEditor({
   }
 
   return <div className="source-editor">
-    <div className="line-numbers" ref={numbers} aria-hidden="true">
-      {Array.from({ length: lineCount }, (_, i) => {
-        const lineNumber = i + 1
-        const issue = issueByLine.get(lineNumber)
-        const cls = [
-          'line-num',
-          lineNumber === activeLine ? 'is-active' : '',
-          issue ? 'has-' + issue.severity : '',
-        ].filter(Boolean).join(' ')
-        return <div key={i} className={cls} title={issue?.message}>
-          {issue && <span className={'gutter-dot dot-' + issue.severity} />}
-          <span>{lineNumber}</span>
-        </div>
-      })}
-    </div>
     <div className="source-layer">
-      <pre className="highlight-layer" ref={painted} aria-hidden="true">{tokens}{'\n'}</pre>
+      <pre className="highlight-layer" ref={painted} aria-hidden="true">
+        {lines.map((tokens, index) => {
+          const number = index + 1
+          const issue = issueByLine.get(number)
+          return <span className="code-line" key={index} data-line={number}>
+            <span className={number === activeLine ? 'line-num is-active' : 'line-num'}>
+              {issue && <span className={'gutter-dot dot-' + issue.severity} />}
+              {number}
+            </span>
+            {tokens}
+          </span>
+        })}
+      </pre>
       <Textarea
         aria-label="LaTeX source"
         ref={input}
         value={source}
         readOnly={!canEdit}
         spellCheck={false}
-        wrap="off"
+        wrap="soft"
         onKeyDown={onKeyDown}
         onScroll={sync}
         onSelect={position}

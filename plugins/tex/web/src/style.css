@@ -43,10 +43,9 @@
   align-items: center;
   gap: 7px;
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  color: var(--foreground);
 }
 
 .project-heading {
@@ -188,24 +187,19 @@
   tab-size: 2;
 }
 
-.line-numbers {
-  overflow: hidden;
-  flex-shrink: 0;
-  min-width: 52px;
-  padding: 16px 10px 16px 6px;
-  color: var(--color-subtle, var(--color-muted-foreground));
-  text-align: right;
-  user-select: none;
-  background: var(--color-background);
-  border-right: 1px solid color-mix(in srgb, var(--color-border) 55%, transparent);
-}
-
+.source-editor { --gutter: 56px; }
+.code-line { display: block; min-height: 22px; position: relative; }
 .line-num {
+  position: absolute;
+  right: 100%;
+  width: var(--gutter);
+  padding-right: 14px;
+  color: var(--subtle-foreground);
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  height: 22px;
+  user-select: none;
 }
 
 .line-num.is-active {
@@ -242,14 +236,16 @@
   width: 100%;
   height: 100%;
   margin: 0;
-  padding: 16px 14px;
+  padding: 16px 14px 16px var(--gutter);
   border: 0;
   border-radius: 0;
   font: inherit;
   letter-spacing: inherit;
   tab-size: inherit;
-  white-space: pre;
-  overflow-wrap: normal;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+  font-variant-ligatures: none;
   box-sizing: border-box;
 }
 
@@ -283,9 +279,10 @@
 .syntax-brace { color: var(--color-signal-orange, #d96b27); }
 
 .preview-scroll {
+  container-type: size;
   overflow: auto;
   flex: 1;
-  padding: 20px 18px 32px;
+  padding: 16px 16px 32px;
   background: var(--color-muted);
 }
 
@@ -323,11 +320,18 @@
 
 .pdf-page-frame {
   display: flex;
-  justify-content: center;
   width: 100%;
 }
 
+.pdf-page-frame:last-child:not(:only-child) {
+  min-height: calc(100cqh + 16px);
+  align-items: flex-start;
+}
+
 .pdf-preview canvas {
+  margin-inline: auto;
+  flex: none;
+  max-width: none;
   background: white;
   border-radius: 2px;
   box-shadow: 0 2px 12px rgb(0 0 0 / .14);
@@ -757,6 +761,39 @@
   color: var(--color-foreground);
 }
 
+.pane-tools {
+  display: flex;
+  align-items: center;
+  height: 39px;
+  flex: none;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  background: var(--sidebar);
+  padding: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.source-tab {
+  display: flex;
+  align-items: center;
+  flex: none;
+  height: 100%;
+  max-width: 190px;
+  padding-inline: 4px;
+  gap: 2px;
+}
+.source-tab:has([aria-current]) {
+  box-shadow: inset 0 -2px var(--primary);
+  background: var(--background);
+}
+.source-tab [data-slot=row-button] { font-size: 13px; }
+.source-tab [aria-current] svg { color: var(--primary); }
+.source-tab svg { flex: none; }
+.pdf-tools .tools { flex: none; }
+.pdf-tools .page-counter { white-space: nowrap; }
+@media (max-width: 940px) { .formatting { display: none; } }
 @media (max-width: 780px) {
   .formatting,
   .word-count { display: none; }
@@ -769,10 +806,19 @@
 
 @media (max-width: 720px) {
   .workspace { flex-direction: column; }
+  .workspace:not(:has(.outline)) .activity-rail { display: none; }
+  .activity-rail { flex-direction: row; width: 100%; padding: 3px 8px; border-bottom: 1px solid var(--border); }
+  .workspace .preview-pane { flex: 1 !important; }
+  .tex-app footer .compile-status { margin-left: auto; }
+  .tex-app footer { white-space: nowrap; }
+  .tree-file-menu { opacity: 1; }
   .outline { width: 100% !important; max-height: 36%; border-bottom: 1px solid var(--color-border); }
   .pane-splitter { display: none; }
   .source-pane { flex: 1 !important; border-bottom: 1px solid var(--color-border); }
   .preview-scroll { padding: 12px; }
-  .line-numbers { min-width: 36px; }
+  .source-editor { --gutter: 40px; }
   .tex-app footer .path { display: none; }
 }
+.search-hit { display: grid; gap: 3px; min-width: 0; padding: 4px; }
+.search-hit span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.search-summary, .search-hit span:first-child { color: var(--muted-foreground); font-size: 12px; }

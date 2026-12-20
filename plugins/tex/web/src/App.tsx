@@ -8,6 +8,8 @@ import {
   Braces,
   Check,
   Columns2,
+  ChevronUp,
+  ChevronDown,
   Download,
   Ellipsis,
   ExternalLink,
@@ -30,6 +32,7 @@ import {
   Plus,
   RefreshCw,
   Search,
+  SearchCode,
   Settings2,
   Sigma,
   Sparkles,
@@ -57,7 +60,9 @@ import { FindBar } from './FindBar'
 import { HistoryPanel } from './HistoryPanel'
 import { PackagesPanel } from './PackagesPanel'
 import { PdfPreview } from './PdfPreview'
+import { ProjectSearch } from './ProjectSearch'
 import { ProjectTree } from './ProjectTree'
+import { SourceTabs } from './SourceTabs'
 import { SourceEditor } from './SourceEditor'
 import { compileTex, disposeCompiler } from './compile'
 import { countProjectWords, parseCompileLog, type LogIssue } from './logParser'
@@ -65,9 +70,9 @@ import { addUsePackage, removeUsePackage, type TexPackageSpec } from './packageC
 import { outline, Preview } from './preview'
 
 type Mode = 'split' | 'source' | 'preview'
-type SideTab = 'files' | 'packages' | 'bibtex' | 'comments' | 'history' | 'ai'
+type SideTab = 'search' | 'files' | 'packages' | 'bibtex' | 'comments' | 'history' | 'ai'
 
-const DEFAULT_SIDEBAR = 272
+const DEFAULT_SIDEBAR = 232
 const MIN_SIDEBAR = 210
 const MAX_SIDEBAR = 440
 
@@ -88,6 +93,7 @@ export function App() {
   const [sideTab, setSideTab] = useState<SideTab>('files')
   const [sidebarWidth, setSidebarWidth] = useState(DEFAULT_SIDEBAR)
   const [splitRatio, setSplitRatio] = useState(50)
+  const [query, setQuery] = useState('')
   const [showFind, setShowFind] = useState(false)
   const [autoCompile, setAutoCompile] = useState(false)
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
@@ -127,6 +133,7 @@ export function App() {
     }
   })
 
+  const { call, setDirty: notifyDirty } = editor
   const project = editor.file?.project
   const aiEnabled = editor.file?.aiEnabled === true
   const canEdit = Boolean(editor.file?.canEdit && file?.canEdit)
@@ -163,7 +170,7 @@ export function App() {
   const syncFromServer = useCallback(async (forceAll = false) => {
     if (!project) return
     try {
-      const res = await editor.call<{ files: ProjectSource[] } | null>('tex:reload', {})
+      const res = await call<{ files: ProjectSource[] } | null>('tex:reload', {})
       if (!res?.files) return
       setFiles(prev => {
         const localByPath = new Map(prev.map(item => [item.path, item]))
@@ -176,24 +183,25 @@ export function App() {
       })
       if (forceAll) {
         setDirty(new Set())
-        editor.setDirty(false)
+        notifyDirty(false)
       }
       setRemoteChanged([])
     } catch {
       return
     }
-  }, [editor, project])
+  }, [call, notifyDirty, project])
 
+  const cursor = useRef({ activePath: active, line: position[0] })
+  cursor.current = { activePath: active, line: position[0] }
   useEffect(() => {
     if (!project) return
     let stopped = false
+    let pending = false
     const beat = async () => {
-      if (stopped || document.hidden) return
+      if (stopped || document.hidden || pending) return
       try {
-        const res = await editor.call<{ collaborators: Collaborator[]; changedPaths: string[] }>('tex:presence', {
-          activePath: active,
-          line: position[0],
-        })
+        pending = true
+        const res = await call<{ collaborators: Collaborator[]; changedPaths: string[] }>('tex:presence', cursor.current)
         if (stopped || !res) return
         setCollaborators(res.collaborators ?? [])
         const changed = res.changedPaths ?? []
@@ -204,7 +212,7 @@ export function App() {
         }
       } catch {
         return
-      }
+      } finally { pending = false }
     }
     void beat()
     const timer = window.setInterval(() => void beat(), 5000)
@@ -212,15 +220,32 @@ export function App() {
       stopped = true
       window.clearInterval(timer)
     }
-  }, [project, active, position[0], editor, syncFromServer])
+  }, [project, call, syncFromServer])
 
+  const locations = useRef(new Map<string, { start: number; end: number; top: number; left: number }>())
   const openFile = useCallback((path: string) => {
+    const field = input.current
+    if (field) locations.current.set(active, {
+      start: field.selectionStart, end: field.selectionEnd, top: field.scrollTop, left: field.scrollLeft,
+    })
+    const location = locations.current.get(path)
+    requestAnimationFrame(() => {
+      const next = input.current
+      if (!next) return
+      next.focus({ preventScroll: true })
+      next.setSelectionRange(location?.start ?? 0, location?.end ?? 0)
+      next.scrollTop = location?.top ?? 0
+      next.scrollLeft = location?.left ?? 0
+      const lines = next.value.slice(0, next.selectionStart).split('\n')
+      setPosition([lines.length, lines.at(-1)!.length + 1])
+      setOffset(next.selectionStart)
+    })
     setActive(path)
     setPosition([1, 1])
     setOffset(0)
     if (mode === 'preview') setMode(window.innerWidth < 720 ? 'source' : 'split')
     if (window.innerWidth < 720) setShowSidebar(false)
-  }, [mode])
+  }, [active, mode])
 
   const addFile = async (path: string, initialText?: string) => {
     const added = await editor.call<ProjectSource>('tex:add', initialText !== undefined ? { path, text: initialText } : { path })
@@ -261,13 +286,15 @@ export function App() {
     disposeCompiler()
   }, [])
 
-  const compile = useCallback(async (overrideMain?: string) => {
+  const attempted = useRef<{ files: ProjectSource[]; main: string } | null>(null)
+  const compile = useCallback(async (overrideMain?: string, background = false) => {
     if (job.current) return
     const targetMain = overrideMain ?? mainFile
     const snapshot = latest.current
     const targetSource = snapshot.find(item => item.path === targetMain)?.text ?? ''
     if (!targetSource.trim()) return
-    if (mode === 'source') setMode(window.innerWidth < 720 ? 'preview' : 'split')
+    if (!background && mode === 'source') setMode(window.innerWidth < 720 ? 'preview' : 'split')
+    attempted.current = { files: snapshot, main: targetMain }
     setCompiling(true)
     try {
       const task = compileTex(snapshot.map(item => [item.path, item.text]), targetMain)
@@ -295,12 +322,13 @@ export function App() {
   useEffect(() => {
     if (!autoCompile || !mainSource.trim()) return
     if (pdf && pdf.files === files && pdf.main === mainFile) return
+    if (compiling || (attempted.current?.files === files && attempted.current.main === mainFile)) return
     const delay = pdf ? 1100 : 350
     const timer = window.setTimeout(() => {
-      void compile()
+      void compile(undefined, true)
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [autoCompile, files, mainFile, mainSource, pdf, compile])
+  }, [autoCompile, files, mainFile, mainSource, pdf, compile, compiling])
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -308,6 +336,10 @@ export function App() {
       if (mod && event.key === 'Enter' && mainSource.trim()) {
         event.preventDefault()
         void compile()
+      } else if (project && mod && event.shiftKey && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        setSideTab('search')
+        setShowSidebar(true)
       } else if (mod && event.key.toLowerCase() === 'f') {
         event.preventDefault()
         if (mode === 'preview') setMode('split')
@@ -316,7 +348,7 @@ export function App() {
     }
     window.addEventListener('keydown', shortcut)
     return () => window.removeEventListener('keydown', shortcut)
-  }, [compile, mainSource, mode])
+  }, [compile, mainSource, mode, project])
 
   const focusRange = useCallback((start: number, end: number) => {
     if (mode === 'preview') setMode(window.innerWidth < 720 ? 'source' : 'split')
@@ -329,19 +361,20 @@ export function App() {
       const before = field.value.slice(0, start)
       const lines = before.split('\n')
       setPosition([lines.length, lines[lines.length - 1].length + 1])
-      field.scrollTop = Math.max(0, (lines.length - 4) * 22)
+      const line = field.parentElement?.querySelector<HTMLElement>(`[data-line="${lines.length}"]`)
+      field.scrollTop = Math.max(0, (line?.offsetTop ?? 0) - 66)
       field.scrollLeft = 0
     })
   }, [mode])
 
   const jumpToFileOffset = useCallback((targetPath: string, at: number) => {
     if (targetPath !== active) {
-      setActive(targetPath)
+      openFile(targetPath)
       requestAnimationFrame(() => focusRange(at, at))
     } else {
       focusRange(at, at)
     }
-  }, [active, focusRange])
+  }, [active, focusRange, openFile])
 
   const jumpToFileLine = useCallback((targetPath: string, line: number) => {
     const targetFile = latest.current.find(item => item.path === targetPath) ?? latest.current.find(item => item.path === active)
@@ -358,24 +391,29 @@ export function App() {
 
   const projectHeadings = useMemo(() => {
     const texFiles = files.filter(item => /\.(?:tex|ltx)$/i.test(item.path))
-    if (!project || texFiles.length <= 1) {
-      return outline(source).map(item => ({ ...item, file: active }))
+    const documents = new Map(texFiles.map(item => [item.path, item.text]))
+    const visited = new Set<string>()
+    const headings: (ReturnType<typeof outline>[number] & { file: string })[] = []
+    const visit = (path: string) => {
+      const text = documents.get(path)
+      if (!text || visited.has(path)) return
+      visited.add(path)
+      const visible = text.replace(/(?<!\\)%[^\n]*/g, comment => ' '.repeat(comment.length))
+      const local = outline(visible)
+      let index = 0
+      for (const match of visible.matchAll(/\\(?:input|include)\s*\{([^{}\n]+)\}/g)) {
+        while (index < local.length && local[index].offset < match.index) {
+          headings.push({ ...local[index++], file: path })
+        }
+        const target = match[1].trim().replace(/^\.\//, '')
+        visit(documents.has(target) ? target : target + '.tex')
+      }
+      while (index < local.length) headings.push({ ...local[index++], file: path })
     }
-    const order = new Map<string, number>([[mainFile, 0]])
-    const mainDoc = texFiles.find(item => item.path === mainFile)?.text ?? ''
-    let rank = 1
-    for (const match of mainDoc.matchAll(/\\(?:input|include)\{([^{}\n]+)\}/g)) {
-      const raw = match[1].trim()
-      const candidate = raw.endsWith('.tex') ? raw : raw + '.tex'
-      if (!order.has(candidate)) order.set(candidate, rank++)
-    }
-    const ordered = [...texFiles].sort((a, b) => {
-      const ra = order.get(a.path) ?? Number.MAX_SAFE_INTEGER
-      const rb = order.get(b.path) ?? Number.MAX_SAFE_INTEGER
-      return ra !== rb ? ra - rb : a.path.localeCompare(b.path)
-    })
-    return ordered.flatMap(item => outline(item.text).map(h => ({ ...h, file: item.path })))
-  }, [files, project, source, active, mainFile])
+    visit(mainFile)
+    for (const path of documents.keys()) visit(path)
+    return headings
+  }, [files, mainFile])
 
   const activeHeadingKey = useMemo(() => {
     const inActive = projectHeadings.filter(h => h.file === active && h.offset <= offset)
@@ -530,7 +568,7 @@ export function App() {
     if (!container) return
     const onMove = (e: PointerEvent) => {
       const rect = container.getBoundingClientRect()
-      const leftOffset = 44 + (showSidebar ? sidebarWidth : 0)
+      const leftOffset = (container.querySelector('.source-pane')?.getBoundingClientRect().left ?? rect.left) - rect.left
       const avail = Math.max(200, rect.width - leftOffset)
       const pct = ((e.clientX - rect.left - leftOffset) / avail) * 100
       setSplitRatio(Math.max(28, Math.min(72, pct)))
@@ -541,6 +579,11 @@ export function App() {
     }
     window.addEventListener('pointermove', onMove)
     window.addEventListener('pointerup', onUp)
+  }
+
+  const preview = useRef<HTMLDivElement>(null)
+  const goToPage = (page: number) => {
+    preview.current?.querySelector(`[data-pdf-page="${page}"]`)?.scrollIntoView({ block: 'start' })
   }
 
   const texCandidates = useMemo(() => files.filter(item => /\.(?:tex|ltx)$/i.test(item.path)), [files])
@@ -648,6 +691,7 @@ export function App() {
     <div className="workspace" ref={workspaceRef}>
       <nav className="activity-rail" aria-label="TeX tools">
         <ToolbarButton icon={FolderTree} label="Files & Outline" pressed={showSidebar && sideTab === 'files'} onClick={() => openPanel('files')} />
+        {project && <ToolbarButton icon={SearchCode} label="Search project" shortcut="Ctrl+Shift+F" pressed={showSidebar && sideTab === 'search'} onClick={() => openPanel('search')} />}
         <ToolbarButton icon={Package} label="Packages & Libraries" pressed={showSidebar && sideTab === 'packages'} onClick={() => openPanel('packages')} />
         <ToolbarButton icon={BookOpen} label="BibTeX & Citations" pressed={showSidebar && sideTab === 'bibtex'} onClick={() => openPanel('bibtex')} />
         <ToolbarButton icon={MessageSquare} label="Review & Comments" pressed={showSidebar && sideTab === 'comments'} onClick={() => openPanel('comments')} />
@@ -691,6 +735,12 @@ export function App() {
               }) : <p>Add a \section{'{…}'} to build an outline.</p>}
             </div>
           </>}
+
+          {sideTab === 'search' && <ProjectSearch files={files} query={query} change={setQuery}
+            jump={(path, start, end) => {
+              openFile(path)
+              requestAnimationFrame(() => focusRange(start, end))
+            }} />}
 
           {sideTab === 'packages' && <PackagesPanel
             mainSource={mainSource}
@@ -756,10 +806,11 @@ export function App() {
         />
       </>}
 
-      {mode !== 'preview' && <section
+      <section
         className="pane source-pane"
-        style={mode === 'split' ? { flex: `0 0 ${splitRatio}%` } : undefined}
+        style={mode === 'split' ? { flex: splitRatio } : mode === 'preview' ? { display: 'none' } : undefined}
       >
+        {project && <SourceTabs files={files} active={active} dirty={dirty} open={openFile} />}
         {showFind && <FindBar
           source={source}
           canEdit={canEdit}
@@ -789,7 +840,7 @@ export function App() {
             else if (action === 'find') setShowFind(true)
           }}
         />
-      </section>}
+      </section>
 
       {mode === 'split' && <div
         className="pane-splitter"
@@ -800,7 +851,20 @@ export function App() {
         onDoubleClick={() => setSplitRatio(50)}
       />}
 
-      {mode !== 'source' && <section className="pane preview-pane">
+      {mode !== 'source' && <section className="pane preview-pane" style={mode === 'split' ? { flex: 100 - splitRatio } : undefined}>
+        {!showLog && <div className="pane-tools pdf-tools">
+          {pdfPage && pdf ? <div className="tools">
+            <ToolbarButton label="Previous page" icon={ChevronUp} disabled={pdfPage[0] <= 1} onClick={() => goToPage(pdfPage[0] - 1)} />
+            <span className="page-counter">{pdfPage[0]} / {pdfPage[1]}</span>
+            <ToolbarButton label="Next page" icon={ChevronDown} disabled={pdfPage[0] >= pdfPage[1]} onClick={() => goToPage(pdfPage[0] + 1)} />
+          </div> : <span>Preview</span>}
+          <div className="spacer" />
+          <div className="tools">
+            <ToolbarButton icon={Minus} label="Zoom out" disabled={zoom <= 60} onClick={() => setZoom(z => Math.max(60, z - 10))} />
+            <ToolbarButton label="Fit width" text={zoom + '%'} onClick={() => setZoom(100)} />
+            <ToolbarButton icon={Plus} label="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(z => Math.min(200, z + 10))} />
+          </div>
+        </div>}
         {showLog ? <CompileLog
           log={log}
           issues={issues}
@@ -810,7 +874,7 @@ export function App() {
           onAskAi={aiEnabled ? askAiForIssue : undefined}
           onCompile={() => void compile()}
           onClose={() => setShowLog(false)}
-        /> : <div className="preview-scroll">
+        /> : <div ref={preview} className="preview-scroll">
           {pdf ? <PdfPreview bytes={pdf.bytes} zoom={zoom} onMeta={(cur, total) => setPdfPage([cur, total])} />
             : <div className="paper-zoom" style={{ zoom: zoom / 100 }}><Preview source={source} /></div>}
         </div>}
@@ -833,15 +897,9 @@ export function App() {
               : errorCount > 0
                 ? <StatusChip tone="error" label={`${errorCount} ${errorCount === 1 ? 'error' : 'errors'}`} />
                 : pdf
-                  ? (pdfUpToDate ? `PDF up to date (${pdf.durationMs} ms)` : 'PDF out of date')
+                  ? (pdfUpToDate ? 'PDF up to date' : 'PDF out of date')
                   : 'Quick preview'}
         </span>
-        {!showLog && pdfPage && pdfPage[1] > 1 && <span className="page-counter">Page {pdfPage[0]} / {pdfPage[1]}</span>}
-        {!showLog && <div className="tools">
-          <ToolbarButton icon={Minus} label="Zoom out" disabled={zoom <= 60} onClick={() => setZoom(z => Math.max(60, z - 10))} />
-          <ToolbarButton label="Fit width" text={zoom + '%'} onClick={() => setZoom(100)} />
-          <ToolbarButton icon={Plus} label="Zoom in" disabled={zoom >= 200} onClick={() => setZoom(z => Math.min(200, z + 10))} />
-        </div>}
       </>}
     </footer>
   </div>

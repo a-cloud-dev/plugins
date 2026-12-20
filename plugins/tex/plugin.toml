@@ -1,10 +1,10 @@
 id = "tex"
 name = "TeX"
 version = "1.0.0"
-description = "LaTeX source editor with local PDF compilation and optional Overleaf export."
+description = "Multi-file LaTeX projects in Drive with chapter tabs, project search, BibTeX and local PDF compilation."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/tex"
-screenshots = ["docs/editor.png"]
+screenshots = ["docs/editor.png", "docs/mobile.png"]
 readme = "README.md"
 category = "editors"
 runtime = "wasm"
