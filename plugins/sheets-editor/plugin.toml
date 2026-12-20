@@ -8,6 +8,8 @@ category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 
 [network]
 default_min_zone = "public"
@@ -23,3 +25,14 @@ mime_types = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
 mode = "engine"
 entry = "assets/worker.js"
 capabilities = ["view", "edit"]
+
+[descriptions]
+en = "Open XLSX and XLSM in Drive. Calculate with formulas, work across several sheets, and format tables together in the browser."
+de = "Öffne XLSX und XLSM in Drive. Rechne mit Formeln, arbeite über mehrere Tabellenblätter hinweg und formatiere Tabellen gemeinsam im Browser."
+
+[[changelog]]
+version = "2.1.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Bundled the full Rust/WASM spreadsheet engine.", "Switched editor controls to the shared a.cloud UI."]
+de = ["Die vollständige Rust/WASM-Tabellenkalkulation ist im Paket enthalten.", "Die Bedienelemente verwenden die gemeinsame a.cloud-Oberfläche."]

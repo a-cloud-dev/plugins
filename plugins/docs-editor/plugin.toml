@@ -8,6 +8,8 @@ category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 
 [network]
 default_min_zone = "public"
@@ -23,3 +25,14 @@ mime_types = ["application/vnd.openxmlformats-officedocument.wordprocessingml.do
 mode = "engine"
 entry = "assets/worker.js"
 capabilities = ["view", "edit"]
+
+[descriptions]
+en = "Edit DOCX and DOCM right in Drive. Work together on drafts, follow changes and comments, and format documents with tables and styles."
+de = "Bearbeite DOCX und DOCM direkt in Drive. Arbeitet gemeinsam an Entwürfen, verfolgt Änderungen und Kommentare und formatiert Dokumente mit Tabellen und Stilen."
+
+[[changelog]]
+version = "2.1.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Bundled the full Rust/WASM word-processing engine.", "Switched editor controls to the shared a.cloud UI."]
+de = ["Die vollständige Rust/WASM-Textverarbeitung ist im Paket enthalten.", "Die Bedienelemente verwenden die gemeinsame a.cloud-Oberfläche."]

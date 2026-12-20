@@ -8,6 +8,8 @@ category = "editors"
 runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
+screenshots = ["docs/overview.webp", "docs/workflow.webp"]
+video = "docs/demo.mp4"
 
 [network]
 default_min_zone = "public"
@@ -23,3 +25,14 @@ mime_types = ["text/markdown", "text/x-markdown"]
 mode = "canvas"
 entry = "assets/editor.html"
 capabilities = ["view", "edit"]
+
+[descriptions]
+en = "Write Markdown beside its live preview. Navigate by heading, tick task-list items, and edit tables without leaving Drive."
+de = "Schreibe Markdown neben der Live-Vorschau. Springe zu Überschriften, hake Aufgaben ab und bearbeite Tabellen direkt in Drive."
+
+[[changelog]]
+version = "1.2.0"
+date = "2026-12-20"
+[changelog.entries]
+en = ["Aligned editor controls with the a.cloud interface.", "Fixed the saved-preferences call in the plugin runtime."]
+de = ["Die Bedienelemente wurden an die a.cloud-Oberfläche angepasst.", "Der Aufruf zum Speichern der Editor-Einstellungen wurde korrigiert."]
