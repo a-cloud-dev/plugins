@@ -1,0 +1,44 @@
+id = "design"
+name = "Design"
+version = "0.1.0"
+description = "Edit FigCraft designs from Drive with the original Rust/WASM design editor."
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/design"
+category = "editors"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+readme = "README.md"
+screenshots = ["assets/media/design-editor.webp", "assets/media/design-prototype.webp"]
+video = "assets/media/design-demo.mp4"
+
+[network]
+default_min_zone = "public"
+
+[[contributes.editors]]
+id = "design"
+title = "Design"
+extensions = [".figcraft"]
+mime_types = ["application/vnd.figcraft+zip"]
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view", "edit"]
+
+[[contributes.editors]]
+id = "figma-import"
+title = "Import from Figma"
+extensions = [".fig"]
+mime_types = []
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view"]
+
+[descriptions]
+en = "Design inside Drive with FigCraft’s original canvas, layers, components, auto layout and prototypes. Save native FigCraft files back to Drive; import Figma files as separate copies."
+de = "Gestalte direkt in Drive mit FigCrafts Original-Canvas, Ebenen, Komponenten, Auto-Layout und Prototypen. Speichere FigCraft-Dateien in Drive und importiere Figma-Dateien als separate Kopien."
+
+[[changelog]]
+version = "0.1.0"
+[changelog.entries]
+en = ["Added the original FigCraft web editor as an a.cloud Drive editor for .figcraft files."]
+de = ["Der originale FigCraft-Webeditor ist als a.cloud-Drive-Editor für .figcraft-Dateien verfügbar."]

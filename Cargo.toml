@@ -12,6 +12,7 @@ members = [
     "plugins/tex/backend",
     "plugins/references/backend",
     "plugins/diagrams/backend",
+    "plugins/design/backend",
 ]
 
 [profile.release]

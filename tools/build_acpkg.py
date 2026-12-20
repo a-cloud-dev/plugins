@@ -2,9 +2,12 @@ import argparse
 import hashlib
 import io
 import json
+import os
 import subprocess
+import sys
 import tarfile
 import tomllib
+from tempfile import TemporaryDirectory
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,9 +20,10 @@ ENGINE_FILES = (
 )
 
 
-def build_wasm_backends():
+def build_wasm_backends(plugin=None):
+    packages = ["-p", f"acloud-plugin-{plugin}"] if plugin else ["--workspace"]
     subprocess.run(
-        ["cargo", "build", "--workspace", "--target", "wasm32-unknown-unknown", "--release"],
+        ["cargo", "build", "--locked", *packages, "--target", "wasm32-unknown-unknown", "--release"],
         cwd=ROOT,
         check=True,
     )
@@ -40,7 +44,7 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
         raise FileNotFoundError(f"Compiled WASM not found: {wasm_path}")
 
     for editor in manifest.get("contributes", {}).get("editors", []):
-        if editor.get("mode") == "canvas" and not (plugin_dir / editor["entry"]).is_file():
+        if plugin_id != "design" and editor.get("mode") == "canvas" and not (plugin_dir / editor["entry"]).is_file():
             raise FileNotFoundError(f"Build the {plugin_id} editor before packaging")
 
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -85,9 +89,23 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
         if assets_dir.is_dir():
             for file in sorted(assets_dir.rglob("*")):
                 if file.is_file():
-                    if engine_kind and file.name == "editor.html":
+                    relative = file.relative_to(assets_dir).as_posix()
+                    if (engine_kind and file.name == "editor.html") or (
+                        plugin_id == "design" and (relative == "editor.html" or relative.startswith("figcraft-licenses/"))
+                    ):
                         continue
-                    add_bytes(f"assets/{file.relative_to(assets_dir).as_posix()}", file.read_bytes())
+                    add_bytes(f"assets/{relative}", file.read_bytes())
+
+        if plugin_id == "design":
+            with TemporaryDirectory() as output:
+                generated = Path(output)
+                command = [sys.executable, str(plugin_dir / "tools" / "bundle.py"), "--assets", output]
+                if archive := os.environ.get("FIGCRAFT_WEB_ARCHIVE"):
+                    command.extend(("--archive", archive))
+                subprocess.run(command, cwd=ROOT, check=True)
+                for file in sorted(generated.rglob("*")):
+                    if file.is_file():
+                        add_bytes(f"assets/{file.relative_to(generated).as_posix()}", file.read_bytes())
 
         docs_dir = plugin_dir / "docs"
         if docs_dir.is_dir():
@@ -95,10 +113,14 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
                 if file.is_file() and file.suffix.lower() in (".webp", ".png", ".svg", ".mp4", ".webm"):
                     add_bytes(f"docs/{file.relative_to(docs_dir).as_posix()}", file.read_bytes())
 
+    if plugin_id == "design" and tar_buf.tell() > 48 * 1024 * 1024:
+        raise ValueError("Design package exceeds the plugin host's unpacked size limit")
     zst_bytes = subprocess.check_output(
         ["zstd", "-q", "-15", "-c"],
         input=tar_buf.getvalue(),
     )
+    if plugin_id == "design" and len(zst_bytes) > 16 * 1024 * 1024:
+        raise ValueError("Design package exceeds the plugin host 16 MiB upload cap")
     acpkg_path.write_bytes(zst_bytes)
     digest = hashlib.sha256(zst_bytes).hexdigest()
     return {
@@ -117,13 +139,16 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--engines-dir", type=Path, default=None)
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument("--plugin", choices=["design"], help="Build and package only the self-contained Design editor")
     args = parser.parse_args()
     if not args.skip_build:
-        build_wasm_backends()
-        build_web_bundles()
+        build_wasm_backends(args.plugin)
+        if not args.plugin:
+            build_web_bundles()
 
     results = []
-    for plugin_dir in sorted(PLUGINS_DIR.iterdir()):
+    dirs = [PLUGINS_DIR / args.plugin] if args.plugin else sorted(PLUGINS_DIR.iterdir())
+    for plugin_dir in dirs:
         if not plugin_dir.is_dir() or not (plugin_dir / "backend" / "Cargo.toml").is_file():
             continue
         results.append(package_plugin(plugin_dir, args.out, args.engines_dir))

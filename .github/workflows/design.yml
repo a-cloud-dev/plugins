@@ -1,0 +1,39 @@
+name: Design editor
+
+on:
+  pull_request:
+    paths:
+      - 'plugins/design/**'
+      - 'tools/build_acpkg.py'
+      - '.github/workflows/design.yml'
+      - 'Cargo.*'
+  push:
+    branches: [main]
+    paths:
+      - 'plugins/design/**'
+      - 'tools/build_acpkg.py'
+      - '.github/workflows/design.yml'
+      - 'Cargo.*'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/24.*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install chromium --only-shell
+      - run: node --test plugins/design/tests/bridge.test.mjs
+      - run: python3 plugins/design/tools/bundle.py
+      - run: node --test plugins/design/tests/editor.mjs
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          python3 tools/build_acpkg.py --plugin design --out "$RUNNER_TEMP/design-package"

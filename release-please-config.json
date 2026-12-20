@@ -74,6 +74,12 @@
       "component": "pdf-editor",
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
+    "plugins/design": {
+      "release-type": "simple",
+      "component": "design",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
     }
   }
 }
