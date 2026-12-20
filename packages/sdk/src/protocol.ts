@@ -24,6 +24,7 @@ export type EditorInitPayload = {
   canEdit: boolean
   exportFormat?: 'overleaf' | 'png'
   aiEnabled?: boolean
+  serverTex?: boolean
   currentUser?: EditorUser
   text?: string
   bytes?: ArrayBuffer
@@ -101,7 +102,7 @@ export function rpcCall<T = unknown>(action: string, payload: unknown = {}): Pro
         pending.delete(id)
         entry.reject(new Error(`RPC timeout for action "${action}"`))
       }
-    }, 30_000)
+    }, action === 'tex:compile' ? 105_000 : 30_000)
   })
 }
 
@@ -147,6 +148,7 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
         canEdit: raw.canEdit === true,
         exportFormat: raw.exportFormat === 'overleaf' || raw.exportFormat === 'png' ? raw.exportFormat : undefined,
         aiEnabled: raw.aiEnabled === true,
+        serverTex: raw.serverTex === true,
         currentUser: cu,
         text: typeof raw.text === 'string' ? raw.text : undefined,
         bytes: raw.bytes instanceof ArrayBuffer ? raw.bytes : undefined,

@@ -4,6 +4,12 @@ Choose **New → TeX project** in Drive and select Blank, Article, Two-Column Jo
 
 ![Editing a chapter alongside its compiled PDF](docs/editor.png)
 
+## Choosing a compiler
+
+The browser compiles locally by default. For XeLaTeX, LuaLaTeX or a larger TeX Live installation, deploy the [optional a.cloud compiler](https://github.com/a-cloud-dev/a.cloud/blob/main/docs/tex-compiler.md). In **Admin → Plugins → TeX → Configure**, enable **Allow server compilation with TeX Live** and test the connection. The plugin declares this switch in `plugin.toml`.
+
+Open **Compiler settings** in the editor and select a server engine. **Compile PDF** sends the current project text files, including unsaved edits, to your own a.cloud instance. Automatic compilation stays local. The worker detects BibTeX or Biber and caches successful results in memory per user and file. **Stop waiting** discards the response while the worker finishes or times out.
+
 ## Writing and reviewing
 
 Open a chapter in the file tree or jump to its heading in the outline. File tabs remember your selection and scroll position. Closing a tab leaves edits in the project. Save all changed files with Ctrl/Cmd+S.
@@ -23,7 +29,7 @@ The editor uses the shared a.cloud controls. Project sharing includes presence a
 
 ## Build
 
-Run `node plugins/tex/tools/build-engine.mjs` from the repository root before building the web plugin. The script requires `curl`, `tar`, and `esbuild`. It verifies pinned source archives and generates the embedded worker and compressed TeX tree in `target/latex`. No compiler network requests occur at runtime.
+Run `node plugins/tex/tools/build-engine.mjs` from the repository root before building the web plugin. The script requires `curl`, `tar`, and `esbuild`. It verifies pinned source archives and generates the embedded worker and compressed TeX tree in `target/latex`. The browser engine needs no network requests at runtime.
 
 ## Licenses
 

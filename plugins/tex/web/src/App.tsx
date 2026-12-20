@@ -65,6 +65,7 @@ import { ProjectTree } from './ProjectTree'
 import { SourceTabs } from './SourceTabs'
 import { SourceEditor } from './SourceEditor'
 import { compileTex, disposeCompiler } from './compile'
+import { compileOnServer, type Compiler } from './serverCompile'
 import { countProjectWords, parseCompileLog, type LogIssue } from './logParser'
 import { addUsePackage, removeUsePackage, type TexPackageSpec } from './packageCatalog'
 import { outline, Preview } from './preview'
@@ -96,6 +97,8 @@ export function App() {
   const [query, setQuery] = useState('')
   const [showFind, setShowFind] = useState(false)
   const [autoCompile, setAutoCompile] = useState(false)
+  const [compiler, setCompiler] = useState<Compiler>('browser')
+  const [cached, setCached] = useState(false)
   const [collaborators, setCollaborators] = useState<Collaborator[]>([])
   const [remoteChanged, setRemoteChanged] = useState<string[]>([])
   const [pendingAiPrompt, setPendingAiPrompt] = useState<string | undefined>()
@@ -116,6 +119,12 @@ export function App() {
   current.current = source
 
   const editor = usePluginEditor(loaded => {
+    const previous = job.current
+    job.current = null
+    previous?.cancel()
+    setCompiling(false)
+    setCompiler('browser')
+    setCached(false)
     const initialFiles = loaded.project?.files ?? [{ path: 'main.tex', text: loaded.text, canEdit: loaded.canEdit }]
     const initialActive = loaded.project?.active ?? 'main.tex'
     setFiles(initialFiles)
@@ -289,6 +298,7 @@ export function App() {
   const attempted = useRef<{ files: ProjectSource[]; main: string } | null>(null)
   const compile = useCallback(async (overrideMain?: string, background = false) => {
     if (job.current) return
+    if (background && compiler !== 'browser') return
     const targetMain = overrideMain ?? mainFile
     const snapshot = latest.current
     const targetSource = snapshot.find(item => item.path === targetMain)?.text ?? ''
@@ -296,10 +306,14 @@ export function App() {
     if (!background && mode === 'source') setMode(window.innerWidth < 720 ? 'preview' : 'split')
     attempted.current = { files: snapshot, main: targetMain }
     setCompiling(true)
+    const task = compiler === 'browser'
+      ? compileTex(snapshot.map(item => [item.path, item.text]), targetMain)
+      : compileOnServer(call, compiler, snapshot, targetMain)
     try {
-      const task = compileTex(snapshot.map(item => [item.path, item.text]), targetMain)
       job.current = task
       const result = await task.result
+      if (job.current !== task) return
+      setCached('cached' in result && result.cached === true)
       setLog(result.log)
       if (result.ok && result.pdf) {
         setPdf({ bytes: result.pdf, files: snapshot, main: targetMain, durationMs: result.durationMs })
@@ -308,19 +322,38 @@ export function App() {
         setShowLog(true)
       }
     } catch (error) {
+      if (job.current !== task) return
       const message = error instanceof Error ? error.message : String(error)
       if (message !== 'Compilation cancelled') {
         setLog(message)
         setShowLog(true)
       }
     } finally {
-      job.current = null
-      setCompiling(false)
+      if (job.current === task) {
+        job.current = null
+        setCompiling(false)
+      }
     }
-  }, [mainFile, mode])
+  }, [mainFile, mode, compiler, call])
+
+  const selectCompiler = (next: Compiler) => {
+    if (next === compiler) return
+    const previous = job.current
+    job.current = null
+    previous?.cancel()
+    setCompiling(false)
+    setCompiler(next)
+    setAutoCompile(false)
+    setPdf(null)
+    setPdfPage(null)
+    setLog('')
+    setShowLog(false)
+    setCached(false)
+    attempted.current = null
+  }
 
   useEffect(() => {
-    if (!autoCompile || !mainSource.trim()) return
+    if (!autoCompile || compiler !== 'browser' || !mainSource.trim()) return
     if (pdf && pdf.files === files && pdf.main === mainFile) return
     if (compiling || (attempted.current?.files === files && attempted.current.main === mainFile)) return
     const delay = pdf ? 1100 : 350
@@ -328,7 +361,7 @@ export function App() {
       void compile(undefined, true)
     }, delay)
     return () => window.clearTimeout(timer)
-  }, [autoCompile, files, mainFile, mainSource, pdf, compile, compiling])
+  }, [autoCompile, compiler, files, mainFile, mainSource, pdf, compile, compiling])
 
   useEffect(() => {
     const shortcut = (event: KeyboardEvent) => {
@@ -632,7 +665,7 @@ export function App() {
       ]} />
 
       <div className="tools output-tools">
-        {compiling ? <Button variant="outlined" compact onClick={() => job.current?.cancel()}>Cancel</Button> :
+        {compiling ? <Button variant="outlined" compact onClick={() => job.current?.cancel()}>{compiler === 'browser' ? 'Cancel' : 'Stop waiting'}</Button> :
           <Button variant="filled" compact title="Compile PDF (Ctrl or ⌘ + Enter)" disabled={!mainSource.trim()} onClick={() => void compile()}>
             <Play size={14} /> Compile PDF
           </Button>}
@@ -640,10 +673,23 @@ export function App() {
           align="end"
           trigger={<ToolbarButton label="Compiler settings" icon={Settings2} />}
           entries={[
+            ...(['browser', ...(editor.file?.serverTex ? ['pdflatex', 'xelatex', 'lualatex'] as const : [])] as Compiler[]).map(engine => ({
+              id: 'compiler:' + engine,
+              icon: engine === compiler ? Check : Settings2,
+              label: engine === 'browser' ? 'Browser · pdfLaTeX' : `Server · ${engine}`,
+              onSelect: () => selectCompiler(engine),
+            })),
+            ...(compiler !== 'browser' ? [{
+              id: 'server-bibliography',
+              icon: BookOpen,
+              label: 'Server detects BibTeX / Biber automatically',
+              disabled: true,
+            }] : []),
             {
               id: 'auto',
               icon: autoCompile ? Check : Sparkles,
               label: autoCompile ? 'Auto-compile: On' : 'Auto-compile: Off',
+              disabled: compiler !== 'browser',
               onSelect: () => setAutoCompile(v => !v),
             },
             ...(texCandidates.length > 1
@@ -888,6 +934,7 @@ export function App() {
       {mode !== 'preview' && <span>Ln {position[0]}, Col {position[1]}</span>}
       <span className="word-count">{wordCount} {wordCount === 1 ? 'word' : 'words'}</span>
       <div className="spacer" />
+      <span>{compiler === 'browser' ? 'Browser · pdfLaTeX' : `Server · ${compiler}`}{cached ? ' · Cached' : ''}</span>
       {mode !== 'source' && <>
         <span role="status" className="compile-status">
           {compiling

@@ -25,3 +25,6 @@ mime_types = ["application/x-tex", "text/x-tex", "application/x-latex"]
 mode = "canvas"
 entry = "assets/editor.html"
 capabilities = ["view", "edit"]
+
+[config.instance]
+server_tex_enabled = { type = "boolean", label = "Allow server compilation with TeX Live (requires the TeX worker)", default = "false" }
