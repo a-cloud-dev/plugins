@@ -7,11 +7,11 @@ import subprocess
 import sys
 import tarfile
 import tomllib
-from tempfile import TemporaryDirectory
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGINS_DIR = ROOT / "plugins"
+DESIGN_ENGINE_FILES = ("design-worker.js", "acloud_design_engine.js", "acloud_design_engine_bg.wasm")
 ENGINE_FILES = (
     "worker.js",
     "worker-handler.js",
@@ -75,7 +75,7 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
             (ed.get("id") for ed in editors if ed.get("mode") == "engine"),
             None,
         )
-        if engine_kind and engines_dir is not None:
+        if engine_kind and plugin_id != "design" and engines_dir is not None:
             src_engine = engines_dir / engine_kind
             if not src_engine.is_dir():
                 raise FileNotFoundError(f"Real WASM engine dir missing: {src_engine}")
@@ -91,21 +91,28 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
                 if file.is_file():
                     relative = file.relative_to(assets_dir).as_posix()
                     if (engine_kind and file.name == "editor.html") or (
-                        plugin_id == "design" and (relative == "editor.html" or relative.startswith("figcraft-licenses/"))
+                        plugin_id == "design" and (relative == "editor.html" or relative.startswith(("figcraft-licenses/", "media/")) or relative in DESIGN_ENGINE_FILES)
                     ):
                         continue
                     add_bytes(f"assets/{relative}", file.read_bytes())
 
         if plugin_id == "design":
-            with TemporaryDirectory() as output:
-                generated = Path(output)
-                command = [sys.executable, str(plugin_dir / "tools" / "bundle.py"), "--assets", output]
-                if archive := os.environ.get("FIGCRAFT_WEB_ARCHIVE"):
-                    command.extend(("--archive", archive))
-                subprocess.run(command, cwd=ROOT, check=True)
-                for file in sorted(generated.rglob("*")):
-                    if file.is_file():
-                        add_bytes(f"assets/{file.relative_to(generated).as_posix()}", file.read_bytes())
+            design_dist = os.environ.get("FIGCRAFT_ENGINE_DIST")
+            if not design_dist:
+                raise ValueError("Build the a.cloud headless Design engine and set FIGCRAFT_ENGINE_DIST to its output directory")
+            generated = Path(design_dist)
+            for filename in DESIGN_ENGINE_FILES:
+                artifact = (generated / filename).read_bytes()
+                if not artifact or (filename.endswith(".wasm") and not artifact.startswith(bytes.fromhex("0061736d01000000"))):
+                    raise ValueError(f"Invalid headless Design artifact: {filename}")
+                add_bytes(f"assets/{filename}", artifact)
+            licenses = generated / "figcraft-licenses"
+            for filename in ("LICENSE-APACHE", "LICENSE-MIT", "NOTICE", "ACLOUD.md"):
+                if not (licenses / filename).is_file():
+                    raise ValueError(f"Missing FigCraft redistribution notice: {filename}")
+            for file in sorted(licenses.rglob("*")):
+                if file.is_file():
+                    add_bytes(f"assets/figcraft-licenses/{file.relative_to(licenses).as_posix()}", file.read_bytes())
 
         docs_dir = plugin_dir / "docs"
         if docs_dir.is_dir():
@@ -150,6 +157,9 @@ def main():
     dirs = [PLUGINS_DIR / args.plugin] if args.plugin else sorted(PLUGINS_DIR.iterdir())
     for plugin_dir in dirs:
         if not plugin_dir.is_dir() or not (plugin_dir / "backend" / "Cargo.toml").is_file():
+            continue
+        if not args.plugin and plugin_dir.name == "design" and not os.environ.get("FIGCRAFT_ENGINE_DIST"):
+            print("Skipping Design: FIGCRAFT_ENGINE_DIST was not supplied; no fallback image is packaged.", file=sys.stderr)
             continue
         results.append(package_plugin(plugin_dir, args.out, args.engines_dir))
     print(json.dumps(results, indent=2))

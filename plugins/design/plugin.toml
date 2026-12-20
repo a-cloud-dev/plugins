@@ -1,7 +1,7 @@
 id = "design"
 name = "Design"
 version = "0.1.0"
-description = "Edit FigCraft designs from Drive with the original Rust/WASM design editor."
+description = "Edit Design files inside a.cloud with the headless FigCraft Rust/WASM engine."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/design"
 category = "editors"
@@ -9,8 +9,6 @@ runtime = "wasm"
 entry = "plugin.wasm"
 icon = "assets/icon.svg"
 readme = "README.md"
-screenshots = ["assets/media/design-editor.webp", "assets/media/design-prototype.webp"]
-video = "assets/media/design-demo.mp4"
 
 [network]
 default_min_zone = "public"
@@ -20,25 +18,25 @@ id = "design"
 title = "Design"
 extensions = [".figcraft"]
 mime_types = ["application/vnd.figcraft+zip"]
-mode = "canvas"
-entry = "assets/editor.html"
-capabilities = ["view", "edit", "acloud-design-open-v1", "acloud-design-live-v2"]
+mode = "engine"
+entry = "assets/design-worker.js"
+capabilities = ["view", "edit", "acloud-design-engine-v1"]
 
 [[contributes.editors]]
 id = "figma-import"
 title = "Import from Figma"
 extensions = [".fig"]
 mime_types = []
-mode = "canvas"
-entry = "assets/editor.html"
-capabilities = ["view", "acloud-design-open-v1"]
+mode = "engine"
+entry = "assets/design-worker.js"
+capabilities = ["view", "acloud-design-engine-v1"]
 
 [descriptions]
-en = "Design inside Drive with FigCraft’s original canvas, layers, components, auto layout and prototypes. Save native FigCraft files back to Drive or edit them together when the Design authority is enabled. Import Figma files as separate copies."
-de = "Gestalte direkt in Drive mit FigCrafts Original-Canvas, Ebenen, Komponenten, Auto-Layout und Prototypen. Speichere FigCraft-Dateien in Drive oder bearbeite sie gemeinsam, wenn der Live-Dienst für Design aktiviert ist. Importiere Figma-Dateien als separate Kopien."
+en = "Design inside a.cloud with native Drive access. Open and edit FigCraft designs, and import compatible Figma files as separate native copies."
+de = "Gestalte direkt in a.cloud mit Drive-Zugriff. Öffne und bearbeite FigCraft-Dateien und importiere kompatible Figma-Dateien als separate native Kopien."
 
 [[changelog]]
 version = "0.1.0"
 [changelog.entries]
-en = ["Added the original FigCraft web editor as an a.cloud Drive editor for .figcraft files."]
-de = ["Der originale FigCraft-Webeditor ist als a.cloud-Drive-Editor für .figcraft-Dateien verfügbar."]
+en = ["Introduced a.cloud Design with a native workspace and the headless FigCraft engine."]
+de = ["a.cloud Design startet mit einer eigenen Oberfläche und der headless FigCraft-Engine."]
