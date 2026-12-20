@@ -1,0 +1,27 @@
+id = "diagrams"
+name = "Graphviz Diagrams"
+version = "1.0.0"
+description = "Edit Graphviz DOT diagrams with a live local preview and PNG export."
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/diagrams"
+screenshots = ["docs/editor.png"]
+readme = "README.md"
+category = "editors"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+
+[network]
+default_min_zone = "public"
+
+[capabilities]
+scopes = ["files:read", "files:write"]
+
+[[contributes.editors]]
+id = "graphviz"
+title = "Graphviz Diagrams"
+extensions = [".dot", ".gv"]
+mime_types = ["text/vnd.graphviz"]
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view", "edit"]

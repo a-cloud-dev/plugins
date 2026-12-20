@@ -1,0 +1,53 @@
+name: Research editors
+on:
+  pull_request:
+    paths:
+      - 'plugins/*/web/**'
+      - 'plugins/tex/**'
+      - 'plugins/references/**'
+      - 'plugins/diagrams/**'
+      - 'tools/core_ui.mjs'
+      - 'tools/check_ui*.mjs'
+      - 'tools/workspace_smoke.mjs'
+      - 'packages/sdk/**'
+      - 'crates/acloud-plugin-sdk/**'
+      - 'tools/editor_smoke.mjs'
+      - 'tools/build_acpkg.py'
+      - '.github/workflows/research-editors.yml'
+      - 'package*.json'
+      - 'Cargo.*'
+permissions:
+  contents: read
+concurrency:
+  group: research-editors-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          NODE=$(compgen -G '/opt/hostedtoolcache/node/*/x64/bin/node' | sort -V | tail -n 1)
+          echo "$(dirname "$NODE")" >> "$GITHUB_PATH"
+      - run: npm ci
+      - run: npm run check:ui
+      - run: node plugins/tex/tools/build-engine.mjs
+      - run: |
+          rustup target add wasm32-unknown-unknown
+          cargo build --locked --release --target wasm32-unknown-unknown -p acloud-plugin-tex -p acloud-plugin-references -p acloud-plugin-diagrams
+          for editor in tex references diagrams wiki projects markdown-pro docs-editor slides-editor sheets-editor; do
+            node_modules/.bin/tsc -p "plugins/$editor/web"
+          done
+      - run: npx playwright install chromium --only-shell
+      - run: npm run test:editors
+      - run: npm run test:workspaces
+      - run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from tools.build_acpkg import package_plugin
+          for name in ['tex', 'references', 'diagrams']:
+              print(package_plugin(Path('plugins') / name, Path('dist'), None))
+          PY

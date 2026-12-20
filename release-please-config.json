@@ -51,6 +51,24 @@
       "changelog-path": "CHANGELOG.md",
       "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
     },
+    "plugins/tex": {
+      "release-type": "simple",
+      "component": "tex",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
+    "plugins/references": {
+      "release-type": "simple",
+      "component": "references",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
+    "plugins/diagrams": {
+      "release-type": "simple",
+      "component": "diagrams",
+      "changelog-path": "CHANGELOG.md",
+      "extra-files": [{ "type": "toml", "path": "plugin.toml", "jsonpath": "$.version" }]
+    },
     "plugins/pdf-editor": {
       "release-type": "simple",
       "component": "pdf-editor",

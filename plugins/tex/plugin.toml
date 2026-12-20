@@ -1,0 +1,30 @@
+id = "tex"
+name = "TeX"
+version = "1.0.0"
+description = "Multi-file LaTeX projects in Drive with chapter tabs, project search, BibTeX and local PDF compilation."
+author = "a-cloud-dev/plugins"
+homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/tex"
+screenshots = ["docs/editor.png", "docs/mobile.png"]
+readme = "README.md"
+category = "editors"
+runtime = "wasm"
+entry = "plugin.wasm"
+icon = "assets/icon.svg"
+
+[network]
+default_min_zone = "public"
+
+[capabilities]
+scopes = ["files:read", "files:write"]
+
+[[contributes.editors]]
+id = "latex"
+title = "TeX"
+extensions = [".tex", ".ltx"]
+mime_types = ["application/x-tex", "text/x-tex", "application/x-latex"]
+mode = "canvas"
+entry = "assets/editor.html"
+capabilities = ["view", "edit"]
+
+[config.instance]
+server_tex_enabled = { type = "boolean", label = "Allow server compilation with TeX Live (requires the TeX worker)", default = "false" }

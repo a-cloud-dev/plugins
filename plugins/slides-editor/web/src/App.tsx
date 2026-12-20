@@ -1,3 +1,6 @@
+import { RowButton } from '@acloud/plugin-sdk'
+import { Textarea } from '@acloud/plugin-sdk'
+import { Input } from '@acloud/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight, Copy, Play, Plus, Trash2, X } from 'lucide-react'
 import {
@@ -171,7 +174,7 @@ export function App() {
         <aside className="ac-sidebar" style={{ width: 224, padding: 10, gap: 8 }}>
           <div className="ac-scroll ac-col" style={{ gap: 8 }}>
             {slides.map((s, idx) => (
-              <button
+              <RowButton
                 key={s.id}
                 type="button"
                 onClick={() => setActiveIdx(idx)}
@@ -196,7 +199,7 @@ export function App() {
                 <div style={{ fontSize: 10, opacity: 0.7, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                   {s.body || '—'}
                 </div>
-              </button>
+              </RowButton>
             ))}
           </div>
         </aside>
@@ -228,7 +231,7 @@ export function App() {
             }}
           >
             <div style={{ width: 56, height: 5, borderRadius: 99, background: theme.accent }} />
-            <input
+            <Input
               value={active.title}
               readOnly={!canEdit}
               placeholder="Slide title"
@@ -242,7 +245,7 @@ export function App() {
                 fontWeight: 700,
               }}
             />
-            <textarea
+            <Textarea
               value={active.body}
               readOnly={!canEdit}
               placeholder="Add bullet points or speaker content..."

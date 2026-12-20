@@ -9,6 +9,9 @@ members = [
     "plugins/sheets-editor/backend",
     "plugins/slides-editor/backend",
     "plugins/pdf-editor/backend",
+    "plugins/tex/backend",
+    "plugins/references/backend",
+    "plugins/diagrams/backend",
 ]
 
 [profile.release]

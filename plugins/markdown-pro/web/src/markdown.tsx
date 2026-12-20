@@ -1,3 +1,4 @@
+import { Checkbox } from '@acloud/plugin-sdk'
 import type { ReactNode } from 'react'
 
 export type HeadingItem = {
@@ -143,6 +144,7 @@ export function MarkdownView({
       const sizes = [28, 22, 18, 16, 14, 13]
       blocks.push(
         <div
+          id={'heading-' + i}
           key={`h-${i}`}
           style={{
             fontSize: sizes[level - 1],
@@ -250,17 +252,8 @@ export function MarkdownView({
           {items.map((item) => (
             <li key={item.lineIdx} style={{ margin: '4px 0', listStyle: item.checked !== undefined ? 'none' : undefined }}>
               {item.checked !== undefined ? (
-                <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: onToggleTask ? 'pointer' : 'default' }}>
-                  <input
-                    type="checkbox"
-                    checked={item.checked}
-                    onChange={() => onToggleTask?.(item.lineIdx)}
-                    disabled={!onToggleTask}
-                  />
-                  <span style={{ textDecoration: item.checked ? 'line-through' : undefined, opacity: item.checked ? 0.65 : 1 }}>
-                    {renderInline(item.text)}
-                  </span>
-                </label>
+                <Checkbox label={item.text} checked={item.checked} onChange={() => onToggleTask?.(item.lineIdx)}
+                  disabled={!onToggleTask} className={item.checked ? 'line-through opacity-65' : undefined} />
               ) : (
                 renderInline(item.text)
               )}
@@ -275,8 +268,8 @@ export function MarkdownView({
     while (
       i < lines.length &&
       lines[i].trim() &&
-      !lines[i].startsWith('#') &&
-      !lines[i].startsWith('>') &&
+      !/^(#{1,6})\s+(.+)$/.test(lines[i]) &&
+      !lines[i].startsWith('> ') &&
       !lines[i].trim().startsWith('```') &&
       !/^[-*+]\s+/.test(lines[i])
     ) {

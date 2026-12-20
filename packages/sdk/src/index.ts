@@ -1,3 +1,4 @@
+export { Disclosure, SearchField, RowButton, ToolbarButton, SegmentedControl, SegmentedIcons, Properties, Property, Checkbox, Frame, Menu, StatusChip, Dialog, IconButton, TextField, SelectField, TextareaField, Switch, Empty } from '../../../.core-ui'
 export {
   PluginProvider,
   usePlugin,
@@ -7,6 +8,9 @@ export {
 export {
   applyThemeTokens,
   postDirty,
+  postOpenInOverleaf,
+  postExportPng,
+  postExportPdf,
   postNavigate,
   postReady,
   postSaveBytes,
@@ -15,6 +19,8 @@ export {
   rpcCall,
   subscribeHostMessages,
   type EditorInitPayload,
+  type ProjectSource,
+  type EditorProject,
   type HostMessage,
   type ThemeTokens,
 } from './protocol'
