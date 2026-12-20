@@ -14,8 +14,9 @@ Official first-party plugins monorepo for [a.cloud](https://github.com/a-cloud-d
 Every plugin is versioned independently via [Release Please](https://github.com/googleapis/release-please):
 
 - PR titles follow Conventional Commits (`feat(projects): ...`, `fix(wiki): ...`).
-- Pushing changes under `plugins/<id>/` opens an independent Release PR for that plugin (`chore(main): release <id> <version>`), bumping `plugins/<id>/plugin.toml` and updating `plugins/<id>/CHANGELOG.md`.
-- Merging a plugin's Release PR creates the tag `<id>-v<version>`, publishes a GitHub Release with reproducible `.tar.gz` + `.sha256` archives, and lets `a.cloud` pin the exact commit in `plugins/native.lock`.
+- Release Please collects pending plugin changes in one release PR. Each affected plugin gets its own version in `plugin.toml` and its own `CHANGELOG.md` entry.
+- Merging the release PR creates a tag `<id>-v<version>` and a GitHub Release for each included plugin. The workflow packages only the paths returned by Release Please.
+- The bootstrap commit marks the last published plugin before the SDK migration. Keep the version manifest in sync through release PRs.
 
 ## Local Validation
 
