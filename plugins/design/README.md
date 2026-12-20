@@ -5,7 +5,7 @@ application or an iframe. On compatible a.cloud servers it uses the host applica
 interface and Drive file permissions. The plugin bundles a dedicated engine worker and never
 requests a standalone FigCraft account or application.
 
-- Native `.figcraft` open, edit and revision-checked save.
+- Native `.figcraft` open, including editable text, frames, rectangles and revision-checked save.
 - Best-effort Figma `.fig` import as a separate `.figcraft` copy; the original is never overwritten.
 - Real rendering from FigCraft's headless CPU renderer. Rendering and file parsing run off the UI thread.
 - Native design UI and editor feature availability depend on the target a.cloud version. No Figma
