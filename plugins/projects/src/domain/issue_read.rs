@@ -7,6 +7,7 @@ use super::model::{
     ActivityView, AttachmentView, Comment, CommentView, IssueDetail, IssueRow, LinkView, PersonRef,
     Role, Transition,
 };
+use crate::iam::{Held, Resource};
 use crate::{Error, Result};
 
 pub(crate) const ROW_SELECT: &str = "SELECT i.id, p.key || '-' || i.number AS key, i.project_id, p.key AS project_key, i.number, i.summary,
@@ -16,7 +17,43 @@ pub(crate) const ROW_SELECT: &str = "SELECT i.id, p.key || '-' || i.number AS ke
     FROM issues i JOIN projects p ON p.id = i.project_id
     LEFT JOIN users a ON a.id = i.assignee_id LEFT JOIN issues par ON par.id = i.parent_id";
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct IssueSummary {
+    pub key: String,
+    pub summary: String,
+    pub resolved: bool,
+}
+
 impl Projects {
+    pub async fn issue_summary(&self, user: i64, key: &str) -> Result<IssueSummary> {
+        let (project_key, number) = super::parse_key(key).ok_or(Error::NotFound)?;
+        let (project, level, key, summary, resolved): (i64, i32, String, String, bool) =
+            sqlx::query_as(
+                "SELECT p.id, project_role($3, p.id), p.key || '-' || i.number,
+                        i.summary, i.resolved_at IS NOT NULL
+                 FROM issues i JOIN projects p ON p.id = i.project_id
+                 WHERE p.key = $1 AND i.number = $2 AND project_role($3, p.id) > 0",
+            )
+            .bind(project_key)
+            .bind(number)
+            .bind(user)
+            .fetch_one(&self.db)
+            .await?;
+        self.iam
+            .require_held(
+                user,
+                Role::Viewer.action(),
+                Resource::project(project),
+                &Held::project(level),
+            )
+            .await?;
+        Ok(IssueSummary {
+            key,
+            summary,
+            resolved,
+        })
+    }
+
     pub(crate) async fn row(&self, id: i64) -> Result<IssueRow> {
         Ok(sqlx::query_as(&format!("{ROW_SELECT} WHERE i.id = $1"))
             .bind(id)

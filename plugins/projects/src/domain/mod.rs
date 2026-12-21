@@ -9,6 +9,8 @@ mod dashboards;
 mod defaults;
 mod filters;
 mod issue_read;
+#[cfg(test)]
+mod issue_summary_test;
 mod issue_write;
 mod issues;
 mod links;
@@ -37,6 +39,7 @@ pub use board::{Backlog, Board};
 pub use configure::{ColumnInput, ConfigChange};
 pub use dashboards::{Bucket, Gadget, GadgetData};
 pub use filters::{Filter, FilterShare};
+pub use issue_read::IssueSummary;
 pub use issue_write::MoveTo;
 pub use model::{IssuePatch, IssueRow, NewIssue, Role};
 pub use notices::{Notice, Work};
