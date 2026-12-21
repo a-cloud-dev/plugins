@@ -51,6 +51,33 @@ def local_file(directory, value):
     return path
 
 
+def validate_extension_points(directory, owner):
+    relative = "contracts/extension-points.toml"
+    if not (directory / relative).exists():
+        return
+    metadata = tomllib.loads(local_file(directory, relative).read_text())
+    points = metadata.get("extension_points")
+    if set(metadata) != {"schema", "extension_points"} or type(metadata["schema"]) is not int or metadata["schema"] != 1 or not isinstance(points, list) or not points:
+        raise ValueError(f"{owner}: invalid extension-point metadata")
+    seen = set()
+    for point in points:
+        if not isinstance(point, dict) or set(point) != {"id", "version", "stability", "context"}:
+            raise ValueError(f"{owner}: invalid extension-point fields")
+        name = point["id"]
+        if not isinstance(name, str) or not name.startswith(owner + ".") or not all(ID.fullmatch(part) for part in name.split(".")):
+            raise ValueError(f"{owner}: extension-point ID must be owned by this plugin")
+        version(point["version"])
+        if name in seen or point["stability"] != "experimental":
+            raise ValueError(f"{owner}: duplicate or unsupported extension point")
+        seen.add(name)
+        context = point["context"]
+        if not isinstance(context, dict) or not context or any(
+            not re.fullmatch(r"[a-z][A-Za-z0-9]*", field) or value not in ("string", "integer", "boolean")
+            for field, value in context.items()
+        ):
+            raise ValueError(f"{owner}: invalid extension-point context")
+
+
 def validate(directory):
     if directory.is_symlink() or directory.parent.is_symlink():
         raise ValueError(f"Symlinked plugin directory: {directory}")
@@ -64,6 +91,7 @@ def validate(directory):
     if not ID.fullmatch(directory.name) or manifest["id"] != directory.name:
         raise ValueError(f"{directory.name}: invalid or mismatched id")
     version(manifest["version"])
+    validate_extension_points(directory, manifest["id"])
     if manifest["runtime"] not in ("native", "wasm", "http"):
         raise ValueError(f"{directory.name}: unsupported runtime {manifest['runtime']!r}")
     icon = local_file(directory, manifest["icon"])
