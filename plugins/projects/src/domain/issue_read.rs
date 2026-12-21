@@ -27,18 +27,16 @@ pub struct IssueSummary {
 impl Projects {
     pub async fn issue_summary(&self, user: i64, key: &str) -> Result<IssueSummary> {
         let (project_key, number) = super::parse_key(key).ok_or(Error::NotFound)?;
-        let (project, level, key, summary, resolved): (i64, i32, String, String, bool) =
-            sqlx::query_as(
-                "SELECT p.id, project_role($3, p.id), p.key || '-' || i.number,
-                        i.summary, i.resolved_at IS NOT NULL
-                 FROM issues i JOIN projects p ON p.id = i.project_id
-                 WHERE p.key = $1 AND i.number = $2 AND project_role($3, p.id) > 0",
-            )
-            .bind(project_key)
-            .bind(number)
-            .bind(user)
-            .fetch_one(&self.db)
-            .await?;
+        let (project, level): (i64, i32) = sqlx::query_as(
+            "SELECT p.id, project_role($2, p.id)
+             FROM projects p WHERE p.key = $1 AND project_role($2, p.id) > 0
+               AND EXISTS (SELECT 1 FROM issues i WHERE i.project_id = p.id AND i.number = $3)",
+        )
+        .bind(&project_key)
+        .bind(user)
+        .bind(number)
+        .fetch_one(&self.db)
+        .await?;
         self.iam
             .require_held(
                 user,
@@ -47,6 +45,20 @@ impl Projects {
                 &Held::project(level),
             )
             .await?;
+        // Recheck membership in the same statement that reads issue data. An
+        // earlier authorization decision cannot substitute for current visibility.
+        let (key, summary, resolved): (String, String, bool) = sqlx::query_as(
+            "SELECT p.key || '-' || i.number, i.summary, i.resolved_at IS NOT NULL
+             FROM issues i JOIN projects p ON p.id = i.project_id
+             WHERE p.id = $1 AND p.key = $2 AND i.number = $3
+               AND project_role($4, p.id) > 0",
+        )
+        .bind(project)
+        .bind(project_key)
+        .bind(number)
+        .bind(user)
+        .fetch_one(&self.db)
+        .await?;
         Ok(IssueSummary {
             key,
             summary,
