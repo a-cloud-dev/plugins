@@ -1,0 +1,5 @@
+package acloud:projects-provider-proof@0.1.0;
+
+world provider {
+    export acloud:projects-read/lookup@0.2.0;
+}
