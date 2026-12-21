@@ -1,6 +1,6 @@
 id = "sheets-editor"
 name = "Sheets Engine (.xlsx)"
-version = "2.1.0"
+version = "2.2.0"
 description = "Full Rust/WASM Spreadsheet Engine for XLSX & XLSM — live collaboration, full formula engine, multi-sheet formatting, and AI Companion."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/sheets-editor"

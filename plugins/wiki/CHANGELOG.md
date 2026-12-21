@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.0](https://github.com/a-cloud-dev/plugins/compare/wiki-v2.2.0...wiki-v2.3.0) (2026-12-21)
+
+
+### Features
+
+* **store:** add branded showcases for first-party extensions ([a167c0c](https://github.com/a-cloud-dev/plugins/commit/a167c0cc7ff23aeeaa199f2c5728eac5faf95038))
+
 ## [2.2.0](https://github.com/a-cloud-dev/plugins/compare/wiki-v2.1.0...wiki-v2.2.0) (2026-12-20)
 
 
