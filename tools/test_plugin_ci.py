@@ -90,6 +90,26 @@ class PluginTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Missing asset"):
             plugin_ci.validate(self.directory)
 
+    def test_plugin_owned_experimental_extension_point(self):
+        path = self.directory / "contracts/extension-points.toml"
+        path.parent.mkdir()
+        metadata = (
+            'schema = 1\n[[extension_points]]\nid = "sample.issue.sidebar"\n'
+            'version = "0.1.0"\nstability = "experimental"\ncontext = { issueId = "integer" }\n'
+        )
+        path.write_text(metadata)
+        plugin_ci.validate(self.directory)
+        for old, replacement, error in (
+            ("sample.issue.sidebar", "other.issue.sidebar", "owned"),
+            ("0.1.0", "latest", "Invalid SemVer"),
+            ("experimental", "stable", "unsupported"),
+            ('"integer"', '"any"', "context"),
+        ):
+            with self.subTest(replacement=replacement):
+                path.write_text(metadata.replace(old, replacement))
+                with self.assertRaisesRegex(ValueError, error):
+                    plugin_ci.validate(self.directory)
+
     def test_existing_release_repairs_missing_assets(self):
         out = self.root / "out"
         out.mkdir()

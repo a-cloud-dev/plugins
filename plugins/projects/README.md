@@ -26,6 +26,10 @@ Plan, track and ship team work natively inside **a.cloud** — with Scrum & Kanb
 | **AI Assistant** | Query assigned tasks (`list_my_issues`) and create new issues (`create_issue`) with interactive entity cards. |
 | **Third-Party Plugins** | Materialized badges (`PluginEntityBadges`) and sidebars (`projects.issue.sidebar`) for GitHub PRs, CI status and invoices. |
 
+## Extension contracts
+
+See [Projects extension contracts](contracts/README.md) for the experimental WIT API and the Projects-owned issue sidebar.
+
 ## Gallery
 
 ### Dark Mode Board
