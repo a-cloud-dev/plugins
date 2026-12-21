@@ -45,8 +45,6 @@ impl Projects {
                 &Held::project(level),
             )
             .await?;
-        // Recheck membership in the same statement that reads issue data. An
-        // earlier authorization decision cannot substitute for current visibility.
         let (key, summary, resolved): (String, String, bool) = sqlx::query_as(
             "SELECT p.key || '-' || i.number, i.summary, i.resolved_at IS NOT NULL
              FROM issues i JOIN projects p ON p.id = i.project_id
