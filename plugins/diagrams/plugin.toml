@@ -25,7 +25,19 @@ extensions = [".dot", ".gv"]
 mime_types = ["text/vnd.graphviz"]
 mode = "canvas"
 entry = "assets/editor.html"
-capabilities = ["view", "edit"]
+capabilities = ["view", "edit", "export:png"]
+
+[[contributes.editors.templates]]
+id = "flow"
+label = "Flowchart"
+folder = "Diagrams"
+main = "main.dot"
+
+[[contributes.editors.templates]]
+id = "graph"
+label = "Undirected graph"
+folder = "Diagrams"
+main = "main.dot"
 
 [descriptions]
 en = "Write Graphviz DOT and see the diagram update as you edit. Export a PNG for documents and presentations without sending the source to a rendering service."

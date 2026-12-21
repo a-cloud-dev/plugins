@@ -25,7 +25,31 @@ extensions = [".tex", ".ltx"]
 mime_types = ["application/x-tex", "text/x-tex", "application/x-latex"]
 mode = "canvas"
 entry = "assets/editor.html"
-capabilities = ["view", "edit"]
+capabilities = ["view", "edit", "export:pdf", "export:overleaf"]
+
+[[contributes.editors.templates]]
+id = "blank"
+label = "Blank"
+folder = "TeX"
+main = "main.tex"
+
+[[contributes.editors.templates]]
+id = "article"
+label = "Article"
+folder = "TeX"
+main = "main.tex"
+
+[[contributes.editors.templates]]
+id = "journal"
+label = "Journal (two columns)"
+folder = "TeX"
+main = "main.tex"
+
+[[contributes.editors.templates]]
+id = "thesis"
+label = "Thesis (report)"
+folder = "TeX"
+main = "main.tex"
 
 [config.instance]
 server_tex_enabled = { type = "boolean", label = "Allow server compilation with TeX Live (requires the TeX worker)", default = "false" }

@@ -6,6 +6,13 @@ export {
   type LoadedEditorFile,
 } from './hooks'
 export {
+  EDITOR_PROTOCOL_VERSIONS,
+  EDITOR_CAPABILITIES,
+  readEditorProtocol,
+  type EditorProtocol,
+  type EditorProtocolVersion,
+  type EditorCapability,
+  type EditorRpcActions,
   applyThemeTokens,
   postDirty,
   postOpenInOverleaf,
@@ -17,6 +24,7 @@ export {
   postSaveText,
   postToast,
   rpcCall,
+  typedRpcCall,
   subscribeHostMessages,
   type EditorInitPayload,
   type ProjectSource,
