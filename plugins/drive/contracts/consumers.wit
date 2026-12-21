@@ -1,0 +1,7 @@
+world metadata-consumer {
+    import browse;
+}
+
+world byte-consumer {
+    import read;
+}

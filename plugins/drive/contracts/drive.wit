@@ -1,0 +1,77 @@
+package acloud:drive@0.1.0;
+
+interface types {
+    record file-ref {
+        format: u8,
+        opaque: string,
+    }
+
+    record folder-ref {
+        format: u8,
+        opaque: string,
+    }
+
+    record revision {
+        opaque: string,
+    }
+
+    record file-info {
+        file: file-ref,
+        version: revision,
+        name: string,
+        media-type: string,
+        size: u64,
+    }
+
+    record folder-info {
+        folder: folder-ref,
+        name: string,
+    }
+
+    variant entry {
+        file(file-info),
+        folder(folder-info),
+    }
+
+    record page-request {
+        limit: u16,
+        cursor: option<string>,
+    }
+
+    record page {
+        entries: list<entry>,
+        next-cursor: option<string>,
+    }
+
+    enum drive-error {
+        denied,
+        not-visible,
+        invalid-reference,
+        invalid-request,
+        expired-cursor,
+        conflict,
+        limit,
+        cancelled,
+        unsupported,
+        unavailable,
+    }
+}
+
+interface browse {
+    use types.{file-ref, folder-ref, file-info, page-request, page, drive-error};
+
+    stat-file: func(file: file-ref) -> result<file-info, drive-error>;
+    list-children: func(folder: folder-ref, request: page-request) -> result<page, drive-error>;
+}
+
+interface read {
+    use wasi:io/streams@0.2.8.{input-stream};
+    use types.{file-ref, revision, drive-error};
+
+    record byte-window {
+        offset: u64,
+        length: u64,
+    }
+
+    open: func(file: file-ref, expected: revision, window: byte-window) -> result<input-stream, drive-error>;
+}
