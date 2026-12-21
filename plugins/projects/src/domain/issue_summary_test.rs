@@ -9,8 +9,8 @@ async fn issue_summary_uses_current_project_membership(db: PgPool) {
     let dir = tempfile::tempdir().expect("data directory");
     let cloud = Cloud::with_pool(db, dir.path()).expect("cloud");
     let owner = user(&cloud, "owner").await;
-    let viewer = user(&cloud, "viewer").await;
     let stranger = user(&cloud, "stranger").await;
+    let viewer = user(&cloud, "viewer").await;
     let projects = &cloud.projects;
     let (project_id, key) = issue(&cloud, owner).await;
     projects
@@ -34,8 +34,16 @@ async fn issue_summary_uses_current_project_membership(db: PgPool) {
             Err(Error::NotFound)
         ));
     }
+    let membership = projects
+        .members(owner, project_id)
+        .await
+        .expect("project membership")
+        .into_iter()
+        .find(|member| member.user_id == Some(viewer))
+        .expect("viewer membership");
+    assert_ne!(membership.id, viewer);
     projects
-        .remove_member(owner, project_id, viewer)
+        .remove_member(owner, project_id, membership.id)
         .await
         .expect("revoke viewer");
     assert!(matches!(
