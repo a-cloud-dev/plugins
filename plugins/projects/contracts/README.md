@@ -20,8 +20,9 @@ than additional contract data. The app and calling workload still require
 separate zone and permission checks before the call. A native test covers
 member and nonmember lookup plus membership revocation.
 
-This package does not publish the host's benchmark world or register a
-production provider. An app-independent host must resolve the exact approved
+The [independent component proof](../provider-proof/README.md) compiles
+this export using synthetic data. This package does not publish the host's
+benchmark world or register a production provider. An app-independent host must resolve the exact approved
 provider binding and carry the authenticated workload, user and tenant context.
 The provider is responsible for current domain authorization. First-party and
 third-party consumers must import this same contract via the same public SDK.
