@@ -1,3 +1,19 @@
+export const EDITOR_PROTOCOL_VERSIONS = [1] as const
+export type EditorProtocolVersion = typeof EDITOR_PROTOCOL_VERSIONS[number]
+export type EditorCapability = 'save' | 'dirty' | 'rpc' | 'theme' | 'navigate' | 'export'
+export type EditorProtocol = { version: EditorProtocolVersion; capabilities: EditorCapability[] }
+
+export const EDITOR_CAPABILITIES: readonly EditorCapability[] = ['save', 'dirty', 'rpc', 'theme', 'navigate', 'export']
+
+export interface EditorRpcActions {}
+
+export function readEditorProtocol(value: unknown): EditorProtocol | undefined {
+  if (!isRecord(value) || value.version !== 1 || !Array.isArray(value.capabilities)) return
+  const capabilities = value.capabilities.filter((item): item is EditorCapability =>
+    typeof item === 'string' && EDITOR_CAPABILITIES.includes(item as EditorCapability))
+  return { version: 1, capabilities }
+}
+
 export type ThemeTokens = Record<string, string>
 
 export type ProjectSource = { path: string; text: string; canEdit: boolean }
@@ -18,6 +34,7 @@ function readProject(value: unknown): EditorProject | undefined {
 export type EditorUser = { id: number; name: string }
 
 export type EditorInitPayload = {
+  protocol?: EditorProtocol
   project?: EditorProject
   name: string
   mime: string
@@ -31,6 +48,7 @@ export type EditorInitPayload = {
 }
 
 export type HostMessage =
+  | { type: 'acloud:protocol-error'; error: string }
   | { type: 'acloud:theme'; tokens: ThemeTokens }
   | { type: 'acloud:rpc:result'; id: string; ok: boolean; result?: unknown; error?: string }
   | ({ type: 'acloud:init' } & EditorInitPayload)
@@ -39,12 +57,15 @@ export type HostMessage =
   | { type: 'acloud:saved'; revision: string }
 
 type PendingRpc = {
+  timer: number
   resolve: (value: unknown) => void
   reject: (reason: Error) => void
 }
 
 const pending = new Map<string, PendingRpc>()
 let rpcCounter = 0
+let negotiated: EditorProtocol | undefined
+let incompatible = false
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -64,7 +85,7 @@ export function applyThemeTokens(tokens: ThemeTokens): void {
 }
 
 export function postReady(): void {
-  window.parent.postMessage({ type: 'acloud:ready' }, '*')
+  window.parent.postMessage({ type: 'acloud:ready', versions: [...EDITOR_PROTOCOL_VERSIONS], capabilities: [...EDITOR_CAPABILITIES] }, '*')
 }
 
 export function postToast(message: string): void {
@@ -89,21 +110,30 @@ export function postSaveBytes(bytes: Uint8Array): void {
 }
 
 export function rpcCall<T = unknown>(action: string, payload: unknown = {}): Promise<T> {
+  if (incompatible || (negotiated && !negotiated.capabilities.includes('rpc'))) return Promise.reject(new Error('Host RPC is unavailable'))
   const id = `rpc-${++rpcCounter}-${Date.now()}`
   return new Promise<T>((resolve, reject) => {
-    pending.set(id, {
-      resolve: (value) => resolve(value as T),
-      reject,
-    })
-    window.parent.postMessage({ type: 'acloud:rpc', id, action, payload }, '*')
-    window.setTimeout(() => {
+    const timer = window.setTimeout(() => {
       const entry = pending.get(id)
       if (entry) {
         pending.delete(id)
         entry.reject(new Error(`RPC timeout for action "${action}"`))
       }
     }, action === 'tex:compile' ? 105_000 : 30_000)
+    pending.set(id, {
+      timer,
+      resolve: (value) => resolve(value as T),
+      reject,
+    })
+    window.parent.postMessage({ type: 'acloud:rpc', id, action, payload }, '*')
   })
+}
+
+export function typedRpcCall<K extends keyof EditorRpcActions & string>(
+  action: K,
+  payload: EditorRpcActions[K] extends { payload: infer P } ? P : never,
+): Promise<EditorRpcActions[K] extends { result: infer R } ? R : never> {
+  return rpcCall(action, payload)
 }
 
 export function subscribeHostMessages(listener: (msg: HostMessage) => void): () => void {
@@ -111,6 +141,13 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
     if (event.source !== window.parent) return
     const raw = event.data
     if (!isRecord(raw) || typeof raw.type !== 'string') return
+
+    if (raw.type === 'acloud:protocol-error') {
+      incompatible = true
+      negotiated = undefined
+      listener({ type: 'acloud:protocol-error', error: typeof raw.error === 'string' ? raw.error : 'Incompatible editor protocol' })
+      return
+    }
 
     if (raw.type === 'acloud:theme' && isRecord(raw.tokens)) {
       const tokens: ThemeTokens = {}
@@ -126,6 +163,7 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
       const entry = pending.get(raw.id)
       if (entry) {
         pending.delete(raw.id)
+        window.clearTimeout(entry.timer)
         if (raw.ok === true) {
           const resultObj = isRecord(raw.result) && 'data' in raw.result ? raw.result.data : raw.result
           entry.resolve(resultObj)
@@ -137,11 +175,20 @@ export function subscribeHostMessages(listener: (msg: HostMessage) => void): () 
     }
 
     if (raw.type === 'acloud:init' && typeof raw.name === 'string') {
+      const protocol = raw.protocol === undefined ? undefined : readEditorProtocol(raw.protocol)
+      if (raw.protocol !== undefined && !protocol) {
+        incompatible = true
+        listener({ type: 'acloud:protocol-error', error: 'Incompatible editor protocol' })
+        return
+      }
+      negotiated = protocol
+      incompatible = false
       const cu = isRecord(raw.currentUser) && typeof raw.currentUser.id === 'number' && typeof raw.currentUser.name === 'string'
         ? { id: raw.currentUser.id, name: raw.currentUser.name }
         : undefined
       listener({
         type: 'acloud:init',
+        protocol,
         name: raw.name,
         project: readProject(raw.project),
         mime: typeof raw.mime === 'string' ? raw.mime : 'application/octet-stream',

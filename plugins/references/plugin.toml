@@ -27,6 +27,12 @@ mode = "canvas"
 entry = "assets/editor.html"
 capabilities = ["view", "edit"]
 
+[[contributes.editors.templates]]
+id = "library"
+label = "Bibliography"
+folder = "References"
+main = "library.bib"
+
 [descriptions]
 en = "Keep a BibTeX library in Drive. Find and edit references, preserve the original source format, and copy citation keys into your work."
 de = "Pflege deine BibTeX-Literaturdatenbank in Drive. Finde und bearbeite Quellen, behalte das ursprüngliche Dateiformat und kopiere Zitierschlüssel in deine Arbeit."

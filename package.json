@@ -7,7 +7,7 @@
     "plugins/*/web"
   ],
   "scripts": {
-    "typecheck": "tsc --noEmit",
+    "typecheck": "node tools/typecheck.mjs",
     "build:all": "npm run build --workspaces --if-present",
     "test:editors": "npm run build -w @acloud/plugin-tex -w @acloud/plugin-references -w @acloud/plugin-diagrams && node --test plugins/references/tests/bib.test.mjs && node tools/editor_smoke.mjs",
     "prepare": "node tools/core_ui.mjs",

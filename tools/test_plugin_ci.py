@@ -94,6 +94,8 @@ class PluginTests(unittest.TestCase):
         out = self.root / "out"
         out.mkdir()
         (out / "sample-1.0.0.tar.gz").write_bytes(b"pkg")
+        (out / "sample-1.0.0.acpkg").write_bytes(b"binary")
+        (out / "sample-1.0.0.acpkg.sha256").write_text("checksum")
         (out / "sample-1.0.0.tar.gz.sha256").write_text("abc  sample-1.0.0.tar.gz\n")
         (out / "releases.json").write_text('[{"id":"sample","version":"1.0.0"}]')
         with mock.patch.object(plugin_release, "existing_assets", return_value={"sample-1.0.0.tar.gz"}):
@@ -101,7 +103,9 @@ class PluginTests(unittest.TestCase):
                 plugin_release.release(out, "0" * 40)
                 run_mock.assert_called_once_with(
                     "gh", "release", "upload", "sample-v1.0.0",
-                    str(out / "sample-1.0.0.tar.gz.sha256"), "--clobber",
+                    str(out / "sample-1.0.0.tar.gz.sha256"),
+                    str(out / "sample-1.0.0.acpkg"),
+                    str(out / "sample-1.0.0.acpkg.sha256"), "--clobber",
                 )
 
 

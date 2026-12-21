@@ -27,11 +27,14 @@ def release(directory, commit, tag_separator="-v"):
         tag = f"{plugin}{tag_separator}{version}"
         package = directory / f"{plugin}-{version}.tar.gz"
         checksum = package.with_suffix(package.suffix + ".sha256")
-        if not package.is_file() or not checksum.is_file():
+        binary = directory / f"{plugin}-{version}.acpkg"
+        binary_checksum = binary.with_suffix(binary.suffix + ".sha256")
+        assets = [package, checksum, binary, binary_checksum]
+        if not all(path.is_file() for path in assets):
             raise ValueError(f"Missing release assets for {plugin}")
         present = existing_assets(tag)
         if present is not None:
-            missing = [str(p) for p in (package, checksum) if p.name not in present]
+            missing = [str(p) for p in assets if p.name not in present]
             if missing:
                 run("gh", "release", "upload", tag, *missing, "--clobber")
             continue
@@ -49,7 +52,7 @@ def release(directory, commit, tag_separator="-v"):
                 "-f", f"ref=refs/tags/{tag}", "-f", f"sha={commit}",
             )
         run(
-            "gh", "release", "create", tag, str(package), str(checksum),
+            "gh", "release", "create", tag, *(str(path) for path in assets),
             "--verify-tag", "--title", f"{plugin} {version}",
             "--notes", f"Source release for {plugin} {version}.",
             *(["--prerelease"] if "-" in version.split("+", 1)[0] else []),

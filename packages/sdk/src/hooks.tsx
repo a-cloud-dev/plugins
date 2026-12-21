@@ -85,6 +85,7 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
   const [file, setFile] = useState<LoadedEditorFile | null>(null)
   const [dirty, setDirtyState] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [protocolError, setProtocolError] = useState<string | null>(null)
   const saveHandlerRef = useRef<(() => void) | null>(null)
   const writable = useRef(false)
   const inFlight = useRef(false)
@@ -152,7 +153,14 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
     }
 
     const unsub = subscribeHostMessages((msg) => {
-      if (msg.type === 'acloud:init') {
+      if (msg.type === 'acloud:protocol-error') {
+        writable.current = false
+        inFlight.current = false
+        setFile(null)
+        setSaving(false)
+        setProtocolError(msg.error)
+      } else if (msg.type === 'acloud:init') {
+        setProtocolError(null)
         handleInit(msg)
       } else if (msg.type === 'acloud:request-save') {
         saveHandlerRef.current?.()
@@ -183,6 +191,7 @@ export function usePluginEditor(onInit?: (file: LoadedEditorFile) => void) {
     ...plugin,
     file,
     ready: file !== null,
+    protocolError,
     dirty,
     saving,
     setDirty,

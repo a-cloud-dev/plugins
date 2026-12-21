@@ -17,18 +17,6 @@ ENGINE_FILES = (
 )
 
 
-def build_wasm_backends():
-    subprocess.run(
-        ["cargo", "build", "--workspace", "--target", "wasm32-unknown-unknown", "--release"],
-        cwd=ROOT,
-        check=True,
-    )
-
-
-def build_web_bundles():
-    subprocess.run(["npm", "run", "build:all"], cwd=ROOT, check=True)
-
-
 def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) -> dict:
     manifest_path = plugin_dir / "plugin.toml"
     manifest = tomllib.loads(manifest_path.read_text())
@@ -38,10 +26,14 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
     wasm_path = ROOT / "target" / "wasm32-unknown-unknown" / "release" / f"{crate_name}.wasm"
     if not wasm_path.is_file():
         raise FileNotFoundError(f"Compiled WASM not found: {wasm_path}")
+    if wasm_path.read_bytes()[:8] != b"\x00asm\x01\x00\x00\x00":
+        raise ValueError(f"Invalid WASM: {wasm_path}")
 
     for editor in manifest.get("contributes", {}).get("editors", []):
-        if editor.get("mode") == "canvas" and not (plugin_dir / editor["entry"]).is_file():
-            raise FileNotFoundError(f"Build the {plugin_id} editor before packaging")
+        if editor.get("mode") == "canvas":
+            entry = plugin_dir / editor["entry"]
+            if not entry.is_file() or entry.stat().st_size == 0:
+                raise FileNotFoundError(f"Build the {plugin_id} editor before packaging")
 
     out_dir.mkdir(parents=True, exist_ok=True)
     acpkg_name = f"{plugin_id}-{version}.acpkg"
@@ -71,6 +63,8 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
             (ed.get("id") for ed in editors if ed.get("mode") == "engine"),
             None,
         )
+        if engine_kind and engines_dir is None:
+            raise FileNotFoundError(f"Real WASM engine assets required for {plugin_id}")
         if engine_kind and engines_dir is not None:
             src_engine = engines_dir / engine_kind
             if not src_engine.is_dir():
@@ -79,6 +73,10 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
                 fpath = src_engine / fname
                 if not fpath.is_file():
                     raise FileNotFoundError(f"Missing engine file: {fpath}")
+                if not fpath.stat().st_size:
+                    raise ValueError(f"Empty engine file: {fpath}")
+                if fname.endswith(".wasm") and fpath.read_bytes()[:8] != b"\x00asm\x01\x00\x00\x00":
+                    raise ValueError(f"Invalid engine WASM: {fpath}")
                 add_bytes(f"assets/{fname}", fpath.read_bytes())
 
         assets_dir = plugin_dir / "assets"
@@ -101,6 +99,7 @@ def package_plugin(plugin_dir: Path, out_dir: Path, engines_dir: Path | None) ->
     )
     acpkg_path.write_bytes(zst_bytes)
     digest = hashlib.sha256(zst_bytes).hexdigest()
+    acpkg_path.with_suffix(".acpkg.sha256").write_text(f"{digest}  {acpkg_name}\n")
     return {
         "id": plugin_id,
         "name": manifest["name"],
@@ -117,15 +116,25 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--engines-dir", type=Path, default=None)
     parser.add_argument("--skip-build", action="store_true")
+    parser.add_argument("--plugin", action="append")
     args = parser.parse_args()
-    if not args.skip_build:
-        build_wasm_backends()
-        build_web_bundles()
-
     results = []
-    for plugin_dir in sorted(PLUGINS_DIR.iterdir()):
-        if not plugin_dir.is_dir() or not (plugin_dir / "backend" / "Cargo.toml").is_file():
-            continue
+    for plugin in sorted(set(args.plugin or [p.parent.name for p in PLUGINS_DIR.glob("*/plugin.toml")])):
+        if not plugin or any(c not in "abcdefghijklmnopqrstuvwxyz0123456789-" for c in plugin):
+            raise ValueError(f"Invalid plugin: {plugin}")
+        plugin_dir = PLUGINS_DIR / plugin
+        manifest = tomllib.loads((plugin_dir / "plugin.toml").read_text())
+        if manifest["id"] != plugin:
+            raise ValueError(f"Plugin ID mismatch: {plugin}")
+        if not args.skip_build:
+            cargo = tomllib.loads((plugin_dir / "backend" / "Cargo.toml").read_text())
+            subprocess.run(
+                ["cargo", "build", "--locked", "--release", "--target", "wasm32-unknown-unknown", "-p", cargo["package"]["name"]],
+                cwd=ROOT, check=True,
+            )
+            web = plugin_dir / "web"
+            if (web / "package.json").is_file():
+                subprocess.run(["npm", "run", "build", "--prefix", str(web)], cwd=ROOT, check=True)
         results.append(package_plugin(plugin_dir, args.out, args.engines_dir))
     print(json.dumps(results, indent=2))
 
