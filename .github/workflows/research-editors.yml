@@ -35,8 +35,8 @@ jobs:
       - run: npm ci
       - run: npm run check:ui
       - run: node --test packages/sdk/tests/*.test.mjs
-      - run: npm run typecheck
       - run: node plugins/tex/tools/build-engine.mjs
+      - run: npm run typecheck
       - run: |
           rustup target add wasm32-unknown-unknown
           cargo build --locked --release --target wasm32-unknown-unknown -p acloud-plugin-tex -p acloud-plugin-references -p acloud-plugin-diagrams
