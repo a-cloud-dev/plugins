@@ -1,11 +1,15 @@
+use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use crate::access::Visible;
+use crate::dates;
 use crate::issue::rows::{self, IssueRow};
 use crate::lookup::Lookup;
 use crate::search::run::{self, Wanted};
+use crate::work::jobs;
 
-const EXPORT_ROWS: usize = 200;
+const EXPORT_ROWS: usize = 5_000;
+const KEPT_SECONDS: i64 = 3_600;
 
 fn safe(cell: &str) -> String {
     if cell.starts_with(['=', '+', '-', '@', '\t', '\r']) {
@@ -43,13 +47,28 @@ fn written(rows: &[IssueRow], names: &Lookup) -> Option<String> {
 
 pub fn csv(query: &str) -> Result<String> {
     let visible = Visible::load()?;
-    let wanted = Wanted {
-        query,
-        offset: 0,
-        limit: EXPORT_ROWS,
-    };
-    let (ids, _) = run::ids(&wanted, &visible)?;
-    let rows = rows::load(&ids)?;
+    let mut rows = Vec::new();
+    loop {
+        let wanted = Wanted {
+            query,
+            offset: rows.len(),
+            limit: run::MAX_PAGE,
+        };
+        let (ids, _) = run::ids(&wanted, &visible)?;
+        let last = ids.len() < run::MAX_PAGE;
+        rows.extend(rows::load(&ids)?);
+        if last || rows.len() >= EXPORT_ROWS {
+            break;
+        }
+    }
     let names = Lookup::of(&rows)?;
     written(&rows, &names).ok_or_else(|| acloud::Error::internal("the export could not be written"))
+}
+
+pub fn file(query: &str) -> Result<Blob> {
+    let made = acloud::blobs::store("issues.csv", "text/csv", csv(query)?.as_bytes())?;
+    made.keep()?;
+    let gone = Timestamp::from_unix_seconds(dates::now() + KEPT_SECONDS);
+    jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;
+    Ok(made)
 }

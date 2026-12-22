@@ -1,3 +1,4 @@
+use acloud::blobs::Blob;
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -71,7 +72,7 @@ pub struct Watcher {
 pub struct Attachment {
     pub id: Id,
     pub issue_id: i64,
-    pub file_id: String,
+    pub file: Json<Blob>,
     pub added_by: String,
     pub created_at: i64,
 }

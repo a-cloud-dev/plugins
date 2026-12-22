@@ -7,6 +7,7 @@ use crate::tables::Project;
 use crate::{fail, signals};
 
 const CANDIDATES: u32 = 20;
+const DIRECT_MEMBERS: usize = 100;
 const MENTIONABLE: usize = 8;
 
 #[acloud::data]
@@ -159,11 +160,38 @@ pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
     })
 }
 
-pub fn people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
-    let users: Vec<Party> = directory::find(text, CANDIDATES)?
+pub fn everyone(text: &str) -> Result<Candidates> {
+    let text: String = text.chars().take(50).collect();
+    let (groups, people): (Vec<Party>, Vec<Party>) = directory::find(&text, CANDIDATES)?
         .into_iter()
-        .filter(|p| p.kind == PartyKind::User)
+        .partition(|p| p.kind == PartyKind::Group);
+    Ok(Candidates {
+        people: people.into_iter().map(person).collect(),
+        groups: groups.into_iter().map(person).collect(),
+    })
+}
+
+fn direct_members(project: i64, text: &str) -> Result<Vec<Party>> {
+    let mut wanted: Vec<Grantee> = Project::item(project)
+        .shares()?
+        .into_iter()
+        .map(|share| share.grantee)
+        .filter(|grantee| matches!(grantee, Grantee::User(_)))
         .collect();
+    wanted.truncate(DIRECT_MEMBERS);
+    let mut found = directory::lookup(&wanted)?;
+    found.retain(|party| text.is_empty() || crate::input::contains(&party.name, text));
+    Ok(found)
+}
+
+pub fn people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
+    let mut users = direct_members(project, text)?;
+    for party in directory::find(text, CANDIDATES)? {
+        if party.kind == PartyKind::User && users.iter().all(|known| known.id != party.id) {
+            users.push(party);
+        }
+    }
+    users.sort_by_key(|party| party.name.to_lowercase());
     let ids: Vec<String> = users.iter().map(|p| p.id.clone()).collect();
     let action = if level == Level::Member {
         "edit"

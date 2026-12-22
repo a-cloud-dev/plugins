@@ -35,6 +35,7 @@ pub fn delete(id: i64) -> Result<()> {
     acloud::db::statement(r#"UPDATE "issue" SET "parent_id" = NULL WHERE "parent_id" = $1"#)
         .bind(id)
         .execute()?;
+    super::attach::release_of_issue(id)?;
     Issue::delete(loaded.issue.id)
 }
 

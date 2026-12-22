@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::attach::{AttachmentView, visible_file};
+use super::attach::{self, AttachmentView};
 use super::comments::{self, CommentView};
 use super::links::{self, LinkView};
 use super::rows::{self, IssueRow};
@@ -13,7 +13,7 @@ use crate::access::{self, Level};
 use crate::dates;
 use crate::names::Names;
 use crate::project::config::{self, TransitionView};
-use crate::tables::{Activity, Attachment, Issue, IssueValue, IssueView, NewIssueView};
+use crate::tables::{Activity, Issue, IssueValue, IssueView, NewIssueView};
 
 const ACTIVITY_LIMIT: usize = 300;
 
@@ -95,28 +95,6 @@ fn activity(issue: i64) -> Result<Vec<ActivityView>> {
         .collect())
 }
 
-fn attachments(issue: i64) -> Result<Vec<AttachmentView>> {
-    let found = Attachment::query()
-        .filter(Attachment::ISSUE_ID.eq(issue))
-        .order_by("id")
-        .all()?;
-    let names = Names::load(found.iter().map(|a| a.added_by.clone()))?;
-    let mut views = Vec::new();
-    for attachment in found {
-        let file = visible_file(&attachment.file_id)?;
-        views.push(AttachmentView {
-            id: attachment.id.get(),
-            accessible: file.is_some(),
-            size: file.as_ref().map(|f| f.size),
-            name: file.map(|f| f.name),
-            added_by: names.get(&attachment.added_by),
-            file_id: attachment.file_id,
-            created_at: attachment.created_at,
-        });
-    }
-    Ok(views)
-}
-
 fn subtasks(issue: i64) -> Result<Vec<IssueRow>> {
     let ids: Vec<i64> = Issue::query()
         .filter(Issue::PARENT_ID.eq(issue))
@@ -172,7 +150,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         links: links::list(id)?,
         watchers,
         watching,
-        attachments: attachments(id)?,
+        attachments: attach::views(id)?,
         subtasks: subtasks(id)?,
         comments: comments::list(id)?,
         activity: activity(id)?,

@@ -6,6 +6,8 @@ use crate::screens::bodies::SprintOp;
 pub fn sprint(project: i64, op: SprintOp) -> Result<()> {
     match op {
         SprintOp::Create => sprints::create(project, None).map(drop),
+        SprintOp::Rename { id, name, goal } => sprints::rename(id, &name, &goal).map(drop),
+        SprintOp::Remove { id } => sprints::remove(id),
         SprintOp::Start {
             id,
             name,

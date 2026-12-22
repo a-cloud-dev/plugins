@@ -12,7 +12,9 @@ pub struct Lookup {
 
 impl Lookup {
     pub fn of(rows: &[IssueRow]) -> Result<Self> {
-        let projects: Vec<i64> = rows.iter().map(|r| r.project_id).collect();
+        let mut projects: Vec<i64> = rows.iter().map(|r| r.project_id).collect();
+        projects.sort_unstable();
+        projects.dedup();
         let statuses = Status::query()
             .filter(Status::PROJECT_ID.is_in(projects.clone()))
             .all()?;

@@ -1,0 +1,136 @@
+use acloud::prelude::*;
+
+use super::{Frame, Panel};
+use crate::access::Level;
+use crate::dashboard::GadgetData;
+use crate::issue::rows::IssueRow;
+use crate::personal::Work;
+use crate::planning::board::Roadmap;
+use crate::planning::releases::ReleaseView;
+use crate::planning::reports::Report;
+use crate::project::config::{self, ConfigView, StatusView, TypeView};
+use crate::project::directory::{self, ProjectView};
+use crate::project::members::{self, Person};
+use crate::rules::{self, RuleView};
+use crate::search::run::{self, IssuePage};
+
+pub const PAGE_ROWS: usize = 50;
+
+#[acloud::data]
+pub struct Names {
+    pub types: Vec<TypeView>,
+    pub statuses: Vec<StatusView>,
+}
+
+#[acloud::view]
+pub struct YourWork {
+    pub frame: Frame,
+    pub work: Work,
+    pub names: Names,
+}
+
+#[acloud::data]
+pub struct Found {
+    pub q: String,
+    pub offset: usize,
+    pub page: IssuePage,
+    pub error: Option<String>,
+}
+
+#[acloud::view]
+pub struct ProjectIssues {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub people: Vec<Person>,
+    pub found: Found,
+    pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+pub struct Search {
+    pub frame: Frame,
+    pub names: Names,
+    pub found: Found,
+}
+
+#[acloud::view]
+pub struct ProjectRoadmap {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub roadmap: Roadmap,
+    pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+pub struct ProjectReleases {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub releases: Vec<ReleaseView>,
+}
+
+#[acloud::view]
+pub struct ProjectReports {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub report: Report,
+    pub days: i64,
+}
+
+#[acloud::view]
+pub struct Dashboard {
+    pub frame: Frame,
+    pub names: Names,
+    pub gadgets: Vec<GadgetData>,
+}
+
+#[acloud::view]
+pub struct ProjectSettings {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub rules: Vec<RuleView>,
+    pub people: Vec<Person>,
+}
+
+pub fn names_of<'a>(rows: impl IntoIterator<Item = &'a IssueRow>) -> Result<Names> {
+    let mut projects: Vec<i64> = rows.into_iter().map(|row| row.project_id).collect();
+    projects.sort_unstable();
+    projects.dedup();
+    Ok(Names {
+        types: config::type_views(&projects)?,
+        statuses: config::status_views(&projects)?,
+    })
+}
+
+pub fn found(typed: &str, query: &str, offset: usize) -> Result<Found> {
+    let (page, error) = match run::search(query, offset, PAGE_ROWS) {
+        Ok(page) => (page, None),
+        Err(error) if error.kind().status() < 500 => {
+            let nothing = IssuePage {
+                issues: Vec::new(),
+                total: 0,
+            };
+            (nothing, Some(error.message().to_owned()))
+        }
+        Err(error) => return Err(error),
+    };
+    Ok(Found {
+        q: typed.to_owned(),
+        offset,
+        page,
+        error,
+    })
+}
+
+pub fn settings(project: i64) -> Result<ProjectSettings> {
+    crate::access::require(project, Level::Admin)?;
+    Ok(ProjectSettings {
+        frame: super::frame()?,
+        project: directory::view(project)?,
+        config: config::view(project)?,
+        rules: rules::list(project)?,
+        people: members::people_who_may(project, "", Level::Member)?,
+    })
+}

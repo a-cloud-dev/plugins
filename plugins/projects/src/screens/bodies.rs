@@ -1,9 +1,16 @@
 use acloud::serde_json::Value;
 
+use crate::dashboard::GadgetInput;
+use crate::issue::bulk::Bulk;
 use crate::issue::create::Draft;
 use crate::issue::movement::MoveTo;
 use crate::issue::patch::Patch;
 use crate::issue::worklogs::WorklogInput;
+use crate::project::UpdateProject;
+use crate::project::change::ConfigChange;
+use crate::project::members::SetMember;
+use crate::rules::RuleInput;
+use crate::search::filters::FilterInput;
 
 #[acloud::data]
 pub struct Listing {
@@ -38,12 +45,6 @@ pub struct NewIssueBody {
 #[acloud::data]
 pub struct Created {
     pub key: String,
-}
-
-#[acloud::data]
-pub struct FileBody {
-    pub file: i64,
-    pub back: String,
 }
 
 #[acloud::data]
@@ -87,6 +88,14 @@ pub struct WorklogBody {
 #[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
 pub enum SprintOp {
     Create,
+    Rename {
+        id: i64,
+        name: String,
+        goal: String,
+    },
+    Remove {
+        id: i64,
+    },
     Start {
         id: i64,
         name: String,
@@ -104,5 +113,71 @@ pub enum SprintOp {
 #[acloud::data]
 pub struct SprintBody {
     pub sprint: SprintOp,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct Asked {
+    #[serde(default)]
+    pub q: String,
+    #[serde(default)]
+    pub offset: usize,
+    #[serde(default)]
+    pub issue: String,
+    #[serde(default)]
+    pub export: String,
+}
+
+#[acloud::data]
+pub struct Words {
+    #[serde(default)]
+    pub q: String,
+}
+
+#[acloud::data]
+pub struct Range {
+    #[serde(default)]
+    pub sprint: Option<i64>,
+    #[serde(default)]
+    pub days: Option<i64>,
+}
+
+#[acloud::data]
+pub struct BulkBody {
+    pub bulk: Bulk,
+}
+
+#[acloud::data]
+pub struct FilterBody {
+    pub filter: FilterInput,
+}
+
+#[acloud::data]
+pub struct GadgetBody {
+    pub gadget: GadgetInput,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct ChangeBody {
+    pub change: ConfigChange,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct ProjectBody {
+    pub project: UpdateProject,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct MemberBody {
+    pub member: SetMember,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct RuleBody {
+    pub rule: RuleInput,
     pub back: String,
 }

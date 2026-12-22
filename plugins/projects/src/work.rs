@@ -11,6 +11,11 @@ pub mod jobs {
         super::rules::apply(&run)
     }
 
+    #[job]
+    pub fn drop_export(file: String) -> Result<()> {
+        acloud::blobs::release(&file)
+    }
+
     #[job(daily = "07:00")]
     pub fn remind_due() -> Result<()> {
         super::reminders::send_due()

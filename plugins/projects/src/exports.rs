@@ -24,7 +24,6 @@ pub mod api {
         pub project_key: String,
         pub title: String,
         pub text: Option<String>,
-        pub file: Option<String>,
     }
 
     pub fn get_many(keys: Vec<String>) -> Result<Vec<Issue>> {

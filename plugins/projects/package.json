@@ -6,7 +6,7 @@
     "test": "tsc --noEmit -p page && vitest run page"
   },
   "dependencies": {
-    "@a-cloud/ui": "file:../../../sdk-pages/ui"
+    "@a-cloud/ui": "file:../../../sdk/ui"
   },
   "devDependencies": {
     "typescript": "5.9.3",

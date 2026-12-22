@@ -276,13 +276,14 @@ CREATE TABLE "attachment" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "issue_id" bigint NOT NULL,
-    "file_id" text NOT NULL,
+    "file" jsonb NOT NULL,
     "added_by" text NOT NULL,
     "created_at" bigint NOT NULL,
     PRIMARY KEY ("tenant", "id"),
-    FOREIGN KEY ("tenant", "issue_id") REFERENCES "issue" ("tenant", "id") ON DELETE CASCADE,
-    UNIQUE ("tenant", "issue_id", "file_id")
+    FOREIGN KEY ("tenant", "issue_id") REFERENCES "issue" ("tenant", "id") ON DELETE CASCADE
 );
+
+CREATE INDEX "attachment_issue_id" ON "attachment" ("tenant", "issue_id");
 
 CREATE TABLE "comment" (
     "tenant" text NOT NULL,

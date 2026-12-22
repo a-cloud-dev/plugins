@@ -67,8 +67,8 @@
           "references": null
         },
         {
-          "name": "file_id",
-          "type": "text",
+          "name": "file",
+          "type": "json",
           "nullable": false,
           "unique": false,
           "index": false,

@@ -3,9 +3,9 @@ use acloud::serde_json::json;
 
 use crate::access::Visible;
 use crate::exports::api::{Issue, NewIssue, Page};
+use crate::issue;
 use crate::issue::create::{self, Draft};
 use crate::issue::rows::{self, IssueRow};
-use crate::issue::{self, attach};
 use crate::lookup::Lookup;
 use crate::project::{config, directory};
 use crate::search::run::{self, Wanted};
@@ -131,9 +131,6 @@ pub fn create(wanted: NewIssue) -> Result<Issue> {
         ..Draft::default()
     };
     let made = create::create(project, &draft)?;
-    if let Some(file) = wanted.file {
-        attach::attach(made.issue.id.get(), &file)?;
-    }
     converted(vec![rows::one(made.issue.id.get())?])?
         .pop()
         .ok_or_else(fail::not_found)

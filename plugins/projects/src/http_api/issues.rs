@@ -1,3 +1,5 @@
+use acloud::blobs::Blob;
+use acloud::http::Response;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
@@ -41,12 +43,6 @@ struct Watching {
     watching: bool,
 }
 
-#[acloud::data]
-#[serde(rename_all = "camelCase")]
-struct FileBody {
-    file_id: String,
-}
-
 fn shown(loaded: &issue::Loaded) -> Result<Json<Detail>> {
     detail::of(loaded).map(Json)
 }
@@ -68,16 +64,7 @@ fn create_issue(project: String, input: Json<Draft>) -> Result<Json<Created>> {
 fn list_issues(project: String, query: Query<Listing>) -> Result<Json<IssuePage>> {
     let id = resolve(&project)?;
     let key = crate::project::directory::view(id)?.key;
-    let scoped = if query.q.trim().is_empty() {
-        format!("project = {key}")
-    } else {
-        let order = query.q.to_lowercase().find("order by");
-        let (filter, order) = query.q.split_at(order.unwrap_or(query.q.len()));
-        match filter.trim() {
-            "" => format!("project = {key} {order}"),
-            filter => format!("project = {key} AND ({filter}) {order}"),
-        }
-    };
+    let scoped = crate::search::within(&key, &query.q);
     run::search(&scoped, query.offset, 50).map(Json)
 }
 
@@ -151,9 +138,21 @@ fn set_watching(id: i64, input: Json<Watching>) -> Result<()> {
 }
 
 #[post("/issue/{id}/attachments")]
-fn add_attachment(id: i64, input: Json<FileBody>) -> Result<Json<Detail>> {
-    attach::attach(id, &input.file_id)?;
+fn add_attachment(id: i64, body: Blob) -> Result<Json<Detail>> {
+    attach::attach(id, vec![body])?;
     again(id)
+}
+
+#[get("/attachment/{id}", read_only)]
+fn read_attachment(id: i64) -> Result<Response> {
+    let file = attach::content(id)?;
+    let mut response = Response::blob(file.id, &file.media_type);
+    let name = file.name.replace(['"', '\\', '\r', '\n'], "_");
+    response.headers.push((
+        "content-disposition".to_owned(),
+        format!("attachment; filename=\"{name}\""),
+    ));
+    Ok(response)
 }
 
 #[delete("/attachment/{id}")]

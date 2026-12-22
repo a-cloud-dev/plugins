@@ -1,6 +1,7 @@
 mod bodies;
 mod planning;
 mod routes;
+mod tools;
 
 use acloud::pages::{Answer, redirect};
 use acloud::prelude::*;
@@ -84,6 +85,10 @@ fn panel(project: i64, key: &str) -> Result<Panel> {
         config: config::view(project)?,
         people: members::people_who_may(project, "", access::Level::Member)?,
     })
+}
+
+fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
+    (!key.is_empty()).then(|| panel(project, key)).transpose()
 }
 
 fn return_to(path: &str) -> Result<Answer> {

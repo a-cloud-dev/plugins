@@ -2,10 +2,11 @@
 
 mod common;
 
+use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use common::*;
 
-const OWNER: (&str, &str) = ("1", "File Owner");
 use projects::exports::api;
 
 #[test]
@@ -26,33 +27,39 @@ fn links_show_only_issues_the_reader_may_see() {
 }
 
 #[test]
-fn attachments_resolve_for_each_reader_and_watching_is_personal() {
+fn an_attachment_is_kept_shown_and_released_and_watching_is_personal() {
     let mut w = World::new();
     w.project("ATT");
     w.member("ATT", BEN, "viewer");
     let id = w.issue("ATT", "with file");
-    w.app.stand_ins().add_person(OWNER.0, OWNER.1);
-    w.member("ATT", OWNER, "member");
-    let file = w.app.stand_ins().add_file(None, "plan.txt", b"generated");
-    w.act(OWNER);
-    let detail = w.send(&format!("/issue/{id}/attachments"), json!({"fileId": file}));
-    w.act(ANNA);
-    assert_eq!(detail["attachments"][0]["name"], "plan.txt");
+    let back = json!({"back": "/ATT/issues/ATT-1"});
+    let address = format!("/issues/{id}/attachments");
+    let nothing = w.app.visit(Method::Post, &address, &back);
+    assert!(matches!(nothing, Answer::Invalid(_)), "{nothing:?}");
+    w.app
+        .stand_ins()
+        .attach("plan.png", "image/png", b"generated");
+    let sent = w.app.visit(Method::Post, &address, &back);
+    assert!(matches!(sent, Answer::Redirect(_)), "{sent:?}");
+    let shown = w.app.visit(Method::Get, "/ATT/issues/ATT-1", &json!({}));
+    let Answer::Page(screen) = shown else {
+        panic!("{shown:?}");
+    };
+    assert_eq!(screen.files.len(), 2);
+    let detail = w.read(&format!("/issue/{id}"));
+    assert_eq!(detail["attachments"][0]["name"], "plan.png");
     let attachment = detail["attachments"][0]["id"].as_i64().unwrap();
-    let missing = w.app.post(
-        &format!("/issue/{id}/attachments"),
-        &json!({"fileId": "file-999"}),
-    );
-    assert!(missing.status >= 400);
+    let file = format!("/attachment/{attachment}");
+    w.act(MIA);
+    assert_eq!(w.get(&file).status, 404);
     w.act(BEN);
-    assert_eq!(
-        w.app.delete(&format!("/attachment/{attachment}")).status,
-        403
-    );
+    assert_eq!(w.get(&file).status, 200);
+    assert_eq!(w.app.delete(&file).status, 403);
     w.put(&format!("/issue/{id}/watch"), json!({"watching": true}));
     w.act(ANNA);
-    let response = w.app.delete(&format!("/attachment/{attachment}"));
+    let response = w.app.delete(&file);
     w.ok(response);
+    assert_eq!(w.get(&file).status, 404);
 }
 
 #[test]
@@ -92,7 +99,6 @@ fn other_plugins_read_only_what_the_user_may_see() {
                 project_key: "API".to_owned(),
                 title: "from a mail".to_owned(),
                 text: Some("line one\n\nline two".to_owned()),
-                file: None,
             })
         })
         .unwrap();
@@ -116,7 +122,6 @@ fn other_plugins_read_only_what_the_user_may_see() {
             project_key: "API".to_owned(),
             title: "intruder".to_owned(),
             text: None,
-            file: None,
         })
     });
     assert!(refused.is_err());

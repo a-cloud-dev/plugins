@@ -193,33 +193,50 @@ fn open_sprints(project: i64) -> Result<Vec<SprintView>> {
         .collect())
 }
 
+pub fn type_views(projects: &[i64]) -> Result<Vec<TypeView>> {
+    Ok(IssueType::query()
+        .filter(IssueType::PROJECT_ID.is_in(projects.iter().copied()))
+        .order_by("position")
+        .order_by("id")
+        .all()?
+        .into_iter()
+        .map(|t| TypeView {
+            id: t.id.get(),
+            name: t.name,
+            icon: t.icon,
+            color: t.color,
+            level: t.level,
+        })
+        .collect())
+}
+
+pub fn status_views(projects: &[i64]) -> Result<Vec<StatusView>> {
+    Ok(Status::query()
+        .filter(Status::PROJECT_ID.is_in(projects.iter().copied()))
+        .order_by("position")
+        .order_by("id")
+        .all()?
+        .into_iter()
+        .map(|s| StatusView {
+            id: s.id.get(),
+            name: s.name,
+            category: s.category,
+            position: s.position,
+        })
+        .collect())
+}
+
 pub fn view(project: i64) -> Result<ConfigView> {
     let level = access::require(project, Level::Viewer)?;
-    let statuses = statuses(project)?;
-    let type_views = types(project)?.into_iter().map(|t| TypeView {
-        id: t.id.get(),
-        name: t.name,
-        icon: t.icon,
-        color: t.color,
-        level: t.level,
-    });
     let members = match level {
         Level::Admin => members::list(project)?,
         _ => Vec::new(),
     };
     Ok(ConfigView {
-        types: type_views.collect(),
+        types: type_views(&[project])?,
         transitions: transitions(project)?,
         columns: columns(project)?,
-        statuses: statuses
-            .into_iter()
-            .map(|s| StatusView {
-                id: s.id.get(),
-                name: s.name,
-                category: s.category,
-                position: s.position,
-            })
-            .collect(),
+        statuses: status_views(&[project])?,
         components: components(project)?,
         versions: versions(project)?.into_iter().map(version_view).collect(),
         fields: fields(project)?,

@@ -46,3 +46,36 @@ pub fn check(query: &str) -> acloud::Result<()> {
     compile::compile(&parse::parse(query)?)?;
     Ok(())
 }
+
+fn order_at(query: &str) -> usize {
+    let lower = query.to_ascii_lowercase();
+    let mut quoted = false;
+    for (at, letter) in lower.char_indices() {
+        if letter == '"' {
+            quoted = !quoted;
+        }
+        if !quoted && lower[at..].starts_with("order by") {
+            return at;
+        }
+    }
+    query.len()
+}
+
+pub fn within(key: &str, query: &str) -> String {
+    let (filter, order) = query.split_at(order_at(query));
+    match filter.trim() {
+        "" => format!("project = {key} {order}"),
+        filter => format!("project = {key} AND ({filter}) {order}"),
+    }
+}
+
+pub fn read(typed: &str) -> String {
+    let words = typed.trim();
+    let is_query = words.contains(['=', '~', '<', '>', '"', '('])
+        || order_at(words) < words.len()
+        || parse::parse(words).is_ok();
+    if words.is_empty() || is_query {
+        return words.to_owned();
+    }
+    format!("text ~ \"{}\"", words.replace('\\', "\\\\"))
+}

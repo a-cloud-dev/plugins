@@ -131,6 +131,7 @@ pub fn remove(id: i64) -> Result<()> {
     let (project, _) = access::project(id, Level::Admin)?;
     signals::project_removed(&project)?;
     project.resource().unregister()?;
+    crate::issue::attach::release_of_project(project.id.get())?;
     db_delete(project.id.get())?;
     Ok(())
 }
