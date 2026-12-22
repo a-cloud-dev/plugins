@@ -10,7 +10,8 @@ mod pages {
     use crate::project::directory::{self, resolve};
     use crate::project::{self, CreateProject};
     use crate::screens::bodies::*;
-    use crate::screens::{Directory, ProjectBoard, ProjectIssue, frame, panel, return_to};
+    use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectIssue};
+    use crate::screens::{frame, panel, planning, return_to};
     use crate::transfer::import;
 
     #[get("/", read_only)]
@@ -71,6 +72,26 @@ mod pages {
             project: directory::view(id)?,
             panel: open,
         })
+    }
+
+    #[get("/{project}/backlog", read_only)]
+    fn backlog_of(project: String, query: Query<Open>) -> Result<Answer> {
+        let id = resolve(&project)?;
+        let open = query.0.issue;
+        show(&ProjectBacklog {
+            frame: frame()?,
+            project: directory::view(id)?,
+            config: config::view(id)?,
+            backlog: board::backlog(id)?,
+            panel: (!open.is_empty()).then(|| panel(id, &open)).transpose()?,
+        })
+    }
+
+    #[post("/{project}/sprints")]
+    fn change_sprint(project: String, input: Json<SprintBody>) -> Result<Answer> {
+        let SprintBody { sprint, back } = input.0;
+        planning::sprint(resolve(&project)?, sprint)?;
+        return_to(&back)
     }
 
     #[put("/projects/{project}/star")]

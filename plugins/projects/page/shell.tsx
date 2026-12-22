@@ -7,8 +7,8 @@ import type { Frame, ProjectView } from './types.ts'
 
 const NAV_PROJECTS = 6
 
-export function projectHome(project: ProjectView): `/${string}/board` {
-  return `/${project.key}/board`
+export function projectHome(project: ProjectView): `/${string}/board` | `/${string}/backlog` {
+  return project.kind === 'scrum' ? `/${project.key}/backlog` : `/${project.key}/board`
 }
 
 type ShellProps = {

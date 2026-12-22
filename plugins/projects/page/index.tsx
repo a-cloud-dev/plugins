@@ -1,4 +1,5 @@
 import { definePlugin } from '@a-cloud/ui'
+import { ProjectBacklog } from './backlog.tsx'
 import { ProjectBoard } from './board.tsx'
 import { Directory } from './directory.tsx'
 import { ProjectIssue } from './issue-view.tsx'
@@ -8,6 +9,6 @@ import { main as en } from './messages/en.ts'
 import { tools as enTools } from './messages/enTools.ts'
 
 definePlugin({
-  views: { Directory, ProjectBoard, ProjectIssue },
+  views: { Directory, ProjectBacklog, ProjectBoard, ProjectIssue },
   messages: { en: { ...en, ...enTools }, de: { ...de, ...deTools } },
 })

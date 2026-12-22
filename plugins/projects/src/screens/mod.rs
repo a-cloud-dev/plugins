@@ -1,11 +1,12 @@
 mod bodies;
+mod planning;
 mod routes;
 
 use acloud::pages::{Answer, redirect};
 use acloud::prelude::*;
 
 use crate::issue::detail::Detail;
-use crate::planning::board::Board;
+use crate::planning::board::{Backlog, Board};
 use crate::project::config::{self, ConfigView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
@@ -42,6 +43,15 @@ pub struct ProjectBoard {
     pub project: ProjectView,
     pub config: ConfigView,
     pub board: Board,
+    pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+pub struct ProjectBacklog {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub backlog: Backlog,
     pub panel: Option<Panel>,
 }
 

@@ -28,7 +28,12 @@ export type Config = {
   components: { id: number; name: string }[]
   versions: { id: number; name: string; archived: boolean }[]
   fields: { id: number; name: string; kind: string; options: string[] }[]
+  sprints: Sprint[]
 }
+
+export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null }
+
+export type BacklogData = { issues: IssueRow[]; sprints: Sprint[] }
 
 export type IssueRow = {
   id: number
@@ -46,6 +51,7 @@ export type IssueRow = {
   parentKey: string | null
   parentSummary: string | null
   labels: string[]
+  sprintId: number | null
   resolved: boolean
   updatedAt: number
 }

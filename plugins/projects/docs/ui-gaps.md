@@ -19,3 +19,5 @@ Screens so far: frame, directory, board, issue panel and issue page. Each entry 
 | 13 | Create issue | `src/features/ui/CreateIssueDialog.tsx` | A short confirmation after a visit ("KEY created"), autofocus | The dialog closes without a word |
 | 14 | Create project | `src/features/ui/ProjectDialog.tsx` | `TextField.hint`, cancel in the `Dialog` footer | A line of text under the field |
 | 15 | Comments | `IssueComments.tsx` | Icons `edit` and `link` | A text button |
+| 16 | Backlog | `src/features/ui/Backlog.tsx`, `BacklogRow.tsx` | `List.id` and `ListItem.id` with a `move {item,list,index}`: rows dragged and ordered within and between lists | The sprint of an issue is set in its panel; issues cannot be ordered |
+| 17 | Backlog, releases, settings | `Backlog.tsx`, `SettingsParts.tsx` | `Section.framed` with marks and buttons in its header | The title and facts stand above, the button in a row of its own |

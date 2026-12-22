@@ -72,3 +72,27 @@ pub struct WorklogBody {
     pub entry: WorklogInput,
     pub back: String,
 }
+
+#[acloud::data]
+#[serde(tag = "op", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum SprintOp {
+    Create,
+    Start {
+        id: i64,
+        name: String,
+        goal: String,
+        starts_at: i64,
+        ends_at: i64,
+    },
+    Complete {
+        id: i64,
+        #[serde(default)]
+        move_to: Option<i64>,
+    },
+}
+
+#[acloud::data]
+pub struct SprintBody {
+    pub sprint: SprintOp,
+    pub back: String,
+}

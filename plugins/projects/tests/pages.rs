@@ -106,3 +106,36 @@ fn a_picked_file_larger_than_a_request_is_imported() {
     );
     assert_eq!(w.get("/BIG/issues/BIG-400").status, 200);
 }
+
+#[test]
+fn a_sprint_is_planned_started_and_completed_from_the_backlog() {
+    let mut w = World::new();
+    w.send(
+        "/",
+        json!({"key": "OPS", "name": "Operations", "kind": "scrum"}),
+    );
+    let id = w.issue("OPS", "Load the ship");
+    let back = "/OPS/backlog";
+    let change = |op: Value| json!({"sprint": op, "back": back});
+    sent(
+        &mut w,
+        Method::Post,
+        "/OPS/sprints",
+        change(json!({"op": "create"})),
+    );
+    let (name, props) = open(&mut w, back);
+    assert_eq!(name, "ProjectBacklog");
+    let sprint = props["backlog"]["sprints"][0]["id"].as_i64().unwrap();
+    let to = json!({"to": {"sprintId": sprint}, "back": back});
+    sent(&mut w, Method::Post, &format!("/issues/{id}/move"), to);
+    let start = json!({"op": "start", "id": sprint, "name": "First", "goal": "", "startsAt": 1_800_000_000, "endsAt": 1_801_000_000});
+    sent(&mut w, Method::Post, "/OPS/sprints", change(start));
+    assert_eq!(
+        open(&mut w, back).1["backlog"]["sprints"][0]["state"],
+        "active"
+    );
+    let complete = json!({"op": "complete", "id": sprint, "moveTo": null});
+    sent(&mut w, Method::Post, "/OPS/sprints", change(complete));
+    let (_, props) = open(&mut w, back);
+    assert_eq!(props["backlog"]["issues"][0]["sprintId"], Value::Null);
+}

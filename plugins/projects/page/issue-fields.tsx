@@ -76,6 +76,23 @@ function Catalogue({ data, change }: { data: IssueProps['data']; change: Change 
   )
 }
 
+function SprintField({ data, back, act }: { data: IssueProps['data']; back: string; act: ReturnType<typeof useAct>['act'] }) {
+  const t = useText()
+  const { detail, config } = data
+  const issue = detail.issue
+  const level = config.types.find((type) => type.id === issue.typeId)?.level
+  if (data.project.kind !== 'scrum' || level !== 1) return null
+  return (
+    <Select
+      label={t('prj.field.sprint')}
+      disabled={!detail.mayEdit}
+      value={issue.sprintId === null ? '' : String(issue.sprintId)}
+      options={[{ value: '', label: t('prj.backlog.title') }, ...config.sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))]}
+      onChange={(value) => void act('post', post(`/issues/${issue.id}/move`), { to: { sprintId: value === '' ? null : Number(value) }, back })}
+    />
+  )
+}
+
 export function Fields({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
@@ -92,6 +109,7 @@ export function Fields({ data, back }: IssueProps) {
     <Stack gap={3}>
       {error ? <Text tone="danger">{error}</Text> : null}
       <Select label={t('prj.field.status')} disabled={disabled} value={String(issue.statusId)} options={options} onChange={(value) => void act('post', post(`/issues/${issue.id}/move`), { to: { statusId: Number(value) }, back })} />
+      <SprintField data={data} back={back} act={act} />
       <Select label={t('prj.field.assignee')} disabled={disabled} value={assignee} options={[{ value: '', label: t('prj.unassigned') }, ...known, ...current]} onChange={(value) => change({ assigneeId: value === '' ? null : value })} />
       <Select label={t('prj.field.priority')} disabled={disabled} value={String(issue.priority)} options={PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))} onChange={(value) => change({ priority: Number(value) })} />
       <Commit label={t('prj.field.labels')} disabled={disabled} value={issue.labels.join(' ')} onCommit={(text) => change({ labels: text.split(/\s+/).filter(Boolean) })} />

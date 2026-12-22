@@ -17,10 +17,11 @@ const config = {
   components: [],
   versions: [],
   fields: [],
+  sprints: [],
 }
 const issue = (id: number, statusId: number, assigneeId: string | null) => ({
   id, key: `WEB-${id}`, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
-  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], resolved: false, updatedAt: 0,
+  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, updatedAt: 0,
 })
 const board = { frame, project, config, board: { columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprint: null }, panel: null }
 
@@ -59,5 +60,21 @@ test('a new issue can be an epic and is sent to its project', async () => {
   await page.change(page.find('TextField', 'Summary'), 'Launch')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Launch' }, back: '/WEB/board' } })
+  page.close()
+})
+
+test('a planned sprint starts with the dates of the dialog', async () => {
+  const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [], sprints: [sprint] }, panel: null }
+  const page = await openPage({ view: 'ProjectBacklog', data })
+
+  await page.press(page.find('Button', 'Start sprint'))
+  await page.change(page.find('TextField', 'Start date (YYYY-MM-DD)'), '2027-03-01')
+  await page.change(page.find('TextField', 'End date (YYYY-MM-DD)'), '2027-03-15')
+  await page.fire(page.all('Form').at(-1)!, 'submit', null)
+
+  expect(page.visits).toEqual([
+    { method: 'post', path: '/WEB/sprints', data: { sprint: { op: 'start', id: 7, name: 'Sprint 1', goal: '', startsAt: 1803891600, endsAt: 1805101200 }, back: '/WEB/backlog' } },
+  ])
   page.close()
 })
