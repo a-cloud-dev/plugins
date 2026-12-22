@@ -1,6 +1,6 @@
 id = "references"
 name = "References"
-version = "1.1.0"
+version = "1.2.0"
 description = "A BibTeX literature library with source-preserving editing and citation tools."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/references"

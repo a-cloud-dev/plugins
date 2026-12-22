@@ -1,6 +1,6 @@
 id = "slides-editor"
 name = "Slides Engine (.pptx)"
-version = "2.1.0"
+version = "2.2.0"
 description = "Full Rust/WASM Presentation Engine for PPTX & PPTM — live collaboration, shapes, images, master layouts, SlideShow, and AI Companion."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/slides-editor"

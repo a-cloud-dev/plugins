@@ -1,6 +1,6 @@
 id = "tex"
 name = "TeX"
-version = "1.1.0"
+version = "1.2.0"
 description = "Multi-file LaTeX projects in Drive with chapter tabs, project search, BibTeX and local PDF compilation."
 author = "a-cloud-dev/plugins"
 homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/tex"
