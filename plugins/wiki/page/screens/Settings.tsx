@@ -1,4 +1,4 @@
-import { AppHeader, Button, Form, List, ListItem, Row, Section, Select, Stack, TextField, useForm, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Avatar, Button, Form, IconButton, List, ListItem, Row, Section, Select, Spacer, Stack, Tag, TextField, useForm, useState, useT } from '@a-cloud/ui'
 import { PeoplePicker } from '../dialogs/PeoplePicker.tsx'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
@@ -38,31 +38,20 @@ function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
   const t = useT()
   const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role }, t('saved'))
   return (
-    <Section title={t('settings.access')}>
-      <Properties grants={grants} set={set} />
-      <PeoplePicker label={t('people.add')} without={grants} onPick={(party) => set(party, 'edit')} />
-    </Section>
-  )
-}
-
-function Properties({ grants, set }: { grants: Grant[]; set: (party: Party, role: string | null) => void }) {
-  const t = useT()
-  return (
-    <Stack gap={2}>
-      {grants.map((grant) => (
-        <Row key={`${grant.kind}:${grant.id}`} gap={2} align="between">
-          <List>
-            <ListItem title={grant.name} description={t(`people.${grant.kind}`)} leading={[{ kind: 'avatar', name: grant.name }]} />
-          </List>
-          <Row gap={2}>
+    <Section title={t('settings.access')} hint={t('settings.access.hint')}>
+      <Stack gap={2}>
+        {grants.map((grant) => (
+          <Row key={`${grant.kind}:${grant.id}`} gap={2}>
+            <Avatar name={grant.name} showName />
+            {grant.kind === 'group' ? <Tag label={t('people.group')} icon="people" /> : null}
+            <Spacer />
             <Select label={fill(t('settings.roleFor'), { name: grant.name })} compact value={grant.role} onChange={(role) => set(grant, role)} options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))} />
-            <Button variant="text" onPress={() => set(grant, null)}>
-              {t('settings.remove')}
-            </Button>
+            <IconButton icon="close" label={fill(t('people.remove'), { name: grant.name })} onPress={() => set(grant, null)} />
           </Row>
-        </Row>
-      ))}
-    </Stack>
+        ))}
+        <PeoplePicker label={t('people.add')} without={grants} onPick={(party) => set(party, 'edit')} />
+      </Stack>
+    </Section>
   )
 }
 
@@ -136,7 +125,7 @@ export function Settings({ frame, grants, templates }: SettingsData) {
   if (!space) return null
   return (
     <Frame title={t('space.settings')} frame={frame} at="settings" act={act}>
-      <AppHeader title={t('space.settings')} colour={space.colour} />
+      <AppHeader title={t('space.settings')} />
       <Stack gap={6}>
         <Details space={space} act={act} />
         <Access space={space} grants={grants} act={act} />

@@ -6,7 +6,7 @@ import { SaveTemplate } from '../dialogs/SaveTemplate.tsx'
 import { Comments } from '../page/Comments.tsx'
 import { Content } from '../page/Content.tsx'
 import { Attachments, Backlinks, Labels, Reactions } from '../page/Extras.tsx'
-import { Crumbs, Gone, Header, type Tool } from '../page/Header.tsx'
+import { Bar, Gone, Header, type Tool } from '../page/Header.tsx'
 import { useAct } from '../shared/act.ts'
 import { fill, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -56,8 +56,8 @@ export function WikiPage(data: WikiPageData) {
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act}>
-      <Header page={page} frame={frame} comments={open} act={act} onComments={() => setPanel(!panel)} onTool={setTool} />
-      <Crumbs crumbs={frame.crumbs} />
+      <Header page={page} frame={frame} act={act} onTool={setTool} />
+      <Bar page={page} crumbs={frame.crumbs} comments={open} canEdit={canEdit} onComments={() => setPanel(!panel)} />
       <Gone page={page} act={act} />
       {cover ? <Image file={`picture-${cover.id}`} alt={t('look.cover')} /> : null}
       <Byline page={page} />

@@ -4,7 +4,8 @@ import { Confirm } from '../shared/Confirm.tsx'
 import { passages, plain } from '../shared/doc.ts'
 import { fill, when } from '../shared/format.ts'
 import { useMentions } from '../shared/people.ts'
-import { reaches, type PageInfo, type Remark } from '../shared/types.ts'
+import { type PageInfo, type Remark } from '../shared/types.ts'
+import { Reader } from './Reader.tsx'
 
 type Panel = { page: PageInfo; doc: Doc | null; comments: Remark[]; canComment: boolean; act: Act; onClose: () => void }
 type WriterProps = { label: string; action: string; value?: Doc; busy: boolean; onSend: (body: Doc) => Promise<boolean>; onCancel?: () => void }
@@ -52,7 +53,7 @@ function One({ remark, page, act, canComment }: { remark: Remark; page: PageInfo
         {remark.mine && canComment ? <IconButton icon="edit" label={t('comments.edit')} onPress={() => setMode('edit')} /> : null}
         {(remark.mine && canComment) || page.role === 'admin' ? <IconButton icon="trash" label={t('comments.delete')} onPress={() => setMode('delete')} /> : null}
       </Row>
-      {mode === 'edit' ? <Writer label={t('comments.edit')} action={t('save')} value={remark.body} busy={act.busy} onSend={save} onCancel={() => setMode('read')} /> : <RichText label={t('comments')} value={remark.body} readOnly />}
+      {mode === 'edit' ? <Writer label={t('comments.edit')} action={t('save')} value={remark.body} busy={act.busy} onSend={save} onCancel={() => setMode('read')} /> : <Reader label={t('comments')} doc={remark.body} />}
       {mode === 'delete' ? <Confirm question={t('comments.sure')} action={t('comments.delete')} busy={act.busy} onConfirm={() => void act.run('delete', path, undefined, t('comments.deleted'))} onCancel={() => setMode('read')} /> : null}
     </Stack>
   )

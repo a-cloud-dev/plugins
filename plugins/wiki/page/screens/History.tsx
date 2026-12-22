@@ -1,9 +1,8 @@
-import { AppHeader, Button, Empty, List, ListItem, RichText, Row, Section, Select, Stack, Text, useState, useT, useVisit, type Doc, type Mark } from '@a-cloud/ui'
-import { Image } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Row, Section, Select, Stack, Text, useState, useT, useVisit, type Doc, type Mark } from '@a-cloud/ui'
 import { Crumbs } from '../page/Header.tsx'
+import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
-import { parts } from '../shared/doc.ts'
 import { fill, moment } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { reaches, type DiffLine, type FrameData, type Picture, type Role, type Version } from '../shared/types.ts'
@@ -48,11 +47,7 @@ function Shown({ shown }: { shown: NonNullable<HistoryData['shown']> }) {
   return (
     <Section title={fill(t('history.version'), { number: shown.number })}>
       <Text size="large">{shown.title}</Text>
-      {parts(shown.doc, shown.images).map((part, at) => {
-        if (part.kind === 'picture') return <Image key={at} file={part.file} alt={part.alt || t('page.picture')} />
-        if (part.kind === 'children') return <Text key={at} tone="muted">{t('children')}</Text>
-        return <RichText key={at} label={shown.title} value={part.doc} readOnly />
-      })}
+      <Reader label={shown.title} doc={shown.doc} images={shown.images} />
     </Section>
   )
 }
@@ -70,7 +65,7 @@ export function History({ frame, id, title, role, current, versions, shown, comp
     if (action === 'compare') go(`from=${number - 1}&to=${number}`)
     else setRestoring(number)
   }
-  const describe = (one: Version) => (one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored }))
+  const describe = (one: Version) => [moment(t, one.created_at), one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
   return (
     <Frame title={fill(t('history.title'), { title })} frame={frame} at="page" act={act}>
       <AppHeader title={fill(t('history.title'), { title })}>
@@ -89,16 +84,17 @@ export function History({ frame, id, title, role, current, versions, shown, comp
       {restoring === null ? null : (
         <Confirm question={fill(t('history.restore.sure'), { number: restoring })} action={t('history.restore')} busy={act.busy} onConfirm={() => void act.run('post', `/pages/${id}/versions/${restoring}/restore`)} onCancel={() => setRestoring(null)} />
       )}
-      {compared ? <Compared compared={compared} /> : null}
-      {shown ? <Shown shown={shown} /> : null}
-      <Stack gap={2}>
-        <List label={t('history.versions')}>
+      <Stack gap={4} aside={compared !== null || shown !== null}>
+        {compared ? <Compared compared={compared} /> : null}
+        {shown ? <Shown shown={shown} /> : null}
+        <Section title={t('history.versions')}>
+          <List label={t('history.versions')}>
           {versions.map((one) => (
             <ListItem
               key={one.number}
               title={fill(t('history.version'), { number: one.number })}
-              description={describe(one) || undefined}
-              meta={moment(t, one.created_at)}
+              description={describe(one)}
+              
               to={`/pages/${id}/history?show=${one.number}`}
               selected={shown?.number === one.number}
               leading={[{ kind: 'avatar', name: one.author.name }]}
@@ -110,7 +106,8 @@ export function History({ frame, id, title, role, current, versions, shown, comp
               onAction={(action) => choose(one.number, action)}
             />
           ))}
-        </List>
+          </List>
+        </Section>
       </Stack>
     </Frame>
   )

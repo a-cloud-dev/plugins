@@ -1,13 +1,12 @@
 import { Hotkey, NavAction, NavItem, NavSection, Page, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
 import { NewPage } from '../dialogs/NewPage.tsx'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
-import { Shortcuts } from '../dialogs/Shortcuts.tsx'
 import type { Act } from './act.ts'
 import { named } from './format.ts'
 import { reaches, type FrameData, type TreeRow } from './types.ts'
 
 type Place = 'overview' | 'spaces' | 'search' | 'pages' | 'trash' | 'settings' | 'page'
-type Opened = 'page' | 'space' | 'keys' | null
+type Opened = 'page' | 'space' | null
 type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; quiet?: boolean; children?: Parameters<typeof Page>[0]['children'] }
 
 const INDENT = '\u2003'
@@ -48,7 +47,6 @@ function Keys({ onOpen, canCreate }: { onOpen: (what: Opened) => void; canCreate
       <Hotkey keys="/" label={t('nav.search')} onPress={() => void visit('get', '/search')} />
       <Hotkey keys="g d" label={t('nav.overview')} onPress={() => void visit('get', '/')} />
       <Hotkey keys="g s" label={t('nav.spaces')} onPress={() => void visit('get', '/spaces')} />
-      <Hotkey keys="?" label={t('keys.title')} onPress={() => onOpen('keys')} />
       {canCreate ? <Hotkey keys="c" label={t('page.new')} onPress={() => onOpen('page')} /> : null}
     </>
   )
@@ -66,7 +64,7 @@ export function Frame({ title, lead, frame, at, act, quiet = false, children }: 
     <Page title={title} lead={lead} settings={settings}>
       {quiet ? null : <NavAction label={primary} icon="plus" onPress={() => open(canCreate ? 'page' : 'space')} />}
       <NavSection>
-        <NavItem label={t('nav.overview')} icon="app" to="/" active={at === 'overview'} />
+        <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
         <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />
       </NavSection>
@@ -76,7 +74,6 @@ export function Frame({ title, lead, frame, at, act, quiet = false, children }: 
       {quiet ? null : <Keys onOpen={open} canCreate={canCreate} />}
       {opened === 'page' ? <NewPage spaces={writable} space={here ?? writable[0]} parent={here ? frame.page : null} onClose={() => open(null)} /> : null}
       {opened === 'space' ? <NewSpace onClose={() => open(null)} /> : null}
-      {opened === 'keys' ? <Shortcuts onClose={() => open(null)} /> : null}
     </Page>
   )
 }

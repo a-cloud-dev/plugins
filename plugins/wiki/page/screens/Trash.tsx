@@ -32,7 +32,7 @@ export function Trash({ frame, trashed, archived }: TrashData) {
     ))
   return (
     <Frame title={t('space.trash')} frame={frame} at="trash" act={act}>
-      <AppHeader title={t('space.trash')} colour={frame.space?.colour} />
+      <AppHeader title={t('space.trash')} />
       {trashed.length + archived.length === 0 ? <Empty icon="trash" title={t('trash.empty')} body={t('trash.empty.body')} /> : null}
       {target ? <Confirm question={fill(t('trash.sure'), { title: target.title || t('untitled') })} action={t('trash.purge')} busy={act.busy} onConfirm={() => purge(target)} onCancel={() => setDoomed(null)} /> : null}
       {trashed.length > 0 ? (

@@ -44,7 +44,7 @@ export function SpacePages({ frame, nodes }: SpacePagesData) {
   const mark = (name: string, on: boolean) => void act.run('put', `/spaces/${space.key}/marks/${name}`, { on }, t(`space.${name}.${on ? 'on' : 'off'}`))
   return (
     <Frame title={space.name} frame={frame} at="pages" act={act}>
-      <AppHeader title={named(space.emoji, space.name)} colour={space.colour}>
+      <AppHeader title={named(space.emoji, space.name)} colour={space.emoji === '' ? space.colour : undefined}>
         <IconButton icon="star" label={t(space.starred ? 'space.unstar' : 'space.star')} pressed={space.starred} onPress={() => mark('star', !space.starred)} />
         <IconButton icon="bell" label={t(space.watching ? 'space.unwatch' : 'space.watch')} pressed={space.watching} onPress={() => mark('watch', !space.watching)} />
         <Menu label={t('space.menu')} icon="more" items={[{ id: 'link', label: t('page.link'), icon: 'link', copy: `/spaces/${space.key}` }, { id: 'export', label: t('space.export'), icon: 'download' }]} onChoose={(id) => (id === 'export' ? void visit('get', `/spaces/${space.key}/export`) : undefined)} />

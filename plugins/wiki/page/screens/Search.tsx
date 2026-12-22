@@ -38,8 +38,8 @@ export function Search({ frame, filter, hits, labels }: SearchData) {
       <AppHeader title={t('nav.search')} />
       <SearchField label={t('search.label')} placeholder={t('search.label')} autoFocus value={asked.q} onChange={(q) => change({ q })} onSubmit={(q) => search({ ...asked, q })} />
       <Row gap={2} wrap>
-        <Select label={t('nav.space')} compact search value={asked.space} onChange={(space) => change({ space })} options={[{ value: '', label: t('search.space.all') }, ...spaces]} />
-        <Select label={t('labels')} compact search value={asked.label} onChange={(label) => change({ label })} options={[{ value: '', label: t('search.label.all') }, ...labels.map((value) => ({ value, label: value }))]} />
+        <Select label={t('nav.space')} compact value={asked.space} onChange={(space) => change({ space })} options={[{ value: '', label: t('search.space.all') }, ...spaces]} />
+        <Select label={t('labels')} compact value={asked.label} onChange={(label) => change({ label })} options={[{ value: '', label: t('search.label.all') }, ...labels.map((value) => ({ value, label: value }))]} />
         <Select label={t('search.date')} compact value={asked.days} onChange={(days) => change({ days })} options={[{ value: '', label: t('search.date.all') }, ...DAYS.map((value) => ({ value, label: value === '1' ? t('search.today') : fill(t('search.lastDays'), { n: value }) }))]} />
         <ToggleChip label={t('search.mine')} pressed={asked.author === 'me'} onChange={(on) => change({ author: on ? 'me' : '' })} />
       </Row>

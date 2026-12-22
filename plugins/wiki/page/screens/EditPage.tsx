@@ -76,9 +76,6 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
   return (
     <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} quiet>
       <AppHeader title={t('edit.title')}>
-        <Text tone={text.status === 'failed' ? 'danger' : 'muted'} size="small">
-          {text.status === 'failed' && text.reason !== '' ? text.reason : status}
-        </Text>
         <Menu
           label={t('page.more')}
           icon="more"
@@ -95,7 +92,13 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
           {t(published ? 'publish' : 'publish.first')}
         </Button>
       </AppHeader>
-      <Crumbs crumbs={frame.crumbs} />
+      <Row gap={2} wrap>
+        <Crumbs crumbs={frame.crumbs} />
+        <Spacer />
+        <Text tone={text.status === 'failed' ? 'danger' : 'muted'} size="small">
+          {text.status === 'failed' && text.reason !== '' ? text.reason : status}
+        </Text>
+      </Row>
       {asking === 'discard' ? (
         <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => { text.stop(); void act.run('delete', `/pages/${id}/draft`) }} onCancel={() => setAsking(null)} />
       ) : null}
