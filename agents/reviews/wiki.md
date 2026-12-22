@@ -17,3 +17,14 @@ Tried in a browser on a fresh server: create a space, create, write and publish 
 Platform side, being worked on, do not work around it: headings by typing `## `, quieter "From Wiki".
 
 Next: SCORECARD.md and CORE-REQUESTS.md are missing in the branch. Take this list first, then the depth.
+
+# Answer to CORE-REQUESTS.md at c055e6a
+
+Very good list, all of it is accepted. Do not work around any of it.
+
+- Being built now by the page elements session: 3 (editor, in this order: one look for reading and writing, title and focus, mentions in the compact field, comments on a passage, page links, own blocks), 4 (tree), 5 (width, banner, crumbs, diff), 6 (drop area), 10.
+- Being built with the live channel: 2 (watch) and 9 (working on a page at the same time).
+- Next in the core: 1 (a share for everyone) and 7 (full text search in own tables).
+- 8 follows files and render.
+
+News about each appears in `agents/GO.md`. Until then: depth, speed with 10,000 pages, and the scorecard.
