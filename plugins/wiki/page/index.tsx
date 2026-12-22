@@ -1,26 +1,18 @@
-import { Button, definePlugin, Form, List, ListItem, Page, TextField, useForm, useT } from '@a-cloud/ui'
-import { post, type NewNote, type Note } from './generated.ts'
-
-function Notes({ notes = [] }: { notes?: Note[] }) {
-  const t = useT()
-  const form = useForm<Pick<NewNote, 'title'>>({ title: '' })
-  return (
-    <Page title={t('notes')}>
-      <Form error={form.error} onSubmit={() => form.post(post('/'), { onSuccess: form.reset })}>
-        <TextField label={t('title')} {...form.field('title')} />
-        <Button type="submit" variant="filled" disabled={form.processing}>{t('add')}</Button>
-      </Form>
-      <List empty={t('empty')}>
-        {notes.map((note) => <ListItem key={note.id} title={note.title} />)}
-      </List>
-    </Page>
-  )
-}
+import { definePlugin } from '@a-cloud/ui'
+import { EditPage } from './screens/EditPage.tsx'
+import { ExportFiles } from './screens/ExportFiles.tsx'
+import { History } from './screens/History.tsx'
+import { Home } from './screens/Home.tsx'
+import { Search } from './screens/Search.tsx'
+import { Settings } from './screens/Settings.tsx'
+import { SpacePages } from './screens/SpacePages.tsx'
+import { Spaces } from './screens/Spaces.tsx'
+import { Trash } from './screens/Trash.tsx'
+import { WikiPage } from './screens/WikiPage.tsx'
+import { de } from './texts/de.ts'
+import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { Notes },
-  messages: {
-    en: { notes: 'Notes', title: 'Title', add: 'Add', empty: 'No notes yet' },
-    de: { notes: 'Notizen', title: 'Titel', add: 'Hinzufügen', empty: 'Noch keine Notizen' },
-  },
+  views: { Home, Spaces, SpacePages, WikiPageView: WikiPage, EditPage, History, Search, Trash, Settings, ExportFiles },
+  messages: { en, de },
 })

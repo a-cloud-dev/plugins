@@ -358,7 +358,7 @@ mod handlers {
 
     #[get("/find/pages", read_only)]
     fn find_pages(asked: Query<Asked>) -> Result<Answer> {
-        data(&search::by_title(&Access::load()?, &asked.q, None)?)
+        data(&search::by_title(&Access::load()?, &asked.q)?)
     }
 
     #[get("/find/people", read_only)]

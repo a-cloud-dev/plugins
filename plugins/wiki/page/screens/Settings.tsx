@@ -1,0 +1,148 @@
+import { AppHeader, Button, Form, List, ListItem, Row, Section, Select, Stack, TextField, useForm, useState, useT } from '@a-cloud/ui'
+import { PeoplePicker } from '../dialogs/PeoplePicker.tsx'
+import { put } from '../generated.ts'
+import { useAct, type Act } from '../shared/act.ts'
+import { Confirm } from '../shared/Confirm.tsx'
+import { fill } from '../shared/format.ts'
+import { Frame } from '../shared/Frame.tsx'
+import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
+import type { FrameData, Grant, Party, Space, TemplateRow } from '../shared/types.ts'
+
+export type SettingsData = { frame: FrameData; grants: Grant[]; templates: TemplateRow[] }
+
+function Details({ space, act }: { space: Space; act: Act }) {
+  const t = useT()
+  const form = useForm({ name: space.name, description: space.description, emoji: space.emoji, colour: space.colour, default_role: space.default_role })
+  return (
+    <Section title={t('settings.details')}>
+      <Form error={form.error} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
+        <Stack gap={3}>
+          <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} />
+          <TextField label={t('emoji.pick')} hint={t('emoji.hint')} maxLength={16} {...form.field('emoji')} />
+          <TextField label={t('space.description')} multiline maxLength={2000} {...form.field('description')} />
+          {space.personal ? null : (
+            <Select label={t('settings.default')} value={form.data.default_role ?? ''} onChange={(value) => form.setData({ default_role: readRole(value) })} options={ACCESS.map((value) => ({ value, label: t(`access.${value || 'none'}`) }))} />
+          )}
+          <Row>
+            <Button type="submit" variant="filled" disabled={form.processing}>
+              {t('save')}
+            </Button>
+          </Row>
+        </Stack>
+      </Form>
+    </Section>
+  )
+}
+
+function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Act }) {
+  const t = useT()
+  const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role }, t('saved'))
+  return (
+    <Section title={t('settings.access')}>
+      <Properties grants={grants} set={set} />
+      <PeoplePicker label={t('people.add')} without={grants} onPick={(party) => set(party, 'edit')} />
+    </Section>
+  )
+}
+
+function Properties({ grants, set }: { grants: Grant[]; set: (party: Party, role: string | null) => void }) {
+  const t = useT()
+  return (
+    <Stack gap={2}>
+      {grants.map((grant) => (
+        <Row key={`${grant.kind}:${grant.id}`} gap={2} align="between">
+          <List>
+            <ListItem title={grant.name} description={t(`people.${grant.kind}`)} leading={[{ kind: 'avatar', name: grant.name }]} />
+          </List>
+          <Row gap={2}>
+            <Select label={fill(t('settings.roleFor'), { name: grant.name })} compact value={grant.role} onChange={(role) => set(grant, role)} options={ROLES.map((value) => ({ value, label: t(`role.${value}`) }))} />
+            <Button variant="text" onPress={() => set(grant, null)}>
+              {t('settings.remove')}
+            </Button>
+          </Row>
+        </Row>
+      ))}
+    </Stack>
+  )
+}
+
+function Templates({ space, templates, act }: { space: Space; templates: TemplateRow[]; act: Act }) {
+  const t = useT()
+  const [editing, setEditing] = useState<number | null>(null)
+  const [doomed, setDoomed] = useState<TemplateRow | null>(null)
+  const path = (row: TemplateRow) => `/spaces/${space.key}/templates/${row.custom}`
+  const remove = (row: TemplateRow) => void act.run('delete', path(row), undefined, t('settings.templates.deleted')).then(() => setDoomed(null))
+  const rename = async (row: TemplateRow, title: string) => {
+    if (await act.run('put', path(row), { title, description: row.description }, t('saved'))) setEditing(null)
+  }
+  return (
+    <Section title={t('settings.templates')} hint={t('settings.templates.hint')}>
+      {doomed ? <Confirm question={fill(t('settings.templates.sure'), { title: doomed.title })} action={t('settings.templates.delete')} busy={act.busy} onConfirm={() => remove(doomed)} onCancel={() => setDoomed(null)} /> : null}
+      <List empty={t('settings.templates.empty')}>
+        {templates.map((row) =>
+          row.custom === editing ? (
+            <TextField key={row.id} label={t('page.title')} value={row.title} autoFocus onCommit={(title) => void rename(row, title)} />
+          ) : (
+            <ListItem
+              key={row.id}
+              title={row.title}
+              description={row.description}
+              leading={[{ kind: 'text', text: row.emoji || '📄' }]}
+              actions={[
+                { id: 'edit', icon: 'edit', label: t('settings.templates.edit') },
+                { id: 'delete', icon: 'trash', label: t('settings.templates.delete'), danger: true },
+              ]}
+              onAction={(action) => (action === 'edit' ? setEditing(row.custom) : setDoomed(row))}
+            />
+          ),
+        )}
+      </List>
+    </Section>
+  )
+}
+
+function Archive({ space, act }: { space: Space; act: Act }) {
+  const t = useT()
+  const [key, setKey] = useState('')
+  const set = (on: boolean) => void act.run('put', `/spaces/${space.key}/archived`, { on }, t(on ? 'settings.archived' : 'settings.restored'))
+  if (!space.archived) {
+    return (
+      <Section title={t('settings.danger')} hint={t('settings.archive.hint')}>
+        <Row>
+          <Button onPress={() => set(true)}>{t('settings.archive')}</Button>
+        </Row>
+      </Section>
+    )
+  }
+  return (
+    <Section title={t('settings.danger')} hint={fill(t('settings.delete.hint'), { key: space.key })}>
+      <Row>
+        <Button onPress={() => set(false)}>{t('settings.unarchive')}</Button>
+      </Row>
+      <TextField label={t('space.key')} value={key} onChange={setKey} />
+      <Row>
+        <Button variant="danger" disabled={key !== space.key || act.busy} onPress={() => void act.run('delete', `/spaces/${space.key}`, { key })}>
+          {t('settings.delete')}
+        </Button>
+      </Row>
+    </Section>
+  )
+}
+
+export function Settings({ frame, grants, templates }: SettingsData) {
+  const t = useT()
+  const act = useAct()
+  const { space } = frame
+  if (!space) return null
+  return (
+    <Frame title={t('space.settings')} frame={frame} at="settings" act={act}>
+      <AppHeader title={t('space.settings')} colour={space.colour} />
+      <Stack gap={6}>
+        <Details space={space} act={act} />
+        <Access space={space} grants={grants} act={act} />
+        <Templates space={space} templates={templates} act={act} />
+        <Archive space={space} act={act} />
+      </Stack>
+    </Frame>
+  )
+}

@@ -1,0 +1,75 @@
+import type { Doc } from '@a-cloud/ui'
+
+export type Role = 'view' | 'comment' | 'edit' | 'admin'
+export type Person = { id: string; name: string }
+export type Party = { kind: string; id: string; name: string }
+
+export type Space = {
+  id: number
+  key: string
+  name: string
+  description: string
+  emoji: string
+  colour: string
+  personal: boolean
+  archived: boolean
+  home: number | null
+  default_role: Role | null
+  role: Role
+  starred: boolean
+  watching: boolean
+}
+
+export type TreeRow = { id: number; title: string; emoji: string; depth: number; open: boolean; children: boolean; published: boolean }
+export type Node = { id: number; parent: number | null; title: string; emoji: string; published: boolean; children: boolean }
+export type Crumb = { label: string; path: string }
+export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: TreeRow[]; crumbs: Crumb[] }
+
+export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null }
+
+export type PageInfo = {
+  id: number
+  title: string
+  emoji: string
+  cover: string
+  state: 'current' | 'archived' | 'trashed'
+  published: boolean
+  version: number
+  owner: Person
+  editor: Person | null
+  edited_at: string | null
+  role: Role
+  starred: boolean
+  watching: boolean
+  restricted: boolean
+  draft: boolean
+  readers: number
+  home: boolean
+}
+
+export type Picture = { src: string; file: string }
+export type Reaction = { emoji: string; count: number; mine: boolean }
+export type Attachment = { id: number; name: string; media_type: string; size: number; blob: string; owner: string; created_at: string; picture: boolean }
+
+export type Remark = {
+  id: number
+  parent: number | null
+  author: Person
+  body: Doc
+  quote: string | null
+  resolved_by: string | null
+  resolved_at: string | null
+  created_at: string
+  edited: boolean
+  mine: boolean
+}
+
+export type Version = { number: number; title: string; author: Person; created_at: string; summary: string; restored: number | null }
+export type DiffLine = { kind: 'same' | 'added' | 'removed'; text: string }
+export type TemplateRow = { id: string; title: string; emoji: string; description: string; custom: number | null }
+export type Grant = { kind: string; id: string; name: string; role: Role }
+export type FoundPage = { id: number; title: string; space: string; space_id: number }
+
+const RANK: Record<Role, number> = { view: 0, comment: 1, edit: 2, admin: 3 }
+
+export const reaches = (role: Role | undefined, needed: Role): boolean => role !== undefined && RANK[role] >= RANK[needed]

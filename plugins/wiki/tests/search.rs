@@ -51,6 +51,8 @@ fn search_filters_and_ignores_trash_and_drafts() {
     assert_eq!(wiki.found("q=harbour&label=port"), ["First"]);
     assert_eq!(wiki.found("label=port"), ["First"]);
     assert_eq!(wiki.found("q=harbour&author=2"), ["Third"]);
+    assert_eq!(wiki.ben().found("author=me"), ["Third"]);
+    wiki.ada();
     assert_eq!(wiki.found("q=harbour&days=7").len(), 3);
 }
 

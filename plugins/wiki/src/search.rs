@@ -40,6 +40,7 @@ pub struct Found {
     pub id: Id,
     pub title: String,
     pub space: String,
+    pub space_id: Id,
 }
 
 type Row = (
@@ -128,7 +129,7 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
         .bind(term(5))
         .bind(present(&filter.space))
         .bind(present(&filter.label))
-        .bind(present(&filter.author))
+        .bind(author(access, filter))
         .bind(since(&filter.days))
         .bind(filter.q.trim().to_owned())
         .bind(MOST_HITS)
@@ -150,27 +151,36 @@ fn by_filter(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
         ))
         .bind(present(&filter.space))
         .bind(present(&filter.label))
-        .bind(present(&filter.author))
+        .bind(author(access, filter))
         .bind(since(&filter.days))
         .bind(MOST_HITS)
         .rows()
 }
 
-pub fn by_title(access: &Access, query: &str, space: Option<Id>) -> Result<Vec<Found>> {
+fn author(access: &Access, filter: &Filter) -> Option<String> {
+    match filter.author.as_str() {
+        "me" => Some(access.me().to_owned()),
+        other => present(other),
+    }
+}
+
+pub fn by_title(access: &Access, query: &str) -> Result<Vec<Found>> {
     let query: String = query.trim().to_lowercase().chars().take(200).collect();
-    let rows: Vec<(Id, String, String)> = access
+    let rows: Vec<(Id, String, String, Id)> = access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, s.name FROM wiki_page p JOIN space s ON s.id = p.space
+            "SELECT p.id, p.title, s.name, s.id FROM wiki_page p JOIN space s ON s.id = p.space
              WHERE p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
-               AND strpos(lower(p.title), $5) > 0 AND ($6::bigint IS NULL OR p.space = $6) AND ",
+               AND strpos(lower(p.title), $5) > 0 AND ",
             crate::may_see!(),
             " ORDER BY starts_with(lower(p.title), $5) DESC, p.edited_at DESC, p.id LIMIT 50"
         ))
         .bind(query)
-        .bind(space)
         .rows()?;
-    let shown = rows
-        .into_iter()
-        .map(|(id, title, space)| Found { id, title, space });
+    let shown = rows.into_iter().map(|(id, title, space, space_id)| Found {
+        id,
+        title,
+        space,
+        space_id,
+    });
     Ok(shown.collect())
 }

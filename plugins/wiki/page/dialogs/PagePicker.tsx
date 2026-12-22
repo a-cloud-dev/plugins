@@ -1,0 +1,34 @@
+import { List, ListItem, SearchField, Stack, useEffect, useRef, useState, useT } from '@a-cloud/ui'
+import { useAsk } from '../shared/act.ts'
+import type { FoundPage } from '../shared/types.ts'
+
+type Props = { label: string; without?: number; selected?: number | null; onPick: (page: FoundPage) => void }
+
+export function PagePicker({ label, without, selected, onPick }: Props) {
+  const t = useT()
+  const ask = useAsk()
+  const [query, setQuery] = useState('')
+  const [found, setFound] = useState<FoundPage[]>([])
+  const asked = useRef('')
+  useEffect(() => {
+    asked.current = query
+    const timer = setTimeout(async () => {
+      const hits = await ask<FoundPage[]>(`/find/pages?q=${encodeURIComponent(query)}`, [])
+      if (asked.current === query) setFound(hits)
+    }, 150)
+    return () => clearTimeout(timer)
+  }, [query])
+  return (
+    <Stack gap={2}>
+      <SearchField label={label} placeholder={label} value={query} onChange={setQuery} autoFocus />
+      <List label={t('move.results')} empty={t('search.empty')}>
+        {found
+          .filter((page) => page.id !== without)
+          .slice(0, 8)
+          .map((page) => (
+            <ListItem key={page.id} title={page.title || t('untitled')} description={page.space} selected={page.id === selected} onPress={() => onPick(page)} />
+          ))}
+      </List>
+    </Stack>
+  )
+}
