@@ -188,6 +188,9 @@ pub fn remove(id: i64) -> Result<()> {
         ));
     }
     let project = sprint.project_id;
+    acloud::db::statement(r#"UPDATE "issue" SET "sprint_id" = NULL WHERE "sprint_id" = $1"#)
+        .bind(id)
+        .execute()?;
     Sprint::delete(sprint.id)?;
     changed(project)
 }

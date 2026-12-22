@@ -120,6 +120,9 @@ fn set_columns(project: i64, columns: Vec<ColumnInput>) -> Result<()> {
             "Jeder Status braucht eine Spalte, und ein Board hat 1 bis 20 Spalten.",
         ));
     }
+    acloud::db::statement(r#"UPDATE "status" SET "column_id" = NULL WHERE "project_id" = $1"#)
+        .bind(project)
+        .execute()?;
     let old = BoardColumn::query()
         .filter(BoardColumn::PROJECT_ID.eq(project))
         .all()?;

@@ -62,7 +62,7 @@ CREATE TABLE "status" (
     "column_id" bigint,
     PRIMARY KEY ("tenant", "id"),
     FOREIGN KEY ("tenant", "project_id") REFERENCES "project" ("tenant", "id") ON DELETE CASCADE,
-    FOREIGN KEY ("tenant", "column_id") REFERENCES "board_column" ("tenant", "id") ON DELETE SET NULL ("column_id"),
+    FOREIGN KEY ("tenant", "column_id") REFERENCES "board_column" ("tenant", "id"),
     CHECK ("category" IN ('todo', 'progress', 'done'))
 );
 
@@ -179,8 +179,8 @@ CREATE TABLE "issue" (
     FOREIGN KEY ("tenant", "project_id") REFERENCES "project" ("tenant", "id") ON DELETE CASCADE,
     FOREIGN KEY ("tenant", "type_id") REFERENCES "issue_type" ("tenant", "id"),
     FOREIGN KEY ("tenant", "status_id") REFERENCES "status" ("tenant", "id"),
-    FOREIGN KEY ("tenant", "parent_id") REFERENCES "issue" ("tenant", "id") ON DELETE SET NULL ("parent_id"),
-    FOREIGN KEY ("tenant", "sprint_id") REFERENCES "sprint" ("tenant", "id") ON DELETE SET NULL ("sprint_id"),
+    FOREIGN KEY ("tenant", "parent_id") REFERENCES "issue" ("tenant", "id"),
+    FOREIGN KEY ("tenant", "sprint_id") REFERENCES "sprint" ("tenant", "id"),
     UNIQUE ("tenant", "project_id", "number"),
     CHECK (char_length("summary") BETWEEN 1 AND 255),
     CHECK ("priority" BETWEEN 1 AND 5),

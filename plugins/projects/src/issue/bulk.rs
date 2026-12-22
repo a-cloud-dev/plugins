@@ -32,6 +32,9 @@ pub struct BulkResult {
 pub fn delete(id: i64) -> Result<()> {
     let loaded = load(id, Level::Admin)?;
     signals::issue_removed(&loaded.issue)?;
+    acloud::db::statement(r#"UPDATE "issue" SET "parent_id" = NULL WHERE "parent_id" = $1"#)
+        .bind(id)
+        .execute()?;
     Issue::delete(loaded.issue.id)
 }
 

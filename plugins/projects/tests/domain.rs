@@ -156,3 +156,39 @@ fn ranking_places_issues_between_neighbours() {
         ["WEB-6", "WEB-2", "WEB-3", "WEB-4", "WEB-1", "WEB-5"]
     );
 }
+
+#[test]
+fn removing_a_parent_a_sprint_or_columns_keeps_the_issues() {
+    let mut w = World::new();
+    w.project("WEB");
+    let epic = w.named("WEB", "types", "Epic");
+    let parent = w.send("/WEB/issues", json!({"typeId": epic, "summary": "epic"}));
+    let parent = parent["id"].as_i64().unwrap();
+    let story = w.named("WEB", "types", "Story");
+    let child = w.send(
+        "/WEB/issues",
+        json!({"typeId": story, "summary": "child", "parentId": parent}),
+    );
+    let child = child["id"].as_i64().unwrap();
+    let sprint = w.send("/WEB/sprints", json!({}))["id"].as_i64().unwrap();
+    w.send(&format!("/issue/{child}/move"), json!({"sprintId": sprint}));
+    let response = w.app.delete(&format!("/sprint/{sprint}"));
+    w.ok(response);
+    let response = w.app.delete(&format!("/issue/{parent}"));
+    w.ok(response);
+    let issue = w.read(&format!("/issue/{child}"))["issue"].clone();
+    assert_eq!(issue["sprintId"], Value::Null);
+    assert_eq!(issue["parentId"], Value::Null);
+    let statuses: Vec<Value> = w.config("WEB")["statuses"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|s| s["id"].clone())
+        .collect();
+    w.send(
+        "/WEB/config",
+        json!({"action": "setColumns", "columns": [{"name": "All", "statusIds": statuses}]}),
+    );
+    let response = w.app.delete("/WEB");
+    w.ok(response);
+}
