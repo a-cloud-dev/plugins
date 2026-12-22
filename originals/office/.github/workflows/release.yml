@@ -1,0 +1,65 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  packages: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Sync Cargo.lock files on release PR
+        if: ${{ steps.release.outputs.pr != '' }}
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN || secrets.GITHUB_TOKEN }}
+
+      - name: Install Rust toolchain for lockfile sync
+        if: ${{ steps.release.outputs.pr != '' }}
+        run: |
+          rustup toolchain install 1.99 --profile minimal
+          rustup default 1.99
+
+      - name: Update workspace lockfiles
+        if: ${{ steps.release.outputs.pr != '' }}
+        run: |
+          cargo update --workspace
+          cargo update --workspace --manifest-path crates/editor/Cargo.toml
+          if ! git diff --quiet Cargo.lock crates/editor/Cargo.lock; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add Cargo.lock crates/editor/Cargo.lock
+            git commit -m "chore: sync Cargo.lock for release"
+            git push origin "HEAD:${{ fromJSON(steps.release.outputs.pr).headBranchName }}"
+          fi
+
+  image:
+    needs: release
+    if: ${{ needs.release.outputs.release_created == 'true' }}
+    uses: ./.github/workflows/image.yml
+    with:
+      tag: ${{ needs.release.outputs.tag_name }}
+    permissions:
+      contents: read
+      packages: write

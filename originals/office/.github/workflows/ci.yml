@@ -1,0 +1,284 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  merge_group:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  LARAVEL_BYPASS_ENV_CHECK: "1"
+  DATABASE_URL: postgres://acloud@127.0.0.1:5499/acloud
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.paths.outputs.app }}
+      editor: ${{ steps.paths.outputs.editor }}
+      engines: ${{ steps.paths.outputs.engines }}
+      wasm: ${{ steps.paths.outputs.wasm }}
+      pages: ${{ steps.paths.outputs.pages }}
+    steps:
+      - if: github.event_name == 'pull_request'
+        continue-on-error: true
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: paths
+        name: Select checks from the complete Git diff
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          plan="$RUNNER_TEMP/acloud-ci-plan"
+          classifier="$RUNNER_TEMP/acloud-ci-paths.py"
+          if [[ "$EVENT_NAME" == pull_request && "$BASE_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+             git show "$BASE_SHA:.github/scripts/ci-paths.py" > "$classifier" &&
+             python3 "$classifier" > "$plan" &&
+             [[ "$(LC_ALL=C sort "$plan" | cut -d= -f1 | paste -sd,)" == "app,editor,engines,pages,wasm" ]] &&
+             [[ "$(grep -Ec '^(app|editor|engines|pages|wasm)=(true|false)$' "$plan")" == 5 ]]; then
+            cat "$plan" >> "$GITHUB_OUTPUT"
+          else
+            echo "Running all checks: not a PR or unable to verify the PR diff."
+            printf '%s\n' app=true editor=true engines=true pages=true wasm=true >> "$GITHUB_OUTPUT"
+          fi
+
+  policy:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 .github/scripts/test-ci-paths.py
+
+  app:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.app != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    services:
+      postgres:
+        image: public.ecr.aws/docker/library/postgres:17-alpine
+        env:
+          POSTGRES_USER: acloud
+          POSTGRES_DB: acloud
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5499:5432
+        options: >-
+          --health-cmd "pg_isready -U acloud -d acloud"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal --component rustfmt --component clippy
+          rustup default 1.99
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          cache-on-failure: true
+      - name: Test the standalone plugin CLI
+        run: |
+          cargo test --locked -p acloud-plugins --no-default-features
+          cargo tree --locked -p acloud-plugins --no-default-features -e normal,build --prefix none > "$RUNNER_TEMP/plugin-deps"
+          if grep -E '^(acloud-core|acloud-api|wasmtime|sqlx|reqwest) ' "$RUNNER_TEMP/plugin-deps"; then
+            echo "Plugin CLI pulled in server dependencies"
+            exit 1
+          fi
+      - name: Install cargo-deny
+        run: cargo install --locked --version 0.22.3 cargo-deny
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.6.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - name: cargo xtask ci
+        run: cargo xtask ci --skip-engines
+
+  editor:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.editor != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal --component rustfmt --component clippy
+          rustup default 1.99
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            crates/editor
+          key: editor
+          cache-on-failure: true
+      - name: Install cargo-deny
+        run: cargo install --locked --version 0.22.3 cargo-deny
+      - name: cargo xtask ci --only-editor
+        run: cargo xtask ci --only-editor
+
+  engines:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.engines != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the Rust toolchain
+        run: |
+          rustup toolchain install 1.99 --profile minimal --component rustfmt --component clippy --target wasm32-unknown-unknown
+          rustup default 1.99
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: |
+            .
+            crates/engines
+          key: engines
+          cache-on-failure: true
+      - name: Install cargo-deny, wasm-bindgen and binaryen
+        run: |
+          cargo install --locked --version 0.22.3 cargo-deny
+          cargo install --locked --version 0.2.130 wasm-bindgen-cli
+          curl --fail --silent --show-error --location --output /tmp/binaryen.tar.gz \
+            https://github.com/WebAssembly/binaryen/releases/download/version_133/binaryen-version_133-x86_64-linux.tar.gz
+          echo "2dc9c7813f5375db93d96ead4b78222fcc3e2677bbb832297af4797782a37489  /tmp/binaryen.tar.gz" | sha256sum --check
+          sudo tar --extract --gzip --file /tmp/binaryen.tar.gz --directory /opt
+          echo /opt/binaryen-version_133/bin >> "$GITHUB_PATH"
+      - name: cargo xtask ci --only-engines
+        run: cargo xtask ci --only-engines
+
+  glue:
+    needs: plan
+    if: ${{ !cancelled() }}
+    uses: ./.github/workflows/editor-glue.yml
+    with:
+      build-artifacts: ${{ needs.plan.outputs.wasm != 'false' }}
+
+  wasm-tests:
+    needs: [plan, glue]
+    if: ${{ !cancelled() && needs.plan.outputs.wasm != 'false' && needs.glue.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: editor-glue-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/glue
+      - name: Put the modules where the web app imports them
+        run: |
+          mkdir -p server/resources/js/generated
+          cp -R "$RUNNER_TEMP/glue/out/glue" server/resources/js/generated/editor
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.6.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - name: Engine tests in the browser modules (real wasm)
+        run: |
+          pnpm --dir server install --frozen-lockfile
+          pnpm --dir server run test:wasm
+
+
+  pages:
+    needs: plan
+    if: ${{ !cancelled() && needs.plan.outputs.pages != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 10.6.3
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: server/pnpm-lock.yaml
+      - run: pnpm --dir server install --frozen-lockfile
+      - run: pnpm --dir server exec playwright install --with-deps chromium
+      - name: Check Pages catalog, assets and accessibility
+        env:
+          PLAYWRIGHT_MODULE: ../server/node_modules/@playwright/test/index.mjs
+          AXE_MODULE: ../server/node_modules/@axe-core/playwright/dist/index.mjs
+        run: node scripts/check-public-catalog.mjs
+
+  ci:
+    name: ci
+    if: always()
+    needs: [plan, policy, app, editor, engines, glue, wasm-tests, pages]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require each selected check to succeed
+        env:
+          PLAN_RESULT: ${{ needs.plan.result }}
+          POLICY_RESULT: ${{ needs.policy.result }}
+          APP_SELECTED: ${{ needs.plan.outputs.app }}
+          APP_RESULT: ${{ needs.app.result }}
+          EDITOR_SELECTED: ${{ needs.plan.outputs.editor }}
+          EDITOR_RESULT: ${{ needs.editor.result }}
+          ENGINES_SELECTED: ${{ needs.plan.outputs.engines }}
+          ENGINES_RESULT: ${{ needs.engines.result }}
+          WASM_SELECTED: ${{ needs.plan.outputs.wasm }}
+          GLUE_RESULT: ${{ needs.glue.result }}
+          WASM_RESULT: ${{ needs.wasm-tests.result }}
+          PAGES_SELECTED: ${{ needs.plan.outputs.pages }}
+          PAGES_RESULT: ${{ needs.pages.result }}
+        run: |
+          status=0
+          if [[ "$PLAN_RESULT" != success ]]; then
+            echo "::error::CI planner job did not finish"
+            status=1
+          fi
+          check() {
+            local name="$1" selected="$2" result="$3"
+            echo "$name: $result"
+            if [[ "$result" != success && ( "$selected" != false || "$result" != skipped ) ]]; then
+              echo "::error::$name did not complete successfully"
+              status=1
+            fi
+          }
+          check policy true "$POLICY_RESULT"
+          check app "$APP_SELECTED" "$APP_RESULT"
+          check editor "$EDITOR_SELECTED" "$EDITOR_RESULT"
+          check engines "$ENGINES_SELECTED" "$ENGINES_RESULT"
+          check glue "$WASM_SELECTED" "$GLUE_RESULT"
+          check wasm "$WASM_SELECTED" "$WASM_RESULT"
+          check pages "$PAGES_SELECTED" "$PAGES_RESULT"
+          exit "$status"

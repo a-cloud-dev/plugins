@@ -1,0 +1,112 @@
+[workspace]
+resolver = "3"
+members = ["crates/*", "server", "vendor/nkeys", "xtask"]
+exclude = ["crates/editor", "crates/engines", "server/tests/fixtures/components"]
+
+[workspace.package]
+version = "0.5.3"
+edition = "2024"
+rust-version = "1.99"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+acloud-api = { path = "crates/api" }
+acloud-core = { path = "crates/core" }
+acloud-dav = { path = "crates/dav" }
+acloud-embed = { path = "crates/embed" }
+acloud-extract = { path = "crates/extract" }
+acloud-ical = { path = "crates/ical" }
+acloud-mail = { path = "crates/mail" }
+acloud-matrix = { path = "crates/matrix" }
+acloud-mcp = { path = "crates/mcp" }
+acloud-office = { path = "crates/office" }
+acloud-plugins = { path = "crates/plugins" }
+acloud-render = { path = "crates/render" }
+acloud-runtime = { path = "crates/runtime" }
+acloud-sandbox = { path = "crates/sandbox" }
+axum = { version = "0.8", default-features = false, features = ["http1", "http2", "tokio", "query", "json"] }
+bcrypt = "0.19"
+base64 = "0.23"
+blake3 = "1.8"
+bytes = "1"
+futures-util = "0.3"
+http-body-util = "0.1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif", "bmp", "tiff"] }
+mime_guess = "2"
+percent-encoding = "2"
+quick-xml = "0.42"
+rand = "0.9"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.8", default-features = false, features = ["macros", "migrate", "postgres", "runtime-tokio"] }
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io"] }
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+ts-rs = "12"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 16
+strip = true
+panic = "unwind"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.dev.package.bcrypt]
+opt-level = 3
+
+[profile.dev.package.blowfish]
+opt-level = 3
+
+[profile.dev.package.brotli]
+opt-level = 3
+
+[profile.dev.package.xtask]
+opt-level = 3
+
+[profile.dev.package.brotli-decompressor]
+opt-level = 3
+
+[profile.dev.package.flate2]
+opt-level = 3
+
+[profile.dev.package.miniz_oxide]
+opt-level = 3
+
+[profile.dev.package.zlib-rs]
+opt-level = 3
+
+[profile.dev.package.crc32fast]
+opt-level = 3
+
+[profile.dev.package.num-bigint-dig]
+opt-level = 3
+
+[patch.crates-io]
+nkeys = { path = "vendor/nkeys" }

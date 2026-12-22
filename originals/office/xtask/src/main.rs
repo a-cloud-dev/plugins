@@ -1,0 +1,31 @@
+mod bench;
+mod checks;
+mod ci;
+mod cli;
+mod drift;
+mod error;
+mod lex;
+mod repo;
+mod report;
+mod search_bench;
+mod smoke;
+#[cfg(test)]
+mod testkit;
+mod verify;
+mod wasm_budget;
+
+use std::io::{self, Write};
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut stdout = io::stdout().lock();
+    match cli::dispatch(&args, &mut stdout) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::FAILURE,
+        Err(error) => {
+            let _ = writeln!(io::stderr(), "xtask: {error}");
+            ExitCode::from(2)
+        }
+    }
+}

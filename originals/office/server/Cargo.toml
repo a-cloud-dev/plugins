@@ -1,0 +1,104 @@
+[package]
+name = "acloud"
+autotests = false
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "app"
+
+[[bin]]
+name = "acloud"
+path = "src/main.rs"
+
+[dependencies]
+acloud-platform = { path = "../crates/platform" }
+acloud-api.workspace = true
+acloud-core.workspace = true
+acloud-dav.workspace = true
+acloud-embed.workspace = true
+acloud-extract.workspace = true
+acloud-mail.workspace = true
+acloud-matrix.workspace = true
+acloud-mcp.workspace = true
+acloud-office.workspace = true
+acloud-plugins.workspace = true
+acloud-render.workspace = true
+acloud-runtime.workspace = true
+async-trait = "0.1"
+axum.workspace = true
+blake3.workspace = true
+bytes.workspace = true
+futures-util.workspace = true
+rlimit = "0.11"
+tokio-io-timeout = "1"
+hyper-util = { version = "0.1", features = ["server-auto", "server-graceful", "tokio", "service"] }
+base64.workspace = true
+http-body-util.workspace = true
+image.workspace = true
+ipnet = "2"
+jsonwebtoken = { version = "12", default-features = false, features = ["rust_crypto"] }
+quick-xml.workspace = true
+laravel-rust = { version = "0.3", features = ["database-postgres"] }
+mimalloc = "0.1"
+percent-encoding.workspace = true
+qrcode = { version = "0.15", default-features = false, features = ["svg"] }
+rand.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.10"
+subtle = "2"
+thiserror.workspace = true
+tokio = { workspace = true, features = ["process"] }
+tokio-util.workspace = true
+tower.workspace = true
+tower-http = { version = "0.7", default-features = false, features = ["compression-br", "compression-gzip"] }
+tracing.workspace = true
+totp-rs = { version = "6", features = ["otpauth"] }
+ts-rs.workspace = true
+url = "2"
+webauthn-rs = { version = "0.6", features = ["danger-allow-state-serialisation"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+tempfile.workspace = true
+
+[dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+tempfile.workspace = true
+p256 = { version = "0.14", features = ["pkcs8", "std", "getrandom"] }
+acloud-core = { workspace = true, features = ["testing"] }
+acloud-dav.workspace = true
+acloud-extract.workspace = true
+tower.workspace = true
+http-body-util.workspace = true
+rcgen = "0.14"
+reqwest = { version = "0.13", default-features = false, features = ["cookies", "form", "json"] }
+webauthn-authenticator-rs = { version = "0.6", default-features = false, features = ["softpasskey"] }
+ed25519-dalek = { version = "3.0.0", default-features = false, features = ["zeroize"] }
+hex = "0.4"
+wat = "1"
+wit-component = "=0.254.2"
+anyhow = "1"
+
+[lints]
+workspace = true
+
+[[test]]
+name = "admin_security"
+
+[[test]]
+name = "ai"
+
+[[test]]
+name = "generated_types"
+
+[[test]]
+name = "m3_extensions_ai"
+
+[[test]]
+name = "stall"
+
+[[test]]
+name = "suite"
