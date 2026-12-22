@@ -81,6 +81,7 @@ export const en = {
   'history.restore.sure': "Restore version {number}? It is published as a new version.",
   'history.restored': "Restored from version {number}",
   'history.same': "These versions have the same text",
+  'history.skipped': "… {count} unchanged paragraphs …",
   'history.title': "History of “{title}”",
   'history.to': "Compare",
   'history.version': "Version {number}",

@@ -41,7 +41,9 @@ fn a_new_page_is_private_until_published_and_each_publish_makes_a_version() {
         .iter()
         .filter_map(|l| l["kind"].as_str())
         .collect();
-    assert_eq!(kinds, ["same", "removed", "added"]);
+    assert_eq!(kinds, ["removed", "added"]);
+    let untouched = wiki.props(&format!("{path}/history?from=2&to=2"));
+    assert_eq!(untouched["compared"]["lines"], json!([]));
 }
 
 #[test]

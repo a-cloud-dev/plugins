@@ -65,7 +65,8 @@ export type Remark = {
 }
 
 export type Version = { number: number; title: string; author: Person; created_at: string; summary: string; restored: number | null }
-export type DiffLine = { kind: 'same' | 'added' | 'removed'; text: string }
+type Change = 'same' | 'added' | 'removed'
+export type DiffLine = { kind: Change | 'changed' | 'skipped'; parts: { kind: Change | 'skipped'; text: string }[] }
 export type TemplateRow = { id: string; title: string; emoji: string; description: string; custom: number | null }
 export type Grant = { kind: string; id: string; name: string; role: Role }
 export type FoundPage = { id: number; title: string; space: string; space_id: number }

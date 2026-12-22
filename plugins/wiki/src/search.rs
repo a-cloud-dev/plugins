@@ -98,39 +98,44 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
     Ok(shown.collect())
 }
 
+fn begins(word: &str) -> String {
+    format!(" {word}")
+}
+
 fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
-    let term = |at: usize| words.get(at).cloned();
+    let first = words.first().map_or("", String::as_str);
+    let more: Vec<String> = words.iter().skip(1).map(|word| begins(word)).collect();
     access
-        .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name,
-                substr(t.body, greatest(strpos(lower(t.body), $5) - 60, 1), 220), p.editor, p.edited_at,
-                (CASE WHEN starts_with(lower(p.title), lower($15)) THEN 4 ELSE 0 END
-                 + CASE WHEN t.title_words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $5)) THEN 2 ELSE 0 END)::int AS rank
-             FROM page_text t JOIN wiki_page p ON p.id = t.page JOIN space s ON s.id = p.space
-             WHERE t.words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $5))
-               AND ($6::text IS NULL OR t.words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $6)))
-               AND ($7::text IS NULL OR t.words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $7)))
-               AND ($8::text IS NULL OR t.words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $8)))
-               AND ($9::text IS NULL OR t.words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $9)))
-               AND ($10::text IS NULL OR t.words ?| (SELECT array_agg(text) FROM word WHERE starts_with(text, $10)))
-               AND p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
-               AND ($11::text IS NULL OR s.key = $11)
-               AND ($12::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $12))
-               AND ($13::text IS NULL OR p.editor = $13)
-               AND ($14::timestamptz IS NULL OR p.edited_at >= $14) AND ",
+        .ask(crate::visible_with!(
+            "hit AS MATERIALIZED (
+                 SELECT p.id, p.title, p.emoji, s.name, p.editor, p.edited_at,
+                     (CASE WHEN starts_with(lower(p.title), lower($12)) THEN 4 ELSE 0 END
+                      + CASE WHEN strpos(t.title_words, $5) > 0 THEN 2 ELSE 0 END)::int AS rank
+                 FROM page_text t JOIN wiki_page p ON p.id = t.page JOIN space s ON s.id = p.space
+                 WHERE strpos(t.words, $5) > 0
+                   AND ($6::jsonb IS NULL OR NOT EXISTS (
+                       SELECT 1 FROM jsonb_array_elements_text($6::jsonb) AS more
+                       WHERE strpos(t.words, more.value) = 0))
+                   AND p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
+                   AND ($7::text IS NULL OR s.key = $7)
+                   AND ($8::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $8))
+                   AND ($9::text IS NULL OR p.editor = $9)
+                   AND ($10::timestamptz IS NULL OR p.edited_at >= $10) AND ",
             crate::may_see!(),
-            " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $16"
+            " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $13)
+             SELECT h.id, h.title, h.emoji, h.name,
+                 substr(t.body, greatest(strpos(lower(t.body), $11) - 60, 1), 220),
+                 h.editor, h.edited_at, h.rank
+             FROM hit h JOIN page_text t ON t.page = h.id
+             ORDER BY h.rank DESC, h.edited_at DESC, h.id"
         ))
-        .bind(term(0).unwrap_or_default())
-        .bind(term(1))
-        .bind(term(2))
-        .bind(term(3))
-        .bind(term(4))
-        .bind(term(5))
+        .bind(begins(first))
+        .bind((!more.is_empty()).then(|| Json(more)))
         .bind(present(&filter.space))
         .bind(present(&filter.label))
         .bind(author(access, filter))
         .bind(since(&filter.days))
+        .bind(first.to_owned())
         .bind(filter.q.trim().to_owned())
         .bind(MOST_HITS)
         .rows()

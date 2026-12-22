@@ -83,6 +83,7 @@ export const de: Record<keyof typeof en, string> = {
   'history.restore.sure': "Version {number} wiederherstellen? Sie wird als neue Version veröffentlicht.",
   'history.restored': "Aus Version {number} wiederhergestellt",
   'history.same': "Diese Versionen haben den gleichen Text",
+  'history.skipped': "… {count} unveränderte Absätze …",
   'history.title': "Verlauf von „{title}“",
   'history.to': "Vergleichen",
   'history.version': "Version {number}",

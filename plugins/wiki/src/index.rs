@@ -23,28 +23,23 @@ pub fn words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
+fn line(words: impl IntoIterator<Item = String>) -> String {
+    let found: Vec<String> = words.into_iter().take(MOST_WORDS).collect();
+    format!(" {} ", found.join(" "))
+}
+
 pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
-    let title_words = words(title);
-    let mut all: Vec<String> = title_words.iter().cloned().collect();
+    let titled = words(title);
+    let mut all = titled.clone();
     all.extend(words(body).into_iter().take(MOST_WORDS));
-    all.sort();
-    all.dedup();
-    let all = json!(all);
-    statement(
-        "INSERT INTO word (text) SELECT found.value FROM jsonb_array_elements_text($1) AS found
-         WHERE NOT EXISTS (SELECT 1 FROM word w WHERE w.text = found.value)
-         ORDER BY found.value ON CONFLICT DO NOTHING",
-    )
-    .bind(Json(all.clone()))
-    .execute()?;
     statement("DELETE FROM page_text WHERE page = $1")
         .bind(page)
         .execute()?;
     PageText::insert(NewPageText {
         page,
-        title_words: Json(json!(title_words)),
-        words: Json(all),
         body: body.chars().take(MOST_BODY).collect(),
+        title_words: line(titled),
+        words: line(all),
     })?;
     Ok(())
 }

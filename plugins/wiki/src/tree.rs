@@ -8,6 +8,7 @@ use crate::access::{Access, Role};
 
 const MOST_CHILDREN: i64 = 1000;
 const MOST_OPEN: i64 = 200;
+const MOST_ROWS: i64 = 3000;
 
 #[data]
 #[derive(Clone, Debug)]
@@ -121,11 +122,11 @@ fn levels(
              WHERE p.space = $5 AND p.state = 'current'
                AND (p.parent IS NULL OR p.parent IN (SELECT value::bigint FROM jsonb_array_elements_text($6::jsonb))) AND ",
             crate::may_see!(),
-            " ORDER BY p.position, p.id LIMIT $7"
+            " ORDER BY p.parent IS NOT NULL, p.position, p.id LIMIT $7"
         ))
         .bind(space)
         .bind(to_string(open)?)
-        .bind(MOST_CHILDREN)
+        .bind(MOST_ROWS)
         .rows()?;
     let mut levels: BTreeMap<Option<Id>, Vec<Node>> = BTreeMap::new();
     for found in rows.into_iter().map(node) {

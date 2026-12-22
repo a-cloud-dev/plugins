@@ -176,9 +176,9 @@ CREATE TABLE "page_text" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "page" bigint NOT NULL,
-    "title_words" jsonb NOT NULL,
-    "words" jsonb NOT NULL,
     "body" text NOT NULL,
+    "title_words" text NOT NULL,
+    "words" text NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "page_text_page_key" UNIQUE ("tenant", "page"),
     CONSTRAINT "page_text_page_fkey" FOREIGN KEY ("tenant", "page") REFERENCES "wiki_page" ("tenant", "id") ON DELETE CASCADE
@@ -259,13 +259,3 @@ CREATE TABLE "visit" (
 );
 
 CREATE INDEX "visit_person_visited_at_idx" ON "visit" ("tenant", "person", "visited_at");
-
-CREATE TABLE "word" (
-    "tenant" text NOT NULL,
-    "id" bigint GENERATED ALWAYS AS IDENTITY,
-    "text" text NOT NULL,
-    PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "word_text_key" UNIQUE ("tenant", "text")
-);
-
-CREATE INDEX "page_text_words_idx" ON "page_text" USING gin ("words");

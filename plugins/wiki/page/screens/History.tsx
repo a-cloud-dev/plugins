@@ -1,5 +1,6 @@
-import { AppHeader, Button, Empty, List, ListItem, Row, Section, Select, Stack, Text, useState, useT, useVisit, type Doc, type Mark } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, RichText, Row, Section, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Crumbs } from '../page/Header.tsx'
+import { changes } from '../shared/changes.ts'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
@@ -18,26 +19,12 @@ export type HistoryData = {
   compared: { from: number; to: number; lines: DiffLine[] } | null
 }
 
-const SIGNS: Record<DiffLine['kind'], Mark> = {
-  same: { kind: 'text', text: '\u2003', tone: 'subtle' },
-  added: { kind: 'tag', label: '+', signal: 'green' },
-  removed: { kind: 'tag', label: '−', signal: 'red' },
-}
-
 function Compared({ compared }: { compared: NonNullable<HistoryData['compared']> }) {
   const t = useT()
-  const changed = compared.lines.some((line) => line.kind !== 'same')
+  const title = fill(t('history.compared'), { from: compared.from, to: compared.to })
   return (
-    <Section title={fill(t('history.compared'), { from: compared.from, to: compared.to })}>
-      {changed ? (
-        <List>
-          {compared.lines.map((line, at) => (
-            <ListItem key={at} title={line.text.slice(0, 500) || ' '} leading={[SIGNS[line.kind]]} struck={line.kind === 'removed'} />
-          ))}
-        </List>
-      ) : (
-        <Empty title={t('history.same')} />
-      )}
+    <Section title={title}>
+      {compared.lines.length > 0 ? <RichText label={title} value={changes(compared.lines, (count) => fill(t('history.skipped'), { count }))} readOnly /> : <Empty title={t('history.same')} />}
     </Section>
   )
 }
@@ -94,7 +81,6 @@ export function History({ frame, id, title, role, current, versions, shown, comp
               key={one.number}
               title={fill(t('history.version'), { number: one.number })}
               description={describe(one)}
-              
               to={`/pages/${id}/history?show=${one.number}`}
               selected={shown?.number === one.number}
               leading={[{ kind: 'avatar', name: one.author.name }]}

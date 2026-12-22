@@ -361,8 +361,16 @@
           "on_delete": "cascade"
         },
         {
+          "name": "body",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "title_words",
-          "type": "json",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,
@@ -370,14 +378,6 @@
         },
         {
           "name": "words",
-          "type": "json",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "body",
           "type": "text",
           "nullable": false,
           "unique": false,
@@ -937,19 +937,6 @@
           "owner",
           "state"
         ]
-      ]
-    },
-    {
-      "name": "word",
-      "columns": [
-        {
-          "name": "text",
-          "type": "text",
-          "nullable": false,
-          "unique": true,
-          "index": false,
-          "references": null
-        }
       ]
     }
   ]

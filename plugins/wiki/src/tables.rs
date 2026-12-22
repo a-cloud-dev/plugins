@@ -97,21 +97,14 @@ pub struct PageLabel {
 }
 
 #[derive(Table)]
-pub struct Word {
-    pub id: Id,
-    #[unique]
-    pub text: String,
-}
-
-#[derive(Table)]
 pub struct PageText {
     pub id: Id,
     #[references(WikiPage, on_delete = cascade)]
     #[unique]
     pub page: Id,
-    pub title_words: Json<Value>,
-    pub words: Json<Value>,
     pub body: String,
+    pub title_words: String,
+    pub words: String,
 }
 
 #[derive(Table)]
