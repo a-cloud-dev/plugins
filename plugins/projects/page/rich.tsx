@@ -1,0 +1,37 @@
+import { RichText, useCall, useState, type Doc as RichDoc } from '@a-cloud/ui'
+import { get } from './generated.ts'
+import type { Doc, Person } from './types.ts'
+
+type Kind = 'mention' | 'issue'
+type Hit = { id: number; label: string; text: string }
+type Hits = { kind: Kind; query: string; hits: Hit[] }
+
+const MOST_HITS = 8
+
+function useHits(projectKey: string) {
+  const call = useCall()
+  const [found, setFound] = useState<Hits | undefined>(undefined)
+  const people = async (query: string): Promise<Hit[]> => {
+    const { data } = await call('get', get(`/${projectKey}/people?q=${encodeURIComponent(query)}` as `/${string}/people`))
+    return ((data as Person[] | undefined) ?? []).map((person, index) => ({ id: index + 1, label: person.name, text: `@${person.name.replace(/\s+/g, '')}` }))
+  }
+  const issues = async (query: string): Promise<Hit[]> => {
+    const { data } = await call('get', get(`/quick?q=${encodeURIComponent(query)}` as '/quick'))
+    return ((data as { id: number; key: string; summary: string }[] | undefined) ?? []).map((issue) => ({ id: issue.id, label: `${issue.key} ${issue.summary}`.slice(0, 500), text: issue.key }))
+  }
+  const search = async ({ kind, query }: { kind: Kind; query: string }) => {
+    const hits = await (kind === 'mention' ? people(query) : issues(query))
+    setFound({ kind, query, hits: hits.slice(0, MOST_HITS) })
+  }
+  return { found, onSearch: (asked: { kind: Kind; query: string }) => void search(asked) }
+}
+
+type RichProps = { label: string; placeholder?: string; value: Doc | null; projectKey: string; onSave?: (value: Doc | null) => void; onChange?: (value: Doc | null) => void }
+
+export function Rich({ label, placeholder, value, projectKey, onSave, onChange }: RichProps) {
+  const hits = useHits(projectKey)
+  const shown = value as RichDoc | null
+  if (onChange) return <RichText label={label} placeholder={placeholder} value={shown} {...hits} onChange={(next) => onChange(next as Doc | null)} />
+  if (!onSave) return <RichText label={label} value={shown} readOnly />
+  return <RichText label={label} placeholder={placeholder} value={shown} {...hits} onSave={(next) => onSave(next as Doc | null)} />
+}

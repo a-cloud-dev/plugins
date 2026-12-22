@@ -8,6 +8,7 @@ use crate::dates::{self, DAY};
 use crate::tables::{Issue, Sprint};
 
 const MAX_POINTS: i64 = 400;
+const BEGUN_SPRINTS: usize = 100;
 const VELOCITY_SPRINTS: usize = 8;
 
 #[acloud::data]
@@ -63,6 +64,17 @@ fn sprint_of(project: i64, wanted: Option<i64>) -> Result<Option<Sprint>> {
         .filter(Sprint::STATE.ne("planned".to_owned()))
         .order_by_desc("id")
         .first()
+}
+
+pub fn begun(project: i64) -> Result<Vec<SprintView>> {
+    access::require(project, Level::Viewer)?;
+    let mut found = Sprint::query()
+        .filter(Sprint::PROJECT_ID.eq(project))
+        .filter(Sprint::STATE.ne("planned".to_owned()))
+        .order_by_desc("id")
+        .all()?;
+    found.truncate(BEGUN_SPRINTS);
+    Ok(found.into_iter().map(SprintView::from).collect())
 }
 
 fn burndown(sprint: &Sprint, issues: &[Issue]) -> Vec<BurndownPoint> {

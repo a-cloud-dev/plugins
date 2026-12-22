@@ -26,7 +26,7 @@ const TYPE_LOOKS: Record<string, { icon: IconName; signal: Signal }> = {
 
 const LABEL_SIGNALS: readonly Signal[] = ['blue', 'green', 'violet', 'orange', 'teal', 'pink', 'indigo', 'amber']
 
-export const LINK_KINDS = ['blocks', 'relates', 'duplicates', 'causes'] as const
+export const LINK_KINDS = ['blocks', 'relates', 'duplicates', 'clones'] as const
 
 export function priorityOf(value: number) {
   return PRIORITIES.find((entry) => entry.value === value) ?? PRIORITIES[2]!
@@ -90,4 +90,13 @@ export function useText(): (key: string, values?: Record<string, string | number
 export function usePlural(): (key: string, count: number) => string {
   const text = useText()
   return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: count })
+}
+
+export function dateOf(date: string): string {
+  const [year, month, day] = date.split('-')
+  return `${day}.${month}.${year}`
+}
+
+export function dayOf(seconds: number): string {
+  return new Date(seconds * 1000).toISOString().slice(0, 10)
 }

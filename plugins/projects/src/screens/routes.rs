@@ -1,53 +1,31 @@
 #[acloud::pages]
 mod pages {
-    use acloud::pages::{Answer, Presentation, data, done, redirect, show};
+    use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
+    use crate::access::Level;
+    use crate::dashboard;
     use crate::issue::create;
     use crate::issue::{attach, bulk, comments, links, movement, patch, watch, worklogs};
-    use crate::planning::{board, releases, reports};
     use crate::project::config;
-    use crate::project::directory::{self, resolve};
+    use crate::project::directory::resolve;
     use crate::project::{self, CreateProject, change, members};
     use crate::rules;
     use crate::screens::bodies::*;
-    use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
-    use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
-    use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectIssue};
-    use crate::screens::{beside, frame, panel, planning, return_to};
+    use crate::screens::shown;
+    use crate::screens::{CreateOptions, planning, return_to};
     use crate::search::filters::{self, ShareInput};
-    use crate::search::{self, run};
-    use crate::transfer::{export, import};
-    use crate::{dashboard, personal};
+    use crate::search::run;
+    use crate::transfer::import;
 
     #[get("/", read_only)]
     fn home() -> Result<Answer> {
-        let work = personal::work()?;
-        let names = tools::names_of(work.assigned.iter().chain(&work.recent))?;
-        show(&YourWork {
-            frame: frame()?,
-            work,
-            names,
-        })
+        shown::home()
     }
 
     #[get("/search")]
     fn search_issues(query: Query<Asked>) -> Result<Answer> {
-        let wanted = search::read(&query.q);
-        let found = tools::found(&query.q, &wanted, query.offset)?;
-        let screen = show(&Search {
-            frame: frame()?,
-            names: tools::names_of(&found.page.issues)?,
-            found,
-        })?;
-        match query.export.as_str() {
-            "" => Ok(screen),
-            _ => Ok(screen.file(
-                "issues.csv",
-                &export::file(&wanted)?,
-                Presentation::Download,
-            )),
-        }
+        shown::search_issues(&query)
     }
 
     #[get("/quick", read_only)]
@@ -57,64 +35,27 @@ mod pages {
 
     #[get("/{project}/issues")]
     fn list_issues(project: String, query: Query<Asked>) -> Result<Answer> {
-        let id = resolve(&project)?;
-        let project = directory::view(id)?;
-        let wanted = search::within(&project.key, &search::read(&query.q));
-        let screen = show(&ProjectIssues {
-            frame: frame()?,
-            config: config::view(id)?,
-            people: members::people_who_may(id, "", crate::access::Level::Member)?,
-            found: tools::found(&query.q, &wanted, query.offset)?,
-            panel: beside(id, &query.issue)?,
-            project,
-        })?;
-        match query.export.as_str() {
-            "" => Ok(screen),
-            _ => Ok(screen.file(
-                "issues.csv",
-                &export::file(&wanted)?,
-                Presentation::Download,
-            )),
-        }
+        shown::list_issues(&project, &query)
     }
 
     #[get("/{project}/roadmap")]
     fn show_roadmap(project: String, query: Query<Open>) -> Result<Answer> {
-        let id = resolve(&project)?;
-        show(&ProjectRoadmap {
-            frame: frame()?,
-            project: directory::view(id)?,
-            config: config::view(id)?,
-            roadmap: board::roadmap(id)?,
-            panel: beside(id, &query.issue)?,
-        })
+        shown::show_roadmap(&project, &query)
     }
 
     #[get("/{project}/releases", read_only)]
     fn show_releases(project: String) -> Result<Answer> {
-        let id = resolve(&project)?;
-        show(&ProjectReleases {
-            frame: frame()?,
-            project: directory::view(id)?,
-            releases: releases::list(id)?,
-        })
+        shown::show_releases(&project)
     }
 
     #[get("/{project}/reports", read_only)]
     fn show_reports(project: String, query: Query<Range>) -> Result<Answer> {
-        let id = resolve(&project)?;
-        let days = query.days.unwrap_or(30).clamp(7, 180);
-        show(&ProjectReports {
-            frame: frame()?,
-            project: directory::view(id)?,
-            report: reports::report(id, query.sprint, days)?,
-            days,
-        })
+        shown::show_reports(&project, &query)
     }
 
     #[get("/{project}/settings", read_only)]
     fn show_settings(project: String) -> Result<Answer> {
-        show(&tools::settings(resolve(&project)?)?)
+        shown::show_settings(&project)
     }
 
     #[get("/{project}/candidates", read_only)]
@@ -122,14 +63,14 @@ mod pages {
         data(&members::candidates(resolve(&project)?, &query.q)?)
     }
 
+    #[get("/{project}/people", read_only)]
+    fn find_people(project: String, query: Query<Words>) -> Result<Answer> {
+        data(&members::mentionable(resolve(&project)?, &query.q)?)
+    }
+
     #[get("/dashboard", read_only)]
     fn show_dashboard() -> Result<Answer> {
-        let gadgets = dashboard::list()?;
-        show(&Dashboard {
-            frame: frame()?,
-            names: tools::names_of(gadgets.iter().flat_map(|g| &g.issues))?,
-            gadgets,
-        })
+        shown::show_dashboard()
     }
 
     #[post("/dashboard/gadgets")]
@@ -233,13 +174,7 @@ mod pages {
 
     #[get("/directory", read_only)]
     fn projects(query: Query<Listing>) -> Result<Answer> {
-        let archived = query.archived == "true";
-        show(&Directory {
-            frame: frame()?,
-            found: directory::list(&query.q, archived)?,
-            q: query.q.clone(),
-            archived,
-        })
+        shown::projects(&query)
     }
 
     #[post("/projects")]
@@ -255,45 +190,26 @@ mod pages {
 
     #[get("/options/{project}", read_only)]
     fn create_options(project: String) -> Result<Answer> {
-        let config = config::view(resolve(&project)?)?;
-        data(&config.types)
+        let id = resolve(&project)?;
+        data(&CreateOptions {
+            types: config::view(id)?.types,
+            people: members::people_who_may(id, "", Level::Member)?,
+        })
     }
 
     #[get("/{project}/board")]
     fn show_board(project: String, query: Query<Open>) -> Result<Answer> {
-        let id = resolve(&project)?;
-        show(&ProjectBoard {
-            frame: frame()?,
-            project: directory::view(id)?,
-            config: config::view(id)?,
-            board: board::board(id)?,
-            panel: beside(id, &query.issue)?,
-        })
+        shown::show_board(&project, &query)
     }
 
     #[get("/{project}/issues/{key}")]
     fn show_issue(project: String, key: String) -> Result<Answer> {
-        let id = resolve(&project)?;
-        let open = panel(id, &key)?;
-        let issue = open.detail.issue.id;
-        let screen = show(&ProjectIssue {
-            frame: frame()?,
-            project: directory::view(id)?,
-            panel: open,
-        })?;
-        attach::with_files(screen, issue)
+        shown::show_issue(&project, &key)
     }
 
     #[get("/{project}/backlog")]
     fn backlog_of(project: String, query: Query<Open>) -> Result<Answer> {
-        let id = resolve(&project)?;
-        show(&ProjectBacklog {
-            frame: frame()?,
-            project: directory::view(id)?,
-            config: config::view(id)?,
-            backlog: board::backlog(id)?,
-            panel: beside(id, &query.issue)?,
-        })
+        shown::backlog_of(&project, &query)
     }
 
     #[post("/{project}/sprints")]

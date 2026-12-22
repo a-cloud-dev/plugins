@@ -6,6 +6,8 @@ mod parse;
 pub mod run;
 mod values;
 
+use crate::access::Visible;
+
 pub const MAX_QUERY_CHARS: usize = 2_000;
 pub const MAX_TOKENS: usize = 300;
 pub const MAX_DEPTH: usize = 16;
@@ -35,6 +37,9 @@ impl QueryError {
 
 impl From<QueryError> for acloud::Error {
     fn from(error: QueryError) -> Self {
+        if error.position == 0 {
+            return crate::fail::invalid(&error.english, &error.german);
+        }
         crate::fail::invalid(
             &format!("{} (at {})", error.english, error.position),
             &format!("{} (bei {})", error.german, error.position),
@@ -43,7 +48,7 @@ impl From<QueryError> for acloud::Error {
 }
 
 pub fn check(query: &str) -> acloud::Result<()> {
-    compile::compile(&parse::parse(query)?)?;
+    compile::compile(&parse::parse(query)?, &Visible::load()?)?;
     Ok(())
 }
 

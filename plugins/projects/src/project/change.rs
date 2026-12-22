@@ -179,17 +179,22 @@ fn optional_date(text: Option<String>) -> Result<Option<String>> {
         .transpose()
 }
 
-fn add_version(project: i64, name: &str, release_date: Option<String>) -> Result<()> {
+fn add_version(
+    project: i64,
+    name: &str,
+    dates: (Option<String>, Option<String>),
+    description: &str,
+) -> Result<()> {
     taken(FixVersion::insert(NewFixVersion {
         project_id: project,
         name: input::name(name, 60)?,
-        start_date: None,
-        release_date: optional_date(release_date)?,
-        description: String::new(),
+        start_date: optional_date(dates.0)?,
+        release_date: optional_date(dates.1)?,
+        description: input::short(description, 2000)?,
         released: false,
         archived: false,
-    }))?;
-    Ok(())
+    }))
+    .map(drop)
 }
 
 fn update_version(
@@ -283,9 +288,12 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
 
 fn release(project: i64, change: ConfigChange) -> Result<()> {
     match change {
-        ConfigChange::AddVersion { name, release_date } => {
-            add_version(project, &name, release_date)
-        }
+        ConfigChange::AddVersion {
+            name,
+            start_date,
+            release_date,
+            description,
+        } => add_version(project, &name, (start_date, release_date), &description),
         ConfigChange::UpdateVersion {
             id,
             name,

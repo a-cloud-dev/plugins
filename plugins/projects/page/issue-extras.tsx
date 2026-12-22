@@ -1,5 +1,6 @@
-import { Button, Dialog, FileLink, FilePicker, Form, IconButton, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useForm, useState } from '@a-cloud/ui'
+import { Button, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useForm, useState, useVisit } from '@a-cloud/ui'
 import { useAct } from './act.ts'
+import { issueAddress } from './address.ts'
 import { get, post, remove } from './generated.ts'
 import { LINK_KINDS, typeMark, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
@@ -55,6 +56,7 @@ function Links({ data, back }: IssueProps) {
             key={link.id}
             title={link.otherSummary.slice(0, 500)}
             struck={link.otherResolved}
+            to={issueAddress(link.other.replace(/-\d+$/, ''), link.other)}
             leading={[{ kind: 'text', text: t(`prj.link.${link.kind}${link.outward ? '' : '.in'}`), tone: 'muted' }, { kind: 'text', text: link.other }]}
             actions={detail.mayEdit ? [{ id: 'remove', icon: 'close', label: `${t('prj.link.remove')}: ${link.other}` }] : undefined}
             onAction={() => void act('delete', remove(`/links/${link.id}`), { back })}
@@ -72,26 +74,41 @@ function Links({ data, back }: IssueProps) {
   )
 }
 
+function sizeText(bytes: number): string {
+  const kilo = bytes / 1024
+  return kilo < 1024 ? `${Math.max(1, Math.round(kilo))} KB` : `${(kilo / 1024).toFixed(1)} MB`
+}
+
 function Files({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
+  const visit = useVisit()
+  const [round, setRound] = useState(0)
+  const [failed, setFailed] = useState('')
   const { detail } = data
-  const [picking, setPicking] = useState(false)
+  const send = async (files: string[]) => {
+    const errors = await visit('post', post(`/issues/${detail.issue.id}/attachments`), { back }, { files })
+    setFailed(Object.values(errors)[0] ?? '')
+    setRound(round + 1)
+  }
   return (
     <Stack gap={2}>
-      <Row gap={2} align="between">
-        <Text>{t('prj.attachments')}</Text>
-        {detail.mayEdit ? <IconButton icon="plus" label={t('prj.attachment.add')} onPress={() => setPicking(true)} /> : null}
-      </Row>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      <Text>{t('prj.attachments')}</Text>
+      {error || failed ? <Text tone="danger">{error || failed}</Text> : null}
       {detail.attachments.length === 0 ? <Text tone="muted">{t('prj.attachment.none')}</Text> : null}
       {detail.attachments.map((file) => (
-        <Row key={file.id} gap={2} align="between">
-          {file.accessible && file.name !== null ? <FileLink label={file.name} name={file.name} node={Number(file.fileId)} /> : <Text tone="muted">{t('prj.attachment.hidden')}</Text>}
-          {detail.mayEdit ? <IconButton icon="close" label={`${t('prj.attachment.remove')}: ${file.name ?? file.id}`} onPress={() => void act('delete', remove(`/attachments/${file.id}`), { back })} /> : null}
-        </Row>
+        <Stack key={file.id} gap={1}>
+          <Row gap={2} align="between">
+            <Row gap={2}>
+              <FileLink label={file.name} file={`file-${file.id}`} />
+              <Text tone="muted" size="small">{`${sizeText(file.size)} · ${file.addedBy ?? t('prj.deletedUser')}`}</Text>
+            </Row>
+            {detail.mayEdit ? <IconButton icon="close" label={`${t('prj.attachment.remove')}: ${file.name}`} onPress={() => void act('delete', remove(`/attachments/${file.id}`), { back })} /> : null}
+          </Row>
+          {file.preview ? <Image file={`picture-${file.id}`} alt={file.name} /> : null}
+        </Stack>
       ))}
-      <FilePicker label={t('prj.attachment.add')} open={picking} onClose={() => setPicking(false)} onChoose={({ id }) => { setPicking(false); void act('post', post(`/issues/${detail.issue.id}/attachments`), { file: id, back }) }} />
+      {detail.mayEdit ? <FileField key={round} label={t('prj.attachment.add')} multiple onChange={(files) => { if (files.length > 0) void send(files.map((file) => file.id)) }} /> : null}
     </Stack>
   )
 }

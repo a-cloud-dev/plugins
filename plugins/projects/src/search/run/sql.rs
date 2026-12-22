@@ -1,102 +1,276 @@
-pub const COUNT: &str = r#"SELECT count(*) FROM "issue" i
-  JOIN "project" p ON p."id" = i."project_id"
-  JOIN "issue_type" ty ON ty."id" = i."type_id"
-  JOIN "status" st ON st."id" = i."status_id"
-  LEFT JOIN "sprint" sp ON sp."id" = i."sprint_id"
-  LEFT JOIN "issue" par ON par."id" = i."parent_id"
-  WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
-    AND EXISTS (SELECT 1 FROM jsonb_array_elements($2) AS d WHERE NOT EXISTS (
-      SELECT 1 FROM jsonb_array_elements(d."value") AS c
-      WHERE COALESCE(CASE c."value" ->> 'f'
-          WHEN 'project' THEN lower(p."key") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')) OR lower(p."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'key' THEN lower(concat(p."key", '-', i."number")) IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'type' THEN lower(ty."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'status' THEN lower(st."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'category' THEN st."category" IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'assignee' THEN i."assignee_id" IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'reporter' THEN i."reporter_id" IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'watcher' THEN EXISTS (SELECT 1 FROM "watcher" w WHERE w."issue_id" = i."id" AND w."user_id" IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'label' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(i."labels") AS l WHERE lower(l."value") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'component' THEN EXISTS (SELECT 1 FROM "issue_component" x JOIN "component" y ON y."id" = x."component_id" WHERE x."issue_id" = i."id" AND lower(y."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'fixversion' THEN EXISTS (SELECT 1 FROM "issue_version" x JOIN "fix_version" y ON y."id" = x."version_id" WHERE x."issue_id" = i."id" AND lower(y."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'parent' THEN lower(concat(p."key", '-', par."number")) IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'sprint' THEN lower(sp."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')) OR (cast(c."value" ->> 'u' AS boolean) AND sp."state" = 'active')
-          WHEN 'resolution' THEN lower(i."resolution") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')) OR (cast(c."value" ->> 'u' AS boolean) AND i."resolution" IS NULL)
-          WHEN 'no_assignee' THEN i."assignee_id" IS NULL
-          WHEN 'no_reporter' THEN i."reporter_id" IS NULL
-          WHEN 'no_labels' THEN jsonb_array_length(i."labels") = 0
-          WHEN 'no_component' THEN NOT EXISTS (SELECT 1 FROM "issue_component" x WHERE x."issue_id" = i."id")
-          WHEN 'no_fixversion' THEN NOT EXISTS (SELECT 1 FROM "issue_version" x WHERE x."issue_id" = i."id")
-          WHEN 'no_sprint' THEN i."sprint_id" IS NULL
-          WHEN 'no_due' THEN i."due_date" IS NULL
-          WHEN 'no_start' THEN i."start_date" IS NULL
-          WHEN 'no_resolved' THEN i."resolved_at" IS NULL
-          WHEN 'no_resolution' THEN i."resolution" IS NULL
-          WHEN 'no_parent' THEN i."parent_id" IS NULL
-          WHEN 'no_points' THEN i."points" IS NULL
-          WHEN 'no_description' THEN i."description_text" = ''
-          WHEN 'no_watcher' THEN NOT EXISTS (SELECT 1 FROM "watcher" w WHERE w."issue_id" = i."id")
-          WHEN 'has_summary' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(c."value" -> 'v') AS n WHERE position(n."value" in lower(i."summary")) > 0)
-          WHEN 'has_description' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(c."value" -> 'v') AS n WHERE position(n."value" in lower(i."description_text")) > 0)
-          WHEN 'has_text' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(c."value" -> 'v') AS n WHERE position(n."value" in lower(i."summary")) > 0 OR position(n."value" in lower(i."description_text")) > 0 OR EXISTS (SELECT 1 FROM "comment" m WHERE m."issue_id" = i."id" AND position(n."value" in lower(m."body_text")) > 0))
-          WHEN 'priority' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."priority" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."priority" = cast(g."value" ->> 0 AS double precision))) AND (i."priority" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."priority" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'points' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."points" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."points" = cast(g."value" ->> 0 AS double precision))) AND (i."points" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."points" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'created' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."created_at" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."created_at" = cast(g."value" ->> 0 AS double precision))) AND (i."created_at" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."created_at" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'updated' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."updated_at" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."updated_at" = cast(g."value" ->> 0 AS double precision))) AND (i."updated_at" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."updated_at" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'resolved' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."resolved_at" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."resolved_at" = cast(g."value" ->> 0 AS double precision))) AND (i."resolved_at" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."resolved_at" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'due' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."due_date" COLLATE "C" > cast(g."value" ->> 0 AS text) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."due_date" COLLATE "C" = cast(g."value" ->> 0 AS text))) AND (i."due_date" COLLATE "C" < cast(g."value" ->> 1 AS text) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."due_date" COLLATE "C" = cast(g."value" ->> 1 AS text))))
-          WHEN 'start' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."start_date" COLLATE "C" > cast(g."value" ->> 0 AS text) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."start_date" COLLATE "C" = cast(g."value" ->> 0 AS text))) AND (i."start_date" COLLATE "C" < cast(g."value" ->> 1 AS text) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."start_date" COLLATE "C" = cast(g."value" ->> 1 AS text))))
-        END, FALSE) = cast(c."value" ->> 'neg' AS boolean)))"#;
+macro_rules! listed {
+    ($clause:literal, $slot:literal, $value:literal) => {
+        concat!(
+            " AND (",
+            $clause,
+            " -> 'in' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " IN (SELECT jsonb_array_elements_text(",
+            $clause,
+            " -> 'in' -> '",
+            $slot,
+            "')))",
+            " AND (",
+            $clause,
+            " -> 'out' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " IS NULL OR ",
+            $value,
+            " NOT IN (SELECT jsonb_array_elements_text(",
+            $clause,
+            " -> 'out' -> '",
+            $slot,
+            "')))"
+        )
+    };
+}
 
-pub const PAGE: &str = r#"SELECT i."id" FROM "issue" i
+macro_rules! numbered {
+    ($clause:literal, $slot:literal, $value:literal) => {
+        concat!(
+            " AND (",
+            $clause,
+            " -> 'in' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " IN (SELECT cast(jsonb_array_elements_text(",
+            $clause,
+            " -> 'in' -> '",
+            $slot,
+            "') AS bigint)))",
+            " AND (",
+            $clause,
+            " -> 'out' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " IS NULL OR ",
+            $value,
+            " NOT IN (SELECT cast(jsonb_array_elements_text(",
+            $clause,
+            " -> 'out' -> '",
+            $slot,
+            "') AS bigint)))"
+        )
+    };
+}
+
+macro_rules! ranged {
+    ($clause:literal, $slot:literal, $value:literal, $kind:literal) => {
+        concat!(
+            " AND (",
+            $clause,
+            " -> 'low' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " >= cast(",
+            $clause,
+            " -> 'low' ->> '",
+            $slot,
+            "' AS ",
+            $kind,
+            "))",
+            " AND (",
+            $clause,
+            " -> 'high' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " <= cast(",
+            $clause,
+            " -> 'high' ->> '",
+            $slot,
+            "' AS ",
+            $kind,
+            "))"
+        )
+    };
+}
+
+macro_rules! related {
+    ($clause:literal, $slot:literal, $table:literal, $column:literal, $kind:literal) => {
+        concat!(
+            " AND (",
+            $clause,
+            " -> 'in' -> '",
+            $slot,
+            "' IS NULL OR i.\"id\" IN (SELECT \"issue_id\" FROM \"",
+            $table,
+            "\" WHERE \"",
+            $column,
+            "\" IN (SELECT cast(jsonb_array_elements_text(",
+            $clause,
+            " -> 'in' -> '",
+            $slot,
+            "') AS ",
+            $kind,
+            "))))",
+            " AND (",
+            $clause,
+            " -> 'out' -> '",
+            $slot,
+            "' IS NULL OR i.\"id\" NOT IN (SELECT \"issue_id\" FROM \"",
+            $table,
+            "\" WHERE \"",
+            $column,
+            "\" IN (SELECT cast(jsonb_array_elements_text(",
+            $clause,
+            " -> 'out' -> '",
+            $slot,
+            "') AS ",
+            $kind,
+            "))))",
+            " AND (",
+            $clause,
+            " -> 'empty' -> '",
+            $slot,
+            "' IS NULL OR (i.\"id\" NOT IN (SELECT \"issue_id\" FROM \"",
+            $table,
+            "\")) = cast(",
+            $clause,
+            " -> 'empty' ->> '",
+            $slot,
+            "' AS boolean))"
+        )
+    };
+}
+
+macro_rules! absent {
+    ($clause:literal, $slot:literal, $test:literal) => {
+        concat!(
+            " AND (",
+            $clause,
+            " -> 'empty' -> '",
+            $slot,
+            "' IS NULL OR (",
+            $test,
+            ") = cast(",
+            $clause,
+            " -> 'empty' ->> '",
+            $slot,
+            "' AS boolean))"
+        )
+    };
+}
+
+macro_rules! spelled {
+    ($clause:literal, $slot:literal, $value:literal) => {
+        concat!(
+            " AND (",
+            $clause,
+            " -> 'like' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " LIKE ALL (ARRAY(SELECT jsonb_array_elements_text(",
+            $clause,
+            " -> 'like' -> '",
+            $slot,
+            "'))))",
+            " AND (",
+            $clause,
+            " -> 'unlike' -> '",
+            $slot,
+            "' IS NULL OR ",
+            $value,
+            " NOT LIKE ALL (ARRAY(SELECT jsonb_array_elements_text(",
+            $clause,
+            " -> 'unlike' -> '",
+            $slot,
+            "'))))"
+        )
+    };
+}
+
+macro_rules! anywhere {
+    ($clause:literal, $slot:literal) => {
+        concat!(
+            " AND (", $clause, " -> 'text' -> ", $slot, " IS NULL OR (lower(i.\"summary\") LIKE ", $clause, " -> 'text' -> ", $slot,
+            " ->> 1 OR lower(i.\"description_text\") LIKE ", $clause, " -> 'text' -> ", $slot,
+            " ->> 1 OR i.\"id\" IN (SELECT \"issue_id\" FROM \"comment\" WHERE lower(\"body_text\") LIKE ", $clause, " -> 'text' -> ", $slot,
+            " ->> 1)) = cast(", $clause, " -> 'text' -> ", $slot, " ->> 0 AS boolean))"
+        )
+    };
+}
+
+macro_rules! matching {
+    ($clause:literal) => {
+        concat!(
+            "(", $clause, " IS NOT NULL",
+            numbered!($clause, "id", "i.\"id\""),
+            numbered!($clause, "project", "i.\"project_id\""),
+            numbered!($clause, "type", "i.\"type_id\""),
+            numbered!($clause, "status", "i.\"status_id\""),
+            numbered!($clause, "sprint", "i.\"sprint_id\""),
+            numbered!($clause, "parent", "i.\"parent_id\""),
+            numbered!($clause, "priority", "i.\"priority\""),
+            listed!($clause, "assignee", "i.\"assignee_id\""),
+            listed!($clause, "reporter", "i.\"reporter_id\""),
+            listed!($clause, "resolution", "lower(i.\"resolution\")"),
+            ranged!($clause, "points", "i.\"points\"", "double precision"),
+            ranged!($clause, "created", "i.\"created_at\"", "bigint"),
+            ranged!($clause, "updated", "i.\"updated_at\"", "bigint"),
+            ranged!($clause, "resolved", "i.\"resolved_at\"", "bigint"),
+            ranged!($clause, "due", "i.\"due_date\" COLLATE \"C\"", "text"),
+            ranged!($clause, "start", "i.\"start_date\" COLLATE \"C\"", "text"),
+            related!($clause, "component", "issue_component", "component_id", "bigint"),
+            related!($clause, "fixversion", "issue_version", "version_id", "bigint"),
+            related!($clause, "watcher", "watcher", "user_id", "text"),
+            " AND (", $clause, " -> 'in' -> 'label' IS NULL OR cast(lower(cast(i.\"labels\" AS text)) AS jsonb) ?| ARRAY(SELECT jsonb_array_elements_text(", $clause, " -> 'in' -> 'label')))",
+            " AND (", $clause, " -> 'out' -> 'label' IS NULL OR NOT cast(lower(cast(i.\"labels\" AS text)) AS jsonb) ?| ARRAY(SELECT jsonb_array_elements_text(", $clause, " -> 'out' -> 'label')))",
+            absent!($clause, "sprint", "i.\"sprint_id\" IS NULL"),
+            absent!($clause, "parent", "i.\"parent_id\" IS NULL"),
+            absent!($clause, "assignee", "i.\"assignee_id\" IS NULL"),
+            absent!($clause, "reporter", "i.\"reporter_id\" IS NULL"),
+            absent!($clause, "resolution", "i.\"resolution\" IS NULL"),
+            absent!($clause, "points", "i.\"points\" IS NULL"),
+            absent!($clause, "resolved", "i.\"resolved_at\" IS NULL"),
+            absent!($clause, "due", "i.\"due_date\" IS NULL"),
+            absent!($clause, "start", "i.\"start_date\" IS NULL"),
+            absent!($clause, "label", "i.\"labels\" = '[]'"),
+            absent!($clause, "description", "i.\"description_text\" = ''"),
+            spelled!($clause, "summary", "lower(i.\"summary\")"),
+            spelled!($clause, "description", "lower(i.\"description_text\")"),
+            anywhere!($clause, "0"),
+            anywhere!($clause, "1"),
+            anywhere!($clause, "2"),
+            ")"
+        )
+    };
+}
+
+macro_rules! scope {
+    () => {
+        " WHERE i.\"project_id\" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND "
+    };
+}
+
+pub const COUNT: &str = concat!(
+    "SELECT count(*) FROM \"issue\" i",
+    scope!(),
+    matching!("$2")
+);
+
+pub const IDS: &str = concat!(
+    "SELECT coalesce(jsonb_agg(i.\"id\"), '[]') FROM \"issue\" i",
+    scope!(),
+    matching!("$2")
+);
+
+pub const PAGE: &str = concat!(
+    r#"SELECT i."id", count(*) OVER () FROM "issue" i
   JOIN "project" p ON p."id" = i."project_id"
   JOIN "issue_type" ty ON ty."id" = i."type_id"
-  JOIN "status" st ON st."id" = i."status_id"
-  LEFT JOIN "sprint" sp ON sp."id" = i."sprint_id"
-  LEFT JOIN "issue" par ON par."id" = i."parent_id"
-  WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
-    AND EXISTS (SELECT 1 FROM jsonb_array_elements($2) AS d WHERE NOT EXISTS (
-      SELECT 1 FROM jsonb_array_elements(d."value") AS c
-      WHERE COALESCE(CASE c."value" ->> 'f'
-          WHEN 'project' THEN lower(p."key") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')) OR lower(p."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'key' THEN lower(concat(p."key", '-', i."number")) IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'type' THEN lower(ty."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'status' THEN lower(st."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'category' THEN st."category" IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'assignee' THEN i."assignee_id" IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'reporter' THEN i."reporter_id" IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'watcher' THEN EXISTS (SELECT 1 FROM "watcher" w WHERE w."issue_id" = i."id" AND w."user_id" IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'label' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(i."labels") AS l WHERE lower(l."value") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'component' THEN EXISTS (SELECT 1 FROM "issue_component" x JOIN "component" y ON y."id" = x."component_id" WHERE x."issue_id" = i."id" AND lower(y."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'fixversion' THEN EXISTS (SELECT 1 FROM "issue_version" x JOIN "fix_version" y ON y."id" = x."version_id" WHERE x."issue_id" = i."id" AND lower(y."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')))
-          WHEN 'parent' THEN lower(concat(p."key", '-', par."number")) IN (SELECT jsonb_array_elements_text(c."value" -> 'v'))
-          WHEN 'sprint' THEN lower(sp."name") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')) OR (cast(c."value" ->> 'u' AS boolean) AND sp."state" = 'active')
-          WHEN 'resolution' THEN lower(i."resolution") IN (SELECT jsonb_array_elements_text(c."value" -> 'v')) OR (cast(c."value" ->> 'u' AS boolean) AND i."resolution" IS NULL)
-          WHEN 'no_assignee' THEN i."assignee_id" IS NULL
-          WHEN 'no_reporter' THEN i."reporter_id" IS NULL
-          WHEN 'no_labels' THEN jsonb_array_length(i."labels") = 0
-          WHEN 'no_component' THEN NOT EXISTS (SELECT 1 FROM "issue_component" x WHERE x."issue_id" = i."id")
-          WHEN 'no_fixversion' THEN NOT EXISTS (SELECT 1 FROM "issue_version" x WHERE x."issue_id" = i."id")
-          WHEN 'no_sprint' THEN i."sprint_id" IS NULL
-          WHEN 'no_due' THEN i."due_date" IS NULL
-          WHEN 'no_start' THEN i."start_date" IS NULL
-          WHEN 'no_resolved' THEN i."resolved_at" IS NULL
-          WHEN 'no_resolution' THEN i."resolution" IS NULL
-          WHEN 'no_parent' THEN i."parent_id" IS NULL
-          WHEN 'no_points' THEN i."points" IS NULL
-          WHEN 'no_description' THEN i."description_text" = ''
-          WHEN 'no_watcher' THEN NOT EXISTS (SELECT 1 FROM "watcher" w WHERE w."issue_id" = i."id")
-          WHEN 'has_summary' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(c."value" -> 'v') AS n WHERE position(n."value" in lower(i."summary")) > 0)
-          WHEN 'has_description' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(c."value" -> 'v') AS n WHERE position(n."value" in lower(i."description_text")) > 0)
-          WHEN 'has_text' THEN EXISTS (SELECT 1 FROM jsonb_array_elements_text(c."value" -> 'v') AS n WHERE position(n."value" in lower(i."summary")) > 0 OR position(n."value" in lower(i."description_text")) > 0 OR EXISTS (SELECT 1 FROM "comment" m WHERE m."issue_id" = i."id" AND position(n."value" in lower(m."body_text")) > 0))
-          WHEN 'priority' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."priority" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."priority" = cast(g."value" ->> 0 AS double precision))) AND (i."priority" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."priority" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'points' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."points" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."points" = cast(g."value" ->> 0 AS double precision))) AND (i."points" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."points" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'created' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."created_at" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."created_at" = cast(g."value" ->> 0 AS double precision))) AND (i."created_at" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."created_at" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'updated' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."updated_at" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."updated_at" = cast(g."value" ->> 0 AS double precision))) AND (i."updated_at" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."updated_at" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'resolved' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."resolved_at" > cast(g."value" ->> 0 AS double precision) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."resolved_at" = cast(g."value" ->> 0 AS double precision))) AND (i."resolved_at" < cast(g."value" ->> 1 AS double precision) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."resolved_at" = cast(g."value" ->> 1 AS double precision))))
-          WHEN 'due' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."due_date" COLLATE "C" > cast(g."value" ->> 0 AS text) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."due_date" COLLATE "C" = cast(g."value" ->> 0 AS text))) AND (i."due_date" COLLATE "C" < cast(g."value" ->> 1 AS text) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."due_date" COLLATE "C" = cast(g."value" ->> 1 AS text))))
-          WHEN 'start' THEN EXISTS (SELECT 1 FROM jsonb_array_elements(c."value" -> 'r') AS g WHERE (i."start_date" COLLATE "C" > cast(g."value" ->> 0 AS text) OR (NOT cast(g."value" ->> 2 AS boolean) AND i."start_date" COLLATE "C" = cast(g."value" ->> 0 AS text))) AND (i."start_date" COLLATE "C" < cast(g."value" ->> 1 AS text) OR (NOT cast(g."value" ->> 3 AS boolean) AND i."start_date" COLLATE "C" = cast(g."value" ->> 1 AS text))))
-        END, FALSE) = cast(c."value" ->> 'neg' AS boolean)))
+  JOIN "status" st ON st."id" = i."status_id""#,
+    scope!(),
+    matching!("$2"),
+    r#"
   ORDER BY (CASE WHEN $3 -> 0 ->> 1 = 'asc' THEN CASE $3 -> 0 ->> 0
       WHEN 'priority' THEN cast(i."priority" AS double precision)
       WHEN 'created' THEN cast(i."created_at" AS double precision)
@@ -235,7 +409,8 @@ pub const PAGE: &str = r#"SELECT i."id" FROM "issue" i
     END END) COLLATE "C" DESC NULLS LAST,
     i."updated_at" DESC,
     i."id" DESC
-  LIMIT $5 OFFSET $6"#;
+  LIMIT $5 OFFSET $6"#
+);
 
 pub const QUICK: &str = r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
     'summary', i."summary", 'projectName', p."name", 'resolved', i."resolved_at" IS NOT NULL)

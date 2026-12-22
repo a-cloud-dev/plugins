@@ -1,0 +1,109 @@
+use std::collections::BTreeSet;
+
+use acloud::http::Json;
+use acloud::prelude::*;
+use acloud::serde_json::json;
+
+use crate::access::Visible;
+
+pub enum Named {
+    Project,
+    Type,
+    Status,
+    Category,
+    Component,
+    Version,
+    Sprint,
+    SprintState,
+}
+
+impl Named {
+    fn text(&self) -> &'static str {
+        match self {
+            Self::Project => {
+                r#"SELECT cast("id" AS text) FROM "project"
+                WHERE "id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND (lower("key") IN (SELECT jsonb_array_elements_text($2))
+                    OR lower("name") IN (SELECT jsonb_array_elements_text($2)))"#
+            }
+            Self::Type => {
+                r#"SELECT cast("id" AS text) FROM "issue_type"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::Status => {
+                r#"SELECT cast("id" AS text) FROM "status"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::Category => {
+                r#"SELECT cast("id" AS text) FROM "status"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND "category" IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::Component => {
+                r#"SELECT cast("id" AS text) FROM "component"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::Version => {
+                r#"SELECT cast("id" AS text) FROM "fix_version"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::Sprint => {
+                r#"SELECT cast("id" AS text) FROM "sprint"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::SprintState => {
+                r#"SELECT cast("id" AS text) FROM "sprint"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND "state" IN (SELECT jsonb_array_elements_text($2))"#
+            }
+        }
+    }
+}
+
+const KEYS: &str = r#"SELECT cast(i."id" AS text) FROM "issue" i
+    JOIN "project" p ON p."id" = i."project_id"
+    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+      AND i."number" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint))
+      AND lower(concat(p."key", '-', i."number")) IN (SELECT jsonb_array_elements_text($3))"#;
+
+pub struct Scope<'a> {
+    visible: &'a Visible,
+}
+
+impl<'a> Scope<'a> {
+    pub fn new(visible: &'a Visible) -> Self {
+        Self { visible }
+    }
+
+    pub fn ids(&self, named: Named, names: &[String]) -> Result<BTreeSet<String>> {
+        if names.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let found: Vec<(String,)> = acloud::db::statement(named.text())
+            .bind(self.visible.parameter())
+            .bind(Json(json!(names)))
+            .rows()?;
+        Ok(found.into_iter().map(|(id,)| id).collect())
+    }
+
+    pub fn issues(&self, keys: &[String]) -> Result<BTreeSet<String>> {
+        let numbers: Vec<i64> = keys
+            .iter()
+            .filter_map(|key| key.rsplit_once('-')?.1.parse().ok())
+            .collect();
+        if numbers.is_empty() {
+            return Ok(BTreeSet::new());
+        }
+        let found: Vec<(String,)> = acloud::db::statement(KEYS)
+            .bind(self.visible.parameter())
+            .bind(Json(json!(numbers)))
+            .bind(Json(json!(keys)))
+            .rows()?;
+        Ok(found.into_iter().map(|(id,)| id).collect())
+    }
+}

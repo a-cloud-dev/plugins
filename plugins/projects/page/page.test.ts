@@ -1,8 +1,12 @@
-import { openPage } from '@a-cloud/ui/testing'
+import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { main as de } from './messages/de.ts'
+import { tools as deTools } from './messages/deTools.ts'
+import { main as en } from './messages/en.ts'
+import { tools as enTools } from './messages/enTools.ts'
 
-const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, openIssues: 2 }
+const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, openIssues: 2, description: '', leadId: 'maya' }
 const frame = { me: 'maya', projects: [project], filters: [] }
 const config = {
   types: [{ id: 1, name: 'Task', icon: 'task_alt', color: '#1a73e8', level: 1 }],
@@ -17,10 +21,12 @@ const config = {
   components: [],
   versions: [],
   fields: [],
+  transitions: [],
+  members: [],
   sprints: [],
 }
 const issue = (id: number, statusId: number, assigneeId: string | null) => ({
-  id, key: `WEB-${id}`, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
+  id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', createdAt: 0, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
   points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, updatedAt: 0,
 })
 const board = { frame, project, config, board: { columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprint: null }, panel: null }
@@ -52,7 +58,7 @@ test('the directory says so when there is no project', async () => {
 
 test('a new issue can be an epic and is sent to its project', async () => {
   const types = [...config.types, { id: 2, name: 'Epic', icon: 'bolt', color: '#9334e6', level: 0 }]
-  const page = await openPage({ view: 'ProjectBoard', data: board, visit: (visit) => ({ value: visit.method === 'get' ? types : { key: 'WEB-9' } }) })
+  const page = await openPage({ view: 'ProjectBoard', data: board, visit: (visit): Reply => (visit.method === 'get' ? { value: { types, people: [] } } : { value: { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
 
@@ -69,7 +75,7 @@ test('a new issue can be an epic and is sent to its project', async () => {
 
 test('a planned sprint starts with the dates of the dialog', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
-  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [], sprints: [sprint] }, panel: null }
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [], sprints: [sprint], epics: [] }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
   await page.press(page.find('Button', 'Start sprint'))
@@ -83,16 +89,68 @@ test('a planned sprint starts with the dates of the dialog', async () => {
   page.close()
 })
 
+const detail = {
+  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, worklogs: [], componentIds: [], versionIds: [], values: {},
+  links: [], watching: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
+}
+const panel = { me: 'maya', detail, project, config, people: [] }
+
 test('a picked file is attached to the issue', async () => {
-  const detail = {
-    issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, worklogs: [], componentIds: [], versionIds: [], values: {},
-    links: [], watching: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
-  }
-  const panel = { me: 'maya', detail, project, config, people: [] }
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
 
-  await page.fire(page.find('FilePicker', 'Attach a file'), 'choose', { id: 42 })
+  await page.fire(page.find('FileField', 'Attach a file'), 'change', [{ id: 'up-1', name: 'plan.pdf', size: 9 }])
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { file: 42, back: '/WEB/issues/WEB-1' } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1'] }])
   page.close()
+})
+
+test('every main screen shows its tab and its data', async () => {
+  const names = { types: config.types, statuses: config.statuses }
+  const found = { q: '', offset: 0, error: null, exported: false, page: { issues: [issue(1, 10, 'maya')], total: 1 } }
+  const screens = {
+    ProjectIssues: { frame, project, config, people: [], found, panel: null },
+    ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }] }, panel: null },
+    ProjectReleases: { frame, project, releases: [] },
+    ProjectReports: { frame, project, sprints: [], days: 30, report: { sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
+    ProjectSettings: { frame, project, config, rules: [], people: [] },
+  }
+  for (const [view, data] of Object.entries(screens)) {
+    const page = await openPage({ view, data })
+    expect(page.all('AppHeader').length, view).toBe(1)
+    page.close()
+  }
+  const search = await openPage({ view: 'Search', data: { frame, names, found } })
+  expect(search.all('ListItem').map((item) => item.props.title)).toContain('Issue 1')
+  search.close()
+})
+
+test('an epic keeps its length when its card moves to another month', async () => {
+  const epic = { ...issue(4, 10, null), startDate: '2027-02-10', dueDate: '2027-02-20' }
+  const data = { frame, project, config, roadmap: { epics: [epic], progress: [] }, panel: null }
+  const page = await openPage({ view: 'ProjectRoadmap', data })
+  const board = page.find('Board', 'Roadmap')
+  const at = board.props.columns.findIndex((column) => column.id === board.props.cards[0]!.column)
+
+  await page.fire(board, 'move', { card: '4', column: board.props.columns[at + 1]!.id, index: 0 })
+
+  const { startDate, dueDate } = (page.visits[0]!.data as { patch: { startDate: string; dueDate: string } }).patch
+  expect(Date.parse(dueDate) - Date.parse(startDate)).toBe(10 * 86_400_000)
+  page.close()
+})
+
+test('an issue dropped into a sprint is planned between its neighbours', async () => {
+  const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
+  const issues = [issue(1, 10, null), { ...issue(2, 10, null), sprintId: 7 }]
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues, sprints: [sprint], epics: [] }, people: [], panel: null }
+  const page = await openPage({ view: 'ProjectBacklog', data })
+
+  await page.change(page.find('Select', 'View'), 'plan')
+  await page.fire(page.find('Board', 'Backlog'), 'move', { card: '1', column: '7', index: 1 })
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7, afterId: 2 }, back: '/WEB/backlog' } }])
+  page.close()
+})
+
+test('both languages hold the same texts', () => {
+  expect(Object.keys({ ...de, ...deTools }).sort()).toEqual(Object.keys({ ...en, ...enTools }).sort())
 })

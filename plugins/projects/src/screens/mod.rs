@@ -1,6 +1,7 @@
 mod bodies;
 mod planning;
 mod routes;
+mod shown;
 mod tools;
 
 use acloud::pages::{Answer, redirect};
@@ -8,7 +9,7 @@ use acloud::prelude::*;
 
 use crate::issue::detail::Detail;
 use crate::planning::board::{Backlog, Board};
-use crate::project::config::{self, ConfigView};
+use crate::project::config::{self, ConfigView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
 use crate::search::filters::{self, FilterView};
@@ -19,6 +20,12 @@ pub struct Frame {
     pub me: String,
     pub projects: Vec<ProjectView>,
     pub filters: Vec<FilterView>,
+}
+
+#[acloud::data]
+pub struct CreateOptions {
+    pub types: Vec<TypeView>,
+    pub people: Vec<Person>,
 }
 
 #[acloud::data]
@@ -53,6 +60,7 @@ pub struct ProjectBacklog {
     pub project: ProjectView,
     pub config: ConfigView,
     pub backlog: Backlog,
+    pub people: Vec<Person>,
     pub panel: Option<Panel>,
 }
 
@@ -89,6 +97,18 @@ fn panel(project: i64, key: &str) -> Result<Panel> {
 
 fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
     (!key.is_empty()).then(|| panel(project, key)).transpose()
+}
+
+fn with_files(screen: Answer, project: i64, key: &str) -> Result<Answer> {
+    if key.is_empty() {
+        return Ok(screen);
+    }
+    let issue = issue::by_key(key)?;
+    issue::load(issue, access::Level::Viewer)
+        .ok()
+        .filter(|loaded| loaded.project.id.get() == project)
+        .ok_or_else(crate::fail::not_found)?;
+    issue::attach::with_files(screen, issue)
 }
 
 fn return_to(path: &str) -> Result<Answer> {

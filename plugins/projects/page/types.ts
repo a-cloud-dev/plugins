@@ -2,6 +2,8 @@ export type ProjectView = {
   id: number
   key: string
   name: string
+  description: string
+  leadId: string | null
   leadName: string | null
   color: string
   kind: string
@@ -11,7 +13,7 @@ export type ProjectView = {
   openIssues: number
 }
 
-export type FilterView = { id: number; name: string; query: string }
+export type FilterView = { id: number; name: string; query: string; ownerName: string; mine: boolean }
 
 export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[] }
 
@@ -21,23 +23,35 @@ export type Status = { id: number; name: string; category: string; position: num
 
 export type Column = { id: number; name: string; position: number; wipLimit: number | null; statusIds: number[] }
 
+export type Member = { id: number; userId: string | null; groupId: string | null; name: string; role: string }
+
+export type Person = { id: string; name: string }
+
+export type Names = { types: IssueType[]; statuses: Status[] }
+
+export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: boolean }
+
 export type Config = {
   types: IssueType[]
   statuses: Status[]
+  transitions: { id: number; name: string; fromStatusId: number | null; toStatusId: number }[]
   columns: Column[]
   components: { id: number; name: string }[]
-  versions: { id: number; name: string; archived: boolean }[]
+  versions: { id: number; name: string; released: boolean; archived: boolean }[]
+  members: Member[]
   fields: { id: number; name: string; kind: string; options: string[] }[]
   sprints: Sprint[]
 }
 
-export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null }
+export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null }
 
-export type BacklogData = { issues: IssueRow[]; sprints: Sprint[] }
+export type BacklogData = { issues: IssueRow[]; epics: IssueRow[]; sprints: Sprint[] }
 
 export type IssueRow = {
   id: number
   key: string
+  projectId: number
+  projectKey: string
   summary: string
   typeId: number
   statusId: number
@@ -53,6 +67,7 @@ export type IssueRow = {
   labels: string[]
   sprintId: number | null
   resolved: boolean
+  createdAt: number
   updatedAt: number
 }
 
@@ -74,7 +89,7 @@ export type Detail = {
   values: Record<string, unknown>
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
   watching: boolean
-  attachments: { id: number; fileId: string; name: string | null; size: number | null; accessible: boolean }[]
+  attachments: { id: number; name: string; mediaType: string; size: number; preview: boolean; addedBy: string | null; createdAt: number }[]
   subtasks: IssueRow[]
   comments: Comment[]
   activity: { id: number; actorName: string | null; at: number; field: string; oldValue: string | null; newValue: string | null }[]
@@ -83,4 +98,28 @@ export type Detail = {
   reporterName: string | null
 }
 
-export type PanelData = { me: string; detail: Detail; project: ProjectView; config: Config; people: { id: string; name: string }[] }
+export type PanelData = { me: string; detail: Detail; project: ProjectView; config: Config; people: Person[] }
+
+export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number }
+
+export type RoadmapData = { epics: IssueRow[]; progress: { epicId: number; total: number; done: number }[] }
+
+export type Report = {
+  sprint: Sprint | null
+  sprintDone: number
+  sprintOpen: number
+  burndown: { at: number; remaining: number; ideal: number }[]
+  flow: { at: number; todo: number; progress: number; done: number }[]
+  velocity: { sprint: string; committed: number; completed: number }[]
+  throughput: { at: number; created: number; resolved: number }[]
+}
+
+export type Gadget = { id: number; title: string; kind: string; query: string; groupBy: string | null }
+
+export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; error: string | null }
+
+export type Rule = { id: number; name: string; event: string; toStatusId: number | null; action: string; argument: string }
+
+export type Share = { id: number; userId: string | null; groupId: string | null; name: string }
+
+export type Candidates = { people: Person[]; groups: Person[] }

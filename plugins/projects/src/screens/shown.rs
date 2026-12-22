@@ -1,0 +1,164 @@
+use acloud::pages::{Answer, Presentation, show};
+use acloud::prelude::*;
+
+use crate::access::Level;
+use crate::dashboard;
+use crate::issue::attach;
+use crate::personal;
+use crate::planning::{board, releases, reports};
+use crate::project::directory::{self, resolve};
+use crate::project::{config, members};
+use crate::screens::bodies::*;
+use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
+use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
+use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectIssue};
+use crate::screens::{beside, frame, panel, with_files};
+use crate::search;
+use crate::transfer::export;
+
+pub fn home() -> Result<Answer> {
+    let work = personal::work()?;
+    let names = tools::names_of(work.assigned.iter().chain(&work.recent))?;
+    show(&YourWork {
+        frame: frame()?,
+        work,
+        names,
+    })
+}
+
+pub fn search_issues(query: &Asked) -> Result<Answer> {
+    let wanted = search::read(&query.q);
+    let mut found = tools::found(&query.q, &wanted, query.offset)?;
+    found.exported = !query.export.is_empty();
+    let screen = show(&Search {
+        frame: frame()?,
+        names: tools::names_of(&found.page.issues)?,
+        found,
+    })?;
+    match query.export.as_str() {
+        "" => Ok(screen),
+        _ => Ok(screen.file(
+            "issues.csv",
+            &export::file(&wanted)?,
+            Presentation::Download,
+        )),
+    }
+}
+
+pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
+    let id = resolve(project)?;
+    let project = directory::view(id)?;
+    let wanted = search::within(&project.key, &search::read(&query.q));
+    let mut found = tools::found(&query.q, &wanted, query.offset)?;
+    found.exported = !query.export.is_empty();
+    let screen = show(&ProjectIssues {
+        frame: frame()?,
+        config: config::view(id)?,
+        people: members::people_who_may(id, "", Level::Member)?,
+        found,
+        panel: beside(id, &query.issue)?,
+        project,
+    })?;
+    let screen = with_files(screen, id, &query.issue)?;
+    match query.export.as_str() {
+        "" => Ok(screen),
+        _ => Ok(screen.file(
+            "issues.csv",
+            &export::file(&wanted)?,
+            Presentation::Download,
+        )),
+    }
+}
+
+pub fn show_roadmap(project: &str, query: &Open) -> Result<Answer> {
+    let id = resolve(project)?;
+    let screen = show(&ProjectRoadmap {
+        frame: frame()?,
+        project: directory::view(id)?,
+        config: config::view(id)?,
+        roadmap: board::roadmap(id)?,
+        panel: beside(id, &query.issue)?,
+    })?;
+    with_files(screen, id, &query.issue)
+}
+
+pub fn show_releases(project: &str) -> Result<Answer> {
+    let id = resolve(project)?;
+    show(&ProjectReleases {
+        frame: frame()?,
+        project: directory::view(id)?,
+        releases: releases::list(id)?,
+    })
+}
+
+pub fn show_reports(project: &str, query: &Range) -> Result<Answer> {
+    let id = resolve(project)?;
+    let days = query.days.unwrap_or(30).clamp(7, 180);
+    show(&ProjectReports {
+        frame: frame()?,
+        project: directory::view(id)?,
+        report: reports::report(id, query.sprint, days)?,
+        sprints: reports::begun(id)?,
+        days,
+    })
+}
+
+pub fn show_settings(project: &str) -> Result<Answer> {
+    show(&tools::settings(resolve(project)?)?)
+}
+
+pub fn show_dashboard() -> Result<Answer> {
+    let gadgets = dashboard::list()?;
+    show(&Dashboard {
+        frame: frame()?,
+        names: tools::names_of(gadgets.iter().flat_map(|g| &g.issues))?,
+        gadgets,
+    })
+}
+
+pub fn projects(query: &Listing) -> Result<Answer> {
+    let archived = query.archived == "true";
+    show(&Directory {
+        frame: frame()?,
+        found: directory::list(&query.q, archived)?,
+        q: query.q.clone(),
+        archived,
+    })
+}
+
+pub fn show_board(project: &str, query: &Open) -> Result<Answer> {
+    let id = resolve(project)?;
+    let screen = show(&ProjectBoard {
+        frame: frame()?,
+        project: directory::view(id)?,
+        config: config::view(id)?,
+        board: board::board(id)?,
+        panel: beside(id, &query.issue)?,
+    })?;
+    with_files(screen, id, &query.issue)
+}
+
+pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
+    let id = resolve(project)?;
+    let open = panel(id, key)?;
+    let issue = open.detail.issue.id;
+    let screen = show(&ProjectIssue {
+        frame: frame()?,
+        project: directory::view(id)?,
+        panel: open,
+    })?;
+    attach::with_files(screen, issue)
+}
+
+pub fn backlog_of(project: &str, query: &Open) -> Result<Answer> {
+    let id = resolve(project)?;
+    let screen = show(&ProjectBacklog {
+        frame: frame()?,
+        project: directory::view(id)?,
+        config: config::view(id)?,
+        backlog: board::backlog(id)?,
+        people: members::people_who_may(id, "", Level::Member)?,
+        panel: beside(id, &query.issue)?,
+    })?;
+    with_files(screen, id, &query.issue)
+}

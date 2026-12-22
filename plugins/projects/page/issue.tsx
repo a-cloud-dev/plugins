@@ -1,6 +1,5 @@
 import { Button, Dialog, Icon, Menu, Row, Stack, Tabs, Text, TextField, Toast, useState, useVisit } from '@a-cloud/ui'
 import { useAct } from './act.ts'
-import { docLines, docText, isPlain, textToDoc } from './doc.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { Activity, Comments } from './issue-comments.tsx'
 import { Extras } from './issue-extras.tsx'
@@ -8,7 +7,8 @@ import { Fields } from './issue-fields.tsx'
 import { Worklog } from './issue-worklog.tsx'
 import type { Child } from './create-issue.tsx'
 import { ROLE, typeLook, useText } from './model.ts'
-import type { PanelData } from './types.ts'
+import { Rich } from './rich.tsx'
+import type { Doc, PanelData } from './types.ts'
 
 export type IssueProps = { data: PanelData; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean }
 
@@ -70,17 +70,15 @@ function Title({ data, back }: IssueProps) {
 function Description({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
-  const { detail } = data
-  if (!detail.mayEdit || !isPlain(detail.description)) {
-    return (
-      <Stack gap={1}>
-        <Text tone="muted">{t('prj.description')}</Text>
-        {docLines(detail.description).map((line, index) => <Text key={index}>{line}</Text>)}
-      </Stack>
-    )
-  }
-  const save = (text: string) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description: textToDoc(text) }, back })
-  return <TextField label={t('prj.description')} multiline value={docText(detail.description)} error={error} onCommit={save} />
+  const { detail, project } = data
+  const save = (description: Doc | null) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description }, back })
+  return (
+    <Stack gap={1}>
+      <Text tone="muted">{t('prj.description')}</Text>
+      {error === '' ? null : <Text tone="danger">{error}</Text>}
+      <Rich label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={detail.description} projectKey={project.key} onSave={detail.mayEdit ? save : undefined} />
+    </Stack>
+  )
 }
 
 export function Issue(props: IssueProps) {

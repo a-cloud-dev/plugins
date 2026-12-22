@@ -81,6 +81,8 @@ pub enum Func {
     StartOfWeek,
     StartOfMonth,
     OpenSprints,
+    FutureSprints,
+    ClosedSprints,
 }
 
 impl Func {
@@ -93,6 +95,8 @@ impl Func {
             "startofweek" => Self::StartOfWeek,
             "startofmonth" => Self::StartOfMonth,
             "opensprints" => Self::OpenSprints,
+            "futuresprints" => Self::FutureSprints,
+            "closedsprints" => Self::ClosedSprints,
             _ => return None,
         })
     }

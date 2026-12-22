@@ -1,10 +1,11 @@
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
-use super::{compile, parse};
+use super::compile::{self, Clause};
+use super::parse;
 use crate::access::Visible;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
@@ -58,29 +59,73 @@ pub struct Wanted<'a> {
     pub limit: usize,
 }
 
+fn matching(clause: &Clause, visible: &Visible) -> Result<BTreeSet<String>> {
+    let clause = settled(clause.clone(), visible)?;
+    let found: Option<(Json<Vec<i64>>,)> = acloud::db::statement(sql::IDS)
+        .bind(visible.parameter())
+        .bind(Json(clause.parameter()))
+        .one()?;
+    let ids = found.map(|(Json(ids),)| ids).unwrap_or_default();
+    Ok(ids.into_iter().map(|id| id.to_string()).collect())
+}
+
+fn count(clause: &Clause, visible: &Visible) -> Result<i64> {
+    let total: Option<(i64,)> = acloud::db::statement(sql::COUNT)
+        .bind(visible.parameter())
+        .bind(Json(clause.parameter()))
+        .one()?;
+    Ok(total.map_or(0, |(n,)| n))
+}
+
+fn settled(mut clause: Clause, visible: &Visible) -> Result<Clause> {
+    for part in std::mem::take(&mut clause.also) {
+        clause.only(matching(&part, visible)?);
+    }
+    Ok(clause)
+}
+
+fn single(mut clauses: Vec<Clause>, visible: &Visible) -> Result<Option<Clause>> {
+    let Some(first) = clauses.pop() else {
+        return Ok(None);
+    };
+    if clauses.is_empty() {
+        return Ok(Some(settled(first, visible)?).filter(|clause| !clause.impossible));
+    }
+    let mut ids = matching(&first, visible)?;
+    for clause in &clauses {
+        ids.extend(matching(clause, visible)?);
+    }
+    let mut union = Clause::default();
+    union.only(ids);
+    Ok(Some(union).filter(|clause| !clause.impossible))
+}
+
 pub fn ids(wanted: &Wanted<'_>, visible: &Visible) -> Result<(Vec<i64>, i64)> {
-    let compiled = compile::compile(&parse::parse(wanted.query)?)?;
+    let compiled = compile::compile(&parse::parse(wanted.query)?, visible)?;
+    let Some(clause) = single(compiled.clauses, visible)? else {
+        return Ok((Vec::new(), 0));
+    };
     let assignees = if compiled.sorts_by_assignee {
         assignee_order(visible)?
     } else {
         json!({})
     };
-    let total: Option<(i64,)> = acloud::db::statement(sql::COUNT)
-        .bind(visible.parameter())
-        .bind(Json(compiled.clauses.clone()))
-        .one()?;
     let limit = wanted.limit.clamp(1, MAX_PAGE) as i64;
     let offset = wanted.offset.min(MAX_OFFSET) as i64;
-    let found: Vec<(i64,)> = acloud::db::statement(sql::PAGE)
+    let found: Vec<(i64, i64)> = acloud::db::statement(sql::PAGE)
         .bind(visible.parameter())
-        .bind(Json(compiled.clauses))
+        .bind(Json(clause.parameter()))
         .bind(Json(compiled.order))
         .bind(Json(assignees))
         .bind(limit)
         .bind(offset)
         .rows()?;
-    let ids = found.into_iter().map(|(id,)| id).collect();
-    Ok((ids, total.map_or(0, |(n,)| n)))
+    let total = match found.first() {
+        Some((_, total)) => *total,
+        None if offset > 0 => count(&clause, visible)?,
+        None => 0,
+    };
+    Ok((found.into_iter().map(|(id, _)| id).collect(), total))
 }
 
 pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {

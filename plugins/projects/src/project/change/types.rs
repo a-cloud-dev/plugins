@@ -57,7 +57,11 @@ pub enum ConfigChange {
     AddVersion {
         name: String,
         #[serde(default)]
+        start_date: Option<String>,
+        #[serde(default)]
         release_date: Option<String>,
+        #[serde(default)]
+        description: String,
     },
     ReleaseVersion {
         id: i64,

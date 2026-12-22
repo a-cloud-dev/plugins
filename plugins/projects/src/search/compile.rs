@@ -1,22 +1,35 @@
+use acloud::prelude::*;
 use acloud::serde_json::{Value as Json, json};
 
 use super::QueryError;
-use super::ast::{Expr, Field, Op, Query, Value};
+use super::ast::{Expr, Field, Op, Query};
+use crate::access::Visible;
 use crate::dates;
 
+mod atom;
 mod leaf;
+mod scope;
+
+use atom::Atom;
+pub use atom::Clause;
+use leaf::Leaf;
+use scope::Scope;
 
 const MAX_CLAUSES: usize = 64;
 
-type Clauses = Vec<Vec<Json>>;
+type Clauses = Vec<Vec<Atom>>;
 
 fn complex() -> QueryError {
     QueryError::new("the query is too complex", "Die Abfrage ist zu komplex", 0)
 }
 
-fn cross(left: Clauses, right: Clauses) -> Result<Clauses, QueryError> {
+fn one(atom: Atom) -> Clauses {
+    vec![vec![atom]]
+}
+
+fn cross(left: Clauses, right: Clauses) -> Result<Clauses> {
     if left.len() * right.len() > MAX_CLAUSES {
-        return Err(complex());
+        return Err(complex().into());
     }
     Ok(left
         .iter()
@@ -28,20 +41,45 @@ fn cross(left: Clauses, right: Clauses) -> Result<Clauses, QueryError> {
         .collect())
 }
 
-fn either(mut left: Clauses, right: Clauses) -> Result<Clauses, QueryError> {
-    if left.len() + right.len() > MAX_CLAUSES {
-        return Err(complex());
+fn joined(clauses: &mut Clauses, clause: Vec<Atom>) {
+    if let [Atom::In(slot, set)] = clause.as_slice() {
+        for held in clauses.iter_mut() {
+            if let [Atom::In(same, values)] = held.as_mut_slice()
+                && same == slot
+            {
+                values.extend(set.iter().cloned());
+                return;
+            }
+        }
     }
-    left.extend(right);
+    clauses.push(clause);
+}
+
+fn either(mut left: Clauses, right: Clauses) -> Result<Clauses> {
+    for clause in right {
+        joined(&mut left, clause);
+    }
+    if left.len() > MAX_CLAUSES {
+        return Err(complex().into());
+    }
     Ok(left)
 }
 
-struct Compiler {
+struct Compiler<'a> {
+    scope: Scope<'a>,
     now: i64,
 }
 
-impl Compiler {
-    fn clauses(&self, expr: &Expr, negated: bool) -> Result<Clauses, QueryError> {
+impl Compiler<'_> {
+    fn leaf(&self, negated: bool) -> Leaf<'_> {
+        Leaf {
+            scope: &self.scope,
+            now: self.now,
+            negated,
+        }
+    }
+
+    fn clauses(&self, expr: &Expr, negated: bool) -> Result<Clauses> {
         match expr {
             Expr::And(a, b) if negated => {
                 either(self.clauses(a, negated)?, self.clauses(b, negated)?)
@@ -52,42 +90,26 @@ impl Compiler {
             }
             Expr::Or(a, b) => either(self.clauses(a, negated)?, self.clauses(b, negated)?),
             Expr::Not(inner) => self.clauses(inner, !negated),
-            Expr::Cmp { field, op, value } => self.compare(*field, *op, value, negated),
+            Expr::Cmp { field, op, value } => {
+                let values = std::slice::from_ref(value);
+                match op {
+                    Op::Eq => self.leaf(negated).equal(*field, values),
+                    Op::Ne => self.leaf(!negated).equal(*field, values),
+                    Op::Contains => self.leaf(negated).contains(*field, values),
+                    Op::NotContains => self.leaf(!negated).contains(*field, values),
+                    Op::Gt | Op::Lt | Op::Ge | Op::Le => {
+                        self.leaf(negated).ordered(*field, *op, value)
+                    }
+                }
+            }
             Expr::In {
                 field,
                 values,
                 negate,
-            } => {
-                let leaf = leaf::equal(*field, values, self.now)?;
-                Ok(one(leaf, negated != *negate))
-            }
-            Expr::Empty { field, negate } => Ok(one(leaf::empty(*field)?, negated != *negate)),
+            } => self.leaf(negated != *negate).equal(*field, values),
+            Expr::Empty { field, negate } => self.leaf(negated != *negate).empty(*field),
         }
     }
-
-    fn compare(
-        &self,
-        field: Field,
-        op: Op,
-        value: &Value,
-        negated: bool,
-    ) -> Result<Clauses, QueryError> {
-        let values = std::slice::from_ref(value);
-        Ok(match op {
-            Op::Eq => one(leaf::equal(field, values, self.now)?, negated),
-            Op::Ne => one(leaf::equal(field, values, self.now)?, !negated),
-            Op::Contains => one(leaf::contains(field, values)?, negated),
-            Op::NotContains => one(leaf::contains(field, values)?, !negated),
-            Op::Gt | Op::Lt | Op::Ge | Op::Le => {
-                one(leaf::ordered(field, op, value, self.now)?, negated)
-            }
-        })
-    }
-}
-
-fn one(mut leaf: Json, negated: bool) -> Clauses {
-    leaf["neg"] = json!(negated);
-    vec![vec![leaf]]
 }
 
 fn sort_name(field: Field) -> Result<&'static str, QueryError> {
@@ -116,13 +138,16 @@ fn sort_name(field: Field) -> Result<&'static str, QueryError> {
 }
 
 pub struct Compiled {
-    pub clauses: Json,
+    pub clauses: Vec<Clause>,
     pub order: Json,
     pub sorts_by_assignee: bool,
 }
 
-pub fn compile(query: &Query) -> Result<Compiled, QueryError> {
-    let compiler = Compiler { now: dates::now() };
+pub fn compile(query: &Query, visible: &Visible) -> Result<Compiled> {
+    let compiler = Compiler {
+        scope: Scope::new(visible),
+        now: dates::now(),
+    };
     let clauses = match &query.filter {
         Some(filter) => compiler.clauses(filter, false)?,
         None => vec![Vec::new()],
@@ -133,7 +158,11 @@ pub fn compile(query: &Query) -> Result<Compiled, QueryError> {
         order.push(json!([sort_name(item.field)?, direction]));
     }
     Ok(Compiled {
-        clauses: json!(clauses),
+        clauses: clauses
+            .into_iter()
+            .map(Clause::of)
+            .filter(|clause| !clause.impossible)
+            .collect(),
         sorts_by_assignee: query.order.iter().any(|o| o.field == Field::Assignee),
         order: json!(order),
     })

@@ -1,7 +1,7 @@
 export type Activity = { id: number; issue_id: number; actor_id: string; at: number; field: string; old_value: string | null; new_value: string | null }
 export type NewActivity = { issue_id: number; actor_id: string; at: number; field: string; old_value?: string | null; new_value?: string | null }
-export type Attachment = { id: number; issue_id: number; file_id: string; added_by: string; created_at: number }
-export type NewAttachment = { issue_id: number; file_id: string; added_by: string; created_at: number }
+export type Attachment = { id: number; issue_id: number; file: unknown; added_by: string; created_at: number }
+export type NewAttachment = { issue_id: number; file: unknown; added_by: string; created_at: number }
 export type Board = { id: number; project_id: number | null; name: string; kind: string; query: string; settings: unknown; position: number }
 export type NewBoard = { project_id?: number | null; name: string; kind: string; query: string; settings: unknown; position: number }
 export type BoardColumn = { id: number; board_id: number; name: string; position: number; wip_limit: number | null }
@@ -55,11 +55,11 @@ export type NewWatcher = { issue_id: number; user_id: string }
 export type Worklog = { id: number; issue_id: number; user_id: string; minutes: number; worked_on: string; note: string; created_at: number }
 export type NewWorklog = { issue_id: number; user_id: string; minutes: number; worked_on: string; note: string; created_at: number }
 
-export type GetPath = '/' | '/directory' | `/options/${string}` | `/${string}/backlog` | `/${string}/board` | `/${string}/issues/${string}`
-export type PostPath = `/issues/${string}/attachments` | `/issues/${string}/comments` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/worklogs` | '/projects' | `/${string}/import` | `/${string}/issues` | `/${string}/sprints`
-export type PutPath = `/comments/${string}` | `/issues/${string}/watch` | `/projects/${string}/star`
+export type GetPath = '/' | '/dashboard' | '/directory' | `/filters/${string}/candidates` | `/filters/${string}/shares` | `/options/${string}` | '/quick' | '/search' | `/${string}/backlog` | `/${string}/board` | `/${string}/candidates` | `/${string}/issues` | `/${string}/issues/${string}` | `/${string}/people` | `/${string}/releases` | `/${string}/reports` | `/${string}/roadmap` | `/${string}/settings`
+export type PostPath = '/bulk' | '/dashboard/gadgets' | '/filters' | `/filters/${string}/shares` | `/issues/${string}/attachments` | `/issues/${string}/comments` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/worklogs` | '/projects' | `/${string}/config` | `/${string}/import` | `/${string}/issues` | `/${string}/rules` | `/${string}/sprints`
+export type PutPath = `/comments/${string}` | `/filters/${string}` | `/issues/${string}/watch` | `/projects/${string}` | `/projects/${string}/star` | `/${string}/members`
 export type PatchPath = `/issues/${string}`
-export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/issues/${string}` | `/links/${string}` | `/worklogs/${string}`
+export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/dashboard/gadgets/${string}` | `/filters/${string}` | `/filters/${string}/shares/${string}` | `/issues/${string}` | `/links/${string}` | `/projects/${string}` | `/rules/${string}` | `/worklogs/${string}` | `/${string}/members/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

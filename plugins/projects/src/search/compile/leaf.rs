@@ -1,236 +1,342 @@
-use acloud::serde_json::{Value as Json, json};
+use std::collections::BTreeSet;
+
+use acloud::prelude::*;
 
 use super::super::QueryError;
 use super::super::ast::{Field, Func, Op, Value};
 use super::super::values::{category_of, moment, number_of, people_of, priority_of, text_of};
+use super::atom::{Atom, Bound, Slot};
+use super::scope::{Named, Scope};
+use super::{Clauses, cross, one};
 use crate::dates::{self, DAY};
 
-const OPEN: f64 = 1e300;
 const CONTAINS_CHARS: usize = 200;
 
-fn words(values: &[Value]) -> Result<Vec<String>, QueryError> {
-    values
+pub struct Leaf<'a> {
+    pub scope: &'a Scope<'a>,
+    pub now: i64,
+    pub negated: bool,
+}
+
+struct Span {
+    slot: Slot,
+    can_be_empty: bool,
+    below: Bound,
+    low: Bound,
+    high: Bound,
+    above: Bound,
+}
+
+fn words(values: &[Value]) -> Result<Vec<String>> {
+    let found: std::result::Result<Vec<String>, QueryError> = values
         .iter()
         .map(|v| text_of(v).map(str::to_lowercase))
+        .collect();
+    Ok(found?)
+}
+
+fn pattern(text: &str) -> String {
+    let short: String = text.chars().take(CONTAINS_CHARS).collect();
+    let mut found = String::from("%");
+    for letter in short.to_lowercase().chars() {
+        if matches!(letter, '%' | '_' | '\\') {
+            found.push('\\');
+        }
+        found.push(letter);
+    }
+    found.push('%');
+    found
+}
+
+fn unfit(english: &str, german: &str) -> acloud::Error {
+    QueryError::new(english, german, 0).into()
+}
+
+impl Leaf<'_> {
+    pub fn equal(&self, field: Field, values: &[Value]) -> Result<Clauses> {
+        match field {
+            Field::Text | Field::Summary | Field::Description => self.contains(field, values),
+            Field::Points
+            | Field::Created
+            | Field::Updated
+            | Field::Resolved
+            | Field::Due
+            | Field::Start => self.spans(field, values),
+            Field::Resolution => self.resolution(values),
+            Field::Rank => Err(unfit(
+                "this field cannot be compared with =",
+                "Dieses Feld kann nicht mit = verglichen werden",
+            )),
+            _ => self.listed(field, values),
+        }
+    }
+
+    fn listed(&self, field: Field, values: &[Value]) -> Result<Clauses> {
+        let named = |named: Named| self.scope.ids(named, &words(values)?);
+        let (slot, set) = match field {
+            Field::Project => ("project", named(Named::Project)?),
+            Field::Type => ("type", named(Named::Type)?),
+            Field::Status => ("status", named(Named::Status)?),
+            Field::Component => ("component", named(Named::Component)?),
+            Field::FixVersion => ("fixversion", named(Named::Version)?),
+            Field::Key => ("id", self.scope.issues(&words(values)?)?),
+            Field::Parent => ("parent", self.scope.issues(&words(values)?)?),
+            Field::Labels => ("label", words(values)?.into_iter().collect()),
+            Field::StatusCategory => ("status", self.categories(values)?),
+            Field::Sprint => ("sprint", self.sprints(values)?),
+            Field::Priority => ("priority", priorities(values)?),
+            Field::Reporter => ("reporter", people(values)?),
+            Field::Watcher => ("watcher", people(values)?),
+            _ => ("assignee", people(values)?),
+        };
+        Ok(self.set(slot, set))
+    }
+
+    fn set(&self, slot: Slot, set: BTreeSet<String>) -> Clauses {
+        match (self.negated, set.is_empty()) {
+            (false, _) => one(Atom::In(slot, set)),
+            (true, false) => one(Atom::Out(slot, set)),
+            (true, true) => vec![Vec::new()],
+        }
+    }
+
+    fn categories(&self, values: &[Value]) -> Result<BTreeSet<String>> {
+        let mut found = Vec::new();
+        for value in values {
+            found.push(category_of(text_of(value)?)?.to_owned());
+        }
+        self.scope.ids(Named::Category, &found)
+    }
+
+    fn sprints(&self, values: &[Value]) -> Result<BTreeSet<String>> {
+        let mut names = Vec::new();
+        let mut states = Vec::new();
+        for value in values {
+            match value {
+                Value::Func(Func::OpenSprints) => states.push("active".to_owned()),
+                Value::Func(Func::FutureSprints) => states.push("planned".to_owned()),
+                Value::Func(Func::ClosedSprints) => states.push("closed".to_owned()),
+                other => names.push(text_of(other)?.to_lowercase()),
+            }
+        }
+        let mut found = self.scope.ids(Named::Sprint, &names)?;
+        found.extend(self.scope.ids(Named::SprintState, &states)?);
+        Ok(found)
+    }
+
+    fn resolution(&self, values: &[Value]) -> Result<Clauses> {
+        let mut names: BTreeSet<String> = words(values)?.into_iter().collect();
+        if !names.remove("unresolved") {
+            return Ok(self.set("resolution", names));
+        }
+        if self.negated {
+            return Ok(vec![vec![
+                Atom::Empty("resolution", false),
+                Atom::Out("resolution", names),
+            ]]);
+        }
+        let mut found = one(Atom::Empty("resolution", true));
+        if !names.is_empty() {
+            found.push(vec![Atom::In("resolution", names)]);
+        }
+        Ok(found)
+    }
+
+    fn spans(&self, field: Field, values: &[Value]) -> Result<Clauses> {
+        let mut found: Clauses = if self.negated {
+            vec![Vec::new()]
+        } else {
+            Vec::new()
+        };
+        for value in values {
+            let span = span_of(field, value, self.now)?;
+            if self.negated {
+                found = cross(found, outside(span))?;
+            } else {
+                found.push(vec![
+                    Atom::Low(span.slot, span.low),
+                    Atom::High(span.slot, span.high),
+                ]);
+            }
+        }
+        Ok(found)
+    }
+
+    pub fn contains(&self, field: Field, values: &[Value]) -> Result<Clauses> {
+        let mut atoms = Vec::new();
+        for value in values {
+            let pattern = pattern(text_of(value)?);
+            atoms.push(match (field, self.negated) {
+                (Field::Text, negated) => Atom::Text(!negated, pattern),
+                (Field::Summary, false) => Atom::Like("summary", pattern),
+                (Field::Summary, true) => Atom::Unlike("summary", pattern),
+                (Field::Description, false) => Atom::Like("description", pattern),
+                (Field::Description, true) => Atom::Unlike("description", pattern),
+                _ => {
+                    return Err(unfit(
+                        "only text, summary and description support ~",
+                        "Nur text, summary und description unterstützen ~",
+                    ));
+                }
+            });
+        }
+        Ok(if self.negated {
+            vec![atoms]
+        } else {
+            atoms.into_iter().map(|atom| vec![atom]).collect()
+        })
+    }
+
+    pub fn ordered(&self, field: Field, op: Op, value: &Value) -> Result<Clauses> {
+        if field == Field::Priority {
+            return self.priority(op, value);
+        }
+        let span = if matches!(field, Field::Created | Field::Updated | Field::Resolved)
+            && !is_day(value)
+        {
+            whole(field, moment(value, self.now)?, 0)
+        } else {
+            span_of(field, value, self.now)?
+        };
+        let op = if self.negated { opposite(op) } else { op };
+        let mut found = one(match op {
+            Op::Gt => Atom::Low(span.slot, span.above),
+            Op::Ge => Atom::Low(span.slot, span.low),
+            Op::Lt => Atom::High(span.slot, span.below),
+            _ => Atom::High(span.slot, span.high),
+        });
+        if self.negated && span.can_be_empty {
+            found.push(vec![Atom::Empty(span.slot, true)]);
+        }
+        Ok(found)
+    }
+
+    fn priority(&self, op: Op, value: &Value) -> Result<Clauses> {
+        let at = priority_of(text_of(value)?)?;
+        let fits = |n: &i32| match op {
+            Op::Gt => *n > at,
+            Op::Ge => *n >= at,
+            Op::Lt => *n < at,
+            _ => *n <= at,
+        };
+        let set = (1..=5).filter(fits).map(|n| n.to_string()).collect();
+        Ok(self.set("priority", set))
+    }
+
+    pub fn empty(&self, field: Field) -> Result<Clauses> {
+        let slot = match field {
+            Field::Assignee => "assignee",
+            Field::Reporter => "reporter",
+            Field::Labels => "label",
+            Field::Component => "component",
+            Field::FixVersion => "fixversion",
+            Field::Sprint => "sprint",
+            Field::Due => "due",
+            Field::Start => "start",
+            Field::Resolved => "resolved",
+            Field::Resolution => "resolution",
+            Field::Parent => "parent",
+            Field::Points => "points",
+            Field::Description => "description",
+            Field::Watcher => "watcher",
+            _ => {
+                return Err(unfit(
+                    "this field is never empty",
+                    "Dieses Feld ist nie leer",
+                ));
+            }
+        };
+        Ok(one(Atom::Empty(slot, !self.negated)))
+    }
+}
+
+fn is_day(value: &Value) -> bool {
+    matches!(value, Value::Text(t) if t.len() == 10 && !t.starts_with(['-', '+']))
+}
+
+fn opposite(op: Op) -> Op {
+    match op {
+        Op::Gt => Op::Le,
+        Op::Ge => Op::Lt,
+        Op::Lt => Op::Ge,
+        _ => Op::Gt,
+    }
+}
+
+fn priorities(values: &[Value]) -> Result<BTreeSet<String>> {
+    values
+        .iter()
+        .map(|value| Ok(priority_of(text_of(value)?)?.to_string()))
         .collect()
 }
 
-fn listed(field: &str, values: Vec<String>) -> Json {
-    json!({"f": field, "v": values})
-}
-
-fn named(field: Field) -> Option<&'static str> {
-    Some(match field {
-        Field::Project => "project",
-        Field::Key => "key",
-        Field::Type => "type",
-        Field::Status => "status",
-        Field::Component => "component",
-        Field::FixVersion => "fixversion",
-        Field::Parent => "parent",
-        Field::Labels => "label",
-        _ => return None,
-    })
-}
-
-fn people(field: &str, values: &[Value]) -> Result<Json, QueryError> {
-    let mut ids = Vec::new();
+fn people(values: &[Value]) -> Result<BTreeSet<String>> {
+    let mut found = BTreeSet::new();
     for value in values {
-        ids.extend(people_of(value)?);
+        found.extend(people_of(value)?);
     }
-    Ok(listed(field, ids))
+    Ok(found)
 }
 
-fn special(
-    field: &str,
-    values: &[Value],
-    is_special: impl Fn(&Value) -> bool,
-) -> Result<Json, QueryError> {
-    let rest: Vec<Value> = values.iter().filter(|v| !is_special(v)).cloned().collect();
-    let mut leaf = listed(field, words(&rest)?);
-    leaf["u"] = json!(rest.len() != values.len());
-    Ok(leaf)
-}
-
-fn range(field: &str, ranges: Vec<Json>) -> Json {
-    json!({"f": field, "r": ranges})
-}
-
-fn span(low: impl Into<Json>, high: impl Into<Json>, open_low: bool, open_high: bool) -> Json {
-    json!([low.into(), high.into(), open_low, open_high])
-}
-
-fn day_range(value: &Value, now: i64) -> Result<Json, QueryError> {
-    let start = moment(value, now)?.div_euclid(DAY) * DAY;
-    Ok(span(start, start + DAY, false, true))
-}
-
-fn date_name(field: Field) -> &'static str {
-    match field {
+fn whole(field: Field, low: i64, length: i64) -> Span {
+    let slot = match field {
         Field::Created => "created",
         Field::Updated => "updated",
-        Field::Resolved => "resolved",
-        Field::Due => "due",
-        _ => "start",
-    }
-}
-
-fn numbers(field: Field, values: &[Value], now: i64) -> Result<Json, QueryError> {
-    let ranges: Result<Vec<Json>, QueryError> = values
-        .iter()
-        .map(|value| match field {
-            Field::Priority => {
-                let p = priority_of(text_of(value)?)?;
-                Ok(span(p, p, false, false))
-            }
-            Field::Points => {
-                let p = number_of(value)?;
-                Ok(span(p, p, false, false))
-            }
-            Field::Due | Field::Start => {
-                let day = dates::date_text(moment(value, now)?);
-                Ok(span(day.clone(), day, false, false))
-            }
-            _ => day_range(value, now),
-        })
-        .collect();
-    let name = match field {
-        Field::Priority => "priority",
-        Field::Points => "points",
-        other => date_name(other),
+        _ => "resolved",
     };
-    Ok(range(name, ranges?))
+    Span {
+        slot,
+        can_be_empty: slot == "resolved",
+        below: Bound::Whole(low - 1),
+        low: Bound::Whole(low),
+        high: Bound::Whole(low + length),
+        above: Bound::Whole(low + length + 1),
+    }
 }
 
-pub fn equal(field: Field, values: &[Value], now: i64) -> Result<Json, QueryError> {
-    if let Some(name) = named(field) {
-        return Ok(listed(name, words(values)?));
-    }
+fn span_of(field: Field, value: &Value, now: i64) -> Result<Span> {
     match field {
-        Field::Assignee => people("assignee", values),
-        Field::Reporter => people("reporter", values),
-        Field::Watcher => people("watcher", values),
-        Field::StatusCategory => {
-            let found: Result<Vec<String>, QueryError> = values
-                .iter()
-                .map(|v| Ok(category_of(text_of(v)?)?.to_owned()))
-                .collect();
-            Ok(listed("category", found?))
+        Field::Points => {
+            let at = number_of(value)?;
+            Ok(Span {
+                slot: "points",
+                can_be_empty: true,
+                below: Bound::Real(at.next_down()),
+                low: Bound::Real(at),
+                high: Bound::Real(at),
+                above: Bound::Real(at.next_up()),
+            })
         }
-        Field::Sprint => special("sprint", values, |v| {
-            matches!(v, Value::Func(Func::OpenSprints))
-        }),
-        Field::Resolution => special(
-            "resolution",
-            values,
-            |v| matches!(v, Value::Text(t) if t.eq_ignore_ascii_case("unresolved")),
-        ),
-        Field::Text | Field::Summary | Field::Description => contains(field, values),
-        Field::Priority
-        | Field::Points
-        | Field::Created
-        | Field::Updated
-        | Field::Resolved
-        | Field::Due
-        | Field::Start => numbers(field, values, now),
-        _ => Err(QueryError::new(
-            "this field cannot be compared with =",
-            "Dieses Feld kann nicht mit = verglichen werden",
-            0,
+        Field::Due | Field::Start => {
+            let at = moment(value, now)?;
+            let day = |shift: i64| Bound::Day(dates::date_text(at + shift * DAY));
+            Ok(Span {
+                slot: if field == Field::Due { "due" } else { "start" },
+                can_be_empty: true,
+                below: day(-1),
+                low: day(0),
+                high: day(0),
+                above: day(1),
+            })
+        }
+        Field::Created | Field::Updated | Field::Resolved => {
+            let start = moment(value, now)?.div_euclid(DAY) * DAY;
+            Ok(whole(field, start, DAY - 1))
+        }
+        _ => Err(unfit(
+            "this field cannot be compared with < or >",
+            "Dieses Feld kann nicht mit < oder > verglichen werden",
         )),
     }
 }
 
-pub fn contains(field: Field, values: &[Value]) -> Result<Json, QueryError> {
-    let name = match field {
-        Field::Summary => "has_summary",
-        Field::Description => "has_description",
-        Field::Text => "has_text",
-        _ => {
-            return Err(QueryError::new(
-                "only text, summary and description support ~",
-                "Nur text, summary und description unterstützen ~",
-                0,
-            ));
-        }
-    };
-    let found: Result<Vec<String>, QueryError> = values
-        .iter()
-        .map(|v| {
-            let text: String = text_of(v)?.chars().take(CONTAINS_CHARS).collect();
-            Ok(text.to_lowercase())
-        })
-        .collect();
-    Ok(listed(name, found?))
-}
-
-fn bounds(op: Op, at: Json, low: Json, high: Json) -> Json {
-    match op {
-        Op::Gt => span(at, high, true, false),
-        Op::Ge => span(at, high, false, false),
-        Op::Lt => span(low, at, false, true),
-        _ => span(low, at, false, false),
+fn outside(span: Span) -> Clauses {
+    let mut found = vec![
+        vec![Atom::High(span.slot, span.below)],
+        vec![Atom::Low(span.slot, span.above)],
+    ];
+    if span.can_be_empty {
+        found.push(vec![Atom::Empty(span.slot, true)]);
     }
-}
-
-fn number_bounds(op: Op, at: impl Into<Json>) -> Json {
-    bounds(op, at.into(), json!(-OPEN), json!(OPEN))
-}
-
-pub fn ordered(field: Field, op: Op, value: &Value, now: i64) -> Result<Json, QueryError> {
-    let (name, found) = match field {
-        Field::Created | Field::Updated | Field::Resolved => {
-            let mut at = moment(value, now)?;
-            let is_day =
-                matches!(value, Value::Text(t) if t.len() == 10 && !t.starts_with(['-', '+']));
-            if matches!(op, Op::Gt | Op::Le) && is_day {
-                at += DAY - 1;
-            }
-            (date_name(field), number_bounds(op, at))
-        }
-        Field::Due | Field::Start => {
-            let at = dates::date_text(moment(value, now)?);
-            (
-                date_name(field),
-                bounds(op, json!(at), json!(""), json!("~")),
-            )
-        }
-        Field::Priority => ("priority", number_bounds(op, priority_of(text_of(value)?)?)),
-        Field::Points => ("points", number_bounds(op, number_of(value)?)),
-        _ => {
-            return Err(QueryError::new(
-                "this field cannot be compared with < or >",
-                "Dieses Feld kann nicht mit < oder > verglichen werden",
-                0,
-            ));
-        }
-    };
-    Ok(range(name, vec![found]))
-}
-
-pub fn empty(field: Field) -> Result<Json, QueryError> {
-    let name = match field {
-        Field::Assignee => "no_assignee",
-        Field::Reporter => "no_reporter",
-        Field::Labels => "no_labels",
-        Field::Component => "no_component",
-        Field::FixVersion => "no_fixversion",
-        Field::Sprint => "no_sprint",
-        Field::Due => "no_due",
-        Field::Start => "no_start",
-        Field::Resolved => "no_resolved",
-        Field::Resolution => "no_resolution",
-        Field::Parent => "no_parent",
-        Field::Points => "no_points",
-        Field::Description => "no_description",
-        Field::Watcher => "no_watcher",
-        _ => {
-            return Err(QueryError::new(
-                "this field is never empty",
-                "Dieses Feld ist nie leer",
-                0,
-            ));
-        }
-    };
-    Ok(json!({"f": name}))
+    found
 }

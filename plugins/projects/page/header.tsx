@@ -1,9 +1,9 @@
 import { AppHeader, IconButton, Tabs, useVisit } from '@a-cloud/ui'
 import { get, put } from './generated.ts'
-import { useText } from './model.ts'
+import { ROLE, useText } from './model.ts'
 import type { ProjectView } from './types.ts'
 
-export type ProjectTab = 'backlog' | 'board' | 'issues'
+export type ProjectTab = 'roadmap' | 'backlog' | 'board' | 'issues' | 'releases' | 'reports' | 'settings'
 
 export function ProjectHeader({ project, active, back }: { project: ProjectView; active: ProjectTab; back: string }) {
   const t = useText()
@@ -16,8 +16,13 @@ export function ProjectHeader({ project, active, back }: { project: ProjectView;
         label={project.name}
         active={active}
         items={[
+          { id: 'roadmap', label: t('prj.tab.roadmap'), to: get(`/${project.key}/roadmap`) },
           ...(project.kind === 'scrum' ? [{ id: 'backlog', label: t('prj.tab.backlog'), to: get(`/${project.key}/backlog`) }] : []),
           { id: 'board', label: boardLabel, to: get(`/${project.key}/board`) },
+          { id: 'issues', label: t('prj.tab.issues'), to: get(`/${project.key}/issues`) },
+          { id: 'releases', label: t('prj.tab.releases'), to: get(`/${project.key}/releases`) },
+          { id: 'reports', label: t('prj.tab.reports'), to: get(`/${project.key}/reports`) },
+          ...(project.role >= ROLE.admin ? [{ id: 'settings', label: t('prj.tab.settings'), to: get(`/${project.key}/settings`) }] : []),
         ]}
       />
     </AppHeader>

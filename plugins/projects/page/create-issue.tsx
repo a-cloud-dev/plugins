@@ -1,8 +1,8 @@
 import { Button, Dialog, Form, Row, Select, Text, TextField, Toast, useCall, useEffect, useState, useVisit } from '@a-cloud/ui'
-import { textToDoc } from './doc.ts'
 import { get, post } from './generated.ts'
 import { PRIORITIES, ROLE, useText } from './model.ts'
-import type { IssueType, ProjectView } from './types.ts'
+import { Rich } from './rich.tsx'
+import type { Doc, IssueType, Person, ProjectView } from './types.ts'
 
 export type Child = { parent: number; childLevel: number }
 export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string }
@@ -16,16 +16,20 @@ type CreateIssueProps = {
 }
 
 const DEFAULT_PRIORITY = '3'
-const EMPTY = { project: '', type: '', priority: DEFAULT_PRIORITY, summary: '', description: '' }
+const EMPTY = { project: '', type: '', priority: DEFAULT_PRIORITY, summary: '', assignee: '', description: null as Doc | null }
 
-function useTypes(project: string): IssueType[] {
+type Options = { types: IssueType[]; people: Person[] }
+
+const NOTHING: Options = { types: [], people: [] }
+
+function useOptions(project: string): Options {
   const call = useCall()
-  const [loaded, setLoaded] = useState<{ project: string; types: IssueType[] }>({ project: '', types: [] })
+  const [loaded, setLoaded] = useState<Options & { project: string }>({ ...NOTHING, project: '' })
   useEffect(() => {
     if (project === '') return
-    void call('get', get(`/options/${project}`)).then(({ data }) => setLoaded({ project, types: (data as IssueType[] | undefined) ?? [] }))
+    void call('get', get(`/options/${project}`)).then(({ data }) => setLoaded({ ...((data as Options | undefined) ?? NOTHING), project }))
   }, [project])
-  return loaded.project === project ? loaded.types : []
+  return loaded.project === project ? loaded : NOTHING
 }
 
 export function CreateIssue({ request, projects, current, back, onClose }: CreateIssueProps) {
@@ -39,7 +43,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const writable = projects.filter((project) => project.role >= ROLE.member && !project.archived)
   const wanted = draft.project || request?.project || current?.key || ''
   const project = writable.find((entry) => entry.key === wanted) ?? writable[0]
-  const all = useTypes(request === null ? '' : (project?.key ?? ''))
+  const { types: all, people } = useOptions(request === null ? '' : (project?.key ?? ''))
   const types = all.filter((type) => (request?.childLevel === undefined ? type.level < 2 : type.level === request.childLevel))
   const chosen = types.find((type) => String(type.id) === draft.type) ?? types.find((type) => type.name === 'Task') ?? types[0]
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
@@ -54,7 +58,8 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     const issue = {
       typeId: chosen.id,
       summary: draft.summary.trim(),
-      description: textToDoc(draft.description),
+      description: draft.description,
+      assigneeId: draft.assignee || null,
       priority: Number(draft.priority),
       parentId: request?.parent,
       sprintId: request?.sprint,
@@ -83,11 +88,12 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
       {said}
       <Dialog title={t('prj.issue.create')} open={request !== null} onClose={close}>
         <Form error={error} onSubmit={() => void submit()}>
-          <Select label={t('prj.field.project')} value={project.key} options={writable.map((entry) => ({ value: entry.key, label: `${entry.name} (${entry.key})` }))} onChange={(value) => change({ project: value, type: '' })} />
+          <Select label={t('prj.field.project')} value={project.key} options={writable.map((entry) => ({ value: entry.key, label: `${entry.name} (${entry.key})` }))} onChange={(value) => change({ project: value, type: '', assignee: '' })} />
           <Select label={t('prj.field.type')} value={String(chosen?.id ?? '')} options={types.map((type) => ({ value: String(type.id), label: type.name }))} onChange={(value) => change({ type: value })} />
           <Select label={t('prj.field.priority')} value={draft.priority} options={PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))} onChange={(value) => change({ priority: value })} />
           <TextField label={t('prj.field.summary')} required autoFocus maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
-          <TextField label={t('prj.description')} multiline value={draft.description} onChange={(description) => change({ description })} />
+          <Rich label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={draft.description} projectKey={project.key} onChange={(description) => change({ description })} />
+          <Select label={t('prj.field.assignee')} search value={draft.assignee} options={[{ value: '', label: t('prj.unassigned') }, ...people.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } as const }))]} onChange={(assignee) => change({ assignee })} />
           {types.length === 0 ? <Text tone="muted">…</Text> : null}
           <Row gap={2} align="end">
             <Button variant="text" onPress={close}>{t('prj.cancel')}</Button>

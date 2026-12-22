@@ -8,6 +8,7 @@ use crate::personal::Work;
 use crate::planning::board::Roadmap;
 use crate::planning::releases::ReleaseView;
 use crate::planning::reports::Report;
+use crate::planning::sprints::SprintView;
 use crate::project::config::{self, ConfigView, StatusView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
@@ -35,6 +36,7 @@ pub struct Found {
     pub offset: usize,
     pub page: IssuePage,
     pub error: Option<String>,
+    pub exported: bool,
 }
 
 #[acloud::view]
@@ -75,6 +77,7 @@ pub struct ProjectReports {
     pub frame: Frame,
     pub project: ProjectView,
     pub report: Report,
+    pub sprints: Vec<SprintView>,
     pub days: i64,
 }
 
@@ -121,6 +124,7 @@ pub fn found(typed: &str, query: &str, offset: usize) -> Result<Found> {
         offset,
         page,
         error,
+        exported: false,
     })
 }
 

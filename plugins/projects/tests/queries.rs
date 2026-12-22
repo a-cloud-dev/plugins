@@ -69,6 +69,32 @@ fn the_query_language_filters_and_sorts() {
             vec!["WEB-1", "WEB-2"],
         ),
         ("due is not empty", vec!["WEB-1"]),
+        ("labels = UI and labels = ui", vec!["WEB-1"]),
+        ("labels = ui and labels = api", vec![]),
+        ("not labels = ui and project = WEB", vec!["WEB-2"]),
+        ("labels is empty order by key", vec!["OPS-1", "WEB-2"]),
+        ("due != 2020-01-01 order by key", vec!["OPS-1", "WEB-2"]),
+        ("not due > 2019-01-01 order by key", vec!["OPS-1", "WEB-2"]),
+        ("due >= 2020-01-01 and due <= 2020-01-01", vec!["WEB-1"]),
+        ("due > 2020-01-01", vec![]),
+        ("priority in (highest, lowest)", vec!["WEB-1"]),
+        ("priority != highest order by key", vec!["OPS-1", "WEB-2"]),
+        (
+            "key in (WEB-2, OPS-1, WEB-99) order by key",
+            vec!["OPS-1", "WEB-2"],
+        ),
+        ("resolution != unresolved", vec!["WEB-2"]),
+        (
+            "text ~ page and text ~ login and text ~ broken and text ~ gin",
+            vec!["WEB-1"],
+        ),
+        (
+            "text ~ login or text ~ rotate order by key",
+            vec!["OPS-1", "WEB-1"],
+        ),
+        ("summary !~ login order by key", vec!["OPS-1", "WEB-2"]),
+        ("sprint in (openSprints(), futureSprints())", vec![]),
+        ("sprint is empty and sprint is not empty", vec![]),
         ("points > 1", vec![]),
     ] {
         assert_eq!(w.found(query), expected, "{query}");
@@ -118,7 +144,7 @@ fn the_query_language_is_not_an_injection_path() {
 #[test]
 fn a_query_with_too_many_alternatives_is_refused() {
     let mut w = World::new();
-    let group = "(priority = 1 or priority = 2)";
+    let group = "(priority = 1 or points = 2)";
     let query = [group; 8].join(" and ");
     assert_eq!(w.get(&format!("/search?q={}", encoded(&query))).status, 422);
 }

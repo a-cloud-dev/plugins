@@ -3,7 +3,8 @@ import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, put } from './generated.ts'
 import { usePlural, useText } from './model.ts'
-import { projectHome, Shell } from './shell.tsx'
+import { projectHome } from './nav.ts'
+import { Shell } from './shell.tsx'
 import type { Frame, ProjectView } from './types.ts'
 
 type DirectoryProps = { frame: Frame; found: ProjectView[]; q: string; archived: boolean }

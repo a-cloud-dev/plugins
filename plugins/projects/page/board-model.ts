@@ -22,7 +22,7 @@ export function quickly(issues: IssueRow[], quick: { text: string; mine: boolean
 function laneOf(view: View, issue: IssueRow): string {
   if (view.grouping === 'assignee') return issue.assigneeName ?? view.t('prj.unassigned')
   if (view.grouping === 'priority') return `P${issue.priority}`
-  if (view.grouping === 'epic') return issue.parentSummary ?? issue.parentKey ?? view.t('prj.unassigned')
+  if (view.grouping === 'epic') return issue.parentSummary ?? issue.parentKey ?? view.t('prj.group.noEpic')
   return ''
 }
 
@@ -41,7 +41,9 @@ export function boardColumns(view: View) {
   }))
 }
 
-function details(view: View, issue: IssueRow): Mark[] {
+type Look = Pick<View, 'config' | 't'>
+
+function details(view: Look, issue: IssueRow): Mark[] {
   const priority = priorityOf(issue.priority)
   const points: Mark[] = issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }]
   const due: Mark[] = issue.dueDate === null ? [] : [{ kind: 'tag', label: issue.dueDate.slice(5), icon: 'calendar' }]
@@ -51,22 +53,22 @@ function details(view: View, issue: IssueRow): Mark[] {
   return [priorityMark(issue.priority, view.t(priority.key)), ...points, ...due, ...epic, ...labels]
 }
 
+export function cardOf(view: Look, issue: IssueRow) {
+  return {
+    id: String(issue.id),
+    title: issue.summary.slice(0, 500),
+    struck: issue.resolved,
+    leading: [typeMark(view.config.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const],
+    trailing: [assigneeMark(issue, view.t('prj.unassigned'))],
+    marks: details(view, issue),
+  }
+}
+
 export function boardCards(view: View) {
   return view.issues.flatMap((issue) => {
     const column = columnOf(view, issue)
     if (column === undefined) return []
-    return [
-      {
-        id: String(issue.id),
-        column,
-        title: issue.summary.slice(0, 500),
-        lane: view.grouping === 'none' ? undefined : laneOf(view, issue),
-        struck: issue.resolved,
-        leading: [typeMark(view.config.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const],
-        trailing: [assigneeMark(issue, view.t('prj.unassigned'))],
-        marks: details(view, issue),
-      },
-    ]
+    return [{ ...cardOf(view, issue), column, lane: view.grouping === 'none' ? undefined : laneOf(view, issue) }]
   })
 }
 

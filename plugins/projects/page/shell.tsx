@@ -1,15 +1,15 @@
 import { Hotkey, NavAction, NavItem, NavSection, Page, useState, useVisit, type ComponentProps } from '@a-cloud/ui'
+import { listAddress } from './address.ts'
+import { CommandMenu } from './command-menu.tsx'
 import { CreateIssue, type IssueRequest } from './create-issue.tsx'
 import { CreateProject } from './create-project.tsx'
 import { get } from './generated.ts'
 import { useText } from './model.ts'
+import { projectHome } from './nav.ts'
 import type { Frame, ProjectView } from './types.ts'
 
 const NAV_PROJECTS = 6
-
-export function projectHome(project: ProjectView): `/${string}/board` | `/${string}/backlog` {
-  return project.kind === 'scrum' ? `/${project.key}/backlog` : `/${project.key}/board`
-}
+const NAV_FILTERS = 12
 
 type ShellProps = {
   frame: Frame
@@ -31,13 +31,29 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
   return (
     <Page title={title}>
       <NavAction label={t('prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
+      <NavSection>
+        <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
+        <NavItem label={t('prj.nav.dashboard')} to={get('/dashboard')} icon="chart" active={active === 'dashboard'} />
+        <NavItem label={t('prj.nav.search')} to={get('/search')} icon="search" active={active === 'search'} />
+      </NavSection>
       <NavSection title={t('prj.nav.projects')} action={t('prj.project.create')} onAction={() => setAdding(true)}>
         {listed.map((project) => (
           <NavItem key={project.id} label={project.name} to={projectHome(project)} colour={project.color} active={current?.id === project.id} />
         ))}
         <NavItem label={t('prj.nav.allProjects')} to={get('/directory')} icon="folder" active={active === 'directory'} />
       </NavSection>
+      {frame.filters.length > 0 ? (
+        <NavSection title={t('prj.nav.filters')}>
+          {frame.filters.slice(0, NAV_FILTERS).map((filter) => (
+            <NavItem key={filter.id} label={filter.name} to={listAddress('/search', { q: filter.query })} icon="filter" active={active === `filter${filter.id}`} />
+          ))}
+        </NavSection>
+      ) : null}
       {children}
+      <CommandMenu frame={frame} onCreate={() => onCreating({})} />
+      <Hotkey keys="g h" label={t('prj.nav.work')} onPress={() => void visit('get', get('/'))} />
+      <Hotkey keys="g d" label={t('prj.nav.dashboard')} onPress={() => void visit('get', get('/dashboard'))} />
+      <Hotkey keys="/" label={t('prj.nav.search')} onPress={() => void visit('get', get('/search'))} />
       <Hotkey keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
       <Hotkey keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
       <CreateIssue request={creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />

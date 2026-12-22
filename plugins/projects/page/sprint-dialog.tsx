@@ -7,7 +7,7 @@ import type { Sprint } from './types.ts'
 const SPRINT_DAYS = 14
 const START_HOUR = 9 * 3600
 
-export type Asked = { kind: 'start' | 'complete'; sprint: Sprint }
+export type Asked = { kind: 'start' | 'complete' | 'edit' | 'remove'; sprint: Sprint }
 
 type DialogProps = { asked: Asked; others: Sprint[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onClose: () => void }
 
@@ -69,12 +69,54 @@ function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
   )
 }
 
+function Edit({ asked, path, back, onClose }: DialogProps) {
+  const t = useText()
+  const { act, error } = useAct()
+  const [name, setName] = useState(asked.sprint.name)
+  const [goal, setGoal] = useState(asked.sprint.goal)
+  const submit = async () => {
+    if (await act('post', post(path), { sprint: { op: 'rename', id: asked.sprint.id, name, goal }, back })) onClose()
+  }
+  return (
+    <Form error={error} onSubmit={() => void submit()}>
+      <TextField label={t('prj.sprint.name')} required maxLength={60} value={name} onChange={setName} />
+      <TextField label={t('prj.sprint.goal')} multiline value={goal} onChange={setGoal} />
+      <Row gap={2} align="end">
+        <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
+        <Button type="submit" variant="filled" disabled={name.trim() === ''}>{t('prj.save')}</Button>
+      </Row>
+    </Form>
+  )
+}
+
+function Remove({ asked, path, back, onClose }: DialogProps) {
+  const t = useText()
+  const { act, error } = useAct()
+  const submit = async () => {
+    if (await act('post', post(path), { sprint: { op: 'remove', id: asked.sprint.id }, back })) onClose()
+  }
+  return (
+    <>
+      <Text>{t('prj.sprint.deleteHint')}</Text>
+      {error ? <Text tone="danger">{error}</Text> : null}
+      <Row gap={2} align="end">
+        <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
+        <Button variant="danger" onPress={() => void submit()}>{t('prj.sprint.delete')}</Button>
+      </Row>
+    </>
+  )
+}
+
+const TITLES = { start: 'prj.sprint.startTitle', complete: 'prj.sprint.completeTitle', edit: 'prj.sprint.editTitle', remove: 'prj.sprint.deleteTitle' } as const
+const PARTS = { start: Start, complete: Complete, edit: Edit, remove: Remove } as const
+
 export function SprintDialog(props: DialogProps) {
   const t = useText()
   const { kind, sprint } = props.asked
+  const Part = PARTS[kind]
   return (
-    <Dialog title={t(kind === 'start' ? 'prj.sprint.startTitle' : 'prj.sprint.completeTitle', { name: sprint.name })} open onClose={props.onClose}>
-      {kind === 'start' ? <Start {...props} /> : <Complete {...props} />}
+    <Dialog title={t(TITLES[kind], { name: sprint.name })} open onClose={props.onClose}>
+      <Part {...props} />
     </Dialog>
   )
 }

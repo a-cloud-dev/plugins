@@ -1,0 +1,93 @@
+import { Button, Dialog, Row, Select, Stack, Tabs, Text, TextField, useRemember, useState, useVisit } from '@a-cloud/ui'
+import { useAct } from './act.ts'
+import type { IssueRequest } from './create-issue.tsx'
+import { get, post, put, remove } from './generated.ts'
+import { ProjectHeader } from './header.tsx'
+import { useText } from './model.ts'
+import { Automation } from './settings-automation.tsx'
+import { Components, Fields, Types } from './settings-lists.tsx'
+import { People } from './settings-people.tsx'
+import { Columns, Statuses, Transitions } from './settings-workflow.tsx'
+import { Shell } from './shell.tsx'
+import type { Config, Frame, Person, ProjectView, Rule } from './types.ts'
+
+export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<boolean>
+
+export type SettingsProps = { project: ProjectView; config: Config; rules: Rule[]; people: Person[]; change: (change: object) => Promise<boolean>; send: Send }
+
+const PARTS = ['details', 'members', 'workflow', 'columns', 'types', 'fields', 'components', 'rules'] as const
+type Part = (typeof PARTS)[number]
+
+function Details({ project, people, send }: SettingsProps) {
+  const t = useText()
+  const visit = useVisit()
+  const [draft, setDraft] = useState({ name: project.name, description: project.description, color: project.color })
+  const [asking, setAsking] = useState(false)
+  const [typed, setTyped] = useState('')
+  const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })
+  const path = put(`/projects/${project.key}`)
+  const update = (changes: object) => void send('put', path, { project: changes })
+  const lead = project.leadId ?? ''
+  const leads = people.some((person) => person.id === lead) || lead === '' ? people : [{ id: lead, name: project.leadName ?? t('prj.deletedUser') }, ...people]
+  return (
+    <Stack gap={4}>
+      <TextField label={t('prj.project.name')} required maxLength={80} value={draft.name} onChange={(name) => set({ name })} />
+      <TextField label={t('prj.project.description')} multiline maxLength={4000} value={draft.description} onChange={(description) => set({ description })} />
+      <TextField label={t('prj.project.colour')} maxLength={7} hint="#1a73e8" value={draft.color} onChange={(color) => set({ color })} />
+      <Select label={t('prj.project.lead')} search value={lead} options={leads.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))} onChange={(leadId) => update({ leadId })} />
+      <Row gap={2} wrap>
+        <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => update(draft)}>{t('prj.save')}</Button>
+        <Button variant="outlined" onPress={() => update({ archived: !project.archived })}>{t(project.archived ? 'prj.project.unarchive' : 'prj.project.archive')}</Button>
+        <Button variant="danger" onPress={() => setAsking(true)}>{t('prj.project.delete')}</Button>
+      </Row>
+      <Dialog title={`${t('prj.project.delete')}: ${project.name}`} description={t('prj.project.deleteHint', { key: project.key })} open={asking} onClose={() => setAsking(false)}>
+        <TextField label={t('prj.project.key')} value={typed} onChange={setTyped} />
+        <Row gap={2} align="end">
+          <Button variant="text" onPress={() => setAsking(false)}>{t('prj.cancel')}</Button>
+          <Button variant="danger" disabled={typed.trim().toUpperCase() !== project.key} onPress={() => void visit('delete', remove(`/projects/${project.key}`))}>{t('prj.project.delete')}</Button>
+        </Row>
+      </Dialog>
+    </Stack>
+  )
+}
+
+function Shown({ part, ...props }: SettingsProps & { part: Part }) {
+  if (part === 'members') return <People {...props} />
+  if (part === 'workflow') {
+    return (
+      <Stack gap={6}>
+        <Statuses {...props} />
+        <Transitions {...props} />
+      </Stack>
+    )
+  }
+  if (part === 'columns') return <Columns {...props} />
+  if (part === 'types') return <Types {...props} />
+  if (part === 'fields') return <Fields {...props} />
+  if (part === 'components') return <Components {...props} />
+  if (part === 'rules') return <Automation {...props} />
+  return <Details {...props} />
+}
+
+type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; rules: Rule[]; people: Person[] }
+
+export function ProjectSettings({ frame, project, config, rules, people }: ProjectSettingsProps) {
+  const t = useText()
+  const { act, error } = useAct()
+  const [creating, setCreating] = useState<IssueRequest | null>(null)
+  const [stored, setPart] = useRemember('details', 'settings.part')
+  const part = PARTS.find((entry) => entry === stored) ?? 'details'
+  const back = get(`/${project.key}/settings`)
+  const send: Send = (method, path, body = {}) => act(method, path, { ...body, back })
+  const change = (body: object) => send('post', post(`/${project.key}/config`), { change: body })
+  return (
+    <Shell frame={frame} title={project.name} active="settings" back={back} current={project} creating={creating} onCreating={setCreating}>
+      <ProjectHeader project={project} active="settings" back={back} />
+      <Stack gap={4}>
+        <Tabs label={t('prj.tab.settings')} active={part} onChange={setPart} items={PARTS.map((id) => ({ id, label: t(`prj.settings.${id}`) }))} />
+        {error === '' ? null : <Text tone="danger">{error}</Text>}
+        <Shown part={part} project={project} config={config} rules={rules} people={people} change={change} send={send} />
+      </Stack>
+    </Shell>
+  )
+}
