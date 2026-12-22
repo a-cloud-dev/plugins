@@ -1,0 +1,1256 @@
+{
+  "migration": 1,
+  "floor": 0,
+  "tables": [
+    {
+      "name": "activity",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "actor_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "field",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "old_value",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "new_value",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "attachment",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "file_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "added_by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "board_column",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "wip_limit",
+          "type": "i32",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "comment",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "author_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "body",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "body_text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "edited_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "component",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "custom_field",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "options",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "fix_version",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "start_date",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "release_date",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "released",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "archived",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "gadget",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "query",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "group_by",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "number",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "type_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "summary",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "description",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "description_text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "status_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "resolution",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "priority",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "assignee_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "reporter_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "start_date",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "due_date",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "points",
+          "type": "f64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "original_estimate",
+          "type": "i32",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "remaining_estimate",
+          "type": "i32",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "parent_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sprint_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "rank",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "labels",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "updated_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "resolved_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue_component",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "component_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue_link",
+      "columns": [
+        {
+          "name": "from_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "to_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue_type",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "icon",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "color",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "level",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue_value",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "field_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "value",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue_version",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "version_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "issue_view",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "viewed_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "project",
+      "columns": [
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "lead_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "color",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "issue_counter",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "archived_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "project_star",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "reminder",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "due_date",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "rule",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "to_status_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "action",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "argument",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "saved_filter",
+      "columns": [
+        {
+          "name": "owner_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "query",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "sprint",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "goal",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "starts_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "ends_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "completed_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "committed_points",
+          "type": "f64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "completed_points",
+          "type": "f64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "status",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "position",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "column_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "status_log",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "status_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "category",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "transition",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "from_status_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "to_status_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "watcher",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "worklog",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "minutes",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "worked_on",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,80 @@
+use std::collections::HashMap;
+
+use acloud::prelude::*;
+
+use crate::access::{self, Level};
+use crate::project::config;
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct EpicProgress {
+    pub epic_id: i64,
+    pub total: i64,
+    pub done: i64,
+}
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct ReleaseView {
+    pub id: i64,
+    pub name: String,
+    pub start_date: Option<String>,
+    pub release_date: Option<String>,
+    pub description: String,
+    pub released: bool,
+    pub archived: bool,
+    pub total: i64,
+    pub done: i64,
+}
+
+pub fn epic_progress(project: i64) -> Result<Vec<EpicProgress>> {
+    let rows: Vec<(i64, i64, i64)> = acloud::db::statement(
+        r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
+           JOIN "issue" e ON e."id" = i."parent_id"
+           JOIN "issue_type" t ON t."id" = e."type_id"
+           WHERE i."project_id" = $1 AND t."level" = 0
+           GROUP BY i."parent_id" ORDER BY i."parent_id""#,
+    )
+    .bind(project)
+    .rows()?;
+    Ok(rows
+        .into_iter()
+        .map(|(epic_id, total, done)| EpicProgress {
+            epic_id,
+            total,
+            done,
+        })
+        .collect())
+}
+
+pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
+    access::require(project, Level::Viewer)?;
+    let counted: Vec<(i64, i64, i64)> = acloud::db::statement(
+        r#"SELECT v."version_id", count(*), count(i."resolved_at") FROM "issue_version" v
+           JOIN "issue" i ON i."id" = v."issue_id"
+           WHERE i."project_id" = $1 GROUP BY v."version_id""#,
+    )
+    .bind(project)
+    .rows()?;
+    let counts: HashMap<i64, (i64, i64)> = counted
+        .into_iter()
+        .map(|(id, total, done)| (id, (total, done)))
+        .collect();
+    Ok(config::versions(project)?
+        .into_iter()
+        .map(|v| {
+            let (total, done) = counts.get(&v.id.get()).copied().unwrap_or_default();
+            ReleaseView {
+                id: v.id.get(),
+                name: v.name,
+                start_date: v.start_date,
+                release_date: v.release_date,
+                description: v.description,
+                released: v.released,
+                archived: v.archived,
+                total,
+                done,
+            }
+        })
+        .collect())
+}

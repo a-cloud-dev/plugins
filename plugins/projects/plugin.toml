@@ -1,0 +1,19 @@
+[notifications.assigned]
+en = "{actor} assigned {key} to you: {summary}"
+de = "{actor} hat dir {key} zugewiesen: {summary}"
+
+[notifications.mentioned]
+en = "{actor} mentioned you on {key}: {summary}"
+de = "{actor} hat dich bei {key} erwähnt: {summary}"
+
+[notifications.commented]
+en = "{actor} commented on {key}: {summary}"
+de = "{actor} hat {key} kommentiert: {summary}"
+
+[notifications.changed]
+en = "{actor} changed {key}: {summary}"
+de = "{actor} hat {key} geändert: {summary}"
+
+[notifications.due]
+en = "{key} is due on {date}: {summary}"
+de = "{key} ist am {date} fällig: {summary}"

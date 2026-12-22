@@ -1,0 +1,14 @@
+pub mod board;
+pub mod releases;
+pub mod reports;
+pub mod sprints;
+
+use acloud::prelude::*;
+
+pub fn ids(statement: acloud::db::Statement) -> Result<Vec<i64>> {
+    Ok(statement
+        .rows::<(i64,)>()?
+        .into_iter()
+        .map(|(id,)| id)
+        .collect())
+}

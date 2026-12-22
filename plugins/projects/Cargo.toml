@@ -1,0 +1,34 @@
+[package]
+name = "projects"
+version = "3.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+acloud = { workspace = true }
+csv = "1"
+
+[dev-dependencies]
+acloud = { workspace = true, features = ["testing"] }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"
+
+[workspace]
+
+[workspace.dependencies]
+acloud = { path = "../../../sdk-types/crates/acloud" }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

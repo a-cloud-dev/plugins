@@ -1,0 +1,151 @@
+use acloud::http::Json;
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use super::{Loaded, fields, history, watch};
+use crate::access::{self, Level};
+use crate::tables::{Issue, IssueComponent, IssueVersion, NewIssue, Project};
+use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
+use crate::{dates, fail, rank, rich, rules, signals};
+
+#[acloud::data]
+#[derive(Default, Clone)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Draft {
+    pub type_id: i64,
+    pub summary: String,
+    pub description: Option<Value>,
+    pub priority: Option<i32>,
+    pub assignee_id: Option<String>,
+    pub parent_id: Option<i64>,
+    pub sprint_id: Option<i64>,
+    pub status_id: Option<i64>,
+    pub labels: Vec<String>,
+    pub due_date: Option<String>,
+    pub points: Option<f64>,
+    pub component_ids: Vec<i64>,
+    pub version_ids: Vec<i64>,
+}
+
+pub fn start_status(project: i64, wanted: Option<i64>) -> Result<Status> {
+    if let Some(id) = wanted {
+        return crate::project::change::status_of(project, id);
+    }
+    let statuses = crate::project::config::statuses(project)?;
+    let first_todo = statuses.iter().position(|s| s.category == "todo");
+    statuses
+        .into_iter()
+        .nth(first_todo.unwrap_or(0))
+        .ok_or_else(|| fail::invalid("The project has no status.", "Das Projekt hat keinen Status."))
+}
+
+fn next_number(project: i64) -> Result<i64> {
+    let found: Option<(i64,)> = acloud::db::statement(
+        r#"UPDATE "project" SET "issue_counter" = "issue_counter" + 1
+           WHERE "id" = $1 RETURNING "issue_counter""#,
+    )
+    .bind(project)
+    .one()?;
+    found.map(|(n,)| n).ok_or_else(fail::not_found)
+}
+
+pub fn last_rank(project: i64) -> Result<Option<String>> {
+    let found: Option<(Option<String>,)> =
+        acloud::db::statement(r#"SELECT max("rank") FROM "issue" WHERE "project_id" = $1"#)
+            .bind(project)
+            .one()?;
+    Ok(found.and_then(|(rank,)| rank))
+}
+
+fn prepare(project: &Project, draft: &Draft) -> Result<(NewIssue, Status)> {
+    let id = project.id.get();
+    let kind = fields::kind(id, draft.type_id)?;
+    if let Some(parent) = draft.parent_id {
+        fields::parent(id, parent, kind.level, None)?;
+    }
+    if let Some(sprint) = draft.sprint_id {
+        fields::sprint(id, sprint)?;
+    }
+    let assignee = match &draft.assignee_id {
+        Some(person) => Some(fields::assignee(id, person)?),
+        None => None,
+    };
+    let description_text = match &draft.description {
+        Some(document) => rich::plain_text(document)?,
+        None => String::new(),
+    };
+    let status = start_status(id, draft.status_id)?;
+    let done = status.category == "done";
+    let now = dates::now();
+    let new = NewIssue {
+        project_id: id,
+        number: 0,
+        type_id: draft.type_id,
+        summary: fields::summary(&draft.summary)?,
+        description: draft.description.clone().map(Json),
+        description_text,
+        status_id: status.id.get(),
+        resolution: done.then(|| "Done".to_owned()),
+        priority: fields::priority(draft.priority.unwrap_or(3))?,
+        assignee_id: assignee,
+        reporter_id: Some(access::person()),
+        start_date: None,
+        due_date: fields::date(draft.due_date.as_deref())?,
+        points: draft.points.map(fields::points).transpose()?,
+        original_estimate: None,
+        remaining_estimate: None,
+        parent_id: draft.parent_id,
+        sprint_id: draft.sprint_id,
+        rank: String::new(),
+        labels: Json(fields::labels(&draft.labels)?),
+        created_at: now,
+        updated_at: now,
+        resolved_at: done.then_some(now),
+    };
+    Ok((new, status))
+}
+
+fn link_catalogue(issue: &Issue, draft: &Draft) -> Result<()> {
+    for (id, _) in fields::components(issue.project_id, &draft.component_ids)? {
+        IssueComponent::insert(NewIssueComponent {
+            issue_id: issue.id.get(),
+            component_id: id,
+        })?;
+    }
+    for (id, _) in fields::versions(issue.project_id, &draft.version_ids)? {
+        IssueVersion::insert(NewIssueVersion {
+            issue_id: issue.id.get(),
+            version_id: id,
+        })?;
+    }
+    Ok(())
+}
+
+pub fn insert(project: &Project, draft: &Draft) -> Result<Issue> {
+    let (mut new, status) = prepare(project, draft)?;
+    new.number = next_number(project.id.get())?;
+    new.rank = rank::between(last_rank(project.id.get())?.as_deref(), None);
+    let issue = Issue::insert(new)?;
+    link_catalogue(&issue, draft)?;
+    history::activity(issue.id.get(), "created", None, None)?;
+    history::entered(issue.id.get(), &status)?;
+    watch::add(issue.id.get(), &access::person())?;
+    if let Some(assignee) = &issue.assignee_id {
+        watch::add(issue.id.get(), assignee)?;
+        signals::notify(
+            signals::Kind::Assigned,
+            &issue,
+            &project.key,
+            std::slice::from_ref(assignee),
+        )?;
+    }
+    signals::issue_changed(&issue, &project.key)?;
+    rules::queue(&issue, "created")?;
+    Ok(issue)
+}
+
+pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
+    let (project, _) = access::project(project, Level::Member)?;
+    let issue = insert(&project, draft)?;
+    Ok(Loaded { issue, project })
+}

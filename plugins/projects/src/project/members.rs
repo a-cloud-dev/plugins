@@ -1,0 +1,187 @@
+use acloud::directory::{self, Party, PartyKind};
+use acloud::prelude::*;
+use acloud::sharing::{self, Grantee, Share};
+
+use crate::access::{self, Level};
+use crate::tables::Project;
+use crate::{fail, signals};
+
+const CANDIDATES: u32 = 20;
+const MENTIONABLE: usize = 8;
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct MemberView {
+    pub id: i64,
+    pub user_id: Option<String>,
+    pub group_id: Option<String>,
+    pub name: String,
+    pub role: String,
+}
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct SetMember {
+    #[serde(default)]
+    pub user_id: Option<String>,
+    #[serde(default)]
+    pub group_id: Option<String>,
+    pub role: String,
+}
+
+#[acloud::data]
+pub struct Person {
+    pub id: String,
+    pub name: String,
+}
+
+#[acloud::data]
+pub struct Candidates {
+    pub people: Vec<Person>,
+    pub groups: Vec<Person>,
+}
+
+fn level_of(share: &Share) -> Option<Level> {
+    Level::of_actions(&share.actions)
+}
+
+fn key_of(grantee: &Grantee) -> (Option<String>, Option<String>) {
+    match grantee {
+        Grantee::User(id) => (Some(id.clone()), None),
+        Grantee::Group(id) => (None, Some(id.clone())),
+    }
+}
+
+fn views(shares: Vec<Share>) -> Result<Vec<MemberView>> {
+    let wanted: Vec<Grantee> = shares.iter().map(|s| s.grantee.clone()).collect();
+    let parties = directory::lookup(&wanted)?;
+    let name_of = |grantee: &Grantee| {
+        parties
+            .iter()
+            .find(|p| &p.grantee() == grantee)
+            .map_or_else(String::new, |p| p.name.clone())
+    };
+    let mut views: Vec<MemberView> = shares
+        .iter()
+        .filter_map(|share| {
+            let (user_id, group_id) = key_of(&share.grantee);
+            Some(MemberView {
+                id: share.id,
+                user_id,
+                group_id,
+                name: name_of(&share.grantee),
+                role: level_of(share)?.word().to_owned(),
+            })
+        })
+        .collect();
+    views.sort_by_key(|m| m.name.to_lowercase());
+    Ok(views)
+}
+
+pub fn list(project: i64) -> Result<Vec<MemberView>> {
+    access::require(project, Level::Admin)?;
+    views(Project::item(project).shares()?)
+}
+
+fn keeps_an_administrator(shares: &[Share], leaving: &Grantee) -> Result<()> {
+    let is_left = shares
+        .iter()
+        .any(|s| &s.grantee != leaving && level_of(s) == Some(Level::Admin));
+    if is_left {
+        return Ok(());
+    }
+    Err(fail::invalid(
+        "A project needs one administrator.",
+        "Ein Projekt braucht mindestens einen Administrator.",
+    ))
+}
+
+fn exists(grantee: &Grantee) -> Result<()> {
+    if directory::lookup(std::slice::from_ref(grantee))?.is_empty() {
+        return Err(fail::invalid(
+            "This person or group does not exist.",
+            "Diese Person oder Gruppe gibt es nicht.",
+        ));
+    }
+    Ok(())
+}
+
+pub fn set(project: i64, input: SetMember) -> Result<Vec<MemberView>> {
+    access::require(project, Level::Admin)?;
+    let level = Level::parse(&input.role)?;
+    let grantee = access::grantee(input.user_id, input.group_id)?;
+    exists(&grantee)?;
+    let item = Project::item(project);
+    let shares = item.shares()?;
+    if level != Level::Admin {
+        keeps_an_administrator(&shares, &grantee)?;
+    }
+    item.share(&grantee, level.actions())?;
+    signals::members_changed(project)?;
+    list(project)
+}
+
+pub fn remove(project: i64, share: i64) -> Result<Vec<MemberView>> {
+    access::require(project, Level::Admin)?;
+    let shares = Project::item(project).shares()?;
+    let found = shares
+        .iter()
+        .find(|s| s.id == share)
+        .ok_or_else(fail::not_found)?;
+    keeps_an_administrator(&shares, &found.grantee)?;
+    sharing::revoke(share)?;
+    signals::members_changed(project)?;
+    list(project)
+}
+
+fn person(party: Party) -> Person {
+    Person {
+        id: party.id,
+        name: party.name,
+    }
+}
+
+pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
+    access::require(project, Level::Admin)?;
+    let taken: Vec<Grantee> = Project::item(project)
+        .shares()?
+        .into_iter()
+        .map(|s| s.grantee)
+        .collect();
+    let text: String = text.chars().take(50).collect();
+    let (groups, people): (Vec<Party>, Vec<Party>) = directory::find(&text, CANDIDATES)?
+        .into_iter()
+        .filter(|p| !taken.contains(&p.grantee()))
+        .partition(|p| p.kind == PartyKind::Group);
+    Ok(Candidates {
+        people: people.into_iter().map(person).collect(),
+        groups: groups.into_iter().map(person).collect(),
+    })
+}
+
+pub fn people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
+    let users: Vec<Party> = directory::find(text, CANDIDATES)?
+        .into_iter()
+        .filter(|p| p.kind == PartyKind::User)
+        .collect();
+    let ids: Vec<String> = users.iter().map(|p| p.id.clone()).collect();
+    let action = if level == Level::Member {
+        "edit"
+    } else {
+        "view"
+    };
+    let allowed = Project::item(project).who_may(action, &ids)?;
+    Ok(users
+        .into_iter()
+        .filter(|p| allowed.contains(&p.id))
+        .map(person)
+        .collect())
+}
+
+pub fn mentionable(project: i64, text: &str) -> Result<Vec<Person>> {
+    access::require(project, Level::Viewer)?;
+    let text: String = text.chars().take(50).collect();
+    let mut found = people_who_may(project, &text, Level::Viewer)?;
+    found.truncate(MENTIONABLE);
+    Ok(found)
+}

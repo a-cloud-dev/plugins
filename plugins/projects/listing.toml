@@ -1,0 +1,22 @@
+category = "engineering"
+icon = "assets/icon.svg"
+
+[names]
+en = "Projects"
+de = "Projekte"
+
+[summaries]
+en = "Plan work with issues, boards, sprints and reports."
+de = "Arbeit mit Vorgängen, Boards, Sprints und Berichten planen."
+
+[descriptions]
+en = "Projects with issues, workflows, boards, backlogs, sprints, releases, a query language, reports, dashboards, rules and reminders."
+de = "Projekte mit Vorgängen, Arbeitsabläufen, Boards, Backlogs, Sprints, Versionen, einer Abfragesprache, Berichten, Dashboards, Regeln und Erinnerungen."
+
+[[changelog]]
+version = "3.0.0"
+date = "2026-12-22"
+
+[changelog.entries]
+en = "Projects is now built with the plugin SDK."
+de = "Projekte ist jetzt mit dem Plugin-SDK gebaut."

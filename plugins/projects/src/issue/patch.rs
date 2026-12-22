@@ -1,0 +1,199 @@
+use std::collections::BTreeMap;
+
+use acloud::http::Json;
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use super::history::Changes;
+use super::{Loaded, fields, load, watch};
+use crate::access::Level;
+use crate::input::nullable;
+use crate::names::Names;
+use crate::tables::{Issue, IssueType};
+use crate::{dates, rich, signals};
+
+#[acloud::data]
+#[derive(Default, Clone)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Patch {
+    pub summary: Option<String>,
+    #[serde(deserialize_with = "nullable")]
+    pub description: Option<Option<Value>>,
+    pub type_id: Option<i64>,
+    pub priority: Option<i32>,
+    #[serde(deserialize_with = "nullable")]
+    pub assignee_id: Option<Option<String>>,
+    #[serde(deserialize_with = "nullable")]
+    pub parent_id: Option<Option<i64>>,
+    pub labels: Option<Vec<String>>,
+    #[serde(deserialize_with = "nullable")]
+    pub start_date: Option<Option<String>>,
+    #[serde(deserialize_with = "nullable")]
+    pub due_date: Option<Option<String>>,
+    #[serde(deserialize_with = "nullable")]
+    pub points: Option<Option<f64>>,
+    #[serde(deserialize_with = "nullable")]
+    pub original_estimate: Option<Option<i32>>,
+    #[serde(deserialize_with = "nullable")]
+    pub remaining_estimate: Option<Option<i32>>,
+    pub component_ids: Option<Vec<i64>>,
+    pub version_ids: Option<Vec<i64>>,
+    pub values: Option<BTreeMap<String, Option<Value>>>,
+}
+
+fn text<T: ToString>(value: Option<T>) -> Option<String> {
+    value.map(|v| v.to_string())
+}
+
+fn basics(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
+    if let Some(summary) = &patch.summary {
+        let summary = fields::summary(summary)?;
+        changes.note("summary", Some(issue.summary.clone()), Some(summary.clone()));
+        issue.summary = summary;
+    }
+    if let Some(priority) = patch.priority {
+        let priority = fields::priority(priority)?;
+        changes.note("priority", text(Some(issue.priority)), text(Some(priority)));
+        issue.priority = priority;
+    }
+    if let Some(labels) = &patch.labels {
+        let labels = fields::labels(labels)?;
+        let joined = |l: &[String]| Some(l.join(", "));
+        changes.note("labels", joined(&issue.labels), joined(&labels));
+        issue.labels = Json(labels);
+    }
+    if let Some(description) = &patch.description {
+        let text = match description {
+            Some(document) => rich::plain_text(document)?,
+            None => String::new(),
+        };
+        if issue.description.as_deref() != description.as_ref() {
+            changes.note("description", None, Some(String::new()));
+        }
+        issue.description = description.clone().map(Json);
+        issue.description_text = text;
+    }
+    Ok(())
+}
+
+fn schedule(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
+    if let Some(start) = &patch.start_date {
+        let start = fields::date(start.as_deref())?;
+        changes.note("startDate", issue.start_date.clone(), start.clone());
+        issue.start_date = start;
+    }
+    if let Some(due) = &patch.due_date {
+        let due = fields::date(due.as_deref())?;
+        changes.note("dueDate", issue.due_date.clone(), due.clone());
+        issue.due_date = due;
+    }
+    if let Some(points) = patch.points {
+        let points = points.map(fields::points).transpose()?;
+        changes.note("points", text(issue.points), text(points));
+        issue.points = points;
+    }
+    if let Some(estimate) = patch.original_estimate {
+        let estimate = estimate.map(fields::minutes).transpose()?;
+        changes.note("originalEstimate", text(issue.original_estimate), text(estimate));
+        issue.original_estimate = estimate;
+    }
+    if let Some(estimate) = patch.remaining_estimate {
+        let estimate = estimate.map(fields::minutes).transpose()?;
+        changes.note("remainingEstimate", text(issue.remaining_estimate), text(estimate));
+        issue.remaining_estimate = estimate;
+    }
+    Ok(())
+}
+
+fn summary_of(id: Option<i64>) -> Result<Option<String>> {
+    match id {
+        Some(id) => Ok(Issue::find(Id::from(id))?.map(|i| i.summary)),
+        None => Ok(None),
+    }
+}
+
+fn hierarchy(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
+    let project = issue.project_id;
+    if patch.type_id.is_none() && patch.parent_id.is_none() {
+        return Ok(());
+    }
+    let kind = fields::kind(project, patch.type_id.unwrap_or(issue.type_id))?;
+    let parent = patch.parent_id.unwrap_or(issue.parent_id);
+    if let Some(parent) = parent {
+        fields::parent(project, parent, kind.level, Some(issue.id.get()))?;
+    }
+    if kind.id.get() != issue.type_id {
+        let old = IssueType::get(Id::from(issue.type_id))?.name;
+        changes.note("type", Some(old), Some(kind.name.clone()));
+        issue.type_id = kind.id.get();
+    }
+    if parent != issue.parent_id {
+        changes.note("parent", summary_of(issue.parent_id)?, summary_of(parent)?);
+        issue.parent_id = parent;
+    }
+    Ok(())
+}
+
+fn assignment(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<bool> {
+    let Some(wanted) = &patch.assignee_id else {
+        return Ok(false);
+    };
+    let person = match wanted {
+        Some(person) => Some(fields::assignee(issue.project_id, person)?),
+        None => None,
+    };
+    if person == issue.assignee_id {
+        return Ok(false);
+    }
+    let names = Names::load(issue.assignee_id.iter().chain(&person).cloned())?;
+    changes.note(
+        "assignee",
+        names.of(issue.assignee_id.as_deref()),
+        names.of(person.as_deref()),
+    );
+    issue.assignee_id = person;
+    Ok(true)
+}
+
+fn tell(issue: &Issue, key: &str, reassigned: bool) -> Result<()> {
+    if reassigned {
+        let Some(person) = &issue.assignee_id else {
+            return Ok(());
+        };
+        watch::add(issue.id.get(), person)?;
+        let to = std::slice::from_ref(person);
+        return signals::notify(signals::Kind::Assigned, issue, key, to);
+    }
+    signals::notify(
+        signals::Kind::Changed,
+        issue,
+        key,
+        &watch::of(issue.id.get())?,
+    )
+}
+
+pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
+    let mut issue = Issue::get(loaded.issue.id)?;
+    let mut changes = Changes::default();
+    basics(&mut issue, patch, &mut changes)?;
+    schedule(&mut issue, patch, &mut changes)?;
+    hierarchy(&mut issue, patch, &mut changes)?;
+    let reassigned = assignment(&mut issue, patch, &mut changes)?;
+    super::catalogue::apply(&issue, patch, &mut changes)?;
+    if changes.is_empty() {
+        return Ok(());
+    }
+    issue.updated_at = dates::now();
+    issue.update()?;
+    changes.save(issue.id.get())?;
+    tell(&issue, &loaded.project.key, reassigned)?;
+    signals::issue_changed(&issue, &loaded.project.key)?;
+    loaded.issue = issue;
+    Ok(())
+}
+
+pub fn update(id: i64, patch: &Patch) -> Result<Loaded> {
+    let mut loaded = load(id, Level::Member)?;
+    apply(&mut loaded, patch)?;
+    Ok(loaded)
+}

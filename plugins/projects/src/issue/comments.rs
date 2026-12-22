@@ -1,0 +1,152 @@
+use acloud::directory::PartyKind;
+use acloud::http::Json;
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use super::{Loaded, load, watch};
+use crate::access::{self, Level};
+use crate::names::Names;
+use crate::tables::{Comment, Issue, NewComment};
+use crate::{dates, fail, rich, signals};
+
+const COMMENT_LIMIT: usize = 500;
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct CommentView {
+    pub id: i64,
+    pub author_id: String,
+    pub author_name: Option<String>,
+    pub body: Value,
+    pub body_text: String,
+    pub created_at: i64,
+    pub edited_at: Option<i64>,
+}
+
+pub fn list(issue: i64) -> Result<Vec<CommentView>> {
+    let mut found = Comment::query()
+        .filter(Comment::ISSUE_ID.eq(issue))
+        .order_by("id")
+        .all()?;
+    found.truncate(COMMENT_LIMIT);
+    let names = Names::load(found.iter().map(|c| c.author_id.clone()))?;
+    Ok(found
+        .into_iter()
+        .map(|c| CommentView {
+            id: c.id.get(),
+            author_name: names.get(&c.author_id),
+            author_id: c.author_id,
+            body: c.body.0,
+            body_text: c.body_text,
+            created_at: c.created_at,
+            edited_at: c.edited_at,
+        })
+        .collect())
+}
+
+fn words(document: &Value) -> Result<String> {
+    let text = rich::plain_text(document)?;
+    if text.is_empty() {
+        return Err(fail::invalid("Write something.", "Bitte etwas schreiben."));
+    }
+    Ok(text)
+}
+
+fn simplified(name: &str) -> String {
+    name.chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_lowercase()
+}
+
+pub fn mentioned(project: i64, text: &str) -> Result<Vec<String>> {
+    let mut found = Vec::new();
+    for name in rich::mentions(text) {
+        let wanted = simplified(&name);
+        let people: Vec<String> = acloud::directory::find(&name, 20)?
+            .into_iter()
+            .filter(|p| p.kind == PartyKind::User && simplified(&p.name) == wanted)
+            .map(|p| p.id)
+            .collect();
+        for person in people {
+            if !found.contains(&person) && access::may(project, &person, Level::Viewer)? {
+                found.push(person);
+            }
+        }
+    }
+    Ok(found)
+}
+
+fn announce(loaded: &Loaded, mentions: &[String]) -> Result<()> {
+    let Loaded { issue, project } = loaded;
+    let watchers: Vec<String> = watch::of(issue.id.get())?
+        .into_iter()
+        .filter(|id| !mentions.contains(id))
+        .collect();
+    signals::notify(signals::Kind::Mentioned, issue, &project.key, mentions)?;
+    signals::notify(signals::Kind::Commented, issue, &project.key, &watchers)?;
+    for person in mentions.iter().chain([&access::person()]) {
+        watch::add(issue.id.get(), person)?;
+    }
+    Ok(())
+}
+
+pub fn write(loaded: &Loaded, body: &Value) -> Result<i64> {
+    let text = words(body)?;
+    let mentions = mentioned(loaded.project.id.get(), &text)?;
+    let comment = Comment::insert(NewComment {
+        issue_id: loaded.issue.id.get(),
+        author_id: access::person(),
+        body: Json(body.clone()),
+        body_text: text,
+        created_at: dates::now(),
+        edited_at: None,
+    })?;
+    let mut issue = Issue::get(loaded.issue.id)?;
+    issue.updated_at = dates::now();
+    issue.update()?;
+    announce(loaded, &mentions)?;
+    signals::issue_changed(&issue, &loaded.project.key)?;
+    Ok(comment.id.get())
+}
+
+pub fn add(issue: i64, body: &Value) -> Result<()> {
+    let loaded = load(issue, Level::Member)?;
+    write(&loaded, body)?;
+    Ok(())
+}
+
+fn own(id: i64) -> Result<(Comment, Loaded, Level)> {
+    let comment = Comment::find(Id::from(id))?.ok_or_else(fail::not_found)?;
+    let loaded = load(comment.issue_id, Level::Member)?;
+    let level = access::require(loaded.project.id.get(), Level::Member)?;
+    Ok((comment, loaded, level))
+}
+
+pub fn edit(id: i64, body: &Value) -> Result<i64> {
+    let (mut comment, loaded, _) = own(id)?;
+    if comment.author_id != access::person() {
+        return Err(fail::denied(
+            "Only the author may edit a comment.",
+            "Nur die verfassende Person darf den Kommentar ändern.",
+        ));
+    }
+    comment.body_text = words(body)?;
+    comment.body = Json(body.clone());
+    comment.edited_at = Some(dates::now());
+    comment.update()?;
+    signals::issue_changed(&loaded.issue, &loaded.project.key)?;
+    Ok(loaded.issue.id.get())
+}
+
+pub fn remove(id: i64) -> Result<()> {
+    let (comment, loaded, level) = own(id)?;
+    if comment.author_id != access::person() && level < Level::Admin {
+        return Err(fail::denied(
+            "Only the author or an administrator may delete a comment.",
+            "Nur die verfassende Person oder ein Administrator darf den Kommentar löschen.",
+        ));
+    }
+    Comment::delete(comment.id)?;
+    signals::issue_changed(&loaded.issue, &loaded.project.key)
+}

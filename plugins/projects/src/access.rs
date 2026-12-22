@@ -1,0 +1,164 @@
+use std::cell::RefCell;
+
+use acloud::db::Table;
+use acloud::serde_json::json;
+use acloud::sharing::{self, Grantee};
+use acloud::{Id, Result, me};
+
+use crate::fail;
+use crate::tables::Project;
+
+pub const VIEW: &[&str] = &["view"];
+pub const EDIT: &[&str] = &["view", "edit"];
+pub const ALL: &[&str] = &["view", "edit", "administer", "delete", "share"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub enum Level {
+    Viewer = 1,
+    Member = 2,
+    Admin = 3,
+}
+
+impl Level {
+    pub fn actions(self) -> &'static [&'static str] {
+        match self {
+            Self::Viewer => VIEW,
+            Self::Member => EDIT,
+            Self::Admin => ALL,
+        }
+    }
+
+    pub fn word(self) -> &'static str {
+        match self {
+            Self::Viewer => "viewer",
+            Self::Member => "member",
+            Self::Admin => "admin",
+        }
+    }
+
+    pub fn parse(word: &str) -> Result<Self> {
+        match word {
+            "viewer" => Ok(Self::Viewer),
+            "member" => Ok(Self::Member),
+            "admin" => Ok(Self::Admin),
+            _ => Err(fail::invalid(
+                "Choose viewer, member or admin.",
+                "Bitte Betrachter, Mitglied oder Administrator wählen.",
+            )),
+        }
+    }
+
+    pub fn of_actions(actions: &[String]) -> Option<Self> {
+        let has = |action: &str| actions.iter().any(|a| a == action);
+        [Self::Admin, Self::Member, Self::Viewer]
+            .into_iter()
+            .find(|level| level.actions().iter().all(|a| has(a)))
+    }
+}
+
+pub fn level(project: i64) -> Result<Option<Level>> {
+    let item = Project::item(project);
+    if !item.can("view")? {
+        return Ok(None);
+    }
+    Ok(Some(if item.can("administer")? {
+        Level::Admin
+    } else if item.can("edit")? {
+        Level::Member
+    } else {
+        Level::Viewer
+    }))
+}
+
+pub fn require(project: i64, need: Level) -> Result<Level> {
+    let Some(found) = level(project)? else {
+        return Err(fail::not_found());
+    };
+    if found >= need {
+        return Ok(found);
+    }
+    Err(match need {
+        Level::Admin => fail::denied(
+            "Only project administrators may do this.",
+            "Das dürfen nur Projektadministratoren.",
+        ),
+        _ => fail::denied(
+            "Your role in this project is read-only.",
+            "Deine Rolle in diesem Projekt erlaubt nur Lesen.",
+        ),
+    })
+}
+
+pub fn project(id: i64, need: Level) -> Result<(Project, Level)> {
+    let level = require(id, need)?;
+    Ok((Project::get(Id::from(id))?, level))
+}
+
+pub struct Visible {
+    pub ids: Vec<i64>,
+    pub levels: Vec<(i64, Level)>,
+}
+
+impl Visible {
+    pub fn load() -> Result<Self> {
+        let held = sharing::accessible("project", "view")?;
+        let levels: Vec<(i64, Level)> = held
+            .iter()
+            .filter_map(|h| Some((h.id.parse().ok()?, Level::of_actions(&h.actions)?)))
+            .collect();
+        Ok(Self {
+            ids: levels.iter().map(|(id, _)| *id).collect(),
+            levels,
+        })
+    }
+
+    pub fn level(&self, project: i64) -> Option<Level> {
+        self.levels
+            .iter()
+            .find(|(id, _)| *id == project)
+            .map(|(_, level)| *level)
+    }
+
+    pub fn parameter(&self) -> acloud::http::Json<acloud::serde_json::Value> {
+        acloud::http::Json(json!(self.ids))
+    }
+}
+
+pub fn may(project: i64, person: &str, level: Level) -> Result<bool> {
+    let action = match level {
+        Level::Viewer => "view",
+        Level::Member => "edit",
+        Level::Admin => "administer",
+    };
+    let found = Project::item(project).who_may(action, &[person.to_owned()])?;
+    Ok(!found.is_empty())
+}
+
+thread_local! {
+    static ACTING: RefCell<Option<String>> = const { RefCell::new(None) };
+}
+
+pub fn person() -> String {
+    ACTING
+        .with_borrow(Clone::clone)
+        .or_else(|| me().ok().map(|actor| actor.id))
+        .unwrap_or_default()
+}
+
+pub fn acting_as<T>(person: &str, work: impl FnOnce() -> T) -> T {
+    ACTING.set(Some(person.to_owned()));
+    let result = work();
+    ACTING.set(None);
+    result
+}
+
+pub fn grantee(user: Option<String>, group: Option<String>) -> Result<Grantee> {
+    match (user, group) {
+        (Some(user), None) => Ok(Grantee::User(user)),
+        (None, Some(group)) => Ok(Grantee::Group(group)),
+        _ => Err(fail::invalid(
+            "Name a person or a group.",
+            "Bitte eine Person oder eine Gruppe angeben.",
+        )),
+    }
+}

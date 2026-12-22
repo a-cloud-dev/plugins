@@ -1,0 +1,122 @@
+use std::collections::HashMap;
+
+use acloud::prelude::*;
+
+use crate::access::{Level, Visible};
+use crate::names::Names;
+use crate::tables::{Project, ProjectStar};
+use crate::{access, input};
+
+const DIRECTORY_LIMIT: usize = 500;
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectView {
+    pub id: i64,
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub lead_id: Option<String>,
+    pub lead_name: Option<String>,
+    pub color: String,
+    pub kind: String,
+    pub created_at: i64,
+    pub archived: bool,
+    pub starred: bool,
+    pub role: i32,
+    pub open_issues: i64,
+}
+
+fn open_counts(visible: &Visible) -> Result<HashMap<i64, i64>> {
+    let rows: Vec<(i64, i64)> = acloud::db::statement(
+        r#"SELECT "project_id", count(*) FROM "issue"
+           WHERE "resolved_at" IS NULL
+             AND "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+           GROUP BY "project_id""#,
+    )
+    .bind(visible.parameter())
+    .rows()?;
+    Ok(rows.into_iter().collect())
+}
+
+pub fn views(projects: Vec<Project>, visible: &Visible) -> Result<Vec<ProjectView>> {
+    let person = access::person();
+    let stars: Vec<i64> = ProjectStar::query()
+        .filter(ProjectStar::USER_ID.eq(person))
+        .all()?
+        .into_iter()
+        .map(|s| s.project_id)
+        .collect();
+    let names = Names::load(projects.iter().filter_map(|p| p.lead_id.clone()))?;
+    let counts = open_counts(visible)?;
+    Ok(projects
+        .into_iter()
+        .map(|p| {
+            let id = p.id.get();
+            ProjectView {
+                id,
+                lead_name: names.of(p.lead_id.as_deref()),
+                starred: stars.contains(&id),
+                role: visible.level(id).map_or(0, |l| l as i32),
+                open_issues: counts.get(&id).copied().unwrap_or(0),
+                archived: p.archived_at.is_some(),
+                key: p.key,
+                name: p.name,
+                description: p.description,
+                lead_id: p.lead_id,
+                color: p.color,
+                kind: p.kind,
+                created_at: p.created_at,
+            }
+        })
+        .collect())
+}
+
+pub fn all(visible: &Visible) -> Result<Vec<Project>> {
+    Project::query()
+        .filter(Project::ID.is_in(visible.ids.iter().map(|&id| Id::from(id))))
+        .all()
+}
+
+pub fn list(text: &str, archived: bool) -> Result<Vec<ProjectView>> {
+    let visible = Visible::load()?;
+    let text = text.trim();
+    let mut found: Vec<Project> = all(&visible)?
+        .into_iter()
+        .filter(|p| p.archived_at.is_some() == archived)
+        .filter(|p| {
+            text.is_empty()
+                || input::contains(&p.name, text)
+                || p.key.starts_with(&text.to_uppercase())
+        })
+        .collect();
+    found.sort_by_key(|p| p.name.to_lowercase());
+    found.truncate(DIRECTORY_LIMIT);
+    views(found, &visible)
+}
+
+pub fn view(id: i64) -> Result<ProjectView> {
+    let level = access::require(id, Level::Viewer)?;
+    let visible = Visible {
+        ids: vec![id],
+        levels: vec![(id, level)],
+    };
+    views(vec![Project::get(Id::from(id))?], &visible)?
+        .pop()
+        .ok_or_else(crate::fail::not_found)
+}
+
+pub fn resolve(reference: &str) -> Result<i64> {
+    let is_number = !reference.is_empty() && reference.bytes().all(|b| b.is_ascii_digit());
+    let id = if is_number {
+        reference.parse().ok()
+    } else {
+        Project::query()
+            .filter(Project::KEY.eq(reference.to_uppercase()))
+            .first()?
+            .map(|p| p.id.get())
+    };
+    let id = id.ok_or_else(crate::fail::not_found)?;
+    access::require(id, Level::Viewer)?;
+    Ok(id)
+}

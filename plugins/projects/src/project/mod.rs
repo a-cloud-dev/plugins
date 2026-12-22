@@ -1,0 +1,165 @@
+pub mod change;
+pub mod config;
+mod defaults;
+pub mod directory;
+pub mod members;
+
+use acloud::prelude::*;
+use acloud::sharing::Grantee;
+
+use crate::access::{self, ALL, Level};
+use crate::tables::{NewProject, Project, ProjectStar};
+use crate::{dates, fail, input, signals};
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct CreateProject {
+    pub key: String,
+    pub name: String,
+    pub kind: String,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub lead_id: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+}
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateProject {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub description: Option<String>,
+    #[serde(default)]
+    pub color: Option<String>,
+    #[serde(default)]
+    pub lead_id: Option<String>,
+    #[serde(default)]
+    pub archived: Option<bool>,
+}
+
+fn key_of(text: &str) -> Result<String> {
+    let starts_well = text.starts_with(|c: char| c.is_ascii_uppercase());
+    let plain = text
+        .bytes()
+        .all(|b| b.is_ascii_uppercase() || b.is_ascii_digit());
+    if !(2..=10).contains(&text.len()) || !starts_well || !plain {
+        return Err(fail::invalid(
+            "Use 2 to 10 letters or digits, starting with a letter.",
+            "Bitte 2 bis 10 Buchstaben oder Ziffern verwenden, beginnend mit einem Buchstaben.",
+        ));
+    }
+    Ok(text.to_owned())
+}
+
+fn lead_of(lead: Option<String>, creator: &str) -> Result<String> {
+    let lead = lead.unwrap_or_else(|| creator.to_owned());
+    if lead != creator && acloud::people(std::slice::from_ref(&lead))?.is_empty() {
+        return Err(fail::invalid(
+            "This person does not exist.",
+            "Diese Person gibt es nicht.",
+        ));
+    }
+    Ok(lead)
+}
+
+fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
+    if input.kind != "scrum" && input.kind != "kanban" {
+        return Err(fail::invalid(
+            "Choose scrum or kanban.",
+            "Bitte Scrum oder Kanban wählen.",
+        ));
+    }
+    Ok(NewProject {
+        key: key_of(&input.key)?,
+        name: input::name(&input.name, 80)?,
+        description: input::short(input.description.as_deref().unwrap_or(""), 4000)?,
+        lead_id: Some(lead_of(input.lead_id, creator)?),
+        color: input::color(input.color.as_deref().unwrap_or("#1a73e8"))?,
+        kind: input.kind,
+        issue_counter: 0,
+        created_by: creator.to_owned(),
+        created_at: dates::now(),
+        archived_at: None,
+    })
+}
+
+pub fn create(input: CreateProject) -> Result<Project> {
+    let creator = access::person();
+    let new = checked(input, &creator)?;
+    let lead = new.lead_id.clone().unwrap_or_else(|| creator.clone());
+    let project = fail::named(
+        Project::insert(new),
+        "A project with this key already exists.",
+        "Ein Projekt mit diesem Schlüssel gibt es schon.",
+    )?;
+    let mut members = vec![(Grantee::User(creator.clone()), ALL)];
+    if lead != creator {
+        members.push((Grantee::User(lead), ALL));
+    }
+    project.resource().register_shared(&members)?;
+    defaults::seed(project.id.get())?;
+    Ok(project)
+}
+
+pub fn update(id: i64, input: UpdateProject) -> Result<Project> {
+    let (mut project, _) = access::project(id, Level::Admin)?;
+    if let Some(name) = input.name {
+        project.name = input::name(&name, 80)?;
+    }
+    if let Some(description) = input.description {
+        project.description = input::short(&description, 4000)?;
+    }
+    if let Some(color) = input.color {
+        project.color = input::color(&color)?;
+    }
+    if let Some(lead) = input.lead_id {
+        project.lead_id = Some(lead_of(Some(lead), &access::person())?);
+    }
+    if let Some(archived) = input.archived {
+        project.archived_at = archived.then(dates::now);
+    }
+    project.update()?;
+    signals::project_changed(&project)?;
+    Ok(project)
+}
+
+pub fn remove(id: i64) -> Result<()> {
+    let (project, _) = access::project(id, Level::Admin)?;
+    signals::project_removed(&project)?;
+    project.resource().unregister()?;
+    db_delete(project.id.get())?;
+    Ok(())
+}
+
+fn db_delete(project: i64) -> Result<()> {
+    acloud::db::statement(r#"DELETE FROM "issue" WHERE "project_id" = $1"#)
+        .bind(project)
+        .execute()?;
+    acloud::db::statement(r#"DELETE FROM "project" WHERE "id" = $1"#)
+        .bind(project)
+        .execute()?;
+    Ok(())
+}
+
+pub fn star(id: i64, starred: bool) -> Result<()> {
+    access::require(id, Level::Viewer)?;
+    let person = access::person();
+    let existing = ProjectStar::query()
+        .filter(ProjectStar::PROJECT_ID.eq(id))
+        .filter(ProjectStar::USER_ID.eq(person.clone()))
+        .first()?;
+    match (existing, starred) {
+        (None, true) => {
+            ProjectStar::insert(crate::tables::NewProjectStar {
+                project_id: id,
+                user_id: person,
+            })?;
+        }
+        (Some(row), false) => ProjectStar::delete(row.id)?,
+        _ => {}
+    }
+    Ok(())
+}

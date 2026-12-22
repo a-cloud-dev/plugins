@@ -1,0 +1,123 @@
+use acloud::notifications::{self, Notification};
+use acloud::prelude::*;
+use acloud::search::{self, Entry};
+use acloud::{Subject, Timestamp, live, me};
+
+use crate::tables::{Issue, Project};
+
+/// An issue was created or changed.
+#[event]
+pub const ITEM_CHANGED: Event<Issue>;
+
+/// An issue was removed.
+#[event]
+pub const ITEM_REMOVED: Event<Issue>;
+
+/// A project was removed with all its issues.
+#[event]
+pub const PROJECT_REMOVED: Event<Project>;
+
+pub fn path(project_key: &str, number: i64) -> String {
+    format!("/{project_key}/issues/{project_key}-{number}")
+}
+
+pub fn entry(issue: &Issue, project_key: &str) -> Entry {
+    Entry {
+        id: issue.id.to_string(),
+        about: vec![
+            Subject::from(&Project::item(issue.project_id)),
+            Subject::from(issue),
+        ],
+        title: format!("{project_key}-{} {}", issue.number, issue.summary),
+        text: issue.description_text.chars().take(2000).collect(),
+        path: path(project_key, issue.number),
+        changed_at: Timestamp::from_unix_seconds(issue.updated_at),
+    }
+}
+
+pub fn issue_changed(issue: &Issue, project_key: &str) -> Result<()> {
+    ITEM_CHANGED.publish(issue)?;
+    live::changed(&Project::item(issue.project_id))?;
+    search::put(&[entry(issue, project_key)])
+}
+
+pub fn issue_removed(issue: &Issue) -> Result<()> {
+    ITEM_REMOVED.publish(issue)?;
+    live::changed(&Project::item(issue.project_id))?;
+    notifications::withdraw(issue)?;
+    search::remove(&[issue.id.to_string()])
+}
+
+pub fn project_changed(project: &Project) -> Result<()> {
+    live::changed(&project.resource())
+}
+
+pub fn members_changed(project: i64) -> Result<()> {
+    live::changed(&Project::item(project))
+}
+
+pub fn project_removed(project: &Project) -> Result<()> {
+    let ids: Vec<(i64,)> =
+        acloud::db::statement(r#"SELECT "id" FROM "issue" WHERE "project_id" = $1"#)
+            .bind(project.id.get())
+            .rows()?;
+    for chunk in ids.chunks(200) {
+        let ids: Vec<String> = chunk.iter().map(|(id,)| id.to_string()).collect();
+        search::remove(&ids)?;
+    }
+    PROJECT_REMOVED.publish(project)?;
+    live::changed(&project.resource())
+}
+
+#[derive(Clone, Copy)]
+pub enum Kind {
+    Assigned,
+    Mentioned,
+    Commented,
+    Changed,
+}
+
+impl Kind {
+    fn word(self) -> &'static str {
+        match self {
+            Self::Assigned => "assigned",
+            Self::Mentioned => "mentioned",
+            Self::Commented => "commented",
+            Self::Changed => "changed",
+        }
+    }
+}
+
+pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
+    let actor = me()?;
+    let recipients: Vec<String> = to.iter().filter(|id| **id != actor.id).cloned().collect();
+    if recipients.is_empty() {
+        return Ok(());
+    }
+    Notification::new(
+        kind.word(),
+        &Project::item(issue.project_id),
+        path(project_key, issue.number),
+    )
+    .about(issue)
+    .argument("actor", actor.name)
+    .argument("key", format!("{project_key}-{}", issue.number))
+    .argument("summary", issue.summary.clone())
+    .send(&recipients)?;
+    Ok(())
+}
+
+pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<()> {
+    Notification::new(
+        "due",
+        &Project::item(issue.project_id),
+        path(project_key, issue.number),
+    )
+    .about(issue)
+    .argument("key", format!("{project_key}-{}", issue.number))
+    .argument("date", date)
+    .argument("summary", issue.summary.clone())
+    .key(format!("due-{}-{date}", issue.id))
+    .send(&[to.to_owned()])?;
+    Ok(())
+}

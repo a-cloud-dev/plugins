@@ -1,0 +1,193 @@
+use acloud::prelude::*;
+
+use crate::access::{self, Level};
+use crate::tables::{Issue, NewSprint, Sprint};
+use crate::{dates, fail, input, signals};
+
+#[acloud::data]
+#[derive(Clone)]
+#[serde(rename_all = "camelCase")]
+pub struct SprintView {
+    pub id: i64,
+    pub project_id: i64,
+    pub name: String,
+    pub goal: String,
+    pub state: String,
+    pub starts_at: Option<i64>,
+    pub ends_at: Option<i64>,
+    pub completed_at: Option<i64>,
+    pub committed_points: Option<f64>,
+    pub completed_points: Option<f64>,
+}
+
+impl From<Sprint> for SprintView {
+    fn from(s: Sprint) -> Self {
+        Self {
+            id: s.id.get(),
+            project_id: s.project_id,
+            name: s.name,
+            goal: s.goal,
+            state: s.state,
+            starts_at: s.starts_at,
+            ends_at: s.ends_at,
+            completed_at: s.completed_at,
+            committed_points: s.committed_points,
+            completed_points: s.completed_points,
+        }
+    }
+}
+
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct SprintStart {
+    #[serde(default)]
+    pub name: Option<String>,
+    #[serde(default)]
+    pub goal: String,
+    pub starts_at: i64,
+    pub ends_at: i64,
+}
+
+fn load(id: i64, need: Level) -> Result<Sprint> {
+    let sprint = Sprint::find(Id::from(id))?.ok_or_else(fail::not_found)?;
+    access::require(sprint.project_id, need)?;
+    Ok(sprint)
+}
+
+fn changed(project: i64) -> Result<()> {
+    signals::members_changed(project)
+}
+
+pub fn create(project: i64, name: Option<&str>) -> Result<SprintView> {
+    let (found, _) = access::project(project, Level::Member)?;
+    let count = Sprint::query()
+        .filter(Sprint::PROJECT_ID.eq(project))
+        .count()?;
+    let name = match name {
+        Some(name) if !name.trim().is_empty() => input::name(name, 80)?,
+        _ => format!("{} Sprint {}", found.key, count + 1),
+    };
+    let sprint = Sprint::insert(NewSprint {
+        project_id: project,
+        name,
+        goal: String::new(),
+        state: "planned".to_owned(),
+        starts_at: None,
+        ends_at: None,
+        completed_at: None,
+        committed_points: None,
+        completed_points: None,
+        created_at: dates::now(),
+    })?;
+    changed(project)?;
+    Ok(sprint.into())
+}
+
+pub fn rename(id: i64, name: &str, goal: &str) -> Result<SprintView> {
+    let mut sprint = load(id, Level::Member)?;
+    sprint.name = input::name(name, 80)?;
+    sprint.goal = input::short(goal, 500)?;
+    sprint.update()?;
+    changed(sprint.project_id)?;
+    Ok(sprint.into())
+}
+
+fn points(sprint: i64, resolved_only: bool) -> Result<f64> {
+    let query = Issue::query().filter(Issue::SPRINT_ID.eq(sprint));
+    let found = if resolved_only {
+        query.filter(Issue::RESOLVED_AT.is_not_null()).all()?
+    } else {
+        query.all()?
+    };
+    Ok(found.iter().filter_map(|i| i.points).sum())
+}
+
+pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
+    let mut sprint = load(id, Level::Admin)?;
+    if sprint.state != "planned" {
+        return Err(fail::invalid(
+            "Only a planned sprint can be started.",
+            "Nur ein geplanter Sprint kann gestartet werden.",
+        ));
+    }
+    if input.ends_at <= input.starts_at {
+        return Err(fail::invalid(
+            "The end must follow the start.",
+            "Das Ende muss nach dem Beginn liegen.",
+        ));
+    }
+    let active = Sprint::query()
+        .filter(Sprint::PROJECT_ID.eq(sprint.project_id))
+        .filter(Sprint::STATE.eq("active".to_owned()))
+        .count()?;
+    if active > 0 {
+        return Err(fail::invalid(
+            "Another sprint is already active.",
+            "Ein anderer Sprint läuft bereits.",
+        ));
+    }
+    if let Some(name) = input.name.as_deref().filter(|n| !n.trim().is_empty()) {
+        sprint.name = input::name(name, 80)?;
+    }
+    sprint.goal = input::short(&input.goal, 500)?;
+    sprint.state = "active".to_owned();
+    sprint.starts_at = Some(input.starts_at);
+    sprint.ends_at = Some(input.ends_at);
+    sprint.committed_points = Some(points(id, false)?);
+    sprint.update()?;
+    changed(sprint.project_id)?;
+    Ok(sprint.into())
+}
+
+fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
+    let open = Issue::query()
+        .filter(Issue::SPRINT_ID.eq(sprint))
+        .filter(Issue::RESOLVED_AT.is_null())
+        .all()?;
+    for mut issue in open {
+        issue.sprint_id = to;
+        issue.updated_at = dates::now();
+        issue.update()?;
+    }
+    Ok(())
+}
+
+pub fn complete(id: i64, move_to: Option<i64>) -> Result<SprintView> {
+    let mut sprint = load(id, Level::Admin)?;
+    if sprint.state != "active" {
+        return Err(fail::invalid(
+            "Only the active sprint can be completed.",
+            "Nur der laufende Sprint kann abgeschlossen werden.",
+        ));
+    }
+    if let Some(target) = move_to {
+        let target = Sprint::find(Id::from(target))?
+            .filter(|s| s.project_id == sprint.project_id && s.state != "closed");
+        if target.is_none_or(|s| s.id.get() == id) {
+            return Err(fail::invalid(
+                "Choose another sprint.",
+                "Bitte einen anderen Sprint wählen.",
+            ));
+        }
+    }
+    sprint.completed_points = Some(points(id, true)?);
+    sprint.completed_at = Some(dates::now());
+    sprint.state = "closed".to_owned();
+    move_open(id, move_to)?;
+    sprint.update()?;
+    changed(sprint.project_id)?;
+    Ok(sprint.into())
+}
+
+pub fn remove(id: i64) -> Result<()> {
+    let sprint = load(id, Level::Admin)?;
+    if sprint.state == "active" {
+        return Err(fail::invalid(
+            "Complete the active sprint first.",
+            "Bitte zuerst den laufenden Sprint abschließen.",
+        ));
+    }
+    let project = sprint.project_id;
+    Sprint::delete(sprint.id)?;
+    changed(project)
+}
