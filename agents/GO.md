@@ -8,6 +8,10 @@ Plugins that may start: wiki, projects
 - Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (2e56acc4 or later). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. The container image `ghcr.io/a-cloud-dev/a.cloud:0.6.0` is being published; use it if you can pull it.
 - Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads. Not yet: files, http-client, secrets, render.
 
+## Reviews
+
+What the lead session found when trying your plugin is in `agents/reviews/<id>.md`. Read it at every check and do it first. Now there: wiki.
+
 ## News
 
 - 2026-12-23, **breaking**: SDK main is fa25f4c. The command is now `acloud-plugin` (it clashed with the server program `acloud`): pull, `cargo install --path crates/acloud-cli --locked` again, replace the name in your notes and scripts. New: several modules for pages, types of views in `generated.ts`, `dev` prints the address of the page, all limits in `guide/README.md`.
