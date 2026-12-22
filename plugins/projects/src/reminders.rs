@@ -6,7 +6,7 @@ use crate::tables::{NewReminder, Reminder};
 use crate::work::jobs;
 use crate::{dates, signals};
 
-const AT_ONCE: usize = 500;
+const AT_ONCE: usize = 40;
 
 fn due() -> Result<Vec<(i64,)>> {
     let tomorrow = dates::date_text(dates::now() + dates::DAY);
@@ -16,7 +16,7 @@ fn due() -> Result<Vec<(i64,)>> {
              AND i."due_date" IS NOT NULL AND i."due_date" <= $1
              AND NOT EXISTS (SELECT 1 FROM "reminder" r WHERE r."issue_id" = i."id"
                AND r."user_id" = i."assignee_id" AND r."due_date" = i."due_date")
-           ORDER BY i."id" LIMIT 500"#,
+           ORDER BY i."id" LIMIT 40"#,
     )
     .bind(tomorrow)
     .rows()
