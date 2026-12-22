@@ -11,6 +11,7 @@ Plugins that may start: wiki, projects
 ## News
 
 - 2026-12-22: `FileField` still shows the chosen file after a successful send; it is being fixed in the SDK. The UI library gets a new version (components and icons) soon: use only `@a-cloud/ui`, no components of your own, and you get it for free.
+- 2026-12-23: the reworked UI library and the new icons are on a.cloud main (51625fd6). Build your server from that state or later, so that your pictures show the new look. `docs/ui.md` and `docs/ui-components.md` there describe it, above all "As few popups as possible".
 - Limits: 1 GiB of stored data per plugin, 5000 rows and 512 KiB per query, 256 KiB per request body, 4 MiB for the page bundle.
 
 ## Order of work
