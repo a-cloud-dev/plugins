@@ -9,11 +9,13 @@ function Subtasks({ data, onSubtask }: IssueProps) {
   const { detail, config, project } = data
   const done = detail.subtasks.filter((issue) => issue.resolved).length
   const total = detail.subtasks.length
+  const level = config.types.find((type) => type.id === detail.issue.typeId)?.level ?? 1
+  const canAdd = detail.mayEdit && config.types.some((type) => type.level === level + 1)
   return (
     <Stack gap={2}>
       <Row gap={2} align="between">
         <Text>{t('prj.subtasks')}</Text>
-        {detail.mayEdit ? <IconButton icon="plus" label={t('prj.subtask.add')} onPress={() => onSubtask(detail.issue.id)} /> : null}
+        {canAdd ? <IconButton icon="plus" label={t('prj.subtask.add')} onPress={() => onSubtask({ parent: detail.issue.id, childLevel: level + 1 })} /> : null}
       </Row>
       {total > 0 ? <ProgressBar value={done / total} label={t('prj.release.progress', { done, total })} /> : null}
       <List label={t('prj.subtasks')}>

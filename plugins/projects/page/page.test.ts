@@ -48,3 +48,16 @@ test('the directory says so when there is no project', async () => {
   expect(page.find('List', 'Projects').props.empty).toContain('No projects yet')
   page.close()
 })
+
+test('a new issue can be an epic and is sent to its project', async () => {
+  const types = [...config.types, { id: 2, name: 'Epic', icon: 'bolt', color: '#9334e6', level: 0 }]
+  const page = await openPage({ view: 'ProjectBoard', data: board, visit: (visit) => (visit.call ? { value: types } : {}) })
+
+  await page.press(page.find('NavAction', 'Create issue'))
+
+  expect(page.find('Select', 'Type').props.options.map((option) => option.label)).toEqual(['Task', 'Epic'])
+  await page.change(page.find('TextField', 'Summary'), 'Launch')
+  await page.fire(page.all('Form').at(-1)!, 'submit', null)
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Launch' }, back: '/WEB/board' } })
+  page.close()
+})

@@ -4,7 +4,8 @@ import { get, post } from './generated.ts'
 import { PRIORITIES, ROLE, useText } from './model.ts'
 import type { IssueType, ProjectView } from './types.ts'
 
-export type IssueRequest = { parent?: number; status?: number; sprint?: number; project?: string }
+export type Child = { parent: number; childLevel: number }
+export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string }
 
 type CreateIssueProps = {
   request: IssueRequest | null
@@ -37,7 +38,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const wanted = draft.project || request?.project || current?.key || ''
   const project = writable.find((entry) => entry.key === wanted) ?? writable[0]
   const all = useTypes(request === null ? '' : (project?.key ?? ''))
-  const types = all.filter((type) => (request?.parent === undefined ? type.level > 0 && type.level < 2 : type.level === 2))
+  const types = all.filter((type) => (request?.childLevel === undefined ? type.level < 2 : type.level === request.childLevel))
   const chosen = types.find((type) => String(type.id) === draft.type) ?? types.find((type) => type.name === 'Task') ?? types[0]
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
   const close = () => {

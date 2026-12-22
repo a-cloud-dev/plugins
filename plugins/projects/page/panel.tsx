@@ -1,9 +1,10 @@
 import { SidePanel, useVisit } from '@a-cloud/ui'
+import type { Child } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { Issue } from './issue.tsx'
 import type { PanelData } from './types.ts'
 
-type PanelProps = { data: PanelData; back: string; closed: string; onSubtask: (parent: number) => void }
+type PanelProps = { data: PanelData; back: string; closed: string; onSubtask: (child: Child) => void }
 
 export function Panel({ data, back, closed, onSubtask }: PanelProps) {
   const visit = useVisit()

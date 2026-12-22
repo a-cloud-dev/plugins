@@ -6,10 +6,11 @@ import { Activity, Comments } from './issue-comments.tsx'
 import { Extras } from './issue-extras.tsx'
 import { Fields } from './issue-fields.tsx'
 import { Worklog } from './issue-worklog.tsx'
+import type { Child } from './create-issue.tsx'
 import { ROLE, typeLook, useText } from './model.ts'
 import type { PanelData } from './types.ts'
 
-export type IssueProps = { data: PanelData; back: string; closed: string; onSubtask: (parent: number) => void; full?: boolean }
+export type IssueProps = { data: PanelData; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean }
 
 function Head({ data, back, closed, full }: IssueProps) {
   const t = useText()

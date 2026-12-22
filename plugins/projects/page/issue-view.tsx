@@ -15,7 +15,7 @@ export function ProjectIssue({ frame, project, panel }: IssueViewProps) {
   return (
     <Shell frame={frame} title={`${key} ${panel.detail.issue.summary}`.slice(0, 500)} active="issue" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="issues" back={back} />
-      <Issue key={panel.detail.issue.id} data={panel} back={back} closed={`/${project.key}/board`} onSubtask={(parent) => setCreating({ parent })} full />
+      <Issue key={panel.detail.issue.id} data={panel} back={back} closed={`/${project.key}/board`} onSubtask={setCreating} full />
     </Shell>
   )
 }
