@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { IssueDetailView } from '@/types/api'
 import { useConnect } from '@/features/connect/light'
-import { PluginEntityBadges, PluginSlotHost } from '@/features/plugins/light'
 import { RichField } from '@/features/richtext'
 import { IconButton } from '@/ui/Button'
 import { Menu, type MenuEntry } from '@/ui/Menu'
@@ -60,8 +59,6 @@ export function IssuePanel({ detail, panel }: Props) {
               <RichField value={detail.description} version={issue.updatedAt} labels={richLabels(t, t('prj.description'))} source={richSource(t, project.id)} readOnly={!editable} onSave={async (description) => { await act(() => projectsApi.patch(issue.id, { description })) }} />
             </section>
             <IssueExtras detail={detail} />
-            <PluginEntityBadges targetKind="issue" targetId={issue.key} />
-            <PluginSlotHost target="projects.issue.sidebar" context={{ issueKey: issue.key, projectKey: project.key, issueId: issue.id }} />
             <IssueWorklog detail={detail} />
             <Tabs value={tab} onValueChange={setTab} className="gap-0 border-b border-border">
               <TabsList className="h-row">
