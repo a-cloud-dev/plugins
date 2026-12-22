@@ -1,4 +1,4 @@
-import { Board, Checkbox, Hotkey, Row, Select, Text, TextField, useRemember, useState, useVisit, type ComponentProps } from '@a-cloud/ui'
+import { Board, Hotkey, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, useVisit, type ComponentProps } from '@a-cloud/ui'
 import { boardCards, boardColumns, boardLanes, moveOf, nextKey, quickly, type Group } from './board-model.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -42,16 +42,13 @@ export function ProjectBoard({ frame, project, config, board, panel }: BoardProp
   return (
     <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
-      <Row gap={3} wrap align="between">
-        <Row gap={3} wrap>
-          <TextField label={t('prj.filter.text')} value={text} onChange={setText} />
-          <Checkbox label={t('prj.filter.mine')} checked={mine} onChange={setMine} />
-          <Checkbox label={t('prj.filter.recent')} checked={recent} onChange={setRecent} />
-        </Row>
-        <Row gap={3}>
-          {board.sprint ? <Text tone="muted">{board.sprint.name}</Text> : null}
-          <Select label={t('prj.board.group')} value={grouping} options={GROUPS.map((value) => ({ value, label: t(value === 'none' ? 'prj.group.none' : `prj.group.${value}`) }))} onChange={setGroup} />
-        </Row>
+      <Row gap={2} wrap>
+        <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />
+        <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={setMine} />
+        <ToggleChip label={t('prj.filter.recent')} pressed={recent} onChange={setRecent} />
+        <Spacer />
+        {board.sprint ? <Text tone="muted">{board.sprint.name}</Text> : null}
+        <Select label={t('prj.board.group')} compact value={grouping} options={GROUPS.map((value) => ({ value, label: t(value === 'none' ? 'prj.group.none' : `prj.group.${value}`) }))} onChange={setGroup} />
       </Row>
       {error ? <Text tone="danger">{error}</Text> : null}
       <Board

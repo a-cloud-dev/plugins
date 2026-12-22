@@ -37,7 +37,7 @@ test('a dropped card moves to the status of its column, between its neighbours',
 test('the quick filter keeps only my issues', async () => {
   const page = await openPage({ view: 'ProjectBoard', data: board })
 
-  await page.change(page.find('Checkbox', 'My issues'), true)
+  await page.change(page.find('ToggleChip', 'My issues'), true)
 
   expect(page.find('Board', 'Board').props.cards.map((card) => card.id)).toEqual(['1'])
   page.close()

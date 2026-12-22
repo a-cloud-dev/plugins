@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, Icon, IconButton, Row, Stack, Tabs, Text, TextField, useState, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, Icon, IconButton, Row, Stack, Tabs, Text, TextField, useState, useVisit } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { docLines, docText, isPlain, textToDoc } from './doc.ts'
 import { get, patch, put, remove } from './generated.ts'
@@ -47,26 +47,18 @@ function Title({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const current = data.detail.issue.summary
-  const [summary, setSummary] = useState(current)
   if (!data.detail.mayEdit) return <Text size="large">{current}</Text>
-  const changed = summary.trim() !== '' && summary !== current
-  return (
-    <Form error={error} onSubmit={() => void act('patch', patch(`/issues/${data.detail.issue.id}`), { patch: { summary }, back })}>
-      <TextField label={t('prj.field.summary')} maxLength={255} value={summary} onChange={setSummary} />
-      {changed ? <Button type="submit" variant="filled">{t('prj.save')}</Button> : null}
-    </Form>
-  )
+  const save = (summary: string) => {
+    if (summary.trim() !== '') void act('patch', patch(`/issues/${data.detail.issue.id}`), { patch: { summary }, back })
+  }
+  return <TextField label={t('prj.field.summary')} maxLength={255} value={current} error={error} onCommit={save} />
 }
 
 function Description({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const { detail } = data
-  const current = docText(detail.description)
-  const [text, setText] = useState(current)
-  const editable = detail.mayEdit && isPlain(detail.description)
-  const save = () => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description: textToDoc(text) }, back })
-  if (!editable) {
+  if (!detail.mayEdit || !isPlain(detail.description)) {
     return (
       <Stack gap={1}>
         <Text tone="muted">{t('prj.description')}</Text>
@@ -74,12 +66,8 @@ function Description({ data, back }: IssueProps) {
       </Stack>
     )
   }
-  return (
-    <Form error={error} onSubmit={save}>
-      <TextField label={t('prj.description')} multiline value={text} onChange={setText} />
-      {text !== current ? <Button type="submit" variant="filled">{t('prj.save')}</Button> : null}
-    </Form>
-  )
+  const save = (text: string) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description: textToDoc(text) }, back })
+  return <TextField label={t('prj.description')} multiline value={docText(detail.description)} error={error} onCommit={save} />
 }
 
 export function Issue(props: IssueProps) {
