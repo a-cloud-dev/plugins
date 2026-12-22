@@ -51,10 +51,13 @@ pub fn list(issue: i64) -> Result<Vec<LinkView>> {
 pub fn add(issue: i64, key: &str, kind: &str) -> Result<()> {
     let from = load(issue, Level::Member)?;
     if !KINDS.contains(&kind) {
-        return Err(fail::invalid("Unknown link type.", "Unbekannte Verknüpfungsart."));
+        return Err(fail::invalid(
+            "Unknown link type.",
+            "Unbekannte Verknüpfungsart.",
+        ));
     }
-    let (target, _) = find_by_key(key)?
-        .ok_or_else(|| fail::invalid("Unknown issue.", "Unbekannter Vorgang."))?;
+    let (target, _) =
+        find_by_key(key)?.ok_or_else(|| fail::invalid("Unknown issue.", "Unbekannter Vorgang."))?;
     if target.id.get() == issue {
         return Err(fail::invalid(
             "An issue cannot link to itself.",
@@ -72,7 +75,12 @@ pub fn add(issue: i64, key: &str, kind: &str) -> Result<()> {
             to_id: target.id.get(),
             kind: kind.to_owned(),
         })?;
-        history::activity(issue, "link", None, Some(format!("{kind} {}", key.to_uppercase())))?;
+        history::activity(
+            issue,
+            "link",
+            None,
+            Some(format!("{kind} {}", key.to_uppercase())),
+        )?;
         signals::issue_changed(&from.issue, &from.project.key)?;
     }
     Ok(())

@@ -142,9 +142,7 @@ fn checked(project: i64, input: &RuleInput) -> Result<NewRule> {
 
 pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
     access::require(project, Level::Admin)?;
-    let count = Rule::query()
-        .filter(Rule::PROJECT_ID.eq(project))
-        .count()?;
+    let count = Rule::query().filter(Rule::PROJECT_ID.eq(project)).count()?;
     if count >= RULE_LIMIT {
         return Err(fail::invalid(
             "A project holds at most 50 rules.",

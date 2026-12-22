@@ -27,9 +27,7 @@ fn collect(node: &Value, depth: usize, out: &mut String) -> Result<()> {
         out.push_str(text);
     }
     if let Some(children) = object.get("content") {
-        let list = children
-            .as_array()
-            .ok_or_else(broken)?;
+        let list = children.as_array().ok_or_else(broken)?;
         for child in list {
             collect(child, depth + 1, out)?;
         }
@@ -45,7 +43,10 @@ fn collect(node: &Value, depth: usize, out: &mut String) -> Result<()> {
 
 pub fn plain_text(document: &Value) -> Result<String> {
     if document.to_string().len() > MAX_RICH_BYTES {
-        return Err(fail::invalid("This text is too large.", "Dieser Text ist zu groß."));
+        return Err(fail::invalid(
+            "This text is too large.",
+            "Dieser Text ist zu groß.",
+        ));
     }
     let mut text = String::new();
     collect(document, 0, &mut text)?;

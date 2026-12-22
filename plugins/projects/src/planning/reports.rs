@@ -4,8 +4,8 @@ use acloud::serde_json::json;
 
 use super::sprints::SprintView;
 use crate::access::{self, Level};
-use crate::tables::{Issue, Sprint};
 use crate::dates::{self, DAY};
+use crate::tables::{Issue, Sprint};
 
 const MAX_POINTS: i64 = 400;
 const VELOCITY_SPRINTS: usize = 8;
@@ -71,7 +71,9 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Vec<BurndownPoint> {
     };
     let scope: f64 = issues.iter().filter_map(|i| i.points).sum();
     let committed = sprint.committed_points.unwrap_or(0.0).max(scope);
-    let last = end.max(sprint.completed_at.unwrap_or(end)).min(dates::now());
+    let last = end
+        .max(sprint.completed_at.unwrap_or(end))
+        .min(dates::now());
     let span = (end - start).max(1) as f64;
     let first_day = start.div_euclid(DAY) * DAY;
     (0..MAX_POINTS)
@@ -183,7 +185,10 @@ pub fn report(project: i64, sprint: Option<i64>, count: i64) -> Result<Report> {
     Ok(Report {
         sprint_done: done as i64,
         sprint_open: (issues.len() - done) as i64,
-        burndown: sprint.as_ref().map(|s| burndown(s, &issues)).unwrap_or_default(),
+        burndown: sprint
+            .as_ref()
+            .map(|s| burndown(s, &issues))
+            .unwrap_or_default(),
         sprint: sprint.map(SprintView::from),
         flow: flow(project, count)?,
         velocity: velocity(project)?,

@@ -48,10 +48,7 @@ pub fn find_by_key(key: &str) -> Result<Option<(Issue, Project)>> {
     let Some((prefix, number)) = parse_key(key) else {
         return Ok(None);
     };
-    let Some(project) = Project::query()
-        .filter(Project::KEY.eq(prefix))
-        .first()?
-    else {
+    let Some(project) = Project::query().filter(Project::KEY.eq(prefix)).first()? else {
         return Ok(None);
     };
     if access::level(project.id.get())?.is_none() {

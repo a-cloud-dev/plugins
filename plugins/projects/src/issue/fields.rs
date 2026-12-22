@@ -69,12 +69,7 @@ pub fn kind(project: i64, id: i64) -> Result<IssueType> {
         .ok_or_else(|| fail::invalid("Unknown type.", "Unbekannter Typ."))
 }
 
-pub fn parent(
-    project: i64,
-    parent: i64,
-    child_level: i32,
-    child: Option<i64>,
-) -> Result<Issue> {
+pub fn parent(project: i64, parent: i64, child_level: i32, child: Option<i64>) -> Result<Issue> {
     if child == Some(parent) {
         return Err(fail::invalid(
             "An issue cannot be its own parent.",

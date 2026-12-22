@@ -31,9 +31,13 @@ fn quoted(
     while let Some((_, c)) = chars.get(index) {
         match c {
             '\\' => {
-                let (_, next) = chars
-                    .get(index + 1)
-                    .ok_or_else(|| QueryError::new("unfinished string", "Die Zeichenkette ist nicht beendet", start))?;
+                let (_, next) = chars.get(index + 1).ok_or_else(|| {
+                    QueryError::new(
+                        "unfinished string",
+                        "Die Zeichenkette ist nicht beendet",
+                        start,
+                    )
+                })?;
                 text.push(*next);
                 index += 2;
             }
@@ -44,19 +48,31 @@ fn quoted(
             }
         }
     }
-    Err(QueryError::new("unfinished string", "Die Zeichenkette ist nicht beendet", start))
+    Err(QueryError::new(
+        "unfinished string",
+        "Die Zeichenkette ist nicht beendet",
+        start,
+    ))
 }
 
 pub fn tokens(source: &str) -> Result<Vec<(Token, usize)>, QueryError> {
     if source.chars().count() > MAX_QUERY_CHARS {
-        return Err(QueryError::new("the query is too long", "Die Abfrage ist zu lang", MAX_QUERY_CHARS));
+        return Err(QueryError::new(
+            "the query is too long",
+            "Die Abfrage ist zu lang",
+            MAX_QUERY_CHARS,
+        ));
     }
     let chars: Vec<(usize, char)> = source.char_indices().collect();
     let mut out = Vec::new();
     let mut index = 0;
     while let Some(&(position, c)) = chars.get(index) {
         if out.len() > MAX_TOKENS {
-            return Err(QueryError::new("the query is too complex", "Die Abfrage ist zu komplex", position));
+            return Err(QueryError::new(
+                "the query is too complex",
+                "Die Abfrage ist zu komplex",
+                position,
+            ));
         }
         let next = chars.get(index + 1).map(|(_, n)| *n);
         let (token, width) = match c {
@@ -93,7 +109,8 @@ pub fn tokens(source: &str) -> Result<Vec<(Token, usize)>, QueryError> {
             }
             other => {
                 return Err(QueryError::new(
-                    format!("unexpected character {other}"), format!("Unerwartetes Zeichen {other}"),
+                    format!("unexpected character {other}"),
+                    format!("Unerwartetes Zeichen {other}"),
                     position,
                 ));
             }

@@ -67,18 +67,20 @@ fn priority_of(text: &str) -> Result<Option<i32>> {
         "highest" => Some(5),
         other => other.parse().ok().filter(|n| (1..=5).contains(n)),
     };
-    word.map(Some).ok_or_else(|| {
-        fail::invalid("The priority is 1 to 5.", "Die Priorität ist 1 bis 5.")
-    })
+    word.map(Some)
+        .ok_or_else(|| fail::invalid("The priority is 1 to 5.", "Die Priorität ist 1 bis 5."))
 }
 
 fn draft(columns: &Columns, row: &csv::StringRecord, types: &[IssueType]) -> Result<Draft> {
     let points = columns.read(row, "points");
     let points = match points.is_empty() {
         true => None,
-        false => Some(points.replace(',', ".").parse().map_err(|_| {
-            fail::invalid("Points are a number.", "Punkte sind eine Zahl.")
-        })?),
+        false => Some(
+            points
+                .replace(',', ".")
+                .parse()
+                .map_err(|_| fail::invalid("Points are a number.", "Punkte sind eine Zahl."))?,
+        ),
     };
     let due = columns.read(row, "due");
     let labels = columns
@@ -93,7 +95,9 @@ fn draft(columns: &Columns, row: &csv::StringRecord, types: &[IssueType]) -> Res
         priority: priority_of(columns.read(row, "priority"))?,
         labels,
         points,
-        due_date: (!due.is_empty()).then(|| dates::checked_date(due)).transpose()?,
+        due_date: (!due.is_empty())
+            .then(|| dates::checked_date(due))
+            .transpose()?,
         ..Draft::default()
     })
 }

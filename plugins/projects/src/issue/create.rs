@@ -36,7 +36,12 @@ pub fn start_status(project: i64, wanted: Option<i64>) -> Result<Status> {
     statuses
         .into_iter()
         .nth(first_todo.unwrap_or(0))
-        .ok_or_else(|| fail::invalid("The project has no status.", "Das Projekt hat keinen Status."))
+        .ok_or_else(|| {
+            fail::invalid(
+                "The project has no status.",
+                "Das Projekt hat keinen Status.",
+            )
+        })
 }
 
 fn next_number(project: i64) -> Result<i64> {

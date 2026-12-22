@@ -90,6 +90,9 @@ mod tests {
             assert_eq!(parse_date(text), None, "{text}");
         }
         assert_eq!(date_text(start_of_week(0)), "1969-12-29");
-        assert_eq!(date_text(start_of_month(parse_date("2026-12-22").unwrap_or(0))), "2026-12-01");
+        assert_eq!(
+            date_text(start_of_month(parse_date("2026-12-22").unwrap_or(0))),
+            "2026-12-01"
+        );
     }
 }

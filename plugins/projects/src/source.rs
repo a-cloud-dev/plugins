@@ -1,8 +1,8 @@
 use acloud::prelude::*;
 use acloud::search::Batch;
 
-use crate::tables::{Issue, Project};
 use crate::signals;
+use crate::tables::{Issue, Project};
 
 #[acloud::search_source]
 fn issues(after: Option<String>, limit: u32) -> Result<Batch> {
@@ -11,10 +11,7 @@ fn issues(after: Option<String>, limit: u32) -> Result<Batch> {
     let found = Issue::query()
         .filter(Issue::ID.gt(Id::from(after)))
         .order_by("id")
-        .page(acloud::http::Page {
-            offset: 0,
-            limit,
-        })
+        .page(acloud::http::Page { offset: 0, limit })
         .all()?;
     let next = (found.len() == limit as usize)
         .then(|| found.last().map(|i| i.id.to_string()))

@@ -74,7 +74,10 @@ pub fn add(input: &GadgetInput) -> Result<GadgetView> {
         "list" => None,
         "count" => Some(group(input.group_by.as_deref())?),
         _ => {
-            return Err(fail::invalid("Choose list or count.", "Bitte Liste oder Zählung wählen."));
+            return Err(fail::invalid(
+                "Choose list or count.",
+                "Bitte Liste oder Zählung wählen.",
+            ));
         }
     };
     search::check(&input.query)?;

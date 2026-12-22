@@ -36,13 +36,19 @@ impl Parser {
             self.index += 1;
             Ok(())
         } else {
-            Err(QueryError::new(format!("expected {}", what.0), format!("{} erwartet", what.1), self.position()))
+            Err(QueryError::new(
+                format!("expected {}", what.0),
+                format!("{} erwartet", what.1),
+                self.position(),
+            ))
         }
     }
 
     fn or(&mut self, depth: usize) -> Parsed<Expr> {
         if depth > MAX_DEPTH {
-            return Err(QueryError::new("the query is nested too deeply", "Die Abfrage ist zu tief verschachtelt",
+            return Err(QueryError::new(
+                "the query is nested too deeply",
+                "Die Abfrage ist zu tief verschachtelt",
                 self.position(),
             ));
         }
@@ -68,7 +74,10 @@ impl Parser {
         if matches!(self.peek(), Some((Token::Open, _))) {
             self.index += 1;
             let inner = self.or(depth + 1)?;
-            self.expect(&Token::Close, ("closing parenthesis", "Schließende Klammer"))?;
+            self.expect(
+                &Token::Close,
+                ("closing parenthesis", "Schließende Klammer"),
+            )?;
             return Ok(inner);
         }
         self.condition()
@@ -78,12 +87,21 @@ impl Parser {
         let position = self.position();
         match self.peek() {
             Some((Token::Word(name), _)) | Some((Token::Quoted(name), _)) => {
-                let field = Field::lookup(name)
-                    .ok_or_else(|| QueryError::new(format!("unknown field {name}"), format!("Unbekanntes Feld {name}"), position))?;
+                let field = Field::lookup(name).ok_or_else(|| {
+                    QueryError::new(
+                        format!("unknown field {name}"),
+                        format!("Unbekanntes Feld {name}"),
+                        position,
+                    )
+                })?;
                 self.index += 1;
                 Ok(field)
             }
-            _ => Err(QueryError::new("expected a field name", "Feldname erwartet", position)),
+            _ => Err(QueryError::new(
+                "expected a field name",
+                "Feldname erwartet",
+                position,
+            )),
         }
     }
 
@@ -98,15 +116,26 @@ impl Parser {
                 self.index += 1;
                 if matches!(self.peek(), Some((Token::Open, _))) {
                     self.index += 1;
-                    self.expect(&Token::Close, ("closing parenthesis", "Schließende Klammer"))?;
+                    self.expect(
+                        &Token::Close,
+                        ("closing parenthesis", "Schließende Klammer"),
+                    )?;
                     let func = Func::lookup(&word).ok_or_else(|| {
-                        QueryError::new(format!("unknown function {word}"), format!("Unbekannte Funktion {word}"), position)
+                        QueryError::new(
+                            format!("unknown function {word}"),
+                            format!("Unbekannte Funktion {word}"),
+                            position,
+                        )
                     })?;
                     return Ok(Value::Func(func));
                 }
                 Ok(Value::Text(word))
             }
-            _ => Err(QueryError::new("expected a value", "Wert erwartet", position)),
+            _ => Err(QueryError::new(
+                "expected a value",
+                "Wert erwartet",
+                position,
+            )),
         }
     }
 
@@ -117,12 +146,17 @@ impl Parser {
             self.index += 1;
             values.push(self.value()?);
             if values.len() > MAX_LIST {
-                return Err(QueryError::new("too many values in the list", "Zu viele Werte in der Liste",
+                return Err(QueryError::new(
+                    "too many values in the list",
+                    "Zu viele Werte in der Liste",
                     self.position(),
                 ));
             }
         }
-        self.expect(&Token::Close, ("closing parenthesis", "Schließende Klammer"))?;
+        self.expect(
+            &Token::Close,
+            ("closing parenthesis", "Schließende Klammer"),
+        )?;
         Ok(values)
     }
 
@@ -153,7 +187,11 @@ impl Parser {
                         field,
                         negate: true,
                     }),
-                    _ => Err(QueryError::new("empty only works with = and !=", "empty geht nur mit = und !=", position)),
+                    _ => Err(QueryError::new(
+                        "empty only works with = and !=",
+                        "empty geht nur mit = und !=",
+                        position,
+                    )),
                 };
             }
             return Ok(Expr::Cmp {
@@ -174,7 +212,11 @@ impl Parser {
             if self.keyword("empty") || self.keyword("null") {
                 return Ok(Expr::Empty { field, negate });
             }
-            return Err(QueryError::new("expected empty", "empty erwartet", self.position()));
+            return Err(QueryError::new(
+                "expected empty",
+                "empty erwartet",
+                self.position(),
+            ));
         }
         if is_word(self.peek(), "not") && is_word(self.tokens.get(self.index + 1), "in") {
             self.index += 2;
@@ -184,7 +226,11 @@ impl Parser {
                 negate: true,
             });
         }
-        Err(QueryError::new("expected an operator", "Operator erwartet", self.position()))
+        Err(QueryError::new(
+            "expected an operator",
+            "Operator erwartet",
+            self.position(),
+        ))
     }
 
     fn order(&mut self) -> Parsed<Vec<Order>> {
@@ -193,7 +239,11 @@ impl Parser {
             return Ok(order);
         }
         if !self.keyword("by") {
-            return Err(QueryError::new("expected by", "by erwartet", self.position()));
+            return Err(QueryError::new(
+                "expected by",
+                "by erwartet",
+                self.position(),
+            ));
         }
         loop {
             let field = self.field()?;
@@ -205,7 +255,11 @@ impl Parser {
             };
             order.push(Order { field, descending });
             if order.len() > MAX_ORDER {
-                return Err(QueryError::new("too many sort fields", "Zu viele Sortierfelder", self.position()));
+                return Err(QueryError::new(
+                    "too many sort fields",
+                    "Zu viele Sortierfelder",
+                    self.position(),
+                ));
             }
             if matches!(self.peek(), Some((Token::Comma, _))) {
                 self.index += 1;
@@ -230,7 +284,11 @@ pub fn parse(source: &str) -> Result<Query, QueryError> {
     };
     let order = parser.order()?;
     if parser.peek().is_some() {
-        return Err(QueryError::new("unexpected input", "Unerwartete Eingabe", parser.position()));
+        return Err(QueryError::new(
+            "unexpected input",
+            "Unerwartete Eingabe",
+            parser.position(),
+        ));
     }
     Ok(Query { filter, order })
 }

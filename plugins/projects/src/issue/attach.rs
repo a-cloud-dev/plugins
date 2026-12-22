@@ -29,8 +29,8 @@ pub fn visible_file(id: &str) -> Result<Option<files::Entry>> {
 
 pub fn attach(issue: i64, file: &str) -> Result<()> {
     let loaded = load(issue, Level::Member)?;
-    let entry = visible_file(file)?
-        .ok_or_else(|| fail::invalid("Unknown file.", "Unbekannte Datei."))?;
+    let entry =
+        visible_file(file)?.ok_or_else(|| fail::invalid("Unknown file.", "Unbekannte Datei."))?;
     if entry.kind == EntryKind::Folder {
         return Err(fail::invalid(
             "Attach a file, not a folder.",

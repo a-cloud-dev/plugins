@@ -1,0 +1,91 @@
+#[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct ColumnInput {
+    pub name: String,
+    #[serde(default)]
+    pub wip_limit: Option<i32>,
+    #[serde(default)]
+    pub status_ids: Vec<i64>,
+}
+
+#[acloud::data]
+#[serde(
+    tag = "action",
+    rename_all = "camelCase",
+    rename_all_fields = "camelCase"
+)]
+pub enum ConfigChange {
+    AddStatus {
+        name: String,
+        category: String,
+    },
+    RenameStatus {
+        id: i64,
+        name: String,
+        category: String,
+    },
+    DeleteStatus {
+        id: i64,
+    },
+    AddTransition {
+        name: String,
+        #[serde(default)]
+        from_status_id: Option<i64>,
+        to_status_id: i64,
+    },
+    RemoveTransition {
+        id: i64,
+    },
+    SetColumns {
+        columns: Vec<ColumnInput>,
+    },
+    AddType {
+        name: String,
+        icon: String,
+        color: String,
+        level: i32,
+    },
+    DeleteType {
+        id: i64,
+    },
+    AddComponent {
+        name: String,
+    },
+    DeleteComponent {
+        id: i64,
+    },
+    AddVersion {
+        name: String,
+        #[serde(default)]
+        release_date: Option<String>,
+    },
+    ReleaseVersion {
+        id: i64,
+        released: bool,
+    },
+    DeleteVersion {
+        id: i64,
+    },
+    UpdateVersion {
+        id: i64,
+        name: String,
+        #[serde(default)]
+        start_date: Option<String>,
+        #[serde(default)]
+        release_date: Option<String>,
+        description: String,
+    },
+    ArchiveVersion {
+        id: i64,
+        archived: bool,
+    },
+    AddField {
+        name: String,
+        kind: String,
+        #[serde(default)]
+        options: Vec<String>,
+    },
+    DeleteField {
+        id: i64,
+    },
+}

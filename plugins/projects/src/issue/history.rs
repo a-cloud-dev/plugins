@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use crate::tables::{NewActivity, Activity, NewStatusLog, Status, StatusLog};
+use crate::tables::{Activity, NewActivity, NewStatusLog, Status, StatusLog};
 use crate::{access, dates};
 
 pub fn activity(issue: i64, field: &str, old: Option<String>, new: Option<String>) -> Result<()> {

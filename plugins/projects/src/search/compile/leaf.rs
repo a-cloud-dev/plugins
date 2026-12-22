@@ -41,7 +41,11 @@ fn people(field: &str, values: &[Value]) -> Result<Json, QueryError> {
     Ok(listed(field, ids))
 }
 
-fn special(field: &str, values: &[Value], is_special: impl Fn(&Value) -> bool) -> Result<Json, QueryError> {
+fn special(
+    field: &str,
+    values: &[Value],
+    is_special: impl Fn(&Value) -> bool,
+) -> Result<Json, QueryError> {
     let rest: Vec<Value> = values.iter().filter(|v| !is_special(v)).cloned().collect();
     let mut leaf = listed(field, words(&rest)?);
     leaf["u"] = json!(rest.len() != values.len());
@@ -116,9 +120,11 @@ pub fn equal(field: Field, values: &[Value], now: i64) -> Result<Json, QueryErro
         Field::Sprint => special("sprint", values, |v| {
             matches!(v, Value::Func(Func::OpenSprints))
         }),
-        Field::Resolution => special("resolution", values, |v| {
-            matches!(v, Value::Text(t) if t.eq_ignore_ascii_case("unresolved"))
-        }),
+        Field::Resolution => special(
+            "resolution",
+            values,
+            |v| matches!(v, Value::Text(t) if t.eq_ignore_ascii_case("unresolved")),
+        ),
         Field::Text | Field::Summary | Field::Description => contains(field, values),
         Field::Priority
         | Field::Points
@@ -175,7 +181,8 @@ pub fn ordered(field: Field, op: Op, value: &Value, now: i64) -> Result<Json, Qu
     let (name, found) = match field {
         Field::Created | Field::Updated | Field::Resolved => {
             let mut at = moment(value, now)?;
-            let is_day = matches!(value, Value::Text(t) if t.len() == 10 && !t.starts_with(['-', '+']));
+            let is_day =
+                matches!(value, Value::Text(t) if t.len() == 10 && !t.starts_with(['-', '+']));
             if matches!(op, Op::Gt | Op::Le) && is_day {
                 at += DAY - 1;
             }
@@ -183,7 +190,10 @@ pub fn ordered(field: Field, op: Op, value: &Value, now: i64) -> Result<Json, Qu
         }
         Field::Due | Field::Start => {
             let at = dates::date_text(moment(value, now)?);
-            (date_name(field), bounds(op, json!(at), json!(""), json!("~")))
+            (
+                date_name(field),
+                bounds(op, json!(at), json!(""), json!("~")),
+            )
         }
         Field::Priority => ("priority", number_bounds(op, priority_of(text_of(value)?)?)),
         Field::Points => ("points", number_bounds(op, number_of(value)?)),

@@ -2,7 +2,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::access::Visible;
-use crate::api::api::{Issue, NewIssue, Page};
+use crate::exports::api::{Issue, NewIssue, Page};
 use crate::issue::create::{self, Draft};
 use crate::issue::rows::{self, IssueRow};
 use crate::issue::{self, attach};
@@ -64,7 +64,11 @@ fn paged(ids: Vec<i64>, offset: usize, limit: usize) -> Result<Page> {
 pub fn assigned(cursor: Option<&str>, limit: u32) -> Result<Page> {
     let (offset, limit) = (offset_of(cursor), (limit as usize).clamp(1, MOST));
     let visible = Visible::load()?;
-    paged(personal::assigned_ids(&visible, offset, limit)?, offset, limit)
+    paged(
+        personal::assigned_ids(&visible, offset, limit)?,
+        offset,
+        limit,
+    )
 }
 
 pub fn search(text: &str, cursor: Option<&str>, limit: u32) -> Result<Page> {

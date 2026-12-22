@@ -1,0 +1,194 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use acloud::serde_json::{Value, json};
+use common::*;
+
+fn change(w: &mut World, key: &str, body: Value) -> u16 {
+    w.app.post(&format!("/{key}/config"), &body).status
+}
+
+#[test]
+fn issue_keys_count_up_per_project_and_keys_are_validated() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("OPS");
+    w.issue("WEB", "first");
+    w.issue("OPS", "other");
+    w.issue("WEB", "second");
+    assert_eq!(w.found("order by key asc"), ["OPS-1", "WEB-1", "WEB-2"]);
+    for (key, status) in [
+        ("web", 409),
+        ("W", 422),
+        ("1AB", 422),
+        ("TOOLONGKEY12", 422),
+        ("A-B", 422),
+    ] {
+        let response = w
+            .app
+            .post("/", &json!({"key": key, "name": "x", "kind": "scrum"}));
+        assert_eq!(response.status, status, "{key}");
+    }
+}
+
+#[test]
+fn the_workflow_allows_only_configured_transitions_and_sets_the_resolution() {
+    let mut w = World::new();
+    w.project("WFL");
+    let id = w.issue("WFL", "Walk");
+    let done = w.named("WFL", "statuses", "Done");
+    let todo = w.named("WFL", "statuses", "To Do");
+    let config = w.config("WFL");
+    for transition in config["transitions"].as_array().unwrap() {
+        if transition["toStatusId"] == done {
+            let body = json!({"action": "removeTransition", "id": transition["id"]});
+            assert_eq!(change(&mut w, "WFL", body), 200);
+        }
+    }
+    let refused = w
+        .app
+        .post(&format!("/issue/{id}/move"), &json!({"statusId": done}));
+    assert_eq!(refused.status, 422);
+    let body = json!({"action": "addTransition", "name": "Finish", "fromStatusId": todo, "toStatusId": done});
+    assert_eq!(change(&mut w, "WFL", body), 200);
+    let finished = w.send(&format!("/issue/{id}/move"), json!({"statusId": done}));
+    assert_eq!(finished["issue"]["resolved"], true);
+}
+
+#[test]
+fn only_administrators_rename_statuses_and_change_their_category() {
+    let mut w = World::new();
+    w.project("WFL");
+    w.member("WFL", BEN, "member");
+    let review = w.named("WFL", "statuses", "In Review");
+    let body = json!({"action": "renameStatus", "id": review, "name": "QA", "category": "todo"});
+    w.act(BEN);
+    assert_eq!(change(&mut w, "WFL", body.clone()), 403);
+    w.act(ANNA);
+    assert_eq!(change(&mut w, "WFL", body), 200);
+    assert_eq!(w.named("WFL", "statuses", "QA"), review);
+}
+
+#[test]
+fn bulk_edit_assigns_labels_only_where_the_user_may_edit() {
+    let mut w = World::new();
+    w.project("SPR");
+    let id = w.issue("SPR", "Backlog work");
+    let sprint = w.send("/SPR/sprints", json!({}))["id"].as_i64().unwrap();
+    let done = w.send(
+        "/issue/bulk",
+        json!({"ids": [id], "addLabel": "triage", "patch": {"assigneeId": "anna"}, "sprintId": sprint}),
+    );
+    assert_eq!(done["changed"], 1);
+    let issue = w.read("/SPR/issues/SPR-1")["issue"].clone();
+    assert_eq!(issue["labels"], json!(["triage"]));
+    assert_eq!(issue["sprintId"], sprint);
+    assert_eq!(issue["assigneeId"], "anna");
+    w.act(BEN);
+    let refused = w.send("/issue/bulk", json!({"ids": [id], "addLabel": "hacked"}));
+    assert_eq!(refused["changed"], 0);
+}
+
+#[test]
+fn releases_track_progress_and_stay_inside_the_project() {
+    let mut w = World::new();
+    w.project("REL");
+    assert_eq!(
+        change(
+            &mut w,
+            "REL",
+            json!({"action": "addVersion", "name": "1.0"})
+        ),
+        200
+    );
+    let version = w.config("REL")["versions"][0]["id"].as_i64().unwrap();
+    let done = w.named("REL", "statuses", "Done");
+    for (summary, finished) in [("Ship the signup", true), ("Ship the logout", false)] {
+        let id = w.issue("REL", summary);
+        let response = w
+            .app
+            .patch(&format!("/issue/{id}"), &json!({"versionIds": [version]}));
+        w.ok(response);
+        if finished {
+            w.send(&format!("/issue/{id}/move"), json!({"statusId": done}));
+        }
+    }
+    let update = |start: &str| json!({"action": "updateVersion", "id": version, "name": "1.0 Aurora", "startDate": start, "releaseDate": "2027-02-01", "description": "First"});
+    assert_eq!(change(&mut w, "REL", update("2027-01-01")), 200);
+    assert_eq!(change(&mut w, "REL", update("soon")), 422);
+    let release = w.read("/REL/releases")[0].clone();
+    assert_eq!(release["name"], "1.0 Aurora");
+    assert_eq!(release["total"], 2);
+    assert_eq!(release["done"], 1);
+    let body = json!({"action": "archiveVersion", "id": version, "archived": true});
+    assert_eq!(change(&mut w, "REL", body), 200);
+    assert_eq!(w.read("/REL/releases")[0]["archived"], true);
+    w.act(BEN);
+    assert_eq!(w.get("/REL/releases").status, 404);
+}
+
+#[test]
+fn a_sprint_runs_from_start_to_report_and_completion() {
+    let mut w = World::new();
+    w.project("SPR");
+    let first = w.issue("SPR", "one");
+    let second = w.issue("SPR", "two");
+    let sprint = w.send("/SPR/sprints", json!({}))["id"].as_i64().unwrap();
+    for id in [first, second] {
+        w.send("/issue/bulk", json!({"ids": [id], "sprintId": sprint}));
+    }
+    w.send(
+        &format!("/sprint/{sprint}/start"),
+        json!({"goal": "Ship", "startsAt": 1_797_724_800_i64, "endsAt": 1_798_934_400_i64}),
+    );
+    let done = w.named("SPR", "statuses", "Done");
+    w.send(&format!("/issue/{first}/move"), json!({"statusId": done}));
+    let board = w.read("/SPR/board");
+    assert_eq!(board["issues"].as_array().unwrap().len(), 2);
+    let report = w.read(&format!("/SPR/reports?sprint={sprint}"));
+    assert!(report.is_object());
+    w.send(&format!("/sprint/{sprint}/complete"), json!({}));
+    let backlog = w.read("/SPR/backlog");
+    assert_eq!(keys(&backlog["issues"]), ["SPR-2"]);
+    assert_eq!(w.read("/SPR/roadmap")["epics"], json!([]));
+}
+
+#[test]
+fn logged_work_adds_up_and_is_deleted_by_its_author_or_an_administrator() {
+    let mut w = World::new();
+    w.project("LOG");
+    w.member("LOG", BEN, "member");
+    w.member("LOG", MIA, "member");
+    let id = w.issue("LOG", "work");
+    w.act(BEN);
+    let detail = w.send(&format!("/issue/{id}/worklogs"), json!({"minutes": 30}));
+    let log = detail["worklogs"][0]["id"].as_i64().unwrap();
+    w.act(MIA);
+    assert_eq!(w.app.delete(&format!("/worklog/{log}")).status, 404);
+    w.act(BEN);
+    let response = w.app.delete(&format!("/worklog/{log}"));
+    w.ok(response);
+}
+
+#[test]
+fn comments_are_edited_by_their_author_and_deleted_by_author_or_administrator() {
+    let mut w = World::new();
+    w.project("COM");
+    w.member("COM", BEN, "member");
+    let id = w.issue("COM", "talk");
+    w.act(BEN);
+    let detail = w.send(
+        &format!("/issue/{id}/comments"),
+        json!({"body": doc("first")}),
+    );
+    let comment = detail["comments"][0]["id"].as_i64().unwrap();
+    w.act(ANNA);
+    let edit = w.app.put(
+        &format!("/comment/{comment}"),
+        &json!({"body": doc("changed")}),
+    );
+    assert!(edit.status == 403 || edit.status == 404);
+    let response = w.app.delete(&format!("/comment/{comment}"));
+    w.ok(response);
+}

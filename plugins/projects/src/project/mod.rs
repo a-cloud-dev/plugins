@@ -73,7 +73,7 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
         ));
     }
     Ok(NewProject {
-        key: key_of(&input.key)?,
+        key: key_of(&input.key.trim().to_uppercase())?,
         name: input::name(&input.name, 80)?,
         description: input::short(input.description.as_deref().unwrap_or(""), 4000)?,
         lead_id: Some(lead_of(input.lead_id, creator)?),

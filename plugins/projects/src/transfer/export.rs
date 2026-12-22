@@ -1,8 +1,8 @@
 use acloud::prelude::*;
 
 use crate::access::Visible;
-use crate::lookup::Lookup;
 use crate::issue::rows::{self, IssueRow};
+use crate::lookup::Lookup;
 use crate::search::run::{self, Wanted};
 
 const EXPORT_ROWS: usize = 200;

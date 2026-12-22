@@ -30,9 +30,7 @@ pub struct WorklogView {
 }
 
 pub fn list(issue: i64) -> Result<(Vec<WorklogView>, i64)> {
-    let mut found = Worklog::query()
-        .filter(Worklog::ISSUE_ID.eq(issue))
-        .all()?;
+    let mut found = Worklog::query().filter(Worklog::ISSUE_ID.eq(issue)).all()?;
     let spent = found.iter().map(|w| i64::from(w.minutes)).sum();
     found.sort_by(|a, b| (&b.worked_on, b.id).cmp(&(&a.worked_on, a.id)));
     found.truncate(WORKLOG_LIMIT);

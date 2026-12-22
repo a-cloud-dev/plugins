@@ -48,7 +48,11 @@ fn text<T: ToString>(value: Option<T>) -> Option<String> {
 fn basics(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
     if let Some(summary) = &patch.summary {
         let summary = fields::summary(summary)?;
-        changes.note("summary", Some(issue.summary.clone()), Some(summary.clone()));
+        changes.note(
+            "summary",
+            Some(issue.summary.clone()),
+            Some(summary.clone()),
+        );
         issue.summary = summary;
     }
     if let Some(priority) = patch.priority {
@@ -94,12 +98,20 @@ fn schedule(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<(
     }
     if let Some(estimate) = patch.original_estimate {
         let estimate = estimate.map(fields::minutes).transpose()?;
-        changes.note("originalEstimate", text(issue.original_estimate), text(estimate));
+        changes.note(
+            "originalEstimate",
+            text(issue.original_estimate),
+            text(estimate),
+        );
         issue.original_estimate = estimate;
     }
     if let Some(estimate) = patch.remaining_estimate {
         let estimate = estimate.map(fields::minutes).transpose()?;
-        changes.note("remainingEstimate", text(issue.remaining_estimate), text(estimate));
+        changes.note(
+            "remainingEstimate",
+            text(issue.remaining_estimate),
+            text(estimate),
+        );
         issue.remaining_estimate = estimate;
     }
     Ok(())

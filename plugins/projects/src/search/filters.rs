@@ -67,7 +67,13 @@ fn views(found: Vec<SavedFilter>) -> Result<Vec<FilterView>> {
 pub fn list() -> Result<Vec<FilterView>> {
     let ids = sharing::accessible("saved_filter", "view")?;
     let found = SavedFilter::query()
-        .filter(SavedFilter::ID.is_in(ids.iter().filter_map(|h| h.id.parse::<i64>().ok()).map(Id::from)))
+        .filter(
+            SavedFilter::ID.is_in(
+                ids.iter()
+                    .filter_map(|h| h.id.parse::<i64>().ok())
+                    .map(Id::from),
+            ),
+        )
         .all()?;
     views(found)
 }

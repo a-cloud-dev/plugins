@@ -27,7 +27,11 @@ fn allowed(project: i64, from: i64, to: i64) -> Result<bool> {
         .any(|t| t.from_status_id.is_none_or(|s| s == from)))
 }
 
-fn set_status(issue: &mut Issue, to: i64, changes: &mut history::Changes) -> Result<Option<Status>> {
+fn set_status(
+    issue: &mut Issue,
+    to: i64,
+    changes: &mut history::Changes,
+) -> Result<Option<Status>> {
     if issue.status_id == to {
         return Ok(None);
     }

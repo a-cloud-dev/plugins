@@ -2,9 +2,9 @@ use acloud::prelude::*;
 
 #[acloud::shell]
 mod home {
+    use acloud::Timestamp;
     use acloud::prelude::*;
     use acloud::shell::AgendaEntry;
-    use acloud::Timestamp;
 
     #[agenda]
     fn due(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEntry>> {

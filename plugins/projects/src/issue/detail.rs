@@ -10,10 +10,10 @@ use super::rows::{self, IssueRow};
 use super::worklogs::{self, WorklogView};
 use super::{Loaded, catalogue, load, watch};
 use crate::access::{self, Level};
+use crate::dates;
 use crate::names::Names;
 use crate::project::config::{self, TransitionView};
 use crate::tables::{Activity, Attachment, Issue, IssueValue, IssueView, NewIssueView};
-use crate::dates;
 
 const ACTIVITY_LIMIT: usize = 300;
 

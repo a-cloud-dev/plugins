@@ -6,8 +6,8 @@ use acloud::serde_json::Value;
 
 use super::history::Changes;
 use super::{fields, patch::Patch};
-use crate::tables::{CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
 use crate::tables::{Component, FixVersion, NewIssueComponent, NewIssueValue, NewIssueVersion};
+use crate::tables::{CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
 use crate::{dates, fail};
 
 fn join(names: &[(i64, String)]) -> Option<String> {
@@ -33,7 +33,11 @@ pub fn versions_of(issue: i64) -> Result<Vec<i64>> {
         .collect())
 }
 
-fn names_of<T: Table>(ids: &[i64], name: fn(i64) -> Result<Option<T>>, of: fn(T) -> String) -> Result<Vec<(i64, String)>> {
+fn names_of<T: Table>(
+    ids: &[i64],
+    name: fn(i64) -> Result<Option<T>>,
+    of: fn(T) -> String,
+) -> Result<Vec<(i64, String)>> {
     let mut found = Vec::new();
     for &id in ids {
         if let Some(row) = name(id)? {
@@ -93,7 +97,9 @@ fn fits(field: &CustomField, value: &Value) -> Result<()> {
     let text = |v: &Value| v.as_str().is_some_and(|s| s.chars().count() <= 2000);
     let fits = match field.kind.as_str() {
         "number" => value.is_number(),
-        "date" => value.as_str().is_some_and(|d| dates::parse_date(d).is_some()),
+        "date" => value
+            .as_str()
+            .is_some_and(|d| dates::parse_date(d).is_some()),
         "multiselect" => value
             .as_array()
             .is_some_and(|all| all.len() <= 50 && all.iter().all(text)),
