@@ -2,7 +2,13 @@ use std::collections::HashMap;
 
 use acloud::Result;
 
+use crate::once;
+
 const AT_ONCE: usize = 100;
+
+fn key(id: &str) -> String {
+    format!("name:{id}")
+}
 
 pub struct Names(HashMap<String, String>);
 
@@ -12,10 +18,20 @@ impl Names {
         wanted.sort();
         wanted.dedup();
         let mut found = HashMap::new();
+        wanted.retain(|id| match once::get::<Option<String>>(&key(id)) {
+            Some(name) => {
+                found.extend(name.map(|name| (id.clone(), name)));
+                false
+            }
+            None => true,
+        });
         for chunk in wanted.chunks(AT_ONCE) {
             for person in acloud::people(chunk)? {
                 found.insert(person.id, person.name);
             }
+        }
+        for id in wanted {
+            once::put(key(&id), found.get(&id).cloned());
         }
         Ok(Self(found))
     }

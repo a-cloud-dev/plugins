@@ -75,7 +75,16 @@ fn sprints_start_once_and_completing_moves_open_issues_on() {
     assert_eq!(report["velocity"].as_array().unwrap().len(), 1);
     assert_eq!(report["velocity"][0]["completed"].as_f64(), Some(5.0));
     assert!(!report["burndown"].as_array().unwrap().is_empty());
-    assert_eq!(report["flow"].as_array().unwrap().len(), 30);
+    let flow = report["flow"].as_array().unwrap();
+    assert_eq!(flow.len(), 30);
+    let today = flow.last().unwrap();
+    assert_eq!((&today["todo"], &today["done"]), (&json!(1), &json!(1)));
+    assert_eq!(flow[0]["todo"], 0);
+    let today = report["throughput"].as_array().unwrap().last().unwrap();
+    assert_eq!(
+        (&today["created"], &today["resolved"]),
+        (&json!(2), &json!(1))
+    );
 }
 
 #[test]

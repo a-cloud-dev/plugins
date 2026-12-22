@@ -165,7 +165,6 @@ pub fn show(id: i64) -> Result<Detail> {
 }
 
 pub fn viewed(issue: i64) -> Result<()> {
-    load(issue, Level::Viewer)?;
     let person = access::person();
     let existing = IssueView::query()
         .filter(IssueView::USER_ID.eq(person.clone()))

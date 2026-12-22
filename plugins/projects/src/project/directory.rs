@@ -5,11 +5,12 @@ use acloud::prelude::*;
 use crate::access::{Level, Visible};
 use crate::names::Names;
 use crate::tables::{Project, ProjectStar};
-use crate::{access, input};
+use crate::{access, input, once};
 
 const DIRECTORY_LIMIT: usize = 500;
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ProjectView {
     pub id: i64,
@@ -78,6 +79,10 @@ pub fn all(visible: &Visible) -> Result<Vec<Project>> {
         .all()
 }
 
+pub fn open() -> Result<Vec<ProjectView>> {
+    once::of("projects".to_owned(), || list("", false))
+}
+
 pub fn list(text: &str, archived: bool) -> Result<Vec<ProjectView>> {
     let visible = Visible::load()?;
     let text = text.trim();
@@ -97,6 +102,11 @@ pub fn list(text: &str, archived: bool) -> Result<Vec<ProjectView>> {
 
 pub fn view(id: i64) -> Result<ProjectView> {
     let level = access::require(id, Level::Viewer)?;
+    if once::active()
+        && let Some(found) = open()?.into_iter().find(|p| p.id == id)
+    {
+        return Ok(found);
+    }
     let visible = Visible {
         ids: vec![id],
         levels: vec![(id, level)],

@@ -1,6 +1,6 @@
-use acloud::http::Json;
+use std::collections::HashMap;
+
 use acloud::prelude::*;
-use acloud::serde_json::json;
 
 use super::sprints::SprintView;
 use crate::access::{self, Level};
@@ -107,60 +107,73 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Vec<BurndownPoint> {
         .collect()
 }
 
-fn days(count: i64) -> Json<acloud::serde_json::Value> {
-    let today = dates::now().div_euclid(DAY) * DAY;
-    let days: Vec<i64> = (0..count).rev().map(|n| today - n * DAY).collect();
-    Json(json!(days))
+fn first_day(count: i64) -> i64 {
+    dates::now().div_euclid(DAY) - count + 1
 }
 
+const FLOW: &str = r#"WITH "span" AS (SELECT l."category", l."at" / 86400 AS "since",
+       lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") / 86400 AS "until"
+     FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id" WHERE i."project_id" = $1),
+   "change" AS (SELECT "category", greatest("since", $2) AS "day", 1 AS "by" FROM "span"
+     UNION ALL SELECT "category", greatest("until", $2), -1 FROM "span" WHERE "until" IS NOT NULL)
+   SELECT "day", coalesce(sum("by") FILTER (WHERE "category" = 'todo'), 0),
+     coalesce(sum("by") FILTER (WHERE "category" = 'progress'), 0),
+     coalesce(sum("by") FILTER (WHERE "category" = 'done'), 0)
+   FROM "change" GROUP BY "day""#;
+
 fn flow(project: i64, count: i64) -> Result<Vec<FlowPoint>> {
-    let rows: Vec<(i64, i64, i64, i64)> = acloud::db::statement(
-        r#"WITH "day" AS (SELECT cast(jsonb_array_elements_text($1) AS bigint) AS "at"),
-           "span" AS (SELECT l."category", l."at" AS "since",
-               lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") AS "until"
-             FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id"
-             WHERE i."project_id" = $2)
-           SELECT d."at",
-             count(*) FILTER (WHERE s."category" = 'todo'),
-             count(*) FILTER (WHERE s."category" = 'progress'),
-             count(*) FILTER (WHERE s."category" = 'done')
-           FROM "day" d LEFT JOIN "span" s ON s."since" < d."at" + 86400
-             AND (s."until" IS NULL OR s."until" >= d."at" + 86400)
-           GROUP BY d."at" ORDER BY d."at""#,
-    )
-    .bind(days(count))
-    .bind(project)
-    .rows()?;
-    Ok(rows
+    let first = first_day(count);
+    let rows: Vec<(i64, i64, i64, i64)> = acloud::db::statement(FLOW)
+        .bind(project)
+        .bind(first)
+        .rows()?;
+    let changes: HashMap<i64, [i64; 3]> = rows
         .into_iter()
-        .map(|(at, todo, progress, done)| FlowPoint {
-            at,
-            todo,
-            progress,
-            done,
+        .map(|(day, todo, progress, done)| (day, [todo, progress, done]))
+        .collect();
+    let mut held = [0; 3];
+    Ok((first..first + count)
+        .map(|day| {
+            for (sum, by) in held.iter_mut().zip(changes.get(&day).unwrap_or(&[0; 3])) {
+                *sum += by;
+            }
+            let [todo, progress, done] = held;
+            FlowPoint {
+                at: day * DAY,
+                todo,
+                progress,
+                done,
+            }
         })
         .collect())
 }
 
+const THROUGHPUT: &str = r#"SELECT "day", count(*) FILTER (WHERE "created"),
+     count(*) FILTER (WHERE NOT "created")
+   FROM (SELECT "created_at" / 86400 AS "day", true AS "created" FROM "issue"
+       WHERE "project_id" = $1 AND "created_at" >= $2 * 86400
+     UNION ALL SELECT "resolved_at" / 86400, false FROM "issue"
+       WHERE "project_id" = $1 AND "resolved_at" >= $2 * 86400) c
+   GROUP BY "day""#;
+
 fn throughput(project: i64, count: i64) -> Result<Vec<ThroughputPoint>> {
-    let rows: Vec<(i64, i64, i64)> = acloud::db::statement(
-        r#"WITH "day" AS (SELECT cast(jsonb_array_elements_text($1) AS bigint) AS "at")
-           SELECT d."at",
-             (SELECT count(*) FROM "issue" i WHERE i."project_id" = $2
-                AND i."created_at" >= d."at" AND i."created_at" < d."at" + 86400),
-             (SELECT count(*) FROM "issue" i WHERE i."project_id" = $2
-                AND i."resolved_at" >= d."at" AND i."resolved_at" < d."at" + 86400)
-           FROM "day" d ORDER BY d."at""#,
-    )
-    .bind(days(count))
-    .bind(project)
-    .rows()?;
-    Ok(rows
+    let first = first_day(count);
+    let rows: Vec<(i64, i64, i64)> = acloud::db::statement(THROUGHPUT)
+        .bind(project)
+        .bind(first)
+        .rows()?;
+    let found: HashMap<i64, (i64, i64)> = rows
         .into_iter()
-        .map(|(at, created, resolved)| ThroughputPoint {
-            at,
-            created,
-            resolved,
+        .map(|(day, created, resolved)| (day, (created, resolved)))
+        .collect();
+    Ok((first..first + count)
+        .map(|day| {
+            let (created, resolved) = found.get(&day).copied().unwrap_or((0, 0));
+            ThroughputPoint {
+                at: day * DAY,
+                created,
+                resolved,
+            }
         })
         .collect())
 }

@@ -30,14 +30,16 @@ pub fn columns(board: i64) -> Result<Vec<(BoardColumn, Vec<i64>)>> {
         .filter(BoardColumn::BOARD_ID.eq(board))
         .order_by("position")
         .all()?;
-    columns
+    let held = ColumnStatus::query()
+        .filter(ColumnStatus::COLUMN_ID.is_in(columns.iter().map(|column| column.id.get())))
+        .order_by("id")
+        .all()?;
+    Ok(columns
         .into_iter()
         .map(|column| {
-            let held = ColumnStatus::query()
-                .filter(ColumnStatus::COLUMN_ID.eq(column.id.get()))
-                .order_by("id")
-                .all()?;
-            Ok((column, held.into_iter().map(|h| h.status_id).collect()))
+            let of_column = held.iter().filter(|h| h.column_id == column.id.get());
+            let statuses = of_column.map(|h| h.status_id).collect();
+            (column, statuses)
         })
-        .collect()
+        .collect())
 }

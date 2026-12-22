@@ -74,18 +74,21 @@ pub struct ProjectIssue {
 fn frame() -> Result<Frame> {
     Ok(Frame {
         me: access::person(),
-        projects: directory::list("", false)?,
+        projects: directory::open()?,
         filters: filters::list()?,
     })
 }
 
 fn panel(project: i64, key: &str) -> Result<Panel> {
-    let id = issue::by_key(key)?;
-    let loaded = issue::load(id, access::Level::Viewer)?;
-    if loaded.project.id.get() != project {
+    let (issue, of_project) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
+    if of_project.id.get() != project {
         return Err(crate::fail::not_found());
     }
-    crate::issue::detail::viewed(id)?;
+    crate::issue::detail::viewed(issue.id.get())?;
+    let loaded = issue::Loaded {
+        issue,
+        project: of_project,
+    };
     Ok(Panel {
         me: access::person(),
         detail: crate::issue::detail::of(&loaded)?,
@@ -95,20 +98,21 @@ fn panel(project: i64, key: &str) -> Result<Panel> {
     })
 }
 
+impl Panel {
+    fn issue(open: Option<&Self>) -> Option<i64> {
+        open.map(|panel| panel.detail.issue.id)
+    }
+}
+
 fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
     (!key.is_empty()).then(|| panel(project, key)).transpose()
 }
 
-fn with_files(screen: Answer, project: i64, key: &str) -> Result<Answer> {
-    if key.is_empty() {
-        return Ok(screen);
+fn with_files(screen: Answer, issue: Option<i64>) -> Result<Answer> {
+    match issue {
+        Some(issue) => issue::attach::with_files(screen, issue),
+        None => Ok(screen),
     }
-    let issue = issue::by_key(key)?;
-    issue::load(issue, access::Level::Viewer)
-        .ok()
-        .filter(|loaded| loaded.project.id.get() == project)
-        .ok_or_else(crate::fail::not_found)?;
-    issue::attach::with_files(screen, issue)
 }
 
 fn return_to(path: &str) -> Result<Answer> {

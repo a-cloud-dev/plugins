@@ -12,7 +12,7 @@ use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectIssue};
-use crate::screens::{beside, frame, panel, with_files};
+use crate::screens::{Panel, beside, frame, panel, with_files};
 use crate::search;
 use crate::transfer::export;
 
@@ -47,6 +47,8 @@ pub fn search_issues(query: &Asked) -> Result<Answer> {
 
 pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
     let id = resolve(project)?;
+    let panel = beside(id, &query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
     let project = directory::view(id)?;
     let wanted = search::within(&project.key, &search::read(&query.q));
     let mut found = tools::found(&query.q, &wanted, query.offset)?;
@@ -56,10 +58,10 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
         config: config::view(id)?,
         people: members::people_who_may(id, "", Level::Member)?,
         found,
-        panel: beside(id, &query.issue)?,
+        panel,
         project,
     })?;
-    let screen = with_files(screen, id, &query.issue)?;
+    let screen = with_files(screen, issue)?;
     match query.export.as_str() {
         "" => Ok(screen),
         _ => Ok(screen.file(
@@ -72,14 +74,16 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
 
 pub fn show_roadmap(project: &str, query: &Open) -> Result<Answer> {
     let id = resolve(project)?;
+    let panel = beside(id, &query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
     let screen = show(&ProjectRoadmap {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
         roadmap: board::roadmap(id)?,
-        panel: beside(id, &query.issue)?,
+        panel,
     })?;
-    with_files(screen, id, &query.issue)
+    with_files(screen, issue)
 }
 
 pub fn show_releases(project: &str) -> Result<Answer> {
@@ -128,14 +132,16 @@ pub fn projects(query: &Listing) -> Result<Answer> {
 
 pub fn show_board(project: &str, query: &Open) -> Result<Answer> {
     let id = resolve(project)?;
+    let panel = beside(id, &query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
     let screen = show(&ProjectBoard {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
         board: board::board(id)?,
-        panel: beside(id, &query.issue)?,
+        panel,
     })?;
-    with_files(screen, id, &query.issue)
+    with_files(screen, issue)
 }
 
 pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
@@ -152,13 +158,15 @@ pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
 
 pub fn backlog_of(project: &str, query: &Open) -> Result<Answer> {
     let id = resolve(project)?;
+    let panel = beside(id, &query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
     let screen = show(&ProjectBacklog {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
         backlog: board::backlog(id)?,
         people: members::people_who_may(id, "", Level::Member)?,
-        panel: beside(id, &query.issue)?,
+        panel,
     })?;
-    with_files(screen, id, &query.issue)
+    with_files(screen, issue)
 }

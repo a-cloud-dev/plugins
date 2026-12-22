@@ -1,45 +1,57 @@
-macro_rules! matching {
-    ($clause:literal) => {
+macro_rules! by_number {
+    ($at:literal, $way:literal, $word:literal) => {
         concat!(
-            "(", $clause, " IS NOT NULL",
-            numbered!($clause, "id", "i.\"id\""),
-            numbered!($clause, "project", "i.\"project_id\""),
-            numbered!($clause, "type", "i.\"type_id\""),
-            numbered!($clause, "status", "i.\"status_id\""),
-            numbered!($clause, "sprint", "i.\"sprint_id\""),
-            numbered!($clause, "parent", "i.\"parent_id\""),
-            numbered!($clause, "priority", "i.\"priority\""),
-            listed!($clause, "assignee", "i.\"assignee_id\""),
-            listed!($clause, "reporter", "i.\"reporter_id\""),
-            listed!($clause, "resolution", "lower(i.\"resolution\")"),
-            ranged!($clause, "points", "i.\"points\"", "double precision"),
-            ranged!($clause, "created", "i.\"created_at\"", "bigint"),
-            ranged!($clause, "updated", "i.\"updated_at\"", "bigint"),
-            ranged!($clause, "resolved", "i.\"resolved_at\"", "bigint"),
-            ranged!($clause, "due", "i.\"due_date\" COLLATE \"C\"", "text"),
-            ranged!($clause, "start", "i.\"start_date\" COLLATE \"C\"", "text"),
-            related!($clause, "component", "issue_component", "component_id", "bigint"),
-            related!($clause, "fixversion", "issue_version", "version_id", "bigint"),
-            related!($clause, "watcher", "watcher", "user_id", "text"),
-            " AND (", $clause, " -> 'in' -> 'label' IS NULL OR cast(lower(cast(i.\"labels\" AS text)) AS jsonb) ?| ARRAY(SELECT jsonb_array_elements_text(", $clause, " -> 'in' -> 'label')))",
-            " AND (", $clause, " -> 'out' -> 'label' IS NULL OR NOT cast(lower(cast(i.\"labels\" AS text)) AS jsonb) ?| ARRAY(SELECT jsonb_array_elements_text(", $clause, " -> 'out' -> 'label')))",
-            absent!($clause, "sprint", "i.\"sprint_id\" IS NULL"),
-            absent!($clause, "parent", "i.\"parent_id\" IS NULL"),
-            absent!($clause, "assignee", "i.\"assignee_id\" IS NULL"),
-            absent!($clause, "reporter", "i.\"reporter_id\" IS NULL"),
-            absent!($clause, "resolution", "i.\"resolution\" IS NULL"),
-            absent!($clause, "points", "i.\"points\" IS NULL"),
-            absent!($clause, "resolved", "i.\"resolved_at\" IS NULL"),
-            absent!($clause, "due", "i.\"due_date\" IS NULL"),
-            absent!($clause, "start", "i.\"start_date\" IS NULL"),
-            absent!($clause, "label", "i.\"labels\" = '[]'"),
-            absent!($clause, "description", "i.\"description_text\" = ''"),
-            spelled!($clause, "summary", "lower(i.\"summary\")"),
-            spelled!($clause, "description", "lower(i.\"description_text\")"),
-            anywhere!($clause, "0"),
-            anywhere!($clause, "1"),
-            anywhere!($clause, "2"),
-            ")"
+            "(CASE WHEN $3 -> ",
+            $at,
+            " ->> 1 = '",
+            $way,
+            "' THEN CASE $3 -> ",
+            $at,
+            " ->> 0
+      WHEN 'priority' THEN cast(i.\"priority\" AS double precision)
+      WHEN 'created' THEN cast(i.\"created_at\" AS double precision)
+      WHEN 'updated' THEN cast(i.\"updated_at\" AS double precision)
+      WHEN 'resolved' THEN cast(i.\"resolved_at\" AS double precision)
+      WHEN 'points' THEN i.\"points\"
+      WHEN 'status' THEN cast(st.\"position\" AS double precision)
+      WHEN 'type' THEN cast(ty.\"position\" AS double precision)
+      WHEN 'assignee' THEN cast($4 ->> i.\"assignee_id\" AS double precision)
+    END END) ",
+            $word,
+            " NULLS LAST,\n    "
+        )
+    };
+}
+
+macro_rules! by_text {
+    ($at:literal, $way:literal, $word:literal) => {
+        concat!(
+            "(CASE WHEN $3 -> ",
+            $at,
+            " ->> 1 = '",
+            $way,
+            "' THEN CASE $3 -> ",
+            $at,
+            " ->> 0
+      WHEN 'due' THEN i.\"due_date\"
+      WHEN 'start' THEN i.\"start_date\"
+      WHEN 'summary' THEN lower(i.\"summary\")
+      WHEN 'rank' THEN i.\"rank\"
+      WHEN 'key' THEN concat(p.\"key\", '-', to_char(i.\"number\", 'FM0000000000'))
+    END END) COLLATE \"C\" ",
+            $word,
+            " NULLS LAST,\n    "
+        )
+    };
+}
+
+macro_rules! ordered {
+    ($at:literal) => {
+        concat!(
+            by_number!($at, "asc", "ASC"),
+            by_number!($at, "desc", "DESC"),
+            by_text!($at, "asc", "ASC"),
+            by_text!($at, "desc", "DESC")
         )
     };
 }
@@ -69,144 +81,21 @@ pub const PAGE: &str = concat!(
   JOIN "status" st ON st."id" = i."status_id""#,
     scope!(),
     matching!("$2"),
-    r#"
-  ORDER BY (CASE WHEN $3 -> 0 ->> 1 = 'asc' THEN CASE $3 -> 0 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) ASC NULLS LAST,
-    (CASE WHEN $3 -> 0 ->> 1 = 'desc' THEN CASE $3 -> 0 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) DESC NULLS LAST,
-    (CASE WHEN $3 -> 0 ->> 1 = 'asc' THEN CASE $3 -> 0 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" ASC NULLS LAST,
-    (CASE WHEN $3 -> 0 ->> 1 = 'desc' THEN CASE $3 -> 0 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" DESC NULLS LAST,
-    (CASE WHEN $3 -> 1 ->> 1 = 'asc' THEN CASE $3 -> 1 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) ASC NULLS LAST,
-    (CASE WHEN $3 -> 1 ->> 1 = 'desc' THEN CASE $3 -> 1 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) DESC NULLS LAST,
-    (CASE WHEN $3 -> 1 ->> 1 = 'asc' THEN CASE $3 -> 1 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" ASC NULLS LAST,
-    (CASE WHEN $3 -> 1 ->> 1 = 'desc' THEN CASE $3 -> 1 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" DESC NULLS LAST,
-    (CASE WHEN $3 -> 2 ->> 1 = 'asc' THEN CASE $3 -> 2 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) ASC NULLS LAST,
-    (CASE WHEN $3 -> 2 ->> 1 = 'desc' THEN CASE $3 -> 2 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) DESC NULLS LAST,
-    (CASE WHEN $3 -> 2 ->> 1 = 'asc' THEN CASE $3 -> 2 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" ASC NULLS LAST,
-    (CASE WHEN $3 -> 2 ->> 1 = 'desc' THEN CASE $3 -> 2 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" DESC NULLS LAST,
-    (CASE WHEN $3 -> 3 ->> 1 = 'asc' THEN CASE $3 -> 3 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) ASC NULLS LAST,
-    (CASE WHEN $3 -> 3 ->> 1 = 'desc' THEN CASE $3 -> 3 ->> 0
-      WHEN 'priority' THEN cast(i."priority" AS double precision)
-      WHEN 'created' THEN cast(i."created_at" AS double precision)
-      WHEN 'updated' THEN cast(i."updated_at" AS double precision)
-      WHEN 'resolved' THEN cast(i."resolved_at" AS double precision)
-      WHEN 'points' THEN i."points"
-      WHEN 'status' THEN cast(st."position" AS double precision)
-      WHEN 'type' THEN cast(ty."position" AS double precision)
-      WHEN 'assignee' THEN cast($4 ->> i."assignee_id" AS double precision)
-    END END) DESC NULLS LAST,
-    (CASE WHEN $3 -> 3 ->> 1 = 'asc' THEN CASE $3 -> 3 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" ASC NULLS LAST,
-    (CASE WHEN $3 -> 3 ->> 1 = 'desc' THEN CASE $3 -> 3 ->> 0
-      WHEN 'due' THEN i."due_date"
-      WHEN 'start' THEN i."start_date"
-      WHEN 'summary' THEN lower(i."summary")
-      WHEN 'rank' THEN i."rank"
-      WHEN 'key' THEN concat(p."key", '-', to_char(i."number", 'FM0000000000'))
-    END END) COLLATE "C" DESC NULLS LAST,
-    i."updated_at" DESC,
-    i."id" DESC
-  LIMIT $5 OFFSET $6"#
+    " ORDER BY ",
+    ordered!("0"),
+    ordered!("1"),
+    ordered!("2"),
+    ordered!("3"),
+    r#"i."updated_at" DESC, i."id" DESC LIMIT $5 OFFSET $6"#
+);
+
+pub const GROUPED: &str = concat!(
+    r#"SELECT CASE $3 WHEN 'status' THEN st."name" WHEN 'type' THEN ty."name"
+    WHEN 'priority' THEN cast(i."priority" AS text)
+    ELSE coalesce(i."assignee_id", '') END AS "group", count(*) FROM "issue" i
+  JOIN "issue_type" ty ON ty."id" = i."type_id"
+  JOIN "status" st ON st."id" = i."status_id""#,
+    scope!(),
+    matching!("$2"),
+    " GROUP BY 1 ORDER BY 2 DESC, 1"
 );

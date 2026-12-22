@@ -4,13 +4,14 @@ use acloud::sharing::{self, Grantee, Share};
 
 use crate::access::{self, Level};
 use crate::tables::Project;
-use crate::{fail, signals};
+use crate::{fail, once, signals};
 
 const CANDIDATES: u32 = 20;
 const DIRECT_MEMBERS: usize = 100;
 const MENTIONABLE: usize = 8;
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct MemberView {
     pub id: i64,
@@ -31,6 +32,7 @@ pub struct SetMember {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct Person {
     pub id: String,
     pub name: String,
@@ -185,6 +187,11 @@ fn direct_members(project: i64, text: &str) -> Result<Vec<Party>> {
 }
 
 pub fn people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
+    let key = format!("people:{project}:{}:{text}", level.word());
+    once::of(key, || read_people_who_may(project, text, level))
+}
+
+fn read_people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
     let mut users = direct_members(project, text)?;
     for party in directory::find(text, CANDIDATES)? {
         if party.kind == PartyKind::User && users.iter().all(|known| known.id != party.id) {

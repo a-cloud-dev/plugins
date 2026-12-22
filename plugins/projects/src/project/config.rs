@@ -3,12 +3,14 @@ use acloud::serde_json::Value;
 
 use super::members::{self, MemberView};
 use crate::access::{self, Level};
+use crate::once;
 use crate::planning::sprints::SprintView;
 use crate::project::boards;
 use crate::tables::{Component, CustomField, FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TypeView {
     pub id: i64,
@@ -19,6 +21,7 @@ pub struct TypeView {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct StatusView {
     pub id: i64,
     pub name: String,
@@ -27,6 +30,7 @@ pub struct StatusView {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct TransitionView {
     pub id: i64,
@@ -36,6 +40,7 @@ pub struct TransitionView {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct ColumnView {
     pub id: i64,
@@ -46,12 +51,14 @@ pub struct ColumnView {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct ComponentView {
     pub id: i64,
     pub name: String,
 }
 
 #[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
 pub struct VersionView {
     pub id: i64,
@@ -64,6 +71,7 @@ pub struct VersionView {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct FieldView {
     pub id: i64,
     pub name: String,
@@ -72,6 +80,7 @@ pub struct FieldView {
 }
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct ConfigView {
     pub types: Vec<TypeView>,
     pub statuses: Vec<StatusView>,
@@ -101,6 +110,12 @@ pub fn statuses(project: i64) -> Result<Vec<Status>> {
 }
 
 pub fn transitions(project: i64) -> Result<Vec<TransitionView>> {
+    once::of(format!("transitions:{project}"), || {
+        read_transitions(project)
+    })
+}
+
+fn read_transitions(project: i64) -> Result<Vec<TransitionView>> {
     Ok(Transition::query()
         .filter(Transition::PROJECT_ID.eq(project))
         .order_by("id")
@@ -116,6 +131,10 @@ pub fn transitions(project: i64) -> Result<Vec<TransitionView>> {
 }
 
 pub fn columns(project: i64) -> Result<Vec<ColumnView>> {
+    once::of(format!("columns:{project}"), || read_columns(project))
+}
+
+fn read_columns(project: i64) -> Result<Vec<ColumnView>> {
     Ok(boards::columns(boards::main(project)?.id.get())?
         .into_iter()
         .map(|(c, status_ids)| ColumnView {
@@ -227,6 +246,10 @@ pub fn status_views(projects: &[i64]) -> Result<Vec<StatusView>> {
 }
 
 pub fn view(project: i64) -> Result<ConfigView> {
+    once::of(format!("config:{project}"), || read(project))
+}
+
+fn read(project: i64) -> Result<ConfigView> {
     let level = access::require(project, Level::Viewer)?;
     let members = match level {
         Level::Admin => members::list(project)?,

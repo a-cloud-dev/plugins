@@ -5,8 +5,8 @@ use acloud::serde_json::json;
 use acloud::sharing::{self, Grantee};
 use acloud::{Id, Result, me};
 
-use crate::fail;
 use crate::tables::Project;
+use crate::{fail, once};
 
 pub const VIEW: &[&str] = &["view"];
 pub const EDIT: &[&str] = &["view", "edit"];
@@ -57,6 +57,9 @@ impl Level {
 }
 
 pub fn level(project: i64) -> Result<Option<Level>> {
+    if once::active() {
+        return Ok(Visible::load()?.level(project));
+    }
     let item = Project::item(project);
     if !item.can("view")? {
         return Ok(None);
@@ -94,6 +97,7 @@ pub fn project(id: i64, need: Level) -> Result<(Project, Level)> {
     Ok((Project::get(Id::from(id))?, level))
 }
 
+#[derive(Clone)]
 pub struct Visible {
     pub ids: Vec<i64>,
     pub levels: Vec<(i64, Level)>,
@@ -101,6 +105,10 @@ pub struct Visible {
 
 impl Visible {
     pub fn load() -> Result<Self> {
+        once::of("visible".to_owned(), Self::read)
+    }
+
+    fn read() -> Result<Self> {
         let held = sharing::accessible("project", "view")?;
         let levels: Vec<(i64, Level)> = held
             .iter()

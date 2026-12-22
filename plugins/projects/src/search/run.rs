@@ -12,6 +12,8 @@ use crate::names::Names;
 
 #[macro_use]
 mod conditions;
+#[macro_use]
+mod matching;
 mod quick;
 mod sql;
 
@@ -129,6 +131,18 @@ pub fn ids(wanted: &Wanted<'_>, visible: &Visible) -> Result<(Vec<i64>, i64)> {
         None => 0,
     };
     Ok((found.into_iter().map(|(id, _)| id).collect(), total))
+}
+
+pub fn grouped(query: &str, group: &str, visible: &Visible) -> Result<Vec<(String, i64)>> {
+    let compiled = compile::compile(&parse::parse(query)?, visible)?;
+    let Some(clause) = single(compiled.clauses, visible)? else {
+        return Ok(Vec::new());
+    };
+    acloud::db::statement(sql::GROUPED)
+        .bind(visible.parameter())
+        .bind(Json(clause.parameter()))
+        .bind(group.to_owned())
+        .rows()
 }
 
 pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {

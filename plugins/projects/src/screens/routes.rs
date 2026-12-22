@@ -7,6 +7,7 @@ mod pages {
     use crate::dashboard;
     use crate::issue::create;
     use crate::issue::{attach, bulk, comments, links, movement, patch, watch, worklogs};
+    use crate::once;
     use crate::project::config;
     use crate::project::directory::resolve;
     use crate::project::{self, CreateProject, change, members};
@@ -20,12 +21,12 @@ mod pages {
 
     #[get("/", read_only)]
     fn home() -> Result<Answer> {
-        shown::home()
+        once::during(shown::home)
     }
 
     #[get("/search")]
     fn search_issues(query: Query<Asked>) -> Result<Answer> {
-        shown::search_issues(&query)
+        once::during(|| shown::search_issues(&query))
     }
 
     #[get("/quick", read_only)]
@@ -35,27 +36,27 @@ mod pages {
 
     #[get("/{project}/issues")]
     fn list_issues(project: String, query: Query<Asked>) -> Result<Answer> {
-        shown::list_issues(&project, &query)
+        once::during(|| shown::list_issues(&project, &query))
     }
 
     #[get("/{project}/roadmap")]
     fn show_roadmap(project: String, query: Query<Open>) -> Result<Answer> {
-        shown::show_roadmap(&project, &query)
+        once::during(|| shown::show_roadmap(&project, &query))
     }
 
     #[get("/{project}/releases", read_only)]
     fn show_releases(project: String) -> Result<Answer> {
-        shown::show_releases(&project)
+        once::during(|| shown::show_releases(&project))
     }
 
     #[get("/{project}/reports", read_only)]
     fn show_reports(project: String, query: Query<Range>) -> Result<Answer> {
-        shown::show_reports(&project, &query)
+        once::during(|| shown::show_reports(&project, &query))
     }
 
     #[get("/{project}/settings", read_only)]
     fn show_settings(project: String) -> Result<Answer> {
-        shown::show_settings(&project)
+        once::during(|| shown::show_settings(&project))
     }
 
     #[get("/{project}/candidates", read_only)]
@@ -70,7 +71,7 @@ mod pages {
 
     #[get("/dashboard", read_only)]
     fn show_dashboard() -> Result<Answer> {
-        shown::show_dashboard()
+        once::during(shown::show_dashboard)
     }
 
     #[post("/dashboard/gadgets")]
@@ -174,7 +175,7 @@ mod pages {
 
     #[get("/directory", read_only)]
     fn projects(query: Query<Listing>) -> Result<Answer> {
-        shown::projects(&query)
+        once::during(|| shown::projects(&query))
     }
 
     #[post("/projects")]
@@ -199,17 +200,17 @@ mod pages {
 
     #[get("/{project}/board")]
     fn show_board(project: String, query: Query<Open>) -> Result<Answer> {
-        shown::show_board(&project, &query)
+        once::during(|| shown::show_board(&project, &query))
     }
 
     #[get("/{project}/issues/{key}")]
     fn show_issue(project: String, key: String) -> Result<Answer> {
-        shown::show_issue(&project, &key)
+        once::during(|| shown::show_issue(&project, &key))
     }
 
     #[get("/{project}/backlog")]
     fn backlog_of(project: String, query: Query<Open>) -> Result<Answer> {
-        shown::backlog_of(&project, &query)
+        once::during(|| shown::backlog_of(&project, &query))
     }
 
     #[post("/{project}/sprints")]

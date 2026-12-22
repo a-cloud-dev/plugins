@@ -2,14 +2,14 @@ use acloud::prelude::*;
 
 use crate::access::{self, Visible};
 use crate::issue::rows::{self, IssueRow};
-use crate::lookup::Lookup;
+use crate::names::Names;
 use crate::search::{self, run};
 use crate::tables::{Gadget, NewGadget};
 use crate::{dates, fail, input};
 
 const GADGET_LIMIT: i64 = 20;
 const LIST_ROWS: usize = 10;
-const BUCKETS: i64 = 12;
+const BUCKETS: usize = 12;
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -110,59 +110,33 @@ pub fn remove(id: i64) -> Result<()> {
     Gadget::delete(gadget.id)
 }
 
-fn label(row: &IssueRow, group: &str, names: &Lookup) -> String {
-    match group {
-        "status" => names.status(row.status_id),
-        "type" => names.kind(row.type_id),
-        "priority" => row.priority.to_string(),
-        _ => row.assignee_name.clone().unwrap_or_default(),
-    }
-}
-
-fn buckets(rows: &[IssueRow], group: &str) -> Result<Vec<Bucket>> {
-    let names = Lookup::of(rows)?;
-    let mut counts: Vec<Bucket> = Vec::new();
-    for row in rows {
-        let text = label(row, group, &names);
-        match counts.iter_mut().find(|b| b.label == text) {
-            Some(bucket) => bucket.count += 1,
-            None => counts.push(Bucket {
-                label: text,
-                count: 1,
-            }),
-        }
-    }
-    counts.sort_by(|a, b| b.count.cmp(&a.count).then_with(|| a.label.cmp(&b.label)));
-    counts.truncate(BUCKETS as usize);
-    Ok(counts)
+fn buckets(gadget: &GadgetView, group: &str, visible: &Visible) -> Result<(i64, Vec<Bucket>)> {
+    let counted = run::grouped(&gadget.query, group, visible)?;
+    let total = counted.iter().map(|(_, count)| count).sum();
+    let names = match group {
+        "assignee" => Names::load(counted.iter().map(|(id, _)| id.clone()))?,
+        _ => Names::load([])?,
+    };
+    let shown = counted.into_iter().take(BUCKETS);
+    let buckets = shown.map(|(word, count)| Bucket {
+        label: names.get(&word).unwrap_or(word),
+        count,
+    });
+    Ok((total, buckets.collect()))
 }
 
 fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<(i64, Vec<IssueRow>, Vec<Bucket>)> {
-    let limit = if gadget.kind == "list" {
-        LIST_ROWS
-    } else {
-        run::MAX_PAGE
-    };
-    let mut offset = 0;
-    let mut all = Vec::new();
-    let total = loop {
-        let wanted = run::Wanted {
-            query: &gadget.query,
-            offset,
-            limit,
-        };
-        let (ids, total) = run::ids(&wanted, visible)?;
-        let got = ids.len();
-        all.extend(rows::load(&ids)?);
-        offset += got;
-        if gadget.kind == "list" || got < limit || offset >= 1000 {
-            break total;
-        }
-    };
-    match gadget.group_by.as_deref() {
-        Some(group) => Ok((total, Vec::new(), buckets(&all, group)?)),
-        None => Ok((total, all, Vec::new())),
+    if let Some(group) = gadget.group_by.as_deref() {
+        let (total, buckets) = buckets(gadget, group, visible)?;
+        return Ok((total, Vec::new(), buckets));
     }
+    let wanted = run::Wanted {
+        query: &gadget.query,
+        offset: 0,
+        limit: LIST_ROWS,
+    };
+    let (ids, total) = run::ids(&wanted, visible)?;
+    Ok((total, rows::load(&ids)?, Vec::new()))
 }
 
 pub fn list() -> Result<Vec<GadgetData>> {
