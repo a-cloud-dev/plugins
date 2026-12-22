@@ -40,6 +40,7 @@ export const main: Record<string, string> = {
   'prj.command.placeholder': 'Befehl oder Projekt eingeben',
   'prj.command.title': 'Befehlsmenü',
   'prj.comment.add': 'Kommentar hinzufügen',
+  'prj.comment.edit': 'Kommentar bearbeiten',
   'prj.comment.edited': 'bearbeitet',
   'prj.comment.field': 'Kommentar',
   'prj.comment.none': 'Noch keine Kommentare',

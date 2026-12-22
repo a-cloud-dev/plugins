@@ -39,6 +39,7 @@ export const main: Record<string, string> = {
   'prj.command.placeholder': 'Type a command or project',
   'prj.command.title': 'Command menu',
   'prj.comment.add': 'Add a comment',
+  'prj.comment.edit': 'Edit comment',
   'prj.comment.edited': 'edited',
   'prj.comment.field': 'Comment',
   'prj.comment.none': 'No comments yet',

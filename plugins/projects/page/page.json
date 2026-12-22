@@ -1,5 +1,5 @@
 {
   "name": "Projects",
   "icon": "board",
-  "nav": [{ "label": "All projects", "icon": "folder", "path": "/directory" }]
+  "nav": []
 }
