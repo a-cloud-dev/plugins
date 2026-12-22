@@ -1,0 +1,371 @@
+[pages]
+"GET /apps/{plugin}" = { page = "plugins/View", props = "plugin: the id, name, navigation and bundle of the installed page, view: string, data: the props the plugin returns", access = "session" }
+"GET /apps/{plugin}/{*path}" = { page = "plugins/View", props = "plugin: the id, name, navigation and bundle of the installed page, view: string, data: the props the plugin returns", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"GET /apps/{plugin}/logo/{sha256}" = { returns = "the icon file of the installed package", access = "session", caller = "the logo of an installed app, at an address the server writes into its props" }
+"GET /setup" = { page = "auth/Setup", props = "", access = "guest" }
+"GET /login" = { page = "auth/Login", props = "login: LoginOptions", access = "guest" }
+"GET /login/flow/{token}" = { page = "auth/ConnectClient", props = "flow: LoginFlowView", access = "session" }
+"GET /" = { redirect = "/home or /files by the personal choice", access = "session" }
+"GET /home" = { page = "home/Home", props = "home: HomeView", access = "session" }
+"GET /ai/status" = { returns = "AiPublicStatus (whether the built-in AI assistant is enabled and which apps are allowed)", access = "session" }
+"POST /ai/chat" = { input = "AiChatRequest", returns = "AiChatResponse (context-aware tool-calling reply with traces, previews, rich AiBlocks and optional confirmation cards)", access = "session" }
+"POST /ai/chat/stream" = { input = "AiChatRequest", returns = "text/event-stream of AiStreamEvent (deltas, tool traces, rich AiBlocks, pending actions and final response)", access = "session" }
+"POST /ai/confirm" = { input = "AiConfirmRequest", returns = "AiConfirmResponse (approve or cancel a pending write/external AI action)", access = "session" }
+"POST /ai/block/action" = { input = "AiBlockActionRequest", returns = "AiBlockActionResponse (execute an inline block action or export an AI visual block to Drive)", access = "session" }
+"GET /admin/ai" = { page = "admin/Ai", props = "settings: AiSettingsView", access = "admin" }
+"PUT /admin/ai" = { returns = "AiSettingsView (updated AI provider, model, key and governance settings)", access = "admin" }
+"POST /admin/ai/test" = { returns = "AiTestResult (connectivity check and discovered models for the configured provider)", access = "admin" }
+"GET /admin/network" = { page = "admin/Network", props = "network: NetworkAdminView", access = "admin" }
+"PUT /admin/network/zones" = { input = "UpdateZonesRequest", returns = "NetworkAdminView (updated network zones, CIDRs and proxy header mapping)", access = "admin" }
+"PUT /admin/network/policies" = { input = "UpdatePoliciesRequest", returns = "NetworkAdminView (updated app and plugin zone exposure policies)", access = "admin" }
+"GET /admin/store" = { page = "admin/Store", props = "store: PluginStoreView, engine: ComponentEngineView (query select = plugin:digest,… adds the review)", access = "admin" }
+"GET /store" = { page = "store/Store", props = "view: StorePageView (query section, category, q; stored data only)", access = "admin" }
+"GET /store/apps/{id}" = { page = "store/App", props = "app: StoreAppView (query install adds the offer to confirm)", access = "admin" }
+"GET /admin/apps/{id}" = { page = "admin/App", props = "app: AdminAppView", access = "admin" }
+"POST /admin/store/registries" = { input = "CreateRegistryRequest", returns = "PluginRegistryView (added plugin registry)", access = "admin" }
+"POST /admin/store/registries/{id}/sync" = { returns = "PluginStoreView (synced plugin store snapshot)", access = "admin" }
+"PUT /admin/store/registries/{id}/component-trust" = { input = "{trusted: boolean}", returns = "redirect back after updating component registry trust", access = "admin" }
+"PUT /admin/plugins/{id}/component-desired" = { input = "{enabled: boolean}", returns = "redirect back after updating desired component state", access = "admin" }
+"PUT /admin/plugins/components/approvals" = { input = "{consumer, consumerDigest, interface, provider, providerDigest, approved: boolean}", returns = "redirect back after approving or revoking one binding", access = "admin" }
+"PUT /admin/plugins/components/subscriptions" = { input = "{consumer, consumerDigest, source, name, approved: boolean}", returns = "redirect back after approving or revoking one event subscription", access = "admin" }
+"PUT /admin/plugins/components/grants" = { input = "{plugin, digest (to grant), capability, resource?: string, granted: boolean}", returns = "redirect back after granting or revoking a declared capability", access = "admin" }
+"PUT /admin/plugins/{id}/component-settings" = { input = "{name: string, value: string | number | boolean | null}", returns = "redirect back after writing one instance setting of a component plugin", access = "admin" }
+"POST /admin/plugins/components/activate" = { input = "{artifacts: {plugin, digest}[], expectedRevision: number, cutover?: drain | revoke}", returns = "redirect back; errors.revision on a conflict, errors.generation when refused", access = "admin" }
+"POST /admin/plugins/components/rollback" = { input = "{generation: number, expectedRevision: number, cutover?: drain | revoke}", returns = "redirect back; errors.revision on a conflict, errors.generation when refused", access = "admin" }
+"GET /files" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage (the home folder); ?sort&dir&kind&people&modified&after&select", access = "session" }
+"GET /files/home" = { page = "files/Home", props = "home: FilesHome", access = "session" }
+"GET /files/folders/{id}" = { page = "files/Folder", props = "folder: FileEntry, crumbs: Crumb[], entries: EntryPage; ?sort&dir&kind&people&modified&after; ?select=<entry id> marks that entry selected in the list (the web reads it from the url)", access = "session" }
+"GET /files/recent" = { page = "files/Collection", props = "collection: 'recent', entries: FileEntry[]", access = "session" }
+"GET /files/starred" = { page = "files/Collection", props = "collection: 'starred', entries: FileEntry[]", access = "session" }
+"GET /files/shared" = { page = "files/Collection", props = "collection: 'shared', entries: FileEntry[]", access = "session" }
+"GET /files/trash" = { page = "files/Collection", props = "collection: 'trash', entries: FileEntry[]", access = "session" }
+"GET /search/results" = { page = "search/Results", props = "query: string, answer: SearchAnswer; ?q=&kinds=&cursor=&from=&to=&in=", access = "session" }
+"GET /account/notifications" = { page = "account/Notifications", props = "apps: NotificationPreference[]", access = "session" }
+"GET /files/search" = { page = "files/Collection", props = "collection: 'search', query: string, entries: FileEntry[]; ?q=&place=root|shared|<folder id>", access = "session" }
+"GET /office/{id}" = { page = "office/Editor", props = "editor: OfficeEditor", access = "session" }
+"GET /invite/{token}" = { page = "auth/Invite", props = "invite: InviteView, token: string", access = "public" }
+"GET /s/{token}" = { page = "public/Share", props = "share: PublicShare, view: FolderView | null", access = "public" }
+"GET /s/{token}/folders/{id}" = { page = "public/Share", props = "share: PublicShare, view: FolderView", access = "public" }
+"GET /account" = { page = "account/Profile", props = "profile: ProfileView, addresses: MailAddressView[]", access = "session" }
+"GET /account/security" = { page = "account/Security", props = "security: SecurityOverview", access = "session" }
+"GET /login/challenge" = { page = "auth/Challenge", props = "challenge: ChallengeView", access = "guest" }
+"GET /account/sessions" = { page = "account/Sessions", props = "sessions: SessionView[], apps: ConnectedAppView[]", access = "session" }
+"GET /admin/audit" = { page = "admin/Audit", props = "page: AuditPage, settings: AuditSettings; ?actor=&action=&object=&outcome=&q=&from=&to=&before=", access = "admin" }
+"GET /account/sso/confirm" = { page = "account/ConfirmSso", props = "link: SsoConfirmView", access = "session" }
+"GET /account/agents" = { page = "account/Agents", props = "tokens: AgentTokenView[], calls: AgentCallView[], folders: AgentFolderOption[], endpoint: string", access = "session" }
+"GET /account/apps" = { page = "account/Apps", props = "tokens: AppTokenView[]", access = "session" }
+"GET /admin" = { page = "admin/Home", props = "stats: SystemStats", access = "admin" }
+"GET /admin/users" = { page = "admin/Users", props = "users: AdminUser[], query: string, offset: number, hasMore: boolean, deleted: DeletedAccountView[], teams: TeamFolderView[], groups: GroupView[], invitations: InvitationView[], filters: UserFilterView; ?q=&offset=&role=admin|member&status=active|disabled&group=&factor=yes|no", access = "admin" }
+"GET /admin/users/{id}" = { page = "admin/User", props = "detail: UserDetailView, groups: GroupView[], users: AdminUser[], teams: TeamFolderView[]", access = "admin" }
+"GET /admin/sso" = { page = "admin/Sso", props = "providers: ProviderView[], settings: SsoSettings, enrolled: EnrolledUser[], security: AdminSecurityOverview", access = "admin" }
+"GET /admin/settings" = { page = "admin/Settings", props = "settings: InstanceSettingsView", access = "admin" }
+"GET /admin/mail" = { page = "admin/Mail", props = "domains: MailDomainView[], addresses: MailAddressView[], people: Person[], focus: number | null, relay: MailRelayView | null; ?user=", access = "admin" }
+"GET /admin/permissions" = { page = "admin/Permissions", props = "catalogue: IamCatalogueView, rules: IamRuleView[], resources: IamResourceOption[], people: Person[], groups: GroupView[]", access = "admin" }
+"GET /admin/search" = { page = "admin/Search", props = "settings: SearchSettings", access = "admin" }
+"GET /admin/health" = { page = "admin/Health", props = "checks: HealthCheckView[]", access = "admin" }
+"GET /admin/groups" = { page = "admin/Groups", props = "groups: GroupView[]", access = "admin" }
+"GET /admin/team-folders" = { page = "admin/TeamFolders", props = "folders: TeamFolderView[], groups: GroupView[], summary: StorageSummaryView", access = "admin" }
+"GET /admin/groups/{id}" = { page = "admin/Group", props = "group: GroupView, members: Person[], candidates: Person[], usage: GroupUsageView", access = "admin" }
+
+
+
+[shared_props]
+product = "string"
+calls = "boolean"
+me = "Me | null"
+instance = "InstanceInfo"
+
+[visits]
+"POST /store/apps/{id}/install" = { input = "InstallAppRequest", returns = "redirect back; 409 with the current StoreOfferView when the confirmation differs", access = "admin" }
+"PUT /admin/apps/{id}/enabled" = { input = "{enabled: boolean}", returns = "redirect back", access = "admin" }
+"DELETE /admin/apps/{id}" = { returns = "redirect back after removing a switched off app; 409 while something needs it", access = "admin" }
+"POST /admin/apps/{id}/allow" = { input = "StoreRefusal", returns = "redirect back after turning on again what an administrator had turned off", access = "admin" }
+"POST /admin/apps/{id}/version" = { input = "AppVersionRequest", returns = "redirect back", access = "admin" }
+"POST /setup" = { input = "SetupRequest", access = "guest" }
+"POST /login" = { input = "LoginRequest", access = "guest" }
+"POST /logout" = { access = "session" }
+"POST /login/flow/{token}" = { access = "session" }
+"POST /s/{token}/unlock" = { input = "PublicPasswordRequest", access = "public" }
+"PUT /account/start-page" = { input = "StartPageRequest", access = "session" }
+"PUT /account/profile" = { input = "UpdateProfileRequest", access = "session" }
+"PUT /account/notifications" = { input = "NotificationPreferenceRequest", access = "session" }
+"DELETE /account" = { input = "DeleteAccountRequest", access = "session" }
+"DELETE /account/avatar" = { access = "session" }
+"PUT /admin/settings" = { input = "UpdateInstanceSettings", access = "admin" }
+"DELETE /admin/settings/logo" = { access = "admin" }
+"PUT /account/theme" = { input = "ThemeRequest", access = "session" }
+"POST /notifications/read" = { input = "ReadNotificationsRequest", output = "204; id = account-N, project-N or suite-N for one notification, app for all of one app, neither for everything; only the signed-in person's own", access = "session" }
+"PUT /account/password" = { input = "ChangePasswordRequest", access = "session" }
+"DELETE /account/agents/{id}" = { access = "session" }
+"DELETE /account/apps/{id}" = { access = "session" }
+"GET /auth/sso/{slug}/redirect" = { access = "guest" }
+"GET /auth/sso/{slug}/callback" = { access = "public", caller = "identity provider" }
+"GET /account/sso/{slug}/link" = { access = "session" }
+"POST /account/sso/confirm" = { access = "session" }
+"DELETE /account/sso/confirm" = { access = "session" }
+"DELETE /account/identities/{id}" = { access = "session" }
+"DELETE /account/sessions/{id}" = { access = "session" }
+"DELETE /account/sessions" = { access = "session" }
+"DELETE /account/apps" = { access = "session" }
+"POST /account/notices/read" = { access = "session" }
+"PUT /admin/audit/settings" = { input = "AuditSettings", access = "admin" }
+"POST /login/challenge" = { input = "CodeRequest", access = "guest" }
+"POST /login/challenge/passkey" = { input = "PasskeyAssertion", access = "guest" }
+"POST /login/passkey" = { input = "PasskeyAssertion", access = "guest" }
+"DELETE /account/security/totp" = { access = "session" }
+"POST /account/security/passkeys" = { input = "PasskeyRegistration", access = "session" }
+"DELETE /account/security/passkeys/{id}" = { access = "session" }
+"DELETE /admin/users/{id}/second-factor" = { access = "admin" }
+"PUT /admin/users/{id}/groups" = { input = "UserGroupsRequest", access = "admin" }
+"DELETE /admin/users/{id}/sessions" = { access = "admin" }
+"DELETE /admin/users/{id}/sessions/{session}" = { access = "admin" }
+"DELETE /admin/invitations/{id}" = { access = "admin" }
+"POST /invite/{token}" = { input = "username, password", access = "public" }
+"POST /admin/sso/providers" = { input = "ProviderRequest", access = "admin" }
+"PUT /admin/sso/providers/{id}" = { input = "ProviderRequest", access = "admin" }
+"DELETE /admin/sso/providers/{id}" = { access = "admin" }
+"PUT /admin/sso/settings" = { input = "SsoSettings", access = "admin" }
+"PUT /admin/security/password-policy" = { input = "PasswordPolicyRequest", access = "admin" }
+"DELETE /admin/security/sessions" = { access = "admin" }
+"DELETE /admin/security/users/{id}/tokens" = { access = "admin" }
+"POST /files/folders" = { input = "CreateFolderRequest", access = "session" }
+"POST /office" = { input = "CreateOfficeRequest", access = "session" }
+"POST /files/{id}/relocate" = { input = "RelocateRequest", access = "session" }
+"POST /files/{id}/copy" = { input = "RelocateRequest", access = "session" }
+"PUT /files/{id}/star" = { input = "StarRequest", access = "session" }
+"POST /files/{id}/trash" = { access = "session" }
+"POST /files/{id}/restore" = { access = "session" }
+"DELETE /files/{id}" = { access = "session" }
+"DELETE /files/trash" = { access = "session" }
+"POST /versions/{id}/restore" = { access = "session" }
+"GET /versions/{id}/content" = { output = "the bytes of an older version, as a download; 404 for versions of files the person cannot read", access = "session" }
+"POST /admin/users" = { input = "CreateUserRequest", access = "admin" }
+"PUT /admin/users/{id}" = { input = "UpdateUserRequest", access = "admin" }
+"PUT /admin/users/{id}/password" = { input = "ResetPasswordRequest", access = "admin" }
+"DELETE /admin/users/{id}" = { input = "DeleteUserRequest", access = "admin" }
+"POST /admin/users/{id}/restore" = { access = "admin" }
+"DELETE /admin/users/{id}/purge" = { access = "admin" }
+"POST /admin/groups" = { input = "CreateGroupRequest", access = "admin" }
+"DELETE /admin/groups/{id}" = { access = "admin" }
+"PUT /admin/groups/{id}/members" = { input = "SetMembersRequest", access = "admin" }
+"POST /admin/team-folders" = { input = "CreateTeamFolderRequest", access = "admin" }
+"PUT /admin/team-folders/{id}" = { input = "UpdateTeamFolderRequest", access = "admin" }
+"DELETE /admin/team-folders/{id}" = { access = "admin" }
+"POST /admin/team-folders/{id}/restore" = { access = "admin" }
+"DELETE /admin/team-folders/{id}/purge" = { access = "admin" }
+"PUT /admin/team-folders/{id}/groups" = { input = "SetTeamGroupRequest", access = "admin" }
+"DELETE /admin/team-folders/{id}/groups/{group}" = { access = "admin" }
+
+
+[http]
+"GET /plugins/{plugin}/api" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"POST /plugins/{plugin}/api" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"PUT /plugins/{plugin}/api" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"PATCH /plugins/{plugin}/api" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"DELETE /plugins/{plugin}/api" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"GET /plugins/{plugin}/api/{*path}" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"POST /plugins/{plugin}/api/{*path}" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"PUT /plugins/{plugin}/api/{*path}" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"PATCH /plugins/{plugin}/api/{*path}" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"DELETE /plugins/{plugin}/api/{*path}" = { output = "the plugin's answer under a sandboxing policy", access = "session", caller = "plugin user interfaces and API clients" }
+"POST /apps/{plugin}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"PUT /apps/{plugin}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"PATCH /apps/{plugin}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"DELETE /apps/{plugin}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"POST /apps/{plugin}/{*path}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"PUT /apps/{plugin}/{*path}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"PATCH /apps/{plugin}/{*path}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"DELETE /apps/{plugin}/{*path}" = { returns = "redirect after a change the plugin accepted, or its errors", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"GET /apps/{plugin}/bundle/{file}" = { returns = "the script of the installed page, named by its digest", access = "session", caller = "the page of an installed app, at addresses it builds from the plugin" }
+"GET /plugin-realm" = { returns = "the sandboxed document a plugin page runs in", access = "public" }
+"POST /admin/users/import" = { input = "ImportUsersRequest", output = "ImportUsersResult; dryRun previews every problem without creating anything", access = "admin" }
+"POST /admin/invitations" = { input = "CreateInvitationRequest", output = "CreatedInvitation; the link is shown once, only its hash is stored", access = "admin" }
+"POST /login/challenge/passkey/options" = { output = "PasskeyRequestOptions", access = "guest" }
+"POST /login/passkey/options" = { input = "PasskeyLoginRequest", output = "PasskeyRequestOptions", access = "guest" }
+"POST /account/security/totp" = { output = "TotpSetup", access = "session" }
+"PUT /account/security/totp" = { input = "CodeRequest", output = "RecoveryCodes", access = "session" }
+"POST /account/security/recovery-codes" = { output = "RecoveryCodes", access = "session" }
+"POST /account/security/confirm" = { input = "ConfirmationRequest", output = "204", access = "session" }
+"POST /account/security/confirm/passkey/options" = { output = "PasskeyRequestOptions", access = "session" }
+"POST /account/security/confirm/passkey" = { input = "PasskeyAssertion", output = "204", access = "session" }
+"POST /account/security/passkeys/options" = { output = "PasskeyCreationOptions", access = "session" }
+"POST /account/agents" = { input = "CreateAgentTokenRequest", output = "CreatedAgentToken", access = "session" }
+"GET /admin/mail/addresses" = { output = "MailAddressView[]; ?user= narrows to one person", access = "admin" }
+"POST /admin/mail/addresses" = { input = "CreateMailAddressRequest", output = "MailAddressView; 201; 422 when the address exists or the person already has a primary address", access = "admin" }
+"DELETE /admin/mail/addresses/{id}" = { output = "204", access = "admin" }
+"POST /admin/mail/domains" = { input = "CreateMailDomainRequest", output = "MailDomainView; 201", access = "admin" }
+"PUT /admin/mail/domains/{id}" = { input = "UpdateMailDomainRequest", output = "MailDomainView", access = "admin" }
+"DELETE /admin/mail/domains/{id}" = { output = "204", access = "admin" }
+"PUT /admin/mail/relay" = { input = "SaveMailRelayRequest", output = "MailRelayView; password null keeps the stored one, an empty username drops the login; 422 for a missing host or a username without password", access = "admin" }
+"DELETE /admin/mail/relay" = { output = "204; mail goes directly to the recipients' servers again", access = "admin" }
+"POST /admin/mail/relay/test" = { input = "TestMailRelayRequest", output = "MailRelayTestView; connects with TLS and signs in, then queues a test message to `to` when given; 422 without a stored relay", access = "admin" }
+"POST /admin/mail/domains/{id}/dkim" = { output = "MailDomainSetup", access = "admin" }
+"DELETE /admin/mail/domains/{id}/dkim" = { output = "204", access = "admin" }
+"GET /admin/mail/domains/{id}/records" = { output = "MailDomainSetup", access = "admin" }
+"GET /admin/mail/domains/{id}/check" = { output = "MailDnsCheckView[]", access = "admin" }
+"POST /account/apps" = { input = "CreateAppTokenRequest", output = "CreatedAppToken", access = "session" }
+"POST /files/select" = { output = "SelectedIds; ?folderId&kind&people&modified", access = "session" }
+"GET /files/archive" = { output = "application/zip; ?ids=1,2,3 (files and folders, at most 5000 entries and 2 GiB)", access = "session" }
+"GET /search" = { output = "SearchAnswer; ?q=&mode=instant|full&kinds=file,wiki,issue,mail,chat,event,contact,person&limit=&cursor=&from=&to=&in=; without mode the start page parts (files, people, events, pages) are filled as before and a part that is slow or fails is empty and named in late; always groups of the instant mode: titles only, at most 3 per type, typos tolerated, operators von: typ: in: vor: nach: am: and date words in German and English parsed into parsed; a browser navigation (Accept: text/html first) is redirected to /search/results with the same query", access = "session", caller = "header search box, start page" }
+"GET /search/full" = { output = "SearchAnswer; ?q=&kinds=&limit= (at most 50 per page)&cursor=&from=&to=&in=; words in German and English by stem, titles, meaning when the embedding service is on (semantic tells), fused by reciprocal rank, snippets with marks, facets of types, people and dates counted from the permission pre-filtered set and approximate; every hit and every snippet is verified by the owning domain for the signed-in person before it is read", access = "session", caller = "full search page (features/search)" }
+"GET /search/instant" = { output = "SearchAnswer; ?q=&kinds=&from=&to=&in=; titles only, at most 3 hits per type in groups with kind, id, title, path (sender, project, room), author, modified and an open url that was permission-checked for the signed-in person: file in its folder with ?select=, wiki page, issue /projects/{key}/issues/{ISSUE-n}, mail /mail/folders/{mailbox}?thread=, chat /chat/{room}; typos tolerated, p95 below 40 ms", access = "session", caller = "header search box and palette, to be built" }
+"GET /files/{id}" = { output = "FileEntry", access = "session" }
+"PUT /office/{id}/bytes" = { input = "raw body: the whole file; ?revision=&checkpoint=1&connection=", output = "SavedOffice; with ?connection= and an open editing session the saved version becomes the base of a new epoch (log cleared, every stream gets reset) and the response carries adopted {epoch, head, baseSeq} so the saver continues on that epoch; the bytes are opened in the sandboxed converter child before a version is stored; 409 revision_conflict, 422 unreadable_file, 423 locked, 403 viewer or protected, 413 too large", access = "session" }
+"GET /files/suggest" = { output = "FileList; ?q=", access = "session" }
+"GET /files/folders/{id}/children" = { output = "FolderView; folder browser of the move dialog", access = "session" }
+"GET /files/{id}/activity" = { output = "FileActivity[]; newest first, at most 100; 404 for people who cannot read the file", access = "session" }
+"GET /files/{id}/comments" = { output = "FileComment[]", access = "session" }
+"POST /files/{id}/comments" = { input = "NewFileComment", output = "FileComment; notifies the owner and everyone the file is shared with", access = "session" }
+"DELETE /files/{id}/comments/{comment}" = { output = "204; the author or the owner of the file", access = "session" }
+"GET /files/{id}/versions" = { output = "FileVersion[]", access = "session" }
+"GET /files/{id}/shares" = { output = "ShareView[]", access = "session" }
+"POST /files/{id}/shares" = { input = "CreateShareRequest", output = "ShareView", access = "session" }
+"PUT /shares/{id}" = { input = "UpdateShareRequest", output = "ShareView", access = "session" }
+"DELETE /shares/{id}" = { output = "204", access = "session" }
+"POST /admin/iam/rules" = { input = "IamRuleRequest", output = "IamRuleView", access = "admin" }
+"PUT /admin/iam/rules/{id}" = { input = "IamRuleRequest", output = "IamRuleView; built-in rules only change enabled", access = "admin" }
+"DELETE /admin/iam/rules/{id}" = { access = "admin" }
+"PUT /admin/iam/plugin-resources/{id}/manager" = { input = "IamPrincipalView", access = "admin", caller = "an administrator's API client; no page offers this yet" }
+"POST /admin/iam/check" = { input = "IamAccessCheckRequest", output = "IamAccessCheckView; the same decision the app takes, with every step", access = "admin" }
+"POST /admin/iam/who-can" = { input = "IamWhoCanRequest", output = "IamWhoCanEntry[]; everyone the action is allowed for, at most 1000 accounts", access = "admin" }
+"GET /admin/iam/users/{id}/access" = { output = "IamWhatCanView; the roles a person holds and what each allows or denies", access = "admin" }
+"GET /admin/users/{id}/deletion" = { output = "DeletionPlanView", access = "admin" }
+"GET /share-targets" = { output = "ShareTargets; ?q=", access = "session" }
+
+"POST /auth/sso/{slug}/backchannel-logout" = { input = "form logout_token", output = "{}; 400 {error}", access = "public", caller = "identity provider" }
+"POST /livekit/sfu/get" = { input = "{room, device_id, openid_token: {access_token}}", output = "{url, jwt}; 403 unless the OpenID token is valid and its owner joined the Matrix room, 404 when calls are off", access = "public", caller = "Matrix client (MatrixRTC focus)" }
+
+"PUT /admin/search/settings" = { input = "UpdateSearchEmbeddings", output = "SearchSettings; a remote endpoint is refused with 422 unless confirmRemote is true, the confirmation and its author are recorded and audited, mail and chat stay excluded unless listed in kinds; rerank switches the reranker", access = "admin" }
+"POST /admin/search/backfill" = { output = "SearchSettings; starts the backfill of all existing files, pages, issues, events, contacts, mail and chat messages unless one is running; the worker queues it in batches of 1,000 and waits while more than 5,000 jobs are pending; settings.backfill shows queued of total and the source in progress", access = "admin", caller = "admin search page, button Index everything" }
+
+[streams]
+"GET /store/artwork/{sha256}" = { returns = "a stored picture or video of an app under a sandboxing policy, with byte ranges", access = "admin", caller = "images and video of the store pages" }
+"POST /account/avatar" = { input = "raw body, at most 512 kilobytes; png, jpeg or webp", output = "204; the picture is cropped square and stored as a 256 pixel png; only the signed-in person", access = "session" }
+"GET /avatars/{id}" = { output = "image/png; any signed-in person; private, revalidated; 404 when the person has no picture", access = "session" }
+"GET /account/export.zip" = { output = "a zip download of the profile, settings, contacts, calendars and the list of files; the signed-in person only; three per hour", access = "session" }
+"GET /admin/audit/export" = { output = "a csv file of the audit events that match the filters, at most 100000 rows; admin only and audited as admin.audit.export; ?actor=&action=&object=&outcome=&q=&from=&to=", access = "admin" }
+"POST /admin/settings/logo" = { input = "raw body, at most 256 kilobytes; png, jpeg or webp (never svg)", output = "204; re-encoded as png", access = "admin" }
+"GET /instance/logo" = { output = "image/png; public, so the login page can show it; 404 without a logo", access = "public" }
+"PUT /files" = { input = "raw body; ?parentId=&name=&modifiedAt=&onConflict=rename|replace", output = "FileEntry", access = "session" }
+"GET /files/{id}/content" = { output = "bytes; Range; ETag; ?download=1", access = "session" }
+"GET /editing/{id}/stream" = { output = "text/event-stream; one update per CollabEvent as json, SSE id = op seq; ?since=<seq>&epoch=<n>&connection=<id>; hello first, then ops after since, presence, role, reset; closes with revoked when read access is lost; 404 for people who cannot read the file", access = "session" }
+"POST /editing/{id}/ops" = { input = "SubmitOps", output = "Submitted; 403 viewer, 404 stranger, 409 reset when the epoch is stale, 413 too large, 422 invalid, 429 throttled with Retry-After", access = "session" }
+"POST /editing/{id}/presence" = { input = "PresenceUpdate", output = "204; 413 above 1 KiB, 429 throttled", access = "session" }
+"POST /editing/{id}/lock" = { input = "?connection=", output = "{held: true, expiresAt} or {held: false, by, expiresAt}; the lock lasts a few seconds, is extended by the owner's operations and released when the connection leaves; while it is held, operations from other connections get 423 locked; 403 viewer, 404 stranger", access = "session" }
+"DELETE /editing/{id}/lock" = { input = "?connection=", output = "204; releases the lock of that connection, idempotent", access = "session" }
+"POST /editing/{id}/checkpoint/replay" = { input = "?epoch=&upToSeq=&revision=, no body", output = "CheckpointStored; the server replays the log in the sandboxed editor child on the original file, merges the result into the original package and stores a version; documents only (422 unsupported), 409 on a stale revision or log, 403 viewer, 404 stranger", access = "session" }
+"PUT /editing/{id}/checkpoint" = { input = "raw file bytes, at most 96 megabytes; ?epoch=&upToSeq=&revision=", output = "CheckpointStored; stores a file version through the file save path and moves the log base to upToSeq; editors only, 409 on a stale revision or epoch", access = "session" }
+"GET /files/{id}/thumbnail" = { output = "image; ?size=256|1024&v=etag", access = "session" }
+"GET /s/{token}/files/{id}/content" = { output = "bytes; Range; ?download=1", access = "public" }
+"GET /s/{token}/files/{id}/thumbnail" = { output = "image; ?size=256|1024", access = "public" }
+
+[nextcloud]
+"GET /status.php" = { behaviour = "installation state" }
+"GET /index.php/status.php" = { behaviour = "installation state" }
+"POST /login/v2" = { behaviour = "login flow v2 start" }
+"POST /index.php/login/v2" = { behaviour = "login flow v2 start" }
+"POST /login/v2/poll" = { behaviour = "login flow v2 poll" }
+"POST /index.php/login/v2/poll" = { behaviour = "login flow v2 poll" }
+"GET /avatar/{user}/{size}" = { behaviour = "generated initials avatar" }
+"GET /index.php/avatar/{user}/{size}" = { behaviour = "generated initials avatar" }
+"GET /core/preview" = { behaviour = "preview by file id or path" }
+"GET /index.php/core/preview" = { behaviour = "preview by file id or path" }
+"GET /core/preview.png" = { behaviour = "preview by file id or path" }
+"GET /index.php/core/preview.png" = { behaviour = "preview by file id or path" }
+"GET /ocs/v1.php/cloud/capabilities" = { behaviour = "capabilities" }
+"GET /ocs/v2.php/cloud/capabilities" = { behaviour = "capabilities" }
+"GET /index.php/ocs/v1.php/cloud/capabilities" = { behaviour = "capabilities" }
+"GET /index.php/ocs/v2.php/cloud/capabilities" = { behaviour = "capabilities" }
+"GET /ocs/v1.php/cloud/user" = { behaviour = "current user" }
+"GET /ocs/v2.php/cloud/user" = { behaviour = "current user" }
+"GET /index.php/ocs/v1.php/cloud/user" = { behaviour = "current user" }
+"GET /index.php/ocs/v2.php/cloud/user" = { behaviour = "current user" }
+"GET /ocs/v1.php/cloud/users/{login}" = { behaviour = "user data" }
+"GET /ocs/v2.php/cloud/users/{login}" = { behaviour = "user data" }
+"GET /index.php/ocs/v1.php/cloud/users/{login}" = { behaviour = "user data" }
+"GET /index.php/ocs/v2.php/cloud/users/{login}" = { behaviour = "user data" }
+"GET /ocs/v1.php/core/getapppassword" = { behaviour = "app password from the real password" }
+"GET /ocs/v2.php/core/getapppassword" = { behaviour = "app password from the real password" }
+"GET /index.php/ocs/v1.php/core/getapppassword" = { behaviour = "app password from the real password" }
+"GET /index.php/ocs/v2.php/core/getapppassword" = { behaviour = "app password from the real password" }
+"DELETE /ocs/v1.php/core/apppassword" = { behaviour = "revoke the calling app password" }
+"DELETE /ocs/v2.php/core/apppassword" = { behaviour = "revoke the calling app password" }
+"DELETE /index.php/ocs/v1.php/core/apppassword" = { behaviour = "revoke the calling app password" }
+"DELETE /index.php/ocs/v2.php/core/apppassword" = { behaviour = "revoke the calling app password" }
+"GET /ocs/v1.php/core/autocomplete/get" = { behaviour = "sharee autocomplete" }
+"GET /ocs/v2.php/core/autocomplete/get" = { behaviour = "sharee autocomplete" }
+"GET /index.php/ocs/v1.php/core/autocomplete/get" = { behaviour = "sharee autocomplete" }
+"GET /index.php/ocs/v2.php/core/autocomplete/get" = { behaviour = "sharee autocomplete" }
+"GET /ocs/v1.php/apps/files_sharing/api/v1/sharees" = { behaviour = "sharee search" }
+"GET /ocs/v2.php/apps/files_sharing/api/v1/sharees" = { behaviour = "sharee search" }
+"GET /index.php/ocs/v1.php/apps/files_sharing/api/v1/sharees" = { behaviour = "sharee search" }
+"GET /index.php/ocs/v2.php/apps/files_sharing/api/v1/sharees" = { behaviour = "sharee search" }
+"GET /ocs/v1.php/apps/files_sharing/api/v1/shares" = { behaviour = "list shares" }
+"GET /ocs/v2.php/apps/files_sharing/api/v1/shares" = { behaviour = "list shares" }
+"GET /index.php/ocs/v1.php/apps/files_sharing/api/v1/shares" = { behaviour = "list shares" }
+"GET /index.php/ocs/v2.php/apps/files_sharing/api/v1/shares" = { behaviour = "list shares" }
+"POST /ocs/v1.php/apps/files_sharing/api/v1/shares" = { behaviour = "create a share" }
+"POST /ocs/v2.php/apps/files_sharing/api/v1/shares" = { behaviour = "create a share" }
+"POST /index.php/ocs/v1.php/apps/files_sharing/api/v1/shares" = { behaviour = "create a share" }
+"POST /index.php/ocs/v2.php/apps/files_sharing/api/v1/shares" = { behaviour = "create a share" }
+"GET /ocs/v1.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "one share" }
+"GET /ocs/v2.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "one share" }
+"GET /index.php/ocs/v1.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "one share" }
+"GET /index.php/ocs/v2.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "one share" }
+"PUT /ocs/v1.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "update a share" }
+"PUT /ocs/v2.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "update a share" }
+"PUT /index.php/ocs/v1.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "update a share" }
+"PUT /index.php/ocs/v2.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "update a share" }
+"DELETE /ocs/v1.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "delete a share" }
+"DELETE /ocs/v2.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "delete a share" }
+"DELETE /index.php/ocs/v1.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "delete a share" }
+"DELETE /index.php/ocs/v2.php/apps/files_sharing/api/v1/shares/{id}" = { behaviour = "delete a share" }
+"GET /ocs/v1.php/apps/notifications/api/v2/notifications" = { behaviour = "always empty" }
+"GET /ocs/v2.php/apps/notifications/api/v2/notifications" = { behaviour = "always empty" }
+"GET /index.php/ocs/v1.php/apps/notifications/api/v2/notifications" = { behaviour = "always empty" }
+"GET /index.php/ocs/v2.php/apps/notifications/api/v2/notifications" = { behaviour = "always empty" }
+"GET /ocs/v1.php/apps/notifications/api/v1/notifications" = { behaviour = "always empty" }
+"GET /ocs/v2.php/apps/notifications/api/v1/notifications" = { behaviour = "always empty" }
+"GET /index.php/ocs/v1.php/apps/notifications/api/v1/notifications" = { behaviour = "always empty" }
+"GET /index.php/ocs/v2.php/apps/notifications/api/v1/notifications" = { behaviour = "always empty" }
+"GET /.well-known/webfinger" = { behaviour = "answers 404" }
+"GET /mail/config-v1.1.xml" = { behaviour = "Thunderbird autoconfig for an enabled mail domain, from ?emailaddress= or the autoconfig.<domain> host: IMAP 993 and SMTP 465 over TLS, CalDAV and CardDAV; 404 for other domains or without MAIL_HOSTNAME" }
+"GET /.well-known/autoconfig/mail/config-v1.1.xml" = { behaviour = "same as GET /mail/config-v1.1.xml" }
+"POST /autodiscover/autodiscover.xml" = { behaviour = "Outlook autodiscover (POX) for the EMailAddress of the request: IMAP 993 and SMTP 465 over TLS; 400 without an address, 404 for other domains" }
+"POST /Autodiscover/Autodiscover.xml" = { behaviour = "same as POST /autodiscover/autodiscover.xml" }
+"GET /ocs/v1.php/apps/groupfolders/folders" = { behaviour = "list team folders" }
+"GET /ocs/v2.php/apps/groupfolders/folders" = { behaviour = "list team folders" }
+"GET /index.php/ocs/v1.php/apps/groupfolders/folders" = { behaviour = "list team folders" }
+"GET /index.php/ocs/v2.php/apps/groupfolders/folders" = { behaviour = "list team folders" }
+"POST /ocs/v1.php/apps/groupfolders/folders" = { behaviour = "create a team folder" }
+"POST /ocs/v2.php/apps/groupfolders/folders" = { behaviour = "create a team folder" }
+"POST /index.php/ocs/v1.php/apps/groupfolders/folders" = { behaviour = "create a team folder" }
+"POST /index.php/ocs/v2.php/apps/groupfolders/folders" = { behaviour = "create a team folder" }
+"GET /ocs/v1.php/apps/groupfolders/folders/{id}" = { behaviour = "one team folder" }
+"GET /ocs/v2.php/apps/groupfolders/folders/{id}" = { behaviour = "one team folder" }
+"GET /index.php/ocs/v1.php/apps/groupfolders/folders/{id}" = { behaviour = "one team folder" }
+"GET /index.php/ocs/v2.php/apps/groupfolders/folders/{id}" = { behaviour = "one team folder" }
+"DELETE /ocs/v1.php/apps/groupfolders/folders/{id}" = { behaviour = "delete a team folder" }
+"DELETE /ocs/v2.php/apps/groupfolders/folders/{id}" = { behaviour = "delete a team folder" }
+"DELETE /index.php/ocs/v1.php/apps/groupfolders/folders/{id}" = { behaviour = "delete a team folder" }
+"DELETE /index.php/ocs/v2.php/apps/groupfolders/folders/{id}" = { behaviour = "delete a team folder" }
+"POST /ocs/v1.php/apps/groupfolders/folders/{id}/mountpoint" = { behaviour = "rename a team folder" }
+"POST /ocs/v2.php/apps/groupfolders/folders/{id}/mountpoint" = { behaviour = "rename a team folder" }
+"POST /index.php/ocs/v1.php/apps/groupfolders/folders/{id}/mountpoint" = { behaviour = "rename a team folder" }
+"POST /index.php/ocs/v2.php/apps/groupfolders/folders/{id}/mountpoint" = { behaviour = "rename a team folder" }
+"POST /ocs/v1.php/apps/groupfolders/folders/{id}/quota" = { behaviour = "set the quota of a team folder" }
+"POST /ocs/v2.php/apps/groupfolders/folders/{id}/quota" = { behaviour = "set the quota of a team folder" }
+"POST /index.php/ocs/v1.php/apps/groupfolders/folders/{id}/quota" = { behaviour = "set the quota of a team folder" }
+"POST /index.php/ocs/v2.php/apps/groupfolders/folders/{id}/quota" = { behaviour = "set the quota of a team folder" }
+"POST /ocs/v1.php/apps/groupfolders/folders/{id}/groups" = { behaviour = "give a group access to a team folder" }
+"POST /ocs/v2.php/apps/groupfolders/folders/{id}/groups" = { behaviour = "give a group access to a team folder" }
+"POST /index.php/ocs/v1.php/apps/groupfolders/folders/{id}/groups" = { behaviour = "give a group access to a team folder" }
+"POST /index.php/ocs/v2.php/apps/groupfolders/folders/{id}/groups" = { behaviour = "give a group access to a team folder" }
+"POST /ocs/v1.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "set the permissions of a group" }
+"POST /ocs/v2.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "set the permissions of a group" }
+"POST /index.php/ocs/v1.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "set the permissions of a group" }
+"POST /index.php/ocs/v2.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "set the permissions of a group" }
+"DELETE /ocs/v1.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "remove a group from a team folder" }
+"DELETE /ocs/v2.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "remove a group from a team folder" }
+"DELETE /index.php/ocs/v1.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "remove a group from a team folder" }
+"DELETE /index.php/ocs/v2.php/apps/groupfolders/folders/{id}/groups/{group}" = { behaviour = "remove a group from a team folder" }

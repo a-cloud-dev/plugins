@@ -14,6 +14,7 @@ All files were taken from `a-cloud-dev/a.cloud`, branch `platform2/release`, com
 | `chat` | Core module, pages, features, texts, handlers, API types, migrations, tests, e2e. The core module and migrations belong to the Matrix server, which stays in a.cloud | c844fa9d |
 | `calls` | Meet: core module, pages, features, texts, handlers, call tokens and rtc focus, API types, migrations, tests, e2e | c844fa9d |
 | `tex` | TeX projects: handlers, API types, server test, the compiler service `crates/tex-compiler`, its container and compose file, documentation, and its workflow as the plain file `ci/tex-compiler.yml` | c844fa9d |
+| `office` | Editors for documents, sheets, slides and PDF: `crates/office`, `crates/editor` (one session interface for all four), `crates/engines`, `crates/pdf`, the editing module of the core with its migrations, handlers, services, API types, features, `ui/editor`, texts, tests, e2e, documentation. Files outside these folders are full copies of shared files, to look up the office parts | 9f1d1155 |
 | `shared` | Files in which several apps met: AI and MCP tools, search, home, shell, connect menu, app registry, shared texts and their tests | c844fa9d |
 
 `crates/api/routes.toml` and `docs/feature-map.toml` inside a folder hold only the entries of that app.
