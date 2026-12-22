@@ -1,0 +1,50 @@
+import { openPage } from '@a-cloud/ui/testing'
+import { expect, test } from 'vitest'
+import './index.tsx'
+
+const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, openIssues: 2 }
+const frame = { me: 'maya', projects: [project], filters: [] }
+const config = {
+  types: [{ id: 1, name: 'Task', icon: 'task_alt', color: '#1a73e8', level: 1 }],
+  statuses: [
+    { id: 10, name: 'To Do', category: 'todo', position: 0 },
+    { id: 11, name: 'Done', category: 'done', position: 1 },
+  ],
+  columns: [
+    { id: 100, name: 'To Do', position: 0, wipLimit: null, statusIds: [10] },
+    { id: 101, name: 'Done', position: 1, wipLimit: 2, statusIds: [11] },
+  ],
+  components: [],
+  versions: [],
+  fields: [],
+}
+const issue = (id: number, statusId: number, assigneeId: string | null) => ({
+  id, key: `WEB-${id}`, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
+  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], resolved: false, updatedAt: 0,
+})
+const board = { frame, project, config, board: { columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprint: null }, panel: null }
+
+test('a dropped card moves to the status of its column, between its neighbours', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data: board })
+
+  await page.fire(page.find('Board', 'Board'), 'move', { card: '1', column: '101', index: 0 })
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { statusId: 11, beforeId: 3 }, back: '/WEB/board' } }])
+  page.close()
+})
+
+test('the quick filter keeps only my issues', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data: board })
+
+  await page.change(page.find('Checkbox', 'My issues'), true)
+
+  expect(page.find('Board', 'Board').props.cards.map((card) => card.id)).toEqual(['1'])
+  page.close()
+})
+
+test('the directory says so when there is no project', async () => {
+  const page = await openPage({ view: 'Directory', data: { frame: { ...frame, projects: [] }, found: [], q: '', archived: false } })
+
+  expect(page.find('List', 'Projects').props.empty).toContain('No projects yet')
+  page.close()
+})
