@@ -37,14 +37,29 @@ pub struct RuleView {
     pub argument: String,
 }
 
-pub fn queue(issue: &Issue, event: &str) -> Result<()> {
+fn listens(project: i64, event: &str) -> Result<bool> {
     let found = Rule::query()
-        .filter(Rule::PROJECT_ID.eq(issue.project_id))
+        .filter(Rule::PROJECT_ID.eq(project))
         .filter(Rule::EVENT.eq(event.to_owned()))
         .count()?;
-    if found == 0 {
+    Ok(found > 0)
+}
+
+pub fn queue(issue: &Issue, event: &str) -> Result<()> {
+    if !listens(issue.project_id, event)? {
         return Ok(());
     }
+    enqueue(issue, event)
+}
+
+pub fn queue_all(project: i64, issues: &[Issue], event: &str) -> Result<()> {
+    if !listens(project, event)? {
+        return Ok(());
+    }
+    issues.iter().try_for_each(|issue| enqueue(issue, event))
+}
+
+fn enqueue(issue: &Issue, event: &str) -> Result<()> {
     jobs::RUN_RULES.enqueue(&RuleRun {
         issue: issue.id.get(),
         event: event.to_owned(),

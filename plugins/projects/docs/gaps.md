@@ -13,10 +13,10 @@ Ordered by importance. Each entry names the smallest general addition that would
 
 The test kit does not count platform calls, so none of this is measured.
 
-5. **Platform calls are limited to 10,000 per chain, SQL included.** Import and bulk edit fit. The test kit does not count calls yet and imports insert row by row; batch insert and the server's limits come with the SDK.
-6. **No savepoints.** A bulk edit or an import row that fails halfway keeps the changes made before the failure. Addition: `acloud::db::attempt(|| ..)`.
+5. **A file is chosen, never posted.** A request body holds 256 KiB, so a CSV file up to 1 MiB and 1000 rows reaches the import only as a file picked on the page; the HTTP route takes at most 256 KiB.
+6. **No savepoints.** A bulk edit that fails halfway keeps the changes made before the failure. Addition: `acloud::db::attempt(|| ..)`.
 7. **No statement built at run time.** The query language is turned into a JSON value that one fixed statement reads, limited to 64 alternatives ("the query is too complex"), and no index helps it. Addition: a statement builder from `&'static str` fragments with bound values.
-8. **Results of 512 KiB and 5000 rows, request bodies of 256 KiB.** Large boards need paging in the interface; the import reads the body as a `Blob`. Performance with 1000 projects and 100000 issues is not measured.
+8. **Results of 512 KiB and 5000 rows, request bodies of 256 KiB.** Large boards need paging in the interface; Performance with 1000 projects and 100000 issues is not measured.
 
 ## Rights and data
 

@@ -5,8 +5,11 @@ use acloud::prelude::*;
 use crate::access::{self, Level};
 use crate::issue::create::{self, Draft};
 use crate::project::config;
-use crate::tables::{IssueType, Project};
+use crate::tables::{IssueType, NewIssue, Project, Status};
+use crate::transfer::store;
 use crate::{dates, fail};
+use acloud::Error;
+use acloud::blobs::Blob;
 
 const MAX_BYTES: usize = 1_048_576;
 const MAX_ROWS: usize = 1000;
@@ -111,10 +114,7 @@ fn broken() -> acloud::Error {
 
 fn parse(text: &str) -> Result<(Columns, Vec<csv::StringRecord>)> {
     if text.len() > MAX_BYTES {
-        return Err(fail::invalid(
-            "The file is larger than 1 MiB.",
-            "Die Datei ist größer als 1 MiB.",
-        ));
+        return Err(too_large());
     }
     let mut reader = csv::ReaderBuilder::new()
         .flexible(true)
@@ -142,27 +142,58 @@ fn parse(text: &str) -> Result<(Columns, Vec<csv::StringRecord>)> {
     Ok((Columns(columns), rows))
 }
 
-fn one(project: &Project, draft: Result<Draft>) -> Result<()> {
-    create::insert(project, &draft?).map(drop)
+pub fn from_file(project: i64, file: Option<Blob>) -> Result<ImportResult> {
+    let file = file.ok_or_else(|| fail::invalid("Choose a CSV file.", "Wähle eine CSV-Datei."))?;
+    if file.size > MAX_BYTES as u64 {
+        return Err(too_large());
+    }
+    let bytes = file.bytes()?;
+    import(project, &String::from_utf8_lossy(&bytes))
+}
+
+fn too_large() -> Error {
+    fail::invalid(
+        "The file is larger than 1 MiB.",
+        "Die Datei ist größer als 1 MiB.",
+    )
+}
+
+struct Checked<'a> {
+    project: &'a Project,
+    status: &'a Status,
+    types: &'a [IssueType],
+}
+
+impl Checked<'_> {
+    fn issue(&self, columns: &Columns, row: &csv::StringRecord) -> Result<NewIssue> {
+        let draft = draft(columns, row, self.types)?;
+        create::plain(self.project.id.get(), &draft, self.status)
+    }
 }
 
 pub fn import(project: i64, text: &str) -> Result<ImportResult> {
     let (project_row, _) = access::project(project, Level::Member)?;
     let (columns, rows) = parse(text)?;
     let types = config::types(project)?;
-    let mut result = ImportResult {
-        created: 0,
-        failed: Vec::new(),
+    let status = create::start_status(project, None)?;
+    let checked = Checked {
+        project: &project_row,
+        status: &status,
+        types: &types,
     };
+    let mut ready = Vec::new();
+    let mut failed = Vec::new();
     for (index, row) in rows.iter().enumerate() {
-        match one(&project_row, draft(&columns, row, &types)) {
-            Ok(()) => result.created += 1,
-            Err(error) if error.kind().status() < 500 => result.failed.push(ImportFailure {
+        match checked.issue(&columns, row) {
+            Ok(issue) => ready.push(issue),
+            Err(error) if error.kind().status() < 500 => failed.push(ImportFailure {
                 row: index as u64 + 2,
                 message: error.message().to_owned(),
             }),
             Err(error) => return Err(error),
         }
     }
-    Ok(result)
+    let created = ready.len() as u64;
+    store::all(&project_row, &status, ready)?;
+    Ok(ImportResult { created, failed })
 }

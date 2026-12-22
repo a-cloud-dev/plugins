@@ -38,7 +38,12 @@ fn the_board_opens_an_issue_beside_it_and_changes_it() {
     assert_eq!(props["panel"]["detail"]["issue"]["key"], "WEB-1");
     assert_eq!(props["board"]["issues"].as_array().unwrap().len(), 1);
     let comment = json!({"body": doc("Ready"), "back": back});
-    sent(&mut w, Method::Post, &format!("/issues/{id}/comments"), comment);
+    sent(
+        &mut w,
+        Method::Post,
+        &format!("/issues/{id}/comments"),
+        comment,
+    );
     let change = json!({"patch": {"summary": "Publish it"}, "back": back});
     sent(&mut w, Method::Patch, &format!("/issues/{id}"), change);
     let drop = json!({"to": {"statusId": done}, "back": back});
@@ -79,4 +84,25 @@ fn a_new_project_opens_on_its_first_tab() {
     assert_eq!(answer, Answer::Redirect("/APP/board".to_owned()));
     let again = w.app.visit(Method::Post, "/projects", &new);
     assert!(matches!(again, Answer::Invalid(_)), "{again:?}");
+}
+
+#[test]
+fn a_picked_file_larger_than_a_request_is_imported() {
+    let mut w = World::new();
+    w.project("BIG");
+    let goal = "x".repeat(900);
+    let rows: String = (1..=400)
+        .map(|n| format!("Row {n},Story,{goal}\n"))
+        .collect();
+    let file = format!("Summary,Type,Description\n{rows}");
+    assert!(file.len() > 256 * 1024);
+    w.app
+        .stand_ins()
+        .attach("issues.csv", "text/csv", file.as_bytes());
+    let answer = w.app.visit(Method::Post, "/BIG/import", &json!({}));
+    assert!(
+        matches!(&answer, Answer::Data(found) if found.contains("\"created\":400")),
+        "{answer:?}"
+    );
+    assert_eq!(w.get("/BIG/issues/BIG-400").status, 200);
 }

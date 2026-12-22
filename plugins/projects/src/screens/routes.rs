@@ -11,6 +11,7 @@ mod pages {
     use crate::project::{self, CreateProject};
     use crate::screens::bodies::*;
     use crate::screens::{Directory, ProjectBoard, ProjectIssue, frame, panel, return_to};
+    use crate::transfer::import;
 
     #[get("/", read_only)]
     fn home() -> Result<Answer> {
@@ -148,6 +149,12 @@ mod pages {
     fn add_worklog(id: i64, input: Json<WorklogBody>) -> Result<Answer> {
         worklogs::add(id, &input.entry)?;
         return_to(&input.back)
+    }
+
+    #[post("/{project}/import")]
+    fn import_file(project: String) -> Result<Answer> {
+        let file = acloud::pages::files().into_iter().next();
+        data(&import::from_file(resolve(&project)?, file)?)
     }
 
     #[delete("/worklogs/{id}")]

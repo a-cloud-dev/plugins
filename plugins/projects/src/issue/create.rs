@@ -44,12 +44,13 @@ pub fn start_status(project: i64, wanted: Option<i64>) -> Result<Status> {
         })
 }
 
-fn next_number(project: i64) -> Result<i64> {
+pub fn reserve_numbers(project: i64, count: i64) -> Result<i64> {
     let found: Option<(i64,)> = acloud::db::statement(
-        r#"UPDATE "project" SET "issue_counter" = "issue_counter" + 1
+        r#"UPDATE "project" SET "issue_counter" = "issue_counter" + $2
            WHERE "id" = $1 RETURNING "issue_counter""#,
     )
     .bind(project)
+    .bind(count)
     .one()?;
     found.map(|(n,)| n).ok_or_else(fail::not_found)
 }
@@ -80,10 +81,23 @@ fn prepare(project: &Project, draft: &Draft) -> Result<(NewIssue, Status)> {
         None => String::new(),
     };
     let status = start_status(id, draft.status_id)?;
+    Ok((
+        assembled(id, draft, assignee, description_text, &status)?,
+        status,
+    ))
+}
+
+fn assembled(
+    project: i64,
+    draft: &Draft,
+    assignee: Option<String>,
+    description_text: String,
+    status: &Status,
+) -> Result<NewIssue> {
     let done = status.category == "done";
     let now = dates::now();
     let new = NewIssue {
-        project_id: id,
+        project_id: project,
         number: 0,
         type_id: draft.type_id,
         summary: fields::summary(&draft.summary)?,
@@ -107,7 +121,7 @@ fn prepare(project: &Project, draft: &Draft) -> Result<(NewIssue, Status)> {
         updated_at: now,
         resolved_at: done.then_some(now),
     };
-    Ok((new, status))
+    Ok(new)
 }
 
 fn link_catalogue(issue: &Issue, draft: &Draft) -> Result<()> {
@@ -128,7 +142,7 @@ fn link_catalogue(issue: &Issue, draft: &Draft) -> Result<()> {
 
 pub fn insert(project: &Project, draft: &Draft) -> Result<Issue> {
     let (mut new, status) = prepare(project, draft)?;
-    new.number = next_number(project.id.get())?;
+    new.number = reserve_numbers(project.id.get(), 1)?;
     new.rank = rank::between(last_rank(project.id.get())?.as_deref(), None);
     let issue = Issue::insert(new)?;
     link_catalogue(&issue, draft)?;
@@ -153,4 +167,8 @@ pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
     let (project, _) = access::project(project, Level::Member)?;
     let issue = insert(&project, draft)?;
     Ok(Loaded { issue, project })
+}
+
+pub fn plain(project: i64, draft: &Draft, status: &Status) -> Result<NewIssue> {
+    assembled(project, draft, None, String::new(), status)
 }
