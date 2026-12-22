@@ -39,6 +39,35 @@ function Shown({ shown }: { shown: NonNullable<HistoryData['shown']> }) {
   )
 }
 
+type VersionsProps = { id: number; role: Role; current: number; versions: Version[]; shown?: number; onChoose: (number: number, action: string) => void }
+
+function Versions({ id, role, current, versions, shown, onChoose }: VersionsProps) {
+  const t = useT()
+  const describe = (one: Version) => [moment(t, one.created_at), one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
+  return (
+    <Section title={t('history.versions')}>
+      <List label={t('history.versions')}>
+      {versions.map((one) => (
+        <ListItem
+          key={one.number}
+          title={fill(t('history.version'), { number: one.number })}
+          description={describe(one)}
+          to={`/pages/${id}/history?show=${one.number}`}
+          selected={shown === one.number}
+          leading={[{ kind: 'avatar', name: one.author.name }]}
+          trailing={one.number === current ? [{ kind: 'chip', label: t('history.current'), signal: 'green' }] : undefined}
+          actions={[
+            ...(one.number > 1 ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),
+            ...(one.number !== current && reaches(role, 'edit') ? [{ id: 'restore', icon: 'upload' as const, label: t('history.restore') }] : []),
+          ]}
+          onAction={(action) => onChoose(one.number, action)}
+        />
+      ))}
+      </List>
+    </Section>
+  )
+}
+
 export function History({ frame, id, title, role, current, versions, shown, compared }: HistoryData) {
   const t = useT()
   const act = useAct()
@@ -52,7 +81,6 @@ export function History({ frame, id, title, role, current, versions, shown, comp
     if (action === 'compare') go(`from=${number - 1}&to=${number}`)
     else setRestoring(number)
   }
-  const describe = (one: Version) => [moment(t, one.created_at), one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
   return (
     <Frame title={fill(t('history.title'), { title })} frame={frame} at="page" act={act}>
       <AppHeader title={fill(t('history.title'), { title })}>
@@ -74,26 +102,7 @@ export function History({ frame, id, title, role, current, versions, shown, comp
       <Stack gap={4} aside={compared !== null || shown !== null}>
         {compared ? <Compared compared={compared} /> : null}
         {shown ? <Shown shown={shown} /> : null}
-        <Section title={t('history.versions')}>
-          <List label={t('history.versions')}>
-          {versions.map((one) => (
-            <ListItem
-              key={one.number}
-              title={fill(t('history.version'), { number: one.number })}
-              description={describe(one)}
-              to={`/pages/${id}/history?show=${one.number}`}
-              selected={shown?.number === one.number}
-              leading={[{ kind: 'avatar', name: one.author.name }]}
-              trailing={one.number === current ? [{ kind: 'chip', label: t('history.current'), signal: 'green' }] : undefined}
-              actions={[
-                ...(one.number > 1 ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),
-                ...(one.number !== current && reaches(role, 'edit') ? [{ id: 'restore', icon: 'upload' as const, label: t('history.restore') }] : []),
-              ]}
-              onAction={(action) => choose(one.number, action)}
-            />
-          ))}
-          </List>
-        </Section>
+        <Versions id={id} role={role} current={current} versions={versions} shown={shown?.number} onChoose={choose} />
       </Stack>
     </Frame>
   )
