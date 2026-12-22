@@ -1,7 +1,8 @@
 use acloud::prelude::*;
 
-use crate::tables::{BoardColumn, IssueType, NewBoardColumn, NewIssueType, NewStatus};
-use crate::tables::{NewTransition, Status, Transition};
+use crate::project::boards;
+use crate::tables::{BoardColumn, ColumnStatus, IssueType, Project, Status, Transition};
+use crate::tables::{NewBoardColumn, NewColumnStatus, NewIssueType, NewStatus, NewTransition};
 
 const TYPES: [(&str, &str, &str, i32); 5] = [
     ("Epic", "bolt", "#9334e6", 0),
@@ -32,24 +33,29 @@ fn types(project: i64) -> Result<()> {
     Ok(())
 }
 
-pub fn seed(project: i64) -> Result<()> {
-    types(project)?;
+pub fn seed(project: &Project) -> Result<()> {
+    let id = project.id.get();
+    types(id)?;
+    let board = boards::create(project)?;
     for (position, (name, category)) in (0..).zip(STATUSES) {
         let column = BoardColumn::insert(NewBoardColumn {
-            project_id: project,
+            board_id: board.id.get(),
             name: name.to_owned(),
             position,
             wip_limit: None,
         })?;
         let status = Status::insert(NewStatus {
-            project_id: project,
+            project_id: id,
             name: name.to_owned(),
             category: category.to_owned(),
             position,
-            column_id: Some(column.id.get()),
+        })?;
+        ColumnStatus::insert(NewColumnStatus {
+            column_id: column.id.get(),
+            status_id: status.id.get(),
         })?;
         Transition::insert(NewTransition {
-            project_id: project,
+            project_id: id,
             name: name.to_owned(),
             from_status_id: None,
             to_status_id: status.id.get(),

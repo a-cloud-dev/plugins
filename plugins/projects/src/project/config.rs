@@ -4,7 +4,8 @@ use acloud::serde_json::Value;
 use super::members::{self, MemberView};
 use crate::access::{self, Level};
 use crate::planning::sprints::SprintView;
-use crate::tables::{BoardColumn, Component, CustomField, FixVersion, IssueType};
+use crate::project::boards;
+use crate::tables::{Component, CustomField, FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
 
 #[acloud::data]
@@ -114,18 +115,11 @@ pub fn transitions(project: i64) -> Result<Vec<TransitionView>> {
         .collect())
 }
 
-pub fn columns(project: i64, statuses: &[Status]) -> Result<Vec<ColumnView>> {
-    Ok(BoardColumn::query()
-        .filter(BoardColumn::PROJECT_ID.eq(project))
-        .order_by("position")
-        .all()?
+pub fn columns(project: i64) -> Result<Vec<ColumnView>> {
+    Ok(boards::columns(boards::main(project)?.id.get())?
         .into_iter()
-        .map(|c| ColumnView {
-            status_ids: statuses
-                .iter()
-                .filter(|s| s.column_id == Some(c.id.get()))
-                .map(|s| s.id.get())
-                .collect(),
+        .map(|(c, status_ids)| ColumnView {
+            status_ids,
             id: c.id.get(),
             name: c.name,
             position: c.position,
@@ -216,7 +210,7 @@ pub fn view(project: i64) -> Result<ConfigView> {
     Ok(ConfigView {
         types: type_views.collect(),
         transitions: transitions(project)?,
-        columns: columns(project, &statuses)?,
+        columns: columns(project)?,
         statuses: statuses
             .into_iter()
             .map(|s| StatusView {

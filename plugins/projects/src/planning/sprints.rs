@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::project::boards;
 use crate::tables::{Issue, NewSprint, Sprint};
 use crate::{dates, fail, input, signals};
 
@@ -69,6 +70,7 @@ pub fn create(project: i64, name: Option<&str>) -> Result<SprintView> {
     };
     let sprint = Sprint::insert(NewSprint {
         project_id: project,
+        board_id: boards::main(project)?.id.get(),
         name,
         goal: String::new(),
         state: "planned".to_owned(),

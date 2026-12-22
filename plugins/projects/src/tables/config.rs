@@ -13,9 +13,24 @@ pub struct IssueType {
 }
 
 #[derive(Table)]
+pub struct Board {
+    pub id: Id,
+    pub project_id: Option<i64>,
+    pub name: String,
+    pub kind: String,
+    pub query: String,
+    pub settings: Json<BoardSettings>,
+    pub position: i32,
+}
+
+#[acloud::data]
+#[derive(Clone, Default)]
+pub struct BoardSettings {}
+
+#[derive(Table)]
 pub struct BoardColumn {
     pub id: Id,
-    pub project_id: i64,
+    pub board_id: i64,
     pub name: String,
     pub position: i32,
     pub wip_limit: Option<i32>,
@@ -28,7 +43,13 @@ pub struct Status {
     pub name: String,
     pub category: String,
     pub position: i32,
-    pub column_id: Option<i64>,
+}
+
+#[derive(Table)]
+pub struct ColumnStatus {
+    pub id: Id,
+    pub column_id: i64,
+    pub status_id: i64,
 }
 
 #[derive(Table)]

@@ -40,15 +40,29 @@ CREATE TABLE "issue_type" (
     CHECK ("level" IN (0, 1, 2))
 );
 
+CREATE TABLE "board" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "project_id" bigint,
+    "name" text NOT NULL,
+    "kind" text NOT NULL,
+    "query" text NOT NULL,
+    "settings" jsonb NOT NULL,
+    "position" integer NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    FOREIGN KEY ("tenant", "project_id") REFERENCES "project" ("tenant", "id") ON DELETE CASCADE,
+    CHECK ("kind" IN ('scrum', 'kanban'))
+);
+
 CREATE TABLE "board_column" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
-    "project_id" bigint NOT NULL,
+    "board_id" bigint NOT NULL,
     "name" text NOT NULL,
     "position" integer NOT NULL,
     "wip_limit" integer,
     PRIMARY KEY ("tenant", "id"),
-    FOREIGN KEY ("tenant", "project_id") REFERENCES "project" ("tenant", "id") ON DELETE CASCADE,
+    FOREIGN KEY ("tenant", "board_id") REFERENCES "board" ("tenant", "id") ON DELETE CASCADE,
     CHECK ("wip_limit" > 0)
 );
 
@@ -59,11 +73,20 @@ CREATE TABLE "status" (
     "name" text NOT NULL,
     "category" text NOT NULL,
     "position" integer NOT NULL,
-    "column_id" bigint,
     PRIMARY KEY ("tenant", "id"),
     FOREIGN KEY ("tenant", "project_id") REFERENCES "project" ("tenant", "id") ON DELETE CASCADE,
-    FOREIGN KEY ("tenant", "column_id") REFERENCES "board_column" ("tenant", "id"),
     CHECK ("category" IN ('todo', 'progress', 'done'))
+);
+
+CREATE TABLE "column_status" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "column_id" bigint NOT NULL,
+    "status_id" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    FOREIGN KEY ("tenant", "column_id") REFERENCES "board_column" ("tenant", "id") ON DELETE CASCADE,
+    FOREIGN KEY ("tenant", "status_id") REFERENCES "status" ("tenant", "id") ON DELETE CASCADE,
+    UNIQUE ("tenant", "column_id", "status_id")
 );
 
 CREATE TABLE "transition" (
@@ -117,6 +140,7 @@ CREATE TABLE "sprint" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "project_id" bigint NOT NULL,
+    "board_id" bigint NOT NULL,
     "name" text NOT NULL,
     "goal" text NOT NULL,
     "state" text NOT NULL,
@@ -128,6 +152,7 @@ CREATE TABLE "sprint" (
     "created_at" bigint NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     FOREIGN KEY ("tenant", "project_id") REFERENCES "project" ("tenant", "id") ON DELETE CASCADE,
+    FOREIGN KEY ("tenant", "board_id") REFERENCES "board" ("tenant", "id") ON DELETE CASCADE,
     CHECK ("state" IN ('planned', 'active', 'closed'))
 );
 
@@ -369,7 +394,7 @@ CREATE UNIQUE INDEX "custom_field_name_one" ON "custom_field" ("tenant", "projec
 
 CREATE UNIQUE INDEX "transition_pair" ON "transition" ("tenant", "project_id", COALESCE("from_status_id", 0), "to_status_id");
 
-CREATE UNIQUE INDEX "sprint_one_active" ON "sprint" ("tenant", "project_id") WHERE "state" = 'active';
+CREATE UNIQUE INDEX "sprint_one_active" ON "sprint" ("tenant", "board_id") WHERE "state" = 'active';
 
 CREATE INDEX "project_star_project_id_idx" ON "project_star" ("tenant", "project_id");
 
@@ -407,4 +432,8 @@ CREATE INDEX "gadget_user_id_idx" ON "gadget" ("tenant", "user_id");
 
 CREATE INDEX "transition_project_id_idx" ON "transition" ("tenant", "project_id");
 
-CREATE INDEX "board_column_project_id_idx" ON "board_column" ("tenant", "project_id");
+CREATE INDEX "board_column_board_id_idx" ON "board_column" ("tenant", "board_id");
+
+CREATE INDEX "board_project_id_idx" ON "board" ("tenant", "project_id");
+
+CREATE INDEX "column_status_status_id_idx" ON "column_status" ("tenant", "status_id");

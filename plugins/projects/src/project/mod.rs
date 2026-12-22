@@ -1,3 +1,4 @@
+pub mod boards;
 pub mod change;
 pub mod config;
 mod defaults;
@@ -100,7 +101,7 @@ pub fn create(input: CreateProject) -> Result<Project> {
         members.push((Grantee::User(lead), ALL));
     }
     project.resource().register_shared(&members)?;
-    defaults::seed(project.id.get())?;
+    defaults::seed(&project)?;
     Ok(project)
 }
 

@@ -2,7 +2,9 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::project::boards;
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
+use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
 use crate::tables::{NewIssueType, NewStatus, NewTransition, Status, Transition};
 use crate::{dates, fail, input, signals};
@@ -90,7 +92,6 @@ fn add_status(project: i64, name: &str, kind: &str) -> Result<()> {
         name: input::name(name, 60)?,
         category: category(kind)?,
         position: i32::try_from(position).unwrap_or(i32::MAX),
-        column_id: None,
     }))?;
     Ok(())
 }
@@ -120,39 +121,33 @@ fn set_columns(project: i64, columns: Vec<ColumnInput>) -> Result<()> {
             "Jeder Status braucht eine Spalte, und ein Board hat 1 bis 20 Spalten.",
         ));
     }
-    acloud::db::statement(r#"UPDATE "status" SET "column_id" = NULL WHERE "project_id" = $1"#)
-        .bind(project)
-        .execute()?;
+    let board = boards::main(project)?.id.get();
     let old = BoardColumn::query()
-        .filter(BoardColumn::PROJECT_ID.eq(project))
+        .filter(BoardColumn::BOARD_ID.eq(board))
         .all()?;
     for column in old {
         BoardColumn::delete(column.id)?;
     }
-    insert_columns(project, columns, statuses)
+    insert_columns(board, columns, &statuses)
 }
 
-fn insert_columns(project: i64, columns: Vec<ColumnInput>, statuses: Vec<Status>) -> Result<()> {
-    let mut statuses = statuses;
+fn insert_columns(board: i64, columns: Vec<ColumnInput>, statuses: &[Status]) -> Result<()> {
     for (position, wanted) in (0..).zip(columns) {
         let column = BoardColumn::insert(NewBoardColumn {
-            project_id: project,
+            board_id: board,
             name: input::name(&wanted.name, 60)?,
             position,
             wip_limit: wanted.wip_limit.filter(|limit| *limit > 0),
         })?;
-        for status in &mut statuses {
-            if wanted.status_ids.contains(&status.id.get()) {
-                status.column_id = Some(column.id.get());
-            }
+        let held = statuses
+            .iter()
+            .filter(|status| wanted.status_ids.contains(&status.id.get()));
+        for status in held {
+            ColumnStatus::insert(NewColumnStatus {
+                column_id: column.id.get(),
+                status_id: status.id.get(),
+            })?;
         }
-    }
-    for status in statuses {
-        Status {
-            column_id: status.column_id,
-            ..Status::get(status.id)?
-        }
-        .update()?;
     }
     Ok(())
 }

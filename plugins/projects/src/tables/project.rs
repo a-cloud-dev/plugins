@@ -27,6 +27,7 @@ pub struct ProjectStar {
 pub struct Sprint {
     pub id: Id,
     pub project_id: i64,
+    pub board_id: i64,
     pub name: String,
     pub goal: String,
     pub state: String,

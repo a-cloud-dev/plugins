@@ -4,6 +4,8 @@ mod common;
 
 use acloud::serde_json::{Value, json};
 use common::*;
+
+const OWNER: (&str, &str) = ("1", "File Owner");
 use projects::exports::api;
 
 #[test]
@@ -29,8 +31,12 @@ fn attachments_resolve_for_each_reader_and_watching_is_personal() {
     w.project("ATT");
     w.member("ATT", BEN, "viewer");
     let id = w.issue("ATT", "with file");
+    w.app.stand_ins().add_person(OWNER.0, OWNER.1);
+    w.member("ATT", OWNER, "member");
     let file = w.app.stand_ins().add_file(None, "plan.txt", b"generated");
+    w.act(OWNER);
     let detail = w.send(&format!("/issue/{id}/attachments"), json!({"fileId": file}));
+    w.act(ANNA);
     assert_eq!(detail["attachments"][0]["name"], "plan.txt");
     let attachment = detail["attachments"][0]["id"].as_i64().unwrap();
     let missing = w.app.post(

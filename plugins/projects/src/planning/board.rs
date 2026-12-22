@@ -60,14 +60,13 @@ fn board_issues(project: i64, is_scrum: bool, sprint: Option<i64>) -> Result<Vec
 pub fn board(project: i64) -> Result<Board> {
     let (found, _) = access::project(project, Level::Viewer)?;
     let sprint = active_sprint(project)?;
-    let statuses = config::statuses(project)?;
     let wanted = board_issues(
         project,
         found.kind == "scrum",
         sprint.as_ref().map(|s| s.id.get()),
     )?;
     Ok(Board {
-        columns: config::columns(project, &statuses)?,
+        columns: config::columns(project)?,
         issues: rows::load(&wanted)?,
         sprint: sprint.map(SprintView::from),
     })

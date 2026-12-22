@@ -22,7 +22,7 @@ The test kit does not count platform calls, so none of this is measured.
 
 ## Rights and data
 
-9. **Attached files per reader.** The test kit shows every file to everyone, so "a hidden file shows no name" has no test. Addition: owners and shares for stand-in files.
+9. **Attached files per reader.** The stand-in files of the SDK now have owners and shares (`give_file`, `share_file`, not yet in a commit of the SDK); the test "a hidden file shows no name" can be ported once they are.
 10. **Last administrator.** When the only administrator is removed from the platform, the project has none. Addition: an event before removal, or an administrator action "take over" for orphaned resources.
 11. **Removed groups.** The plugin relies on the platform to end the grants of a removed group. The test kit does not show it.
 12. **IAM deny rules, two tenants.** The test kit has one tenant and no deny rules, so those native tests are not ported.
@@ -30,12 +30,9 @@ The test kit does not count platform calls, so none of this is measured.
 
 ## Awkward in the SDK
 
-14. `acloud migrate` writes no `ON DELETE`, no unique key over several columns and no index; the migration is written by hand. `schema.json` then does not describe it.
+14. **Keys, indexes and `ON DELETE`** can be declared on the row type since `sdk/projects-gaps` (fa84a10); the hand-written migration does not use this yet.
 15. The server refuses `ON DELETE SET NULL (column)`; the code clears these columns itself. The SDK now refuses the same statements locally.
-16. `Response` cannot be named from `acloud::testing`; tests import `acloud::http::Response`.
-17. `FromRow` stops at eight columns; wider rows come back as `jsonb_build_object`.
-18. Exported types have no `u8`, and person ids are strings, so `priority` is `u32` and `assignee` is `option<string>` instead of the planned `u8` and `u64`.
-19. An export module cannot be called `api` inside `api.rs` without a lint warning, and `Failure` is a reserved name.
-20. A plugin can have only one `#[acloud::pages]` module (a second one defines the page export twice). Addition: let several modules register handlers.
-21. `generated.ts` has the addresses and table rows, not the view types, so `page/types.ts` repeats them by hand. Addition: generate the fields of `#[acloud::view]` structs.
-22. `@a-cloud/ui` is a path dependency on the SDK checkout until it is published.
+16. Solved in the SDK (13164c1), not yet used here: `Response` in testing, sixteen columns per row, `u8` in offered functions, clearer names.
+17. A plugin can have only one `#[acloud::pages]` module (a second one defines the page export twice). Addition: let several modules register handlers.
+18. `generated.ts` has the addresses and table rows, not the view types, so `page/types.ts` repeats them by hand. Addition: generate the fields of `#[acloud::view]` structs.
+19. `@a-cloud/ui` is a path dependency on the SDK checkout until it is published.
