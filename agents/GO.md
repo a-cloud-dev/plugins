@@ -10,7 +10,7 @@ Plugins that may start: wiki, projects
 
 ## Reviews
 
-What the lead session found when trying your plugin is in `agents/reviews/<id>.md`. Read it at every check and do it first. Now there: wiki.
+What the lead session found when trying your plugin is in `agents/reviews/<id>.md`. Read it at every check and do it first. Now there: wiki, projects.
 
 ## News
 
