@@ -61,13 +61,13 @@ export type NewWorklog = { issue_id: number; user_id: string; minutes: number; w
 export type Dashboard = { frame: Frame; names: Names; gadgets: Array<GadgetData> }
 export type Directory = { frame: Frame; found: Array<unknown>; q: string; archived: boolean }
 export type ProjectBacklog = { frame: Frame; project: unknown; config: ConfigView; backlog: Backlog; people: Array<Person>; panel: Panel | null }
-export type ProjectBoard = { frame: Frame; project: unknown; config: ConfigView; board: Board; panel: Panel | null }
+export type ProjectBoard = { frame: Frame; project: unknown; config: ConfigView; boards: Array<BoardRef>; board: Board; quick: Array<number>; panel: Panel | null }
 export type ProjectIssue = { frame: Frame; project: unknown; panel: Panel }
 export type ProjectIssues = { frame: Frame; project: unknown; config: ConfigView; people: Array<Person>; found: Found; panel: Panel | null }
 export type ProjectReleases = { frame: Frame; project: unknown; releases: Array<unknown> }
 export type ProjectReports = { frame: Frame; project: unknown; report: unknown; sprints: Array<unknown>; days: number }
 export type ProjectRoadmap = { frame: Frame; project: unknown; config: ConfigView; roadmap: Roadmap; panel: Panel | null }
-export type ProjectSettings = { frame: Frame; project: unknown; config: ConfigView; rules: Array<unknown>; people: Array<Person> }
+export type ProjectSettings = { frame: Frame; project: unknown; config: ConfigView; boards: Array<BoardRef>; rules: Array<unknown>; people: Array<Person> }
 export type Search = { frame: Frame; names: Names; found: Found }
 export type YourWork = { frame: Frame; work: Work; names: Names }
 export type Frame = { me: string; projects: Array<unknown>; filters: Array<unknown> }
@@ -77,6 +77,7 @@ export type ConfigView = { types: Array<unknown>; statuses: Array<StatusView>; t
 export type Backlog = { issues: Array<unknown>; epics: Array<unknown>; sprints: Array<unknown> }
 export type Person = { id: string; name: string }
 export type Panel = { me: string; detail: unknown; project: unknown; config: ConfigView; people: Array<Person> }
+export type BoardRef = { id: number; name: string; kind: string }
 export type Found = { q: string; offset: number; page: IssuePage; error: string | null; exported: boolean }
 export type Roadmap = { epics: Array<unknown>; progress: Array<unknown> }
 export type Work = { assigned: Array<unknown>; recent: Array<unknown>; projects: Array<unknown>; filters: Array<unknown> }
@@ -86,11 +87,11 @@ export type ComponentView = { id: number; name: string }
 export type FieldView = { id: number; name: string; kind: string; options: unknown }
 export type IssuePage = { issues: Array<unknown>; total: number }
 
-export type GetPath = '/' | '/dashboard' | '/directory' | `/filters/${string}/candidates` | `/filters/${string}/shares` | `/options/${string}` | '/quick' | '/search' | `/${string}/backlog` | `/${string}/board` | `/${string}/candidates` | `/${string}/issues` | `/${string}/issues/${string}` | `/${string}/people` | `/${string}/releases` | `/${string}/reports` | `/${string}/roadmap` | `/${string}/settings`
-export type PostPath = '/bulk' | '/dashboard/gadgets' | '/filters' | `/filters/${string}/shares` | `/issues/${string}/attachments` | `/issues/${string}/comments` | `/issues/${string}/copy` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/project` | `/issues/${string}/worklogs` | '/projects' | `/${string}/config` | `/${string}/import` | `/${string}/issues` | `/${string}/rules` | `/${string}/sprints`
-export type PutPath = `/comments/${string}` | `/filters/${string}` | `/issues/${string}/vote` | `/issues/${string}/watch` | `/projects/${string}` | `/projects/${string}/star` | `/${string}/members`
+export type GetPath = '/' | '/dashboard' | '/directory' | `/filters/${string}/candidates` | `/filters/${string}/shares` | `/options/${string}` | '/quick' | '/search' | `/${string}/backlog` | `/${string}/board` | `/${string}/boards/${string}` | `/${string}/candidates` | `/${string}/issues` | `/${string}/issues/${string}` | `/${string}/people` | `/${string}/releases` | `/${string}/reports` | `/${string}/roadmap` | `/${string}/settings`
+export type PostPath = '/bulk' | '/dashboard/gadgets' | '/filters' | `/filters/${string}/shares` | `/issues/${string}/attachments` | `/issues/${string}/comments` | `/issues/${string}/copy` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/project` | `/issues/${string}/worklogs` | '/projects' | `/${string}/boards` | `/${string}/config` | `/${string}/import` | `/${string}/issues` | `/${string}/rules` | `/${string}/sprints`
+export type PutPath = `/comments/${string}` | `/filters/${string}` | `/issues/${string}/vote` | `/issues/${string}/watch` | `/projects/${string}` | `/projects/${string}/star` | `/${string}/boards/${string}` | `/${string}/members`
 export type PatchPath = `/issues/${string}`
-export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/dashboard/gadgets/${string}` | `/filters/${string}` | `/filters/${string}/shares/${string}` | `/issues/${string}` | `/links/${string}` | `/projects/${string}` | `/rules/${string}` | `/worklogs/${string}` | `/${string}/members/${string}`
+export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/dashboard/gadgets/${string}` | `/filters/${string}` | `/filters/${string}/shares/${string}` | `/issues/${string}` | `/links/${string}` | `/projects/${string}` | `/rules/${string}` | `/worklogs/${string}` | `/${string}/boards/${string}` | `/${string}/members/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

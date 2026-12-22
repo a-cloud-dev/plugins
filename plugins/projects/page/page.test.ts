@@ -29,14 +29,15 @@ const issue = (id: number, statusId: number, assigneeId: string | null) => ({
   id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', createdAt: 0, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
   points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, updatedAt: 0,
 })
-const board = { frame, project, config, board: { columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprint: null }, panel: null }
+const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['priority', 'points'], quickFilters: [{ name: 'Urgent', query: 'priority = Highest' }], lanes: [] } }
+const board = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], board: { setup, types: [], placed: [], columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprint: null }, panel: null }
 
 test('a dropped card moves to the status of its column, between its neighbours', async () => {
   const page = await openPage({ view: 'ProjectBoard', data: board })
 
-  await page.fire(page.find('Board', 'Board'), 'move', { card: '1', column: '101', index: 0 })
+  await page.fire(page.find('Board', 'Website'), 'move', { card: '1', column: '101', index: 0 })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { statusId: 11, beforeId: 3 }, back: '/WEB/board' } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { columnId: 101, beforeId: 3 }, back: '/WEB/board' } }])
   page.close()
 })
 
@@ -45,7 +46,7 @@ test('the quick filter keeps only my issues', async () => {
 
   await page.change(page.find('ToggleChip', 'My issues'), true)
 
-  expect(page.find('Board', 'Board').props.cards.map((card) => card.id)).toEqual(['1'])
+  expect(page.find('Board', 'Website').props.cards.map((card) => card.id)).toEqual(['1'])
   page.close()
 })
 
@@ -95,6 +96,28 @@ const detail = {
 }
 const panel = { me: 'maya', detail, project, config, people: [] }
 
+test('a quick filter narrows the board and stacks with the others', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data: board })
+
+  await page.change(page.find('ToggleChip', 'Urgent'), true)
+
+  expect(page.visits).toMatchObject([{ method: 'get', path: '/WEB/board?quick=0' }])
+  page.close()
+})
+
+test('subtasks stand in the lane of their story', async () => {
+  const types = [...config.types, { id: 2, name: 'Subtask', icon: 'subdirectory_arrow_right', color: '#1a73e8', level: 2 }]
+  const child = { ...issue(4, 10, null), typeId: 2, parentId: 1, parentKey: 'WEB-1', parentSummary: 'Issue 1' }
+  const lanes = { ...setup, settings: { ...setup.settings, swimlane: 'parent' } }
+  const page = await openPage({ view: 'ProjectBoard', data: { ...board, config: { ...config, types }, board: { ...board.board, setup: lanes, issues: [...board.board.issues, child] } } })
+
+  const shown = page.find('Board', 'Website').props as { lanes: { title: string }[]; cards: { id: string; lane: string }[] }
+
+  expect(shown.lanes.map((lane) => lane.title)).toEqual(['WEB-1 Issue 1', 'Without subtasks'])
+  expect(shown.cards.filter((card) => card.lane === 'i1').map((card) => card.id)).toEqual(['1', '4'])
+  page.close()
+})
+
 test('a picked file is attached to the issue', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
 
@@ -126,7 +149,8 @@ test('every main screen shows its tab and its data', async () => {
     ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }] }, panel: null },
     ProjectReleases: { frame, project, releases: [] },
     ProjectReports: { frame, project, sprints: [], days: 30, report: { sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
-    ProjectSettings: { frame, project, config, rules: [], people: [] },
+    ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
+    ProjectSettings: { frame, project, config, boards: board.boards, rules: [], people: [] },
   }
   for (const [view, data] of Object.entries(screens)) {
     const page = await openPage({ view, data })

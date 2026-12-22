@@ -24,8 +24,36 @@ pub struct Board {
 }
 
 #[acloud::data]
-#[derive(Clone, Default)]
-pub struct BoardSettings {}
+#[derive(Clone)]
+pub struct NamedQuery {
+    pub name: String,
+    pub query: String,
+}
+
+#[acloud::data]
+#[derive(Clone)]
+#[serde(rename_all = "camelCase", default)]
+pub struct BoardSettings {
+    pub everywhere: bool,
+    pub swimlane: String,
+    pub card_fields: Vec<String>,
+    pub quick_filters: Vec<NamedQuery>,
+    pub lanes: Vec<NamedQuery>,
+}
+
+impl Default for BoardSettings {
+    fn default() -> Self {
+        Self {
+            everywhere: false,
+            swimlane: "none".to_owned(),
+            card_fields: ["priority", "points", "due", "parent", "labels"]
+                .map(str::to_owned)
+                .to_vec(),
+            quick_filters: Vec::new(),
+            lanes: Vec::new(),
+        }
+    }
+}
 
 #[derive(Table)]
 pub struct BoardColumn {

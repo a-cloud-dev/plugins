@@ -38,6 +38,8 @@ pub enum ConfigChange {
     },
     SetColumns {
         columns: Vec<ColumnInput>,
+        #[serde(default)]
+        board: Option<i64>,
     },
     AddType {
         name: String,
@@ -92,4 +94,14 @@ pub enum ConfigChange {
     DeleteField {
         id: i64,
     },
+}
+
+impl From<crate::project::config::ColumnView> for ColumnInput {
+    fn from(column: crate::project::config::ColumnView) -> Self {
+        Self {
+            name: column.name,
+            wip_limit: column.wip_limit,
+            status_ids: column.status_ids,
+        }
+    }
 }

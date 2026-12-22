@@ -1,6 +1,8 @@
 pub mod board;
 pub mod releases;
 pub mod reports;
+pub mod scope;
+pub mod setup;
 pub mod sprints;
 
 use acloud::prelude::*;

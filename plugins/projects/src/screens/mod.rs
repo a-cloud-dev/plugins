@@ -9,6 +9,7 @@ use acloud::prelude::*;
 
 use crate::issue::detail::Detail;
 use crate::planning::board::{Backlog, Board};
+use crate::planning::setup::{BoardRef, BoardView};
 use crate::project::config::{self, ConfigView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
@@ -50,8 +51,20 @@ pub struct ProjectBoard {
     pub frame: Frame,
     pub project: ProjectView,
     pub config: ConfigView,
+    pub boards: Vec<BoardRef>,
     pub board: Board,
+    pub quick: Vec<usize>,
     pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+#[serde(rename_all = "camelCase")]
+pub struct ProjectBoardSetup {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub board: BoardView,
+    pub is_main: bool,
 }
 
 #[acloud::view]

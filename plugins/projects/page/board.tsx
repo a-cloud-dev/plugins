@@ -1,5 +1,8 @@
-import { Board, Hotkey, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
-import { boardCards, boardColumns, boardLanes, moveOf, nextKey, quickly, type Group } from './board-model.ts'
+import { Board, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { boardAddress } from './address.ts'
+import { boardLanes, GROUPS } from './board-lanes.ts'
+import { boardCards, boardColumns, moveOf, nextKey, quickly, viewOf } from './board-model.ts'
+import { NewBoard } from './board-new.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
@@ -7,30 +10,47 @@ import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
-import type { BoardData, Config, Frame, PanelData, ProjectView } from './types.ts'
+import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
 
-type BoardProps = { frame: Frame; project: ProjectView; config: Config; board: BoardData; panel?: PanelData | null }
+type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; panel?: PanelData | null }
 
-const GROUPS: readonly Group[] = ['none', 'assignee', 'priority', 'epic']
 type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
-export function ProjectBoard({ frame, project, config, board, panel }: BoardProps) {
+function BoardTools({ project, boards, board }: Pick<BoardProps, 'project' | 'boards' | 'board'>) {
+  const t = useText()
+  const visit = useTurn()
+  const [adding, setAdding] = useState(false)
+  const choose = (id: string) => (id === 'new' ? setAdding(true) : void visit('get', get(`/${project.key}/boards/${board.setup.id}`)))
+  return (
+    <>
+      {boards.length > 1 ? (
+        <Select label={t('prj.board.which')} compact search={boards.length > 8} value={String(board.setup.id)} options={boards.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(id) => void visit('get', boardAddress(project.key, { board: Number(id) }))} />
+      ) : null}
+      {project.role >= ROLE.admin ? <Menu label={t('prj.board.menu')} icon="more" items={[{ id: 'setup', label: t('prj.board.configure'), icon: 'settings' }, { id: 'new', label: t('prj.board.create'), icon: 'plus' }]} onChoose={choose} /> : null}
+      {adding ? <NewBoard project={project} onClose={() => setAdding(false)} /> : null}
+    </>
+  )
+}
+
+export function ProjectBoard({ frame, project, config, boards, board, quick, panel }: BoardProps) {
   const t = useText()
   const visit = useTurn()
   const { act, error } = useAct()
+  const { setup } = board
   const [text, setText] = useRemember('', `text:${project.key}`)
   const [mine, setMine] = useRemember(false, `mine:${project.key}`)
   const [recent, setRecent] = useRemember(false, `recent:${project.key}`)
-  const [group, setGroup] = useRemember('none', `group:${project.key}`)
+  const [group, setGroup] = useRemember('', `lanes:${setup.id}`)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
-  const base = `/${project.key}/board`
+  const which = { board: boards[0]?.id === setup.id ? undefined : setup.id, quick }
+  const base = boardAddress(project.key, which)
   const selected = panel?.detail.issue.key
-  const back = selected ? `${base}?issue=${selected}` : base
+  const back = boardAddress(project.key, { ...which, issue: selected })
   const canEdit = project.role >= ROLE.member
   const issues = quickly(board.issues, { text, mine, recent }, frame.me)
-  const grouping = GROUPS.find((entry) => entry === group) ?? 'none'
-  const view = { issues, config, grouping, t, canEdit }
-  const open = (key: string) => void visit('get', get(`${base}?issue=${key}` as `/${string}/board`))
+  const grouping = GROUPS.find((entry) => entry === (group === '' ? setup.settings.swimlane : group)) ?? 'none'
+  const view = viewOf(board, config, { issues, grouping, t, canEdit })
+  const open = (key: string) => void visit('get', boardAddress(project.key, { ...which, issue: key }))
   const step = (by: number) => {
     const key = nextKey(view, selected, by)
     if (key) open(key)
@@ -39,6 +59,8 @@ export function ProjectBoard({ frame, project, config, board, panel }: BoardProp
     const wanted = moveOf(view, detail)
     if (wanted) void act('post', post(`/issues/${wanted.id}/move`), { to: wanted.to, back })
   }
+  const narrow = (at: number, on: boolean) => void visit('get', boardAddress(project.key, { ...which, quick: on ? [...quick, at].sort((a, b) => a - b) : quick.filter((entry) => entry !== at) }))
+  const groups = GROUPS.filter((value) => value !== 'query' || setup.settings.lanes.length > 0)
   return (
     <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
@@ -46,13 +68,17 @@ export function ProjectBoard({ frame, project, config, board, panel }: BoardProp
         <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />
         <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={setMine} />
         <ToggleChip label={t('prj.filter.recent')} pressed={recent} onChange={setRecent} />
+        {setup.settings.quickFilters.map((filter, at) => (
+          <ToggleChip key={at} label={filter.name} pressed={quick.includes(at)} onChange={(on) => narrow(at, on)} />
+        ))}
         <Spacer />
         {board.sprint ? <Text tone="muted">{board.sprint.name}</Text> : null}
-        <Select label={t('prj.board.group')} compact value={grouping} options={GROUPS.map((value) => ({ value, label: t(value === 'none' ? 'prj.group.none' : `prj.group.${value}`) }))} onChange={setGroup} />
+        <Select label={t('prj.board.group')} compact value={grouping} options={groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={setGroup} />
+        <BoardTools project={project} boards={boards} board={board} />
       </Row>
       {error ? <Text tone="danger">{error}</Text> : null}
       <Board
-        label={t('prj.tab.board')}
+        label={setup.name}
         columns={boardColumns(view)}
         cards={boardCards(view)}
         lanes={boardLanes(view)}

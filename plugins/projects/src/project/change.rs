@@ -110,18 +110,19 @@ fn add_transition(project: i64, name: &str, from: Option<i64>, to: i64) -> Resul
     Ok(())
 }
 
-fn set_columns(project: i64, columns: Vec<ColumnInput>) -> Result<()> {
+fn set_columns(project: i64, board: Option<i64>, columns: Vec<ColumnInput>) -> Result<()> {
     let statuses = crate::project::config::statuses(project)?;
+    let main = boards::main(project)?.id.get();
+    let board = boards::one(project, board)?.id.get();
     let every_status_has_one = statuses
         .iter()
         .all(|s| columns.iter().any(|c| c.status_ids.contains(&s.id.get())));
-    if !(1..=20).contains(&columns.len()) || !every_status_has_one {
+    if !(1..=20).contains(&columns.len()) || (board == main && !every_status_has_one) {
         return Err(fail::invalid(
             "Every status needs a column, and a board has 1 to 20 columns.",
             "Jeder Status braucht eine Spalte, und ein Board hat 1 bis 20 Spalten.",
         ));
     }
-    let board = boards::main(project)?.id.get();
     let old = BoardColumn::query()
         .filter(BoardColumn::BOARD_ID.eq(board))
         .all()?;
@@ -129,6 +130,14 @@ fn set_columns(project: i64, columns: Vec<ColumnInput>) -> Result<()> {
         BoardColumn::delete(column.id)?;
     }
     insert_columns(board, columns, &statuses)
+}
+
+pub fn set_board_columns(
+    project: i64,
+    board: i64,
+    columns: impl Iterator<Item = ColumnInput>,
+) -> Result<()> {
+    set_columns(project, Some(board), columns.collect())
 }
 
 fn insert_columns(board: i64, columns: Vec<ColumnInput>, statuses: &[Status]) -> Result<()> {
@@ -251,7 +260,7 @@ fn workflow(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> 
         ConfigChange::RemoveTransition { id } => Transition::delete(
             owned(Transition::find(Id::from(id))?.filter(|t| t.project_id == project))?.id,
         )?,
-        ConfigChange::SetColumns { columns } => set_columns(project, columns)?,
+        ConfigChange::SetColumns { columns, board } => set_columns(project, board, columns)?,
         other => return Ok(Some(other)),
     }
     Ok(None)

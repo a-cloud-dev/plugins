@@ -1,9 +1,10 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-use crate::planning::board::{self, Backlog, Board, Roadmap};
+use crate::planning::board::{self, Asked, Backlog, Board, Roadmap};
 use crate::planning::releases::{self, ReleaseView};
 use crate::planning::reports::{self, Report};
+use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
 use crate::planning::sprints::{self, SprintStart, SprintView};
 use crate::project::directory::resolve;
 use crate::rules::{self, RuleInput, RuleView};
@@ -42,9 +43,42 @@ struct CsvBody {
     csv: String,
 }
 
+#[acloud::data]
+struct BoardQuery {
+    #[serde(default)]
+    board: Option<i64>,
+    #[serde(default)]
+    quick: String,
+}
+
 #[get("/{project}/board", read_only)]
-fn show_board(project: String) -> Result<Json<Board>> {
-    board::board(resolve(&project)?).map(Json)
+fn show_board(project: String, query: Query<BoardQuery>) -> Result<Json<Board>> {
+    let quick = query.quick.split('.').filter_map(|at| at.parse().ok());
+    let asked = Asked {
+        board: query.board,
+        quick: quick.collect(),
+    };
+    board::board(resolve(&project)?, &asked).map(Json)
+}
+
+#[get("/{project}/boards", read_only)]
+fn list_boards(project: String) -> Result<Json<Vec<BoardRef>>> {
+    setup::list(resolve(&project)?).map(Json)
+}
+
+#[post("/{project}/boards")]
+fn add_board(project: String, input: Json<BoardInput>) -> Result<Json<BoardView>> {
+    setup::add(resolve(&project)?, input.0).map(Json)
+}
+
+#[put("/{project}/boards/{id}")]
+fn save_board(project: String, id: i64, input: Json<BoardInput>) -> Result<Json<BoardView>> {
+    setup::save(resolve(&project)?, id, input.0).map(Json)
+}
+
+#[delete("/{project}/boards/{id}")]
+fn remove_board(project: String, id: i64) -> Result<()> {
+    setup::remove(resolve(&project)?, id)
 }
 
 #[get("/{project}/backlog", read_only)]

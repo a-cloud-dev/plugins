@@ -135,7 +135,11 @@ pub fn columns(project: i64) -> Result<Vec<ColumnView>> {
 }
 
 fn read_columns(project: i64) -> Result<Vec<ColumnView>> {
-    Ok(boards::columns(boards::main(project)?.id.get())?
+    columns_of(boards::main(project)?.id.get())
+}
+
+pub fn columns_of(board: i64) -> Result<Vec<ColumnView>> {
+    Ok(boards::columns(board)?
         .into_iter()
         .map(|(c, status_ids)| ColumnView {
             status_ids,

@@ -7,6 +7,7 @@ use crate::issue::create::Draft;
 use crate::issue::movement::MoveTo;
 use crate::issue::patch::Patch;
 use crate::issue::worklogs::WorklogInput;
+use crate::planning::setup::BoardInput;
 use crate::project::UpdateProject;
 use crate::project::change::ConfigChange;
 use crate::project::members::SetMember;
@@ -25,6 +26,28 @@ pub struct Listing {
 pub struct Open {
     #[serde(default)]
     pub issue: String,
+}
+
+#[acloud::data]
+pub struct BoardOpen {
+    #[serde(default)]
+    pub issue: String,
+    #[serde(default)]
+    pub board: Option<i64>,
+    #[serde(default)]
+    pub quick: String,
+}
+
+#[acloud::data]
+pub struct BoardBody {
+    pub board: BoardInput,
+    #[serde(default)]
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct BoardMade {
+    pub id: i64,
 }
 
 #[acloud::data]

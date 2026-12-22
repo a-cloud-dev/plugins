@@ -1,9 +1,10 @@
 use acloud::prelude::*;
 
 use super::{Loaded, fields, history, load};
-use crate::access::Level;
+use crate::access::{self, Level};
 use crate::input::nullable;
-use crate::tables::{Issue, Sprint, Status, Transition};
+use crate::project::config;
+use crate::tables::{Board, BoardColumn, ColumnStatus, Issue, Sprint, Status, Transition};
 use crate::{dates, fail, rank, rules, signals};
 
 #[acloud::data]
@@ -11,6 +12,7 @@ use crate::{dates, fail, rank, rules, signals};
 #[serde(rename_all = "camelCase", default)]
 pub struct MoveTo {
     pub status_id: Option<i64>,
+    pub column_id: Option<i64>,
     #[serde(deserialize_with = "nullable")]
     pub sprint_id: Option<Option<i64>>,
     pub before_id: Option<i64>,
@@ -118,11 +120,51 @@ fn lock(project: i64) -> Result<()> {
     Ok(())
 }
 
+fn in_column(issue: &Issue, column: i64) -> Result<i64> {
+    let column = BoardColumn::find(Id::from(column))?.ok_or_else(fail::not_found)?;
+    let home = Board::get(Id::from(column.board_id))?.project_id;
+    let home = home.ok_or_else(fail::not_found)?;
+    access::require(home, Level::Viewer)?;
+    let held: Vec<i64> = ColumnStatus::query()
+        .filter(ColumnStatus::COLUMN_ID.eq(column.id.get()))
+        .all()?
+        .into_iter()
+        .map(|held| held.status_id)
+        .collect();
+    if held.contains(&issue.status_id) {
+        return Ok(issue.status_id);
+    }
+    let there: Vec<Status> = config::statuses(home)?
+        .into_iter()
+        .filter(|status| held.contains(&status.id.get()))
+        .collect();
+    let own = config::statuses(issue.project_id)?;
+    let same_name = own
+        .iter()
+        .find(|s| there.iter().any(|t| t.name.eq_ignore_ascii_case(&s.name)));
+    same_name
+        .or_else(|| {
+            own.iter()
+                .find(|s| there.iter().any(|t| t.category == s.category))
+        })
+        .map(|status| status.id.get())
+        .ok_or_else(|| {
+            fail::invalid(
+                "The project of this issue has no status for this column.",
+                "Das Projekt dieses Vorgangs hat keinen Status für diese Spalte.",
+            )
+        })
+}
+
 pub fn apply(loaded: &mut Loaded, to: &MoveTo) -> Result<()> {
     lock(loaded.project.id.get())?;
     let mut issue = Issue::get(loaded.issue.id)?;
     let mut changes = history::Changes::default();
-    let entered = match to.status_id {
+    let wanted = match to.column_id {
+        Some(column) => Some(in_column(&issue, column)?),
+        None => to.status_id,
+    };
+    let entered = match wanted {
         Some(status) => set_status(&mut issue, status, &mut changes)?,
         None => None,
     };

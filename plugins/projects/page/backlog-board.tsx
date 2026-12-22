@@ -37,7 +37,7 @@ export function BacklogBoard({ issues, sprints, config, selected, canEdit, onOpe
     <Board
       label={t('prj.tab.backlog')}
       columns={columns}
-      cards={issues.map((issue) => ({ ...cardOf({ config, t }, issue), column: issue.sprintId === null ? BACKLOG : String(issue.sprintId) }))}
+      cards={issues.map((issue) => ({ ...cardOf({ types: config.types, t }, issue), column: issue.sprintId === null ? BACKLOG : String(issue.sprintId) }))}
       selected={selected === undefined ? undefined : String(selected)}
       onOpen={(id) => { const issue = issues.find((entry) => String(entry.id) === id); if (issue) onOpen(issue.key) }}
       onAdd={canEdit ? (column) => onAdd(column === BACKLOG ? undefined : Number(column)) : undefined}

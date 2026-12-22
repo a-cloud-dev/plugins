@@ -74,6 +74,16 @@ pub fn within(key: &str, query: &str) -> String {
     }
 }
 
+pub fn all_of(parts: &[String]) -> String {
+    let filters: Vec<String> = parts
+        .iter()
+        .map(|part| part.split_at(order_at(part)).0.trim())
+        .filter(|filter| !filter.is_empty())
+        .map(|filter| format!("({filter})"))
+        .collect();
+    filters.join(" AND ")
+}
+
 pub fn read(typed: &str) -> String {
     let words = typed.trim();
     let is_query = words.contains(['=', '~', '<', '>', '"', '('])

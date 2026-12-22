@@ -71,7 +71,17 @@ export type IssueRow = {
   updatedAt: number
 }
 
-export type BoardData = { columns: Column[]; issues: IssueRow[]; sprint: { id: number; name: string } | null }
+export type NamedQuery = { name: string; query: string }
+
+export type BoardSettings = { everywhere: boolean; swimlane: string; cardFields: string[]; quickFilters: NamedQuery[]; lanes: NamedQuery[] }
+
+export type BoardSetup = { id: number; name: string; kind: string; query: string; settings: BoardSettings }
+
+export type BoardRef = { id: number; name: string; kind: string }
+
+export type Placed = { issue: number; column: number | null; lane: string | null }
+
+export type BoardData = { setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprint: { id: number; name: string } | null }
 
 export type Doc = { type: string; text?: string; marks?: { type: string; attrs?: { href?: string } }[]; content?: Doc[] }
 

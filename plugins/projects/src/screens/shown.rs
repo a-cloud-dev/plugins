@@ -5,13 +5,14 @@ use crate::access::Level;
 use crate::dashboard;
 use crate::issue::{self, attach};
 use crate::personal;
-use crate::planning::{board, releases, reports};
+use crate::planning::{board, releases, reports, setup};
+use crate::project::boards;
 use crate::project::directory::{self, resolve};
 use crate::project::{config, members};
 use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
-use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectIssue};
+use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue};
 use crate::screens::{Panel, beside, frame, panel, with_files};
 use crate::search;
 use crate::signals;
@@ -131,23 +132,53 @@ pub fn projects(query: &Listing) -> Result<Answer> {
     })
 }
 
-pub fn show_board(project: &str, query: &Open) -> Result<Answer> {
+fn beside_board(key: &str) -> Result<Option<Panel>> {
+    if key.is_empty() {
+        return Ok(None);
+    }
+    let (_, home) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
+    panel(home.id.get(), key).map(Some)
+}
+
+pub fn show_board(project: &str, query: &BoardOpen) -> Result<Answer> {
     let id = resolve(project)?;
-    let panel = beside(id, &query.issue)?;
+    let panel = beside_board(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
+    let quick = query.quick.split('.').filter_map(|at| at.parse().ok());
+    let asked = board::Asked {
+        board: query.board,
+        quick: quick.collect(),
+    };
     let screen = show(&ProjectBoard {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        board: board::board(id)?,
+        boards: setup::list(id)?,
+        board: board::board(id, &asked)?,
+        quick: asked.quick,
         panel,
     })?;
     with_files(screen, issue)
 }
 
+pub fn board_setup(project: &str, board: i64) -> Result<Answer> {
+    let id = resolve(project)?;
+    let (found, _) = crate::access::project(id, Level::Admin)?;
+    let held = boards::one(id, Some(board))?;
+    let mut config = config::view(id)?;
+    config.columns = setup::columns(&held, &found)?;
+    show(&ProjectBoardSetup {
+        frame: frame()?,
+        project: directory::view(id)?,
+        config,
+        is_main: boards::main(id)?.id == held.id,
+        board: setup::view(&held),
+    })
+}
+
 fn moved(key: &str, to: &str) -> Result<Answer> {
     let found = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
-    Ok(redirect(&signals::path(to, found.0.number)))
+    Ok(redirect(signals::path(to, found.0.number)))
 }
 
 pub fn show_issue(project: &str, key: &str) -> Result<Answer> {

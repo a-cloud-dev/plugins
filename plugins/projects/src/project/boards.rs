@@ -9,19 +9,28 @@ pub fn create(project: &Project) -> Result<Board> {
         project_id: Some(project.id.get()),
         name: project.name.clone(),
         kind: project.kind.clone(),
-        query: format!("project = {}", project.key),
+        query: String::new(),
         settings: Json(BoardSettings::default()),
         position: 0,
     })
 }
 
-pub fn main(project: i64) -> Result<Board> {
+pub fn of(project: i64) -> Result<Vec<Board>> {
     Board::query()
         .filter(Board::PROJECT_ID.eq(Some(project)))
         .order_by("position")
-        .all()?
+        .order_by("id")
+        .all()
+}
+
+pub fn main(project: i64) -> Result<Board> {
+    one(project, None)
+}
+
+pub fn one(project: i64, wanted: Option<i64>) -> Result<Board> {
+    of(project)?
         .into_iter()
-        .next()
+        .find(|board| wanted.is_none_or(|id| board.id.get() == id))
         .ok_or_else(fail::not_found)
 }
 

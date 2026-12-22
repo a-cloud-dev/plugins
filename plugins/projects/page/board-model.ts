@@ -1,10 +1,27 @@
 import type { Mark } from '@a-cloud/ui'
+import { laneOf, type Group } from './board-lanes.ts'
 import { assigneeMark, DAY_SECONDS, labelSignal, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
-import type { Config, IssueRow } from './types.ts'
+import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
-export type Group = 'none' | 'assignee' | 'priority' | 'epic'
+type Translate = (key: string, values?: Record<string, string | number>) => string
 
-export type View = { issues: IssueRow[]; config: Config; grouping: Group; t: (key: string, values?: Record<string, string | number>) => string; canEdit: boolean }
+export type View = {
+  issues: IssueRow[]
+  config: Config
+  columns: Column[]
+  types: IssueType[]
+  setup: BoardSetup
+  placed: Map<number, Placed>
+  grouping: Group
+  t: Translate
+  canEdit: boolean
+}
+
+const PLAIN_FIELDS: readonly string[] = ['priority', 'points', 'due', 'parent', 'labels']
+
+export function viewOf(board: BoardData, config: Config, shown: Pick<View, 'issues' | 'grouping' | 't' | 'canEdit'>): View {
+  return { ...shown, config, columns: board.columns, types: [...config.types, ...board.types], setup: board.setup, placed: new Map(board.placed.map((place) => [place.issue, place])) }
+}
 
 const LABELS_ON_CARD = 3
 
@@ -19,20 +36,14 @@ export function quickly(issues: IssueRow[], quick: { text: string; mine: boolean
   )
 }
 
-function laneOf(view: View, issue: IssueRow): string {
-  if (view.grouping === 'assignee') return issue.assigneeName ?? view.t('prj.unassigned')
-  if (view.grouping === 'priority') return `P${issue.priority}`
-  if (view.grouping === 'epic') return issue.parentSummary ?? issue.parentKey ?? view.t('prj.group.noEpic')
-  return ''
-}
-
 function columnOf(view: View, issue: IssueRow): string | undefined {
-  const column = view.config.columns.find((entry) => entry.statusIds.includes(issue.statusId))
-  return column === undefined ? undefined : String(column.id)
+  const own = view.columns.find((entry) => entry.statusIds.includes(issue.statusId))?.id
+  const id = own ?? view.placed.get(issue.id)?.column
+  return id === undefined || id === null ? undefined : String(id)
 }
 
 export function boardColumns(view: View) {
-  return view.config.columns.map((column) => ({
+  return view.columns.map((column) => ({
     id: String(column.id),
     title: column.name,
     signal: statusSignal(view.config.statuses.find((status) => status.id === column.statusIds[0]), view.config.statuses),
@@ -41,16 +52,21 @@ export function boardColumns(view: View) {
   }))
 }
 
-type Look = Pick<View, 'config' | 't'>
+type Look = Pick<View, 'types' | 't'> & { fields?: readonly string[] }
 
 function details(view: Look, issue: IssueRow): Mark[] {
-  const priority = priorityOf(issue.priority)
-  const points: Mark[] = issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }]
-  const due: Mark[] = issue.dueDate === null ? [] : [{ kind: 'tag', label: shortDate(issue.dueDate, view.t), icon: 'calendar' }]
+  const date = (value: string | null, label: string): Mark[] => (value === null ? [] : [{ kind: 'tag', label: `${label}${shortDate(value, view.t)}`, icon: 'calendar' }])
   const parent = issue.parentSummary ?? issue.parentKey
-  const epic: Mark[] = parent === null ? [] : [{ kind: 'tag', label: parent.slice(0, 100), strong: true }]
-  const labels: Mark[] = issue.labels.slice(0, LABELS_ON_CARD).map((label) => ({ kind: 'tag', label, signal: labelSignal(label) }))
-  return [priorityMark(issue.priority, view.t(priority.key)), ...points, ...due, ...epic, ...labels]
+  const marks: Record<string, Mark[]> = {
+    priority: [priorityMark(issue.priority, view.t(priorityOf(issue.priority).key))],
+    points: issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }],
+    start: date(issue.startDate, '→ '),
+    due: date(issue.dueDate, ''),
+    parent: parent === null ? [] : [{ kind: 'tag', label: parent.slice(0, 100), strong: true }],
+    labels: issue.labels.slice(0, LABELS_ON_CARD).map((label) => ({ kind: 'tag', label, signal: labelSignal(label) })),
+    updated: [{ kind: 'text', text: shortDate(new Date(issue.updatedAt * 1000).toISOString().slice(0, 10), view.t), tone: 'muted' }],
+  }
+  return (view.fields ?? PLAIN_FIELDS).flatMap((field) => marks[field] ?? [])
 }
 
 export function cardOf(view: Look, issue: IssueRow) {
@@ -58,42 +74,33 @@ export function cardOf(view: Look, issue: IssueRow) {
     id: String(issue.id),
     title: issue.summary.slice(0, 500),
     struck: issue.resolved,
-    leading: [typeMark(view.config.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const],
+    leading: [typeMark(view.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const],
     trailing: [assigneeMark(issue, view.t('prj.unassigned'))],
     marks: details(view, issue),
   }
 }
 
 export function boardCards(view: View) {
+  const look = { types: view.types, t: view.t, fields: view.setup.settings.cardFields }
   return view.issues.flatMap((issue) => {
     const column = columnOf(view, issue)
     if (column === undefined) return []
-    return [{ ...cardOf(view, issue), column, lane: view.grouping === 'none' ? undefined : laneOf(view, issue) }]
+    return [{ ...cardOf(look, issue), column, lane: view.grouping === 'none' ? undefined : laneOf(view, issue).id }]
   })
-}
-
-export function boardLanes(view: View) {
-  if (view.grouping === 'none') return undefined
-  const lanes = new Map<string, IssueRow>()
-  for (const issue of view.issues) if (!lanes.has(laneOf(view, issue))) lanes.set(laneOf(view, issue), issue)
-  return [...lanes]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([id, first]) => ({ id, title: id, marks: view.grouping === 'assignee' ? [assigneeMark(first, view.t('prj.unassigned'))] : undefined }))
 }
 
 export function moveOf(view: View, move: { card: string; column: string; lane?: string; index: number }) {
   const moving = view.issues.find((issue) => String(issue.id) === move.card)
-  const column = view.config.columns.find((entry) => String(entry.id) === move.column)
+  const column = view.columns.find((entry) => String(entry.id) === move.column)
   if (!moving || !column) return undefined
-  const others = view.issues.filter(
-    (issue) => issue.id !== moving.id && columnOf(view, issue) === move.column && (view.grouping === 'none' || laneOf(view, issue) === move.lane),
-  )
-  const statusId = column.statusIds.includes(moving.statusId) ? undefined : column.statusIds[0]
-  return { id: moving.id, to: { statusId, afterId: others[move.index - 1]?.id, beforeId: others[move.index]?.id } }
+  const others = view.issues.filter((issue) => issue.id !== moving.id && columnOf(view, issue) === move.column && (view.grouping === 'none' || laneOf(view, issue).id === move.lane))
+  const same = (issue: IssueRow) => issue.projectId === moving.projectId
+  const stays = columnOf(view, moving) === move.column
+  return { id: moving.id, to: { columnId: stays ? undefined : column.id, afterId: others.slice(0, move.index).findLast(same)?.id, beforeId: others.slice(move.index).find(same)?.id } }
 }
 
 export function nextKey(view: View, selected: string | undefined, step: number): string | undefined {
-  const ordered = view.config.columns.flatMap((column) => view.issues.filter((issue) => column.statusIds.includes(issue.statusId)))
+  const ordered = view.columns.flatMap((column) => view.issues.filter((issue) => columnOf(view, issue) === String(column.id)))
   const at = ordered.findIndex((issue) => issue.key === selected)
   return ordered[at === -1 ? 0 : Math.min(ordered.length - 1, Math.max(0, at + step))]?.key
 }

@@ -105,6 +105,15 @@ fn single(mut clauses: Vec<Clause>, visible: &Visible) -> Result<Option<Clause>>
     Ok(Some(union).filter(|clause| !clause.impossible))
 }
 
+pub fn every(query: &str, visible: &Visible) -> Result<Vec<i64>> {
+    let compiled = compile::compile(&parse::parse(query)?, visible)?;
+    let Some(clause) = single(compiled.clauses, visible)? else {
+        return Ok(Vec::new());
+    };
+    let found = matching(&clause, visible)?;
+    Ok(found.iter().filter_map(|id| id.parse().ok()).collect())
+}
+
 pub fn ids(wanted: &Wanted<'_>, visible: &Visible) -> Result<(Vec<i64>, i64)> {
     let compiled = compile::compile(&parse::parse(wanted.query)?, visible)?;
     let Some(clause) = single(compiled.clauses, visible)? else {

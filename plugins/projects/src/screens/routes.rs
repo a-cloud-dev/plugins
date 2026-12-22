@@ -8,6 +8,7 @@ mod pages {
     use crate::issue::bulk;
     use crate::issue::create;
     use crate::once;
+    use crate::planning::setup;
     use crate::project::config;
     use crate::project::directory::resolve;
     use crate::project::{self, CreateProject, change, members};
@@ -199,8 +200,32 @@ mod pages {
     }
 
     #[get("/{project}/board")]
-    fn show_board(project: String, query: Query<Open>) -> Result<Answer> {
+    fn show_board(project: String, query: Query<BoardOpen>) -> Result<Answer> {
         once::during(|| shown::show_board(&project, &query))
+    }
+
+    #[get("/{project}/boards/{id}")]
+    fn show_board_setup(project: String, id: i64) -> Result<Answer> {
+        once::during(|| shown::board_setup(&project, id))
+    }
+
+    #[post("/{project}/boards")]
+    fn add_board(project: String, input: Json<BoardBody>) -> Result<Answer> {
+        let made = setup::add(resolve(&project)?, input.0.board)?;
+        data(&BoardMade { id: made.id })
+    }
+
+    #[put("/{project}/boards/{id}")]
+    fn save_board(project: String, id: i64, input: Json<BoardBody>) -> Result<Answer> {
+        let BoardBody { board, back } = input.0;
+        setup::save(resolve(&project)?, id, board)?;
+        return_to(&back)
+    }
+
+    #[delete("/{project}/boards/{id}")]
+    fn remove_board(project: String, id: i64, input: Json<Back>) -> Result<Answer> {
+        setup::remove(resolve(&project)?, id)?;
+        return_to(&input.back)
     }
 
     #[get("/{project}/issues/{key}")]

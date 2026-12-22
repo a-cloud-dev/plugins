@@ -61,7 +61,9 @@ export function Transitions({ config, change }: SettingsProps) {
 
 type Draft = Pick<Column, 'name' | 'wipLimit' | 'statusIds'>
 
-export function Columns({ config, change }: SettingsProps) {
+type ColumnsProps = Pick<SettingsProps, 'config' | 'change'> & { partial: boolean }
+
+export function Columns({ config, change, partial }: ColumnsProps) {
   const t = useText()
   const columns: Draft[] = config.columns.map(({ name, wipLimit, statusIds }) => ({ name, wipLimit, statusIds }))
   const save = (next: Draft[]) => void change({ action: 'setColumns', columns: next })
@@ -71,6 +73,7 @@ export function Columns({ config, change }: SettingsProps) {
   const drop = (at: number) => {
     const freed = columns[at]?.statusIds ?? []
     const heir = at === 0 ? 1 : at - 1
+    if (partial) return save(columns.filter((_, index) => index !== at))
     save(columns.map((column, index) => (index === heir ? { ...column, statusIds: [...column.statusIds, ...freed] } : column)).filter((_, index) => index !== at))
   }
   const limit = (at: number, text: string) => {

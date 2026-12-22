@@ -8,6 +8,7 @@ use crate::personal::Work;
 use crate::planning::board::Roadmap;
 use crate::planning::releases::ReleaseView;
 use crate::planning::reports::Report;
+use crate::planning::setup::{self, BoardRef};
 use crate::planning::sprints::SprintView;
 use crate::project::config::{self, ConfigView, StatusView, TypeView};
 use crate::project::directory::{self, ProjectView};
@@ -93,6 +94,7 @@ pub struct ProjectSettings {
     pub frame: Frame,
     pub project: ProjectView,
     pub config: ConfigView,
+    pub boards: Vec<BoardRef>,
     pub rules: Vec<RuleView>,
     pub people: Vec<Person>,
 }
@@ -134,6 +136,7 @@ pub fn settings(project: i64) -> Result<ProjectSettings> {
         frame: super::frame()?,
         project: directory::view(project)?,
         config: config::view(project)?,
+        boards: setup::list(project)?,
         rules: rules::list(project)?,
         people: members::people_who_may(project, "", Level::Member)?,
     })

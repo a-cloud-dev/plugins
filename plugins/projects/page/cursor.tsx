@@ -1,5 +1,4 @@
 import { Hotkey } from '@a-cloud/ui'
-import { nextKey } from './board-model.ts'
 import { useText } from './model.ts'
 
 type CursorProps = { keys: readonly string[]; selected?: string; onOpen: (key: string) => void }

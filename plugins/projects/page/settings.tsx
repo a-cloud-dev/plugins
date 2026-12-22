@@ -4,18 +4,19 @@ import type { IssueRequest } from './create-issue.tsx'
 import { get, post, put, remove } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { useText } from './model.ts'
+import { Boards } from './settings-boards.tsx'
 import { Automation } from './settings-automation.tsx'
 import { Components, Fields, Types } from './settings-lists.tsx'
 import { People } from './settings-people.tsx'
-import { Columns, Statuses, Transitions } from './settings-workflow.tsx'
+import { Statuses, Transitions } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
-import type { Config, Frame, Person, ProjectView, Rule } from './types.ts'
+import type { BoardRef, Config, Frame, Person, ProjectView, Rule } from './types.ts'
 
 export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<boolean>
 
-export type SettingsProps = { project: ProjectView; config: Config; rules: Rule[]; people: Person[]; change: (change: object) => Promise<boolean>; send: Send }
+export type SettingsProps = { project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; people: Person[]; change: (change: object) => Promise<boolean>; send: Send }
 
-const PARTS = ['details', 'members', 'workflow', 'columns', 'types', 'fields', 'components', 'rules'] as const
+const PARTS = ['details', 'members', 'workflow', 'boards', 'types', 'fields', 'components', 'rules'] as const
 type Part = (typeof PARTS)[number]
 
 function Details({ project, people, send }: SettingsProps) {
@@ -61,7 +62,7 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
       </Stack>
     )
   }
-  if (part === 'columns') return <Columns {...props} />
+  if (part === 'boards') return <Boards {...props} />
   if (part === 'types') return <Types {...props} />
   if (part === 'fields') return <Fields {...props} />
   if (part === 'components') return <Components {...props} />
@@ -69,9 +70,9 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
   return <Details {...props} />
 }
 
-type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; rules: Rule[]; people: Person[] }
+type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; people: Person[] }
 
-export function ProjectSettings({ frame, project, config, rules, people }: ProjectSettingsProps) {
+export function ProjectSettings({ frame, project, config, boards, rules, people }: ProjectSettingsProps) {
   const t = useText()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -86,7 +87,7 @@ export function ProjectSettings({ frame, project, config, rules, people }: Proje
       <Stack gap={4}>
         <Tabs label={t('prj.tab.settings')} active={part} onChange={setPart} items={PARTS.map((id) => ({ id, label: t(`prj.settings.${id}`) }))} />
         {error === '' ? null : <Text tone="danger">{error}</Text>}
-        <Shown part={part} project={project} config={config} rules={rules} people={people} change={change} send={send} />
+        <Shown part={part} project={project} config={config} boards={boards} rules={rules} people={people} change={change} send={send} />
       </Stack>
     </Shell>
   )
