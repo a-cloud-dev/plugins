@@ -1,6 +1,6 @@
 use acloud::serde_json::Value;
 
-use crate::document::{UPLOAD, children, link_of};
+use crate::document::{children, link_of};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Form {
@@ -87,11 +87,13 @@ pub fn inline(node: &Value, form: Form) -> String {
         "hardBreak" => "<br>".to_owned(),
         "image" => {
             let source = node["attrs"]["src"].as_str().unwrap_or_default();
-            let known = source.starts_with(UPLOAD);
             let name = word("alt");
-            match (known, form) {
-                (_, Form::Markdown) => format!("![{name}]()"),
-                (_, Form::Html) => format!("<em>[{name}]</em>"),
+            match form {
+                Form::Markdown => format!("*[{name}]*"),
+                Form::Html if source.starts_with("data:image/") => {
+                    format!("<img src=\"{}\" alt=\"{name}\">", escape(source))
+                }
+                Form::Html => format!("<em>[{name}]</em>"),
             }
         }
         _ => children(node)

@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::access::{Access, Role};
+use crate::embed::{self, Budget};
 use crate::jobs::FileWork;
 use crate::jobs::work::RELEASE_FILES;
 use crate::markup::escape;
@@ -21,6 +22,7 @@ pub struct Export {
 }
 
 struct Part {
+    page: Id,
     title: String,
     depth: i32,
     doc: Value,
@@ -47,6 +49,7 @@ fn file_name(title: &str) -> String {
 fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
     let mut text = String::new();
     let mut body = String::new();
+    let mut budget = Budget::default();
     for part in parts {
         let level = usize::try_from(part.depth.clamp(0, 5))? + 1;
         text.push_str(&format!(
@@ -58,7 +61,7 @@ fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
         body.push_str(&format!(
             "<section><h1>{}</h1>{}</section>",
             escape(&part.title),
-            html::write(&part.doc)
+            html::write(&embed::pictures(part.page, part.doc.clone(), &mut budget)?)
         ));
     }
     let name = file_name(title);
@@ -81,6 +84,7 @@ fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
 
 pub fn page(access: &Access, page: &WikiPage) -> Result<Export> {
     let part = Part {
+        page: page.id,
         title: page.title.clone(),
         depth: 0,
         doc: content::shown_doc(access, page)?,
@@ -110,6 +114,7 @@ pub fn space(access: &Access, space: &Space) -> Result<Export> {
     for (id, title, depth) in rows {
         let doc = content::published_doc(&WikiPage::get(id)?)?;
         parts.push(Part {
+            page: id,
             title,
             depth,
             doc: doc.unwrap_or_default(),

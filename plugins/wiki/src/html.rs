@@ -6,7 +6,7 @@ use crate::markup::{Form, code_of, escape, inline, inside};
 const STYLE: &str = "body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:3rem auto;padding:0 1rem;color:#1f2328}\
 table{border-collapse:collapse}td,th{border:1px solid #d0d7de;padding:.4rem .7rem;text-align:left}\
 pre{background:#f6f8fa;padding:1rem;overflow:auto}aside{border-left:4px solid #1a73e8;padding:.2rem 1rem;margin:1rem 0;background:#f6f8fa}\
-section{break-before:page}.item{margin:.2rem 0}";
+img{max-width:100%;height:auto}section{break-before:page}.item{margin:.2rem 0}";
 
 pub fn page(title: &str, language: &str, body: &str) -> String {
     format!(
@@ -16,26 +16,40 @@ pub fn page(title: &str, language: &str, body: &str) -> String {
 }
 
 pub fn write(doc: &Value) -> String {
-    children(doc).iter().map(block).collect()
+    blocks(doc)
 }
 
 fn blocks(node: &Value) -> String {
-    children(node).iter().map(block).collect()
+    let mut counts = [0u32; 9];
+    children(node)
+        .iter()
+        .map(|child| match child["type"].as_str() {
+            Some("paragraph") => paragraph(child, &mut counts),
+            _ => {
+                counts = [0; 9];
+                block(child)
+            }
+        })
+        .collect()
 }
 
-fn paragraph(node: &Value) -> String {
+fn paragraph(node: &Value, counts: &mut [u32; 9]) -> String {
     let text = inside(node, Form::Html);
     let list = &node["attrs"]["list"];
     if !list.is_object() {
+        *counts = [0; 9];
         return format!("<p>{text}</p>");
     }
-    let indent = (list["level"].as_u64().unwrap_or(0).min(8) + 1) * 24;
-    let mark = match (list["kind"].as_str(), list["text"].as_str()) {
-        (Some("ordered"), _) => "‣",
-        (_, Some(mark)) => mark,
-        _ => "•",
+    let level = usize::try_from(list["level"].as_u64().unwrap_or(0).min(8)).unwrap_or(0);
+    counts[level + 1..].fill(0);
+    let mark = if list["kind"] == "ordered" {
+        counts[level] += 1;
+        format!("{}.", counts[level])
+    } else {
+        counts[level] = 0;
+        escape(list["text"].as_str().unwrap_or("•"))
     };
-    let mark = escape(mark);
+    let indent = (level + 1) * 24;
     format!("<div class=\"item\" style=\"margin-left:{indent}px\">{mark} {text}</div>")
 }
 
@@ -70,6 +84,26 @@ fn block(node: &Value) -> String {
         "pageBreak" => "<hr>".to_owned(),
         "toc" => String::new(),
         "image" => format!("<p>{}</p>", inline(node, Form::Html)),
-        _ => paragraph(node),
+        _ => paragraph(node, &mut [0; 9]),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use acloud::serde_json::json;
+
+    #[test]
+    fn numbered_lists_count_and_start_again() {
+        let item = |level: u8, kind: &str| json!({"type": "paragraph", "attrs": {"list": {"level": level, "kind": kind, "text": "•"}}, "content": [{"type": "text", "text": "x"}]});
+        let plain = json!({"type": "paragraph", "content": [{"type": "text", "text": "y"}]});
+        let doc = json!({"type": "doc", "content": [item(0, "ordered"), item(1, "ordered"), item(0, "ordered"), item(1, "bullet"), plain, item(0, "ordered")]});
+        let shown = write(&doc);
+        let marks: Vec<&str> = shown
+            .split("px\">")
+            .skip(1)
+            .filter_map(|part| part.split(' ').next())
+            .collect();
+        assert_eq!(marks, ["1.", "1.", "2.", "•", "1."]);
     }
 }

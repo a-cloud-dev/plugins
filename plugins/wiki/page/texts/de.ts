@@ -219,6 +219,7 @@ export const de: Record<keyof typeof en, string> = {
   'search.space.all': "Alle Bereiche",
   'search.start': "Durchsuche alle Seiten, die du sehen darfst",
   'search.start.body': "Tippe den Anfang eines Wortes oder wähle einen Filter.",
+  'search.titles': "Nur Titel",
   'search.today': "Letzte 24 Stunden",
   'settings.access': "Zugriff",
   'settings.access.hint': "Diese Personen und Gruppen haben eine eigene Rolle, zusätzlich zum Zugriff für alle.",

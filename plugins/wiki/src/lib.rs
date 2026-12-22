@@ -7,6 +7,7 @@ mod content;
 mod details;
 mod diff;
 mod document;
+mod embed;
 mod export;
 mod frame;
 mod grants;

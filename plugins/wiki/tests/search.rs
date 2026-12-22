@@ -21,6 +21,8 @@ fn search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first() {
     assert_eq!(wiki.found("q=gr%C3%B6%C3%9Fe"), ["Arrivals"]);
     assert!(wiki.found("q=arbour").is_empty());
     assert!(wiki.found("q=").is_empty());
+    assert!(wiki.found("q=opens&titles=yes").is_empty());
+    assert_eq!(wiki.found("q=harb&titles=yes"), ["Harbour rules"]);
     let hits = wiki.props("/search?q=opens")["hits"].clone();
     assert!(
         hits[0]["excerpt"]

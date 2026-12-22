@@ -22,6 +22,8 @@ pub struct Filter {
     pub author: String,
     #[serde(default)]
     pub days: String,
+    #[serde(default)]
+    pub titles: String,
 }
 
 #[data]
@@ -112,10 +114,10 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
                      (CASE WHEN starts_with(lower(p.title), lower($12)) THEN 4 ELSE 0 END
                       + CASE WHEN strpos(t.title_words, $5) > 0 THEN 2 ELSE 0 END)::int AS rank
                  FROM page_text t JOIN wiki_page p ON p.id = t.page JOIN space s ON s.id = p.space
-                 WHERE strpos(t.words, $5) > 0
+                 WHERE strpos(CASE WHEN $14 THEN t.title_words ELSE t.words END, $5) > 0
                    AND ($6::jsonb IS NULL OR NOT EXISTS (
                        SELECT 1 FROM jsonb_array_elements_text($6::jsonb) AS more
-                       WHERE strpos(t.words, more.value) = 0))
+                       WHERE strpos(CASE WHEN $14 THEN t.title_words ELSE t.words END, more.value) = 0))
                    AND p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
                    AND ($7::text IS NULL OR s.key = $7)
                    AND ($8::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $8))
@@ -138,6 +140,7 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
         .bind(first.to_owned())
         .bind(filter.q.trim().to_owned())
         .bind(MOST_HITS)
+        .bind(!filter.titles.is_empty())
         .rows()
 }
 

@@ -217,6 +217,7 @@ export const en = {
   'search.space.all': "All spaces",
   'search.start': "Search all pages you can see",
   'search.start.body': "Type the beginning of a word, or pick a filter.",
+  'search.titles': "Titles only",
   'search.today': "Last 24 hours",
   'settings.access': "Access",
   'settings.access.hint': "These people and groups have their own role, on top of the access for everyone.",

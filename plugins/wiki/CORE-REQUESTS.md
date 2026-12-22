@@ -26,6 +26,7 @@ Each entry says what is missing, what a user notices today, and the interface th
 - **Comments on a passage:** `onSelection(range)` and `marks={[{ id, from, to }]}` with a click event, so that a comment starts from the selected text and the passage is marked.
 - **Search for a page while typing a link**, `searchLinks(query) => Promise<Link[]>`, like `searchPeople`.
 - **Own blocks in the slash menu**, `blocks={[{ key, label, icon, render }]}`, for the list of child pages, pages with a label and an included page.
+- **Tick a checklist item while reading:** `onCheck(path, checked)` for `RichText readOnly`, so that a task is done with one click and not with edit, tick, publish.
 - **Internal links open in the same tab**, and headings have an address (`#heading`).
 
 ## 4. A tree for the side column
@@ -66,6 +67,7 @@ Each entry says what is missing, what a user notices today, and the interface th
 ## 10. Smaller things
 
 - **Language:** `useLocale()` for dates and names of languages in the page; the plugin reads it from a text key today.
+- **Hotkeys with Ctrl** that also work in the editor: `<Hotkey keys="mod+enter" />` to publish and `mod+shift+enter` to publish with a note, as in Confluence. Only single keys and pairs are allowed today, and they rest while someone types.
 - **Names in the menu of the plugin** come from `page.json` in one language only.
 - **`Toast` with an action** ("Undo" after moving to the trash).
 - **`acloud-plugin dev`** says "this a.cloud offers wiki from another source" when the server answers "migration 1 differs from what was applied". The reason of the server would have shown the mistake at once.

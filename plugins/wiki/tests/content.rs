@@ -278,6 +278,15 @@ fn pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown() {
     wiki.app
         .stand_ins()
         .attach("evil.png", "image/png", b"<script>alert(1)</script>");
+    let Answer::Page(export) = wiki.get(&format!("/pages/{page}/export")) else {
+        panic!("an export is shown");
+    };
+    let html = export.files.iter().find(|file| file.key == "html");
+    let blob = html.expect("the web page").blob.clone();
+    let held = wiki.app.stand_ins();
+    let text = String::from_utf8(held.blob(&blob).expect("stored").0.to_vec()).unwrap();
+    assert!(text.contains("<img src=\"data:image/png;base64,"));
+    drop(held);
     wiki.post(&format!("/pages/{page}/attachments"), json!({}));
     let seen = wiki.props(&format!("/pages/{page}"));
     assert_eq!(seen["attachments"][1]["picture"], false);

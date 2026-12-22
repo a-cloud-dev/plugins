@@ -4,7 +4,7 @@ import { fill, named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
-type Filter = { q: string; space: string; label: string; author: string; days: string }
+type Filter = { q: string; space: string; label: string; author: string; days: string; titles: string }
 type Hit = { id: number; title: string; emoji: string; space: string; excerpt: string; editor: string | null; edited_at: string | null }
 export type SearchData = { frame: FrameData; filter: Filter; hits: Hit[]; labels: string[] }
 
@@ -31,7 +31,7 @@ export function Search({ frame, filter, hits, labels }: SearchData) {
     return () => clearTimeout(timer)
   }, [asked])
   const change = (changes: Partial<Filter>) => setAsked({ ...asked, ...changes })
-  const blank = Object.values(asked).every((value) => value.trim() === '')
+  const blank = Object.values({ ...asked, titles: '' }).every((value) => value.trim() === '')
   const spaces = frame.spaces.map((space) => ({ value: space.key, label: named(space.emoji, space.name) }))
   return (
     <Frame title={t('nav.search')} frame={frame} at="search" act={act}>
@@ -42,6 +42,7 @@ export function Search({ frame, filter, hits, labels }: SearchData) {
         <Select label={t('labels')} compact value={asked.label} onChange={(label) => change({ label })} options={[{ value: '', label: t('search.label.all') }, ...labels.map((value) => ({ value, label: value }))]} />
         <Select label={t('search.date')} compact value={asked.days} onChange={(days) => change({ days })} options={[{ value: '', label: t('search.date.all') }, ...DAYS.map((value) => ({ value, label: value === '1' ? t('search.today') : fill(t('search.lastDays'), { n: value }) }))]} />
         <ToggleChip label={t('search.mine')} pressed={asked.author === 'me'} onChange={(on) => change({ author: on ? 'me' : '' })} />
+        <ToggleChip label={t('search.titles')} pressed={asked.titles !== ''} onChange={(on) => change({ titles: on ? 'yes' : '' })} />
       </Row>
       {blank ? (
         <Empty icon="search" title={t('search.start')} body={t('search.start.body')} />
