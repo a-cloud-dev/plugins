@@ -1,13 +1,18 @@
+use std::time::Duration;
+
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::access::{Access, Role};
+use crate::jobs::FileWork;
+use crate::jobs::work::RELEASE_FILES;
 use crate::markup::escape;
 use crate::tables::{Space, WikiPage};
 use crate::{content, html, markdown};
 
 const MOST_PAGES: i64 = 200;
+const KEPT: Duration = Duration::from_secs(3900);
 
 pub struct Export {
     pub markdown: Blob,
@@ -59,9 +64,17 @@ fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
     let name = file_name(title);
     let language = if access.german() { "de" } else { "en" };
     let page = html::page(title, language, &body);
+    let markdown = blobs::store(&format!("{name}.md"), "text/markdown", text.as_bytes())?;
+    let html = blobs::store(&format!("{name}.html"), "text/html", page.as_bytes())?;
+    markdown.keep()?;
+    html.keep()?;
+    let files = vec![markdown.id.clone(), html.id.clone()];
+    RELEASE_FILES
+        .at(Timestamp::now().plus(KEPT))
+        .enqueue(&FileWork { files })?;
     Ok(Export {
-        markdown: blobs::store(&format!("{name}.md"), "text/markdown", text.as_bytes())?,
-        html: blobs::store(&format!("{name}.html"), "text/html", page.as_bytes())?,
+        markdown,
+        html,
         pages: parts.len(),
     })
 }

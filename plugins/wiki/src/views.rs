@@ -251,10 +251,11 @@ fn backlinks(access: &Access, page: Id) -> Result<Vec<Backlink>> {
     Ok(shown.collect())
 }
 
-pub fn page(access: &Access, id: Id) -> Result<Answer> {
+pub fn page(access: &Access, id: Id, fold: bool) -> Result<Answer> {
     let found = access.page(id, Role::View)?;
     let page = found.page;
-    let frame = Frame::on_page(access, &page)?;
+    tree::set_open(access, id, !fold)?;
+    let frame = Frame::on_page(access, &page, fold)?;
     let held = attachments::of(id)?;
     let children = if page.state == "current" {
         tree::children(access, page.space, Some(id))?
@@ -284,7 +285,7 @@ pub fn edit(access: &Access, id: Id) -> Result<Answer> {
     let others = content::other_drafts(id, access.me())?;
     let names = Names::of(others.iter().map(|(person, _)| person))?;
     let answer = show(&EditPage {
-        frame: Frame::on_page(access, &page)?,
+        frame: Frame::on_page(access, &page, false)?,
         id,
         draft: content::edit_state(access, &page)?,
         published: page.published.is_some(),

@@ -43,7 +43,7 @@ pub fn history(
         _ => None,
     };
     let answer = show(&History {
-        frame: Frame::on_page(access, &page)?,
+        frame: Frame::on_page(access, &page, false)?,
         id,
         title: page.title.clone(),
         role: found.role,
@@ -73,7 +73,7 @@ pub fn page_export(id: Id) -> Result<Answer> {
     let access = Access::load()?;
     let page = access.page(id, Role::View)?.page;
     let made = export::page(&access, &page)?;
-    let frame = Frame::on_page(&access, &page)?;
+    let frame = Frame::on_page(&access, &page, false)?;
     answer(frame, page.title, format!("/pages/{id}"), &made)
 }
 

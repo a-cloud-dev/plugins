@@ -100,9 +100,10 @@ fn the_start_page_of_the_cloud_names_recent_pages_only_to_those_who_may_see_them
     wiki.page(space, None, "Plan", "x");
     let day = std::time::Duration::from_secs(86_400);
     let (start, end) = (Timestamp::now().minus(day), Timestamp::now().plus(day));
-    let mine = wiki.app.agenda(start, end)?;
-    assert_eq!(mine[0].title, "Plan");
-    assert!(wiki.ben().app.agenda(start, end)?.is_empty());
+    wiki.grant("TEAM", "user", "2", "view");
+    assert!(wiki.app.agenda(start, end)?.is_empty());
+    assert_eq!(wiki.ben().app.agenda(start, end)?[0].title, "Plan");
+    assert!(wiki.cleo().app.agenda(start, end)?.is_empty());
     Ok(())
 }
 

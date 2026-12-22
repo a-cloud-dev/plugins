@@ -5,6 +5,7 @@ use acloud::serde_json::Value;
 use crate::access::{Access, Role};
 use crate::language::refuse;
 use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
+use crate::templates::Loaded;
 use crate::{document, guards, templates, versions};
 
 const MOST_TITLE: usize = 250;
@@ -127,6 +128,23 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
         updated_at: Timestamp::now(),
     })?;
     Ok(page.id)
+}
+
+pub fn use_template(access: &Access, id: Id, template: &str) -> Result<Loaded> {
+    let page = access.editable(id)?.page;
+    if page.published.is_some() {
+        return Err(refuse(
+            "Templates are for new pages",
+            "Vorlagen sind für neue Seiten",
+        ));
+    }
+    let loaded = templates::load(access, page.space, template)?;
+    WikiPage {
+        emoji: loaded.emoji.clone(),
+        ..page
+    }
+    .update()?;
+    Ok(loaded)
 }
 
 pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()> {

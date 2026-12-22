@@ -22,3 +22,7 @@ export const passages = (doc: Doc | null): string[] => {
   const found = (doc?.content ?? []).flatMap((node) => (node.type === 'table' ? [] : [plain(node).trim()])).filter((line) => line !== '')
   return [...new Set(found.map((line) => line.slice(0, 200)))].slice(0, 200)
 }
+
+export const headline = (title: string): Doc => ({ type: 'heading', attrs: { level: 1 }, ...(title !== '' && { content: [text(title)] }) })
+export const isHeadline = (node: Doc | undefined): boolean => node?.type === 'heading' && node.attrs?.level === 1
+export const isBlank = (doc: Doc | null): boolean => (doc?.content ?? []).every((node) => node.type === 'paragraph' && !(node.content ?? []).some((child) => child.type !== 'text' || (child.text ?? '').trim() !== ''))

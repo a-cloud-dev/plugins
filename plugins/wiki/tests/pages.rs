@@ -263,8 +263,25 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
             .iter()
             .find(|file| file.key == key)
             .expect("the file");
-        let held = wiki.app.stand_ins();
-        String::from_utf8(held.blob(&file.blob).expect("stored").0.to_vec()).unwrap()
+        let (bytes, is_kept) = {
+            let held = wiki.app.stand_ins();
+            let (bytes, is_kept) = held.blob(&file.blob).expect("stored");
+            (bytes.to_vec(), is_kept)
+        };
+        assert!(
+            is_kept,
+            "a file that is not kept is gone before it is fetched"
+        );
+        let text = String::from_utf8(bytes).unwrap();
+        let work = json!({"files": [file.blob]}).to_string();
+        wiki.app.run_job("release_files", &work).unwrap();
+        assert!(
+            wiki.app
+                .stand_ins()
+                .blob(&file.blob)
+                .is_none_or(|(_, is_kept)| !is_kept)
+        );
+        text
     };
     let one = content(&mut wiki, &format!("/pages/{page}/export"), "markdown");
     assert_eq!(one, "# Plan <1>\n\na \\* b\n\n");
@@ -272,4 +289,42 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
     let at = |text: &str| all.find(text).unwrap_or(usize::MAX);
     assert!(at("Home") < at("Plan &lt;1&gt;") && at("Plan &lt;1&gt;</h1>") < at("<h1>Part"));
     assert!(!all.contains("Secret draft"));
+}
+
+#[test]
+fn the_tree_stays_open_where_it_was_and_folds_on_request() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let a = wiki.page(space, None, "A", "a");
+    let b = wiki.page(space, None, "B", "b");
+    wiki.page(space, Some(a), "Under A", "x");
+    wiki.page(space, Some(b), "Under B", "y");
+    wiki.props(&format!("/pages/{a}"));
+    let shown = wiki.props(&format!("/pages/{b}"))["frame"]["tree"].clone();
+    assert_eq!(titles(&shown), ["Home", "A", "Under A", "B", "Under B"]);
+    let folded = wiki.props(&format!("/pages/{b}?fold=true"))["frame"]["tree"].clone();
+    assert_eq!(titles(&folded), ["Home", "A", "Under A", "B"]);
+    let later = wiki.props("/spaces/TEAM/pages")["frame"]["tree"].clone();
+    assert_eq!(titles(&later), ["Home", "A", "Under A", "B"]);
+}
+
+#[test]
+fn a_new_page_opens_empty_and_takes_a_template_until_it_is_published() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let empty = json!({"space": space, "parent": null, "title": "", "template": ""});
+    let Answer::Redirect(path) = wiki.post("/pages", empty) else {
+        panic!("no new page");
+    };
+    let page = path.trim_end_matches("/edit").to_owned();
+    let list = wiki.data("/spaces/TEAM/templates");
+    let choice = json!({"template": list[0]["id"]});
+    let Answer::Data(text) = wiki.post(&format!("{page}/start"), choice.clone()) else {
+        panic!("no template");
+    };
+    assert!(format!("{text:?}").contains("heading"));
+    let publication =
+        json!({"title": "T", "doc": kit::text("x"), "expected": 0, "summary": "", "quiet": true});
+    wiki.post(&format!("{page}/publish"), publication);
+    assert!(is_refused(&wiki.post(&format!("{page}/start"), choice)));
 }

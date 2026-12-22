@@ -50,7 +50,7 @@ pub fn updated(access: &Access, limit: i64) -> Result<Vec<Recent>> {
         .ask(crate::visible!(
             "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
              FROM wiki_page p JOIN space s ON s.id = p.space
-             WHERE p.state = 'current' AND p.published IS NOT NULL AND s.archived_at IS NULL AND ",
+             WHERE p.state = 'current' AND p.published IS NOT NULL AND p.editor <> $1 AND s.archived_at IS NULL AND ",
             crate::may_see!(),
             " ORDER BY p.edited_at DESC, p.id DESC LIMIT $5"
         ))

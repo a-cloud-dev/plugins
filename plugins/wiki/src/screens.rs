@@ -176,8 +176,8 @@ mod handlers {
     }
 
     #[get("/pages/{id}")]
-    fn page(id: Id) -> Result<Answer> {
-        views::page(&Access::load()?, id)
+    fn page(id: Id, query: Query<TreeQuery>) -> Result<Answer> {
+        views::page(&Access::load()?, id, query.fold)
     }
 
     #[delete("/pages/{id}")]
@@ -197,6 +197,11 @@ mod handlers {
         let access = Access::load()?;
         let saved_at = content::save_draft(&access, id, &input.title, input.doc, &files())?;
         data(&Saved { saved_at })
+    }
+
+    #[post("/pages/{id}/start")]
+    fn use_template(id: Id, input: Json<TemplateChoice>) -> Result<Answer> {
+        data(&pages::use_template(&Access::load()?, id, &input.template)?)
     }
 
     #[delete("/pages/{id}/draft")]

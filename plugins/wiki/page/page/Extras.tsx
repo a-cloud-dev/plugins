@@ -1,11 +1,13 @@
-import { FileField, FileLink, Hotkey, IconButton, List, ListItem, Popover, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { FileField, FileLink, Hotkey, IconButton, List, ListItem, Menu, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, PageInfo, Reaction } from '../shared/types.ts'
 
 export const REACTIONS = ['👍', '❤️', '🎉', '😄', '🤔', '👀']
 
-export function Labels({ page, labels, known, canEdit, act }: { page: PageInfo; labels: string[]; known: string[]; canEdit: boolean; act: Act }) {
+type LabelProps = { page: PageInfo; labels: string[]; known: string[]; reactions: Reaction[]; canEdit: boolean; act: Act }
+
+export function Labels({ page, labels, known, reactions, canEdit, act }: LabelProps) {
   const t = useT()
   const [typing, setTyping] = useState(false)
   const save = (next: string[]) => act.run('put', `/pages/${page.id}/labels`, { labels: next })
@@ -13,16 +15,15 @@ export function Labels({ page, labels, known, canEdit, act }: { page: PageInfo; 
     if (await save(text.split(',').map((label) => label.trim()).filter(Boolean))) setTyping(false)
   }
   const offered = known.filter((label) => !labels.includes(label)).slice(0, 8)
-  if (labels.length === 0 && !canEdit) return null
   return (
     <Stack gap={2}>
       <Row gap={1} wrap>
-        <Text tone="muted">{t('labels')}</Text>
         {labels.map((label) => (
           <Tag key={label} label={label} icon="tag" to={`/search?label=${encodeURIComponent(label)}`} />
         ))}
-        {canEdit ? <IconButton icon={typing ? 'close' : labels.length === 0 ? 'plus' : 'edit'} label={t('labels.edit')} onPress={() => setTyping(!typing)} /> : null}
+        {canEdit ? <IconButton icon={typing ? 'close' : 'tag'} label={t('labels.edit')} onPress={() => setTyping(!typing)} /> : null}
         {canEdit ? <Hotkey keys="l" label={t('labels.edit')} onPress={() => setTyping(true)} /> : null}
+        <Reactions page={page} reactions={reactions} act={act} />
       </Row>
       {typing ? <TextField label={t('labels.edit')} hint={t('labels.hint')} value={labels.join(', ')} autoFocus onCommit={(text) => void commit(text)} /> : null}
       {typing && offered.length > 0 ? (
@@ -36,35 +37,29 @@ export function Labels({ page, labels, known, canEdit, act }: { page: PageInfo; 
   )
 }
 
-export function Reactions({ page, reactions, act }: { page: PageInfo; reactions: Reaction[]; act: Act }) {
+function Reactions({ page, reactions, act }: { page: PageInfo; reactions: Reaction[]; act: Act }) {
   const t = useT()
   const react = (emoji: string, on: boolean) => void act.run('put', `/pages/${page.id}/reaction`, { emoji, on })
   const used = reactions.filter((one) => one.count > 0)
   const free = REACTIONS.filter((emoji) => !used.some((one) => one.emoji === emoji))
   return (
-    <Row gap={1} wrap>
+    <>
       {used.map((one) => (
         <ToggleChip key={one.emoji} label={`${one.emoji} ${one.count}`} pressed={one.mine} onChange={(on) => react(one.emoji, on)} />
       ))}
-      {free.length > 0 ? (
-        <Popover label={t('reactions.add')}>
-          <Row gap={1}>
-            {free.map((emoji) => (
-              <ToggleChip key={emoji} label={emoji} pressed={false} onChange={() => react(emoji, true)} />
-            ))}
-          </Row>
-        </Popover>
-      ) : null}
-    </Row>
+      {free.length > 0 ? <Menu label={t('reactions.add')} icon="plus" items={free.map((emoji) => ({ id: emoji, label: emoji }))} onChoose={(emoji) => react(emoji, true)} /> : null}
+    </>
   )
 }
 
-export function Attachments({ page, attachments, canEdit, act }: { page: PageInfo; attachments: Attachment[]; canEdit: boolean; act: Act }) {
+type FileProps = { page: PageInfo; attachments: Attachment[]; adding: boolean; canEdit: boolean; act: Act }
+
+export function Attachments({ page, attachments, adding, canEdit, act }: FileProps) {
   const t = useT()
   const visit = useVisit()
   const [error, setError] = useState<string | undefined>()
   const [sent, setSent] = useState(0)
-  if (attachments.length === 0 && !canEdit) return null
+  if (attachments.length === 0 && !adding) return null
   const attach = async (files: readonly { id: string }[]) => {
     if (files.length === 0) return
     const errors = await visit('post', `/pages/${page.id}/attachments`, {}, { files: files.map((file) => file.id) })
@@ -79,13 +74,13 @@ export function Attachments({ page, attachments, canEdit, act }: { page: PageInf
           <Row key={one.id} gap={3}>
             <FileLink label={one.name} file={`file-${one.id}`} />
             <Text tone="muted" size="small">
-              {`${size(t, one.size)} · ${one.owner} · ${when(t, one.created_at)}`}
+              {size(t, one.size)}
             </Text>
             <Spacer />
             {canEdit ? <IconButton icon="trash" label={fill(t('attach.delete'), { name: one.name })} onPress={() => void act.run('delete', `/attachments/${one.id}`, undefined, t('attach.deleted'))} /> : null}
           </Row>
         ))}
-        {canEdit ? <FileField label={t('attach.add')} multiple clearing={sent} error={error} onChange={(files) => void attach(files)} /> : null}
+        {canEdit && adding ? <FileField label={t('attach.add')} multiple clearing={sent} error={error} onChange={(files) => void attach(files)} /> : null}
       </Stack>
     </Section>
   )

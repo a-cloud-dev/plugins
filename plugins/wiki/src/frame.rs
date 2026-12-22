@@ -141,7 +141,7 @@ impl Frame {
         Ok(frame)
     }
 
-    pub fn on_page(access: &Access, page: &WikiPage) -> Result<Self> {
+    pub fn on_page(access: &Access, page: &WikiPage, fold: bool) -> Result<Self> {
         let mut frame = Self::plain(access)?;
         if frame.enter(access, page.space, false).is_err() {
             frame.enter(access, page.space, true)?;
@@ -154,7 +154,9 @@ impl Frame {
         }));
         if page.state == "current" {
             let mut open: Vec<Id> = above.iter().map(|node| node.id).collect();
-            open.push(page.id);
+            if !fold {
+                open.push(page.id);
+            }
             frame.tree = open_tree(access, page.space, &open)?;
         }
         Ok(frame)

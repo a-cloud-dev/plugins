@@ -11,12 +11,17 @@ pub struct SpaceWork {
     pub after: i64,
 }
 
+#[data]
+pub struct FileWork {
+    pub files: Vec<String>,
+}
+
 #[acloud::jobs]
 pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{PageWork, SpaceWork};
+    use super::{FileWork, PageWork, SpaceWork};
     use crate::{index, removal};
 
     #[job]
@@ -41,6 +46,14 @@ pub mod work {
             space: input.space,
             after: last.get(),
         })
+    }
+
+    #[job]
+    fn release_files(input: FileWork) -> Result<()> {
+        input
+            .files
+            .iter()
+            .try_for_each(|file| acloud::blobs::release(file))
     }
 
     #[job(daily = "03:20")]

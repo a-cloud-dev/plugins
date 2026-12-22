@@ -1,5 +1,4 @@
 import { AppHeader, Button, Empty, IconButton, List, ListItem, Menu, Text, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
-import { NewPage } from '../dialogs/NewPage.tsx'
 import { useAct, useAsk } from '../shared/act.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -22,7 +21,6 @@ export function SpacePages({ frame, nodes }: SpacePagesData) {
   const ask = useAsk()
   const visit = useVisit()
   const [below, setBelow] = useState<Record<number, Node[]>>({})
-  const [adding, setAdding] = useState<number | null | undefined>(undefined)
   const { space } = frame
   const load = async (id: number) => ({ [id]: await ask<Node[]>(`/spaces/${space?.key}/children/${id}`, []) })
   useEffect(() => {
@@ -34,10 +32,11 @@ export function SpacePages({ frame, nodes }: SpacePagesData) {
     const { [row.id]: held, ...rest } = below
     setBelow(held ? rest : { ...below, ...(await load(row.id)) })
   }
+  const add = (parent: number | null) => void act.run('post', '/pages', { space: space.id, parent, title: '', template: '' })
   const move = (row: Shown, before: number | null) => void act.run('post', `/pages/${row.id}/move`, { space: space.id, parent: row.parent, before })
   const choose = (row: Shown, action: string) => {
     if (action === 'open') void toggle(row)
-    if (action === 'add') setAdding(row.id)
+    if (action === 'add') add(row.id)
     if (action === 'up') move(row, row.before)
     if (action === 'down') move(row, row.after)
   }
@@ -52,7 +51,7 @@ export function SpacePages({ frame, nodes }: SpacePagesData) {
       {space.description === '' ? null : <Text tone="muted">{space.description}</Text>}
       {nodes.length === 0 ? (
         <Empty icon="note" title={t('pages.empty')} body={writable ? t('pages.empty.body') : undefined}>
-          {writable ? <Button onPress={() => setAdding(null)}>{t('page.new')}</Button> : null}
+          {writable ? <Button onPress={() => add(null)}>{t('page.new')}</Button> : null}
         </Empty>
       ) : (
         <List label={t('nav.all')}>
@@ -78,7 +77,6 @@ export function SpacePages({ frame, nodes }: SpacePagesData) {
           ))}
         </List>
       )}
-      {adding === undefined ? null : <NewPage spaces={[space]} space={space} parent={adding} onClose={() => setAdding(undefined)} />}
     </Frame>
   )
 }

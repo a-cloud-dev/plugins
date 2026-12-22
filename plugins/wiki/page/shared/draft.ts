@@ -55,7 +55,7 @@ export function useDraft(id: number, start: Text & { saved_at: string | null }) 
     timer.current = setTimeout(() => void flush(), PAUSE)
   }
 
-  useEffect(() => () => clearTimeout(timer.current), [])
+  useEffect(() => () => void flush(), [])
 
   return {
     ...text,

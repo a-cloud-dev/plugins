@@ -8,6 +8,7 @@ use crate::language::{pick, refuse};
 use crate::tables::{NewTemplate, Template};
 use crate::{content, document as text};
 
+#[data]
 pub struct Loaded {
     pub title: String,
     pub emoji: String,
