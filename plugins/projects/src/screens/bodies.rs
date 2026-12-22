@@ -33,6 +33,16 @@ pub struct Starred {
 #[acloud::data]
 pub struct NewIssueBody {
     pub issue: Draft,
+}
+
+#[acloud::data]
+pub struct Created {
+    pub key: String,
+}
+
+#[acloud::data]
+pub struct FileBody {
+    pub file: i64,
     pub back: String,
 }
 

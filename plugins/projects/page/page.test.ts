@@ -46,20 +46,24 @@ test('the quick filter keeps only my issues', async () => {
 test('the directory says so when there is no project', async () => {
   const page = await openPage({ view: 'Directory', data: { frame: { ...frame, projects: [] }, found: [], q: '', archived: false } })
 
-  expect(page.find('List', 'Projects').props.empty).toContain('No projects yet')
+  expect(page.all('Empty').map((empty) => empty.props.title)).toEqual(['No projects yet'])
   page.close()
 })
 
 test('a new issue can be an epic and is sent to its project', async () => {
   const types = [...config.types, { id: 2, name: 'Epic', icon: 'bolt', color: '#9334e6', level: 0 }]
-  const page = await openPage({ view: 'ProjectBoard', data: board, visit: (visit) => (visit.call ? { value: types } : {}) })
+  const page = await openPage({ view: 'ProjectBoard', data: board, visit: (visit) => ({ value: visit.method === 'get' ? types : { key: 'WEB-9' } }) })
 
   await page.press(page.find('NavAction', 'Create issue'))
 
   expect(page.find('Select', 'Type').props.options.map((option) => option.label)).toEqual(['Task', 'Epic'])
   await page.change(page.find('TextField', 'Summary'), 'Launch')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
-  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Launch' }, back: '/WEB/board' } })
+  expect(page.visits.slice(-2)).toMatchObject([
+    { method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Launch' } } },
+    { method: 'get', path: '/WEB/board' },
+  ])
+  expect(page.find('Toast').props.message).toBe('WEB-9 created')
   page.close()
 })
 
@@ -69,12 +73,26 @@ test('a planned sprint starts with the dates of the dialog', async () => {
   const page = await openPage({ view: 'ProjectBacklog', data })
 
   await page.press(page.find('Button', 'Start sprint'))
-  await page.change(page.find('TextField', 'Start date (YYYY-MM-DD)'), '2027-03-01')
-  await page.change(page.find('TextField', 'End date (YYYY-MM-DD)'), '2027-03-15')
+  await page.change(page.find('DateField', 'Start date'), '2027-03-01')
+  await page.change(page.find('DateField', 'End date'), '2027-03-15')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
 
   expect(page.visits).toEqual([
     { method: 'post', path: '/WEB/sprints', data: { sprint: { op: 'start', id: 7, name: 'Sprint 1', goal: '', startsAt: 1803891600, endsAt: 1805101200 }, back: '/WEB/backlog' } },
   ])
+  page.close()
+})
+
+test('a picked file is attached to the issue', async () => {
+  const detail = {
+    issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, worklogs: [], componentIds: [], versionIds: [], values: {},
+    links: [], watching: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
+  }
+  const panel = { me: 'maya', detail, project, config, people: [] }
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
+
+  await page.fire(page.find('FilePicker', 'Attach a file'), 'choose', { id: 42 })
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { file: 42, back: '/WEB/issues/WEB-1' } }])
   page.close()
 })

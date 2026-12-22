@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, IconButton, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, DateField, Dialog, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, remove } from './generated.ts'
 import { minutesText, parseMinutes, ROLE, useText } from './model.ts'
@@ -15,7 +15,7 @@ export function Worklog({ data, back }: IssueProps) {
   const minutes = parseMinutes(draft.time)
   const submit = async () => {
     if (!minutes) return
-    const entry = { minutes, workedOn: draft.date.trim() || null, note: draft.note }
+    const entry = { minutes, workedOn: draft.date || null, note: draft.note }
     if (await act('post', post(`/issues/${detail.issue.id}/worklogs`), { entry, back })) {
       setDraft(EMPTY)
       setOpen(false)
@@ -29,23 +29,28 @@ export function Worklog({ data, back }: IssueProps) {
         {detail.mayEdit ? <Button variant="text" onPress={() => setOpen(true)}>{t('prj.worklog.add')}</Button> : null}
       </Row>
       {detail.worklogs.length === 0 ? <Text tone="muted">{t('prj.worklog.none')}</Text> : null}
-      {detail.worklogs.map((entry) => (
-        <Row key={entry.id} gap={2} align="between">
-          <Row gap={2} wrap>
-            <Text>{minutesText(entry.minutes)}</Text>
-            <Text tone="muted">{`${entry.userName ?? t('prj.deletedUser')} · ${entry.workedOn}`}</Text>
-            {entry.note ? <Text>{entry.note}</Text> : null}
-          </Row>
-          {project.role >= ROLE.member ? <IconButton icon="trash" label={`${t('prj.worklog.delete')}: ${entry.workedOn}`} onPress={() => void act('delete', remove(`/worklogs/${entry.id}`), { back })} /> : null}
-        </Row>
-      ))}
+      <List label={t('prj.worklog.title')}>
+        {detail.worklogs.map((entry) => (
+          <ListItem
+            key={entry.id}
+            title={entry.note === '' ? minutesText(entry.minutes) : entry.note.slice(0, 500)}
+            meta={`${entry.userName ?? t('prj.deletedUser')} · ${entry.workedOn}`}
+            leading={entry.note === '' ? undefined : [{ kind: 'text', text: minutesText(entry.minutes) }]}
+            actions={project.role >= ROLE.member ? [{ id: 'delete', icon: 'trash', label: `${t('prj.worklog.delete')}: ${entry.workedOn}` }] : undefined}
+            onAction={() => void act('delete', remove(`/worklogs/${entry.id}`), { back })}
+          />
+        ))}
+      </List>
       {error ? <Text tone="danger">{error}</Text> : null}
       <Dialog title={t('prj.worklog.add')} open={open} onClose={() => setOpen(false)}>
         <Form error={error} onSubmit={() => void submit()}>
-          <TextField label={t('prj.worklog.time')} required value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
-          <TextField label={`${t('prj.worklog.date')} (YYYY-MM-DD)`} value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
+          <TextField label={t('prj.worklog.time')} required autoFocus value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
+          <DateField label={t('prj.worklog.date')} value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
           <TextField label={t('prj.worklog.note')} value={draft.note} onChange={(note) => setDraft({ ...draft, note })} />
-          <Button type="submit" variant="filled" disabled={!minutes}>{t('prj.worklog.add')}</Button>
+          <Row gap={2} align="end">
+            <Button variant="text" onPress={() => setOpen(false)}>{t('prj.cancel')}</Button>
+            <Button type="submit" variant="filled" disabled={!minutes}>{t('prj.worklog.add')}</Button>
+          </Row>
         </Form>
       </Dialog>
     </Stack>

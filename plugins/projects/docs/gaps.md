@@ -9,6 +9,8 @@ Ordered by importance. Each entry names the smallest general addition that would
 3. **Sidebar slot and contributions.** The slot `projects.issue.sidebar`, entity badges, smart links, the entity picker and "create issue" from mail, chat, file and wiki have no SDK form. The exported `get-many`, `search` and `create` exist. Addition: a way to declare an extension point and to contribute to one.
 4. **Usernames.** `@name` and `assignee = name` match the display name (mentions without spaces), so two people with one name are both matched. A handle comes with `directory`.
 
+The files service is also missing for plugins: a file the person picks can be attached on the page, but the server cannot read its name and size yet, so attaching is not finished. It comes with the files service. `FilePicker` answers with a number while the test kit names files with text, so the page route has no test.
+
 ## Limits that stop functions on a real server
 
 The test kit does not count platform calls, so none of this is measured.

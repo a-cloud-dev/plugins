@@ -1,7 +1,7 @@
-import { AppHeader, Button, Checkbox, Form, List, ListItem, TextField, useState, useVisit, type Mark } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Form, List, ListItem, Switch, TextField, useState, useVisit, type Mark } from '@a-cloud/ui'
 import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
-import { get } from './generated.ts'
+import { get, put } from './generated.ts'
 import { usePlural, useText } from './model.ts'
 import { projectHome, Shell } from './shell.tsx'
 import type { Frame, ProjectView } from './types.ts'
@@ -21,8 +21,8 @@ export function Directory({ frame, found, q, archived }: DirectoryProps) {
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [adding, setAdding] = useState(false)
   const load = (words: string, old: boolean) => void visit('get', addressOf(words, old))
-  const starMark = (project: ProjectView): Mark[] => (project.starred ? [{ kind: 'icon', icon: 'star', label: t('prj.star'), signal: 'amber' }] : [])
-  const trailing = (project: ProjectView): Mark[] => [...starMark(project), ...(project.archived ? [{ kind: 'chip', label: t('prj.project.archived') } as const] : [])]
+  const star = (project: ProjectView) => void visit('put', put(`/projects/${project.key}/star`), { starred: !project.starred, back: addressOf(q, archived) })
+  const trailing = (project: ProjectView): Mark[] => (project.archived ? [{ kind: 'chip', label: t('prj.project.archived') }] : [])
   const kind = (project: ProjectView) => t(project.kind === 'scrum' ? 'prj.kind.scrum' : 'prj.kind.kanban')
   return (
     <Shell frame={frame} title={t('prj.nav.projects')} active="directory" back={get('/directory')} creating={creating} onCreating={setCreating}>
@@ -32,8 +32,13 @@ export function Directory({ frame, found, q, archived }: DirectoryProps) {
       <Form label={t('prj.directory.search')} onSubmit={() => load(text, archived)}>
         <TextField label={t('prj.directory.search')} value={text} onChange={setText} />
       </Form>
-      <Checkbox label={t('prj.directory.archived')} checked={archived} onChange={(old) => load(text, old)} />
-      <List label={t('prj.nav.projects')} empty={`${t('prj.directory.empty')}. ${t('prj.directory.emptyBody')}`}>
+      <Switch label={t('prj.directory.archived')} checked={archived} onChange={(old) => load(text, old)} />
+      {found.length === 0 ? (
+        <Empty icon="folder" title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')}>
+          <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.project.create')}</Button>
+        </Empty>
+      ) : null}
+      <List label={t('prj.nav.projects')}>
         {found.map((project) => (
           <ListItem
             key={project.id}
@@ -43,6 +48,8 @@ export function Directory({ frame, found, q, archived }: DirectoryProps) {
             leading={[{ kind: 'avatar', name: project.name, colour: project.color, square: true }]}
             trailing={trailing(project)}
             to={projectHome(project)}
+            actions={[{ id: 'star', icon: 'star', label: `${t(project.starred ? 'prj.unstar' : 'prj.star')}: ${project.name}`, pressed: project.starred }]}
+            onAction={() => star(project)}
           />
         ))}
       </List>

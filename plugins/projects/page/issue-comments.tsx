@@ -26,7 +26,7 @@ function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
           {comment.editedAt ? <Text tone="subtle" size="small">{t('prj.comment.edited')}</Text> : null}
         </Row>
         <Row gap={1}>
-          {own && isPlain(comment.body) ? <Button variant="text" onPress={() => { setText(docText(comment.body)); setEditing(true) }}>{t('prj.comment.edit')}</Button> : null}
+          {own && isPlain(comment.body) ? <IconButton icon="edit" label={`${t('prj.comment.edit')}: ${name}`} onPress={() => { setText(docText(comment.body)); setEditing(true) }} /> : null}
           {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => void act('delete', remove(`/comments/${comment.id}`), { back })} /> : null}
         </Row>
       </Row>

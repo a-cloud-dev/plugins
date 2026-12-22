@@ -102,8 +102,10 @@ mod pages {
 
     #[post("/{project}/issues")]
     fn create_issue(project: String, input: Json<NewIssueBody>) -> Result<Answer> {
-        create::create(resolve(&project)?, &input.issue)?;
-        return_to(&input.back)
+        let made = create::create(resolve(&project)?, &input.issue)?;
+        data(&Created {
+            key: format!("{}-{}", made.project.key, made.issue.number),
+        })
     }
 
     #[post("/issues/{id}/move")]
@@ -158,6 +160,12 @@ mod pages {
     fn delete_link(id: i64, input: Json<Back>) -> Result<Answer> {
         links::remove(id)?;
         return_to(&input.back)
+    }
+
+    #[post("/issues/{id}/attachments")]
+    fn add_attachment(id: i64, input: Json<FileBody>) -> Result<Answer> {
+        attach::attach(id, &input.0.file.to_string())?;
+        return_to(&input.0.back)
     }
 
     #[delete("/attachments/{id}")]

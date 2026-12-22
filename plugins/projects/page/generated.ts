@@ -52,7 +52,7 @@ export type Worklog = { id: number; issue_id: number; user_id: string; minutes: 
 export type NewWorklog = { issue_id: number; user_id: string; minutes: number; worked_on: string; note: string; created_at: number }
 
 export type GetPath = '/' | '/directory' | `/options/${string}` | `/${string}/backlog` | `/${string}/board` | `/${string}/issues/${string}`
-export type PostPath = `/issues/${string}/comments` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/worklogs` | '/projects' | `/${string}/import` | `/${string}/issues` | `/${string}/sprints`
+export type PostPath = `/issues/${string}/attachments` | `/issues/${string}/comments` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/worklogs` | '/projects' | `/${string}/import` | `/${string}/issues` | `/${string}/sprints`
 export type PutPath = `/comments/${string}` | `/issues/${string}/watch` | `/projects/${string}/star`
 export type PatchPath = `/issues/${string}`
 export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/issues/${string}` | `/links/${string}` | `/worklogs/${string}`

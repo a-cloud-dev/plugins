@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, Select, Text, TextField, useForm } from '@a-cloud/ui'
+import { Button, Dialog, Form, Row, Select, TextField, useForm } from '@a-cloud/ui'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
 
@@ -16,16 +16,18 @@ export function CreateProject({ open, onClose }: { open: boolean; onClose: () =>
   return (
     <Dialog title={t('prj.project.create')} open={open} onClose={onClose}>
       <Form error={form.error} onSubmit={submit}>
-        <TextField label={t('prj.project.name')} required maxLength={80} value={form.data.name} error={form.errors.name} onChange={rename} />
-        <TextField label={t('prj.project.key')} required maxLength={10} {...form.field('key')} />
-        <Text size="small" tone="muted">{t('prj.project.keyHint')}</Text>
+        <TextField label={t('prj.project.name')} required autoFocus maxLength={80} value={form.data.name} error={form.errors.name} onChange={rename} />
+        <TextField label={t('prj.project.key')} required maxLength={10} {...form.field('key')} hint={t('prj.project.keyHint')} />
         <Select
           label={t('prj.project.kind')}
           value={form.data.kind}
           options={[{ value: 'scrum', label: t('prj.kind.scrum') }, { value: 'kanban', label: t('prj.kind.kanban') }]}
           onChange={(kind) => form.setData({ kind })}
         />
-        <Button type="submit" variant="filled" disabled={form.processing}>{t('prj.create')}</Button>
+        <Row gap={2} align="end">
+          <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
+          <Button type="submit" variant="filled" disabled={form.processing}>{t('prj.create')}</Button>
+        </Row>
       </Form>
     </Dialog>
   )

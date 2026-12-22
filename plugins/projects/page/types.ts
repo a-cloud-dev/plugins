@@ -74,7 +74,7 @@ export type Detail = {
   values: Record<string, unknown>
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
   watching: boolean
-  attachments: { id: number; name: string | null; size: number | null; accessible: boolean }[]
+  attachments: { id: number; fileId: string; name: string | null; size: number | null; accessible: boolean }[]
   subtasks: IssueRow[]
   comments: Comment[]
   activity: { id: number; actorName: string | null; at: number; field: string; oldValue: string | null; newValue: string | null }[]

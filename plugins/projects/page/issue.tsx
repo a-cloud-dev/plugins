@@ -1,4 +1,4 @@
-import { Button, Dialog, Icon, IconButton, Row, Stack, Tabs, Text, TextField, useState, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, Icon, Menu, Row, Stack, Tabs, Text, TextField, Toast, useState, useVisit } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { docLines, docText, isPlain, textToDoc } from './doc.ts'
 import { get, patch, put, remove } from './generated.ts'
@@ -17,10 +17,23 @@ function Head({ data, back, closed, full }: IssueProps) {
   const visit = useVisit()
   const { act, error } = useAct()
   const [asking, setAsking] = useState(false)
+  const [copied, setCopied] = useState(0)
   const { detail, config, project } = data
   const type = config.types.find((entry) => entry.id === detail.issue.typeId)
   const parent = detail.issue.parentKey
   const page = `/${project.key}/issues/${detail.issue.key}` as const
+  const items = [
+    { id: 'watch', label: t(detail.watching ? 'prj.issue.unwatch' : 'prj.issue.watch'), icon: 'eye', checked: detail.watching } as const,
+    { id: 'copy', label: t('prj.issue.copyLink'), icon: 'link', copy: get(page) } as const,
+    ...(full ? [] : [{ id: 'open', label: t('prj.issue.openFull'), icon: 'open' } as const]),
+    ...(project.role >= ROLE.admin ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true, separator: true } as const] : []),
+  ]
+  const choose = (id: string) => {
+    if (id === 'watch') void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })
+    if (id === 'copy') setCopied(copied + 1)
+    if (id === 'open') void visit('get', get(page))
+    if (id === 'delete') setAsking(true)
+  }
   return (
     <Stack gap={2}>
       <Row gap={2} align="between">
@@ -29,15 +42,15 @@ function Head({ data, back, closed, full }: IssueProps) {
           <Text tone="muted">{detail.issue.key}</Text>
           {parent ? <Text tone="muted">{`/ ${parent}`}</Text> : null}
         </Row>
-        <Row gap={1}>
-          <IconButton icon="eye" label={t(detail.watching ? 'prj.issue.unwatch' : 'prj.issue.watch')} pressed={detail.watching} onPress={() => void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })} />
-          {full ? null : <IconButton icon="open" label={t('prj.issue.openFull')} to={get(page)} />}
-          {project.role >= ROLE.admin ? <IconButton icon="trash" label={t('prj.delete')} onPress={() => setAsking(true)} /> : null}
-        </Row>
+        <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
       </Row>
+      {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
       {error ? <Text tone="danger">{error}</Text> : null}
       <Dialog title={`${t('prj.delete')}: ${detail.issue.key}`} open={asking} onClose={() => setAsking(false)}>
-        <Button variant="danger" onPress={() => { setAsking(false); void visit('delete', remove(`/issues/${detail.issue.id}`), { back: closed }) }}>{t('prj.delete')}</Button>
+        <Row gap={2} align="end">
+          <Button variant="text" onPress={() => setAsking(false)}>{t('prj.cancel')}</Button>
+          <Button variant="danger" onPress={() => { setAsking(false); void visit('delete', remove(`/issues/${detail.issue.id}`), { back: closed }) }}>{t('prj.delete')}</Button>
+        </Row>
       </Dialog>
     </Stack>
   )

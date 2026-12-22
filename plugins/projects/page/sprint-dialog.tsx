@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, Row, Select, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, DateField, Dialog, Form, Row, Select, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post } from './generated.ts'
 import { DAY_SECONDS, useText } from './model.ts'
@@ -37,8 +37,8 @@ function Start({ asked, path, back, onClose }: DialogProps) {
     <Form onSubmit={() => void submit()}>
       <TextField label={t('prj.sprint.name')} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} value={goal} multiline onChange={setGoal} />
-      <TextField label={`${t('prj.sprint.starts')} (YYYY-MM-DD)`} value={start} onChange={setStart} />
-      <TextField label={`${t('prj.sprint.ends')} (YYYY-MM-DD)`} value={end} onChange={setEnd} />
+      <DateField label={t('prj.sprint.starts')} value={start} onChange={setStart} />
+      <DateField label={t('prj.sprint.ends')} value={end} onChange={setEnd} />
       {error ? <Text tone="danger">{error}</Text> : null}
       <Row gap={2} align="end">
         <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>

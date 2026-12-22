@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, IconButton, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useForm, useState } from '@a-cloud/ui'
+import { Button, Dialog, FileLink, FilePicker, Form, IconButton, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useForm, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { get, post, remove } from './generated.ts'
 import { LINK_KINDS, typeMark, useText } from './model.ts'
@@ -49,19 +49,22 @@ function Links({ data, back }: IssueProps) {
       </Row>
       {error ? <Text tone="danger">{error}</Text> : null}
       {detail.links.length === 0 ? <Text tone="muted">{t('prj.link.none')}</Text> : null}
-      {detail.links.map((link) => (
-        <Row key={link.id} gap={2} align="between">
-          <Row gap={2} wrap>
-            <Text tone="muted">{t(`prj.link.${link.kind}${link.outward ? '' : '.in'}`)}</Text>
-            <Text struck={link.otherResolved}>{`${link.other} ${link.otherSummary}`}</Text>
-          </Row>
-          {detail.mayEdit ? <IconButton icon="close" label={`${t('prj.link.remove')}: ${link.other}`} onPress={() => void act('delete', remove(`/links/${link.id}`), { back })} /> : null}
-        </Row>
-      ))}
+      <List label={t('prj.links')}>
+        {detail.links.map((link) => (
+          <ListItem
+            key={link.id}
+            title={link.otherSummary.slice(0, 500)}
+            struck={link.otherResolved}
+            leading={[{ kind: 'text', text: t(`prj.link.${link.kind}${link.outward ? '' : '.in'}`), tone: 'muted' }, { kind: 'text', text: link.other }]}
+            actions={detail.mayEdit ? [{ id: 'remove', icon: 'close', label: `${t('prj.link.remove')}: ${link.other}` }] : undefined}
+            onAction={() => void act('delete', remove(`/links/${link.id}`), { back })}
+          />
+        ))}
+      </List>
       <Dialog title={t('prj.link.add')} open={adding} onClose={() => setAdding(false)}>
         <Form error={form.error} onSubmit={submit}>
           <Select label={t('prj.link.kind')} value={form.data.kind} options={LINK_KINDS.map((kind) => ({ value: kind, label: t(`prj.link.${kind}`) }))} onChange={(kind) => form.setData({ kind })} />
-          <TextField label={t('prj.link.issue')} required value={form.data.issue} error={form.errors.issue} onChange={(issue) => form.setData({ issue: issue.toUpperCase() })} />
+          <TextField label={t('prj.link.issue')} required autoFocus value={form.data.issue} error={form.errors.issue} onChange={(issue) => form.setData({ issue: issue.toUpperCase() })} />
           <Button type="submit" variant="filled" disabled={form.processing}>{t('prj.add')}</Button>
         </Form>
       </Dialog>
@@ -73,17 +76,22 @@ function Files({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const { detail } = data
+  const [picking, setPicking] = useState(false)
   return (
     <Stack gap={2}>
-      <Text>{t('prj.attachments')}</Text>
+      <Row gap={2} align="between">
+        <Text>{t('prj.attachments')}</Text>
+        {detail.mayEdit ? <IconButton icon="plus" label={t('prj.attachment.add')} onPress={() => setPicking(true)} /> : null}
+      </Row>
       {error ? <Text tone="danger">{error}</Text> : null}
       {detail.attachments.length === 0 ? <Text tone="muted">{t('prj.attachment.none')}</Text> : null}
       {detail.attachments.map((file) => (
         <Row key={file.id} gap={2} align="between">
-          <Text tone={file.accessible ? undefined : 'muted'}>{file.name ?? t('prj.attachment.hidden')}</Text>
+          {file.accessible && file.name !== null ? <FileLink label={file.name} name={file.name} node={Number(file.fileId)} /> : <Text tone="muted">{t('prj.attachment.hidden')}</Text>}
           {detail.mayEdit ? <IconButton icon="close" label={`${t('prj.attachment.remove')}: ${file.name ?? file.id}`} onPress={() => void act('delete', remove(`/attachments/${file.id}`), { back })} /> : null}
         </Row>
       ))}
+      <FilePicker label={t('prj.attachment.add')} open={picking} onClose={() => setPicking(false)} onChoose={({ id }) => { setPicking(false); void act('post', post(`/issues/${detail.issue.id}/attachments`), { file: id, back }) }} />
     </Stack>
   )
 }
