@@ -1,0 +1,61 @@
+import { Button, Dialog, Icon, Menu, Row, Stack, Text, Toast, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
+import { get, put, remove } from './generated.ts'
+import { IssueActions, type Doing } from './issue-actions.tsx'
+import type { IssueProps } from './issue.tsx'
+import { ROLE, typeLook, useText } from './model.ts'
+
+export function Head({ data, projects, back, closed, full }: IssueProps) {
+  const t = useText()
+  const visit = useTurn()
+  const { act, error } = useAct()
+  const [asking, setAsking] = useState(false)
+  const [doing, setDoing] = useState<Doing | null>(null)
+  const [copied, setCopied] = useState(0)
+  const { detail, config, project } = data
+  const type = config.types.find((entry) => entry.id === detail.issue.typeId)
+  const level = type?.level ?? 1
+  const parent = detail.issue.parentKey
+  const page = `/${project.key}/issues/${detail.issue.key}` as const
+  const items = [
+    { id: 'watch', label: t(detail.watching ? 'prj.issue.unwatch' : 'prj.issue.watch'), icon: 'eye', checked: detail.watching } as const,
+    { id: 'vote', label: `${t(detail.voted ? 'prj.issue.unvote' : 'prj.issue.vote')} (${detail.votes})`, icon: 'star', checked: detail.voted } as const,
+    { id: 'copy', label: t('prj.issue.copyLink'), icon: 'link', copy: get(page) } as const,
+    ...(full ? [] : [{ id: 'open', label: t('prj.issue.openFull'), icon: 'open' } as const]),
+    ...(detail.mayEdit ? [
+      { id: 'clone', label: t('prj.issue.clone'), icon: 'copy', separator: true } as const,
+      ...(level === 2 ? [] : [{ id: 'relocate', label: t('prj.issue.relocate'), icon: 'folder' } as const]),
+      ...(level === 0 ? [] : [{ id: 'convert', label: t(level === 2 ? 'prj.issue.toIssue' : 'prj.issue.toSubtask'), icon: 'subtask' } as const]),
+    ] : []),
+    ...(project.role >= ROLE.admin ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true, separator: true } as const] : []),
+  ]
+  const choose = (id: string) => {
+    if (id === 'watch') void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })
+    if (id === 'vote') void act('put', put(`/issues/${detail.issue.id}/vote`), { voted: !detail.voted, back })
+    if (id === 'clone' || id === 'relocate' || id === 'convert') setDoing(id)
+    if (id === 'copy') setCopied(copied + 1)
+    if (id === 'open') void visit('get', get(page))
+    if (id === 'delete') setAsking(true)
+  }
+  return (
+    <Stack gap={2}>
+      <Row gap={2} align="between">
+        <Row gap={2}>
+          <Icon {...typeLook(type)} label={type?.name ?? ''} />
+          <Text tone="muted">{detail.issue.key}</Text>
+          {parent ? <Text tone="muted">{`/ ${parent}`}</Text> : null}
+        </Row>
+        <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+      </Row>
+      {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
+      {error ? <Text tone="danger">{error}</Text> : null}
+      <IssueActions key={doing ?? 'none'} doing={doing} data={data} projects={projects} back={back} onClose={() => setDoing(null)} />
+      <Dialog title={`${t('prj.delete')}: ${detail.issue.key}`} open={asking} onClose={() => setAsking(false)}>
+        <Row gap={2} align="end">
+          <Button variant="text" onPress={() => setAsking(false)}>{t('prj.cancel')}</Button>
+          <Button variant="danger" onPress={() => { setAsking(false); void visit('delete', remove(`/issues/${detail.issue.id}`), { back: closed }) }}>{t('prj.delete')}</Button>
+        </Row>
+      </Dialog>
+    </Stack>
+  )
+}

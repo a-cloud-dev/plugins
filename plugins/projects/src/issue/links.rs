@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
-use super::{find_by_key, history, load, unchecked};
-use crate::access::{self, Level};
+use super::{find_by_key, history, load};
+use crate::access::{Level, Visible};
 use crate::tables::{IssueLink, NewIssueLink};
 use crate::{fail, signals};
 
@@ -18,34 +18,35 @@ pub struct LinkView {
     pub other_resolved: bool,
 }
 
+const LINKED: &str = r#"SELECT l."id", l."kind", l."from_id" = $1, i."project_id",
+     concat(p."key", '-', i."number"), i."summary", i."resolved_at" IS NOT NULL
+   FROM "issue_link" l
+   JOIN "issue" i ON i."id" = CASE WHEN l."from_id" = $1 THEN l."to_id" ELSE l."from_id" END
+   JOIN "project" p ON p."id" = i."project_id"
+   WHERE l."from_id" = $1 OR l."to_id" = $1
+   ORDER BY l."id""#;
+
 pub fn list(issue: i64) -> Result<Vec<LinkView>> {
-    let outward = IssueLink::query()
-        .filter(IssueLink::FROM_ID.eq(issue))
-        .all()?;
-    let inward = IssueLink::query()
-        .filter(IssueLink::TO_ID.eq(issue))
-        .all()?;
-    let mut views = Vec::new();
-    let all = outward
-        .into_iter()
-        .map(|l| (l.to_id, true, l))
-        .chain(inward.into_iter().map(|l| (l.from_id, false, l)));
-    for (other, is_outward, link) in all {
-        let other = unchecked(other)?;
-        if access::level(other.project.id.get())?.is_none() {
-            continue;
-        }
-        views.push(LinkView {
-            id: link.id.get(),
-            kind: link.kind,
-            outward: is_outward,
-            other: format!("{}-{}", other.project.key, other.issue.number),
-            other_summary: other.issue.summary,
-            other_resolved: other.issue.resolved_at.is_some(),
-        });
+    let found: Vec<(i64, String, bool, i64, String, String, bool)> =
+        acloud::db::statement(LINKED).bind(issue).rows()?;
+    if found.is_empty() {
+        return Ok(Vec::new());
     }
-    views.sort_by_key(|v| v.id);
-    Ok(views)
+    let visible = Visible::load()?;
+    Ok(found
+        .into_iter()
+        .filter(|link| visible.level(link.3).is_some())
+        .map(
+            |(id, kind, outward, _, other, other_summary, other_resolved)| LinkView {
+                id,
+                kind,
+                outward,
+                other,
+                other_summary,
+                other_resolved,
+            },
+        )
+        .collect())
 }
 
 pub fn add(issue: i64, key: &str, kind: &str) -> Result<()> {

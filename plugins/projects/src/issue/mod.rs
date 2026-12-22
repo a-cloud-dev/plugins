@@ -2,6 +2,7 @@ pub mod attach;
 pub mod bulk;
 pub mod catalogue;
 pub mod comments;
+pub mod copy;
 pub mod create;
 pub mod detail;
 pub mod fields;
@@ -9,7 +10,9 @@ pub mod history;
 pub mod links;
 pub mod movement;
 pub mod patch;
+pub mod relocate;
 pub mod rows;
+pub mod votes;
 pub mod watch;
 pub mod worklogs;
 
@@ -58,7 +61,10 @@ pub fn find_by_key(key: &str) -> Result<Option<(Issue, Project)>> {
         .filter(Issue::PROJECT_ID.eq(project.id.get()))
         .filter(Issue::NUMBER.eq(number))
         .first()?;
-    Ok(issue.map(|issue| (issue, project)))
+    match issue {
+        Some(issue) => Ok(Some((issue, project))),
+        None => Ok(relocate::find(project.id.get(), number)?.map(|l| (l.issue, l.project))),
+    }
 }
 
 pub fn by_key(key: &str) -> Result<i64> {

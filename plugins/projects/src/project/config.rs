@@ -201,7 +201,7 @@ fn fields(project: i64) -> Result<Vec<FieldView>> {
         .collect())
 }
 
-fn open_sprints(project: i64) -> Result<Vec<SprintView>> {
+pub fn open_sprints(project: i64) -> Result<Vec<SprintView>> {
     Ok(Sprint::query()
         .filter(Sprint::PROJECT_ID.eq(project))
         .filter(Sprint::STATE.ne("closed".to_owned()))

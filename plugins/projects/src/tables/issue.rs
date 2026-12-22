@@ -118,3 +118,23 @@ pub struct Worklog {
     pub note: String,
     pub created_at: i64,
 }
+
+#[derive(Table)]
+#[table(unique(issue_id, user_id))]
+pub struct Vote {
+    pub id: Id,
+    #[references(Issue, on_delete = cascade)]
+    pub issue_id: i64,
+    pub user_id: String,
+}
+
+#[derive(Table)]
+#[table(unique(project_id, number))]
+pub struct FormerKey {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project_id: i64,
+    pub number: i64,
+    #[references(Issue, on_delete = cascade)]
+    pub issue_id: i64,
+}

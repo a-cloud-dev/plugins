@@ -4,12 +4,14 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::issue::bulk::{self, Bulk, BulkResult};
+use crate::issue::copy::{self, CopyInput};
 use crate::issue::create::{self, Draft};
 use crate::issue::detail::{self, Detail};
 use crate::issue::movement::{self, MoveTo};
 use crate::issue::patch::{self, Patch};
+use crate::issue::relocate::{self, RelocateInput};
 use crate::issue::worklogs::{self, WorklogInput};
-use crate::issue::{self, attach, comments, links, watch};
+use crate::issue::{self, attach, comments, links, votes, watch};
 use crate::project::directory::resolve;
 use crate::search::run::{self, IssuePage};
 
@@ -43,6 +45,18 @@ struct Watching {
     watching: bool,
 }
 
+#[acloud::data]
+struct Voting {
+    voted: bool,
+}
+
+fn made(made: &issue::Loaded) -> Result<Json<Created>> {
+    Ok(Json(Created {
+        id: made.issue.id.get(),
+        key: format!("{}-{}", made.project.key, made.issue.number),
+    }))
+}
+
 fn shown(loaded: &issue::Loaded) -> Result<Json<Detail>> {
     detail::of(loaded).map(Json)
 }
@@ -53,11 +67,7 @@ fn again(id: i64) -> Result<Json<Detail>> {
 
 #[post("/{project}/issues")]
 fn create_issue(project: String, input: Json<Draft>) -> Result<Json<Created>> {
-    let made = create::create(resolve(&project)?, &input)?;
-    Ok(Json(Created {
-        id: made.issue.id.get(),
-        key: format!("{}-{}", made.project.key, made.issue.number),
-    }))
+    made(&create::create(resolve(&project)?, &input)?)
 }
 
 #[get("/{project}/issues", read_only)]
@@ -135,6 +145,22 @@ fn delete_link(id: i64) -> Result<Json<Detail>> {
 #[put("/issue/{id}/watch")]
 fn set_watching(id: i64, input: Json<Watching>) -> Result<()> {
     watch::set(id, input.watching)
+}
+
+#[put("/issue/{id}/vote")]
+fn set_voting(id: i64, input: Json<Voting>) -> Result<Json<Detail>> {
+    votes::set(id, input.voted)?;
+    again(id)
+}
+
+#[post("/issue/{id}/copy")]
+fn copy_issue(id: i64, input: Json<CopyInput>) -> Result<Json<Created>> {
+    made(&copy::run(id, &input)?)
+}
+
+#[post("/issue/{id}/project")]
+fn relocate_issue(id: i64, input: Json<RelocateInput>) -> Result<Json<Created>> {
+    made(&relocate::run(id, &input)?)
 }
 
 #[post("/issue/{id}/attachments")]

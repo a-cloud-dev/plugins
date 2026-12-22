@@ -10,7 +10,7 @@ use crate::access::Level;
 use crate::input::nullable;
 use crate::names::Names;
 use crate::tables::{Issue, IssueType};
-use crate::{dates, rich, signals};
+use crate::{dates, fail, rich, signals};
 
 #[acloud::data]
 #[derive(Default, Clone)]
@@ -124,6 +124,17 @@ fn summary_of(id: Option<i64>) -> Result<Option<String>> {
     }
 }
 
+fn childless(issue: i64) -> Result<()> {
+    let children = Issue::query().filter(Issue::PARENT_ID.eq(issue)).count()?;
+    if children == 0 {
+        return Ok(());
+    }
+    Err(fail::invalid(
+        "This issue has issues of its own. Move them first.",
+        "Dieser Vorgang enthält eigene Vorgänge. Bitte zuerst diese verschieben.",
+    ))
+}
+
 fn hierarchy(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
     let project = issue.project_id;
     if patch.type_id.is_none() && patch.parent_id.is_none() {
@@ -135,8 +146,11 @@ fn hierarchy(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<
         fields::parent(project, parent, kind.level, Some(issue.id.get()))?;
     }
     if kind.id.get() != issue.type_id {
-        let old = IssueType::get(Id::from(issue.type_id))?.name;
-        changes.note("type", Some(old), Some(kind.name.clone()));
+        let old = IssueType::get(Id::from(issue.type_id))?;
+        if old.level != kind.level {
+            childless(issue.id.get())?;
+        }
+        changes.note("type", Some(old.name), Some(kind.name.clone()));
         issue.type_id = kind.id.get();
     }
     if parent != issue.parent_id {

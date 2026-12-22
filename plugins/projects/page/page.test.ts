@@ -91,7 +91,7 @@ test('a planned sprint starts with the dates of the dialog', async () => {
 
 const detail = {
   issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, worklogs: [], componentIds: [], versionIds: [], values: {},
-  links: [], watching: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
+  links: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
 }
 const panel = { me: 'maya', detail, project, config, people: [] }
 
@@ -101,6 +101,19 @@ test('a picked file is attached to the issue', async () => {
   await page.fire(page.find('FileField', 'Attach a file'), 'change', [{ id: 'up-1', name: 'plan.pdf', size: 9 }])
 
   expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1'] }])
+  page.close()
+})
+
+test('an issue is cloned from its menu and the copy opens', async () => {
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel }, visit: (): Reply => ({ value: { key: 'WEB-9' } }) })
+
+  await page.fire(page.find('Menu', 'More'), 'choose', 'clone')
+  await page.press(page.find('Button', 'Clone'))
+
+  expect(page.visits).toMatchObject([
+    { method: 'post', path: '/issues/1/copy', data: { summary: 'CLONE - Issue 1', subtasks: false, links: false } },
+    { method: 'get', path: '/WEB/issues/WEB-9' },
+  ])
   page.close()
 })
 

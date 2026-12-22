@@ -8,7 +8,7 @@ use super::comments::{self, CommentView};
 use super::links::{self, LinkView};
 use super::rows::{self, IssueRow};
 use super::worklogs::{self, WorklogView};
-use super::{Loaded, catalogue, load, watch};
+use super::{Loaded, catalogue, load, votes, watch};
 use crate::access::{self, Level};
 use crate::dates;
 use crate::names::Names;
@@ -52,6 +52,8 @@ pub struct Detail {
     pub links: Vec<LinkView>,
     pub watchers: Vec<Who>,
     pub watching: bool,
+    pub votes: i64,
+    pub voted: bool,
     pub attachments: Vec<AttachmentView>,
     pub subtasks: Vec<IssueRow>,
     pub comments: Vec<CommentView>,
@@ -61,7 +63,7 @@ pub struct Detail {
     pub reporter_name: Option<String>,
 }
 
-fn values(issue: i64) -> Result<BTreeMap<String, Value>> {
+pub fn values(issue: i64) -> Result<BTreeMap<String, Value>> {
     Ok(IssueValue::query()
         .filter(IssueValue::ISSUE_ID.eq(issue))
         .all()?
@@ -136,6 +138,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
     let may_edit = access::level(loaded.project.id.get())? >= Some(Level::Member);
     let (worklogs, time_spent) = worklogs::list(id)?;
     let (watchers, watching, reporter_name) = people(issue)?;
+    let voters = votes::of(id)?;
     Ok(Detail {
         issue: rows::one(id)?,
         description: issue.description.as_ref().map(|d| d.0.clone()),
@@ -150,6 +153,8 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         links: links::list(id)?,
         watchers,
         watching,
+        votes: voters.len() as i64,
+        voted: voters.contains(&access::person()),
         attachments: attach::views(id)?,
         subtasks: subtasks(id)?,
         comments: comments::list(id)?,

@@ -111,7 +111,7 @@ export function ProjectRoadmap({ frame, project, config, roadmap, panel }: Proje
         ) : null}
       </Stack>
       <Cursor keys={epics.map((epic) => epic.key)} selected={selected} onOpen={show} />
-      {panel ? <Panel key={panel.detail.issue.id} data={panel} back={back} closed={base} onSubtask={setCreating} /> : null}
+      {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )
 }

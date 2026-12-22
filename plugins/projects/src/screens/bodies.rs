@@ -1,6 +1,7 @@
 use acloud::serde_json::Value;
 
 use crate::dashboard::GadgetInput;
+use crate::issue::Loaded;
 use crate::issue::bulk::Bulk;
 use crate::issue::create::Draft;
 use crate::issue::movement::MoveTo;
@@ -63,6 +64,18 @@ pub struct PatchBody {
 pub struct Watching {
     pub watching: bool,
     pub back: String,
+}
+
+#[acloud::data]
+pub struct Voting {
+    pub voted: bool,
+    pub back: String,
+}
+
+pub fn created(made: &Loaded) -> Created {
+    Created {
+        key: format!("{}-{}", made.project.key, made.issue.number),
+    }
 }
 
 #[acloud::data]

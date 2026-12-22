@@ -138,7 +138,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
       <Cursor keys={page.issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {said === '' ? null : <Toast message={said} />}
       {importing ? <ImportDialog projectKey={project.key} onClose={(changed) => { setImporting(false); if (changed) void visit('get', closed) }} /> : null}
-      {panel ? <Panel key={panel.detail.issue.id} data={panel} back={back} closed={closed} onSubtask={setCreating} /> : null}
+      {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={closed} onSubtask={setCreating} /> : null}
     </Shell>
   )
 }

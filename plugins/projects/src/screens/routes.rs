@@ -1,12 +1,12 @@
-#[acloud::pages]
+#[acloud::pages(with = [issues])]
 mod pages {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
     use crate::access::Level;
     use crate::dashboard;
+    use crate::issue::bulk;
     use crate::issue::create;
-    use crate::issue::{attach, bulk, comments, links, movement, patch, watch, worklogs};
     use crate::once;
     use crate::project::config;
     use crate::project::directory::resolve;
@@ -229,10 +229,26 @@ mod pages {
     #[post("/{project}/issues")]
     fn create_issue(project: String, input: Json<NewIssueBody>) -> Result<Answer> {
         let made = create::create(resolve(&project)?, &input.issue)?;
-        data(&Created {
-            key: format!("{}-{}", made.project.key, made.issue.number),
-        })
+        data(&created(&made))
     }
+
+    #[post("/{project}/import")]
+    fn import_file(project: String) -> Result<Answer> {
+        let file = acloud::pages::files().into_iter().next();
+        data(&import::from_file(resolve(&project)?, file)?)
+    }
+}
+
+#[acloud::pages(part)]
+pub mod issues {
+    use acloud::pages::{Answer, data};
+    use acloud::prelude::*;
+
+    use crate::issue::copy::{self, CopyInput};
+    use crate::issue::relocate::{self, RelocateInput};
+    use crate::issue::{attach, bulk, comments, links, movement, patch, votes, watch, worklogs};
+    use crate::screens::bodies::*;
+    use crate::screens::return_to;
 
     #[post("/issues/{id}/move")]
     fn move_issue(id: i64, input: Json<MoveBody>) -> Result<Answer> {
@@ -306,15 +322,25 @@ mod pages {
         return_to(&input.back)
     }
 
-    #[post("/{project}/import")]
-    fn import_file(project: String) -> Result<Answer> {
-        let file = acloud::pages::files().into_iter().next();
-        data(&import::from_file(resolve(&project)?, file)?)
-    }
-
     #[delete("/worklogs/{id}")]
     fn delete_worklog(id: i64, input: Json<Back>) -> Result<Answer> {
         worklogs::remove(id)?;
         return_to(&input.back)
+    }
+
+    #[put("/issues/{id}/vote")]
+    fn set_voting(id: i64, input: Json<Voting>) -> Result<Answer> {
+        votes::set(id, input.voted)?;
+        return_to(&input.back)
+    }
+
+    #[post("/issues/{id}/copy")]
+    fn copy_issue(id: i64, input: Json<CopyInput>) -> Result<Answer> {
+        data(&created(&copy::run(id, &input)?))
+    }
+
+    #[post("/issues/{id}/project")]
+    fn relocate_issue(id: i64, input: Json<RelocateInput>) -> Result<Answer> {
+        data(&created(&relocate::run(id, &input)?))
     }
 }

@@ -1,9 +1,9 @@
-use acloud::pages::{Answer, Presentation, show};
+use acloud::pages::{Answer, Presentation, redirect, show};
 use acloud::prelude::*;
 
 use crate::access::Level;
 use crate::dashboard;
-use crate::issue::attach;
+use crate::issue::{self, attach};
 use crate::personal;
 use crate::planning::{board, releases, reports};
 use crate::project::directory::{self, resolve};
@@ -14,6 +14,7 @@ use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectIssue};
 use crate::screens::{Panel, beside, frame, panel, with_files};
 use crate::search;
+use crate::signals;
 use crate::transfer::export;
 
 pub fn home() -> Result<Answer> {
@@ -144,8 +145,16 @@ pub fn show_board(project: &str, query: &Open) -> Result<Answer> {
     with_files(screen, issue)
 }
 
+fn moved(key: &str, to: &str) -> Result<Answer> {
+    let found = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
+    Ok(redirect(&signals::path(to, found.0.number)))
+}
+
 pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
     let id = resolve(project)?;
+    if let Some((_, now)) = issue::find_by_key(key)?.filter(|(_, now)| now.id.get() != id) {
+        return moved(key, &now.key);
+    }
     let open = panel(id, key)?;
     let issue = open.detail.issue.id;
     let screen = show(&ProjectIssue {

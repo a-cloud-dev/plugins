@@ -66,7 +66,7 @@ export function ProjectBoard({ frame, project, config, board, panel }: BoardProp
       />
       <Hotkey keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
       <Hotkey keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
-      {panel ? <Panel key={panel.detail.issue.id} data={panel} back={back} closed={base} onSubtask={setCreating} /> : null}
+      {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )
 }

@@ -89,6 +89,8 @@ export type Detail = {
   values: Record<string, unknown>
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
   watching: boolean
+  votes: number
+  voted: boolean
   attachments: { id: number; name: string; mediaType: string; size: number; preview: boolean; addedBy: string | null; createdAt: number }[]
   subtasks: IssueRow[]
   comments: Comment[]

@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -373,6 +373,43 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "former_key",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "number",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "issue",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "project_id",
+          "number"
+        ]
       ]
     },
     {
@@ -1250,6 +1287,34 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "vote",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "issue",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "issue_id",
+          "user_id"
+        ]
       ]
     },
     {
