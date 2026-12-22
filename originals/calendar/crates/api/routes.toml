@@ -1,0 +1,26 @@
+[pages]
+"GET /calendar" = { page = "calendar/Calendar", props = "calendars: CalendarView[], settings: CalendarSettings", access = "session" }
+
+[http]
+"GET /calendar/calendars" = { output = "CalendarView[]", access = "session" }
+"POST /calendar/calendars" = { input = "CreateCalendarRequest", output = "CalendarView", access = "session" }
+"PUT /calendar/calendars/{calendar}" = { input = "UpdateCalendarRequest", output = "CalendarView", access = "session" }
+"DELETE /calendar/calendars/{calendar}" = { output = "204", access = "session" }
+"POST /calendar/subscriptions" = { input = "SubscribeCalendarRequest", output = "CalendarView; 422 for an address that is not https or points to a private network", access = "session" }
+"POST /calendar/calendars/{calendar}/refresh" = { output = "CalendarView; fetches the subscribed feed now, owner only, 404 for a calendar that is no subscription", access = "session" }
+"POST /calendar/calendars/{calendar}/import" = { input = "the .ics file as a text/calendar body", output = "CalendarImportResult; 403 for a read-only or subscribed calendar, 413 over eight megabytes", access = "session" }
+"GET /calendar/calendars/{calendar}/export" = { output = "text/calendar download of every event the person may see", access = "session" }
+"GET /calendar/settings" = { output = "CalendarSettings", access = "session" }
+"PUT /calendar/settings" = { input = "CalendarSettings", output = "CalendarSettings", access = "session" }
+"GET /calendar/events" = { output = "EventRange; ?from=&to= in milliseconds, &calendars= comma separated ids", access = "session" }
+"POST /calendar/events" = { input = "CreateEventRequest", output = "EventChanges", access = "session" }
+"POST /calendar/changes/{id}/undo" = { output = "EventChanges; 404 for another person or an expired change, 409 when an object changed since", access = "session" }
+"PUT /calendar/calendars/{calendar}/events/{uid}" = { input = "UpdateEventRequest", output = "EventChanges; 409 when expectedSequence is stale", access = "session" }
+"DELETE /calendar/calendars/{calendar}/events/{uid}" = { output = "EventChanges; ?scope=this|following|all&recurrenceId=", access = "session" }
+"GET /calendar/calendars/{calendar}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
+"POST /calendar/calendars/{calendar}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
+"PUT /calendar/shares/{id}" = { input = "UpdateCollectionShare", output = "204", access = "session" }
+"DELETE /calendar/shares/{id}" = { output = "204; the person who has the access may remove it, too", access = "session" }
+"POST /calendar/calendars/{calendar}/events/{uid}/rsvp" = { input = "RsvpRequest", output = "EventChanges; the answer is written to the organiser's event, notNotified names addresses that got no message", access = "session" }
+"GET /calendar/search" = { output = "CalendarSearchAnswer; ?q=&limit= (at most 50); title, place, description and participants of own and shared events, masked and private events never found, one hit per event with the occurrence nearest to now, nearest first", access = "session", caller = "web calendar interface (features/calendar), to be merged" }
+"GET /calendar/freebusy" = { output = "FreeBusyAnswer; ?people=1,2&from=&to= in milliseconds, only what the sharing role of each person allows", access = "session", caller = "web calendar interface (features/calendar), to be merged" }

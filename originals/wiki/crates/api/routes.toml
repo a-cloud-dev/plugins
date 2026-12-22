@@ -1,0 +1,57 @@
+[pages]
+"GET /wiki" = { page = "wiki/Home", props = "home: WikiHome", access = "session" }
+"GET /wiki/spaces" = { page = "wiki/Spaces", props = "spaces: WikiSpaceView[], archived: WikiSpaceView[], query: string; ?q=", access = "session" }
+"GET /wiki/spaces/{id}" = { redirect = "the home page of the space by its key, /wiki/pages/{home}", access = "session" }
+"GET /wiki/spaces/{id}/settings" = { page = "wiki/SpaceSettings", props = "space: WikiSpaceView, grants: WikiGrant[], templates: WikiTemplate[]", access = "session" }
+"GET /wiki/spaces/{id}/trash" = { page = "wiki/Trash", props = "space: WikiSpaceView, trashed: WikiTrashEntry[], archived: WikiTrashEntry[], tree: WikiNode[]", access = "session" }
+"GET /wiki/pages/{id}" = { page = "wiki/Page", props = "page: WikiPageView, space: WikiSpaceView, tree: WikiNode[], crumbs: WikiNode[], comments: WikiComment[]", access = "session" }
+"GET /wiki/pages/{id}/edit" = { page = "wiki/Edit", props = "page: WikiPageView, space: WikiSpaceView, draft: WikiDraftView, tree: WikiNode[], crumbs: WikiNode[]", access = "session" }
+"GET /wiki/pages/{id}/history" = { page = "wiki/History", props = "page: WikiPageView, space: WikiSpaceView, versions: WikiVersionView[], tree: WikiNode[], crumbs: WikiNode[]", access = "session" }
+"GET /wiki/search" = { page = "wiki/Search", props = "query: string, hits: WikiPageHit[], spaces: WikiSpaceView[], label: string, space: number | null, days: number | null; ?q=&space=&label=&author=&days=", access = "session" }
+
+[visits]
+"POST /wiki/personal" = { input = "WikiLocaleRequest", access = "session" }
+"POST /wiki/spaces" = { input = "WikiSpaceRequest", access = "session" }
+"PUT /wiki/spaces/{id}" = { input = "WikiSpaceRequest", access = "session" }
+"POST /wiki/spaces/{id}/archive" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/star" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/watch" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/spaces/{id}/grants" = { input = "WikiGrantRequest", access = "session" }
+"PUT /wiki/spaces/{id}/home" = { input = "WikiHomeRequest", access = "session" }
+"POST /wiki/spaces/{id}/pages" = { input = "WikiNewPageRequest", access = "session" }
+"PUT /wiki/spaces/{id}/templates/{template}" = { input = "WikiTemplateRequest", access = "session" }
+"DELETE /wiki/spaces/{id}/templates/{template}" = { access = "session" }
+"DELETE /wiki/pages/{id}" = { access = "session" }
+"DELETE /wiki/pages/{id}/draft" = { access = "session" }
+"PUT /wiki/pages/{id}/look" = { input = "WikiLookRequest", access = "session" }
+"POST /wiki/pages/{id}/move" = { input = "WikiMoveRequest", access = "session" }
+"POST /wiki/pages/{id}/copy" = { input = "WikiCopyRequest", access = "session" }
+"PUT /wiki/pages/{id}/state" = { input = "WikiStateRequest", access = "session" }
+"PUT /wiki/pages/{id}/labels" = { input = "WikiLabelsRequest", access = "session" }
+"PUT /wiki/pages/{id}/watch" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/pages/{id}/star" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/pages/{id}/reactions" = { input = "WikiToggleRequest", access = "session" }
+"PUT /wiki/pages/{id}/restrictions" = { input = "WikiRestrictionsRequest", access = "session" }
+"POST /wiki/pages/{id}/versions/{number}/restore" = { access = "session" }
+"POST /wiki/pages/{id}/template" = { input = "WikiTemplateRequest", access = "session" }
+"POST /wiki/pages/{id}/comments" = { input = "WikiCommentRequest", access = "session" }
+"PUT /wiki/comments/{id}" = { input = "WikiCommentUpdate", access = "session" }
+"DELETE /wiki/comments/{id}" = { access = "session" }
+
+[http]
+"GET /wiki/spaces/{id}/tree" = { output = "WikiNode[]; ?parent= the children of one page, none for the top level, only pages the person may see", access = "session" }
+"GET /wiki/spaces/{id}/templates" = { output = "WikiTemplate[]; ?lang= de or en for the built-in ones", access = "session" }
+"PUT /wiki/pages/{id}/draft" = { input = "WikiDraftRequest", output = "WikiSaved", access = "session" }
+"POST /wiki/pages/{id}/publish" = { input = "WikiPublishRequest", output = "WikiPublished; 412 when expectedVersion is stale", access = "session" }
+"GET /wiki/pages/{id}/versions/{number}" = { output = "WikiVersionContent", access = "session" }
+"GET /wiki/pages/{id}/restrictions" = { output = "WikiRestriction[]; editors only", access = "session" }
+"GET /wiki/pages/{id}/attachments" = { output = "WikiAttachment[]; readers of the page", access = "session" }
+"DELETE /wiki/attachments/{id}" = { output = "204; editors of the page, a cover that uses it is cleared", access = "session" }
+"GET /wiki/find" = { output = "WikiPageHit[]; ?q= title picker for links, at most 10", access = "session" }
+
+[streams]
+"POST /wiki/pages/{id}/attachments" = { input = "raw body, at most 25 megabytes; ?name=, Content-Type is the mime type", output = "WikiAttachment; editors of the page, 413 above the limit", access = "session" }
+"GET /wiki/attachments/{id}" = { output = "the file; readers of the page, 404 for everyone else; png, jpeg, gif and webp inline, anything else as a download; nosniff and a sandbox policy", access = "session" }
+"GET /wiki/pages/{id}/export.docx" = { output = "a word processor file as a download, built by the office converter; readers of the page", access = "session" }
+"GET /wiki/spaces/{id}/export.pdf" = { output = "one portable document with every published page of the space the person may see, in tree order, at most 200 pages; readers of the space", access = "session" }
+"GET /wiki/pages/{id}/export.pdf" = { output = "a portable document as a download with text, headings, lists and tables; readers of the page", access = "session" }

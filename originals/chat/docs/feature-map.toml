@@ -1,0 +1,241 @@
+[[feature]]
+id = "meet.chat-persist"
+area = "calls"
+title = "A call starts from a chat room and its messages stay in the room: the chat beside the call is the room's own timeline"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/call", "DELETE /chat/rooms/{room}/call"]
+tests = ["server/tests/chat_calls.rs::a_call_starts_from_a_room_and_is_announced_to_its_members", "server/tests/chat_web.rs::members_create_a_room_and_see_each_others_messages_in_the_props", "server/resources/e2e/call.spec.ts::two members call each other from a chat room"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Call buttons in the room header, chat panel beside the call"
+
+[[feature]]
+id = "chat.web-app"
+area = "chat"
+title = "The Chat app: room list on the left, timeline in the middle, thread or details panel on the right, listed in the app launcher"
+status = "done"
+endpoints = ["GET /chat", "GET /chat/{room}"]
+tests = ["server/tests/chat_web.rs::members_create_a_room_and_see_each_others_messages_in_the_props", "server/resources/js/features/chat/model/rooms.test.ts::rooms are sorted into invitations, direct messages and rooms", "server/resources/js/features/chat/model/rooms.test.ts::the search filters by name regardless of case"]
+[feature.ui]
+route = "/chat"
+control = "Chat in the app launcher"
+
+[[feature]]
+id = "chat.web-rooms"
+area = "chat"
+title = "Start direct messages (reused when one exists) and named rooms with people from the installation, accept invitations, invite people later and leave a room"
+status = "done"
+endpoints = ["POST /chat/rooms", "POST /chat/rooms/{room}/members", "POST /chat/rooms/{room}/join", "POST /chat/rooms/{room}/leave"]
+tests = ["server/tests/chat_web.rs::a_direct_message_is_reused_and_mentions_notify_the_other_person", "server/tests/chat_web.rs::invitations_wait_in_the_list_until_accepted", "server/tests/chat_web.rs::people_who_left_stop_reading_new_messages", "server/tests/chat_extras.rs::empty_messages_and_oversized_names_are_refused", "server/resources/js/features/chat/model/rooms.test.ts::a direct chat takes one person, a room takes many", "server/resources/js/features/chat/model/state.test.ts::a direct chat needs exactly one person, a room needs a name"]
+[feature.ui]
+route = "/chat"
+control = "New chat dialog and the invitation rows"
+
+[[feature]]
+id = "chat.web-access"
+area = "chat"
+title = "A person outside a room never reads its events, members, media or call, and cannot write, read-mark, type or invite in it"
+status = "done"
+endpoints = ["GET /chat/{room}", "POST /chat/rooms/{room}/messages", "POST /chat/rooms/{room}/read", "PUT /chat/rooms/{room}/typing", "POST /chat/rooms/{room}/members", "POST /chat/uploads"]
+tests = ["server/tests/chat_web.rs::a_non_member_never_reads_a_room", "server/tests/chat_extras.rs::uploads_are_shared_with_the_room_and_nobody_else", "server/tests/matrix_media.rs::uploads_need_a_token_and_are_read_by_their_uploader", "server/tests/matrix_media.rs::media_posted_in_a_room_is_read_by_its_members_and_nobody_else"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Every room page"
+
+[[feature]]
+id = "chat.web-messages"
+area = "chat"
+title = "Write messages with Enter, new lines with Shift+Enter, reply to a message, edit and delete your own messages"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/messages", "PUT /chat/rooms/{room}/messages/{event}", "DELETE /chat/rooms/{room}/messages/{event}"]
+tests = ["server/tests/chat_web.rs::edits_and_replies_show_the_current_text_of_the_message", "server/tests/chat_web.rs::only_the_author_may_delete_and_deleted_messages_lose_their_text", "server/resources/js/ui/messageInput/keys.test.ts::Enter sends and Shift+Enter keeps the newline", "server/resources/e2e/chat-input.spec.ts::Enter sends, Shift+Enter breaks the line and Enter of an input method does neither", "server/resources/js/features/chat/Composer.test.tsx::replying shows who you answer and editing starts with the old text", "server/resources/js/features/chat/Message.test.tsx::own messages offer edit and delete, other people messages do not", "server/resources/js/features/chat/Message.test.tsx::edited messages are marked, deleted ones are replaced by a notice"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Composer and the message toolbar"
+
+[[feature]]
+id = "chat.web-reactions"
+area = "chat"
+title = "React to a message with an emoji; the same emoji again takes the reaction back"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/messages/{event}/reactions"]
+tests = ["server/tests/chat_web.rs::the_same_reaction_twice_takes_it_back", "server/resources/js/features/chat/model/reactions.test.ts::toggling adds your own reaction and counts it", "server/resources/js/features/chat/model/reactions.test.ts::toggling your own reaction removes it and drops the chip at zero", "server/resources/js/features/chat/Message.test.tsx::reactions show as pressed toggles with counts and a reply count opens the thread"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Reaction chips and the emoji picker"
+
+[[feature]]
+id = "chat.web-threads"
+area = "chat"
+title = "Answer in a thread; thread replies stay out of the main timeline, the root shows the reply count and the right panel shows the thread"
+status = "done"
+endpoints = ["GET /chat/{room}", "POST /chat/rooms/{room}/messages"]
+tests = ["server/tests/chat_web.rs::threads_collect_their_replies_outside_the_main_timeline", "server/resources/js/features/chat/model/state.test.ts::switching a room panel toggles between details and closed"]
+[feature.ui]
+route = "/chat/{room}?thread={id}"
+control = "Thread button on a message, thread panel"
+
+[[feature]]
+id = "chat.web-read"
+area = "chat"
+title = "Unread counts per room, a divider above the first unread message, read markers, and who has seen your last message"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/read"]
+tests = ["server/tests/chat_web.rs::reading_clears_the_unread_count_and_shows_who_has_seen_a_message", "server/resources/js/features/chat/model/group.test.ts::the first unread message starts a group", "server/resources/js/ui/Feed.test.tsx::the first unread message gets a divider", "server/resources/e2e/chat-feed.spec.ts::the first unread message is marked, can be jumped to, and counts as read once seen"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Unread badges, new-messages divider, seen by line"
+
+[[feature]]
+id = "chat.web-typing"
+area = "chat"
+title = "See who is typing in the room, sent as throttled typing notices while you type"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}/typing"]
+tests = ["server/tests/chat_web.rs::typing_shows_for_the_others_only", "server/resources/js/ui/messageInput/keys.test.ts::typing pings are throttled to one per interval"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Typing line above the composer"
+
+[[feature]]
+id = "chat.web-mentions"
+area = "chat"
+title = "Mention room members with @ and an autocomplete list; mentioned people get a highlighted notification"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/messages"]
+tests = ["server/tests/chat_web.rs::a_direct_message_is_reused_and_mentions_notify_the_other_person", "server/resources/js/ui/messageInput/triggers.test.ts::a character at the start or after a space opens its list with the typed query", "server/resources/js/ui/messageInput/triggers.test.ts::picking an item replaces the query with the name and moves the caret behind it", "server/resources/e2e/chat-input.spec.ts::a mention is picked with the keyboard at the caret and tells the others that you type at most once", "server/resources/js/features/chat/Message.test.tsx::mentions of you are highlighted and links stay safe"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Mention list in the composer"
+
+[[feature]]
+id = "chat.web-attachments"
+area = "chat"
+title = "Attach files and images to a message with the button, paste or drop, stored as Matrix media; active content is served as an attachment in a sandbox"
+status = "done"
+endpoints = ["POST /chat/uploads", "GET /chat/media/{id}"]
+tests = ["server/resources/e2e/chat-input.spec.ts::a file is uploaded, shown before sending and sent without text", "server/tests/chat_extras.rs::uploads_are_shared_with_the_room_and_nobody_else", "server/tests/chat_extras.rs::active_content_is_served_as_an_attachment"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach button and image messages"
+
+[[feature]]
+id = "chat.web-live"
+area = "chat"
+title = "The page updates live over a server-sent event stream that wakes when something in the member's rooms changes"
+status = "done"
+endpoints = ["GET /chat/events"]
+tests = ["server/tests/chat_extras.rs::live_updates_wake_a_watching_member_and_change_the_digest"]
+[feature.ui]
+route = "/chat/{room}"
+control = "No control: new messages appear by themselves"
+
+[[feature]]
+id = "chat.web-notifications"
+area = "chat"
+title = "A bell lists the member's latest notifications with room, sender and a highlight mark"
+status = "done"
+endpoints = ["GET /chat"]
+tests = ["server/tests/chat_web.rs::a_direct_message_is_reused_and_mentions_notify_the_other_person"]
+[feature.ui]
+route = "/chat"
+control = "Bell in the room list header"
+
+[[feature]]
+id = "chat.web-encrypted"
+area = "chat"
+title = "Choose end-to-end encryption for Matrix clients when creating a conversation. Encrypted rooms show a lock and no web composer"
+status = "done"
+endpoints = ["POST /chat/rooms", "GET /chat/{room}"]
+tests = ["server/tests/chat_web.rs::encrypted_chats_never_reuse_plain_rooms_or_accept_web_messages", "server/resources/js/features/chat/EncryptionMark.test.tsx::an encrypted room identifies its encryption status", "server/resources/js/features/chat/model/state.test.ts::encryption stays selected when switching between a direct chat and a room", "server/resources/js/features/chat/Message.test.tsx::encrypted messages show a lock instead of text", "server/resources/js/features/chat/Composer.test.tsx::a room you cannot write in disables the field and says why"]
+[feature.ui]
+route = "/chat/{room}"
+control = "New chat encryption checkbox and lock notice in the timeline"
+
+[[feature]]
+id = "chat.web-calls"
+area = "chat"
+title = "Audio and video call buttons in every room start a call in the room's LiveKit room; running calls show as joinable; calls are absent while LiveKit is off"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/call", "DELETE /chat/rooms/{room}/call"]
+tests = ["server/tests/chat_calls.rs::a_call_starts_from_a_room_and_is_announced_to_its_members", "server/tests/chat_calls.rs::only_members_get_a_call_token", "server/tests/chat_calls.rs::with_calls_off_rooms_offer_no_call_and_the_token_route_is_not_found", "server/resources/e2e/call.spec.ts::two members call each other from a chat room", "server/tests/chat_calls.rs::chat_pages_may_use_the_camera_and_reach_livekit", "server/tests/chat_calls.rs::with_calls_off_chat_pages_keep_the_strict_headers"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Call buttons in the room header"
+
+[[feature]]
+id = "chat.web-history"
+area = "chat"
+title = "Page back beyond the latest 80 events, jump to the first unread message or to a date"
+status = "done"
+endpoints = ["GET /chat/{room}"]
+tests = ["server/tests/chat_rooms_admin.rs::older_history_is_reached_by_widening_the_window_or_jumping", "server/resources/js/features/chat/model/refresher.test.ts::a visit cancels the running refresh, which runs again afterwards", "server/resources/e2e/chat-feed.spec.ts::earlier messages stay when the opening refresh is still running while they load", "server/resources/e2e/chat-feed.spec.ts::earlier messages stay when the opening refresh is due while they load", "server/resources/e2e/chat-feed.spec.ts::earlier messages stay when a read marker is answered after they loaded"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Load earlier messages, jump to unread, date jump"
+
+[[feature]]
+id = "chat.web-room-settings"
+area = "chat"
+title = "Room settings: name, topic, members with plain roles, invite, remove, ban and unban, leave, notifications per room (all, mentions, muted)"
+status = "done"
+endpoints = ["PUT /chat/rooms/{room}", "PUT /chat/rooms/{room}/members/{username}", "DELETE /chat/rooms/{room}/members/{username}", "POST /chat/rooms/{room}/bans/{username}", "DELETE /chat/rooms/{room}/bans/{username}", "PUT /chat/rooms/{room}/notifications"]
+tests = ["server/tests/chat_rooms_admin.rs::admins_rename_a_room_and_set_its_topic_and_members_cannot", "server/tests/chat_rooms_admin.rs::roles_change_what_a_member_may_do", "server/tests/chat_rooms_admin.rs::kicked_and_banned_people_lose_the_room", "server/tests/chat_rooms_admin.rs::notification_modes_silence_a_room_per_person"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Settings tab of the right panel"
+
+[[feature]]
+id = "chat.web-thumbnails"
+area = "chat"
+title = "Images in a room are shown as small thumbnails made by the sandboxed renderer, the original opens on click"
+status = "done"
+endpoints = ["GET /chat/media/{id}/thumbnail"]
+tests = ["server/tests/chat_extras.rs::images_get_a_small_thumbnail_for_the_room_and_nobody_else", "server/tests/chat_extras.rs::only_images_have_thumbnails"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Image messages"
+
+[[feature]]
+id = "chat.web-search"
+area = "chat"
+title = "Search a room's unencrypted messages, and open a platform search hit at its message in the room"
+status = "done"
+endpoints = ["GET /chat/{room}", "GET /chat/hit/{position}"]
+tests = ["server/tests/chat_rooms_admin.rs::room_search_finds_messages_for_members_only", "server/tests/chat_rooms_admin.rs::a_platform_search_hit_opens_its_message_in_the_room"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Search field in the room header"
+
+[[feature]]
+id = "chat.web-files"
+area = "chat"
+title = "Share a file from Files into a room with a chosen role for its members, and save a chat file to a Files folder"
+status = "done"
+endpoints = ["POST /chat/rooms/{room}/files", "POST /chat/media/{id}/save"]
+tests = ["server/tests/chat_extras.rs::sharing_a_file_into_a_room_gives_its_members_exactly_that_access", "server/tests/chat_extras.rs::a_chat_file_is_saved_to_files_only_by_people_who_can_see_it"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files; Save to Files on a file message"
+
+[[feature]]
+id = "chat.bell"
+area = "chat"
+title = "Mentions and direct messages appear in the suite bell and open the room at the message; muted rooms stay silent"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_bell.rs::mentions_reach_the_bell_but_plain_room_messages_do_not", "server/tests/chat_bell.rs::direct_messages_reach_the_bell_and_open_the_room", "server/tests/chat_bell.rs::a_muted_room_stays_out_of_the_bell"]
+[feature.ui]
+route = "/home"
+control = "Notification bell of the suite header"
+
+[[feature]]
+id = "chat.web-files-revoke"
+area = "chat"
+title = "Access given by sharing a file into a room ends when a person leaves, is removed or banned; grants that existed before stay"
+status = "done"
+endpoints = []
+tests = ["server/tests/chat_extras.rs::leaving_or_being_removed_takes_the_shared_file_access_away"]
+[feature.ui]
+route = "/chat/{room}"
+control = "Attach menu, From Files"

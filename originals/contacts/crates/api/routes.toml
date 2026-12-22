@@ -1,0 +1,26 @@
+[pages]
+"GET /contacts" = { page = "contacts/Contacts", props = "books: AddressBookView[], counts: ContactCounts, list: ContactList | null, contact: ContactView | null, duplicates: BookDuplicates[]; ?book=&label=&q=&offset=&limit=&uid=&mode=edit|new|merge|import", access = "session" }
+
+[http]
+"GET /contacts/books" = { output = "AddressBookView[]", access = "session" }
+"POST /contacts/books" = { input = "AddressBookName", output = "AddressBookView", access = "session" }
+"PUT /contacts/books/{book}" = { input = "AddressBookName", output = "AddressBookView", access = "session" }
+"DELETE /contacts/books/{book}" = { output = "204; 403 for the default book", access = "session" }
+"GET /contacts/cards" = { output = "ContactList; ?book=&q=&label=&offset=&limit= (at most 500); label=starred lists the favourites", access = "session" }
+"POST /contacts/books/{book}/cards" = { input = "CreateContactRequest", output = "ContactChanges", access = "session" }
+"GET /contacts/books/{book}/cards/{uid}" = { output = "ContactView", access = "session" }
+"PUT /contacts/books/{book}/cards/{uid}" = { input = "UpdateContactRequest", output = "ContactChanges; 409 stale_contact when expectedEtag is stale", access = "session" }
+"DELETE /contacts/books/{book}/cards/{uid}" = { output = "ContactChanges; ?expectedEtag=", access = "session" }
+"POST /contacts/books/{book}/labels" = { input = "RelabelRequest", output = "ContactChanges; add and remove labels of many contacts in one undoable change", access = "session" }
+"POST /contacts/books/{book}/merge" = { input = "MergeRequest", output = "ContactChanges; one undoable change", access = "session" }
+"GET /contacts/birthdays" = { output = "BirthdayRange; ?from=&to= as YYYY-MM-DD (at most 800 days), read-only all-day birthdays of the contacts of own and shared address books the person may read, one entry per contact and year (29 February falls on 28 February in other years), sorted by date then name; age is set when the contact has a birth year", access = "session", caller = "web calendar interface (features/calendar), Birthdays calendar" }
+"POST /contacts/changes/{id}/undo" = { output = "ContactChanges; 404 for another person or an expired change, 409 when a contact changed since", access = "session" }
+"GET /contacts/books/{book}/shares" = { output = "CollectionShare[]; owners and managers only", access = "session" }
+"POST /contacts/books/{book}/shares" = { input = "CreateCollectionShare", output = "CollectionShare", access = "session" }
+"PUT /contacts/shares/{id}" = { input = "UpdateCollectionShare", output = "204", access = "session" }
+"DELETE /contacts/shares/{id}" = { output = "204", access = "session" }
+
+[streams]
+"GET /contacts/books/{book}/cards/{uid}/photo" = { output = "image; private, no-cache", access = "session" }
+"POST /contacts/books/{book}/import" = { input = "raw body; vCard text, limited in size and count", output = "ImportResult", access = "session" }
+"GET /contacts/books/{book}/export" = { output = "text/vcard attachment; ?uids=a,b", access = "session" }

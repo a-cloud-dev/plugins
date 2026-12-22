@@ -1,0 +1,25 @@
+[pages]
+"GET /mail" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView, labels: string[]; ?q=&offset=&thread=&label=", access = "session" }
+"GET /mail/folders/{id}" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView, labels: string[]; ?q=&offset=&thread=&label=; 404 for a mailbox of another person", access = "session" }
+"GET /mail/search" = { page = "mail/Mail", props = "mailboxes: MailboxView[], list: MailListView, thread: MailThreadView | null, senders: MailSenderView[], settings: MailSettingsView, rules: MailRuleView[], vacation: MailVacationView, labels: string[]; ?q=&offset=&thread=&label=", access = "session" }
+
+[http]
+"POST /mail/messages/flags" = { input = "MailFlagRequest", output = "204; 404 for a mailbox of another person", access = "session" }
+"POST /mail/messages/labels" = { input = "MailLabelRequest", output = "204; a label is a lower case word of letters, digits, dash and underscore; 404 for a mailbox of another person", access = "session" }
+"POST /mail/messages/move" = { input = "MailMoveRequest", output = "204; destination folder needs targetId; delete or trash from the trash removes for good; 404 for a mailbox of another person", access = "session" }
+"GET /mail/messages/{mailbox}/{uid}/remote" = { output = "bytes of one remote picture that the message names, fetched by the server over https only, from public addresses, up to eight megabytes, raster picture types only; ?src= is the address; 404 for another person or an address the message does not name; 502 when it cannot be fetched", access = "session" }
+"GET /mail/messages/{mailbox}/{uid}/attachments/{index}" = { output = "bytes as a download with the declared content type; ?inline=1 for raster images; 404 for another person", access = "session" }
+"POST /mail/folders" = { input = "MailFolderRequest", output = "MailboxView; 201; the name may nest with a slash; 422 when it exists", access = "session" }
+"PUT /mail/folders/{id}" = { input = "MailFolderRequest", output = "MailboxView; children follow the new name; 404 for a mailbox of another person; 422 for a special mailbox", access = "session" }
+"DELETE /mail/folders/{id}" = { output = "204; only empty custom mailboxes without children; 404 for a mailbox of another person", access = "session" }
+"PUT /mail/settings" = { input = "MailSettingsView", output = "MailSettingsView", access = "session" }
+"GET /mail/suggestions" = { output = "MailSuggestion[]; ?q= matches contacts of the person and earlier recipients, at most 8", access = "session" }
+"POST /mail/messages/{mailbox}/{uid}/attachments/{index}/save" = { output = "MailSavedFile; 201; stored in the folder Mail attachments of the person's files, numbered when the name exists; 404 for another person", access = "session" }
+"POST /mail/rules" = { input = "MailRuleRequest", output = "MailRuleView; 201; applied at delivery to the inbox, 404 for a folder of another person", access = "session" }
+"PUT /mail/rules/{id}" = { input = "MailRuleRequest", output = "MailRuleView; 404 for a rule of another person", access = "session" }
+"DELETE /mail/rules/{id}" = { output = "204; 404 for a rule of another person", access = "session" }
+"PUT /mail/vacation" = { input = "MailVacationView", output = "MailVacationView; one reply per sender and week, never to machines or lists", access = "session" }
+"GET /mail/messages/{mailbox}/{uid}/source" = { output = "the raw message as plain text, never rendered; ?download=1 saves it as .eml; 404 for another person", access = "session" }
+"GET /mail/messages/{mailbox}/{uid}/print" = { output = "html page of one message for printing, cleaned markup without scripts or remote images; 404 for another person", access = "session" }
+"POST /mail/send" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "204; 422 for a bad address, a sender that is not the person's own or an undeliverable local recipient; 429 over the hourly limit", access = "session" }
+"POST /mail/drafts" = { input = "multipart form with fields (MailComposeFields as text) and files[]", output = "MailDraftSaved", access = "session" }

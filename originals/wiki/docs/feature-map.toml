@@ -1,0 +1,219 @@
+[[feature]]
+id = "wiki.spaces"
+area = "wiki"
+title = "Spaces with key, name, icon and description; creator is admin and gets a home page; personal space once per person; permissions for people and groups with admin, edit, comment and view; favourites"
+status = "done"
+endpoints = ["GET /wiki", "GET /wiki/spaces", "GET /wiki/spaces/{id}", "POST /wiki/spaces", "POST /wiki/personal", "PUT /wiki/spaces/{id}", "PUT /wiki/spaces/{id}/grants", "PUT /wiki/spaces/{id}/star", "PUT /wiki/spaces/{id}/home", "GET /wiki/spaces/{id}/settings"]
+tests = ["crates/core/tests/wiki/spaces.rs::a_new_space_makes_its_creator_admin_and_gets_a_home_page", "crates/core/tests/wiki/spaces.rs::a_personal_space_exists_once_and_stays_private", "crates/core/tests/wiki/spaces.rs::grants_for_users_and_groups_and_a_default_role_decide_the_space_role", "crates/core/tests/wiki/spaces.rs::only_admins_edit_archive_and_everyone_with_access_can_star_a_space", "server/tests/wiki.rs::members_browse_spaces_and_read_pages_as_inertia_pages"]
+[feature.ui]
+route = "/wiki/spaces"
+control = "Space directory and settings"
+
+[[feature]]
+id = "wiki.archive_space"
+area = "wiki"
+title = "Archive a space and bring it back"
+status = "done"
+endpoints = ["POST /wiki/spaces/{id}/archive"]
+tests = ["crates/core/tests/wiki/spaces.rs::only_admins_edit_archive_and_everyone_with_access_can_star_a_space"]
+[feature.ui]
+route = "/wiki/spaces"
+control = "Archive space in space settings"
+
+[[feature]]
+id = "wiki.tree"
+area = "wiki"
+title = "Page tree with lazy levels, breadcrumb, drag and drop reorder and move including between spaces, copy page with children"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/tree", "POST /wiki/spaces/{id}/pages", "POST /wiki/pages/{id}/move", "POST /wiki/pages/{id}/copy", "PUT /wiki/pages/{id}/look"]
+tests = ["crates/core/tests/wiki/pages.rs::the_tree_loads_level_by_level_and_pages_move_and_reorder", "crates/core/tests/wiki/pages.rs::pages_move_with_their_children_between_spaces_only_with_edit_rights_on_both", "crates/core/tests/wiki/pages.rs::copying_a_page_copies_its_visible_children_and_labels"]
+[feature.ui]
+route = "/wiki"
+control = "Space tree in the navigation"
+
+[[feature]]
+id = "wiki.trash"
+area = "wiki"
+title = "Archive and trash of pages with their children, restore, delete for good, and trash purge after 30 days by the scheduler"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/trash", "PUT /wiki/pages/{id}/state", "DELETE /wiki/pages/{id}"]
+tests = ["crates/core/tests/wiki/pages.rs::trash_and_archive_take_the_subtree_along_and_restore_brings_it_back"]
+[feature.ui]
+route = "/wiki/spaces/{id}/trash"
+control = "Trash and archive list"
+
+[[feature]]
+id = "wiki.edit"
+area = "wiki"
+title = "Draft and published pages: autosaved private drafts, publishing with a summary, conflict detection with 412, discard"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}", "GET /wiki/pages/{id}/edit", "PUT /wiki/pages/{id}/draft", "POST /wiki/pages/{id}/publish", "DELETE /wiki/pages/{id}/draft"]
+tests = ["crates/core/tests/wiki/content.rs::pages_saved_with_empty_text_nodes_open_again_with_a_space", "crates/core/tests/wiki/content.rs::a_new_page_is_a_draft_until_published_and_each_publish_makes_a_version", "crates/core/tests/wiki/content.rs::publishing_over_a_newer_version_is_refused_and_drafts_are_private_per_person", "crates/core/tests/wiki/content.rs::invalid_documents_and_empty_titles_are_refused_and_discarding_a_new_page_removes_it", "server/tests/wiki.rs::drafts_save_over_json_and_a_stale_publish_is_refused_with_412"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Page editor"
+
+[[feature]]
+id = "wiki.history"
+area = "wiki"
+title = "Version history with comparison of two versions and restore of an old version"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/history", "GET /wiki/pages/{id}/versions/{number}", "POST /wiki/pages/{id}/versions/{number}/restore"]
+tests = ["crates/core/tests/wiki/content.rs::restoring_a_version_publishes_it_again_as_a_new_version", "server/resources/js/features/wiki/model/diff.test.ts::diffLines"]
+[feature.ui]
+route = "/wiki/pages/{id}/history"
+control = "Page history"
+
+[[feature]]
+id = "wiki.comments"
+area = "wiki"
+title = "Page and inline comments with threads, resolve and reopen, mentions notify"
+status = "done"
+endpoints = ["POST /wiki/pages/{id}/comments", "PUT /wiki/comments/{id}", "DELETE /wiki/comments/{id}"]
+tests = ["crates/core/tests/wiki/comments.rs::inline_and_page_comments_form_threads_that_can_be_resolved_and_reopened", "crates/core/tests/wiki/comments.rs::mentions_in_published_pages_and_comments_and_watched_pages_notify_people_who_may_see_the_page", "server/tests/wiki.rs::viewers_cannot_write_or_comment"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Comments panel"
+
+[[feature]]
+id = "wiki.social"
+area = "wiki"
+title = "Labels, watching, reactions, favourites and reader count per page"
+status = "done"
+endpoints = ["PUT /wiki/pages/{id}/labels", "PUT /wiki/pages/{id}/watch", "PUT /wiki/pages/{id}/star", "PUT /wiki/pages/{id}/reactions"]
+tests = ["crates/core/tests/wiki/content.rs::labels_watching_reactions_stars_and_visits_are_kept_per_person"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Labels, reactions and watch button"
+
+[[feature]]
+id = "wiki.restrictions"
+area = "wiki"
+title = "Page restrictions for viewing and editing, inherited by child pages, lifted by space admins"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/restrictions", "PUT /wiki/pages/{id}/restrictions"]
+tests = ["crates/core/tests/wiki/restrictions.rs::a_view_restriction_hides_the_page_and_its_children_from_everyone_else", "crates/core/tests/wiki/restrictions.rs::an_edit_restriction_lets_others_read_and_comment_but_not_change", "crates/core/tests/wiki/restrictions.rs::the_person_who_restricts_keeps_access_and_space_admins_can_always_lift_it"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Restrictions dialog in the page menu"
+
+[[feature]]
+id = "wiki.access"
+area = "wiki"
+title = "A stranger never sees pages, tree, comments, versions, backlinks or search hits of a space; viewers cannot write or get drafts"
+status = "done"
+endpoints = ["GET /wiki/find"]
+tests = ["crates/core/tests/wiki/access.rs::strangers_see_nothing_of_a_space_not_its_pages_tree_versions_comments_or_search_hits", "crates/core/tests/wiki/access.rs::backlinks_never_name_pages_the_reader_cannot_see", "crates/core/tests/wiki/access.rs::a_viewer_cannot_write_and_never_gets_drafts_or_unpublished_pages", "server/tests/wiki.rs::strangers_get_no_page_no_search_hit_and_no_tree"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Page view"
+
+[[feature]]
+id = "wiki.search"
+area = "wiki"
+title = "Full-text search over titles and bodies with filters for space, label, author and date, included in the global search"
+status = "done"
+endpoints = ["GET /wiki/search", "GET /search"]
+tests = ["crates/core/tests/wiki/search.rs::search_finds_titles_and_bodies_by_prefix_and_ranks_titles_first", "crates/core/tests/wiki/search.rs::search_filters_by_space_label_author_and_date_and_ignores_trash_and_drafts", "server/tests/wiki.rs::strangers_get_no_page_no_search_hit_and_no_tree"]
+[feature.ui]
+route = "/wiki/search"
+control = "Wiki search field and filters"
+
+[[feature]]
+id = "wiki.templates"
+area = "wiki"
+title = "Six built-in templates in German and English, space templates saved from pages, creation from a template"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/templates", "POST /wiki/pages/{id}/template", "PUT /wiki/spaces/{id}/templates/{template}", "DELETE /wiki/spaces/{id}/templates/{template}"]
+tests = ["crates/core/tests/wiki/templates.rs::space_templates_can_be_renamed_by_editors_only_and_only_inside_their_space", "server/tests/wiki_space.rs::templates_are_renamed_over_http_by_editors_only", "crates/core/tests/wiki/templates.rs::the_six_built_in_templates_create_pages_in_both_languages", "crates/core/tests/wiki/templates.rs::pages_can_become_space_templates_that_are_not_shared_across_spaces"]
+[feature.ui]
+route = "/wiki"
+control = "Create page dialog"
+
+[[feature]]
+id = "wiki.editor"
+area = "wiki"
+title = "Wiki editor on the shared rich text component: slash menu, mentions, page links, panels, expandable sections, code blocks, table of contents, child pages list, status labels, floating format bar"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/wiki/model/diff.test.ts::diffLines", "server/resources/e2e/wiki-richtext.spec.ts::a wiki page keeps headings, lists, panels, tables, code, images and links from the editor to the published page", "server/resources/e2e/wiki-richtext.spec.ts::a wiki table is edited with its bar, its handles and undo", "server/resources/e2e/wiki-richtext.spec.ts::a wiki editor links pages, mentions people and refuses script links"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Slash menu in the page editor"
+
+[[feature]]
+id = "ui.rich_text"
+area = "shell"
+title = "Rich text component on plain data for apps and plugins: a JSON document with a fixed schema and limits, mentions, images and uploads by callback"
+status = "done"
+endpoints = []
+tests = ["server/resources/e2e/gallery.spec.ts::rich text runs on plain data: typing, mentions, images and a table reach the value", "server/resources/js/ui/RichText/document/validate.test.ts::the document schema", "server/resources/js/ui/RichText/document/validate.test.ts::refused documents", "server/resources/js/ui/RichText/document/validate.test.ts::limits", "server/resources/js/ui/RichText/document/session.test.ts::late copies of what was typed never overwrite newer typing", "server/resources/js/ui/RichText/document/session.test.ts::an edit beyond the limits is refused and named", "server/resources/e2e/projects-richtext.spec.ts::an issue description is written with a heading and a checklist and survives a reload"]
+[feature.ui]
+route = "/projects/{project}/issues/{key}"
+control = "Description and comments of an issue; the plain-data component itself in the component gallery"
+
+[[feature]]
+id = "wiki.editor_blocks"
+area = "wiki"
+title = "Editor blocks: code with syntax highlighting and a language picker, tasks with due date chips and assignees by mention, and embeds of files and Projekt issues that degrade to links in DOCX and PDF export"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/ui/RichText/code/languages.test.ts::code languages", "server/resources/js/ui/RichText/blocks/embeds.test.ts::embeds", "server/resources/js/features/richtext/sources.test.ts::files link to their folder when known", "server/resources/js/ui/RichText/blocks/serialize.test.ts::rich nodes", "crates/office/tests/wiki_export.rs::embeds_and_due_dates_degrade_to_links_and_text", "server/tests/wiki.rs::a_document_sent_as_text_keeps_the_spaces_around_its_inline_nodes", "crates/core/tests/wiki/search.rs::embedded_issues_and_files_are_searchable_by_their_names"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Slash menu: Code block, Task with due date, Due date, File, Issue"
+
+[[feature]]
+id = "wiki.export"
+area = "wiki"
+title = "Export a page as PDF or DOCX file, for readers of the page only, DOCX through the sandboxed office converter, PDF with embedded Unicode font subsets and the images of the page"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/export.docx", "GET /wiki/pages/{id}/export.pdf"]
+tests = ["server/tests/wiki_files.rs::pages_export_as_pdf_and_docx_for_readers_only", "crates/office/tests/wiki_export.rs::plain_documents_hold_only_blocks_the_docx_writer_knows", "crates/office/tests/wiki_export.rs::the_pdf_is_a_well_formed_file_with_the_text_in_it", "crates/office/tests/wiki_export.rs::long_documents_break_into_pages_and_stay_capped", "crates/office/tests/wiki_export.rs::text_outside_latin_one_survives_instead_of_turning_into_question_marks", "crates/office/tests/wiki_export.rs::listed_images_are_embedded_and_unknown_ones_become_a_placeholder", "server/tests/wiki_files.rs::pdf_exports_keep_unicode_text_and_embed_only_images_of_the_same_page"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Page menu, Export as PDF or Word"
+
+[[feature]]
+id = "wiki.home_today"
+area = "wiki"
+title = "Wiki pages in the Today page: the pages edited last that the person may see"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["crates/core/tests/wiki/home.rs::the_start_page_names_recent_pages_but_never_restricted_ones_to_others", "server/tests/wiki_files.rs::the_start_page_lists_recent_wiki_pages_the_person_may_see"]
+[feature.ui]
+route = "/home"
+control = "Today page, Wiki card"
+
+[[feature]]
+id = "wiki.space_watch"
+area = "wiki"
+title = "Watch a space and be notified of new and changed pages the person may see, never of their own edits and never of restricted pages"
+status = "done"
+endpoints = ["PUT /wiki/spaces/{id}/watch"]
+tests = ["crates/core/tests/wiki/space_watch.rs::watching_a_space_is_personal_and_needs_access_to_it", "crates/core/tests/wiki/space_watch.rs::space_watchers_hear_of_new_and_changed_pages_they_may_see_but_not_their_own", "crates/core/tests/wiki/space_watch.rs::people_who_watch_the_space_and_the_page_hear_of_a_change_once", "server/tests/wiki_space.rs::watching_a_space_is_a_toggle_only_members_can_use"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Watch space"
+
+[[feature]]
+id = "wiki.space_export"
+area = "wiki"
+title = "Export a whole space as one PDF with every published page the person may see in tree order"
+status = "done"
+endpoints = ["GET /wiki/spaces/{id}/export.pdf"]
+tests = ["crates/core/tests/wiki/space_watch.rs::a_space_export_lists_published_pages_in_tree_order_without_restricted_ones", "server/tests/wiki_space.rs::a_space_exports_as_one_pdf_for_readers_without_restricted_pages"]
+[feature.ui]
+route = "/wiki/pages/{id}"
+control = "Space menu, Export space as PDF"
+
+[[feature]]
+id = "wiki.attachments"
+area = "wiki"
+title = "Images and files on pages and uploaded cover images, stored in the blob store and readable only with the rights on the page"
+status = "done"
+endpoints = ["GET /wiki/pages/{id}/attachments", "POST /wiki/pages/{id}/attachments", "GET /wiki/attachments/{id}", "DELETE /wiki/attachments/{id}", "PUT /wiki/pages/{id}/look"]
+tests = ["crates/core/tests/wiki/attachments.rs::editors_attach_files_and_readers_list_and_read_them", "crates/core/tests/wiki/attachments.rs::an_image_that_is_not_one_is_never_served_inline_and_oversized_files_are_refused", "crates/core/tests/wiki/attachments.rs::strangers_and_restricted_pages_hide_attachments_and_covers_need_an_attached_image", "crates/core/tests/wiki/attachments.rs::deleting_clears_the_cover_and_purging_a_page_releases_the_blob", "crates/core/tests/wiki/attachments.rs::copying_a_page_copies_its_attachments_and_points_cover_and_body_at_the_copies", "server/tests/wiki_files.rs::attachments_upload_serve_safely_and_stay_behind_the_page_rights", "server/tests/wiki_files.rs::viewers_read_attachments_but_cannot_add_or_remove_them"]
+[feature.ui]
+route = "/wiki/pages/{id}/edit"
+control = "Insert image or file in the page editor"

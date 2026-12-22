@@ -1,0 +1,87 @@
+[[feature]]
+id = "meet.rooms"
+area = "calls"
+title = "Start a meeting with one click or join one by code or link; the code looks like abc-defg-hij and cannot be guessed"
+status = "done"
+endpoints = ["GET /meet", "POST /meet", "POST /meet/rooms", "POST /meet/join"]
+tests = ["server/tests/calls.rs::the_landing_page_lists_own_meetings_and_joins_by_code_or_link", "crates/core/tests/it/calls.rs::rooms_get_unique_codes_in_the_meet_shape", "crates/core/src/calls/code.rs::generated_codes_have_the_meet_shape", "server/tests/calls.rs::with_calls_off_every_meeting_route_is_not_found"]
+[feature.ui]
+route = "/meet"
+control = "New meeting button, Join a meeting field"
+
+[[feature]]
+id = "meet.token"
+area = "calls"
+title = "a.cloud issues a signed, short-lived LiveKit access token for the room to members and admitted guests only; calls are off and hidden without LiveKit settings"
+status = "done"
+endpoints = ["POST /meet/{code}/token"]
+tests = ["server/tests/calls.rs::members_get_a_signed_short_lived_token_for_the_room", "server/tests/calls.rs::unknown_rooms_and_strangers_get_no_token", "server/tests/calls.rs::with_calls_off_every_meeting_route_is_not_found", "server/tests/calls.rs::only_the_call_page_may_use_the_camera_and_reach_livekit", "server/tests/calls_chat.rs::switching_chat_off_takes_the_data_right_from_everyone_but_the_host", "server/src/config/calls.rs::calls_are_off_unless_everything_is_set", "server/tests/calls.rs::entering_and_leaving_a_page_with_media_is_a_full_page_load", "server/resources/e2e/call.spec.ts::two people join a call, mute, present, write to each other and leave"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Join now"
+
+[[feature]]
+id = "meet.guests"
+area = "calls"
+title = "A guest without an account gives a name, waits in the lobby and joins when the host admits them; the host sees who wants to join; requests are rate limited"
+status = "done"
+endpoints = ["GET /meet/{code}", "POST /meet/{code}/guest", "PUT /meet/{code}/requests/{id}", "GET /meet/{code}/events"]
+tests = ["server/tests/calls.rs::a_guest_waits_in_the_lobby_until_the_host_admits_them", "server/tests/calls.rs::only_the_host_sees_and_decides_requests", "server/tests/calls_chat.rs::the_lobby_stream_tells_a_decided_guest_and_then_ends", "crates/core/tests/it/calls.rs::stale_pending_requests_are_removed_and_decided_ones_stay", "server/tests/calls.rs::a_denied_guest_never_gets_a_token", "server/tests/calls.rs::a_room_without_lobby_lets_guests_in_at_once", "server/tests/calls.rs::guest_requests_are_rate_limited", "crates/core/tests/it/calls.rs::only_the_owner_decides_about_a_guest", "crates/core/tests/it/calls.rs::requests_expire_and_names_are_checked", "server/resources/e2e/call.spec.ts::two people join a call, mute, present, write to each other and leave"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Name form, waiting screen, Admit and Deny cards"
+
+[[feature]]
+id = "meet.call"
+area = "calls"
+title = "The call: preview with device pickers and microphone level, labelled controls with device menus, tiles that use the space of the window, speaking ring, pinning, screen share, raise hand, reactions, people panel, notices when somebody joins, leaves or raises a hand, an invitation while alone, full screen, every control on the phone"
+status = "done"
+endpoints = ["GET /meet/{code}"]
+tests = ["server/tests/calls.rs::a_guest_waits_in_the_lobby_until_the_host_admits_them", "server/resources/js/ui/call/layout.test.ts::tiles use the space of the window: side by side when it is wide, stacked when it is tall", "server/resources/js/ui/call/layout.test.ts::large calls keep you, raised hands and speakers on the stage and count the rest", "server/resources/e2e/call.spec.ts::five people share the stage and one of them can fill it", "server/resources/js/ui/hooks/useMicLevel.test.ts::silence is zero and a loud signal stops at one", "server/resources/e2e/call.spec.ts::two people join a call, mute, present, write to each other and leave", "server/resources/e2e/call.spec.ts::microphone, camera and reactions chosen in the lobby and in the settings reach the call", "server/resources/e2e/call.spec.ts::a call fits a phone and speaks German", "server/resources/js/ui/call/panelState.test.ts::a side panel of the page replaces the people panel and leaves the settings open"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Bar at the top of the call, at the bottom on the phone"
+
+[[feature]]
+id = "meet.calendar-button"
+area = "calls"
+title = "a.cloud Meet hinzufügen in the event editor creates a room and puts its link into the location of the event"
+status = "done"
+endpoints = ["POST /meet/rooms"]
+tests = ["server/tests/calls.rs::members_get_a_signed_short_lived_token_for_the_room", "server/tests/calls.rs::with_calls_off_every_meeting_route_is_not_found"]
+[feature.ui]
+route = "/calendar"
+control = "Add a.cloud Meet in the event editor"
+
+[[feature]]
+id = "meet.upcoming"
+area = "calls"
+title = "Meetings of the calendar with a room link are listed on the Meet page"
+status = "planned"
+endpoints = ["GET /meet"]
+tests = []
+[feature.ui]
+route = "/meet"
+control = "Upcoming meetings"
+
+[[feature]]
+id = "meet.matrixrtc"
+area = "calls"
+title = "Element X and Element Call use the same LiveKit through the rtc_foci entry of .well-known/matrix/client and a JWT service"
+status = "planned"
+endpoints = []
+tests = []
+[feature.ui]
+route = "/meet"
+control = "Element Call in the Matrix client"
+
+[[feature]]
+id = "meet.chat"
+area = "calls"
+title = "In-call chat in a side panel with unread badge and a notice for new messages: plain text, grouped by person, safe links, Enter sends, ephemeral; the host can switch participant messages off, enforced by the token grant"
+status = "done"
+endpoints = ["PUT /meet/{code}/chat"]
+tests = ["server/tests/calls_chat.rs::switching_chat_off_takes_the_data_right_from_everyone_but_the_host", "server/resources/js/features/meet/chatText.test.ts::splits text into plain parts and http links only", "server/resources/e2e/call.spec.ts::two people join a call, mute, present, write to each other and leave", "server/resources/js/ui/hooks/liveSnapshot.test.ts::data keeps its text and is cut at 2,000 characters when it is written and when it is read", "server/resources/js/features/meet/callState.test.ts::messages of one person within five minutes form a group", "server/resources/js/features/meet/callState.test.ts::the newest 500 messages are kept and later ones still count as unread"]
+[feature.ui]
+route = "/meet/{code}"
+control = "Chat button in the bar"

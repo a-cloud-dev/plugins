@@ -1,0 +1,16 @@
+[pages]
+"GET /meet" = { page = "meet/Landing", props = "meet: MeetHome", access = "session" }
+"GET /meet/{code}" = { page = "meet/Room", props = "room: RoomView, access: MeetAccess; 404 when calls are off or the code is unknown", access = "public" }
+
+[visits]
+"POST /meet" = { input = "CreateMeetingRequest", access = "session" }
+"POST /meet/join" = { input = "JoinMeetingRequest", access = "session" }
+"POST /meet/{code}/guest" = { input = "GuestNameRequest", access = "public" }
+"PUT /meet/{code}/requests/{id}" = { input = "AdmissionDecision", access = "session" }
+
+[http]
+"POST /meet/rooms" = { input = "CreateMeetingRequest", output = "RoomView", access = "session" }
+"POST /meet/{code}/token" = { output = "CallToken; 403 until a guest is admitted, 404 when calls are off or the code is unknown", access = "public" }
+
+[streams]
+"GET /meet/{code}/events" = { output = "text/event-stream; one update with a digest whenever requests, the lobby state or the chat switch change; guests: ends once decided", access = "public" }

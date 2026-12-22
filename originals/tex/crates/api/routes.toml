@@ -1,0 +1,8 @@
+[visits]
+"POST /files/tex-projects" = { input = "CreateTexProjectRequest", output = "CreateTexProjectResponse", caller = "the TeX editor plugin once it is ported", access = "session" }
+"GET /files/{id}/tex-project" = { output = "TexProjectView", caller = "the TeX editor plugin once it is ported", access = "session" }
+"POST /files/{id}/tex-project" = { input = "AddTexProjectFileRequest", output = "TexProjectView", caller = "the TeX editor plugin once it is ported", access = "session" }
+"PATCH /files/{id}/tex-project" = { input = "RenameTexProjectFileRequest", output = "TexProjectView", caller = "the TeX editor plugin once it is ported", access = "session" }
+"DELETE /files/{id}/tex-project" = { input = "DeleteTexProjectFileRequest", output = "TexProjectView", caller = "the TeX editor plugin once it is ported", access = "session" }
+"POST /files/{id}/tex-project/compile" = { input = "TexCompileRequest", output = "TexCompileResponse", caller = "the TeX editor plugin once it is ported", access = "session" }
+"POST /files/{id}/tex-project/presence" = { input = "TexPresenceRequest", output = "TexPresenceResponse", caller = "the TeX editor plugin once it is ported", access = "session" }

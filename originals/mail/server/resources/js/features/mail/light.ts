@@ -1,0 +1,1 @@
+export { useMailT } from './messages'

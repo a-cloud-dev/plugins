@@ -1,5 +1,6 @@
 [workspace]
 resolver = "2"
+exclude = ["originals"]
 members = [
     "crates/acloud-plugin-sdk",
     "plugins/markdown-pro/backend",

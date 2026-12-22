@@ -1,0 +1,2 @@
+ALTER TABLE wiki_spaces ALTER CONSTRAINT wiki_spaces_home_page_id_fkey DEFERRABLE INITIALLY IMMEDIATE;
+ALTER TABLE wiki_pages ALTER CONSTRAINT wiki_pages_published_version_fkey DEFERRABLE INITIALLY IMMEDIATE;

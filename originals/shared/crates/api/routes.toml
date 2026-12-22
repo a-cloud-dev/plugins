@@ -1,0 +1,3 @@
+[pages]
+"GET /home" = { page = "home/Home", props = "home: HomeView (wiki: the pages the person edited last, only pages they may see), mail: HomeMail | null and chat: HomeChat | null (deferred, the inbox and the rooms with unread messages); ?tz=", access = "session" }
+"GET /companion" = { returns = "CompanionView (today's events and open assigned issues for the right-hand companion rail); ?tz=", access = "session" }

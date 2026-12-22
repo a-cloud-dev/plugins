@@ -1,0 +1,219 @@
+[[feature]]
+id = "mail.web.folders"
+area = "mail"
+title = "Read mail in three panes: mailboxes with unread counts, conversations in a mailbox and the open conversation"
+status = "done"
+endpoints = ["GET /mail", "GET /mail/folders/{id}"]
+tests = ["server/tests/mail_web/reading.rs::the_page_lists_mailboxes_threads_and_the_open_conversation", "crates/core/tests/mail/mail_web.rs::threads_collapse_to_one_row_with_counts_of_the_conversation"]
+[feature.ui]
+route = "/mail"
+control = "Mailbox list, conversation list and reading pane"
+
+[[feature]]
+id = "mail.web.search"
+area = "mail"
+title = "Search all mail by subject, sender, recipient and preview"
+status = "done"
+endpoints = ["GET /mail/search"]
+tests = ["server/tests/mail_web/reading.rs::search_finds_messages_in_every_mailbox_by_subject_sender_and_preview"]
+[feature.ui]
+route = "/mail/search"
+control = "Search field above the conversation list"
+
+[[feature]]
+id = "mail.web.flags"
+area = "mail"
+title = "Mark read or unread and star conversations and messages"
+status = "done"
+endpoints = ["POST /mail/messages/flags"]
+tests = ["server/tests/mail_web/reading.rs::flags_moves_and_deletes_change_the_mailbox"]
+[feature.ui]
+route = "/mail"
+control = "Star, read and unread controls"
+
+[[feature]]
+id = "mail.web.move"
+area = "mail"
+title = "Archive, move to inbox or junk, trash and delete for good"
+status = "done"
+endpoints = ["POST /mail/messages/move"]
+tests = ["server/tests/mail_web/reading.rs::flags_moves_and_deletes_change_the_mailbox"]
+[feature.ui]
+route = "/mail"
+control = "Archive, trash and junk buttons"
+
+[[feature]]
+id = "mail.web.html"
+area = "mail"
+title = "Show HTML mail as display blocks drawn by the app, with no script or style engine, remote pictures only after the reader allows them and only through the server"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/remote"]
+tests = ["crates/mail/tests/web/main.rs::hostile_html_reads_as_blocks_without_script_style_or_unsafe_links", "crates/mail/tests/web/main.rs::tracking_pixels_are_not_offered_and_pictures_on_the_web_are_marked_remote", "crates/mail/tests/web/main.rs::huge_and_deeply_nested_html_stays_bounded", "server/tests/mail_web/html.rs::hostile_html_reaches_the_page_only_as_inert_blocks", "server/tests/mail_web/html.rs::deeply_nested_and_very_large_html_still_loads", "server/tests/mail_web/html.rs::the_picture_proxy_fetches_only_what_the_message_names_and_only_for_its_reader", "server/tests/mail_web/html.rs::a_private_address_that_the_message_names_is_never_fetched", "server/resources/js/ui/richDocument/Sheet.test.tsx::a white cell loses its background on the dark page so its text stays readable", "server/resources/js/ui/richDocument/Sheet.test.tsx::a picture on the web shows its description until the reader allows it", "server/resources/js/ui/richDocument/Sheet.test.tsx::links open in a new tab without giving the sender the opener or the referrer", "server/resources/js/ui/richDocument/Sheet.test.tsx::a picture is only ever loaded from this site", "server/resources/js/ui/richDocument/Sheet.test.tsx::an address that runs code or acts on this site is shown as plain text", "server/resources/js/ui/richDocument/Sheet.test.tsx::tables nested without end keep their text and stop nesting", "server/resources/js/ui/richDocument/Sheet.test.tsx::a document that is too long is cut and says so"]
+[feature.ui]
+route = "/mail"
+control = "Show images bar above an HTML message"
+
+[[feature]]
+id = "mail.web.attachments"
+area = "mail"
+title = "Download attachments with the declared content type and preview pictures"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/attachments/{index}"]
+tests = ["server/tests/mail_web/reading.rs::attachments_are_downloads_with_the_declared_content_type"]
+[feature.ui]
+route = "/mail"
+control = "Attachment buttons below a message"
+
+[[feature]]
+id = "mail.web.compose"
+area = "mail"
+title = "Write, reply, reply to all and forward with attachments and send through our own delivery"
+status = "done"
+endpoints = ["POST /mail/send"]
+tests = ["crates/mail/tests/web/main.rs::a_built_message_reads_back_and_keeps_bcc_out_of_the_delivered_copy", "crates/mail/tests/web/main.rs::recipients_must_be_plain_addresses", "server/tests/mail_web/writing.rs::sending_delivers_locally_queues_remote_mail_and_keeps_a_copy_with_bcc", "server/tests/mail_web/writing.rs::a_person_cannot_send_as_another_address", "server/resources/js/features/mail/model/compose.test.ts::a reply goes to the sender only and keeps the thread reference", "server/resources/js/features/mail/model/compose.test.ts::reply all drops the own address and keeps the others", "server/resources/js/features/mail/model/compose.test.ts::a forward carries the attachments of the original", "server/resources/e2e/mail-window.spec.ts::the compose window keeps its text while the folder changes and while it is minimized", "server/resources/e2e/mail-window.spec.ts::Escape closes only what is on top and saves the draft"]
+[feature.ui]
+route = "/mail"
+control = "Compose window at the lower right"
+
+[[feature]]
+id = "mail.web.drafts"
+area = "mail"
+title = "Save drafts, reopen them and replace them when saved again or sent"
+status = "done"
+endpoints = ["POST /mail/drafts"]
+tests = ["server/tests/mail_web/writing.rs::drafts_are_replaced_when_saved_again_and_sending_a_reply_threads_it", "server/resources/js/features/mail/model/compose.test.ts::a draft reopens with its recipients and replaces itself on saving", "server/resources/e2e/mail.spec.ts::a draft is saved while typing and replaced by later saves, then opens again from Drafts", "server/resources/js/features/mail/state/compose.test.ts::a failed save says so, keeps the last draft and does not block the next one"]
+[feature.ui]
+route = "/mail"
+control = "Drafts mailbox and the save on close of the compose window"
+
+[[feature]]
+id = "mail.web.isolation"
+area = "mail"
+title = "A person never reads, changes, searches or answers the mail of another person"
+status = "done"
+endpoints = ["GET /mail/folders/{id}", "GET /mail/search", "POST /mail/messages/flags", "POST /mail/messages/move", "GET /mail/messages/{mailbox}/{uid}/remote", "GET /mail/messages/{mailbox}/{uid}/attachments/{index}", "POST /mail/send"]
+tests = ["server/tests/mail_web/isolation.rs::a_person_never_reads_or_changes_the_mail_of_another", "crates/core/tests/mail/mail_web.rs::a_person_never_reads_the_mailbox_or_message_of_another"]
+[feature.ui]
+route = "/mail"
+control = "Every mailbox, message and attachment of the signed-in person only"
+
+[[feature]]
+id = "mail.web.keys"
+area = "mail"
+title = "Move, archive, reply, compose and search with j, k, e, r, c and /"
+status = "done"
+endpoints = []
+tests = ["server/resources/js/features/mail/model/nav.test.ts::j and k step through the rows and stop at the ends", "server/resources/e2e/mail.spec.ts::the keyboard moves through the list, archives, replies, composes and searches"]
+[feature.ui]
+route = "/mail"
+control = "Keyboard shortcuts in the mail app"
+
+[[feature]]
+id = "mail.web.folders.manage"
+area = "mail"
+title = "Create, nest, rename and delete mail folders, move conversations into them by dragging, with unread counts per folder"
+status = "done"
+endpoints = ["POST /mail/folders", "PUT /mail/folders/{id}", "DELETE /mail/folders/{id}"]
+tests = ["server/tests/mail_web/folders.rs::folders_are_created_nested_renamed_and_deleted", "server/tests/mail_web/folders.rs::messages_move_into_folders_and_never_into_the_folders_of_another_person", "server/tests/mail_web/folders.rs::a_person_cannot_rename_or_delete_the_folders_of_another_person", "server/resources/js/features/mail/model/folders.test.ts::nesting is read from the slashes of the name", "server/resources/e2e/mail.spec.ts::folders are created, nested, filled by dragging a conversation, renamed and deleted"]
+[feature.ui]
+route = "/mail"
+control = "Folders section of the mail sidebar with the plus button, the folder menu and drop targets"
+
+[[feature]]
+id = "mail.web.signature"
+area = "mail"
+title = "A signature kept per person is added to new messages, replies and forwards"
+status = "done"
+endpoints = ["PUT /mail/settings"]
+tests = ["server/tests/mail_web/settings.rs::the_signature_is_kept_per_person_and_comes_with_the_page", "server/resources/js/features/mail/model/compose.test.ts::the signature sits above the quote of a reply and alone in a new message", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail"]
+[feature.ui]
+route = "/mail"
+control = "Mail settings dialog in the sidebar"
+
+[[feature]]
+id = "mail.web.suggestions"
+area = "mail"
+title = "Recipients are suggested from the person's contacts and earlier mail while typing"
+status = "done"
+endpoints = ["GET /mail/suggestions"]
+tests = ["server/tests/mail_web/settings.rs::suggestions_come_from_the_own_mail_history_only", "server/resources/e2e/mail.spec.ts::the signature is added to new messages and recipients are suggested from earlier mail", "server/resources/js/ui/ChipInput.test.tsx::a picked suggestion replaces what was typed and leaves room for the next one", "server/resources/e2e/mail-window.spec.ts::on a phone the compose window fills the screen and a suggestion is picked with the keyboard"]
+[feature.ui]
+route = "/mail"
+control = "Suggestion list under the To, Cc and Bcc fields"
+
+[[feature]]
+id = "mail.web.files.attach"
+area = "mail"
+title = "Attach files from the person's Files to a message, and save a received attachment to the Files"
+status = "done"
+endpoints = ["POST /mail/messages/{mailbox}/{uid}/attachments/{index}/save"]
+tests = ["server/tests/mail_web/attachments.rs::an_attachment_is_saved_to_the_files_in_a_folder_and_numbered_on_repeat", "server/tests/mail_web/attachments.rs::files_are_attached_by_id_and_only_the_own_files", "server/resources/e2e/mail.spec.ts::formatting is sent as html and an attachment is saved to the files"]
+[feature.ui]
+route = "/mail"
+control = "Attach from Files button in the compose window and the Save to Files button beside each attachment"
+
+[[feature]]
+id = "mail.web.richtext"
+area = "mail"
+title = "Format messages with bold, italic, links, lists and quotes and insert inline pictures; they are sent as HTML with a plain-text alternative"
+status = "done"
+endpoints = []
+tests = ["crates/mail/tests/web/main.rs::text_markup_becomes_safe_html_with_a_plain_alternative", "crates/mail/tests/web/main.rs::a_message_with_markup_and_a_picture_carries_both_bodies", "server/tests/mail_web/attachments.rs::formatted_text_goes_out_as_html_with_a_plain_alternative_and_inline_pictures", "server/resources/e2e/mail.spec.ts::formatting is sent as html and an attachment is saved to the files", "server/resources/js/ui/hooks/textSelection.test.ts::a list or quote marks every line the selection touches", "server/resources/js/ui/TextArea.test.tsx::no more pictures can be inserted than allowed", "server/resources/e2e/mail-window.spec.ts::formats change the selected text, a picture is inserted and Ctrl+Enter sends"]
+[feature.ui]
+route = "/mail"
+control = "Formatting bar above the message body in the compose window"
+
+[[feature]]
+id = "mail.web.rules"
+area = "mail"
+title = "Simple rules on from, to and subject move, mark as read or star arriving mail at delivery"
+status = "done"
+endpoints = ["POST /mail/rules", "PUT /mail/rules/{id}", "DELETE /mail/rules/{id}"]
+tests = ["crates/core/tests/mail/mail_rules.rs::rules_move_mark_and_star_at_delivery", "crates/core/tests/mail/mail_rules.rs::a_person_cannot_use_or_change_the_rules_or_folders_of_another", "server/tests/mail_web/rules.rs::rules_are_kept_per_person_and_come_with_the_page", "server/tests/mail_web/rules.rs::a_rule_cannot_move_mail_into_the_folder_of_another_person", "server/resources/e2e/mail.spec.ts::a rule files arriving mail into a folder and the vacation reply can be saved"]
+[feature.ui]
+route = "/mail"
+control = "Rules and vacation dialog in the mail sidebar"
+
+[[feature]]
+id = "mail.web.vacation"
+area = "mail"
+title = "A vacation reply is sent once per sender and week, within its dates, and never to machines, lists or automatic mail"
+status = "done"
+endpoints = ["PUT /mail/vacation"]
+tests = ["crates/core/tests/mail/mail_rules.rs::the_vacation_reply_goes_once_per_sender_and_never_to_machines_or_lists", "server/tests/mail_web/rules.rs::the_vacation_answer_is_saved_per_person", "server/resources/js/features/mail/model/dates.test.ts::a day text becomes the first and the last second of that local day", "server/resources/e2e/mail.spec.ts::a rule files arriving mail into a folder and the vacation reply can be saved"]
+[feature.ui]
+route = "/mail"
+control = "Vacation reply form in the rules dialog"
+
+[[feature]]
+id = "mail.web.labels"
+area = "mail"
+title = "Label conversations with coloured labels, see them in the list and filter by a label from the sidebar"
+status = "done"
+endpoints = ["POST /mail/messages/labels"]
+tests = ["server/tests/mail_web/labels.rs::labels_are_set_listed_filtered_and_removed", "server/tests/mail_web/labels.rs::labels_stay_with_their_owner_and_must_be_plain_words", "server/resources/js/features/mail/model/labels.test.ts::a typed name becomes a lower case word the server accepts", "server/resources/e2e/mail.spec.ts::labels are added from the toolbar, filter the list, and the original and print pages open"]
+[feature.ui]
+route = "/mail"
+control = "Labels menu in the reading toolbar, label chips in rows and the Labels section of the sidebar"
+
+[[feature]]
+id = "mail.web.original"
+area = "mail"
+title = "Show the original message as plain text, download it as .eml and open a print page, never rendered or scripted"
+status = "done"
+endpoints = ["GET /mail/messages/{mailbox}/{uid}/source", "GET /mail/messages/{mailbox}/{uid}/print"]
+tests = ["server/tests/mail_web/reading.rs::the_raw_message_is_shown_as_text_and_the_print_page_is_sandboxed", "server/resources/e2e/mail.spec.ts::labels are added from the toolbar, filter the list, and the original and print pages open"]
+[feature.ui]
+route = "/mail"
+control = "Show original, Download original and Print entries in the message menu"
+
+[[feature]]
+id = "mail.web.badge"
+area = "mail"
+title = "New mail raises a bell notification with a link to the conversation and an unread badge on the Mail app in the launcher, counting only the person's own inbox"
+status = "done"
+endpoints = []
+tests = ["server/tests/mail_web/badges.rs::the_launcher_badge_counts_unread_mail_of_the_person_only", "server/tests/mail_web/badges.rs::arriving_mail_notifies_the_recipient_with_a_link_to_the_conversation"]
+[feature.ui]
+route = "/mail"
+control = "Unread count on the Mail app in the app launcher and the bell in the header"

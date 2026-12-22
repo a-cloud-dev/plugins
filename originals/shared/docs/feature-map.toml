@@ -1,0 +1,21 @@
+[[feature]]
+id = "home.mail-chat"
+area = "home"
+title = "Home shows the inbox (unread count, latest conversations) and the chat rooms with unread messages, and the launcher shows unread badges"
+status = "done"
+endpoints = ["GET /home"]
+tests = ["server/tests/shell.rs::home_defers_mail_and_chat_and_the_suite_carries_unread_badges"]
+[feature.ui]
+route = "/home"
+control = "Mail and Chat sections, badges in the app launcher"
+
+[[feature]]
+id = "home.companion"
+area = "home"
+title = "Dockable right-hand Companion rail showing today's events, open assigned issues, and quick notes across all apps and editors"
+status = "done"
+endpoints = ["GET /companion"]
+tests = ["server/tests/home.rs::companion_returns_todays_events_and_open_issues_for_the_signed_in_user"]
+[feature.ui]
+route = "/home"
+control = "Companion toggle button in the suite bar"

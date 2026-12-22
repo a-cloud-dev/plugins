@@ -1,0 +1,35 @@
+[pages]
+"GET /chat" = { page = "chat/Index", props = "chat: ChatHome", access = "session" }
+"GET /chat/hit/{position}" = { redirect = "/chat/{room}?around={event}, for a search hit of the platform search; 404 when the member cannot see it", access = "session" }
+"GET /chat/{room}" = { page = "chat/Index", props = "chat: ChatHome; ?thread= opens the thread of that event; ?window= widens the history to that many events (at most 1000); ?around= loads everything from that event on; ?since= everything from that time on (unix milliseconds); ?q= searches the room's unencrypted messages into room.hits; 404 for a room the member is not in", access = "session" }
+
+[visits]
+"PUT /meet/{code}/chat" = { input = "ChatSetting", access = "session" }
+"POST /chat/rooms" = { input = "CreateChatRoom", access = "session" }
+"POST /chat/rooms/{room}/messages" = { input = "SendChatMessage", access = "session" }
+"PUT /chat/rooms/{room}/messages/{event}" = { input = "EditChatMessage", access = "session" }
+"DELETE /chat/rooms/{room}/messages/{event}" = { access = "session" }
+"POST /chat/rooms/{room}/messages/{event}/reactions" = { input = "ReactChatMessage", access = "session" }
+"POST /chat/rooms/{room}/read" = { input = "ReadChatRoom", access = "session" }
+"POST /chat/rooms/{room}/members" = { input = "InviteChatMember", access = "session" }
+"PUT /chat/rooms/{room}" = { input = "UpdateChatRoom", access = "session" }
+"PUT /chat/rooms/{room}/members/{username}" = { input = "SetChatRole", access = "session" }
+"DELETE /chat/rooms/{room}/members/{username}" = { access = "session" }
+"POST /chat/rooms/{room}/bans/{username}" = { access = "session" }
+"DELETE /chat/rooms/{room}/bans/{username}" = { access = "session" }
+"PUT /chat/rooms/{room}/notifications" = { input = "SetChatNotifications", access = "session" }
+"POST /chat/rooms/{room}/files" = { input = "ShareFileToChat", access = "session" }
+"POST /chat/rooms/{room}/join" = { access = "session" }
+"POST /chat/rooms/{room}/leave" = { access = "session" }
+
+[http]
+"PUT /chat/rooms/{room}/typing" = { input = "TypingChatRoom", access = "session" }
+"POST /chat/rooms/{room}/call" = { output = "ChatCallJoin; 404 while calls are off, 403 for non-members", access = "session" }
+"DELETE /chat/rooms/{room}/call" = { access = "session" }
+"GET /chat/media/{id}" = { output = "bytes; only for members of a room the media was posted in, or its uploader; nosniff; active types as attachment in a sandbox", access = "session" }
+"POST /chat/media/{id}/save" = { input = "SaveChatFile", output = "FileEntry", access = "session" }
+"GET /chat/media/{id}/thumbnail" = { output = "image/webp; ?size=256|1024; same access as the media; images only", access = "session" }
+"POST /chat/uploads" = { input = "raw body; ?name=&mime=, limited by the member's media quota", output = "ChatUpload", access = "session" }
+
+[streams]
+"GET /chat/events" = { output = "text/event-stream; one update with a digest of the member's rooms whenever something in them changes; the page then reloads its props", access = "session" }

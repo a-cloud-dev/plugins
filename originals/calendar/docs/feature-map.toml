@@ -1,0 +1,131 @@
+[[feature]]
+id = "calendar.web"
+area = "calendar"
+title = "See, create, move and delete events, also single occurrences or following ones of a series, in the web calendar"
+status = "done"
+endpoints = ["GET /calendar/search", "GET /calendar", "GET /calendar/calendars", "POST /calendar/calendars", "PUT /calendar/calendars/{calendar}", "DELETE /calendar/calendars/{calendar}", "GET /calendar/events", "POST /calendar/events", "POST /calendar/changes/{id}/undo", "PUT /calendar/calendars/{calendar}/events/{uid}", "DELETE /calendar/calendars/{calendar}/events/{uid}", "POST /calendar/calendars/{calendar}/events/{uid}/rsvp", "GET /calendar/freebusy", "GET /calendar/calendars/{calendar}/shares", "POST /calendar/calendars/{calendar}/shares", "PUT /calendar/shares/{id}", "DELETE /calendar/shares/{id}"]
+tests = ["crates/core/tests/it/calendar_search.rs::shared_calendars_are_searched_by_their_rights_and_masked_events_are_never_found", "crates/core/tests/it/calendar_search.rs::a_series_answers_with_the_occurrence_nearest_to_today", "server/tests/search.rs::the_calendar_search_names_the_occurrence_and_never_shows_a_strangers_events", "server/resources/e2e/calendar.spec.ts::quick creation preserves details in the full page editor and after reload", "server/resources/e2e/calendar.spec.ts::create by dragging, then reload keeps it and a second browser sees it", "server/resources/e2e/calendar.spec.ts::moving a single event, undo and redo", "server/resources/e2e/calendar.spec.ts::editing a series: this event, this and following, all events", "server/resources/e2e/calendar.spec.ts::an undo is refused when somebody else changed the event meanwhile", "server/tests/calendar_sharing/roles.rs::a_viewer_sees_masked_events_and_cannot_write", "server/tests/calendar_sharing/invites.rs::invitations_are_answered_in_the_web"]
+[feature.ui]
+route = "/calendar"
+control = "Calendar grid, event popover, series dialog"
+
+[[feature]]
+id = "calendar.keyboard"
+area = "calendar"
+title = "Reach, open, move and resize events with the keyboard in every view of the calendar, and cancel a drag with Escape"
+status = "done"
+endpoints = ["PUT /calendar/calendars/{calendar}/events/{uid}"]
+tests = ["server/resources/e2e/calendar.spec.ts::the keyboard moves an event to the next day, keeps the focus on it and opens it from the month", "server/resources/e2e/calendar.spec.ts::Escape during a drag leaves the event where it was", "server/resources/js/ui/schedule/items.test.ts::up and down go by a quarter of an hour, left and right by a day", "server/resources/js/ui/ScheduleGrid.test.tsx::has exactly one entry in the tab order, the selected one when there is one"]
+[feature.ui]
+route = "/calendar"
+control = "Calendar grid"
+
+[[feature]]
+id = "calendar.share-dialog"
+area = "calendar"
+title = "Share a calendar with people and groups from a dialog, change what they may do and take the access away again"
+status = "done"
+endpoints = ["GET /calendar/calendars/{calendar}/shares", "POST /calendar/calendars/{calendar}/shares", "PUT /calendar/shares/{id}", "DELETE /calendar/shares/{id}"]
+tests = ["server/resources/e2e/calendar-views.spec.ts::a calendar is shared from its dialog, the role is changed and the access is removed again", "server/resources/js/ui/AccessDialog.test.tsx::names the owner and shows everyone with their role, each control named after its person"]
+[feature.ui]
+route = "/calendar"
+control = "Calendar options menu, Share calendar"
+
+[[feature]]
+id = "calendar.year-view"
+area = "calendar"
+title = "Overview of the whole year with a marker on every day that has events, opening the day or the month"
+status = "done"
+endpoints = ["GET /calendar/events"]
+tests = ["server/resources/js/features/calendar/state/range.test.ts::the year view spans January 1st to the day after December 31st"]
+[feature.ui]
+route = "/calendar"
+control = "Year view button"
+
+[[feature]]
+id = "calendar.subscribe"
+area = "calendar"
+title = "Subscribe to an iCal link as a read-only calendar that refreshes itself, with private and insecure addresses refused"
+status = "done"
+endpoints = ["POST /calendar/subscriptions", "POST /calendar/calendars/{calendar}/refresh"]
+tests = ["server/tests/calendar_feeds.rs::subscriptions_to_private_or_insecure_addresses_are_refused", "server/tests/calendar_feeds.rs::a_feed_adds_updates_and_removes_events_without_churn", "server/tests/calendar_feeds.rs::a_subscribed_calendar_is_read_only_for_everyone", "server/tests/calendar_feeds.rs::the_refresh_interval_is_kept_and_limited", "crates/dav/tests/dav/caldav_feeds.rs::a_subscribed_calendar_refuses_writes_from_dav_clients"]
+[feature.ui]
+route = "/calendar"
+control = "Add calendar dialog, Subscribe to link"
+
+[[feature]]
+id = "calendar.import-export"
+area = "calendar"
+title = "Import an .ics file into a calendar and export a calendar as .ics"
+status = "done"
+endpoints = ["POST /calendar/calendars/{calendar}/import", "GET /calendar/calendars/{calendar}/export"]
+tests = ["server/tests/calendar_feeds.rs::events_are_imported_and_exported_and_stay_with_their_owner", "server/tests/calendar_feeds.rs::another_person_exports_nothing_of_mine"]
+[feature.ui]
+route = "/calendar"
+control = "Calendar options menu, Import and Export"
+
+[[feature]]
+id = "calendar.settings"
+area = "calendar"
+title = "Calendar settings per person: week start, weekends, week numbers, working hours and days, second time zone, default reminder and view"
+status = "done"
+endpoints = ["GET /calendar/settings", "PUT /calendar/settings"]
+tests = ["server/tests/calendar_feeds.rs::settings_are_kept_per_person_and_validated", "server/tests/calendar_feeds.rs::broken_settings_are_refused_with_a_422"]
+[feature.ui]
+route = "/calendar"
+control = "Settings menu, Settings dialog"
+
+[[feature]]
+id = "calendar.birthdays"
+area = "calendar"
+title = "Birthdays of the contacts appear as read-only all-day events in a Birthdays calendar that can be shown or hidden"
+status = "done"
+endpoints = ["GET /contacts/birthdays"]
+tests = ["server/resources/js/features/calendar/data/birthdays.test.ts::become read-only all-day events of the birthdays calendar with a link to the contact", "server/tests/contact_birthdays.rs::birthdays_are_listed_by_date_with_the_age_when_the_year_is_known"]
+[feature.ui]
+route = "/calendar"
+control = "Birthdays in the calendar list"
+
+[[feature]]
+id = "calendar.invitation-notices"
+area = "calendar"
+title = "Invitations, changes, cancellations and answers to an invitation appear in the notification bell of the people concerned and nobody else"
+status = "done"
+endpoints = ["POST /calendar/events", "PUT /calendar/calendars/{calendar}/events/{uid}", "DELETE /calendar/calendars/{calendar}/events/{uid}", "POST /calendar/calendars/{calendar}/events/{uid}/rsvp"]
+tests = ["server/tests/calendar_sharing/notices.rs::an_invitation_reaches_the_invitee_and_nobody_else", "server/tests/calendar_sharing/notices.rs::a_change_goes_to_the_invitee_and_the_answer_to_the_organiser", "server/tests/calendar_sharing/notices.rs::a_cancellation_goes_to_the_invitee_only"]
+[feature.ui]
+route = "/calendar"
+control = "Notification bell"
+
+[[feature]]
+id = "calendar.reminders"
+area = "calendar"
+title = "Alerts of events become reminders in the notification bell shortly before the event, once per occurrence"
+status = "done"
+endpoints = ["POST /notifications/read"]
+tests = ["crates/core/tests/it/calendar_reminders.rs::a_due_alert_reaches_the_owner_once_and_nobody_else"]
+[feature.ui]
+route = "/calendar"
+control = "Notification bell"
+
+[[feature]]
+id = "calendar.deep-links"
+area = "calendar"
+title = "A link from the notification bell opens the event of that day in the calendar"
+status = "done"
+endpoints = ["GET /calendar"]
+tests = ["server/resources/e2e/calendar-views.spec.ts::a link from the bell opens the event of that day", "server/tests/calendar_sharing/notices.rs::an_invitation_reaches_the_invitee_and_nobody_else"]
+[feature.ui]
+route = "/calendar"
+control = "Event popover opened from a notification"
+
+[[feature]]
+id = "calendar.find-people"
+area = "calendar"
+title = "Find a time searches every account by name, not only the first page of people"
+status = "done"
+endpoints = ["GET /share-targets", "GET /calendar/freebusy"]
+tests = ["server/resources/e2e/calendar-views.spec.ts::find a time reaches people beyond the first page by searching for their name"]
+[feature.ui]
+route = "/calendar"
+control = "Find a time panel, People search"
