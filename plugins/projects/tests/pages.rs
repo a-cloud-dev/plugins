@@ -1,0 +1,82 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use acloud::http::Method;
+use acloud::pages::Answer;
+use acloud::serde_json::{Value, json};
+use common::*;
+
+fn shown(answer: Answer) -> (String, Value) {
+    match answer {
+        Answer::Page(screen) => {
+            let props = acloud::serde_json::from_str(&screen.props).unwrap();
+            (screen.name, props)
+        }
+        other => panic!("not a page: {other:?}"),
+    }
+}
+
+fn open(w: &mut World, address: &str) -> (String, Value) {
+    shown(w.app.visit(Method::Get, address, &json!({})))
+}
+
+fn sent(w: &mut World, method: Method, address: &str, body: Value) {
+    let answer = w.app.visit(method, address, &body);
+    assert!(matches!(answer, Answer::Redirect(_)), "{answer:?}");
+}
+
+#[test]
+fn the_board_opens_an_issue_beside_it_and_changes_it() {
+    let mut w = World::new();
+    w.project("WEB");
+    let id = w.issue("WEB", "Publish the page");
+    let done = w.named("WEB", "statuses", "Done");
+    let back = "/WEB/board?issue=WEB-1";
+    let (name, props) = open(&mut w, back);
+    assert_eq!(name, "ProjectBoard");
+    assert_eq!(props["panel"]["detail"]["issue"]["key"], "WEB-1");
+    assert_eq!(props["board"]["issues"].as_array().unwrap().len(), 1);
+    let comment = json!({"body": doc("Ready"), "back": back});
+    sent(&mut w, Method::Post, &format!("/issues/{id}/comments"), comment);
+    let change = json!({"patch": {"summary": "Publish it"}, "back": back});
+    sent(&mut w, Method::Patch, &format!("/issues/{id}"), change);
+    let drop = json!({"to": {"statusId": done}, "back": back});
+    sent(&mut w, Method::Post, &format!("/issues/{id}/move"), drop);
+    let (_, props) = open(&mut w, back);
+    let detail = &props["panel"]["detail"];
+    assert_eq!(detail["issue"]["summary"], "Publish it");
+    assert_eq!(detail["issue"]["resolved"], true);
+    assert_eq!(detail["comments"][0]["bodyText"], "Ready");
+    let (name, _) = open(&mut w, "/WEB/issues/WEB-1");
+    assert_eq!(name, "ProjectIssue");
+}
+
+#[test]
+fn the_directory_stars_projects_and_hides_them_from_strangers() {
+    let mut w = World::new();
+    w.project("WEB");
+    let star = json!({"starred": true, "back": "/directory"});
+    sent(&mut w, Method::Put, "/projects/WEB/star", star);
+    let (name, props) = open(&mut w, "/directory?q=we");
+    assert_eq!(name, "Directory");
+    assert_eq!(props["found"][0]["starred"], true);
+    let away = json!({"starred": true, "back": "//elsewhere"});
+    let answer = w.app.visit(Method::Put, "/projects/WEB/star", &away);
+    assert_eq!(answer, Answer::NotFound);
+    w.act(BEN);
+    let (_, props) = open(&mut w, "/directory");
+    assert_eq!(props["found"], json!([]));
+    let answer = w.app.visit(Method::Get, "/WEB/board", &json!({}));
+    assert_eq!(answer, Answer::NotFound);
+}
+
+#[test]
+fn a_new_project_opens_on_its_first_tab() {
+    let mut w = World::new();
+    let new = json!({"key": "APP", "name": "App", "kind": "kanban"});
+    let answer = w.app.visit(Method::Post, "/projects", &new);
+    assert_eq!(answer, Answer::Redirect("/APP/board".to_owned()));
+    let again = w.app.visit(Method::Post, "/projects", &new);
+    assert!(matches!(again, Answer::Invalid(_)), "{again:?}");
+}

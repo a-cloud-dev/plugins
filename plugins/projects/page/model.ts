@@ -1,0 +1,93 @@
+import { useT, type IconName, type Mark, type Signal } from '@a-cloud/ui'
+import type { IssueRow, IssueType, Status } from './types.ts'
+
+export const ROLE = { viewer: 1, member: 2, admin: 3 } as const
+
+export const DAY_SECONDS = 86400
+
+export const PRIORITIES: readonly { value: number; key: string; icon: IconName; signal: Signal }[] = [
+  { value: 5, key: 'prj.priority.highest', icon: 'priority-highest', signal: 'red' },
+  { value: 4, key: 'prj.priority.high', icon: 'priority-high', signal: 'orange' },
+  { value: 3, key: 'prj.priority.medium', icon: 'priority-medium', signal: 'amber' },
+  { value: 2, key: 'prj.priority.low', icon: 'priority-low', signal: 'blue' },
+  { value: 1, key: 'prj.priority.lowest', icon: 'priority-lowest', signal: 'gray' },
+]
+
+const TYPE_LOOKS: Record<string, { icon: IconName; signal: Signal }> = {
+  bookmark: { icon: 'bookmark', signal: 'green' },
+  task_alt: { icon: 'task', signal: 'blue' },
+  checklist: { icon: 'checklist', signal: 'blue' },
+  bug_report: { icon: 'bug', signal: 'red' },
+  bolt: { icon: 'bolt', signal: 'violet' },
+  subdirectory_arrow_right: { icon: 'subtask', signal: 'blue' },
+  flag: { icon: 'flag', signal: 'orange' },
+  rocket_launch: { icon: 'rocket', signal: 'teal' },
+}
+
+const LABEL_SIGNALS: readonly Signal[] = ['blue', 'green', 'violet', 'orange', 'teal', 'pink', 'indigo', 'amber']
+
+export const LINK_KINDS = ['blocks', 'relates', 'duplicates', 'causes'] as const
+
+export function priorityOf(value: number) {
+  return PRIORITIES.find((entry) => entry.value === value) ?? PRIORITIES[2]!
+}
+
+export function typeLook(type: IssueType | undefined): { icon: IconName; signal: Signal } {
+  return TYPE_LOOKS[type?.icon ?? ''] ?? { icon: 'task', signal: 'gray' }
+}
+
+export function statusSignal(status: Status | undefined, all: readonly Status[]): Signal {
+  if (!status || status.category === 'todo') return 'gray'
+  if (status.category === 'done') return 'green'
+  const first = all.filter((entry) => entry.category === 'progress').sort((a, b) => a.position - b.position)[0]
+  return first === undefined || first.id === status.id ? 'amber' : 'indigo'
+}
+
+export function labelSignal(name: string): Signal {
+  const sum = [...name].reduce((total, letter) => total + letter.codePointAt(0)!, 0)
+  return LABEL_SIGNALS[sum % LABEL_SIGNALS.length]!
+}
+
+export function typeMark(type: IssueType | undefined): Mark {
+  return { kind: 'icon', label: type?.name ?? '', ...typeLook(type) }
+}
+
+export function priorityMark(value: number, label: string): Mark {
+  const { icon, signal } = priorityOf(value)
+  return { kind: 'icon', label, icon, signal, framed: true }
+}
+
+export function assigneeMark(issue: IssueRow, unassigned: string): Mark {
+  return issue.assigneeName === null ? { kind: 'avatar', label: unassigned } : { kind: 'avatar', name: issue.assigneeName }
+}
+
+export function minutesText(minutes: number | null): string {
+  if (minutes === null) return ''
+  const days = Math.floor(minutes / 480)
+  const hours = Math.floor((minutes % 480) / 60)
+  const rest = minutes % 60
+  return [days ? `${days}d` : '', hours ? `${hours}h` : '', rest ? `${rest}m` : ''].filter(Boolean).join(' ') || '0m'
+}
+
+export function parseMinutes(text: string): number | null | undefined {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  const parts = [...trimmed.matchAll(/(\d+)\s*([dhm])/gi)]
+  if (parts.length === 0 || parts.map((part) => part[0]).join(' ').replace(/\s+/g, '') !== trimmed.replace(/\s+/g, '')) return undefined
+  const factor = (unit: string | undefined) => (unit?.toLowerCase() === 'd' ? 480 : unit?.toLowerCase() === 'h' ? 60 : 1)
+  return parts.reduce((sum, [, amount, unit]) => sum + Number(amount) * factor(unit), 0)
+}
+
+export function dateTime(seconds: number): string {
+  return new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ')
+}
+
+export function useText(): (key: string, values?: Record<string, string | number>) => string {
+  const t = useT()
+  return (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
+}
+
+export function usePlural(): (key: string, count: number) => string {
+  const text = useText()
+  return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: count })
+}

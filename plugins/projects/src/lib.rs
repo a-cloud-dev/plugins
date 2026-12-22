@@ -19,6 +19,7 @@ mod rank;
 mod reminders;
 mod rich;
 mod rules;
+mod screens;
 mod search;
 pub mod signals;
 mod source;
