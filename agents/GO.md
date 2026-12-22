@@ -14,6 +14,19 @@ Plugins that may start: wiki, projects
 - 2026-12-23: the reworked UI library and the new icons are on a.cloud main (51625fd6). Build your server from that state or later, so that your pictures show the new look. `docs/ui.md` and `docs/ui-components.md` there describe it, above all "As few popups as possible".
 - Limits: 1 GiB of stored data per plugin, 5000 rows and 512 KiB per query, 256 KiB per request body, 4 MiB for the page bundle.
 
+## When a plugin is finished
+
+The goal is a plugin that is better than its yardstick, not one that is good enough. It is finished only when all of this is true and shown in `SCORECARD.md`:
+
+1. Every function people use daily or weekly in the yardstick exists and works from start to end. List them from its public documentation first; a function without a test or a picture counts as missing.
+2. Each main task needs at most as many clicks, keys and seconds as in the yardstick. Write both numbers down; where they cannot be measured, say so instead of guessing.
+3. At least three things are clearly better than in the yardstick, and named.
+4. Every screen was looked at in 1440, 768 and 375 pixels, light and dark, empty, full, loading and with an error, and corrected until nothing looks unfinished.
+5. With 10,000 entries every page answers within 100 ms on the server and every action shows a result at once. Numbers with the way they were measured.
+6. All tests are green, both languages complete, keyboard and screen reader work.
+
+Do not stop at the first complete version. After each round take the worst line of the scorecard and improve it, then measure again. Before you call it finished, go through the plugin once as a strict reviewer who prefers the yardstick, write down what they would complain about, and fix that. Never raise a score without proof: an honest gap is worth more than a nice number. If something in the platform is in the way, write it to `CORE-REQUESTS.md` and go on with the next line.
+
 ## Order of work
 
 Push small commits to `app/<id>` often, at least once per finished stage, with an updated `SCORECARD.md`. First a complete, usable core of the product (all main screens connected), then depth. Do not open pull requests; the lead session reads the branch, reviews and merges.
