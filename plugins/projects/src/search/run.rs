@@ -10,6 +10,9 @@ use crate::access::Visible;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
 
+#[macro_use]
+mod conditions;
+mod quick;
 mod sql;
 
 pub const MAX_PAGE: usize = 200;
@@ -148,7 +151,7 @@ pub fn quick(text: &str, limit: usize) -> Result<Vec<IssueHit>> {
         return Ok(Vec::new());
     }
     let visible = Visible::load()?;
-    let found: Vec<(Json<IssueHit>,)> = acloud::db::statement(sql::QUICK)
+    let found: Vec<(Json<IssueHit>,)> = acloud::db::statement(quick::QUICK)
         .bind(visible.parameter())
         .bind(text)
         .bind(limit.clamp(1, 50) as i64)

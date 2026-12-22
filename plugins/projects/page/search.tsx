@@ -1,4 +1,5 @@
-import { AppHeader, Empty, Stack, Text, useState, useVisit } from '@a-cloud/ui'
+import { AppHeader, Empty, Stack, Text, useState } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { DEFAULT_COLUMNS } from './list-columns.ts'
@@ -11,7 +12,7 @@ import { IssueLinks } from './work.tsx'
 
 export function Search({ frame, names, found }: { frame: Frame; names: Names; found: Found }) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const back = listAddress('/search', { q: found.q, offset: found.offset })
   const saved = frame.filters.find((filter) => filter.query === found.q)

@@ -1,4 +1,5 @@
-import { AppHeader, Button, Empty, Form, List, ListItem, Switch, TextField, useState, useVisit, type Mark } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Form, List, ListItem, Switch, TextField, useState, type Mark } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, put } from './generated.ts'
@@ -17,7 +18,7 @@ function addressOf(q: string, archived: boolean): string {
 export function Directory({ frame, found, q, archived }: DirectoryProps) {
   const t = useText()
   const plural = usePlural()
-  const visit = useVisit()
+  const visit = useTurn()
   const [text, setText] = useState(q)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [adding, setAdding] = useState(false)

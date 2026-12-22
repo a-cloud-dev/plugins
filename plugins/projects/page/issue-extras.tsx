@@ -1,5 +1,5 @@
-import { Button, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useForm, useState, useVisit } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { Button, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useForm, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post, remove } from './generated.ts'
 import { LINK_KINDS, typeMark, useText } from './model.ts'
@@ -82,7 +82,7 @@ function sizeText(bytes: number): string {
 function Files({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
-  const visit = useVisit()
+  const visit = useTurn()
   const [round, setRound] = useState(0)
   const [failed, setFailed] = useState('')
   const { detail } = data

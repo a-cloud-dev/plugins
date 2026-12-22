@@ -1,5 +1,5 @@
-import { Button, Dialog, Icon, Menu, Row, Stack, Tabs, Text, TextField, Toast, useState, useVisit } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { Button, Dialog, Icon, Menu, Row, Stack, Tabs, Text, TextField, Toast, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { Activity, Comments } from './issue-comments.tsx'
 import { Extras } from './issue-extras.tsx'
@@ -14,7 +14,7 @@ export type IssueProps = { data: PanelData; back: string; closed: string; onSubt
 
 function Head({ data, back, closed, full }: IssueProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const { act, error } = useAct()
   const [asking, setAsking] = useState(false)
   const [copied, setCopied] = useState(0)

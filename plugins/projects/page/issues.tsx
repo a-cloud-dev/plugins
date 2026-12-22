@@ -1,4 +1,5 @@
-import { Button, Empty, IconButton, List, ListItem, Menu, Row, Section, Select, Spacer, Stack, Toast, useRemember, useState, useVisit, type Mark } from '@a-cloud/ui'
+import { Button, Empty, IconButton, List, ListItem, Menu, Row, Section, Select, Spacer, Stack, Toast, useRemember, useState, type Mark } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { BulkBar } from './bulk-bar.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -82,7 +83,7 @@ function IssueRows({ issues, config, columns, label, selected, checked, canEdit,
 
 export function ProjectIssues({ frame, project, config, people, found, panel }: ProjectIssuesProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [importing, setImporting] = useState(false)
   const [group, setGroup] = useRemember('none', 'list.group')

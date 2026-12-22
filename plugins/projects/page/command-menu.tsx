@@ -1,4 +1,5 @@
-import { CommandPicker, Hotkey, useState, useVisit } from '@a-cloud/ui'
+import { CommandPicker, Hotkey, useState } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { get } from './generated.ts'
 import { useText } from './model.ts'
@@ -7,7 +8,7 @@ import type { Frame } from './types.ts'
 
 export function CommandMenu({ frame, onCreate }: { frame: Frame; onCreate: () => void }) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const [open, setOpen] = useState(false)
   const places: Record<string, () => void> = {
     create: onCreate,

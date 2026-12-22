@@ -1,4 +1,5 @@
-import { AppHeader, IconButton, Tabs, useVisit } from '@a-cloud/ui'
+import { AppHeader, IconButton, Tabs } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { get, put } from './generated.ts'
 import { ROLE, useText } from './model.ts'
 import type { ProjectView } from './types.ts'
@@ -7,7 +8,7 @@ export type ProjectTab = 'roadmap' | 'backlog' | 'board' | 'issues' | 'releases'
 
 export function ProjectHeader({ project, active, back }: { project: ProjectView; active: ProjectTab; back: string }) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const boardLabel = t(project.kind === 'scrum' ? 'prj.tab.sprint' : 'prj.tab.board')
   return (
     <AppHeader title={project.name} colour={project.color}>

@@ -1,4 +1,5 @@
-import { Empty, List, ListItem, Row, Select, Spacer, Stack, StatusChip, Tabs, Text, useState, useVisit, type Mark, type Signal } from '@a-cloud/ui'
+import { Empty, List, ListItem, Row, Select, Spacer, Stack, StatusChip, Tabs, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
@@ -21,7 +22,7 @@ function thinned<T>(points: T[]): T[] {
 }
 
 function linesOf(kind: Kind, report: Report, t: (key: string) => string): Line[] {
-  const day = (at: number) => ({ id: String(at), title: dateOf(dayOf(at)) })
+  const day = (at: number) => ({ id: String(at), title: dateOf(dayOf(at), t) })
   if (kind === 'burndown') {
     return thinned(report.burndown).map((point) => ({ ...day(point.at), parts: [{ name: t('prj.report.remaining'), signal: 'indigo', value: point.remaining }, { name: t('prj.report.ideal'), signal: 'gray', value: point.ideal }] }))
   }
@@ -55,7 +56,8 @@ function SprintSummary({ report }: { report: Report }) {
   const t = useText()
   const sprint = report.sprint
   if (sprint === null) return null
-  const points = { completed: rounded(sprint.completedPoints ?? 0), committed: rounded(sprint.committedPoints ?? 0) }
+  const burned = (sprint.committedPoints ?? 0) - (report.burndown.at(-1)?.remaining ?? 0)
+  const points = { completed: rounded(sprint.completedPoints ?? burned), committed: rounded(sprint.committedPoints ?? 0) }
   return (
     <Row gap={2}>
       <StatusChip label={t(`prj.sprint.${sprint.state}`)} signal={sprint.state === 'active' ? 'amber' : 'green'} />
@@ -68,7 +70,7 @@ type ProjectReportsProps = { frame: Frame; project: ProjectView; report: Report;
 
 export function ProjectReports({ frame, project, report, sprints, days }: ProjectReportsProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const isScrum = project.kind === 'scrum'
   const kinds: Kind[] = isScrum ? ['burndown', 'velocity', 'flow', 'throughput'] : ['flow', 'throughput']
   const [kind, setKind] = useState<Kind>(kinds[0]!)

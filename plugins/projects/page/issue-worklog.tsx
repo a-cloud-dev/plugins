@@ -1,7 +1,7 @@
 import { Button, DateField, Dialog, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, remove } from './generated.ts'
-import { minutesText, parseMinutes, ROLE, useText } from './model.ts'
+import { dateOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
 
 const EMPTY = { time: '', date: '', note: '' }
@@ -34,7 +34,7 @@ export function Worklog({ data, back }: IssueProps) {
           <ListItem
             key={entry.id}
             title={entry.note === '' ? minutesText(entry.minutes) : entry.note.slice(0, 500)}
-            meta={`${entry.userName ?? t('prj.deletedUser')} · ${entry.workedOn}`}
+            meta={`${entry.userName ?? t('prj.deletedUser')} · ${dateOf(entry.workedOn, t)}`}
             leading={entry.note === '' ? undefined : [{ kind: 'text', text: minutesText(entry.minutes) }]}
             actions={project.role >= ROLE.member ? [{ id: 'delete', icon: 'trash', label: `${t('prj.worklog.delete')}: ${entry.workedOn}` }] : undefined}
             onAction={() => void act('delete', remove(`/worklogs/${entry.id}`), { back })}

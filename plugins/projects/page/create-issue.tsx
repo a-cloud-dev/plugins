@@ -1,4 +1,5 @@
-import { Button, Dialog, Form, Row, Select, Text, TextField, Toast, useCall, useEffect, useState, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, Form, Row, Select, Text, TextField, Toast, useCall, useEffect, useState } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { get, post } from './generated.ts'
 import { PRIORITIES, ROLE, useText } from './model.ts'
 import { Rich } from './rich.tsx'
@@ -34,7 +35,7 @@ function useOptions(project: string): Options {
 
 export function CreateIssue({ request, projects, current, back, onClose }: CreateIssueProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const call = useCall()
   const [made, setMade] = useState('')
   const [draft, setDraft] = useState(EMPTY)

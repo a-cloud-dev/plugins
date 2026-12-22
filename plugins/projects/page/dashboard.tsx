@@ -1,5 +1,5 @@
-import { AppHeader, Button, Dialog, Empty, Form, IconButton, List, ListItem, Row, Section, Select, Stack, Text, TextField, useState, useVisit } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { AppHeader, Button, Dialog, Empty, Form, IconButton, List, ListItem, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post, remove } from './generated.ts'
@@ -28,7 +28,7 @@ function Buckets({ data }: { data: GadgetData }) {
 
 function Gadget({ data, names, onRemove }: { data: GadgetData; names: Names; onRemove: () => void }) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const { gadget, total, error } = data
   return (
     <Section title={`${gadget.title} (${total})`} hint={gadget.query || undefined}>

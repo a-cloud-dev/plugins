@@ -1,3 +1,4 @@
+import { dateOf } from './model.ts'
 import type { IssueRow } from './types.ts'
 
 export const ZOOMS = ['week', 'month', 'quarter'] as const
@@ -60,7 +61,7 @@ export function moved(epic: IssueRow, column: string, periods: Period[]): { star
   return { startDate: period.from, dueDate: iso(time(period.from) + time(epic.dueDate) - time(start)) }
 }
 
-export function span(epic: IssueRow): string | undefined {
+export function span(epic: IssueRow, t: (key: string) => string): string | undefined {
   const dates = [epic.startDate, epic.dueDate].filter((date): date is string => date !== null)
-  return dates.length === 0 ? undefined : dates.join(' – ')
+  return dates.length === 0 ? undefined : dates.map((date) => dateOf(date, t)).join(' – ')
 }

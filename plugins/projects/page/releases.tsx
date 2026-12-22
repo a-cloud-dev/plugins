@@ -1,5 +1,5 @@
-import { Button, DateField, Dialog, Empty, Form, List, ListItem, Row, Spacer, Switch, Text, TextField, useState, useVisit, type Mark } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { Button, DateField, Dialog, Empty, Form, List, ListItem, Row, Spacer, Switch, Text, TextField, useState, type Mark } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -37,7 +37,7 @@ function ReleaseDialog({ release, error, onSave, onClose }: { release: Release |
 
 export function ProjectReleases({ frame, project, releases }: { frame: Frame; project: ProjectView; releases: Release[] }) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [editing, setEditing] = useState<{ release: Release | null } | null>(null)
@@ -83,7 +83,7 @@ export function ProjectReleases({ frame, project, releases }: { frame: Frame; pr
               key={release.id}
               title={release.name}
               description={release.description.slice(0, 300) || undefined}
-              meta={release.releaseDate === null ? undefined : t('prj.release.due', { date: dateOf(release.releaseDate) })}
+              meta={release.releaseDate === null ? undefined : t('prj.release.due', { date: dateOf(release.releaseDate, t) })}
               trailing={trailing(release)}
               onPress={() => void visit('get', listAddress(`/${project.key}/issues`, { q: `fixVersion = "${release.name.replaceAll('"', '')}"` }))}
               actions={isAdmin ? actions(release) : undefined}

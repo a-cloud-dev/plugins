@@ -1,4 +1,5 @@
-import { Button, Dialog, FileLink, Form, Menu, Row, SearchField, Spacer, Stack, Text, TextField, Toast, useCall, useState, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, FileLink, Form, Menu, Row, SearchField, Spacer, Stack, Text, TextField, Toast, useCall, useState } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
 import { usePlural, useText } from './model.ts'
@@ -38,7 +39,7 @@ function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; q
 export function QueryBar({ path, found, filters, config }: QueryBarProps) {
   const t = useText()
   const plural = usePlural()
-  const visit = useVisit()
+  const visit = useTurn()
   const call = useCall()
   const [typed, setTyped] = useState({ base: found.q, text: found.q })
   const [opened, setOpened] = useState<Opened>(null)

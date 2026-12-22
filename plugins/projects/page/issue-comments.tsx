@@ -17,7 +17,7 @@ function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
       <Row gap={2} align="between">
         <Row gap={2}>
           <Avatar name={name} showName />
-          <Text tone="muted" size="small">{dateTime(comment.createdAt)}</Text>
+          <Text tone="muted" size="small">{dateTime(comment.createdAt, t)}</Text>
           {comment.editedAt ? <Text tone="subtle" size="small">{t('prj.comment.edited')}</Text> : null}
         </Row>
         {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => void act('delete', remove(`/comments/${comment.id}`), { back })} /> : null}
@@ -57,7 +57,7 @@ export function Activity({ data }: IssueProps) {
     <Stack gap={1}>
       {data.detail.activity.map((entry) => {
         const what = entry.field === 'created' ? t('prj.activity.created') : t('prj.activity.changed', { field: fieldName(entry.field, t), from: entry.oldValue ?? '—', to: entry.newValue ?? '—' })
-        return <Text key={entry.id} size="small">{`${entry.actorName ?? t('prj.deletedUser')} ${what} · ${dateTime(entry.at)}`}</Text>
+        return <Text key={entry.id} size="small">{`${entry.actorName ?? t('prj.deletedUser')} ${what} · ${dateTime(entry.at, t)}`}</Text>
       })}
     </Stack>
   )

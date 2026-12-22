@@ -1,4 +1,4 @@
-import { Board, Hotkey, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, useVisit, type ComponentProps } from '@a-cloud/ui'
+import { Board, Hotkey, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { boardCards, boardColumns, boardLanes, moveOf, nextKey, quickly, type Group } from './board-model.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -6,7 +6,7 @@ import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
-import { useAct } from './act.ts'
+import { useAct, useTurn } from './act.ts'
 import type { BoardData, Config, Frame, PanelData, ProjectView } from './types.ts'
 
 type BoardProps = { frame: Frame; project: ProjectView; config: Config; board: BoardData; panel?: PanelData | null }
@@ -16,7 +16,7 @@ type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
 export function ProjectBoard({ frame, project, config, board, panel }: BoardProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const { act, error } = useAct()
   const [text, setText] = useRemember('', `text:${project.key}`)
   const [mine, setMine] = useRemember(false, `mine:${project.key}`)

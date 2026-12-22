@@ -1,5 +1,5 @@
-import { Button, List, ListItem, Menu, Row, SearchField, Section, Select, Spacer, Text, ToggleChip, useRemember, useState, useVisit, type Mark } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { Button, List, ListItem, Menu, Row, SearchField, Section, Select, Spacer, Text, ToggleChip, useRemember, useState, type Mark } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { quickly } from './board-model.ts'
 import { BulkBar } from './bulk-bar.tsx'
 import { BacklogBoard } from './backlog-board.tsx'
@@ -7,7 +7,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { get, post } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
-import { dayOf, ROLE, usePlural, useText } from './model.ts'
+import { dayOf, ROLE, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { leadingMarks, trailingMarks } from './rows.ts'
 import { Shell } from './shell.tsx'
@@ -60,7 +60,7 @@ function Stretch(props: SectionProps) {
   const { sprint, issues, config, selected } = props
   const points = issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)
   const title = sprint?.name ?? t('prj.backlog.title')
-  const dates = sprint?.startsAt && sprint.endsAt ? [`${dayOf(sprint.startsAt)} – ${dayOf(sprint.endsAt)}`] : []
+  const dates = sprint?.startsAt && sprint.endsAt ? [`${shortDate(dayOf(sprint.startsAt), t)} – ${shortDate(dayOf(sprint.endsAt), t)}`] : []
   const state = sprint ? [t(`prj.sprint.${sprint.state}`), ...dates] : []
   return (
     <Section title={title} hint={[...state, plural('prj.backlog.issues', issues.length), t('prj.backlog.points', { points })].join(' · ')}>
@@ -89,7 +89,11 @@ function Stretch(props: SectionProps) {
           )
         })}
       </List>
-      {props.canEdit ? <Button variant="text" onPress={props.onCreateIssue}>{t('prj.issue.create')}</Button> : null}
+      {props.canEdit ? (
+        <Row gap={2}>
+          <Button variant="text" onPress={props.onCreateIssue}>{t('prj.issue.create')}</Button>
+        </Row>
+      ) : null}
     </Section>
   )
 }
@@ -103,7 +107,7 @@ function Filters({ epics, layout, onLayout, text, onText, mine, onMine, epic, on
       <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={onText} />
       <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={onMine} />
       <Spacer />
-      <Select compact search label={t('prj.field.epic')} value={epic} options={[{ value: '', label: t('prj.backlog.allEpics') }, { value: NO_EPIC, label: t('prj.group.noEpic') }, ...epics.slice(0, 490).map((entry) => ({ value: String(entry.id), label: entry.summary }))]} onChange={onEpic} />
+      <Select compact label={t('prj.field.epic')} value={epic} options={[{ value: '', label: t('prj.backlog.allEpics') }, { value: NO_EPIC, label: t('prj.group.noEpic') }, ...epics.slice(0, 490).map((entry) => ({ value: String(entry.id), label: entry.summary }))]} onChange={onEpic} />
       <Select compact label={t('prj.roadmap.layout')} value={layout} options={['list', 'plan'].map((id) => ({ value: id, label: t(`prj.backlog.${id}`) }))} onChange={onLayout} />
     </Row>
   )
@@ -120,7 +124,7 @@ function useFiltered(backlog: BacklogData, project: ProjectView, me: string) {
 
 export function ProjectBacklog({ frame, project, config, backlog, people, panel }: BacklogProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [asked, setAsked] = useState<Asked | null>(null)

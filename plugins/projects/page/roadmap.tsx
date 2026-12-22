@@ -1,5 +1,5 @@
-import { Board, Button, DateField, Empty, ListItem, List, Row, Section, Select, Spacer, Stack, Text, ToggleChip, useRemember, useState, useT, useVisit, type Mark } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { Board, Button, DateField, Empty, ListItem, List, Row, Section, Select, Spacer, Stack, Text, ToggleChip, useRemember, useState, useT, type Mark } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { get, patch } from './generated.ts'
@@ -49,7 +49,7 @@ function Timeline({ epics, config, zoom, shareOf, selected, canEdit, onOpen, onD
       id: String(epic.id),
       column: periodOf(epic, periods),
       title: epic.summary,
-      meta: span(epic),
+      meta: span(epic, t),
       struck: epic.resolved,
       leading: [typeMark(config.types.find((type) => type.id === epic.typeId)), { kind: 'text', text: epic.key, tone: 'muted' } as const],
       marks,
@@ -74,7 +74,7 @@ function Timeline({ epics, config, zoom, shareOf, selected, canEdit, onOpen, onD
 
 export function ProjectRoadmap({ frame, project, config, roadmap, panel }: ProjectRoadmapProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [zoom, setZoom] = useRemember('month', 'roadmap.zoom')

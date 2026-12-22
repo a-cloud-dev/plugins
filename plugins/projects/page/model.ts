@@ -78,8 +78,22 @@ export function parseMinutes(text: string): number | null | undefined {
   return parts.reduce((sum, [, amount, unit]) => sum + Number(amount) * factor(unit), 0)
 }
 
-export function dateTime(seconds: number): string {
-  return new Date(seconds * 1000).toISOString().slice(0, 16).replace('T', ' ')
+type Translate = (key: string) => string
+
+function shown(date: Date, t: Translate, parts: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(t('prj.locale'), parts).format(date)
+}
+
+export function dateTime(seconds: number, t: Translate): string {
+  return shown(new Date(seconds * 1000), t, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+export function dateOf(date: string, t: Translate): string {
+  return shown(new Date(`${date}T00:00:00Z`), t, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+
+export function shortDate(date: string, t: Translate): string {
+  return shown(new Date(`${date}T00:00:00Z`), t, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
 export function useText(): (key: string, values?: Record<string, string | number>) => string {
@@ -90,11 +104,6 @@ export function useText(): (key: string, values?: Record<string, string | number
 export function usePlural(): (key: string, count: number) => string {
   const text = useText()
   return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: count })
-}
-
-export function dateOf(date: string): string {
-  const [year, month, day] = date.split('-')
-  return `${day}.${month}.${year}`
 }
 
 export function dayOf(seconds: number): string {

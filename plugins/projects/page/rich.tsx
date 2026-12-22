@@ -1,4 +1,4 @@
-import { RichText, useCall, useState, type Doc as RichDoc } from '@a-cloud/ui'
+import { RichText, useCall, useRef, useState, type Doc as RichDoc } from '@a-cloud/ui'
 import { get } from './generated.ts'
 import type { Doc, Person } from './types.ts'
 
@@ -19,9 +19,12 @@ function useHits(projectKey: string) {
     const { data } = await call('get', get(`/quick?q=${encodeURIComponent(query)}` as '/quick'))
     return ((data as { id: number; key: string; summary: string }[] | undefined) ?? []).map((issue) => ({ id: issue.id, label: `${issue.key} ${issue.summary}`.slice(0, 500), text: issue.key }))
   }
+  const latest = useRef('')
   const search = async ({ kind, query }: { kind: Kind; query: string }) => {
+    const asked = `${kind} ${query}`
+    latest.current = asked
     const hits = await (kind === 'mention' ? people(query) : issues(query))
-    setFound({ kind, query, hits: hits.slice(0, MOST_HITS) })
+    if (latest.current === asked) setFound({ kind, query, hits: hits.slice(0, MOST_HITS) })
   }
   return { found, onSearch: (asked: { kind: Kind; query: string }) => void search(asked) }
 }

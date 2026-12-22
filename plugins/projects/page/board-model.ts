@@ -1,5 +1,5 @@
 import type { Mark } from '@a-cloud/ui'
-import { assigneeMark, DAY_SECONDS, labelSignal, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, DAY_SECONDS, labelSignal, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
 import type { Config, IssueRow } from './types.ts'
 
 export type Group = 'none' | 'assignee' | 'priority' | 'epic'
@@ -46,7 +46,7 @@ type Look = Pick<View, 'config' | 't'>
 function details(view: Look, issue: IssueRow): Mark[] {
   const priority = priorityOf(issue.priority)
   const points: Mark[] = issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }]
-  const due: Mark[] = issue.dueDate === null ? [] : [{ kind: 'tag', label: issue.dueDate.slice(5), icon: 'calendar' }]
+  const due: Mark[] = issue.dueDate === null ? [] : [{ kind: 'tag', label: shortDate(issue.dueDate, view.t), icon: 'calendar' }]
   const parent = issue.parentSummary ?? issue.parentKey
   const epic: Mark[] = parent === null ? [] : [{ kind: 'tag', label: parent.slice(0, 100), strong: true }]
   const labels: Mark[] = issue.labels.slice(0, LABELS_ON_CARD).map((label) => ({ kind: 'tag', label, signal: labelSignal(label) }))

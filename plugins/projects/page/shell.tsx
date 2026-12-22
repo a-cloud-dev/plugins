@@ -1,4 +1,5 @@
-import { Hotkey, NavAction, NavItem, NavSection, Page, useState, useVisit, type ComponentProps } from '@a-cloud/ui'
+import { Hotkey, NavAction, NavItem, NavSection, Page, useState, type ComponentProps } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { CommandMenu } from './command-menu.tsx'
 import { CreateIssue, type IssueRequest } from './create-issue.tsx'
@@ -24,7 +25,7 @@ type ShellProps = {
 
 export function Shell({ frame, title, active, back, current, creating, onCreating, children }: ShellProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const [adding, setAdding] = useState(false)
   const starred = frame.projects.filter((project) => project.starred)
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)

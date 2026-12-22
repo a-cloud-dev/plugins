@@ -148,3 +148,17 @@ fn a_query_with_too_many_alternatives_is_refused() {
     let query = [group; 8].join(" and ");
     assert_eq!(w.get(&format!("/search?q={}", encoded(&query))).status, 422);
 }
+
+#[test]
+fn quick_search_finds_keys_and_words() {
+    let (mut w, _) = two_projects();
+    let first = w.read("/quick?q=web-1");
+    assert_eq!(first[0]["key"], "WEB-1");
+    let keys = w.read("/quick?q=WEB-");
+    let keys = keys.as_array().unwrap();
+    assert!(!keys.is_empty());
+    assert!(
+        keys.iter()
+            .all(|hit| hit["key"].as_str().unwrap().starts_with("WEB-"))
+    );
+}

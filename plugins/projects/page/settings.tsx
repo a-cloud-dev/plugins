@@ -1,5 +1,5 @@
-import { Button, Dialog, Row, Select, Stack, Tabs, Text, TextField, useRemember, useState, useVisit } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { Button, Dialog, Row, Select, Stack, Tabs, Text, TextField, useRemember, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post, put, remove } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
@@ -20,7 +20,7 @@ type Part = (typeof PARTS)[number]
 
 function Details({ project, people, send }: SettingsProps) {
   const t = useText()
-  const visit = useVisit()
+  const visit = useTurn()
   const [draft, setDraft] = useState({ name: project.name, description: project.description, color: project.color })
   const [asking, setAsking] = useState(false)
   const [typed, setTyped] = useState('')
