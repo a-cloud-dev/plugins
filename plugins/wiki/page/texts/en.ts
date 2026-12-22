@@ -50,7 +50,7 @@ export const en = {
   'edit.discard': "Discard draft",
   'edit.discard.sure': "Discard your draft? The published page stays as it is.",
   'edit.draftSaved': "Draft saved",
-  'edit.failed': "Could not save the draft",
+  'edit.failed': "Not saved yet, trying again …",
   'edit.fresh': "Every change is kept as your draft",
   'edit.heading': "Edit {title}",
   'edit.other': "{name} is also working on this page ({when}).",

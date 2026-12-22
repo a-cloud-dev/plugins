@@ -1,6 +1,10 @@
 import { useCall, useEffect, useRef, useState, type Doc } from '@a-cloud/ui'
 
 const PAUSE = 1200
+const AGAIN = 5000
+const LOST = /^failed \d+$/
+
+export const told = (failure: string): string => (LOST.test(failure) ? '' : failure)
 type Text = { title: string; doc: Doc | null }
 type Status = 'saved' | 'saving' | 'unsaved' | 'failed' | 'fresh'
 
@@ -16,6 +20,7 @@ export function useDraft(id: number, start: Text & { saved_at: string | null }) 
   const saved = useRef(text)
   const files = useRef<string[]>([])
   const stopped = useRef(false)
+  const gone = useRef(false)
   const running = useRef<Promise<boolean> | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
@@ -27,8 +32,12 @@ export function useDraft(id: number, start: Text & { saved_at: string | null }) 
     const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY }, { files: sending })
     const failure = Object.values(errors)[0] ?? (data === undefined ? '' : undefined)
     if (failure !== undefined) {
-      setReason(failure)
+      setReason(told(failure))
       setStatus('failed')
+      if (told(failure) === '' && !gone.current) {
+        clearTimeout(timer.current)
+        timer.current = setTimeout(() => void flush(), AGAIN)
+      }
       return false
     }
     saved.current = sent
@@ -55,7 +64,13 @@ export function useDraft(id: number, start: Text & { saved_at: string | null }) 
     timer.current = setTimeout(() => void flush(), PAUSE)
   }
 
-  useEffect(() => () => void flush(), [])
+  useEffect(
+    () => () => {
+      gone.current = true
+      void flush()
+    },
+    [],
+  )
 
   return {
     ...text,
@@ -74,7 +89,9 @@ export function useDraft(id: number, start: Text & { saved_at: string | null }) 
       return files.current
     },
     resume: () => {
+      if (gone.current) return
       stopped.current = false
+      if (latest.current !== saved.current) void flush()
     },
   }
 }

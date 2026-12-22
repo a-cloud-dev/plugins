@@ -21,6 +21,8 @@ export type EditData = {
   others: { person: string; updated_at: string }[]
 }
 
+const STILL_HERE = 1000
+
 function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () => void; onLook: () => void }) {
   const t = useT()
   return (
@@ -69,7 +71,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
     if (Object.keys(errors).length > 0) {
       setAsking(null)
       text.resume()
-    }
+    } else setTimeout(text.resume, STILL_HERE)
   }
   const discard = () => {
     text.stop()

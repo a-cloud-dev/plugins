@@ -52,7 +52,7 @@ export const de: Record<keyof typeof en, string> = {
   'edit.discard': "Entwurf verwerfen",
   'edit.discard.sure': "Deinen Entwurf verwerfen? Die veröffentlichte Seite bleibt, wie sie ist.",
   'edit.draftSaved': "Entwurf gespeichert",
-  'edit.failed': "Der Entwurf wurde nicht gespeichert",
+  'edit.failed': "Noch nicht gespeichert, neuer Versuch folgt …",
   'edit.fresh': "Jede Änderung wird als dein Entwurf behalten",
   'edit.heading': "{title} bearbeiten",
   'edit.other': "{name} arbeitet auch an dieser Seite ({when}).",
