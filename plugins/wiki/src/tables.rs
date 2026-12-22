@@ -1,0 +1,237 @@
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+#[acloud::resource("view", "comment", "edit", "delete", "share")]
+#[derive(Table)]
+pub struct Space {
+    pub id: Id,
+    #[unique]
+    pub key: String,
+    pub name: String,
+    pub description: String,
+    pub emoji: String,
+    pub colour: String,
+    pub kind: String,
+    #[index]
+    pub owner: String,
+    pub default_role: Option<i32>,
+    pub home_page: Option<i64>,
+    pub archived_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(
+    index(space, parent, position),
+    index(state, edited_at),
+    index(owner, state)
+)]
+pub struct WikiPage {
+    pub id: Id,
+    #[references(Space, on_delete = cascade)]
+    pub space: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[index]
+    pub parent: Option<Id>,
+    pub position: i64,
+    pub title: String,
+    pub emoji: String,
+    pub cover: String,
+    pub owner: String,
+    pub state: String,
+    pub state_at: Option<Timestamp>,
+    pub published: Option<i32>,
+    pub excerpt: String,
+    pub editor: Option<String>,
+    pub edited_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(page, number))]
+pub struct PageVersion {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    pub number: i32,
+    pub title: String,
+    pub doc: Json<Value>,
+    pub author: String,
+    pub created_at: Timestamp,
+    pub summary: String,
+}
+
+#[derive(Table)]
+#[table(unique(page, person))]
+pub struct Draft {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    #[index]
+    pub person: String,
+    pub title: String,
+    pub doc: Json<Value>,
+    pub base_number: i32,
+    pub updated_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(source, target))]
+pub struct PageLink {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub source: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[index]
+    pub target: Id,
+}
+
+#[derive(Table)]
+#[table(unique(page, label))]
+pub struct PageLabel {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    #[index]
+    pub label: String,
+}
+
+#[derive(Table)]
+pub struct Word {
+    pub id: Id,
+    #[unique]
+    pub text: String,
+}
+
+#[derive(Table)]
+pub struct PageText {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[unique]
+    pub page: Id,
+    pub title_words: Json<Value>,
+    pub words: Json<Value>,
+    pub body: String,
+}
+
+#[derive(Table)]
+#[table(unique(page, person, emoji))]
+pub struct Reaction {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    pub person: String,
+    pub emoji: String,
+}
+
+#[derive(Table)]
+#[table(unique(page, person, kind), index(person, kind))]
+pub struct PageMark {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    pub person: String,
+    pub kind: String,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(space, person, kind), index(person, kind))]
+pub struct SpaceMark {
+    pub id: Id,
+    #[references(Space, on_delete = cascade)]
+    pub space: Id,
+    pub person: String,
+    pub kind: String,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(page, person), index(person, visited_at))]
+pub struct Visit {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    pub person: String,
+    pub visited_at: Timestamp,
+    pub visits: i32,
+}
+
+#[derive(Table)]
+pub struct Comment {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[index]
+    pub page: Id,
+    #[references(Comment, on_delete = cascade)]
+    #[index]
+    pub parent: Option<Id>,
+    pub author: String,
+    pub body: Json<Value>,
+    pub quote: Option<String>,
+    pub resolved_at: Option<Timestamp>,
+    pub resolved_by: Option<String>,
+    pub created_at: Timestamp,
+    pub edited_at: Option<Timestamp>,
+}
+
+#[acloud::resource("view", "edit", "delete", "share")]
+#[derive(Table)]
+#[table(unique(page, kind))]
+pub struct Restriction {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    pub kind: String,
+}
+
+#[derive(Table)]
+pub struct RestrictionMember {
+    pub id: Id,
+    #[references(Restriction, on_delete = cascade)]
+    #[index]
+    pub restriction: Id,
+    pub grantee_kind: String,
+    pub grantee: String,
+}
+
+#[derive(Table)]
+#[table(unique(page, restriction))]
+pub struct Guard {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    #[references(Restriction, on_delete = cascade)]
+    #[index]
+    pub restriction: Id,
+    pub kind: String,
+}
+
+#[derive(Table)]
+pub struct Template {
+    pub id: Id,
+    #[references(Space, on_delete = cascade)]
+    #[index]
+    pub space: Id,
+    pub owner: String,
+    pub title: String,
+    pub emoji: String,
+    pub description: String,
+    pub doc: Json<Value>,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Attachment {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[index]
+    pub page: Id,
+    pub owner: String,
+    pub name: String,
+    pub media_type: String,
+    pub size: i64,
+    #[index]
+    pub blob: String,
+    pub created_at: Timestamp,
+}

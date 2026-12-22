@@ -1,0 +1,145 @@
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use crate::access::{Access, Role};
+use crate::blocks::document;
+use crate::builtins::BUILTINS;
+use crate::language::{pick, refuse};
+use crate::tables::{NewTemplate, Template};
+use crate::{content, document as text};
+
+pub struct Loaded {
+    pub title: String,
+    pub emoji: String,
+    pub doc: Value,
+}
+
+#[data]
+pub struct TemplateRow {
+    pub id: String,
+    pub title: String,
+    pub emoji: String,
+    pub description: String,
+    pub custom: Option<Id>,
+}
+
+#[data]
+pub struct TemplateInput {
+    pub title: String,
+    #[serde(default)]
+    pub description: String,
+}
+
+pub fn list(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
+    let german = access.german();
+    let built = BUILTINS.iter().map(|one| TemplateRow {
+        id: format!("builtin:{}", one.id),
+        title: pick(german, one.title.0, one.title.1).to_owned(),
+        emoji: one.emoji.to_owned(),
+        description: pick(german, one.description.0, one.description.1).to_owned(),
+        custom: None,
+    });
+    let mut out: Vec<TemplateRow> = built.collect();
+    out.extend(custom(access, space)?);
+    Ok(out)
+}
+
+pub fn custom(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
+    access.require_space(space, Role::View)?;
+    let rows: Vec<(Id, String, String, String)> = acloud::db::statement(
+        "SELECT id, title, emoji, description FROM template WHERE space = $1 ORDER BY lower(title), id LIMIT 200",
+    )
+    .bind(space)
+    .rows()?;
+    let shown = rows
+        .into_iter()
+        .map(|(id, title, emoji, description)| TemplateRow {
+            id: format!("custom:{id}"),
+            title,
+            emoji,
+            description,
+            custom: Some(id),
+        });
+    Ok(shown.collect())
+}
+
+pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
+    if id.is_empty() {
+        return Ok(Loaded {
+            title: String::new(),
+            emoji: String::new(),
+            doc: text::blank(),
+        });
+    }
+    if let Some(name) = id.strip_prefix("builtin:") {
+        let german = access.german();
+        let built = BUILTINS.iter().find(|one| one.id == name);
+        let built = built.ok_or_else(Error::not_found)?;
+        return Ok(Loaded {
+            title: pick(german, built.title.0, built.title.1).to_owned(),
+            emoji: built.emoji.to_owned(),
+            doc: document((built.build)(german)),
+        });
+    }
+    let number: Id = id.strip_prefix("custom:").unwrap_or_default().parse()?;
+    let found = in_space(space, number)?;
+    Ok(Loaded {
+        title: found.title,
+        emoji: found.emoji,
+        doc: found.doc.0,
+    })
+}
+
+fn in_space(space: Id, id: Id) -> Result<Template> {
+    let found = Template::get(id)?;
+    if found.space == space {
+        return Ok(found);
+    }
+    Err(Error::not_found())
+}
+
+fn clean(input: &TemplateInput) -> Result<(String, String)> {
+    let title = input.title.trim();
+    if title.is_empty() || title.chars().count() > 120 {
+        return Err(refuse(
+            "A template needs a name of at most 120 characters",
+            "Eine Vorlage braucht einen Namen mit höchstens 120 Zeichen",
+        ));
+    }
+    let description = input.description.trim().chars().take(500).collect();
+    Ok((title.to_owned(), description))
+}
+
+pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
+    let page = access.page(page, Role::Edit)?.page;
+    let (title, description) = clean(input)?;
+    let made = Template::insert(NewTemplate {
+        space: page.space,
+        owner: access.me().to_owned(),
+        title,
+        emoji: page.emoji.clone(),
+        description,
+        doc: Json(content::shown_doc(access, &page)?),
+        created_at: Timestamp::now(),
+    })?;
+    Ok(made.id)
+}
+
+pub fn rename(access: &Access, space: Id, id: Id, input: &TemplateInput) -> Result<()> {
+    access.require_space(space, Role::Edit)?;
+    let (title, description) = clean(input)?;
+    let found = in_space(space, id)?;
+    Template {
+        title,
+        description,
+        ..found
+    }
+    .update()?;
+    Ok(())
+}
+
+pub fn delete(access: &Access, space: Id, id: Id) -> Result<()> {
+    access.require_space(space, Role::Edit)?;
+    in_space(space, id)?;
+    Template::delete(id)
+}

@@ -1,0 +1,89 @@
+use acloud::prelude::*;
+
+#[data]
+pub struct SpaceQuery {
+    #[serde(default)]
+    pub q: String,
+    #[serde(default)]
+    pub archived: bool,
+}
+
+#[data]
+pub struct Asked {
+    #[serde(default)]
+    pub q: String,
+}
+
+#[data]
+pub struct Compare {
+    pub show: Option<i32>,
+    pub from: Option<i32>,
+    pub to: Option<i32>,
+}
+
+#[data]
+pub struct On {
+    pub on: bool,
+}
+
+#[data]
+pub struct ReactionInput {
+    pub emoji: String,
+    pub on: bool,
+}
+
+#[data]
+pub struct StateInput {
+    pub state: String,
+}
+
+#[data]
+pub struct LookInput {
+    pub emoji: String,
+    pub cover: String,
+}
+
+#[data]
+pub struct LabelInput {
+    pub labels: Vec<String>,
+}
+
+#[data]
+pub struct DraftInput {
+    pub title: String,
+    pub doc: acloud::serde_json::Value,
+}
+
+#[data]
+pub struct PublishInput {
+    pub title: String,
+    pub doc: acloud::serde_json::Value,
+    #[serde(default)]
+    pub expected: Option<i32>,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub quiet: bool,
+}
+
+#[data]
+pub struct BodyInput {
+    pub body: acloud::serde_json::Value,
+}
+
+#[data]
+pub struct KeyInput {
+    pub key: String,
+}
+
+#[data]
+pub struct Saved {
+    pub saved_at: Timestamp,
+}
+
+#[data]
+pub struct PartyHit {
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+}

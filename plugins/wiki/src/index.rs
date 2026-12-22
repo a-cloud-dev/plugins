@@ -1,0 +1,145 @@
+use std::collections::BTreeSet;
+
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::search::{Batch, Entry};
+use acloud::serde_json::{Value, json};
+
+use crate::jobs;
+use crate::tables::{NewPageText, PageText};
+
+const MOST_WORDS: usize = 4000;
+const MOST_LETTERS: usize = 60;
+const MOST_SUBJECTS: usize = 10;
+const MOST_TEXT: usize = 12_000;
+const MOST_BODY: usize = 200_000;
+pub const AT_ONCE: usize = 40;
+
+pub fn words(text: &str) -> BTreeSet<String> {
+    text.split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(|word| word.to_lowercase().chars().take(MOST_LETTERS).collect())
+        .take(MOST_WORDS * 10)
+        .collect()
+}
+
+pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
+    let title_words = words(title);
+    let mut all: Vec<String> = title_words.iter().cloned().collect();
+    all.extend(words(body).into_iter().take(MOST_WORDS));
+    all.sort();
+    all.dedup();
+    let all = json!(all);
+    statement(
+        "INSERT INTO word (text) SELECT found.value FROM jsonb_array_elements_text($1) AS found
+         WHERE NOT EXISTS (SELECT 1 FROM word w WHERE w.text = found.value)
+         ORDER BY found.value ON CONFLICT DO NOTHING",
+    )
+    .bind(Json(all.clone()))
+    .execute()?;
+    statement("DELETE FROM page_text WHERE page = $1")
+        .bind(page)
+        .execute()?;
+    PageText::insert(NewPageText {
+        page,
+        title_words: Json(json!(title_words)),
+        words: Json(all),
+        body: body.chars().take(MOST_BODY).collect(),
+    })?;
+    Ok(())
+}
+
+fn short(text: &str, most: usize) -> String {
+    text.chars().take(most).collect()
+}
+
+type Row = (Id, Id, String, String, Timestamp, Option<Json<Value>>);
+
+fn entry(row: Row) -> Option<Entry> {
+    let (page, space, title, body, changed_at, guards) = row;
+    let guards = guards.map(|found| found.0).unwrap_or_default();
+    let mut about = vec![Subject::new("space", space)];
+    let ids = guards.as_array().into_iter().flatten();
+    about.extend(
+        ids.filter_map(Value::as_i64)
+            .map(|id| Subject::new("restriction", id)),
+    );
+    (about.len() <= MOST_SUBJECTS).then(|| Entry {
+        id: page.to_string(),
+        about,
+        title: short(&title, 300),
+        text: body,
+        path: format!("/pages/{page}"),
+        changed_at,
+    })
+}
+
+fn entries(ids: &[Id]) -> Result<Vec<Entry>> {
+    let rows: Vec<Row> = statement(
+        "SELECT p.id, p.space, p.title, left(t.body, $2), coalesce(p.edited_at, p.created_at),
+                (SELECT jsonb_agg(g.restriction) FROM guard g WHERE g.page = p.id AND g.kind = 'view')
+         FROM wiki_page p JOIN page_text t ON t.page = p.id JOIN space s ON s.id = p.space
+         WHERE p.id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+           AND p.state = 'current' AND s.archived_at IS NULL",
+    )
+    .bind(Json(json!(ids)))
+    .bind(i32::try_from(MOST_TEXT)?)
+    .rows()?;
+    Ok(rows.into_iter().filter_map(entry).collect())
+}
+
+pub fn write(ids: &[Id]) -> Result<()> {
+    let found = entries(ids)?;
+    let gone: Vec<String> = ids
+        .iter()
+        .map(Id::to_string)
+        .filter(|id| found.iter().all(|entry| &entry.id != id))
+        .collect();
+    if !gone.is_empty() {
+        acloud::search::remove(&gone)?;
+    }
+    if !found.is_empty() {
+        acloud::search::put(&found)?;
+    }
+    Ok(())
+}
+
+pub fn refresh(ids: &[Id]) -> Result<()> {
+    if ids.len() <= AT_ONCE {
+        return if ids.is_empty() { Ok(()) } else { write(ids) };
+    }
+    for some in ids.chunks(AT_ONCE) {
+        jobs::work::INDEX_PAGES.enqueue(&jobs::PageWork {
+            pages: some.to_vec(),
+        })?;
+    }
+    Ok(())
+}
+
+pub fn forget(ids: &[Id]) -> Result<()> {
+    let ids: Vec<String> = ids.iter().map(Id::to_string).collect();
+    for some in ids.chunks(1000) {
+        acloud::search::remove(some)?;
+    }
+    Ok(())
+}
+
+pub fn everything(after: Option<String>, limit: u32) -> Result<Batch> {
+    let after: i64 = after.and_then(|id| id.parse().ok()).unwrap_or(0);
+    let limit = limit.min(u32::try_from(AT_ONCE)?);
+    let rows: Vec<(Id,)> = statement(
+        "SELECT p.id FROM wiki_page p JOIN space s ON s.id = p.space
+         WHERE p.id > $1 AND p.published IS NOT NULL AND p.state = 'current' AND s.archived_at IS NULL
+         ORDER BY p.id LIMIT $2",
+    )
+    .bind(after)
+    .bind(i64::from(limit))
+    .rows()?;
+    let ids: Vec<Id> = rows.into_iter().map(|(id,)| id).collect();
+    let is_full = ids.len() == limit as usize;
+    let next = ids.last().filter(|_| is_full).map(Id::to_string);
+    Ok(Batch {
+        entries: entries(&ids)?,
+        next,
+    })
+}

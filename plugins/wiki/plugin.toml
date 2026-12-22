@@ -1,37 +1,15 @@
-id = "wiki"
-name = "Wiki"
-version = "2.2.0"
-runtime = "wasm"
-entry = "plugin.wasm"
-author = "a-cloud-dev/plugins"
-homepage = "https://github.com/a-cloud-dev/plugins/tree/main/plugins/wiki"
-category = "knowledge"
-description = "Spaces, collaborative Markdown pages, revision history, stars, and Drive attachments — installable with 1 click."
-icon = "assets/icon.svg"
-screenshots = ["docs/wiki.webp", "docs/checklist.webp"]
-video = "docs/demo.mp4"
-home = "/apps/wiki"
+[notifications.mention]
+en = "{person} mentioned you on {title}"
+de = "{person} hat dich in „{title}“ erwähnt"
 
-[network]
-default_min_zone = "public"
+[notifications.comment]
+en = "{person} commented on {title}"
+de = "{person} hat „{title}“ kommentiert"
 
-[capabilities]
-scopes = ["storage:collections", "storage:kv", "users:read", "files:read", "entity:links"]
+[notifications.changed]
+en = "{person} published a new version of {title}"
+de = "{person} hat eine neue Version von „{title}“ veröffentlicht"
 
-[[contributes.slots]]
-id = "wiki-main"
-target = "app.main"
-mode = "canvas"
-entry = "assets/index.html"
-title = "Wiki"
-
-[descriptions]
-en = "Write a team handbook in shared spaces. Edit pages together, discuss decisions in comments, and revisit earlier versions when plans change."
-de = "Schreibt euer Team-Handbuch in gemeinsamen Bereichen. Bearbeitet Seiten zusammen, besprecht Entscheidungen in Kommentaren und schaut bei Bedarf frühere Versionen nach."
-
-[[changelog]]
-version = "2.2.0"
-date = "2026-12-20"
-[changelog.entries]
-en = ["Brought Wiki back as a native a.cloud app.", "Integrated shared editor controls into the plugin suite."]
-de = ["Wiki ist wieder als native a.cloud-App verfügbar.", "Die Plugin-Suite verwendet gemeinsame Editor-Bedienelemente."]
+[notifications.added]
+en = "{person} added the page {title}"
+de = "{person} hat die Seite „{title}“ angelegt"

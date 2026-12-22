@@ -1,0 +1,122 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use crate::access::Access;
+use crate::document::{Extract, extract};
+use crate::names::{Names, PersonRef};
+use crate::tables::{NewPageLink, NewPageVersion, PageLink, PageVersion, WikiPage};
+use crate::{content, index};
+
+const EXCERPT: usize = 240;
+const MOST_LISTED: i64 = 500;
+
+#[data]
+pub struct VersionRow {
+    pub number: i32,
+    pub title: String,
+    pub author: PersonRef,
+    pub created_at: Timestamp,
+    pub summary: String,
+    pub restored: Option<i32>,
+}
+
+pub fn write(
+    page: &WikiPage,
+    person: &str,
+    title: &str,
+    doc: &Value,
+    summary: &str,
+) -> Result<(i32, Extract)> {
+    statement("SELECT id FROM wiki_page WHERE id = $1 FOR UPDATE")
+        .bind(page.id)
+        .one::<(Id,)>()?;
+    let last: Option<(i32,)> =
+        statement("SELECT coalesce(max(number), 0) FROM page_version WHERE page = $1")
+            .bind(page.id)
+            .one()?;
+    let number = last.map_or(0, |(number,)| number) + 1;
+    let now = Timestamp::now();
+    PageVersion::insert(NewPageVersion {
+        page: page.id,
+        number,
+        title: title.to_owned(),
+        doc: Json(doc.clone()),
+        author: person.to_owned(),
+        created_at: now,
+        summary: summary.to_owned(),
+    })?;
+    let found = extract(doc);
+    let excerpt: String = found.text.chars().take(EXCERPT).collect();
+    statement(
+        "UPDATE wiki_page SET title = $2, excerpt = $3, published = $4, editor = $5, edited_at = $6 WHERE id = $1",
+    )
+    .bind(page.id)
+    .bind(title.to_owned())
+    .bind(excerpt)
+    .bind(number)
+    .bind(person.to_owned())
+    .bind(now)
+    .execute()?;
+    write_links(page.id, &found)?;
+    index::write_text(page.id, title, &found.text)?;
+    Ok((number, found))
+}
+
+fn write_links(page: Id, found: &Extract) -> Result<()> {
+    statement("DELETE FROM page_link WHERE source = $1")
+        .bind(page)
+        .execute()?;
+    let wanted = found.links.iter().filter(|id| **id != page.get());
+    let targets = WikiPage::query()
+        .filter(WikiPage::ID.is_in(wanted.map(|id| Id::from(*id)).take(500)))
+        .all()?;
+    PageLink::insert_all(targets.into_iter().map(|target| NewPageLink {
+        source: page,
+        target: target.id,
+    }))?;
+    Ok(())
+}
+
+pub fn find(page: Id, number: i32) -> Result<PageVersion> {
+    PageVersion::query()
+        .filter(PageVersion::PAGE.eq(page))
+        .filter(PageVersion::NUMBER.eq(number))
+        .first()?
+        .ok_or_else(Error::not_found)
+}
+
+pub fn list(page: Id) -> Result<Vec<VersionRow>> {
+    let rows: Vec<(i32, String, String, Timestamp, String)> = statement(
+        "SELECT number, title, author, created_at, summary FROM page_version WHERE page = $1 ORDER BY number DESC LIMIT $2",
+    )
+    .bind(page)
+    .bind(MOST_LISTED)
+    .rows()?;
+    let names = Names::of(rows.iter().map(|row| &row.2))?;
+    let shown = rows.into_iter().map(|row| VersionRow {
+        number: row.0,
+        title: row.1,
+        author: names.person(&row.2),
+        created_at: row.3,
+        restored: row
+            .4
+            .strip_prefix("restored:")
+            .and_then(|number| number.parse().ok()),
+        summary: row.4,
+    });
+    Ok(shown.collect())
+}
+
+pub fn restore(access: &Access, page: Id, number: i32) -> Result<i32> {
+    access.editable(page)?;
+    let old = find(page, number)?;
+    let input = content::Publication {
+        title: old.title,
+        doc: old.doc.0,
+        expected: None,
+        summary: format!("restored:{number}"),
+        quiet: false,
+    };
+    content::publish(access, page, input)
+}

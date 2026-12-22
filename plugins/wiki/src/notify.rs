@@ -1,0 +1,90 @@
+use std::collections::BTreeSet;
+
+use acloud::db::statement;
+use acloud::notifications::Notification;
+use acloud::prelude::*;
+
+use crate::access::Access;
+use crate::tables::WikiPage;
+
+const MOST_SUBJECTS: usize = 9;
+const MOST_RECIPIENTS: usize = 500;
+
+fn watchers(text: &'static str, id: Id) -> Result<BTreeSet<String>> {
+    let rows: Vec<(String,)> = statement(text).bind(id).rows()?;
+    Ok(rows.into_iter().map(|(person,)| person).collect())
+}
+
+pub fn page_watchers(page: Id) -> Result<BTreeSet<String>> {
+    watchers(
+        "SELECT person FROM page_mark WHERE page = $1 AND kind = 'watch'",
+        page,
+    )
+}
+
+pub fn space_watchers(space: Id) -> Result<BTreeSet<String>> {
+    watchers(
+        "SELECT person FROM space_mark WHERE space = $1 AND kind = 'watch'",
+        space,
+    )
+}
+
+pub fn send(
+    access: &Access,
+    kind: &str,
+    page: &WikiPage,
+    title: &str,
+    people: &BTreeSet<String>,
+) -> Result<()> {
+    let people: Vec<String> = people
+        .iter()
+        .filter(|person| *person != access.me())
+        .cloned()
+        .collect();
+    if people.is_empty() {
+        return Ok(());
+    }
+    let guards: Vec<(Id,)> =
+        statement("SELECT restriction FROM guard WHERE page = $1 AND kind = 'view'")
+            .bind(page.id)
+            .rows()?;
+    if guards.len() > MOST_SUBJECTS {
+        return Ok(());
+    }
+    let short: String = title.chars().take(150).collect();
+    let mut note = Notification::new(
+        kind,
+        Subject::new("space", page.space),
+        format!("/pages/{}", page.id),
+    )
+    .argument("person", access.actor.name.clone())
+    .argument("title", short);
+    for (guard,) in guards {
+        note = note.about(Subject::new("restriction", guard));
+    }
+    for some in people.chunks(MOST_RECIPIENTS) {
+        note.send(some)?;
+    }
+    Ok(())
+}
+
+pub fn published(
+    access: &Access,
+    page: &WikiPage,
+    title: &str,
+    number: i32,
+    fresh: &BTreeSet<String>,
+    quiet: bool,
+) -> Result<()> {
+    send(access, "mention", page, title, fresh)?;
+    if quiet {
+        return Ok(());
+    }
+    let mut people = space_watchers(page.space)?;
+    if number > 1 {
+        people.extend(page_watchers(page.id)?);
+    }
+    let people = people.difference(fresh).cloned().collect();
+    let kind = if number > 1 { "changed" } else { "added" };
+    send(access, kind, page, title, &people)
+}

@@ -1,0 +1,196 @@
+use std::collections::BTreeSet;
+
+use acloud::db::statement;
+use acloud::prelude::*;
+
+use crate::access::{Access, Role};
+use crate::language::refuse;
+use crate::tables::{
+    NewRestriction, NewRestrictionMember, Restriction, RestrictionMember, WikiPage,
+};
+use crate::{guards, index};
+
+const MOST_MEMBERS: usize = 100;
+const MEMBER: &[&str] = &["view"];
+const KEEPER: &[&str] = &["view", "edit", "delete", "share"];
+
+#[data]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Party {
+    pub kind: String,
+    pub id: String,
+}
+
+#[data]
+pub struct NamedParty {
+    pub kind: String,
+    pub id: String,
+    pub name: String,
+}
+
+#[data]
+pub struct RestrictionInput {
+    #[serde(default)]
+    pub view: Vec<Party>,
+    #[serde(default)]
+    pub edit: Vec<Party>,
+}
+
+#[data]
+pub struct Restrictions {
+    pub view: Vec<NamedParty>,
+    pub edit: Vec<NamedParty>,
+    pub inherited: Vec<InheritedFrom>,
+}
+
+#[data]
+pub struct InheritedFrom {
+    pub page: Id,
+    pub title: String,
+    pub kind: String,
+}
+
+impl Party {
+    pub fn grantee(&self) -> Result<Grantee> {
+        match self.kind.as_str() {
+            "user" => Ok(Grantee::User(self.id.clone())),
+            "group" => Ok(Grantee::Group(self.id.clone())),
+            _ => Err(refuse(
+                "Pick a person or a group",
+                "Wähle eine Person oder Gruppe",
+            )),
+        }
+    }
+
+    pub fn of(grantee: &Grantee) -> Self {
+        let (kind, id) = match grantee {
+            Grantee::User(id) => ("user", id),
+            Grantee::Group(id) => ("group", id),
+        };
+        Self {
+            kind: kind.to_owned(),
+            id: id.clone(),
+        }
+    }
+}
+
+pub fn named(parties: &[Party]) -> Result<Vec<NamedParty>> {
+    let grantees = parties
+        .iter()
+        .map(Party::grantee)
+        .collect::<Result<Vec<_>>>()?;
+    let mut names = Vec::new();
+    for some in grantees.chunks(100) {
+        names.extend(acloud::directory::lookup(some)?);
+    }
+    let shown = parties.iter().zip(&grantees).map(|(party, grantee)| {
+        let found = names.iter().find(|name| &name.grantee() == grantee);
+        NamedParty {
+            kind: party.kind.clone(),
+            id: party.id.clone(),
+            name: found.map_or_else(|| "?".to_owned(), |party| party.name.clone()),
+        }
+    });
+    Ok(shown.collect())
+}
+
+fn members(page: Id, kind: &str) -> Result<Vec<NamedParty>> {
+    let rows: Vec<(String, String)> = statement(
+        "SELECT m.grantee_kind, m.grantee FROM restriction_member m JOIN restriction r ON r.id = m.restriction
+         WHERE r.page = $1 AND r.kind = $2 ORDER BY m.id",
+    )
+    .bind(page)
+    .bind(kind.to_owned())
+    .rows()?;
+    let parties: Vec<Party> = rows
+        .into_iter()
+        .map(|(kind, id)| Party { kind, id })
+        .collect();
+    named(&parties)
+}
+
+pub fn list(access: &Access, page: Id) -> Result<Restrictions> {
+    access.page(page, Role::Edit)?;
+    let inherited: Vec<(Id, String, String)> = statement(
+        "SELECT p.id, p.title, r.kind FROM guard g JOIN restriction r ON r.id = g.restriction
+         JOIN wiki_page p ON p.id = r.page WHERE g.page = $1 AND r.page <> $1 ORDER BY r.id",
+    )
+    .bind(page)
+    .rows()?;
+    Ok(Restrictions {
+        view: members(page, "view")?,
+        edit: members(page, "edit")?,
+        inherited: inherited
+            .into_iter()
+            .map(|(page, title, kind)| InheritedFrom { page, title, kind })
+            .collect(),
+    })
+}
+
+fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Result<()> {
+    if parties.len() > MOST_MEMBERS {
+        return Err(refuse(
+            "Name at most 100 people and groups",
+            "Nenne höchstens 100 Personen und Gruppen",
+        ));
+    }
+    let made = Restriction::insert(NewRestriction {
+        page,
+        kind: kind.to_owned(),
+    })?;
+    RestrictionMember::insert_all(parties.iter().map(|party| NewRestrictionMember {
+        restriction: made.id,
+        grantee_kind: party.kind.clone(),
+        grantee: party.id.clone(),
+    }))?;
+    let me = Grantee::User(access.me().to_owned());
+    let mut shares = vec![(me.clone(), KEEPER)];
+    for party in parties {
+        let grantee = party.grantee()?;
+        if grantee != me {
+            shares.push((grantee, MEMBER));
+        }
+    }
+    Restriction::item(made.id).register_shared(&shares)
+}
+
+pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
+    access.editable(page)?;
+    let old: Vec<(Id,)> = statement("SELECT id FROM restriction WHERE page = $1")
+        .bind(page)
+        .rows()?;
+    statement("DELETE FROM restriction WHERE page = $1")
+        .bind(page)
+        .execute()?;
+    let myself = Party {
+        kind: "user".to_owned(),
+        id: access.me().to_owned(),
+    };
+    let editors: BTreeSet<Party> = input.edit.iter().cloned().collect();
+    let viewers: BTreeSet<Party> = input.view.iter().cloned().collect();
+    if !editors.is_empty() {
+        let mut all = editors.clone();
+        all.insert(myself.clone());
+        add(access, page, "edit", &all)?;
+    }
+    if !viewers.is_empty() {
+        let mut all: BTreeSet<Party> = viewers.union(&editors).cloned().collect();
+        all.insert(myself);
+        add(access, page, "view", &all)?;
+    }
+    for (id,) in old {
+        let item = Restriction::item(id);
+        if item.can("delete")? && item.can("share")? {
+            item.unregister()?;
+        }
+    }
+    guards::rebuild(page)?;
+    index::refresh(&guards::subtree(page)?)
+}
+
+pub fn is_restricted(page: &WikiPage) -> Result<bool> {
+    let found: Option<(i64,)> = statement("SELECT count(*) FROM guard WHERE page = $1")
+        .bind(page.id)
+        .one()?;
+    Ok(found.is_some_and(|(count,)| count > 0))
+}

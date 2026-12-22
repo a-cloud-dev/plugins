@@ -1,0 +1,86 @@
+use acloud::pages::{Answer, Presentation, show};
+use acloud::prelude::*;
+
+use crate::access::{Access, Role};
+use crate::export::{self, Export};
+use crate::frame::{self, Frame};
+use crate::views::{self, Comparison, ExportFiles, History, ShownVersion};
+use crate::{attachments, diff, versions};
+
+fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
+    let old = versions::find(page, from)?;
+    let new = versions::find(page, to)?;
+    let mut lines = diff::compare(&[old.title.clone()], &[new.title.clone()]);
+    lines.extend(diff::compare(
+        &diff::lines(&old.doc),
+        &diff::lines(&new.doc),
+    ));
+    Ok(Comparison { from, to, lines })
+}
+
+pub fn history(
+    access: &Access,
+    id: Id,
+    (number, from, to): (Option<i32>, Option<i32>, Option<i32>),
+) -> Result<Answer> {
+    let found = access.page(id, Role::View)?;
+    let page = found.page;
+    let held = attachments::of(id)?;
+    let shown = match number {
+        Some(number) => {
+            let version = versions::find(id, number)?;
+            Some(ShownVersion {
+                number,
+                title: version.title,
+                images: views::found_pictures(&held, &version.doc),
+                doc: version.doc.0,
+            })
+        }
+        None => None,
+    };
+    let compared = match (from, to) {
+        (Some(from), Some(to)) => Some(compared(id, from.min(to), from.max(to))?),
+        _ => None,
+    };
+    let answer = show(&History {
+        frame: Frame::on_page(access, &page)?,
+        id,
+        title: page.title.clone(),
+        role: found.role,
+        current: page.published.unwrap_or(0),
+        versions: versions::list(id)?,
+        shown,
+        compared,
+    })?;
+    Ok(views::with_files(answer, &held, false))
+}
+
+fn answer(frame: Frame, title: String, back: String, made: &Export) -> Result<Answer> {
+    let answer = show(&ExportFiles {
+        frame,
+        title,
+        back,
+        pages: i64::try_from(made.pages)?,
+        markdown: "markdown".to_owned(),
+        html: "html".to_owned(),
+    })?;
+    Ok(answer
+        .file("markdown", &made.markdown, Presentation::Download)
+        .file("html", &made.html, Presentation::Download))
+}
+
+pub fn page_export(id: Id) -> Result<Answer> {
+    let access = Access::load()?;
+    let page = access.page(id, Role::View)?.page;
+    let made = export::page(&access, &page)?;
+    let frame = Frame::on_page(&access, &page)?;
+    answer(frame, page.title, format!("/pages/{id}"), &made)
+}
+
+pub fn space_export(key: &str) -> Result<Answer> {
+    let access = Access::load()?;
+    let space = frame::by_key(&access, key)?;
+    let made = export::space(&access, &space)?;
+    let frame = Frame::in_space(&access, &space)?;
+    answer(frame, space.name, format!("/spaces/{key}"), &made)
+}

@@ -1,0 +1,106 @@
+use acloud::blobs::{self, Blob};
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use crate::access::{Access, Role};
+use crate::markup::escape;
+use crate::tables::{Space, WikiPage};
+use crate::{content, html, markdown};
+
+const MOST_PAGES: i64 = 200;
+
+pub struct Export {
+    pub markdown: Blob,
+    pub html: Blob,
+    pub pages: usize,
+}
+
+struct Part {
+    title: String,
+    depth: i32,
+    doc: Value,
+}
+
+fn file_name(title: &str) -> String {
+    let clean: String = title
+        .chars()
+        .map(|c| {
+            if c.is_alphanumeric() || c == ' ' || c == '-' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .take(80)
+        .collect();
+    match clean.trim() {
+        "" => "wiki".to_owned(),
+        name => name.to_owned(),
+    }
+}
+
+fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
+    let mut text = String::new();
+    let mut body = String::new();
+    for part in parts {
+        let level = usize::try_from(part.depth.clamp(0, 5))? + 1;
+        text.push_str(&format!(
+            "{} {}\n\n{}\n",
+            "#".repeat(level),
+            part.title,
+            markdown::write(&part.doc)
+        ));
+        body.push_str(&format!(
+            "<section><h1>{}</h1>{}</section>",
+            escape(&part.title),
+            html::write(&part.doc)
+        ));
+    }
+    let name = file_name(title);
+    let language = if access.german() { "de" } else { "en" };
+    let page = html::page(title, language, &body);
+    Ok(Export {
+        markdown: blobs::store(&format!("{name}.md"), "text/markdown", text.as_bytes())?,
+        html: blobs::store(&format!("{name}.html"), "text/html", page.as_bytes())?,
+        pages: parts.len(),
+    })
+}
+
+pub fn page(access: &Access, page: &WikiPage) -> Result<Export> {
+    let part = Part {
+        title: page.title.clone(),
+        depth: 0,
+        doc: content::shown_doc(access, page)?,
+    };
+    store(access, &page.title, &[part])
+}
+
+pub fn space(access: &Access, space: &Space) -> Result<Export> {
+    access.require_space(space.id, Role::View)?;
+    let rows: Vec<(Id, String, i32)> = access
+        .ask(crate::visible_with!(
+            "tree AS (
+                 SELECT id, 0 AS depth, ARRAY[position, id] AS path FROM wiki_page
+                 WHERE space = $5 AND parent IS NULL AND state = 'current'
+                 UNION ALL
+                 SELECT c.id, tree.depth + 1, tree.path || ARRAY[c.position, c.id]
+                 FROM wiki_page c JOIN tree ON c.parent = tree.id WHERE c.state = 'current')
+             SELECT p.id, p.title, tree.depth FROM tree JOIN wiki_page p ON p.id = tree.id
+             WHERE p.published IS NOT NULL AND ",
+            crate::may_see!(),
+            " ORDER BY tree.path LIMIT $6"
+        ))
+        .bind(space.id)
+        .bind(MOST_PAGES)
+        .rows()?;
+    let mut parts = Vec::with_capacity(rows.len());
+    for (id, title, depth) in rows {
+        let doc = content::published_doc(&WikiPage::get(id)?)?;
+        parts.push(Part {
+            title,
+            depth,
+            doc: doc.unwrap_or_default(),
+        });
+    }
+    store(access, &space.name, &parts)
+}

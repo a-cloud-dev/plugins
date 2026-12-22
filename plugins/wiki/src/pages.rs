@@ -1,0 +1,155 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use crate::access::{Access, Role};
+use crate::language::refuse;
+use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
+use crate::{document, guards, templates, versions};
+
+const MOST_TITLE: usize = 250;
+pub const COVERS: [&str; 8] = [
+    "sky", "mint", "sand", "rose", "plum", "night", "forest", "stone",
+];
+
+#[derive(Clone, Copy)]
+pub struct Place {
+    pub space: Id,
+    pub parent: Option<Id>,
+}
+
+#[derive(Clone, Copy)]
+pub struct Look<'a> {
+    pub title: &'a str,
+    pub emoji: &'a str,
+}
+
+#[data]
+pub struct PageInput {
+    pub space: Id,
+    #[serde(default)]
+    pub parent: Option<Id>,
+    #[serde(default)]
+    pub title: String,
+    #[serde(default)]
+    pub template: String,
+}
+
+pub fn clean_title(title: &str) -> Result<String> {
+    let title = title.trim();
+    if title.chars().count() > MOST_TITLE {
+        return Err(refuse(
+            "Use at most 250 characters for the title",
+            "Nimm höchstens 250 Zeichen für den Titel",
+        ));
+    }
+    Ok(title.to_owned())
+}
+
+fn next_position(place: Place) -> Result<i64> {
+    let found: Option<(i64,)> = statement(
+        "SELECT coalesce(max(position), 0) + 10 FROM wiki_page WHERE space = $1 AND parent IS NOT DISTINCT FROM $2",
+    )
+    .bind(place.space)
+    .bind(place.parent)
+    .one()?;
+    Ok(found.map_or(10, |(position,)| position))
+}
+
+fn insert(person: &str, place: Place, look: Look) -> Result<WikiPage> {
+    let page = WikiPage::insert(NewWikiPage {
+        space: place.space,
+        parent: place.parent,
+        position: next_position(place)?,
+        title: look.title.to_owned(),
+        emoji: look.emoji.to_owned(),
+        cover: String::new(),
+        owner: person.to_owned(),
+        state: "current".to_owned(),
+        state_at: None,
+        published: None,
+        excerpt: String::new(),
+        editor: None,
+        edited_at: None,
+        created_at: Timestamp::now(),
+    })?;
+    if place.parent.is_some() {
+        guards::rebuild(page.id)?;
+    }
+    Ok(page)
+}
+
+pub fn insert_published(person: &str, place: Place, look: Look, doc: &Value) -> Result<Id> {
+    let page = insert(person, place, look)?;
+    versions::write(&page, person, look.title, doc, "")?;
+    Ok(page.id)
+}
+
+pub fn require_place(access: &Access, place: Place) -> Result<()> {
+    access.require_open_space(place.space, Role::Edit)?;
+    let Some(parent) = place.parent else {
+        return Ok(());
+    };
+    let found = access.editable(parent)?;
+    if found.page.space == place.space {
+        return Ok(());
+    }
+    Err(refuse(
+        "The parent page is in another space",
+        "Die übergeordnete Seite liegt in einem anderen Bereich",
+    ))
+}
+
+pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
+    let place = Place {
+        space: input.space,
+        parent: input.parent,
+    };
+    require_place(access, place)?;
+    let title = clean_title(&input.title)?;
+    let template = templates::load(access, input.space, &input.template)?;
+    let title = if title.is_empty() {
+        template.title
+    } else {
+        title
+    };
+    let look = Look {
+        title: &title,
+        emoji: &template.emoji,
+    };
+    let page = insert(access.me(), place, look)?;
+    Draft::insert(NewDraft {
+        page: page.id,
+        person: access.me().to_owned(),
+        title,
+        doc: Json(template.doc),
+        base_number: 0,
+        updated_at: Timestamp::now(),
+    })?;
+    Ok(page.id)
+}
+
+pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()> {
+    let page = access.editable(id)?.page;
+    if emoji.chars().count() > 8 {
+        return Err(refuse("Use one emoji", "Nimm ein Emoji"));
+    }
+    let is_known = cover.is_empty() || COVERS.contains(&cover);
+    if !is_known && !crate::attachments::is_picture_of(id, cover)? {
+        return Err(refuse(
+            "Pick a picture that is attached to this page",
+            "Nimm ein Bild, das an dieser Seite hängt",
+        ));
+    }
+    WikiPage {
+        emoji: emoji.trim().to_owned(),
+        cover: cover.to_owned(),
+        ..page
+    }
+    .update()?;
+    Ok(())
+}
+
+pub fn blank_if_missing(doc: Option<Value>) -> Value {
+    doc.unwrap_or_else(document::blank)
+}

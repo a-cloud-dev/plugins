@@ -1,0 +1,157 @@
+use std::collections::BTreeSet;
+
+use acloud::prelude::*;
+use acloud::serde_json::{Value, json, to_string};
+
+use crate::language::refuse;
+
+const MOST_CHARACTERS: usize = 199_000;
+const MOST_BYTES: usize = 230 * 1024;
+const MOST_DEPTH: usize = 32;
+pub const PAGE_PREFIX: &str = "/apps/wiki/pages/";
+pub const CHILDREN: &str = "/apps/wiki/children";
+pub const UPLOAD: &str = "upload:";
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Extract {
+    pub text: String,
+    pub links: BTreeSet<i64>,
+    pub mentions: BTreeSet<i64>,
+    pub uploads: BTreeSet<String>,
+}
+
+pub fn blank() -> Value {
+    json!({"type": "doc", "content": [{"type": "paragraph"}]})
+}
+
+pub fn check(doc: &Value) -> Result<()> {
+    let is_document = doc["type"] == "doc" && doc["content"].is_array();
+    let text = to_string(doc)?;
+    let fits = text.len() <= MOST_BYTES
+        && text.encode_utf16().count() <= MOST_CHARACTERS
+        && depth(doc) <= MOST_DEPTH;
+    if is_document && fits {
+        return Ok(());
+    }
+    Err(refuse(
+        "This is not a page text, or it is too long",
+        "Das ist kein Seitentext, oder er ist zu lang",
+    ))
+}
+
+fn depth(doc: &Value) -> usize {
+    let mut most = 0;
+    let mut open = vec![(doc, 1)];
+    while let Some((node, level)) = open.pop() {
+        most = most.max(level);
+        if level > MOST_DEPTH {
+            break;
+        }
+        for child in children(node) {
+            open.push((child, level + 1));
+        }
+    }
+    most
+}
+
+pub fn children(node: &Value) -> &[Value] {
+    node["content"].as_array().map_or(&[], Vec::as_slice)
+}
+
+pub fn link_of(node: &Value) -> Option<&str> {
+    let marks = node["marks"].as_array()?;
+    let link = marks.iter().find(|mark| mark["type"] == "link")?;
+    link["attrs"]["href"].as_str()
+}
+
+pub fn page_id_of(href: &str) -> Option<i64> {
+    let at = href.find(PAGE_PREFIX)? + PAGE_PREFIX.len();
+    let digits: String = href[at..]
+        .chars()
+        .take_while(char::is_ascii_digit)
+        .collect();
+    digits.parse().ok()
+}
+
+fn is_block(kind: &str) -> bool {
+    !matches!(
+        kind,
+        "text" | "mention" | "status" | "due" | "hardBreak" | "image" | "doc" | ""
+    )
+}
+
+fn walk(node: &Value, out: &mut Extract) {
+    let kind = node["type"].as_str().unwrap_or_default();
+    let attrs = &node["attrs"];
+    match kind {
+        "text" => {
+            out.text.push_str(node["text"].as_str().unwrap_or_default());
+            out.links.extend(link_of(node).and_then(page_id_of));
+        }
+        "mention" => {
+            out.mentions.extend(attrs["userId"].as_i64());
+            out.text
+                .push_str(attrs["label"].as_str().unwrap_or_default());
+        }
+        "status" => out
+            .text
+            .push_str(attrs["text"].as_str().unwrap_or_default()),
+        "due" => out
+            .text
+            .push_str(attrs["date"].as_str().unwrap_or_default()),
+        "hardBreak" => out.text.push(' '),
+        "image" => {
+            let source = attrs["src"].as_str().unwrap_or_default();
+            out.uploads
+                .extend(source.strip_prefix(UPLOAD).map(str::to_owned));
+        }
+        "fileEmbed" | "issueEmbed" => {
+            for name in ["key", "name", "title"] {
+                if let Some(text) = attrs[name].as_str() {
+                    out.text.push_str(text);
+                    out.text.push(' ');
+                }
+            }
+        }
+        _ => {}
+    }
+    for child in children(node) {
+        walk(child, out);
+    }
+    if is_block(kind) {
+        out.text.push(' ');
+    }
+}
+
+pub fn extract(doc: &Value) -> Extract {
+    let mut out = Extract::default();
+    walk(doc, &mut out);
+    out.text = out.text.split_whitespace().collect::<Vec<_>>().join(" ");
+    out
+}
+
+pub fn text_of(node: &Value) -> String {
+    extract(node).text
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn text_links_mentions_and_pictures_are_collected() {
+        let doc = json!({"type": "doc", "content": [
+            {"type": "paragraph", "content": [
+                {"type": "text", "text": "See "},
+                {"type": "text", "text": "plan", "marks": [{"type": "link", "attrs": {"href": "/apps/wiki/pages/42"}}]},
+                {"type": "mention", "attrs": {"userId": 7, "label": "@Ann"}}
+            ]},
+            {"type": "paragraph", "content": [{"type": "image", "attrs": {"src": "upload:abc"}}, {"type": "text", "text": "second"}]}
+        ]});
+        let found = extract(&doc);
+        assert_eq!(found.text, "See plan@Ann second");
+        assert_eq!(found.links, BTreeSet::from([42]));
+        assert_eq!(found.mentions, BTreeSet::from([7]));
+        assert_eq!(found.uploads, BTreeSet::from(["abc".to_owned()]));
+    }
+}
