@@ -4,7 +4,7 @@ import { post, put, remove } from './generated.ts'
 import { dateTime, ROLE, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
 import { Rich } from './rich.tsx'
-import type { Comment, Doc } from './types.ts'
+import type { Comment, Doc, PanelData } from './types.ts'
 
 function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
   const t = useText()
@@ -51,12 +51,31 @@ function fieldName(field: string, t: (key: string) => string): string {
   return name.startsWith('prj.') ? field : name
 }
 
+type Translate = ReturnType<typeof useText>
+
+function linkText(value: string, t: Translate): string {
+  const [kind = '', key = ''] = value.split(' ')
+  return `${t(`prj.link.${kind}`)} ${key}`
+}
+
+function told(entry: PanelData['detail']['activity'][number], t: Translate): string {
+  const { field, oldValue: from, newValue: to } = entry
+  if (field === 'created') return t('prj.activity.created')
+  if (field === 'attachment') return to ? t('prj.activity.attached', { file: to }) : t('prj.activity.detached', { file: from ?? '' })
+  if (field === 'link') return t(to ? 'prj.activity.linked' : 'prj.activity.unlinked', { link: linkText(to ?? from ?? '', t) })
+  const name = fieldName(field, t)
+  if (from && to) return t('prj.activity.changed', { field: name, from, to })
+  if (to) return t('prj.activity.set', { field: name, to })
+  if (from) return t('prj.activity.cleared', { field: name, from })
+  return t('prj.activity.edited', { field: name })
+}
+
 export function Activity({ data }: IssueProps) {
   const t = useText()
   return (
     <Stack gap={1}>
       {data.detail.activity.map((entry) => {
-        const what = entry.field === 'created' ? t('prj.activity.created') : t('prj.activity.changed', { field: fieldName(entry.field, t), from: entry.oldValue ?? '—', to: entry.newValue ?? '—' })
+        const what = told(entry, t)
         return <Text key={entry.id} size="small">{`${entry.actorName ?? t('prj.deletedUser')} ${what} · ${dateTime(entry.at, t)}`}</Text>
       })}
     </Stack>

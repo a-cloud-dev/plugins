@@ -10,6 +10,7 @@ export type Doing = 'clone' | 'relocate' | 'convert'
 type ActionProps = { data: PanelData; projects: ProjectView[]; back: string; onClose: () => void }
 
 const TITLE_LENGTH = 255
+const MANY = 12
 
 function useMade(onClose: () => void) {
   const call = useCall()
@@ -63,7 +64,7 @@ function Relocate({ data, projects, onClose }: ActionProps) {
   if (others.length === 0) return <Text tone="muted">{t('prj.issue.relocate.none')}</Text>
   return (
     <Form error={error} onSubmit={() => void send(post(`/issues/${data.detail.issue.id}/project`), { project })}>
-      <Select label={t('prj.field.project')} search value={project} options={others.map((entry) => ({ value: entry.key, label: `${entry.name} (${entry.key})` }))} onChange={setProject} />
+      <Select label={t('prj.field.project')} search={others.length > MANY} value={project} options={others.map((entry) => ({ value: entry.key, label: `${entry.name} (${entry.key})` }))} onChange={setProject} />
       <Text tone="muted" size="small">{t('prj.issue.relocate.body')}</Text>
       <Buttons label={t('prj.issue.relocate.go')} disabled={busy} onClose={onClose} />
     </Form>

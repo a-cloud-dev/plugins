@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use super::{find_by_key, history, load};
 use crate::access::{Level, Visible};
-use crate::tables::{IssueLink, NewIssueLink};
+use crate::tables::{Issue, IssueLink, NewIssueLink, Project};
 use crate::{fail, signals};
 
 pub const KINDS: [&str; 4] = ["blocks", "relates", "duplicates", "clones"];
@@ -90,7 +90,15 @@ pub fn add(issue: i64, key: &str, kind: &str) -> Result<()> {
 pub fn remove(id: i64) -> Result<i64> {
     let link = IssueLink::find(Id::from(id))?.ok_or_else(fail::not_found)?;
     let from = load(link.from_id, Level::Member)?;
+    let other = Issue::get(Id::from(link.to_id))?;
+    let project = Project::get(Id::from(other.project_id))?;
     IssueLink::delete(link.id)?;
+    history::activity(
+        link.from_id,
+        "link",
+        Some(format!("{} {}-{}", link.kind, project.key, other.number)),
+        None,
+    )?;
     signals::issue_changed(&from.issue, &from.project.key)?;
     Ok(from.issue.id.get())
 }
