@@ -55,6 +55,23 @@ fn quoted(
     ))
 }
 
+fn symbol(c: char, next: Option<char>) -> Option<(Token, usize)> {
+    Some(match c {
+        '(' => (Token::Open, 1),
+        ')' => (Token::Close, 1),
+        ',' => (Token::Comma, 1),
+        '=' => (Token::Eq, 1),
+        '~' => (Token::Tilde, 1),
+        '!' if next == Some('=') => (Token::Ne, 2),
+        '!' if next == Some('~') => (Token::NotTilde, 2),
+        '>' if next == Some('=') => (Token::Ge, 2),
+        '<' if next == Some('=') => (Token::Le, 2),
+        '>' => (Token::Gt, 1),
+        '<' => (Token::Lt, 1),
+        _ => return None,
+    })
+}
+
 pub fn tokens(source: &str) -> Result<Vec<(Token, usize)>, QueryError> {
     if source.chars().count() > MAX_QUERY_CHARS {
         return Err(QueryError::new(
@@ -74,28 +91,20 @@ pub fn tokens(source: &str) -> Result<Vec<(Token, usize)>, QueryError> {
                 position,
             ));
         }
-        let next = chars.get(index + 1).map(|(_, n)| *n);
-        let (token, width) = match c {
-            c if c.is_whitespace() => {
-                index += 1;
-                continue;
-            }
-            '(' => (Token::Open, 1),
-            ')' => (Token::Close, 1),
-            ',' => (Token::Comma, 1),
-            '=' => (Token::Eq, 1),
-            '~' => (Token::Tilde, 1),
-            '!' if next == Some('=') => (Token::Ne, 2),
-            '!' if next == Some('~') => (Token::NotTilde, 2),
-            '>' if next == Some('=') => (Token::Ge, 2),
-            '<' if next == Some('=') => (Token::Le, 2),
-            '>' => (Token::Gt, 1),
-            '<' => (Token::Lt, 1),
+        if c.is_whitespace() {
+            index += 1;
+            continue;
+        }
+        if let Some((token, width)) = symbol(c, chars.get(index + 1).map(|(_, n)| *n)) {
+            out.push((token, position));
+            index += width;
+            continue;
+        }
+        match c {
             '"' | '\'' => {
                 let (text, end) = quoted(&chars, index, c)?;
                 out.push((Token::Quoted(text), position));
                 index = end;
-                continue;
             }
             c if word_char(c) => {
                 let mut end = index;
@@ -105,7 +114,6 @@ pub fn tokens(source: &str) -> Result<Vec<(Token, usize)>, QueryError> {
                 let word: String = chars[index..end].iter().map(|(_, c)| *c).collect();
                 out.push((Token::Word(word), position));
                 index = end;
-                continue;
             }
             other => {
                 return Err(QueryError::new(
@@ -114,9 +122,7 @@ pub fn tokens(source: &str) -> Result<Vec<(Token, usize)>, QueryError> {
                     position,
                 ));
             }
-        };
-        out.push((token, position));
-        index += width;
+        }
     }
     Ok(out)
 }

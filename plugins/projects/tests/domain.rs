@@ -1,0 +1,158 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use acloud::serde_json::{Value, json};
+use common::*;
+
+fn patch(w: &mut World, id: i64, body: Value) -> Value {
+    let response = w.app.patch(&format!("/issue/{id}"), &body);
+    w.ok(response)
+}
+
+fn patch_status(w: &mut World, id: i64, body: Value) -> u16 {
+    w.app.patch(&format!("/issue/{id}"), &body).status
+}
+
+#[test]
+fn custom_fields_stay_typed_and_configuration_needs_an_administrator() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    let add = json!({"action": "addField", "name": "Effort", "kind": "number", "options": []});
+    w.act(BEN);
+    assert_eq!(w.app.post("/WEB/config", &add).status, 403);
+    w.act(ANNA);
+    let config = w.send("/WEB/config", add);
+    let field = config["fields"][0]["id"].as_i64().unwrap().to_string();
+    let id = w.issue("WEB", "one");
+    let detail = patch(&mut w, id, json!({"values": {field.clone(): 3}}));
+    assert_eq!(detail["values"][&field].as_f64(), Some(3.0));
+    assert_eq!(
+        patch_status(&mut w, id, json!({"values": {field: "many"}})),
+        422
+    );
+    let wip = json!({"action": "setColumns", "columns": [{"name": "Only", "wipLimit": 2, "statusIds": []}]});
+    assert_eq!(w.app.post("/WEB/config", &wip).status, 422);
+}
+
+#[test]
+fn sprints_start_once_and_completing_moves_open_issues_on() {
+    let mut w = World::new();
+    w.project("WEB");
+    let one = w.issue("WEB", "one");
+    let two = w.issue("WEB", "two");
+    let first = w.send("/WEB/sprints", json!({}));
+    assert_eq!(first["name"], "WEB Sprint 1");
+    let first = first["id"].as_i64().unwrap();
+    let second = w.send("/WEB/sprints", json!({"name": "Next"}))["id"]
+        .as_i64()
+        .unwrap();
+    for id in [one, two] {
+        w.send(&format!("/issue/{id}/move"), json!({"sprintId": first}));
+    }
+    patch(&mut w, one, json!({"points": 5}));
+    let start = json!({"goal": "ship", "startsAt": 1_000_000, "endsAt": 2_209_600});
+    let started = w.send(&format!("/sprint/{first}/start"), start.clone());
+    assert_eq!(started["state"], "active");
+    assert_eq!(started["committedPoints"].as_f64(), Some(5.0));
+    let again = w.app.post(&format!("/sprint/{second}/start"), &start);
+    assert!(again.status == 409 || again.status == 422);
+    let done = w.named("WEB", "statuses", "Done");
+    w.send(&format!("/issue/{one}/move"), json!({"statusId": done}));
+    let closed = w.send(
+        &format!("/sprint/{first}/complete"),
+        json!({"moveTo": second}),
+    );
+    assert_eq!(closed["state"], "closed");
+    assert_eq!(closed["completedPoints"].as_f64(), Some(5.0));
+    assert_eq!(
+        w.read(&format!("/issue/{two}"))["issue"]["sprintId"],
+        second
+    );
+    assert_eq!(w.read(&format!("/issue/{one}"))["issue"]["sprintId"], first);
+    let report = w.read(&format!("/WEB/reports?sprint={first}"));
+    assert_eq!(report["velocity"].as_array().unwrap().len(), 1);
+    assert_eq!(report["velocity"][0]["completed"].as_f64(), Some(5.0));
+    assert!(!report["burndown"].as_array().unwrap().is_empty());
+    assert_eq!(report["flow"].as_array().unwrap().len(), 30);
+}
+
+#[test]
+fn changes_are_logged_and_the_assignee_is_notified() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    let id = w.issue("WEB", "one");
+    let detail = patch(
+        &mut w,
+        id,
+        json!({"summary": "renamed", "priority": 5, "assigneeId": "ben",
+            "labels": ["ui", "UI", "api"], "dueDate": "2027-01-31"}),
+    );
+    assert_eq!(detail["issue"]["labels"], json!(["ui", "api"]));
+    let activity = detail["activity"].as_array().unwrap();
+    for field in ["summary", "priority", "assignee", "labels", "dueDate"] {
+        assert!(activity.iter().any(|a| a["field"] == field), "{field}");
+    }
+    let summary = activity.iter().find(|a| a["field"] == "summary").unwrap();
+    assert_eq!(summary["oldValue"], "one");
+    assert_eq!(summary["newValue"], "renamed");
+    assert_eq!(patch_status(&mut w, id, json!({"priority": 9})), 422);
+    assert_eq!(
+        patch_status(&mut w, id, json!({"assigneeId": "nobody"})),
+        422
+    );
+}
+
+#[test]
+fn hierarchy_and_links_follow_the_rules() {
+    let mut w = World::new();
+    w.project("WEB");
+    let mut parent = Value::Null;
+    let mut ids = Vec::new();
+    for (summary, kind) in [("epic", "Epic"), ("story", "Story"), ("sub", "Subtask")] {
+        let kind = w.named("WEB", "types", kind);
+        let made = w.send(
+            "/WEB/issues",
+            json!({"typeId": kind, "summary": summary, "parentId": parent}),
+        );
+        parent = made["id"].clone();
+        ids.push(made["id"].as_i64().unwrap());
+    }
+    let task = w.named("WEB", "types", "Task");
+    let bad = w.app.post(
+        "/WEB/issues",
+        &json!({"typeId": task, "summary": "x", "parentId": parent}),
+    );
+    assert_eq!(bad.status, 422);
+    let story = w.send(
+        &format!("/issue/{}/links", ids[1]),
+        json!({"issue": "web-1", "kind": "blocks"}),
+    );
+    assert_eq!(story["links"][0]["outward"], true);
+    assert_eq!(story["subtasks"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        w.read(&format!("/issue/{}", ids[0]))["links"][0]["outward"],
+        false
+    );
+}
+
+#[test]
+fn ranking_places_issues_between_neighbours() {
+    let mut w = World::new();
+    w.project("WEB");
+    let ids: Vec<i64> = (0..6).map(|n| w.issue("WEB", &format!("i{n}"))).collect();
+    w.send(
+        &format!("/issue/{}/move", ids[5]),
+        json!({"beforeId": ids[0]}),
+    );
+    w.send(
+        &format!("/issue/{}/move", ids[0]),
+        json!({"afterId": ids[3], "beforeId": ids[4]}),
+    );
+    assert_eq!(
+        w.found("project = WEB ORDER BY rank ASC"),
+        ["WEB-6", "WEB-2", "WEB-3", "WEB-4", "WEB-1", "WEB-5"]
+    );
+}

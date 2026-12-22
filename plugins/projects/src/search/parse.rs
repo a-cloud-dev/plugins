@@ -160,45 +160,35 @@ impl Parser {
         Ok(values)
     }
 
+    fn compared(&mut self, field: Field, op: Op, position: usize) -> Parsed<Expr> {
+        if is_word(self.peek(), "empty") || is_word(self.peek(), "null") {
+            self.index += 1;
+            return match op {
+                Op::Eq | Op::Ne => Ok(Expr::Empty {
+                    field,
+                    negate: op == Op::Ne,
+                }),
+                _ => Err(QueryError::new(
+                    "empty only works with = and !=",
+                    "empty geht nur mit = und !=",
+                    position,
+                )),
+            };
+        }
+        Ok(Expr::Cmp {
+            field,
+            op,
+            value: self.value()?,
+        })
+    }
+
     fn condition(&mut self) -> Parsed<Expr> {
         let field = self.field()?;
         let position = self.position();
-        let op = match self.peek().map(|(t, _)| t.clone()) {
-            Some(Token::Eq) => Some(Op::Eq),
-            Some(Token::Ne) => Some(Op::Ne),
-            Some(Token::Tilde) => Some(Op::Contains),
-            Some(Token::NotTilde) => Some(Op::NotContains),
-            Some(Token::Gt) => Some(Op::Gt),
-            Some(Token::Lt) => Some(Op::Lt),
-            Some(Token::Ge) => Some(Op::Ge),
-            Some(Token::Le) => Some(Op::Le),
-            _ => None,
-        };
+        let op = self.peek().and_then(|(t, _)| operator(t));
         if let Some(op) = op {
             self.index += 1;
-            if is_word(self.peek(), "empty") || is_word(self.peek(), "null") {
-                self.index += 1;
-                return match op {
-                    Op::Eq => Ok(Expr::Empty {
-                        field,
-                        negate: false,
-                    }),
-                    Op::Ne => Ok(Expr::Empty {
-                        field,
-                        negate: true,
-                    }),
-                    _ => Err(QueryError::new(
-                        "empty only works with = and !=",
-                        "empty geht nur mit = und !=",
-                        position,
-                    )),
-                };
-            }
-            return Ok(Expr::Cmp {
-                field,
-                op,
-                value: self.value()?,
-            });
+            return self.compared(field, op, position);
         }
         if self.keyword("in") {
             return Ok(Expr::In {
@@ -292,3 +282,21 @@ pub fn parse(source: &str) -> Result<Query, QueryError> {
     }
     Ok(Query { filter, order })
 }
+
+fn operator(token: &Token) -> Option<Op> {
+    Some(match token {
+        Token::Eq => Op::Eq,
+        Token::Ne => Op::Ne,
+        Token::Tilde => Op::Contains,
+        Token::NotTilde => Op::NotContains,
+        Token::Gt => Op::Gt,
+        Token::Lt => Op::Lt,
+        Token::Ge => Op::Ge,
+        Token::Le => Op::Le,
+        _ => return None,
+    })
+}
+
+#[cfg(test)]
+#[path = "parse_tests.rs"]
+mod tests;
