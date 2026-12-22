@@ -12,11 +12,11 @@ Repository `a-cloud-dev/plugins`, branch `app/<id>`, only the folder `plugins/<i
 **Order of work**
 1. Score card `plugins/<id>/SCORECARD.md`: every function and flow of the original and of <yardstick>, with weight, state and proof.
 2. Data model and handlers with tests, then the main screen, then the rest by weight.
-3. Loop: open the plugin in a real a.cloud (`acloud dev`, image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`), do the ten most frequent tasks of a user, take pictures at 1440, 768 and 375 pixels in light and dark, compare, fix the weakest point, raise the score. Stop when nothing important is left.
+3. Loop: open the plugin in a real a.cloud (`acloud-plugin dev`, image `ghcr.io/a-cloud-dev/a.cloud:0.6.0`), do the ten most frequent tasks of a user, take pictures at 1440, 768 and 375 pixels in light and dark, compare, fix the weakest point, raise the score. Stop when nothing important is left.
 
 **Done means**
 - Every function of the original works; the score card shows what of <yardstick> is missing and why.
-- `acloud check`, `acloud test`, `acloud build` green; real PostgreSQL, no mocks of our own code; foreign users and revoked rights are tested.
+- `acloud-plugin check`, `acloud-plugin test`, `acloud-plugin build` green; real PostgreSQL, no mocks of our own code; foreign users and revoked rights are tested.
 - First view under 1 s and every action under 100 ms on the server with 10,000 records, measured; the numbers stand in the pull request.
 - Keyboard use, English and German texts, empty, loading and error states.
 - Own logo in the style of the others, store texts and pictures in the plugin folder, invented data only.
