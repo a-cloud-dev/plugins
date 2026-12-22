@@ -150,17 +150,6 @@ impl Projects {
                     return Err(Error::invalid("argument", "write up to 1000 characters"));
                 }
             }
-            "plugin" => {
-                let valid = argument
-                    .split_once(':')
-                    .is_some_and(|(plugin, hook)| !plugin.is_empty() && !hook.is_empty());
-                if !valid || argument.len() > 128 {
-                    return Err(Error::invalid(
-                        "argument",
-                        "plugin action must be plugin_id:action",
-                    ));
-                }
-            }
             _ => return Err(Error::invalid("action", "unknown action")),
         }
         Ok(())
@@ -227,28 +216,6 @@ impl Projects {
                 self.update_issue(author, issue, &patch).await.map(drop)
             }
             "label" => self.add_label(author, issue, &rule.argument).await,
-            "plugin" => {
-                if let Some((plugin_id, event_type)) = rule.argument.split_once(':') {
-                    let payload = json!({
-                        "projectId": rule.project_id,
-                        "issueId": issue,
-                        "ruleId": rule.id,
-                        "event": rule.event,
-                        "actorId": author,
-                    });
-                    sqlx::query(
-                        "INSERT INTO plugin_events_outbox (plugin_id, target_zone, event_type, payload_json, next_run_at) \
-                         VALUES ($1, 'vpn', $2, $3, $4)",
-                    )
-                    .bind(plugin_id)
-                    .bind(event_type)
-                    .bind(payload)
-                    .bind(unix_now())
-                    .execute(&self.db)
-                    .await?;
-                }
-                Ok(())
-            }
             _ => {
                 let body = json!({"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": rule.argument}]}]});
                 self.add_comment(author, issue, &body).await.map(drop)
