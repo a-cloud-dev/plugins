@@ -36,6 +36,8 @@ export const mailPath = (value: string): string => `mailto:${encodeURIComponent(
 
 export const phonePath = (value: string): string => `tel:${value.replace(/[^\d+*#,;]/g, '')}`
 
+export const smsPath = (value: string): string => phonePath(value).replace('tel:', 'sms:')
+
 export function sitePath(value: string): string | null {
   if (/^https?:\/\/\S+$/i.test(value)) return value
   return /^[\w-]+(\.[\w-]+)+(\/\S*)?$/.test(value) ? `https://${value}` : null

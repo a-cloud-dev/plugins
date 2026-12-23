@@ -1,7 +1,6 @@
-import { Button, Empty, List, ListItem, Row, Section, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, List, ListItem, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
 import { MergeResult } from '../parts/MergeResult.tsx'
 import { Pager } from '../parts/Pager.tsx'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { count, fill } from '../shared/format.ts'
@@ -52,15 +51,15 @@ export function Merge({ frame, suggestions }: MergeData) {
   const { groups, total, page, pages } = suggestions
   const here = withQuery('/merge', { page })
   const nothing = !frame.loading && total === 0
+  const all =
+    total > 1 ? (
+      <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', {})}>
+        {fill(t('merge.all'), { n: count(t, total) })}
+      </Button>
+    ) : null
   return (
-    <Frame title={t('nav.merge')} frame={frame} at="merge" act={act} here={here} readable>
-      {total > 1 ? (
-        <Bar hint={t('merge.hint')}>
-          <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', {})}>
-            {fill(t('merge.all'), { n: count(t, total) })}
-          </Button>
-        </Bar>
-      ) : null}
+    <Frame title={t('nav.merge')} frame={frame} at="merge" act={act} here={here} actions={all} readable>
+      {total > 1 ? <Text tone="muted">{t('merge.hint')}</Text> : null}
       {nothing ? (
         <Empty icon="copy" title={t('merge.none')} body={t('merge.none.body')}>
           {suggestions.dismissed ? (

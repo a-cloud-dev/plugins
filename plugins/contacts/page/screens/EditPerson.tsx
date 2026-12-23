@@ -3,7 +3,6 @@ import { FieldSet } from '../parts/Fields.tsx'
 import { Many } from '../parts/Many.tsx'
 import { PhotoField } from '../parts/PhotoField.tsx'
 import { AddField } from '../parts/Rows.tsx'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { reasonOf, useAct } from '../shared/act.ts'
 import { EXTRAS, cleaned, filled, heading, isEmpty, patchOf, started, type Extra } from '../shared/draft.ts'
@@ -145,17 +144,19 @@ function Editing(data: EditPersonData) {
     draft.forget()
     void visit('get', draft.back)
   }
+  const actions = (
+    <>
+      <Button onPress={cancel}>{t('cancel')}</Button>
+      {single ? (
+        <Button variant="filled" disabled={draft.busy} onPress={() => void draft.save()}>
+          {t('save')}
+        </Button>
+      ) : null}
+      {person === null && single ? <Menu label={t('more')} icon="more" items={[{ id: 'more', label: t('save.more') }]} onChoose={() => void draft.save(false, true)} /> : null}
+    </>
+  )
   return (
-    <Frame title={title} heading={heading(draft.fields) || title} frame={frame} at="person" act={draft.act} here={here} readable quiet>
-      <Bar>
-        <Button onPress={cancel}>{t('cancel')}</Button>
-        {single ? (
-          <Button variant="filled" disabled={draft.busy} onPress={() => void draft.save()}>
-            {t('save')}
-          </Button>
-        ) : null}
-        {person === null && single ? <Menu label={t('more')} icon="more" items={[{ id: 'more', label: t('save.more') }]} onChoose={() => void draft.save(false, true)} /> : null}
-      </Bar>
+    <Frame title={title} heading={heading(draft.fields) || title} frame={frame} at="person" act={draft.act} here={here} actions={actions} readable quiet>
       {person === null ? <Tabs label={t('person.new')} items={[{ id: 'one', label: t('person.one') }, { id: 'many', label: t('person.many') }]} active={mode} onChange={setMode} /> : null}
       {label === '' || person ? null : <StatusChip label={fill(t('person.label'), { label })} />}
       {single ? <Editor key={draft.act.message} data={data} draft={draft} /> : <Many act={draft.act} label={label} book={draft.target} />}

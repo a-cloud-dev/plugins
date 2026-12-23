@@ -2,25 +2,9 @@
 
 What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK caa4e90, a.cloud 5aec211c.
 
-Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, because it is shown for 20 seconds and a message only for a moment.
+Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, for the reason in number 8.
 
-## 1. Row actions only under the pointer
-
-- **What:** `actions` of `Table` are drawn in every row at all times.
-- **What a person notices:** three buttons in each of a hundred rows, where Google Contacts shows them only for the row under the pointer.
-- **Wanted:** row actions appear on hover, focus and for the current row, and always on touch. Best as the usual behaviour of `Table` and `ListItem`, with pressed ones (a star that is set) always visible.
-
-## 2. Buttons at the right edge of the head line
-
-- **What:** `AppHeader` puts its children right behind the title. The server accepts a `Spacer` there, the test kit refuses it ("Spacer is not allowed here"), because `Spacer` belongs in a `Row`.
-- **What a person notices:** nothing any more: this plugin puts its buttons into the first line of the page instead. That costs one line, and Save scrolls away on a long form (`mod+enter` still saves).
-- **Wanted:** `AppHeader` with `actions`, or `Spacer` allowed in it.
-
-## 3. A message to a mobile number
-
-- **What:** `to` takes `mailto:`, `tel:` and `https:`. `sms:` is refused, and so it is in rich text.
-- **What a person notices:** on a phone a number can be called and not written to.
-- **Wanted:** `to="sms:…"` in the same places.
+Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messages) are delivered with 0.76.0 and in use here; the others keep their numbers.
 
 ## 4. Share an address book with everyone
 
@@ -59,7 +43,6 @@ Delivered with this pair and in use here: links to mail addresses, numbers and w
 - `Hotkey` with `escape` does nothing while a field has the focus, so a form cannot be left by a key while typing. Wanted: `global` for keys of a plugin, as for `mod+enter`, or the first `escape` leaves the field.
 - Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.
 - `useLocale()` for dates, instead of finding the language through a text.
-- `Table` drops its columns one after the other as the room gets less, the last ones first. Today they all go at once on a phone, and on a tablet of 768 pixels the actions at the end of a row are reached only by scrolling sideways.
 - Fields in a `Row` shrink with it. Today two fields side by side are cut off on a phone unless each is put into a `Stack` of its own.
 - `Table` on a phone: the second line of a cell stays when the cell has an avatar.
 - A list that loads its next rows while scrolling, as an alternative to pages.

@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Spacer, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach } from '../parts/Details.tsx'
 import { Letters } from '../parts/Letters.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
@@ -15,22 +15,18 @@ export type PersonData = { frame: FrameData; person: Shown }
 
 const titleOf = (fields: Fields, nameless: string): string => fields.name || fields.company || fields.emails[0]?.value || fields.phones[0]?.value || nameless
 
-type HeadProps = PersonData & { title: string; act: Act; children?: Parameters<typeof Row>[0]['children'] }
+type HeadProps = PersonData & { title: string; act: Act }
 
-function Head({ frame, person, title, act, children }: HeadProps) {
+function Head({ frame, person, title, act }: HeadProps) {
   const t = useT()
   return (
-    <Row gap={3} align="start" wrap>
-      <Row gap={3} align="start">
-        <Avatar name={title.slice(0, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? fill(t('photo.of'), { name: title }).slice(0, 200) : undefined} />
-        <Stack gap={2}>
-          <TitleField readOnly label={t('column.name')} value={title} />
-          {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
-          <Labels frame={frame} person={person} act={act} />
-        </Stack>
-      </Row>
-      <Spacer />
-      <Row gap={2}>{children}</Row>
+    <Row gap={3} align="start">
+      <Avatar name={title.slice(0, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? fill(t('photo.of'), { name: title }).slice(0, 200) : undefined} />
+      <Stack gap={2}>
+        <TitleField readOnly label={t('column.name')} value={title} />
+        {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
+        <Labels frame={frame} person={person} act={act} />
+      </Stack>
     </Row>
   )
 }
@@ -54,6 +50,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])
   return (
     <>
+      <IconButton icon="arrow-left" label={t('back')} to={lastList()} />
       {person.can_write ? <IconButton icon="star" label={t(person.fields.starred ? 'unstar' : 'star')} pressed={person.fields.starred} onPress={() => void act.run('put', '/star', { ids, on: !person.fields.starred })} /> : null}
       {person.can_write ? (
         <Button variant="filled" onPress={() => void visit('get', `/c/${person.id}/edit`)}>
@@ -86,15 +83,14 @@ export function Person({ frame, person }: PersonData) {
   const remove = async () => {
     if (await act.quiet('post', '/delete', { ids: [person.id] })) await visit('get', lastList())
   }
+  const actions = <Tools frame={frame} person={person} act={act} onHistory={() => open(opened === 'history' ? null : 'history')} onDelete={() => open('delete')} />
   return (
-    <Frame title={title} heading={t('nav.all')} frame={frame} at="person" act={act} here={`/c/${person.id}`} readable>
+    <Frame title={title} heading={t('nav.all')} frame={frame} at="person" act={act} here={`/c/${person.id}`} actions={actions} readable>
       {opened === 'delete' ? <Confirm question={fill(t('delete.sure.name'), { name: title })} action={t('delete')} busy={act.busy} onConfirm={() => void remove()} onCancel={() => open(null)} /> : null}
       {person.damaged ? <Callout tone="warning">
           <Text>{t('damaged')}</Text>
         </Callout> : null}
-      <Head frame={frame} person={person} title={title} act={act}>
-        <Tools frame={frame} person={person} act={act} onHistory={() => open(opened === 'history' ? null : 'history')} onDelete={() => open('delete')} />
-      </Head>
+      <Head frame={frame} person={person} title={title} act={act} />
       <Reach fields={person.fields} />
       <More fields={person.fields} />
       <Notes key={person.id} person={person} act={act} />

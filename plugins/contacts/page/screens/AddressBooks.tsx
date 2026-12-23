@@ -1,6 +1,5 @@
-import { Button, Section, useState, useT } from '@a-cloud/ui'
+import { Button, Section, Text, useState, useT } from '@a-cloud/ui'
 import { BookCard, BookForm } from '../parts/BookCard.tsx'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import type { FrameData } from '../shared/types.ts'
@@ -13,10 +12,8 @@ export function AddressBooks({ frame }: AddressBooksData) {
   const [creating, create] = useState(false)
   const own = frame.books.filter((book) => book.role === 'owner')
   return (
-    <Frame title={t('nav.books')} frame={frame} at="books" act={act} here="/books" readable>
-      <Bar hint={t('books.devices')}>
-        {creating ? null : <Button onPress={() => create(true)}>{t('book.new')}</Button>}
-      </Bar>
+    <Frame title={t('nav.books')} frame={frame} at="books" act={act} here="/books" actions={creating ? null : <Button onPress={() => create(true)}>{t('book.new')}</Button>} readable>
+      <Text tone="muted">{t('books.devices')}</Text>
       {creating ? (
         <Section title={t('book.new')}>
           <BookForm onDone={() => create(false)} />

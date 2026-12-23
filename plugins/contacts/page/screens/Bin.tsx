@@ -1,7 +1,6 @@
 import { Button, Empty, Row, Table, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { Pager } from '../parts/Pager.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { count, fill, when } from '../shared/format.ts'
@@ -45,11 +44,9 @@ export function Bin({ frame, events }: BinData) {
   }
   const several = fill(t('bin.forget.sure'), { n: count(t, doomed === 'all' ? events.total : (doomed?.length ?? 0)) })
   return (
-    <Frame title={t('nav.bin')} frame={frame} at="bin" act={act} here={here}>
+    <Frame title={t('nav.bin')} frame={frame} at="bin" act={act} here={here} actions={events.total > 0 ? <Button onPress={() => doom('all')}>{t('bin.empty')}</Button> : null}>
       {events.total > 0 ? (
-        <Bar hint={fill(t('bin.keep'), { n: 30 })}>
-          <Button onPress={() => doom('all')}>{t('bin.empty')}</Button>
-        </Bar>
+        <Text tone="muted">{fill(t('bin.keep'), { n: 30 })}</Text>
       ) : (
         <Empty icon="trash" title={t('bin.none')} body={fill(t('bin.keep'), { n: 30 })} />
       )}

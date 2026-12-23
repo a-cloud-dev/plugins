@@ -10,7 +10,7 @@ import { canWrite, type FrameData } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; actions?: Children; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -102,7 +102,7 @@ function UndoLine({ frame, act, here, quiet }: { frame: FrameData; act: Act; her
   )
 }
 
-export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, actions, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const [naming, setNaming] = useState(false)
@@ -110,7 +110,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
     <Page title={title} width={readable ? 'readable' : 'full'}>
-      <AppHeader title={heading} />
+      <AppHeader title={heading} actions={actions} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />

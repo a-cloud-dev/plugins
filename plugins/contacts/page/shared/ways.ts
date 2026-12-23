@@ -1,8 +1,8 @@
 import type { Mark } from '@a-cloud/ui'
-import { chatPath, mailPath, mapPath, phonePath } from './people.ts'
+import { chatPath, mailPath, mapPath, phonePath, smsPath } from './people.ts'
 import type { Fields } from './types.ts'
 
-type Way = { label: string; icon: 'inbox' | 'phone' | 'comment' | 'open'; href: string }
+type Way = { label: string; icon: 'inbox' | 'phone' | 'comment' | 'open' | 'send'; href: string }
 
 const MOST_WAYS = 3
 
@@ -14,6 +14,7 @@ export function waysTo(t: (key: string) => string, fields: Fields): Way[] {
   const all: (Way | null)[] = [
     mail ? { label: t('way.mail'), icon: 'inbox', href: mailPath(mail.value) } : null,
     phone ? { label: t('way.call'), icon: 'phone', href: phonePath(phone.value) } : null,
+    mobile ? { label: t('way.sms'), icon: 'send', href: smsPath(mobile.value) } : null,
     chat ? { label: t('way.chat'), icon: 'comment', href: chat } : null,
     address ? { label: t('way.map'), icon: 'open', href: mapPath(address) } : null,
   ]

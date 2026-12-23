@@ -1,7 +1,6 @@
-import { Button, DateField, Empty, Form, Row, Section, Select, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, DateField, Empty, Form, Row, Section, Select, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { DeedList } from '../parts/EventList.tsx'
 import { Pager } from '../parts/Pager.tsx'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { asDay, instant, times } from '../shared/clock.ts'
@@ -59,11 +58,11 @@ export function History({ frame, deeds }: HistoryData) {
     if (await act.tell<Outcome>('/undo', { step: deed.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))) await visit('get', here)
   }
   return (
-    <Frame title={t('nav.history')} frame={frame} at="history" act={act} here={here} readable>
+    <Frame title={t('nav.history')} frame={frame} at="history" act={act} here={here} actions={deeds.total === 0 || asking ? null : <Button onPress={() => ask(true)}>{t('back.to')}</Button>} readable>
       {deeds.total === 0 ? (
         <Empty icon="clock" title={t('history.empty')} body={fill(t('history.keep'), { n: 30 })} />
       ) : (
-        <Bar hint={fill(t('history.keep'), { n: 30 })}>{asking ? null : <Button onPress={() => ask(true)}>{t('back.to')}</Button>}</Bar>
+        <Text tone="muted">{fill(t('history.keep'), { n: 30 })}</Text>
       )}
       {asking ? <Back busy={act.busy} onRun={(at) => void back(at)} onCancel={() => ask(false)} /> : null}
       {deeds.total === 0 ? null : <DeedList deeds={deeds.rows} books={frame.books.length > 1} onUndo={(deed) => void undo(deed)} />}

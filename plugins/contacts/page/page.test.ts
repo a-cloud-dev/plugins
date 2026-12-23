@@ -93,7 +93,7 @@ test('changes of a device are named in the history, never by a raw key', () => {
 test('the page of a person offers the ways to reach them', () => {
   const t = (key: string) => en[key] ?? key
   const full = { ...fields, phones: [{ label: 'fax', value: '030 1' }, { label: 'mobile', value: '+49 1555 01' }], addresses: [{ label: 'home', street: 'Sample Street 1', extended: '', city: 'Lunau', region: '', code: '12345', country: '' }] }
-  expect(waysTo(t, full).map((way) => [way.label, way.href.split(/[:?]/)[0]])).toEqual([['Email', 'mailto'], ['Call', 'tel'], ['Map', 'https']])
+  expect(waysTo(t, full).map((way) => [way.label, way.href.split(/[:?]/)[0]])).toEqual([['Email', 'mailto'], ['Call', 'tel'], ['Message', 'sms']])
   expect(waysTo(t, NOTHING)).toEqual([])
 })
 

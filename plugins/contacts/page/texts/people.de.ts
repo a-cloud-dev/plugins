@@ -119,6 +119,7 @@ export const people: Record<string, string> = {
   'notes.add': '+ Notizen',
   'way.mail': 'E-Mail',
   'way.call': 'Anrufen',
+  'way.sms': 'Nachricht',
   'way.chat': 'Chat',
   'way.map': 'Karte',
   'label.add': '+ Label',
