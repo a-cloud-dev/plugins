@@ -15,6 +15,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 - **When the right is gone.** If a page is locked or deleted while someone reads it, the reload gets 404. The old text stays, with "Something went wrong. Please try again." Wanted: the "not found" page, as after a click.
 
+- **A refused page that leads to itself.** When a `GET` answers `Error::invalid` and the page was open already, a.cloud leads back to where the person came from, which is the same address, until the browser gives up with "too many redirects". The wiki met it when a page is deleted while it is edited, and leads to the page itself now. Wanted: a refused `GET` shows the message on a page of its own.
+
 ## 3. The editor
 
 `RichText` in `@a-cloud/ui`.

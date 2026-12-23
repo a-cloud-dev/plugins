@@ -114,3 +114,20 @@ fn a_version_names_everyone_who_wrote_in_it() {
     let news = wiki.ada().props("/");
     assert_eq!(titles(&news["feed"]), Vec::<&str>::new());
 }
+
+#[test]
+fn a_page_that_can_no_longer_be_edited_is_shown_instead() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let (shown, edit) = (format!("/pages/{page}"), format!("/pages/{page}/edit"));
+    for state in ["trashed", "archived"] {
+        wiki.put(&format!("/pages/{page}/state"), json!({"state": state}));
+        assert_eq!(wiki.get(&edit), Answer::Redirect(shown.clone()));
+        assert_eq!(wiki.props(&shown)["page"]["state"], state);
+        wiki.put(&format!("/pages/{page}/state"), json!({"state": "current"}));
+    }
+    wiki.put("/spaces/TEAM/archived", json!({"on": true}));
+    assert_eq!(wiki.get(&edit), Answer::Redirect(shown));
+    assert_eq!(wiki.ben().get(&edit), Answer::NotFound);
+}

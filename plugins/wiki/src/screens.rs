@@ -224,7 +224,10 @@ mod handlers {
 
     #[get("/pages/{id}/edit", read_only)]
     fn edit(id: Id) -> Result<Answer> {
-        views::edit(&Access::load()?, id)
+        match views::edit(&Access::load()?, id) {
+            Err(error) if error.kind() == ErrorKind::Invalid => to_page(id),
+            answer => answer,
+        }
     }
 
     #[put("/pages/{id}/draft")]
