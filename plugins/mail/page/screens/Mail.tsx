@@ -8,34 +8,23 @@ import { ListBar } from '../parts/ListBar.tsx'
 import { MessageList } from '../parts/MessageList.tsx'
 import { SearchBar } from '../parts/SearchBar.tsx'
 import type { Answer } from '../parts/MessageCard.tsx'
-import { useTeller } from '../shared/act.ts'
+import { useTeller, type Teller } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { mailPath, placePath } from '../shared/paths.ts'
+import { mailPath } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
-import { forPage, keyName, listener, type Keys } from '../state/keys.ts'
-import { useCompose } from '../state/useCompose.ts'
+import { forPage, keyName, listener } from '../state/keys.ts'
+import { useKeys } from '../state/useKeys.ts'
+import { useCompose, type Compose } from '../state/useCompose.ts'
 import { useLearning } from '../state/useLearning.ts'
-import { useMailbox } from '../state/useMailbox.ts'
+import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
 
 const BELOW = 280
 
-export function Mail(view: View) {
+function useArrival(view: View, compose: Compose, teller: Teller) {
   const t = useT()
-  const visit = useVisit()
-  const { frame, open } = view
-  const teller = useTeller()
-  const box = useMailbox(view, teller)
-  const compose = useCompose(frame, teller, box.refresh)
-  const [asked, ask] = useState<Asked>('')
-  const [filter, setFilter] = useState<Conditions | null>(null)
-  const [help, setHelp] = useState(false)
-  const [focus, setFocus] = useState(0)
-  const [hear] = useState(listener)
   const started = useRef('')
-  useLearning(frame.person)
-
   useEffect(() => {
     if (view.compose === '' || started.current === view.compose) return
     started.current = view.compose
@@ -45,15 +34,12 @@ export function Mail(view: View) {
   useEffect(() => {
     if (view.gone) teller.say(t('conversation.gone'))
   }, [view.gone])
+}
 
+function useOpening(view: View, box: Mailbox, compose: Compose, teller: Teller) {
+  const t = useT()
+  const { open } = view
   const { place } = box.where
-  const isSplit = frame.prefs.pane !== 'none'
-  const isBelow = frame.prefs.pane === 'below' && open !== null
-  const listed = !open || isSplit
-  const aimed = open ? [open.id] : box.chosen.length > 0 ? box.chosen : box.current ? [box.current] : []
-  const touched = box.rows.filter((row) => aimed.includes(row.id))
-  const run = (act: Act, value = '', name = '') => void box.act({ act, talks: aimed, value, name })
-
   const openRow = (id: string) => {
     if (place === 'drafts') return void compose.resume(box.rows.find((row) => row.id === id)?.message ?? id)
     if (place === 'scheduled') return void unplan(id)
@@ -73,61 +59,37 @@ export function Mail(view: View) {
     if (kind === 'edit') void compose.resume(to.id)
     else compose.answer(open, to, kind)
   }
-  const step = (by: 1 | -1) => {
-    if (open && !isSplit) return box.beside(by) === '' ? undefined : box.open(box.beside(by))
-    const next = box.rows[box.rows.findIndex((row) => row.id === box.current) + by]
-    if (!next) return
-    box.setCurrent(next.id)
-    if (open) box.open(next.id)
-  }
-  const flip = (on: Act, off: Act, is: boolean) => () => run(is ? off : on)
+  return { openRow, answer }
+}
+
+export function Mail(view: View) {
+  const t = useT()
+  const { frame, open } = view
+  const teller = useTeller()
+  const box = useMailbox(view, teller)
+  const compose = useCompose(frame, teller, box.refresh)
+  const [asked, ask] = useState<Asked>('')
+  const [filter, setFilter] = useState<Conditions | null>(null)
+  const [help, setHelp] = useState(false)
+  const [focus, setFocus] = useState(0)
+  const [hear] = useState(listener)
+  useLearning(frame.person)
+
+  useArrival(view, compose, teller)
+
+  const { place } = box.where
+  const isSplit = frame.prefs.pane !== 'none'
+  const isBelow = frame.prefs.pane === 'below' && open !== null
+  const listed = !open || isSplit
+  const aimed = open ? [open.id] : box.chosen.length > 0 ? box.chosen : box.current ? [box.current] : []
+  const touched = box.rows.filter((row) => aimed.includes(row.id))
+  const run = (act: Act, value = '', name = '') => void box.act({ act, talks: aimed, value, name })
+
+  const { openRow, answer } = useOpening(view, box, compose, teller)
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const pick = (of: (row: (typeof box.rows)[number]) => boolean) => () => box.choose(box.rows.filter(of).map((row) => row.id))
-  const newest = open?.messages.findLast((one) => !one.draft)
-  const several = (newest?.to.length ?? 0) + (newest?.cc.length ?? 0) > 1
-  const go = (name: string) => () => void visit('get', placePath(name))
-
-  const keys: Keys = {
-    j: () => step(1),
-    k: () => step(-1),
-    n: () => step(1),
-    p: () => step(-1),
-    o: () => (box.current ? openRow(box.current) : undefined),
-    enter: () => (listed && box.current ? openRow(box.current) : undefined),
-    u: () => (open ? box.close() : undefined),
-    x: () => (box.current ? box.toggle(box.current, false) : undefined),
-    e: () => run('archive'),
-    '#': () => run('trash'),
-    '!': () => run('spam'),
-    m: flip('mute', 'unmute', muted),
-    s: flip('star', 'unstar', starred),
-    I: () => run('read'),
-    U: () => run('unread'),
-    b: () => ask('snooze'),
-    l: () => ask('label'),
-    v: () => ask('move'),
-    c: () => compose.begin(),
-    r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
-    a: () => answer('all'),
-    f: () => answer('forward'),
-    z: () => void teller.undo?.run(),
-    '/': () => setFocus(focus + 1),
-    '?': () => setHelp(true),
-    '* a': pick(() => true),
-    '* n': () => box.choose([]),
-    '* r': pick((row) => !row.unread),
-    '* u': pick((row) => row.unread),
-    '* s': pick((row) => row.starred),
-    '* t': pick((row) => !row.starred),
-    'g i': go('inbox'),
-    'g s': go('starred'),
-    'g b': go('snoozed'),
-    'g t': go('sent'),
-    'g d': go('drafts'),
-    'g a': go('all'),
-  }
+  const keys = useKeys({ view, box, compose, teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true), onSearch: () => setFocus(focus + 1) })
 
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} />

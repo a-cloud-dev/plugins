@@ -10,6 +10,7 @@ use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
 use crate::people;
 use crate::shown;
 use crate::subscriptions;
+use crate::tables::Filter;
 
 const OPENED: usize = 6;
 const MOST_FILES: usize = 20;
@@ -134,6 +135,32 @@ fn opened(sight: &Sight<'_>, heads: &[Head], more: &[String]) -> Vec<String> {
     ids
 }
 
+fn message(sight: &Sight<'_>, blocks: &[Filter], head: Head, letter: Option<Letter>) -> Message {
+    Message {
+        from: Contact {
+            name: people::shown(&head.sender, &head.address),
+            address: head.address.clone(),
+        },
+        to: people::read(&head.recipients),
+        cc: people::read(&head.copies),
+        mine: sight.me.is(&head.address),
+        at: head.at,
+        read: head.read,
+        starred: head.starred,
+        draft: sight.is_draft(&head),
+        leaving: sight.leaving.contains(&head.id),
+        kind: kind_of(sight, &head),
+        files: head.files,
+        blocked: blocks
+            .iter()
+            .any(|one| filters::is_blocked(one, &head.address)),
+        preview: doc::lead(&head.preview).to_owned(),
+        labels: head.labels,
+        body: letter.map(body),
+        id: head.id,
+    }
+}
+
 pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Conversation>> {
     let mut heads = mailbox::heads(&[talk.to_owned()])?;
     if heads.is_empty() {
@@ -167,29 +194,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         }
         let place = letters.iter().position(|letter| letter.head.id == head.id);
         let letter = place.map(|place| letters.swap_remove(place));
-        messages.push(Message {
-            from: Contact {
-                name: people::shown(&head.sender, &head.address),
-                address: head.address.clone(),
-            },
-            to: people::read(&head.recipients),
-            cc: people::read(&head.copies),
-            mine: sight.me.is(&head.address),
-            at: head.at,
-            read: head.read,
-            starred: head.starred,
-            draft: sight.is_draft(&head),
-            leaving: sight.leaving.contains(&head.id),
-            kind: kind_of(sight, &head),
-            files: head.files,
-            blocked: blocks
-                .iter()
-                .any(|one| filters::is_blocked(one, &head.address)),
-            preview: doc::lead(&head.preview).to_owned(),
-            labels: head.labels,
-            body: letter.map(body),
-            id: head.id,
-        });
+        messages.push(message(sight, &blocks, head, letter));
     }
     Ok(Some(Conversation {
         id: talk.to_owned(),

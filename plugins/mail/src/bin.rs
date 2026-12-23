@@ -106,15 +106,18 @@ pub fn sweep(row: Preference, folders: &Folders, now: Timestamp) -> Result<()> {
             .into_iter()
             .filter(|message| due.contains(message.as_str()))
             .collect();
-        if gone.is_empty() {
-            continue;
+        if !gone.is_empty() {
+            remove(&person, kind, &gone)?;
         }
-        if kind != Kind::Trash {
-            mailbox::remove(&gone)?;
-        }
-        mailbox::remove(&gone)?;
-        index::forget(&gone)?;
-        forget(&person, &gone)?;
     }
     Ok(())
+}
+
+fn remove(person: &str, kind: Kind, gone: &[String]) -> Result<()> {
+    if kind != Kind::Trash {
+        mailbox::remove(gone)?;
+    }
+    mailbox::remove(gone)?;
+    index::forget(gone)?;
+    forget(person, gone)
 }

@@ -104,6 +104,11 @@ impl<'a> Sight<'a> {
         found
     }
 
+    fn present<'h>(&self, heads: &[&'h Head]) -> Vec<&'h Head> {
+        let here = heads.iter().filter(|head| !self.is_away(head));
+        here.copied().collect()
+    }
+
     pub fn row(&self, heads: &[&Head], place: &Place) -> Option<Row> {
         let folder = place.folder(self.folders).ok().flatten();
         let within: Vec<&Head> = heads
@@ -122,19 +127,9 @@ impl<'a> Sight<'a> {
             .or_else(|| within.last())?;
         let kept: Vec<&Head> = match place {
             Place::Trash | Place::Spam => within.clone(),
-            _ => heads
-                .iter()
-                .filter(|head| !self.is_away(head))
-                .copied()
-                .collect(),
+            _ => self.present(heads),
         };
         let to = matches!(place, Place::Sent | Place::Drafts);
-        let mut labels: Vec<String> = Vec::new();
-        for label in kept.iter().flat_map(|head| &head.labels) {
-            if !labels.contains(label) && !label.starts_with(['$', '\\']) {
-                labels.push(label.clone());
-            }
-        }
         let inbox = self.folders.of(Kind::Inbox).unwrap_or_default();
         Some(Row {
             id: last.talk.clone(),
@@ -149,7 +144,7 @@ impl<'a> Sight<'a> {
             subject: last.subject.clone(),
             preview: doc::lead(&last.preview).to_owned(),
             section: String::new(),
-            labels,
+            labels: shown_labels(&kept),
             count: kept.iter().filter(|head| !self.is_draft(head)).count() as u32,
             unread: within.iter().any(|head| !head.read && !head.draft),
             starred: kept.iter().any(|head| head.starred),
@@ -162,6 +157,16 @@ impl<'a> Sight<'a> {
             trouble: String::new(),
         })
     }
+}
+
+fn shown_labels(heads: &[&Head]) -> Vec<String> {
+    let mut labels: Vec<String> = Vec::new();
+    for label in heads.iter().flat_map(|head| &head.labels) {
+        if !labels.contains(label) && !label.starts_with(['$', '\\']) {
+            labels.push(label.clone());
+        }
+    }
+    labels
 }
 
 pub fn grouped(heads: &[Head]) -> HashMap<&str, Vec<&Head>> {

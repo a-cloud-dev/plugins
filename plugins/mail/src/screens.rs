@@ -5,7 +5,7 @@ mod handlers {
 
     use crate::category;
     use crate::conversation;
-    use crate::deeds::{self, Deed, Doer, Undo};
+    use crate::deeds::{self, Deed, Doer};
     use crate::everything;
     use crate::frame;
     use crate::hooks::boxes;
@@ -20,6 +20,7 @@ mod handlers {
     use crate::shown;
     use crate::snooze;
     use crate::sorting;
+    use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
 
     fn listed(sight: &Sight<'_>, query: &MailQuery, place: &Place) -> Result<Listing> {
@@ -114,7 +115,7 @@ mod handlers {
 
     #[post("/undo")]
     fn undo(undo: Json<Undo>) -> Result<Answer> {
-        deeds::undo(&me()?.id, &Folders::load()?, &undo)?;
+        undo::take_back(&me()?.id, &Folders::load()?, &undo)?;
         Ok(done())
     }
 

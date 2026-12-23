@@ -1,7 +1,7 @@
 import { Button, Checkbox, Dialog, FileField, FilePicker, Hotkey, IconButton, List, ListItem, Menu, RichText, Row, Select, SidePanel, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { size, soon } from '../shared/format.ts'
+import { size, soon, type Texts } from '../shared/format.ts'
 import { readAll } from '../shared/people.ts'
 import { departures } from '../shared/moments.ts'
 import type { Frame, Kept, TemplateRow } from '../shared/types.ts'
@@ -26,6 +26,16 @@ function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void 
   )
 }
 
+function extrasOf(t: Texts, frame: Frame, writing: Writing): MenuItems {
+  return [
+    { id: 'drive', label: t('file.drive'), icon: 'folder' },
+    { id: 'templates', label: t('template.use'), icon: 'copy' },
+    { id: 'template', label: t('template.keep'), icon: 'plus' },
+    ...frame.signatures.map((one, at) => ({ id: `s${one.id}`, label: `${t('signature')}: ${one.name}`, checked: one.id === writing.signature, separator: at === 0 })),
+    ...(frame.signatures.length > 0 ? [{ id: 's0', label: t('signature.none'), checked: writing.signature === 0 }] : []),
+  ]
+}
+
 function Extras({ frame, compose, teller, writing }: Props & { writing: Writing }) {
   const t = useT()
   const [picking, setPicking] = useState(false)
@@ -33,13 +43,7 @@ function Extras({ frame, compose, teller, writing }: Props & { writing: Writing 
   const [saving, setSaving] = useState(false)
   const signature = frame.signatures.find((one) => one.id === writing.signature)
   const listTemplates = async () => setTemplates(templates ? null : await teller.ask<never>('get', get('/templates')))
-  const items: MenuItems = [
-    { id: 'drive', label: t('file.drive'), icon: 'folder' },
-    { id: 'templates', label: t('template.use'), icon: 'copy' },
-    { id: 'template', label: t('template.keep'), icon: 'plus' },
-    ...frame.signatures.map((one, at) => ({ id: `s${one.id}`, label: `${t('signature')}: ${one.name}`, checked: one.id === writing.signature, separator: at === 0 })),
-    ...(frame.signatures.length > 0 ? [{ id: 's0', label: t('signature.none'), checked: writing.signature === 0 }] : []),
-  ]
+  const items = extrasOf(t, frame, writing)
   const choose = (id: string) => {
     if (id === 'drive') return setPicking(true)
     if (id === 'templates') return void listTemplates()

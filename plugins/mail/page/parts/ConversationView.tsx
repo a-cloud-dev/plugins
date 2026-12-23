@@ -36,22 +36,13 @@ function useOpened(open: Conversation, box: Mailbox) {
   return { shut, setShut }
 }
 
-export function ConversationView({ frame, open, box, teller, bar, onAnswer, onFilter }: Props) {
+function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | 'teller' | 'onFilter'>) {
   const t = useT()
   const visit = useVisit()
-  const { shut, setShut } = useOpened(open, box)
-  const last = open.messages.findLast((message) => !message.draft)?.id ?? ''
-  const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
-  const runs = runsOf(open.messages, isOpen)
-  const show = (id: string) => {
-    setShut(shut.filter((one) => one !== id))
-    const has = open.messages.find((message) => message.id === id)?.body
-    if (!has) void box.show([...shownIds(open), id], false)
-  }
   const one = async (message: Message, act: Act) => {
     await box.act({ act, talks: [open.id], messages: [message.id] })
   }
-  const acted = (message: Message, act: CardAct) => {
+  return (message: Message, act: CardAct) => {
     const { address } = message.from
     if (act === 'star') return void one(message, message.starred ? 'unstar' : 'star')
     if (act === 'unread' || act === 'trash' || act === 'delete') return void one(message, act)
@@ -65,6 +56,20 @@ export function ConversationView({ frame, open, box, teller, bar, onAnswer, onFi
       void box.refresh()
     })
   }
+}
+
+export function ConversationView({ frame, open, box, teller, bar, onAnswer, onFilter }: Props) {
+  const t = useT()
+  const { shut, setShut } = useOpened(open, box)
+  const last = open.messages.findLast((message) => !message.draft)?.id ?? ''
+  const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
+  const runs = runsOf(open.messages, isOpen)
+  const show = (id: string) => {
+    setShut(shut.filter((one) => one !== id))
+    const has = open.messages.find((message) => message.id === id)?.body
+    if (!has) void box.show([...shownIds(open), id], false)
+  }
+  const acted = useActs({ open, box, teller, onFilter })
   const labels = open.labels.flatMap((keyword) => frame.labels.find((label) => label.keyword === keyword) ?? [])
   const [previous, next] = [box.beside(-1), box.beside(1)]
   const at = box.rows.findIndex((row) => row.id === open.id) + 1

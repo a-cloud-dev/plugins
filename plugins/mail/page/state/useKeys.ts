@@ -1,0 +1,101 @@
+import { useVisit } from '@a-cloud/ui'
+import type { Answer } from '../parts/MessageCard.tsx'
+import type { Asked } from '../parts/DeedBar.tsx'
+import type { Teller } from '../shared/act.ts'
+import { placePath } from '../shared/paths.ts'
+import type { Act, Mail, Row } from '../shared/types.ts'
+import type { Keys } from './keys.ts'
+import type { Compose } from './useCompose.ts'
+import type { Mailbox } from './useMailbox.ts'
+
+type Uses = {
+  view: Mail
+  box: Mailbox
+  compose: Compose
+  teller: Teller
+  listed: boolean
+  starred: boolean
+  muted: boolean
+  run: (act: Act) => void
+  ask: (asked: Asked) => void
+  answer: (kind: Answer) => void
+  openRow: (id: string) => void
+  onHelp: () => void
+  onSearch: () => void
+}
+
+function walking({ view, box, listed, openRow }: Uses): Keys {
+  const { open, frame } = view
+  const isSplit = frame.prefs.pane !== 'none'
+  const step = (by: 1 | -1) => {
+    if (open && !isSplit) return box.beside(by) === '' ? undefined : box.open(box.beside(by))
+    const next = box.rows[box.rows.findIndex((row) => row.id === box.current) + by]
+    if (!next) return
+    box.setCurrent(next.id)
+    if (open) box.open(next.id)
+  }
+  return {
+    j: () => step(1),
+    k: () => step(-1),
+    n: () => step(1),
+    p: () => step(-1),
+    o: () => (box.current ? openRow(box.current) : undefined),
+    enter: () => (listed && box.current ? openRow(box.current) : undefined),
+    u: () => (open ? box.close() : undefined),
+  }
+}
+
+function choosing({ box }: Uses): Keys {
+  const pick = (of: (row: Row) => boolean) => () => box.choose(box.rows.filter(of).map((row) => row.id))
+  return {
+    x: () => (box.current ? box.toggle(box.current, false) : undefined),
+    '* a': pick(() => true),
+    '* n': () => box.choose([]),
+    '* r': pick((row) => !row.unread),
+    '* u': pick((row) => row.unread),
+    '* s': pick((row) => row.starred),
+    '* t': pick((row) => !row.starred),
+  }
+}
+
+function acting({ run, ask, starred, muted }: Uses): Keys {
+  return {
+    e: () => run('archive'),
+    '#': () => run('trash'),
+    '!': () => run('spam'),
+    m: () => run(muted ? 'unmute' : 'mute'),
+    s: () => run(starred ? 'unstar' : 'star'),
+    I: () => run('read'),
+    U: () => run('unread'),
+    b: () => ask('snooze'),
+    l: () => ask('label'),
+    v: () => ask('move'),
+  }
+}
+
+export function useKeys(uses: Uses): Keys {
+  const visit = useVisit()
+  const { view, compose, teller, answer } = uses
+  const { frame, open } = view
+  const newest = open?.messages.findLast((one) => !one.draft)
+  const several = (newest?.to.length ?? 0) + (newest?.cc.length ?? 0) > 1
+  const go = (name: string) => () => void visit('get', placePath(name))
+  return {
+    ...walking(uses),
+    ...choosing(uses),
+    ...acting(uses),
+    c: () => compose.begin(),
+    r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
+    a: () => answer('all'),
+    f: () => answer('forward'),
+    z: () => void teller.undo?.run(),
+    '/': uses.onSearch,
+    '?': uses.onHelp,
+    'g i': go('inbox'),
+    'g s': go('starred'),
+    'g b': go('snoozed'),
+    'g t': go('sent'),
+    'g d': go('drafts'),
+    'g a': go('all'),
+  }
+}

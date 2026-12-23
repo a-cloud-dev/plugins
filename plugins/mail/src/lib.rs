@@ -29,6 +29,7 @@ mod sorting;
 mod spam;
 mod subscriptions;
 pub mod tables;
+mod undo;
 mod upkeep;
 mod views;
 mod writing;

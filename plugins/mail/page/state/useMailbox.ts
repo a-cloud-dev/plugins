@@ -70,20 +70,13 @@ const rangeOf = (rows: Row[], from: string, to: string): string[] => {
   return a < 0 || b < 0 ? [to] : rows.slice(Math.min(a, b), Math.max(a, b) + 1).map((row) => row.id)
 }
 
-export function useMailbox(view: Mail, teller: Teller): Mailbox {
-  const t = useT()
+const AWAY: Act[] = ['archive', 'trash', 'delete', 'spam', 'move', 'snooze', 'mute']
+
+function useWay(view: Mail) {
   const visit = useVisit()
   const where: Where = { place: view.place, query: view.query, unread: view.unread }
-  const { rows: all, next, load } = useMore(view, where)
-  const { pending, changes, put, drop } = useChanges(view.list)
-  const [chosen, choose] = useState<string[]>([])
-  const [pointed, setCurrent] = useState('')
-  const [anchor, setAnchor] = useState('')
-  const rows = all.flatMap((row) => (changes[row.id]?.gone ? [] : [{ ...row, ...changes[row.id] }]))
-  const current = [pointed, view.open?.id].find((id) => rows.some((row) => row.id === id)) ?? rows[0]?.id ?? ''
   const openId = view.open?.id ?? ''
   const detail = useRef<Detail>({ id: '', ids: [], files: false })
-
   const here = (open = openId, more = detail.current) => {
     const fits = more.id === open && open !== ''
     return mailPath(where, { open, show: fits ? more.ids.join(',') : '', files: fits && more.files ? '1' : '' })
@@ -91,76 +84,83 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
   const address = useRef('')
   address.current = here()
   const refresh = async () => void (await visit('get', address.current, undefined, { background: true }))
+  const show = async (ids: string[], files: boolean) => {
+    const wanted = { id: openId, ids, files: files || (detail.current.id === openId && detail.current.files) }
+    detail.current = wanted
+    await visit('get', here(openId, wanted), undefined, { background: true })
+  }
+  return { where, openId, go: (open: string) => void visit('get', here(open)), refresh, show }
+}
+
+function useRows(view: Mail, all: Row[], changes: Record<string, Change>) {
+  const [chosen, choose] = useState<string[]>([])
+  const [pointed, setCurrent] = useState('')
+  const [anchor, setAnchor] = useState('')
+  const rows = all.flatMap((row) => (changes[row.id]?.gone ? [] : [{ ...row, ...changes[row.id] }]))
+  const current = [pointed, view.open?.id].find((id) => rows.some((row) => row.id === id)) ?? rows[0]?.id ?? ''
+  const toggle = (id: string, range: boolean) => {
+    setAnchor(id)
+    setCurrent(id)
+    if (range && anchor) return choose([...new Set([...chosen, ...rangeOf(rows, anchor, id)])])
+    choose(chosen.includes(id) ? chosen.filter((held) => held !== id) : [...chosen, id])
+  }
+  const passOn = (talks: string[]) => {
+    const at = rows.findIndex((row) => row.id === current)
+    const stays = (row: Row) => !talks.includes(row.id)
+    const after = rows.slice(at).find(stays) ?? rows.slice(0, Math.max(at, 0)).reverse().find(stays)
+    if (talks.includes(current)) setCurrent(after?.id ?? '')
+    choose([])
+  }
+  return { rows, current, setCurrent, chosen: chosen.filter((id) => rows.some((row) => row.id === id)), choose, toggle, passOn }
+}
+
+export function useMailbox(view: Mail, teller: Teller): Mailbox {
+  const t = useT()
+  const { where, openId, go, refresh, show } = useWay(view)
+  const { rows: all, next, load } = useMore(view, where)
+  const { pending, changes, put, drop } = useChanges(view.list)
+  const { passOn, ...list } = useRows(view, all, changes)
+  const { rows } = list
   const beside = (step: 1 | -1): string => rows[rows.findIndex((row) => row.id === openId) + step]?.id ?? ''
 
   const leave = (talks: string[]) => {
     if (openId === '' || !talks.includes(openId)) return false
     const at = rows.findIndex((row) => row.id === openId)
-    const follow = view.frame.prefs.after === 'next' ? (rows.slice(at + 1).find((row) => !talks.includes(row.id))?.id ?? '') : ''
-    void visit('get', here(follow))
+    go(view.frame.prefs.after === 'next' ? (rows.slice(at + 1).find((row) => !talks.includes(row.id))?.id ?? '') : '')
     return true
   }
-
-  const act: Mailbox['act'] = async ({ act: name, talks, value = '', name: word = '', messages = [] }) => {
+  const offer = ({ act, talks, name = '' }: Deed, undo: Json) => {
+    const back = async () => {
+      teller.offer(null)
+      await teller.ask('post', post('/undo'), undo as object)
+      drop(talks)
+      await refresh()
+    }
+    const words = didWords(t, act, talks.length, name)
+    if (act === 'delete' || act === 'unsnooze') teller.say(words)
+    else teller.offer({ words, run: back, seconds: UNDO_SECONDS })
+  }
+  const act = async (deed: Deed) => {
+    const { act: name, talks, value = '', messages = [] } = deed
     if (talks.length === 0) return
     const touched = all.filter((row) => talks.includes(row.id))
-    const at = rows.findIndex((row) => row.id === current)
     const change = (row: Row) => changeOf(name, row, view.place, value)
-    const goes = touched.some((row) => change(row).gone) || (openId !== '' && ['archive', 'trash', 'delete', 'spam', 'move', 'snooze', 'mute'].includes(name))
+    const goes = messages.length === 0 && (touched.some((row) => change(row).gone) || (openId !== '' && AWAY.includes(name)))
     if (messages.length === 0) put(touched, change)
-    if (goes && messages.length === 0) {
-      const after = rows.slice(at).find((row) => !talks.includes(row.id)) ?? rows.slice(0, Math.max(at, 0)).reverse().find((row) => !talks.includes(row.id))
-      if (talks.includes(current)) setCurrent(after?.id ?? '')
-      choose([])
-    }
+    if (goes) passOn(talks)
     pending.current += 1
     const undo = await teller.ask<Json>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
     pending.current -= 1
     if (undo === null) return drop(talks)
-    if (!QUIET.includes(name) || talks.length > 1) {
-      const back = async () => {
-        teller.offer(null)
-        await teller.ask('post', post('/undo'), undo as object)
-        drop(talks)
-        await refresh()
-      }
-      const words = didWords(t, name, talks.length, word)
-      if (name === 'delete' || name === 'unsnooze') teller.say(words)
-      else teller.offer({ words, run: back, seconds: UNDO_SECONDS })
-    }
-    if (goes && messages.length === 0 && leave(talks)) return
+    if (!QUIET.includes(name) || talks.length > 1) offer(deed, undo)
+    if (goes && leave(talks)) return
     if (pending.current === 0) await refresh()
   }
-
-  return {
-    where,
-    rows,
-    more: next !== null,
-    chosen: chosen.filter((id) => rows.some((row) => row.id === id)),
-    current,
-    setCurrent,
-    choose,
-    toggle: (id, range) => {
-      setAnchor(id)
-      setCurrent(id)
-      if (range && anchor) return choose([...new Set([...chosen, ...rangeOf(rows, anchor, id)])])
-      choose(chosen.includes(id) ? chosen.filter((held) => held !== id) : [...chosen, id])
-    },
-    loadMore: load,
-    act,
-    open: (id) => {
-      setCurrent(id)
-      void visit('get', here(id))
-    },
-    close: () => void visit('get', here('')),
-    beside,
-    show: async (ids, files) => {
-      const wanted = { id: openId, ids, files: files || (detail.current.id === openId && detail.current.files) }
-      detail.current = wanted
-      await visit('get', here(openId, wanted), undefined, { background: true })
-    },
-    refresh,
+  const open = (id: string) => {
+    list.setCurrent(id)
+    go(id)
   }
+  return { ...list, where, more: next !== null, loadMore: load, act, open, close: () => go(''), beside, show, refresh }
 }
 
 export const shownIds = (open: Conversation | null): string[] => (open?.messages ?? []).filter((message) => message.body !== null).map((message) => message.id)

@@ -69,10 +69,7 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
     }
     if row.token.is_empty() {
         let heads = start(row)?;
-        let mut newest: Vec<&Head> = heads.iter().filter(|head| !head.draft).collect();
-        newest.sort_by_key(|head| std::cmp::Reverse(head.at));
-        newest.truncate(FIRST);
-        return Ok(has_tabs && categorize(me, folders, &heads, &newest)?);
+        return Ok(has_tabs && categorize(me, folders, &heads, &newest(&heads))?);
     }
     let news = mailbox::news(&row.token, NEWS)?;
     if news.token == row.token {
@@ -99,6 +96,13 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
     let sorted = has_tabs && categorize(me, folders, &heads, &fresh)?;
     let changed = sort(me, folders, &fresh, &wanted, &muted)? || sorted;
     Ok(changed || !bad.is_empty() || news.more)
+}
+
+fn newest(heads: &[Head]) -> Vec<&Head> {
+    let mut newest: Vec<&Head> = heads.iter().filter(|head| !head.draft).collect();
+    newest.sort_by_key(|head| std::cmp::Reverse(head.at));
+    newest.truncate(FIRST);
+    newest
 }
 
 type Split<'h> = (Vec<&'h Head>, Vec<&'h Head>);

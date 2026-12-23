@@ -1,0 +1,112 @@
+import { useEffect, useRef, useState } from '@a-cloud/ui'
+import { post } from '../generated.ts'
+import type { Teller } from '../shared/act.ts'
+import { readAll } from '../shared/people.ts'
+import type { Kept } from '../shared/types.ts'
+import type { Writing } from './writing.ts'
+
+const PAUSE = 2000
+
+type Stored = { draft: string; files: Kept[] }
+export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved'
+export type Held = ReturnType<typeof useHeld>
+
+const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+
+const written = (held: Writing, drive: string[]) => ({
+  key: newKey(),
+  draft: held.draft,
+  from: held.from,
+  to: readAll(held.to),
+  cc: readAll(held.cc),
+  bcc: readAll(held.bcc),
+  subject: held.subject,
+  body: held.body,
+  quote: held.quote,
+  kept: held.kept,
+  drive,
+})
+
+function useHeld() {
+  const [writing, setWriting] = useState<Writing | null>(null)
+  const [version, setVersion] = useState(0)
+  const [state, setState] = useState<SaveState>('clean')
+  const [uploads, setUploads] = useState(0)
+  const latest = useRef<Writing | null>(null)
+  const files = useRef<string[]>([])
+  const drive = useRef<string[]>([])
+  const changed = useRef(0)
+  const dropped = useRef<string[]>([])
+  const stored = useRef<Stored | null>(null)
+  latest.current = writing
+
+  const put = (next: Writing | null) => {
+    latest.current = next
+    setWriting(next)
+  }
+  const redraw = () => setVersion((count) => count + 1)
+  const start = (next: Writing) => {
+    files.current = []
+    drive.current = []
+    changed.current = 0
+    stored.current = null
+    put(next)
+    redraw()
+    setState('clean')
+  }
+  const touch = (next: Writing) => {
+    put(next)
+    changed.current += 1
+    setState('dirty')
+  }
+  const count = () => (latest.current?.kept.length ?? 0) + files.current.length + drive.current.length
+  return { writing, version, state, setState, uploads, setUploads, latest, files, drive, changed, dropped, stored, put, redraw, start, touch, count }
+}
+
+function useSaving(held: Held, teller: Teller) {
+  const running = useRef<Promise<boolean> | null>(null)
+  const { latest, files, drive, changed, dropped, stored, put, setState, setUploads } = held
+  const merged = (typed: Writing, answer: Stored): Writing => ({ ...typed, draft: answer.draft, kept: answer.files.filter((file) => !dropped.current.includes(file.name)) })
+
+  const saveNow = async (): Promise<boolean> => {
+    if (!latest.current) return true
+    const mark = changed.current
+    const [own, taken] = [files.current, drive.current]
+    setState('saving')
+    stored.current = null
+    const answer = await teller.ask<Stored>('post', post('/drafts'), written(latest.current, taken), { files: own })
+    if (answer === null) {
+      setState('dirty')
+      return false
+    }
+    files.current = files.current.filter((id) => !own.includes(id))
+    drive.current = drive.current.filter((id) => !taken.includes(id))
+    if (own.length > 0) setUploads((count) => count + 1)
+    stored.current = answer
+    if (latest.current) put(merged(latest.current, answer))
+    dropped.current = []
+    setState(changed.current === mark ? 'saved' : 'dirty')
+    return true
+  }
+  const save = async (): Promise<boolean> => {
+    if (running.current) await running.current
+    running.current = saveNow()
+    const done = await running.current
+    running.current = null
+    return done
+  }
+  return { running, merged, save }
+}
+
+export function useDraft(teller: Teller) {
+  const held = useHeld()
+  const saving = useSaving(held, teller)
+  useEffect(() => {
+    if (held.state !== 'dirty') return
+    const timer = setTimeout(() => void saving.save(), PAUSE)
+    return () => clearTimeout(timer)
+  }, [held.writing, held.state])
+  return { ...held, ...saving, written }
+}
+
+export type DraftBox = ReturnType<typeof useDraft>
