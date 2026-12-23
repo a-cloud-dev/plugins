@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -66,6 +66,27 @@
         },
         {
           "name": "folder",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "signature",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "drawing",
           "type": "text",
           "nullable": false,
           "unique": false,

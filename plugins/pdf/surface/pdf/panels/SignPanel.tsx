@@ -1,4 +1,4 @@
-import { Check, Dot, Signature, Type, X } from 'lucide-react'
+import { Check, Dot, Signature, Trash2, Type, X } from 'lucide-react'
 import { useWords } from '../../core/words.ts'
 import { takeTool, useFrame, useHost, useMay, useSession } from '../host.ts'
 import { SignaturePicture } from '../SignatureDialog.tsx'
@@ -18,6 +18,10 @@ export function SignPanel() {
   const may = useMay('comment')
   const { signature, tool } = useFrame((frame) => frame)
   const fields = useSession((state) => state.view.fields.length)
+  const forget = () => {
+    host.surface.send('signature', null)
+    host.frame.set({ signature: null, tool: 'select' })
+  }
   return (
     <PanelFrame words={['Fill and sign', 'Ausfüllen und unterschreiben']}>
       {fields > 0 ? <p className="soft">{say([`This file has ${fields} fields. Write straight into them.`, `Diese Datei hat ${fields} Felder. Schreib direkt hinein.`])}</p> : null}
@@ -33,6 +37,12 @@ export function SignPanel() {
           <Signature size={18} strokeWidth={1.75} aria-hidden />
           {signature ? say(['New signature', 'Neue Unterschrift']) : say(['Draw a signature', 'Unterschrift zeichnen'])}
         </button>
+        {signature ? (
+          <button type="button" onClick={forget}>
+            <Trash2 size={18} strokeWidth={1.75} aria-hidden />
+            {say(['Forget my signature', 'Meine Unterschrift vergessen'])}
+          </button>
+        ) : null}
         {tool === 'sign' ? <p className="soft">{say(['Click where the signature belongs.', 'Klicke dorthin, wo die Unterschrift stehen soll.'])}</p> : null}
       </div>
       <p className="soft">{say(['This is a drawn signature. It is not a certificate.', 'Das ist eine gezeichnete Unterschrift, kein Zertifikat.'])}</p>

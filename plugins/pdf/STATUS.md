@@ -2,9 +2,11 @@
 
 **Now:** all daily and weekly tools stand and were driven in a real a.cloud. The engine is 2.0 MB (reading) and 7.0 MB (changing), packed.
 
-**Next:** try what the score card calls "not tried", pictures at 375, 768 and 1024 in light and dark, files from Files for combining, keep the signature, faulty files.
+**Next:** try what the score card calls "not tried", tests that a saved file keeps what the engine does not know, 10,000 entries, pictures for the listing.
 
 **Waits for:** the pair of this evening (`Page fill`, height and focus of a surface, `open`, `download`).
+
+**Found in a.cloud:** choosing a file again without the tick takes the right to write away (`CORE-REQUESTS.md`, 1a).
 
 **Questions**
 

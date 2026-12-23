@@ -10,7 +10,15 @@ use crate::{model, names, start};
 const EXPORTS: &[&str] = &[
     "pdf", "docx", "pptx", "html", "rtf", "md", "txt", "csv", "xfdf",
 ];
+const ADDABLE: &[&str] = &["pdf", "png", "jpg", "jpeg"];
 const MOST_AT_ONCE: usize = 500;
+const LONGEST_SIGNATURE: usize = 200_000;
+
+#[data]
+pub struct Added {
+    pub file: String,
+    pub name: String,
+}
 
 #[acloud::view]
 pub struct Editor {
@@ -20,6 +28,8 @@ pub struct Editor {
     pub size: u64,
     pub writable: bool,
     pub person: String,
+    pub signature: Option<String>,
+    pub added: Option<Added>,
 }
 
 #[data]
@@ -40,8 +50,29 @@ pub fn openable(file: &str) -> Result<Entry> {
     Ok(entry)
 }
 
-pub fn screen(file: &str) -> Result<Answer> {
+fn added(file: &str) -> Result<Added> {
+    let entry = files::get(file)?;
+    let kind = parts(&entry.name).1.to_lowercase();
+    if entry.is_folder() || !ADDABLE.contains(&kind.as_str()) {
+        return Err(Error::invalid("only PDF files and pictures can be added"));
+    }
+    Ok(Added {
+        file: entry.id,
+        name: entry.name,
+    })
+}
+
+pub fn keep_signature(drawing: Option<&str>) -> Result<()> {
+    if drawing.is_some_and(|drawing| drawing.is_empty() || drawing.len() > LONGEST_SIGNATURE) {
+        return Err(Error::invalid("this signature cannot be kept"));
+    }
+    model::keep_signature(drawing)
+}
+
+pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
     let entry = openable(file)?;
+    let added = other.map(added).transpose()?;
+    let beside = added.as_ref().map(|added| added.file.clone());
     let answer = show(&Editor {
         file: entry.id.clone(),
         name: entry.name,
@@ -49,8 +80,14 @@ pub fn screen(file: &str) -> Result<Answer> {
         size: entry.size,
         writable: entry.writable,
         person: me()?.name,
+        signature: model::signature()?,
+        added,
     })?;
-    Ok(answer.drive_file("content", &entry.id, Presentation::Download))
+    let answer = answer.drive_file("content", &entry.id, Presentation::Download);
+    Ok(match beside {
+        Some(file) => answer.drive_file("added", &file, Presentation::Download),
+        None => answer,
+    })
 }
 
 fn sent() -> Result<Blob> {

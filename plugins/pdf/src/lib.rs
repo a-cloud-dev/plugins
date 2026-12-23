@@ -3,9 +3,9 @@ mod names;
 mod start;
 mod work;
 
-pub use model::{Opened, Place};
+pub use model::{Opened, Place, Signature};
 pub use start::{Recent, Start};
-pub use work::{Editor, Saved};
+pub use work::{Added, Editor, Saved};
 
 #[acloud::pages]
 mod screens {
@@ -36,6 +36,11 @@ mod screens {
     }
 
     #[data]
+    struct Drawn {
+        drawing: Option<String>,
+    }
+
+    #[data]
     struct Pin {
         pinned: bool,
     }
@@ -54,7 +59,18 @@ mod screens {
 
     #[get("/edit/{file}", read_only)]
     fn edit(file: String) -> Result<Answer> {
-        work::screen(&file)
+        work::screen(&file, None)
+    }
+
+    #[get("/edit/{file}/with/{other}", read_only)]
+    fn edit_with(file: String, other: String) -> Result<Answer> {
+        work::screen(&file, Some(&other))
+    }
+
+    #[post("/signature")]
+    fn signature(drawn: Json<Drawn>) -> Result<Answer> {
+        work::keep_signature(drawn.drawing.as_deref())?;
+        Ok(done())
     }
 
     #[post("/edit/{file}/seen")]

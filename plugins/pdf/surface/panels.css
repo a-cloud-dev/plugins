@@ -149,3 +149,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .differences small { color: var(--muted-foreground); }
 .differences del { color: var(--destructive, #c22); }
 .differences ins { color: #1f9d55; text-decoration: none; }
+.popup [role=menuitem] { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border-radius: 6px; text-align: left; }
+.popup [role=menuitem]:hover, .popup [role=menuitem]:focus-visible { background: var(--muted); }
+.side .choices button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.dialog .tick { display: flex; flex-direction: row; align-items: center; gap: 8px; }

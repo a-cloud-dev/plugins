@@ -9,6 +9,7 @@ export const en = {
   forget: 'Remove from the list',
   search: 'Search in this list',
   'search.empty': 'No file with this name was opened here.',
+  add: 'Which file?',
   folder: 'Where should it go?',
   editor: 'Editor',
   'copy.kept': 'Your version is kept as a copy.',

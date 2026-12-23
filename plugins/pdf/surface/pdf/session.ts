@@ -1,5 +1,6 @@
 import { Engine } from '../core/engine.ts'
 import { Store } from '../core/store.ts'
+import { isWhole } from '../core/whole.ts'
 import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, View } from './model.ts'
 
@@ -12,6 +13,7 @@ export class Session {
   private full: Promise<boolean> | null = null
   onChange: () => void = () => undefined
   hasFields = false
+  whole = true
 
   private constructor(
     private engine: Engine,
@@ -23,8 +25,10 @@ export class Session {
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
+    const whole = isWhole(file.bytes)
     const view = await engine.call<View>('open', file.bytes, password)
     const session = new Session(engine, start, { ...file, password }, { ...view, fields: [] })
+    session.whole = whole
     session.hasFields = view.fields.length > 0
     return session
   }

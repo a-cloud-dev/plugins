@@ -22,6 +22,14 @@ pub struct Place {
     pub folder: String,
 }
 
+#[derive(Table)]
+pub struct Signature {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub drawing: String,
+}
+
 pub fn remember(entry: &Entry) -> Result<()> {
     statement(
         r#"INSERT INTO "opened" ("person", "file", "name", "seen", "pinned")
@@ -71,6 +79,34 @@ pub fn person_gone(person: &str) -> Result<()> {
     statement(r#"DELETE FROM "place" WHERE "person" = $1"#)
         .bind(person.to_owned())
         .execute()?;
+    statement(r#"DELETE FROM "signature" WHERE "person" = $1"#)
+        .bind(person.to_owned())
+        .execute()?;
+    Ok(())
+}
+
+pub fn signature() -> Result<Option<String>> {
+    let found = Signature::query()
+        .filter(Signature::PERSON.eq(me()?.id))
+        .all()?;
+    Ok(found.into_iter().next().map(|held| held.drawing))
+}
+
+pub fn keep_signature(drawing: Option<&str>) -> Result<()> {
+    let person = me()?.id;
+    let Some(drawing) = drawing else {
+        statement(r#"DELETE FROM "signature" WHERE "person" = $1"#)
+            .bind(person)
+            .execute()?;
+        return Ok(());
+    };
+    statement(
+        r#"INSERT INTO "signature" ("person", "drawing") VALUES ($1, $2)
+           ON CONFLICT ("person") DO UPDATE SET "drawing" = excluded."drawing""#,
+    )
+    .bind(person)
+    .bind(drawing.to_owned())
+    .execute()?;
     Ok(())
 }
 

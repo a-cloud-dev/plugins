@@ -89,7 +89,7 @@ export type Host = {
 
 export const HostContext = createContext<Host | null>(null)
 
-export const newFrame = (): Store<Frame> => new Store<Frame>({ ...FIRST, panel: innerWidth >= 1100 ? 'all' : null })
+export const newFrame = (signature: Signature): Store<Frame> => new Store<Frame>({ ...FIRST, signature, panel: innerWidth >= 1100 ? 'all' : null })
 
 export function useHost(): Host {
   const host = use(HostContext)

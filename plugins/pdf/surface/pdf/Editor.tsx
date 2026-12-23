@@ -6,7 +6,8 @@ import { Controls } from './Controls.tsx'
 import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
 import { useKeys } from './keys.ts'
 import { reached } from './model.ts'
-import { Conflict, Crashed, Notices, Signed, Told } from './Notices.tsx'
+import { drawnOf } from './signature.ts'
+import { Conflict, Crashed, Cut, Notices, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
 import { Pages, type Goer } from './Pages.tsx'
 import { AllTools } from './panels/AllTools.tsx'
@@ -39,7 +40,7 @@ function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
     session,
     saving,
     file: surface.data,
-    frame: newFrame(),
+    frame: newFrame(drawnOf(surface.data.signature)),
     go: (to) => goer.current(to),
     follow: (to) => {
       if (reached(to)) return goer.current(to)
@@ -88,6 +89,7 @@ function Frame({ goer }: { goer: Goer }) {
       <Modes />
       <Crashed />
       <Conflict />
+      <Cut />
       <Signed />
       <Notices />
       <main>

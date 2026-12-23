@@ -208,3 +208,59 @@ fn other_kinds_of_files_are_refused() -> acloud::Result<()> {
     assert!(matches!(answer, Answer::Invalid(_)));
     Ok(())
 }
+
+#[test]
+fn a_second_file_is_handed_to_the_open_one() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.pdf", true);
+    let picture = app.stand_ins().add_file(None, "Map.PNG", b"map");
+    let words = app.stand_ins().add_file(None, "Notes.txt", b"notes");
+    app.stand_ins().give_file("1", &picture, false);
+    app.stand_ins().give_file("1", &words, false);
+
+    let with = |other: &str| format!("/edit/{file}/with/{other}");
+    let shown = app.visit(Method::Get, &with(&picture), &json!({}));
+    let refused = app.visit(Method::Get, &with(&words), &json!({}));
+
+    let Answer::Page(screen) = shown else {
+        panic!("no page");
+    };
+    let added = screen.files.iter().find(|shown| shown.key == "added");
+    assert!(
+        matches!(added.map(|shown| &shown.source), Some(FileSource::File(id)) if *id == picture)
+    );
+    assert_eq!(props(Answer::Page(screen))["added"]["name"], "Map.PNG");
+    assert!(!matches!(refused, Answer::Page(_)));
+    Ok(())
+}
+
+#[test]
+fn a_signature_is_kept_for_its_person_only() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.pdf", true);
+    let shown = |app: &mut TestApp| {
+        props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})))["signature"].clone()
+    };
+    let keep = |app: &mut TestApp, drawing: Value| {
+        app.visit(Method::Post, "/signature", &json!({ "drawing": drawing }))
+    };
+
+    keep(&mut app, json!("first"));
+    keep(&mut app, json!("second"));
+    let kept = shown(&mut app);
+    app.stand_ins().give_file("2", &file, false);
+    app.stand_ins()
+        .share_file(&file, Grantee::User("2".to_owned()), false);
+    app.sign_in("2", "Ben Example");
+    let theirs = app.visit(Method::Get, &format!("/edit/{file}"), &json!({}));
+    app.sign_in("1", "Ada Example");
+    let refused = keep(&mut app, json!("x".repeat(200_001)));
+    keep(&mut app, Value::Null);
+
+    assert!(matches!(theirs, Answer::Page(_)));
+    assert_eq!(props(theirs)["signature"], Value::Null);
+    assert_eq!(kept, "second");
+    assert!(matches!(refused, Answer::Invalid(_)));
+    assert_eq!(shown(&mut app), Value::Null);
+    Ok(())
+}

@@ -4,8 +4,8 @@ import { useWords } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
 import { useHost, useMay, useSession } from '../host.ts'
 import type { Bytes } from '../model.ts'
-import { pickedFiles } from '../picked.ts'
 import { PanelFrame } from './Panel.tsx'
+import { Sources } from './Sources.tsx'
 
 type Taken = { name: string; bytes: Bytes }
 
@@ -53,9 +53,7 @@ export function CombinePanel() {
         ))}
       </ol>
       <div className="choices">
-        <button type="button" disabled={!may || busy} onClick={() => void pickedFiles('application/pdf,image/png,image/jpeg', true).then((more) => setFiles((held) => [...held, ...more]))}>
-          {say(['Add files', 'Dateien hinzufügen'])}
-        </button>
+        <Sources kind="any" several off={!may || busy} onPicked={(more) => setFiles((held) => [...held, ...more])} />
         <button type="button" className="filled" disabled={!may || busy || files.length === 0} onClick={() => void combine()}>
           {busy ? say(['Working…', 'Wird erstellt …']) : say(['Combine', 'Zusammenführen'])}
         </button>

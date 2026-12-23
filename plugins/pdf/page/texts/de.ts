@@ -11,6 +11,7 @@ export const de: Record<keyof typeof en, string> = {
   forget: 'Aus der Liste entfernen',
   search: 'In dieser Liste suchen',
   'search.empty': 'Hier wurde keine Datei mit diesem Namen geöffnet.',
+  add: 'Welche Datei?',
   folder: 'Wohin damit?',
   editor: 'Editor',
   'copy.kept': 'Deine Fassung ist als Kopie gesichert.',

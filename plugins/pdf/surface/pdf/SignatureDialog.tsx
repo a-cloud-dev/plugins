@@ -4,6 +4,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { takeTool, useHost, type Signature } from './host.ts'
 import type { Point } from './model.ts'
 import { pathOf } from './Sheet.tsx'
+import { textOf } from './signature.ts'
 
 const WIDE = 420
 const HIGH = 160
@@ -30,6 +31,7 @@ export function SignatureDialog() {
   const [way, setWay] = useState<'draw' | 'type'>('draw')
   const [strokes, setStrokes] = useState<Point[][]>([])
   const [text, setText] = useState(host.file.person)
+  const [keeping, setKeeping] = useState(true)
   const drawing = useRef(false)
   const at = (event: PointerEvent<SVGSVGElement>): Point => {
     const box = event.currentTarget.getBoundingClientRect()
@@ -40,6 +42,7 @@ export function SignatureDialog() {
     const signature = way === 'type' ? (text.trim() ? { text: text.trim() } : null) : strokes.some((stroke) => stroke.length > 1) ? trimmed(strokes) : null
     if (!signature) return
     host.frame.set({ signature, dialog: null, panel: 'sign' })
+    if (keeping) host.surface.send('signature', textOf(signature))
     takeTool(host, 'sign')
   }
   return (
@@ -91,6 +94,10 @@ export function SignatureDialog() {
           <path d={strokes.map(pathOf).join('')} fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       )}
+      <label className="tick">
+        <input type="checkbox" checked={keeping} onChange={(event) => setKeeping(event.currentTarget.checked)} />
+        <span>{say(['Keep it for my next files. Only I can see it.', 'Für meine nächsten Dateien merken. Nur ich sehe sie.'])}</span>
+      </label>
     </Dialog>
   )
 }

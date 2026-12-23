@@ -19,7 +19,35 @@ function useSaving(file: string, start: string, tell: (outcome: string) => void)
   }
 }
 
-export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '' }: Partial<Props>) {
+const ADDED = 'added'
+const KINDS = { pdf: ['application/pdf'], any: ['application/pdf', 'image/png', 'image/jpeg'] }
+
+type Added = Exclude<Props['added'], null | undefined>
+
+function useAdding(file: string, added: Added | null, surface: ReturnType<typeof useSurface>) {
+  const visit = useVisit()
+  const [accept, setAccept] = useState<string[] | null>(null)
+  const [wanted, setWanted] = useState<string | null>(null)
+  useEffect(() => {
+    if (!wanted || added?.file !== wanted) return
+    setWanted(null)
+    surface.send('picked', { key: `${ADDED} ${added.file}`, name: added.name })
+  }, [wanted, added])
+  const none = () => surface.send('picked', null)
+  return {
+    accept,
+    ask: (kind: unknown) => setAccept(kind === 'pdf' ? KINDS.pdf : KINDS.any),
+    leave: () => (setAccept(null), none()),
+    choose: async (id: string) => {
+      setAccept(null)
+      const errors = await visit('get', get(`/edit/${file}/with/${id}`))
+      if (Object.keys(errors).length > 0) return none()
+      setWanted(id)
+    },
+  }
+}
+
+export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '', signature = null, added = null }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -28,6 +56,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   const [turn, setTurn] = useState(0)
   const [told, setTold] = useState<string | null>(null)
   const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
+  const adding = useAdding(file, added, surface)
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const copy = async (kept: Kept, folder: string | null) => {
     const { data } = await call('post', post(`/edit/${file}/copy`), { folder }, { files: kept.uploads })
@@ -45,12 +74,14 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     if (type === 'home') void visit('get', get('/'))
     if (type === 'again') void visit('get', get(`/edit/${file}`)).then(() => setTurn((held) => held + 1))
     if (type === 'save') void save(keptOf(data).uploads)
+    if (type === 'pick') adding.ask(data)
+    if (type === 'signature') void call('post', post('/signature'), { drawing: typeof data === 'string' ? data : null })
     if (type === 'copy' || type === 'export') keep(keptOf(data), null)
   }
   return (
     <Page title={name} width="full">
       <Nav active={false} />
-      <Surface key={`${file}.${turn}`} name="pdf" label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person }} files={{ content: 'content' }} onMessage={hear} />
+      <Surface key={`${file}.${turn}`} name="pdf" label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
         label={t('folder')}
         kind="folder"
@@ -62,6 +93,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
           if (keeping) keep(keeping, String(id))
         }}
       />
+      <FilePicker label={t('add')} kind="file" accept={adding.accept ?? KINDS.any} open={adding.accept !== null} onClose={adding.leave} onChoose={({ id }) => void adding.choose(String(id))} />
       {told ? <Toast key={told} message={told} /> : null}
     </Page>
   )

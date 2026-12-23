@@ -72,6 +72,22 @@ export function Signed() {
   )
 }
 
+export function Cut() {
+  const { session } = useHost()
+  const say = useWords()
+  const [seen, setSeen] = useState(session.whole)
+  if (seen) return null
+  return (
+    <Bar alert>
+      <FileWarning size={16} aria-hidden />
+      <p>{say(['The end of this file is missing. Pages, letters or pictures may be wrong or absent. If you can, get the file again.', 'Das Ende dieser Datei fehlt. Seiten, Buchstaben oder Bilder können falsch sein oder fehlen. Hol die Datei wenn möglich noch einmal.'])}</p>
+      <button type="button" onClick={() => setSeen(true)}>
+        {say(['Understood', 'Verstanden'])}
+      </button>
+    </Bar>
+  )
+}
+
 function wordsOf(notice: Notice): Words | null {
   if (notice.kind === 'undrawn') return [`The letter “${notice.letter}” is missing in the font and was left out.`, `Der Buchstabe „${notice.letter}“ fehlt in der Schrift und wurde weggelassen.`]
   if (notice.kind !== 'elsewhere') return null

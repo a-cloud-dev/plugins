@@ -14,10 +14,10 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Comments with answers, done, search | yes | yes; no mentions of people | worse | tried |
 | Draw, shapes, text, stamps | yes, own stamps too | yes, no own stamps | worse | tried |
 | Fill in forms | yes | text, ticks, choices, lists | equal | tried; `editor/tests/suite/forms.rs` |
-| Drawn or typed signature | yes, kept for next time | yes, kept only while the file is open | worse | drawing tried, placing not |
+| Drawn or typed signature | yes, kept for next time | yes, kept for next time if wanted, seen by its person only | equal | tried; `tests/suite/visits.rs` |
 | Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | turning tried; the rest `sheets.rs` |
-| Combine, split | yes, from many places | from the computer, not yet from Files | worse | `sheets.rs`; not yet tried in the browser |
-| Print | yes, with many settings | the browser prints all pages | worse | not tried yet |
+| Combine, split | yes, from many places | from Files or the computer, order can be changed, one undo each | equal | combining tried; `sheets.rs` |
+| Print | yes, with many settings | the browser prints all pages | worse | pages for printing tried, not on paper |
 | Saving | by hand on the desktop | by itself; a change by somebody else is never overwritten | better | tried; `tests/suite/visits.rs`, `surface/tests/saving.test.ts` |
 
 ## Weekly
@@ -27,7 +27,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Edit text on the page | paragraphs flow | click twice and write; font, size, colour, alignment | equal | tried; `content.rs` |
 | Edit pictures | yes | move, size, turn, mirror, replace, delete | equal | deleting: `content.rs`; the rest not tried |
 | Links, crop, header, page numbers, watermark | yes, many settings | yes, fewer settings | worse | header, watermark tried |
-| Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | drawing and naming tried, finding not |
+| Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
 | Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | `files.rs`; not tried in the browser |
 | Protect with a password | yes | yes, also limits for others | equal | `files.rs` |
 | Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | no Excel, no pictures | worse | Word and text: `files.rs` |
@@ -39,6 +39,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
+| Faulty files | not found | cut off: opened, with a warning; no PDF at all: a message, the file is not touched; protected: asks for the password | equal | tried |
 | Redact | the web edition writes a copy; at least 6 clicks | mark by drag, by word everywhere, or by kind; 4 clicks; always a copy, because Files keeps older versions | equal | marking tried; `redaction.rs` unpacks every stream of the saved bytes: text, pictures, partly covered pictures, notes, details, older versions |
 | Scripts inside a PDF | run | never run; the engine is built without them | better | `scripts.rs` |
 | Recognise text in scans | yes | no | missing | |

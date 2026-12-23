@@ -3,8 +3,9 @@ import { useState } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
 import { useFrame, useHost } from '../host.ts'
-import { pickedFiles } from '../picked.ts'
+import type { Picked } from '../picked.ts'
 import { PanelFrame } from './Panel.tsx'
+import { Sources } from './Sources.tsx'
 
 const LISTED = 500
 const KINDS: Record<string, Words> = {
@@ -25,8 +26,7 @@ export function ComparePanel() {
     frame.set({ change: at })
     go({ page: wanted.page, ...(wanted.boxes[0] ? { box: wanted.boxes[0] } : {}) })
   }
-  const pick = async () => {
-    const [file] = await pickedFiles('application/pdf')
+  const compare = async ([file]: Picked[]) => {
     if (!file) return
     setBusy(true)
     const found = await session.compare(file.name, file.bytes)
@@ -39,10 +39,9 @@ export function ComparePanel() {
     <PanelFrame words={['Compare', 'Vergleichen']}>
       <p className="soft">{say(['Choose the older version. What differs in this file is marked on the pages.', 'Wähle die ältere Fassung. Was in dieser Datei anders ist, wird auf den Seiten markiert.'])}</p>
       <div className="choices">
-        <button type="button" className={other ? undefined : 'filled'} disabled={busy} onClick={() => void pick()}>
-          {busy ? say(['Comparing…', 'Wird verglichen …']) : say(['Choose older version', 'Ältere Fassung wählen'])}
-        </button>
+        <Sources kind="pdf" off={busy} onPicked={(picked) => void compare(picked)} />
       </div>
+      {busy ? <p role="status">{say(['Comparing…', 'Wird verglichen …'])}</p> : null}
       {other && !busy ? (
         <div className="line" role="status">
           <p>{changes.length === 0 ? say([`No difference to ${other}.`, `Kein Unterschied zu ${other}.`]) : say([`${changes.length} differences to ${other}`, `${changes.length} Unterschiede zu ${other}`])}</p>

@@ -4,7 +4,9 @@ import { useWords } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
 import { openPanel, useFrame, useHost, useMay, useSession } from './host.ts'
 import { ranges } from './layout.ts'
-import { pickedFiles } from './picked.ts'
+import type { Picked } from './picked.ts'
+import { Sources } from './panels/Sources.tsx'
+import { Popup } from '../ui/Popup.tsx'
 import { stemOf } from './panels/ExportPanel.tsx'
 import { SplitDialog } from './SplitDialog.tsx'
 import { Thumb } from './Thumb.tsx'
@@ -45,8 +47,7 @@ function useMoves(sheets: ReadonlySet<number>, set: (pages: Iterable<number>) =>
       const model = session.store.get().view.pages[Math.max(0, end - 1)]
       void session.act({ on: 'sheet', do: 'blank', at: end, width: model?.width ?? 595, height: model?.height ?? 842 })
     },
-    insert: async () => {
-      const [picked] = await pickedFiles('application/pdf,image/png,image/jpeg')
+    insert: async ([picked]: Picked[]) => {
       if (picked) await session.act({ on: 'sheet', do: 'insert', at: end, name: picked.name, pages: null }, picked.bytes)
     },
     take: async () => {
@@ -54,6 +55,23 @@ function useMoves(sheets: ReadonlySet<number>, set: (pages: Iterable<number>) =>
       if (bytes) await saving.export([{ name: `${stemOf(file.name)} ${pages.length === 1 ? (pages[0] ?? 0) + 1 : `${(pages[0] ?? 0) + 1}-${(pages.at(-1) ?? 0) + 1}`}.pdf`, bytes }])
     },
   }
+}
+
+function Inserting({ off, onPicked }: { off: boolean; onPicked: (picked: Picked[]) => void }) {
+  const say = useWords()
+  const anchor = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return (
+    <div ref={anchor}>
+      <IconButton icon={FileInput} words={['Insert file', 'Datei einfügen']} shown off={off} onPress={() => setOpen(!open)} />
+      {open ? (
+        <Popup anchor={anchor} label={say(['Insert file', 'Datei einfügen'])} onClose={close}>
+          <Sources kind="any" role="menuitem" onPicked={(picked) => (close(), onPicked(picked))} />
+        </Popup>
+      ) : null}
+    </div>
+  )
 }
 
 export function Organise() {
@@ -88,7 +106,7 @@ export function Organise() {
         <IconButton icon={RotateCw} words={['Turn right', 'Rechts drehen']} off={none || !may} onPress={() => moves.turn(90)} />
         <IconButton icon={Trash2} words={['Delete', 'Löschen']} keys="Delete" off={none || !may || moves.pages.length === sheets.length} onPress={moves.remove} />
         <IconButton icon={Copy} words={['Double', 'Verdoppeln']} off={none || !may} onPress={moves.copy} />
-        <IconButton icon={FileInput} words={['Insert file', 'Datei einfügen']} shown off={!may} onPress={() => void moves.insert()} />
+        <Inserting off={!may} onPicked={(picked) => void moves.insert(picked)} />
         <IconButton icon={FilePlus} words={['Blank page', 'Leere Seite']} shown off={!may} onPress={moves.blank} />
         <IconButton icon={FileOutput} words={['Extract', 'Entnehmen']} shown off={none || !mayTake} onPress={() => void moves.take()} />
         <IconButton icon={Scissors} words={['Split', 'Aufteilen']} shown off={!mayTake || sheets.length < 2} onPress={() => setSplitting(true)} />
