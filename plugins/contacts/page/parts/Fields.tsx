@@ -20,21 +20,21 @@ export function FieldSet({ fields, extras, fresh, onChange }: Props) {
     <Stack gap={3}>
       {has('names') ? text('prefix', 'field.prefix') : null}
       <Row gap={2} align="start">
-        {text('given', 'field.given', fresh)}
-        {has('names') ? text('middle', 'field.middle') : null}
-        {text('family', 'field.family')}
+        <Stack>{text('given', 'field.given', fresh)}</Stack>
+        {has('names') ? <Stack>{text('middle', 'field.middle')}</Stack> : null}
+        <Stack>{text('family', 'field.family')}</Stack>
       </Row>
       {has('names') ? text('suffix', 'field.suffix') : null}
       {has('phonetic') ? (
         <Row gap={2} align="start">
-          {text('phonetic_given', 'field.phonetic_given')}
-          {text('phonetic_family', 'field.phonetic_family')}
+          <Stack>{text('phonetic_given', 'field.phonetic_given')}</Stack>
+          <Stack>{text('phonetic_family', 'field.phonetic_family')}</Stack>
         </Row>
       ) : null}
       {has('nickname') ? text('nickname', 'field.nickname') : null}
       <Row gap={2} align="start">
-        {text('company', 'field.company')}
-        {text('job', 'field.job')}
+        <Stack>{text('company', 'field.company')}</Stack>
+        <Stack>{text('job', 'field.job')}</Stack>
       </Row>
       {has('department') ? text('department', 'field.department') : null}
       {list('emails')}

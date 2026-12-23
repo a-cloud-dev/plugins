@@ -20,7 +20,7 @@ test('the list shows names, starred people with a star, and columns', async () =
   const page = await people()
   const table = page.find('Table', 'Contacts')
   expect(table.props.rows.map((one) => one.id)).toEqual(['1', '2'])
-  expect(JSON.stringify(table.props.rows[0]?.cells[0])).toContain('star')
+  expect(table.props.rows.map((one) => one.actions?.[0]?.pressed)).toEqual([true, false])
   expect(table.props.columns.map((column) => column.key)).toEqual(['name', 'email', 'phone'])
 })
 

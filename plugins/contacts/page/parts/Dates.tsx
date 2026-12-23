@@ -32,7 +32,9 @@ export function DayField({ label, value, error, onChange }: { label: string; val
     <Row gap={2} align="start">
       <Select label={`${label}, ${t('date.day')}`} value={parts.day} options={[{ value: '', label: '–' }, ...days]} onChange={(day) => put({ day })} />
       <Select label={t('date.month')} value={parts.month} options={[{ value: '', label: '–' }, ...months(t)]} onChange={(month) => put({ month })} />
-      <TextField label={t('date.year')} value={parts.year} maxLength={4} error={error} onChange={(year) => put({ year: year.replace(/\D/g, '') })} />
+      <Stack>
+        <TextField label={t('date.year')} value={parts.year} maxLength={4} error={error} onChange={(year) => put({ year: year.replace(/\D/g, '') })} />
+      </Stack>
     </Row>
   )
 }
@@ -45,8 +47,10 @@ export function DateRows({ entries, error, onChange }: { entries: Labeled[]; err
       {entries.map((entry, at) => (
         <Row key={`${at}:${entries.length}`} gap={2} align="start" wrap>
           <DayField label={t('field.date')} value={entry.value} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
-          <KindField group="dates" label={entry.label} onChange={(label) => put(at, { label })} />
-          <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
+          <Row gap={2} align="start">
+            <KindField group="dates" label={entry.label} onChange={(label) => put(at, { label })} />
+            <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
+          </Row>
         </Row>
       ))}
       <Row>

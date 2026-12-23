@@ -37,11 +37,10 @@ export function columnsOf(t: Texts, chosen: string[]): Column[] {
 
 export function lineOf(t: Texts, row: Row, chosen: string[], canWrite: boolean): Line {
   const name = shownName(t, row).slice(0, 200)
-  const star: Mark[] = row.starred ? [{ kind: 'icon', icon: 'star', label: t('starred'), signal: 'amber' }] : []
   return {
     id: String(row.id),
     to: `/c/${row.id}`,
-    cells: [[{ kind: 'avatar', name: name.slice(0, 100) }, { kind: 'text', text: name }, ...star], ...COLUMNS.filter((key) => chosen.includes(key)).map((key) => CELLS[key]?.(t, row) ?? '')],
+    cells: [[{ kind: 'avatar', name: name.slice(0, 100) }, { kind: 'text', text: name }], ...COLUMNS.filter((key) => chosen.includes(key)).map((key) => CELLS[key]?.(t, row) ?? '')],
     actions: canWrite
       ? [
           { id: 'star', icon: 'star', label: t(row.starred ? 'unstar' : 'star'), pressed: row.starred },

@@ -60,6 +60,8 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 - Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.
 - `useLocale()` for dates, instead of finding the language through a text.
+- `Table` drops its columns one after the other as the room gets less, the last ones first. Today they all go at once on a phone, and on a tablet of 768 pixels the actions at the end of a row are reached only by scrolling sideways.
+- Fields in a `Row` shrink with it. Today two fields side by side are cut off on a phone unless each is put into a `Stack` of its own.
 - `Table` on a phone: the second line of a cell stays when the cell has an avatar.
 - A list that loads its next rows while scrolling, as an alternative to pages.
 - Lossless reading and writing of vCard in the SDK, beside `acloud::collections`. This plugin has its own in `src/vcard/`; a mail plugin will need the same.

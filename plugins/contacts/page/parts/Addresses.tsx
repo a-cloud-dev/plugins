@@ -13,18 +13,18 @@ export function Addresses({ entries, onChange }: { entries: Address[]; onChange:
       {entries.map((entry, at) => (
         <Stack key={at} gap={2}>
           <Row gap={2} align="start">
-            {field(entry, at, 'street')}
+            <Stack>{field(entry, at, 'street')}</Stack>
             <KindField group="addresses" label={entry.label} onChange={(label) => put(at, { label })} />
             <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
           </Row>
           {field(entry, at, 'extended')}
           <Row gap={2} align="start">
-            {field(entry, at, 'code')}
-            {field(entry, at, 'city')}
+            <Stack>{field(entry, at, 'code')}</Stack>
+            <Stack>{field(entry, at, 'city')}</Stack>
           </Row>
           <Row gap={2} align="start">
-            {field(entry, at, 'region')}
-            {field(entry, at, 'country')}
+            <Stack>{field(entry, at, 'region')}</Stack>
+            <Stack>{field(entry, at, 'country')}</Stack>
           </Row>
         </Stack>
       ))}

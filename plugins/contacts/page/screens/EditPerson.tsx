@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Form, Hotkey, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { FieldSet } from '../parts/Fields.tsx'
 import { Many } from '../parts/Many.tsx'
 import { PhotoField } from '../parts/PhotoField.tsx'
@@ -112,16 +112,12 @@ export function EditPerson(data: EditPersonData) {
       <AppHeader title={heading(draft.fields) || title}>
         <Bar>
           <Button onPress={() => void visit('get', draft.back)}>{t('cancel')}</Button>
-          {person === null && single ? (
-            <Button disabled={draft.busy} onPress={() => void draft.save(false, true)}>
-              {t('save.more')}
-            </Button>
-          ) : null}
           {single ? (
             <Button variant="filled" disabled={draft.busy} onPress={() => void draft.save()}>
               {t('save')}
             </Button>
           ) : null}
+          {person === null && single ? <Menu label={t('more')} icon="more" items={[{ id: 'more', label: t('save.more') }]} onChoose={() => void draft.save(false, true)} /> : null}
         </Bar>
       </AppHeader>
       {person === null ? <Tabs label={t('person.new')} items={[{ id: 'one', label: t('person.one') }, { id: 'many', label: t('person.many') }]} active={mode} onChange={setMode} /> : null}

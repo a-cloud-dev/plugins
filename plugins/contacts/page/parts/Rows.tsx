@@ -15,12 +15,14 @@ export function KindField({ group, label, onChange }: Kind) {
   if (group === 'custom' || writing)
     return <TextField label={t('field.kind')} value={isKnown(label) && writing ? '' : label} maxLength={100} onChange={onChange} />
   return (
-    <Select
-      label={t('field.kind')}
-      value={label}
-      options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: labelName(t, value) })), { value: OWN, label: t('kind.own') }]}
-      onChange={(value) => (value === OWN ? write(true) : onChange(value))}
-    />
+    <Row>
+      <Select
+        label={t('field.kind')}
+        value={label}
+        options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: labelName(t, value) })), { value: OWN, label: t('kind.own') }]}
+        onChange={(value) => (value === OWN ? write(true) : onChange(value))}
+      />
+    </Row>
   )
 }
 
@@ -38,7 +40,9 @@ export function Rows({ name, label, entries, error, onChange }: Props) {
     <Stack gap={2}>
       {entries.map((entry, at) => (
         <Row key={at} gap={2} align="start">
-          <TextField label={label} value={entry.value} maxLength={1000} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
+          <Stack>
+            <TextField label={label} value={entry.value} maxLength={1000} error={at === 0 ? error : undefined} onChange={(value) => put(at, { value })} />
+          </Stack>
           <KindField group={name} label={entry.label} onChange={(kind) => put(at, { label: kind })} />
           <IconButton icon="close" label={t('remove')} onPress={() => onChange(entries.filter((_, index) => index !== at))} />
         </Row>
