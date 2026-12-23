@@ -1,0 +1,158 @@
+use acloud::chat::{self, MembershipChange, Notify, Role, Settings};
+use acloud::prelude::*;
+
+use crate::channels::{self, channel_name};
+use crate::context::Caller;
+use crate::live;
+use crate::shelves::named;
+use crate::tables::{Bookmark, NewBookmark, Pin};
+
+const MOST_PINS: i64 = 100;
+const MOST_BOOKMARKS: i64 = 100;
+
+#[data]
+pub struct WantedSettings {
+    pub name: Option<String>,
+    pub topic: Option<String>,
+    pub listed: Option<bool>,
+}
+
+fn writable(room: &str) -> Result<chat::Details> {
+    let details = chat::open(room)?;
+    if !details.can_send {
+        return Err(Error::denied());
+    }
+    Ok(details)
+}
+
+pub fn invite(room: &str, people: &[String]) -> Result<()> {
+    if people.is_empty() {
+        return Err(Error::invalid("problem.nobody"));
+    }
+    for person in people {
+        chat::change_membership(room, person, MembershipChange::Invite)?;
+        live::inbox_changed(person)?;
+    }
+    live::room_changed(room)
+}
+
+pub fn remove(room: &str, person: &str) -> Result<()> {
+    chat::change_membership(room, person, MembershipChange::Remove)?;
+    live::inbox_changed(person)?;
+    live::room_changed(room)
+}
+
+pub fn set_role(room: &str, person: &str, role: &str) -> Result<()> {
+    let role = match role {
+        "admin" => Role::Admin,
+        "moderator" => Role::Moderator,
+        "member" => Role::Member,
+        _ => return Err(Error::invalid("problem.state")),
+    };
+    chat::set_role(room, person, role)?;
+    live::room_changed(room)
+}
+
+pub fn set_notify(caller: &Caller, room: &str, notify: &str) -> Result<()> {
+    let wanted = match notify {
+        "everything" => Notify::Everything,
+        "mentions" => Notify::Mentions,
+        "nothing" => Notify::Nothing,
+        _ => return Err(Error::invalid("problem.state")),
+    };
+    chat::set_notify(room, wanted)?;
+    live::inbox_changed(&caller.id)
+}
+
+pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
+    if !chat::open(room)?.can_manage {
+        return Err(Error::denied());
+    }
+    let name = wanted.name.as_deref().map(channel_name);
+    if name.as_ref().is_some_and(String::is_empty) {
+        return Err(Error::invalid("problem.channelName"));
+    }
+    let topic = wanted.topic.map(|topic| topic.trim().to_owned());
+    if name.is_some() || topic.is_some() {
+        chat::set_room(
+            room,
+            &Settings {
+                name: name.clone(),
+                topic: topic.clone(),
+                ..Settings::default()
+            },
+        )?;
+    }
+    channels::describe(room, |channel| {
+        if let Some(name) = name {
+            channel.name = name;
+        }
+        if let Some(topic) = topic {
+            channel.topic = topic;
+        }
+        channel.listed = wanted.listed.unwrap_or(channel.listed);
+    })?;
+    live::room_changed(room)
+}
+
+pub fn pin(caller: &Caller, room: &str, event: &str, on: bool) -> Result<()> {
+    writable(room)?;
+    if !on {
+        acloud::db::statement(r#"DELETE FROM "pin" WHERE "room" = $1 AND "event" = $2"#)
+            .bind(room.to_owned())
+            .bind(event.to_owned())
+            .execute()?;
+        return live::room_changed(room);
+    }
+    let found = chat::events(&[event.to_owned()])?;
+    if !found
+        .iter()
+        .any(|entry| entry.room == room && !entry.redacted)
+    {
+        return Err(Error::not_found());
+    }
+    if Pin::query().filter(Pin::ROOM.eq(room)).count()? >= MOST_PINS {
+        return Err(Error::conflict("problem.tooMany"));
+    }
+    acloud::db::statement(
+        r#"INSERT INTO "pin" ("room", "event", "person", "created_at") VALUES ($1, $2, $3, $4)
+            ON CONFLICT ("room", "event") DO NOTHING"#,
+    )
+    .bind(room.to_owned())
+    .bind(event.to_owned())
+    .bind(caller.id.clone())
+    .bind(Timestamp::now())
+    .execute()?;
+    live::room_changed(room)
+}
+
+pub fn add_bookmark(room: &str, title: &str, address: &str) -> Result<()> {
+    writable(room)?;
+    let address = address.trim();
+    let is_web = address.starts_with("https://") || address.starts_with("http://");
+    if !is_web || address.len() > 2000 || address.contains(char::is_whitespace) {
+        return Err(Error::invalid("problem.address"));
+    }
+    if Bookmark::query().filter(Bookmark::ROOM.eq(room)).count()? >= MOST_BOOKMARKS {
+        return Err(Error::conflict("problem.tooMany"));
+    }
+    Bookmark::insert(NewBookmark {
+        room: room.to_owned(),
+        title: named(if title.trim().is_empty() {
+            address
+        } else {
+            title
+        })?,
+        address: address.to_owned(),
+    })?;
+    live::room_changed(room)
+}
+
+pub fn drop_bookmark(room: &str, id: Id) -> Result<()> {
+    writable(room)?;
+    if Bookmark::get(id)?.room != room {
+        return Err(Error::not_found());
+    }
+    Bookmark::delete(id)?;
+    live::room_changed(room)
+}

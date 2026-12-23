@@ -1,0 +1,243 @@
+#[acloud::pages(part)]
+pub mod kept {
+    use acloud::chat;
+    use acloud::pages::{Answer, data, done};
+    use acloud::prelude::*;
+
+    use crate::channels::WantedRoom;
+    use crate::context::caller;
+    use crate::members::WantedSettings;
+    use crate::people::WantedStatus;
+    use crate::writing::Outcome;
+    use crate::{channels, live, members, people, shelf, shelves};
+
+    #[data]
+    struct Invited {
+        people: Vec<String>,
+        #[serde(default)]
+        key: String,
+    }
+
+    #[data]
+    struct Person {
+        person: String,
+        #[serde(default)]
+        role: String,
+        #[serde(default)]
+        welcome: bool,
+    }
+
+    #[data]
+    struct Pinned {
+        event: String,
+        on: bool,
+    }
+
+    #[data]
+    struct Linked {
+        title: String,
+        address: String,
+    }
+
+    #[data]
+    struct Placed {
+        starred: Option<bool>,
+        shelf: Option<Id>,
+        #[serde(default)]
+        moved: bool,
+    }
+
+    #[data]
+    struct Named {
+        name: String,
+    }
+
+    #[data]
+    struct Loud {
+        notify: String,
+    }
+
+    #[data]
+    struct Moved {
+        state: Option<String>,
+        at: Option<Timestamp>,
+    }
+
+    #[data]
+    struct Sought {
+        text: String,
+    }
+
+    #[data]
+    struct Away {
+        away: Option<bool>,
+    }
+
+    fn gone_to(room: &str) -> Result<Answer> {
+        data(&Outcome {
+            go: Some(format!("/c/{room}")),
+            ..Outcome::default()
+        })
+    }
+
+    #[post("/channels")]
+    fn create(wanted: Json<WantedRoom>) -> Result<Answer> {
+        let caller = caller()?;
+        let room = channels::create(&caller, wanted.0)?;
+        live::inbox_changed(&caller.id)?;
+        gone_to(&room)
+    }
+
+    #[post("/talk")]
+    fn talk(wanted: Json<Invited>) -> Result<Answer> {
+        let caller = caller()?;
+        let room = channels::talk_to(&caller, wanted.0.people, wanted.0.key)?;
+        live::inbox_changed(&caller.id)?;
+        gone_to(&room)
+    }
+
+    #[post("/find-people")]
+    fn find_people(sought: Json<Sought>) -> Result<Answer> {
+        data(&people::find(&caller()?, &sought.text)?)
+    }
+
+    #[post("/c/{room}/join")]
+    fn join(room: String) -> Result<Answer> {
+        chat::join(&room)?;
+        live::inbox_changed(&caller()?.id)?;
+        live::room_changed(&room)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/leave")]
+    fn leave(room: String) -> Result<Answer> {
+        chat::leave(&room)?;
+        live::inbox_changed(&caller()?.id)?;
+        live::room_changed(&room)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/wish")]
+    fn wish(room: String) -> Result<Answer> {
+        channels::wish(&caller()?, &room)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/wishes")]
+    fn answer_wish(room: String, asked: Json<Person>) -> Result<Answer> {
+        caller()?;
+        channels::answer_wish(&room, &asked.person, asked.welcome)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/invite")]
+    fn invite(room: String, wanted: Json<Invited>) -> Result<Answer> {
+        caller()?;
+        members::invite(&room, &wanted.people)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/expel")]
+    fn expel(room: String, wanted: Json<Person>) -> Result<Answer> {
+        caller()?;
+        members::remove(&room, &wanted.person)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/role")]
+    fn role(room: String, wanted: Json<Person>) -> Result<Answer> {
+        caller()?;
+        members::set_role(&room, &wanted.person, &wanted.role)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/notify")]
+    fn notify(room: String, wanted: Json<Loud>) -> Result<Answer> {
+        members::set_notify(&caller()?, &room, &wanted.notify)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/settings")]
+    fn settings(room: String, wanted: Json<WantedSettings>) -> Result<Answer> {
+        caller()?;
+        members::change(&room, wanted.0)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/pin")]
+    fn pin(room: String, pinned: Json<Pinned>) -> Result<Answer> {
+        members::pin(&caller()?, &room, &pinned.event, pinned.on)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/bookmarks")]
+    fn bookmark(room: String, linked: Json<Linked>) -> Result<Answer> {
+        caller()?;
+        members::add_bookmark(&room, &linked.title, &linked.address)?;
+        Ok(done())
+    }
+
+    #[delete("/c/{room}/bookmarks/{id}")]
+    fn drop_bookmark(room: String, id: Id) -> Result<Answer> {
+        caller()?;
+        members::drop_bookmark(&room, id)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/place")]
+    fn place(room: String, placed: Json<Placed>) -> Result<Answer> {
+        let caller = caller()?;
+        if let Some(on) = placed.starred {
+            shelf::star(&caller, &room, on)?;
+        }
+        if placed.moved {
+            shelf::into_shelf(&caller, &room, placed.shelf)?;
+        }
+        Ok(done())
+    }
+
+    #[post("/shelves")]
+    fn add_shelf(named: Json<Named>) -> Result<Answer> {
+        data(&shelves::add(&caller()?, &named.name)?)
+    }
+
+    #[post("/shelves/{id}")]
+    fn rename_shelf(id: Id, named: Json<Named>) -> Result<Answer> {
+        shelves::rename(&caller()?, id, &named.name)?;
+        Ok(done())
+    }
+
+    #[delete("/shelves/{id}")]
+    fn remove_shelf(id: Id) -> Result<Answer> {
+        shelves::remove(&caller()?, id)?;
+        Ok(done())
+    }
+
+    #[post("/later/{id}")]
+    fn move_saved(id: Id, moved: Json<Moved>) -> Result<Answer> {
+        let caller = caller()?;
+        if let Some(at) = moved.at {
+            shelf::remind_again(&caller, id, at)?;
+        } else if let Some(state) = &moved.state {
+            shelf::move_to(&caller, id, state)?;
+        }
+        Ok(done())
+    }
+
+    #[delete("/later/{id}")]
+    fn drop_saved(id: Id) -> Result<Answer> {
+        shelf::drop_saved(&caller()?, id)?;
+        Ok(done())
+    }
+
+    #[post("/status")]
+    fn status(wanted: Json<WantedStatus>) -> Result<Answer> {
+        people::set_status(&caller()?, wanted.0)?;
+        Ok(done())
+    }
+
+    #[post("/away")]
+    fn away(wanted: Json<Away>) -> Result<Answer> {
+        data(&people::set_away(&caller()?, wanted.away)?)
+    }
+}

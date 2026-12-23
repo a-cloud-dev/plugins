@@ -1,0 +1,29 @@
+use acloud::live;
+use acloud::pages::Answer;
+use acloud::prelude::*;
+
+const INBOX: &str = "inbox";
+const ROOM: &str = "room";
+const TYPING: &str = "typing";
+
+pub fn inbox_changed(person: &str) -> Result<()> {
+    live::changed(Subject::new(INBOX, person))
+}
+
+pub fn room_changed(room: &str) -> Result<()> {
+    live::changed(Subject::new(ROOM, room))
+}
+
+pub fn typing_changed(room: &str) -> Result<()> {
+    live::changed(Subject::new(TYPING, room))
+}
+
+pub fn with_inbox(answer: Answer, person: &str) -> Answer {
+    answer.watch(Subject::new(INBOX, person), &[])
+}
+
+pub fn with_room(answer: Answer, person: &str, room: &str) -> Answer {
+    with_inbox(answer, person)
+        .watch(Subject::new(ROOM, room), &[])
+        .watch(Subject::new(TYPING, room), &["typing"])
+}

@@ -1,0 +1,196 @@
+#[acloud::pages(part)]
+pub mod said {
+    use acloud::chat::{self, Mark};
+    use acloud::pages::{Answer, data, done, files};
+    use acloud::prelude::*;
+
+    use crate::context::caller;
+    use crate::shelf::WantedReminder;
+    use crate::writing::{Outcome, Words};
+    use crate::{commands, live, shelf, threads, writing};
+
+    #[data]
+    struct Pointed {
+        event: String,
+        #[serde(default)]
+        on: bool,
+        #[serde(default)]
+        key: String,
+    }
+
+    #[data]
+    struct Changed {
+        event: String,
+        text: String,
+        key: String,
+    }
+
+    #[data]
+    struct Reaction {
+        event: String,
+        reaction: String,
+        key: String,
+    }
+
+    #[data]
+    struct Written {
+        thread: Option<String>,
+        text: String,
+    }
+
+    #[data]
+    struct Typing {
+        on: bool,
+    }
+
+    #[data]
+    struct Reached {
+        event: String,
+        root: Option<String>,
+        replies: Option<i64>,
+    }
+
+    #[data]
+    struct ReadRooms {
+        marks: Vec<ReadRoom>,
+    }
+
+    #[data]
+    struct ReadRoom {
+        room: String,
+        event: String,
+    }
+
+    #[data]
+    struct Passed {
+        event: String,
+        to: Vec<String>,
+        text: String,
+        key: String,
+    }
+
+    #[data]
+    struct RemindAt {
+        event: String,
+        at: Timestamp,
+    }
+
+    #[post("/c/{room}/say")]
+    fn say(room: String, words: Json<Words>) -> Result<Answer> {
+        let caller = caller()?;
+        let files = files();
+        if files.is_empty()
+            && let Some(outcome) = commands::run(&caller, &room, &words.0)?
+        {
+            return data(&outcome);
+        }
+        data(&writing::say(&caller, &room, &words.0, &files)?)
+    }
+
+    #[post("/c/{room}/edit")]
+    fn edit(room: String, changed: Json<Changed>) -> Result<Answer> {
+        caller()?;
+        writing::edit(&room, &changed.event, &changed.text, &changed.key)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/remove")]
+    fn remove(room: String, pointed: Json<Pointed>) -> Result<Answer> {
+        caller()?;
+        writing::remove(&room, &pointed.event, &pointed.key)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/react")]
+    fn react(room: String, given: Json<Reaction>) -> Result<Answer> {
+        writing::react(&caller()?, &room, &given.event, &given.reaction, &given.key)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/forward")]
+    fn forward(room: String, passed: Json<Passed>) -> Result<Answer> {
+        let caller = caller()?;
+        writing::forward(
+            &caller,
+            &room,
+            passed.0.event,
+            &passed.0.to,
+            &passed.0.text,
+            &passed.0.key,
+        )?;
+        data(&Outcome::default())
+    }
+
+    #[post("/c/{room}/draft")]
+    fn draft(room: String, written: Json<Written>) -> Result<Answer> {
+        let caller = caller()?;
+        chat::summaries(std::slice::from_ref(&room))?
+            .first()
+            .ok_or_else(Error::not_found)?;
+        writing::keep_draft(&caller.id, &room, written.thread.as_deref(), &written.text)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/typing")]
+    fn typing(room: String, typing: Json<Typing>) -> Result<Answer> {
+        caller()?;
+        chat::set_typing(&room, typing.on)?;
+        live::typing_changed(&room)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/seen")]
+    fn seen(room: String, reached: Json<Reached>) -> Result<Answer> {
+        let caller = caller()?;
+        if let Some(root) = &reached.root {
+            threads::seen(&caller.id, root, reached.replies.unwrap_or_default())?;
+        }
+        let mark = Mark {
+            room,
+            event: reached.0.event,
+        };
+        writing::read_up_to(&caller, vec![mark])?;
+        Ok(done())
+    }
+
+    #[post("/seen")]
+    fn seen_all(read: Json<ReadRooms>) -> Result<Answer> {
+        let marks = read.0.marks.into_iter().map(|mark| Mark {
+            room: mark.room,
+            event: mark.event,
+        });
+        writing::read_up_to(&caller()?, marks.take(100).collect())?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/unread")]
+    fn unread(room: String, pointed: Json<Pointed>) -> Result<Answer> {
+        shelf::unread_from(&caller()?, &room, &pointed.event)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/follow")]
+    fn follow(room: String, pointed: Json<Pointed>) -> Result<Answer> {
+        threads::set_following(&caller()?, &room, &pointed.event, pointed.on)?;
+        live::room_changed(&room)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/save")]
+    fn save(room: String, pointed: Json<Pointed>) -> Result<Answer> {
+        shelf::save(&caller()?, &room, &pointed.event, pointed.on)?;
+        Ok(done())
+    }
+
+    #[post("/c/{room}/remind")]
+    fn remind_message(room: String, later: Json<RemindAt>) -> Result<Answer> {
+        shelf::remind_message(&caller()?, &room, &later.event, later.at)?;
+        Ok(done())
+    }
+
+    #[post("/reminders")]
+    fn remind(wanted: Json<WantedReminder>) -> Result<Answer> {
+        shelf::remind(&caller()?, &wanted.0)?;
+        Ok(done())
+    }
+}

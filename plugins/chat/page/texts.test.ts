@@ -1,0 +1,61 @@
+import { expect, test } from 'vitest'
+import { de } from './texts/de.ts'
+import { en } from './texts/en.ts'
+
+declare global {
+  interface ImportMeta {
+    glob: (patterns: string[], options: object) => Record<string, string>
+  }
+}
+
+const FAMILIES: Record<string, string[]> = {
+  'command.': ['remind', 'topic', 'invite', 'remove', 'rename', 'leave', 'mute', 'star', 'me', 'shrug', 'dm', 'search', 'status', 'away', 'active', 'saved', 'drafts', 'threads', 'unreads', 'mentions', 'channels', 'people', 'shortcuts'],
+  'event.': ['renamed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned'],
+  'kind.': ['channel', 'group'],
+  'later.': ['open', 'archived', 'done'],
+  'later.none.': ['open', 'archived', 'done'],
+  'nav.': ['starred', 'channels', 'direct'],
+  'notify.': ['everything', 'mentions', 'nothing'],
+  'panel.': ['members', 'pins', 'about'],
+  'react.': ['0', '1', '2', '3'],
+  'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
+  'role.': ['admin', 'moderator'],
+  'status.preset.': ['meeting', 'commuting', 'sick', 'holiday', 'remote'],
+  'status.until.': ['never', 'half', 'hour', 'four', 'today', 'week'],
+}
+
+const WORDS = new Set(['member', 'archived', 'done', 'open'])
+
+const page = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
+const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })
+const source = Object.values(page).join('\n')
+const backend = Object.values(server).join('\n')
+
+const calls = [...source.matchAll(/\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((found) => found[1] ?? '')
+const plain = calls.flatMap((call) => [...call.matchAll(/'([a-zA-Z][\w.]+)'/g)].map((found) => found[1] ?? ''))
+const composed = Object.entries(FAMILIES).flatMap(([start, ends]) => ends.map((end) => start + end))
+const told = [...backend.matchAll(/"((?:problem|note)\.\w+)"/g)].map((found) => found[1] ?? '')
+const listed = [...source.matchAll(/'(keys\.\w+)'/g)].map((found) => found[1] ?? '')
+
+test('both languages have the same texts and none is empty', () => {
+  expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
+  expect([...Object.values(en), ...Object.values(de)].filter((text) => text.trim() === '')).toEqual([])
+})
+
+test.each([
+  ['English', en],
+  ['German', de],
+])('%s has every key the page and the server ask for', (_, texts) => {
+  const missing = [...plain, ...composed, ...told, ...listed].filter((key) => !(key in texts) && !WORDS.has(key))
+  expect([...new Set(missing)]).toEqual([])
+})
+
+test('every composed key belongs to a known family', () => {
+  const starts = [...source.matchAll(/`([a-z][\w.]*\.)\$\{/g)].map((found) => found[1] ?? '')
+  expect([...new Set(starts)].filter((start) => !(start in FAMILIES) && start !== 'problem.')).toEqual([])
+})
+
+test('no text waits unused', () => {
+  const used = new Set([...plain, ...composed, ...told, ...listed, ...[...source.matchAll(/'([a-z]\w*(?:\.\w+)*)'/g)].map((found) => found[1] ?? '')])
+  expect(Object.keys(en).filter((key) => !used.has(key))).toEqual([])
+})

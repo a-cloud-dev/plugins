@@ -1,0 +1,49 @@
+import { useCall, useState, useT, useVisit, type Json } from '@a-cloud/ui'
+import type { DeletePath, PostPath } from '../generated.ts'
+
+export type Outcome = { event: string | null; go: string | null; note: string | null }
+export type Result<T> = { ok: boolean; value: T | undefined; reason: string }
+
+export type Act = {
+  ask: <T extends Json>(path: PostPath, input?: object, files?: string[]) => Promise<Result<T>>
+  run: (path: PostPath, input?: object, done?: string) => Promise<boolean>
+  drop: (path: DeletePath, done?: string) => Promise<boolean>
+  go: (path: string) => void
+  say: (message: string) => void
+  message: string
+  count: number
+}
+
+export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+
+const KNOWN = ['empty', 'key', 'channelName', 'nobody', 'past', 'state', 'searchMore', 'unknownPerson', 'tooLong', 'command', 'name', 'tooMany', 'address']
+
+export const problemKey = (reason: string): string => (KNOWN.some((name) => reason === `problem.${name}`) ? reason : 'problem.failed')
+
+export function useAct(): Act {
+  const call = useCall()
+  const visit = useVisit()
+  const t = useT()
+  const [told, tell] = useState({ message: '', count: 0 })
+  const say = (message: string) => tell((before) => ({ message, count: before.count + 1 }))
+
+  const ask: Act['ask'] = async <T extends Json>(path: PostPath, input: object = {}, files: string[] = []) => {
+    const { data, errors } = await call('post', path, input, files.length > 0 ? { files } : {})
+    const [failure] = Object.values(errors)
+    return { ok: failure === undefined, value: data as T | undefined, reason: failure === undefined ? '' : t(problemKey(failure)) }
+  }
+
+  const run: Act['run'] = async (path, input, done = '') => {
+    const { ok, reason } = await ask(path, input)
+    if (!ok || done !== '') say(ok ? done : reason)
+    return ok
+  }
+
+  const drop: Act['drop'] = async (path, done = '') => {
+    const [failure] = Object.values((await call('delete', path)).errors)
+    if (failure !== undefined || done !== '') say(failure === undefined ? done : t(problemKey(failure)))
+    return failure === undefined
+  }
+
+  return { ask, run, drop, say, go: (path) => void visit('get', path), message: told.message, count: told.count }
+}
