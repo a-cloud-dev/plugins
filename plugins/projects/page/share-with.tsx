@@ -6,7 +6,7 @@ import type { Candidates, Person, Share } from './types.ts'
 
 const NOBODY: Candidates = { people: [], groups: [] }
 
-type ShareWithProps = { kind: 'filter' | 'dashboard'; id: number; title: string; hint?: string; onClose: () => void }
+type ShareWithProps = { kind: 'filter' | 'dashboard' | 'plan'; id: number; title: string; hint?: string; onClose: () => void }
 
 export function ShareWith({ kind, id, title, hint, onClose }: ShareWithProps) {
   const t = useText()

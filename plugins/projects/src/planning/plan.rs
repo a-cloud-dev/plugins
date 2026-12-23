@@ -1,6 +1,9 @@
+use std::collections::HashSet;
+
 use acloud::prelude::*;
 
 use super::roadmap::{self, Roadmap};
+use super::saved;
 use super::scenarios::{self, ScenarioView};
 use crate::issue::patch::{self, Patch};
 use crate::project::directory::{self, ProjectView};
@@ -104,6 +107,9 @@ fn people(projects: &[i64]) -> Result<Vec<PersonLoad>> {
 }
 
 pub fn chosen(keys: &str) -> Result<Vec<i64>> {
+    if let Ok(plan) = keys.parse() {
+        return Ok(saved::one(plan)?.projects);
+    }
     let open = directory::open()?;
     let ids = |projects: Vec<&ProjectView>, most: usize| -> Vec<i64> {
         projects.iter().take(most).map(|p| p.id).collect()
@@ -122,11 +128,14 @@ pub fn chosen(keys: &str) -> Result<Vec<i64>> {
 
 pub fn of(keys: &str) -> Result<Plan> {
     let projects = chosen(keys)?;
+    let roadmap = roadmap::of(&projects)?;
+    let known = roadmap.epics.iter().chain(&roadmap.children);
+    let seen: HashSet<i64> = known.map(|bar| bar.id).collect();
     Ok(Plan {
-        roadmap: roadmap::of(&projects)?,
+        scenarios: scenarios::list(keys, &projects, &seen)?,
+        roadmap,
         sprints: sprints(&projects)?,
         people: people(&projects)?,
-        scenarios: scenarios::list(&projects)?,
         projects,
     })
 }

@@ -24,9 +24,9 @@ export function outcomeOf(plan: PlanData, projects: ProjectView[], shifts: Shift
   return { end: ends.sort().at(-1) ?? '', early: planLines({ roadmap, projects, sprints: plan.sprints, openOnly: true }).overlaps.length }
 }
 
-type ListProps = { plan: PlanData; projects: ProjectView[]; chosen: number | undefined; onChoose: (scenario: Scenario | null) => void }
+type ListProps = { shared: boolean; plan: PlanData; projects: ProjectView[]; chosen: number | undefined; onChoose: (scenario: Scenario | null) => void }
 
-export function ScenarioList({ plan, projects, chosen, onChoose }: ListProps) {
+export function ScenarioList({ shared, plan, projects, chosen, onChoose }: ListProps) {
   const t = useText()
   const plural = usePlural()
   if (plan.scenarios.length === 0) return null
@@ -35,21 +35,22 @@ export function ScenarioList({ plan, projects, chosen, onChoose }: ListProps) {
     return [end === '' ? '' : t('prj.scenario.ends', { date: dateOf(end, t) }), early === 0 ? t('prj.scenario.fits') : plural('prj.roadmap.overlaps', early), shifts.length === 0 ? '' : plural('prj.scenario.moved', shifts.length)].filter(Boolean).join(' · ')
   }
   return (
-    <Section title={t('prj.scenario.title')} hint={t('prj.scenario.hint')}>
+    <Section title={t('prj.scenario.title')} hint={t(shared ? 'prj.scenario.sharedHint' : 'prj.scenario.hint')}>
       <List label={t('prj.scenario.title')}>
         <ListItem title={t('prj.scenario.planned')} meta={told([])} selected={chosen === AS_PLANNED} onPress={() => onChoose(null)} />
-        {plan.scenarios.map((scenario) => <ListItem key={scenario.id} title={scenario.name} meta={told(scenario.shifts)} selected={chosen === scenario.id} onPress={() => onChoose(scenario)} />)}
+        {plan.scenarios.map((scenario) => <ListItem key={scenario.id} title={scenario.name} description={scenario.mine ? undefined : scenario.author || t('prj.deletedUser')} meta={told(scenario.shifts)} selected={chosen === scenario.id} onPress={() => onChoose(scenario)} />)}
       </List>
     </Section>
   )
 }
 
-type BarProps = { shifts: Shift[]; scenario: Scenario | undefined; asked: string; back: string; act: Send; onApply: () => void; onDiscard: () => void }
+type BarProps = { shifts: Shift[]; scenario: Scenario | undefined; owns: boolean; asked: string; back: string; act: Send; onApply: () => void; onDiscard: () => void }
 
-export function ScenarioBar({ shifts, scenario, asked, back, act, onApply, onDiscard }: BarProps) {
+export function ScenarioBar({ shifts, scenario, owns, asked, back, act, onApply, onDiscard }: BarProps) {
   const t = useText()
   const plural = usePlural()
   const [naming, setNaming] = useState<'new' | 'name' | null>(null)
+  const isMine = scenario?.mine ?? false
   const isKept = scenario !== undefined && isSame(scenario.shifts, shifts)
   const path = `/plan/scenarios/${scenario?.id ?? 0}` as const
   const save = async (name: string) => {
@@ -66,10 +67,10 @@ export function ScenarioBar({ shifts, scenario, asked, back, act, onApply, onDis
     <Row gap={2} wrap>
       <Text tone="muted">{hint}</Text>
       {shifts.length === 0 ? null : <Button variant="filled" onPress={onApply}>{t('prj.plan.apply')}</Button>}
-      {shifts.length === 0 || scenario !== undefined ? null : <Button variant="outlined" onPress={() => setNaming('new')}>{t('prj.scenario.keep')}</Button>}
-      {scenario === undefined || isKept || shifts.length === 0 ? null : <Button variant="outlined" onPress={() => void save(scenario.name)}>{t('prj.scenario.save', { name: scenario.name })}</Button>}
+      {shifts.length === 0 || (scenario !== undefined && (isMine || isKept)) ? null : <Button variant="outlined" onPress={() => setNaming('new')}>{t('prj.scenario.keep')}</Button>}
+      {scenario === undefined || !isMine || isKept || shifts.length === 0 ? null : <Button variant="outlined" onPress={() => void save(scenario.name)}>{t('prj.scenario.save', { name: scenario.name })}</Button>}
       {shifts.length === 0 ? null : <Button variant="outlined" onPress={onDiscard}>{t(isKept ? 'prj.scenario.close' : 'prj.plan.discard')}</Button>}
-      {scenario === undefined ? null : <Menu label={t('prj.more')} icon="more" items={[{ id: 'name', icon: 'edit', label: t('prj.scenario.rename') }, ...(shifts.length === 0 ? [] : [{ id: 'new', label: t('prj.scenario.keepNew') }]), { id: 'remove', icon: 'trash', label: t('prj.delete'), danger: true }]} onChoose={choose} />}
+      {scenario === undefined || (!isMine && !owns && shifts.length === 0) ? null : <Menu label={t('prj.more')} icon="more" items={[...(isMine ? [{ id: 'name', icon: 'edit', label: t('prj.scenario.rename') } as const] : []), ...(shifts.length === 0 ? [] : [{ id: 'new', label: t('prj.scenario.keepNew') }]), ...(isMine || owns ? [{ id: 'remove', icon: 'trash', label: t('prj.delete'), danger: true } as const] : [])]} onChoose={choose} />}
       {naming === null ? null : <AskName title={t(naming === 'new' ? 'prj.scenario.keep' : 'prj.scenario.rename')} label={t('prj.scenario.name')} start={naming === 'name' ? scenario?.name : ''} onSave={(name) => void save(name)} onClose={() => setNaming(null)} />}
     </Row>
   )

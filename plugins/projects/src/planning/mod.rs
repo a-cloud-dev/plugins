@@ -12,6 +12,7 @@ pub mod releases;
 pub mod reopen;
 pub mod reports;
 pub mod roadmap;
+pub mod saved;
 pub mod scenarios;
 pub mod scope;
 pub mod setup;

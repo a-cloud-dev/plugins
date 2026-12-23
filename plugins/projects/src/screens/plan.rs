@@ -6,6 +6,7 @@ use crate::planning::calendar::{self, Calendar};
 use crate::planning::plan::{self, Plan};
 use crate::planning::program::{self, Program};
 use crate::planning::releases::{self, ReleaseView};
+use crate::planning::saved::{self, PlanInput, SavedPlanView};
 use crate::planning::scenarios::ScenarioInput;
 use crate::project::config::{self, Looks};
 
@@ -14,6 +15,7 @@ pub struct Plans {
     pub frame: Frame,
     pub plan: Plan,
     pub asked: String,
+    pub plans: Vec<SavedPlanView>,
     pub panel: Option<Panel>,
 }
 
@@ -22,6 +24,7 @@ pub struct PlanReleases {
     pub frame: Frame,
     pub projects: Vec<i64>,
     pub asked: String,
+    pub plans: Vec<SavedPlanView>,
     pub releases: Vec<ReleaseView>,
 }
 
@@ -30,6 +33,7 @@ pub struct PlanCalendar {
     pub frame: Frame,
     pub projects: Vec<i64>,
     pub asked: String,
+    pub plans: Vec<SavedPlanView>,
     pub config: Looks,
     pub calendar: Calendar,
     pub panel: Option<Panel>,
@@ -40,6 +44,7 @@ pub struct PlanProgram {
     pub frame: Frame,
     pub projects: Vec<i64>,
     pub asked: String,
+    pub plans: Vec<SavedPlanView>,
     pub config: Looks,
     pub program: Program,
     pub panel: Option<Panel>,
@@ -50,9 +55,26 @@ pub struct PlanOpen {
     #[serde(default)]
     pub day: String,
     #[serde(default)]
+    pub plan: String,
+    #[serde(default)]
     pub projects: String,
     #[serde(default)]
     pub issue: String,
+}
+
+impl PlanOpen {
+    fn asked(&self) -> &str {
+        match self.plan.is_empty() {
+            true => &self.projects,
+            false => &self.plan,
+        }
+    }
+}
+
+#[acloud::data]
+pub struct PlanBody {
+    pub plan: PlanInput,
+    pub back: String,
 }
 
 #[acloud::data]
@@ -77,32 +99,35 @@ fn shown(query: &PlanOpen) -> Result<Answer> {
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&Plans {
         frame: frame()?,
-        plan: plan::of(&query.projects)?,
-        asked: query.projects.clone(),
+        plan: plan::of(query.asked())?,
+        asked: query.asked().to_owned(),
+        plans: saved::list()?,
         panel,
     })?;
     with_files(screen, issue)
 }
 
 fn show_releases(query: &PlanOpen) -> Result<Answer> {
-    let projects = plan::chosen(&query.projects)?;
+    let projects = plan::chosen(query.asked())?;
     show(&PlanReleases {
         frame: frame()?,
         releases: releases::list(&projects)?,
-        asked: query.projects.clone(),
+        asked: query.asked().to_owned(),
+        plans: saved::list()?,
         projects,
     })
 }
 
 fn show_calendar(query: &PlanOpen) -> Result<Answer> {
-    let projects = plan::chosen(&query.projects)?;
+    let projects = plan::chosen(query.asked())?;
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&PlanCalendar {
         frame: frame()?,
         config: config::looks(&projects)?,
         calendar: calendar::over(&projects, &query.day)?,
-        asked: query.projects.clone(),
+        asked: query.asked().to_owned(),
+        plans: saved::list()?,
         projects,
         panel,
     })?;
@@ -110,14 +135,15 @@ fn show_calendar(query: &PlanOpen) -> Result<Answer> {
 }
 
 fn show_program(query: &PlanOpen) -> Result<Answer> {
-    let projects = plan::chosen(&query.projects)?;
+    let projects = plan::chosen(query.asked())?;
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&PlanProgram {
         frame: frame()?,
         config: config::looks(&projects)?,
         program: program::of(&projects)?,
-        asked: query.projects.clone(),
+        asked: query.asked().to_owned(),
+        plans: saved::list()?,
         projects,
         panel,
     })?;
@@ -129,9 +155,9 @@ pub mod pages {
     use acloud::pages::Answer;
     use acloud::prelude::*;
 
-    use super::{Leave, PlanOpen, ScenarioBody, Shifts};
+    use super::{Leave, PlanBody, PlanOpen, ScenarioBody, Shifts};
     use crate::once;
-    use crate::planning::{plan, scenarios};
+    use crate::planning::{plan, saved, scenarios};
     use crate::screens::return_to;
 
     #[get("/plan")]
@@ -159,6 +185,24 @@ pub mod pages {
         let Shifts { shifts, back } = input.0;
         plan::apply(shifts)?;
         return_to(&back)
+    }
+
+    #[post("/plan/saved")]
+    fn save_plan(input: Json<PlanBody>) -> Result<Answer> {
+        let made = saved::create(&input.plan)?;
+        return_to(&format!("/plan?plan={made}"))
+    }
+
+    #[put("/plan/saved/{id}")]
+    fn change_saved_plan(id: i64, input: Json<PlanBody>) -> Result<Answer> {
+        saved::change(id, &input.plan)?;
+        return_to(&input.back)
+    }
+
+    #[delete("/plan/saved/{id}")]
+    fn remove_saved_plan(id: i64) -> Result<Answer> {
+        saved::remove(id)?;
+        return_to("/plan")
     }
 
     #[post("/plan/scenarios")]

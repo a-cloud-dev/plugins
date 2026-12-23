@@ -11,7 +11,7 @@ import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
-import type { CalendarData, Config, Frame, IssueRow, PanelData, ProjectView } from './types.ts'
+import type { CalendarData, Config, Frame, IssueRow, PanelData, ProjectView, SavedPlan } from './types.ts'
 
 const MONDAY = 1
 
@@ -21,9 +21,9 @@ function named(calendar: CalendarData, projects: ProjectView[]): CalendarData {
   return projects.length < 2 ? calendar : { ...calendar, sprints: calendar.sprints.map(withKey), releases: calendar.releases.map(withKey) }
 }
 
-type PlanCalendarProps = { frame: Frame; projects: number[]; asked: string; config: Pick<Config, 'types' | 'statuses'>; calendar: CalendarData; panel?: PanelData | null }
+type PlanCalendarProps = { frame: Frame; projects: number[]; asked: string; plans: SavedPlan[]; config: Pick<Config, 'types' | 'statuses'>; calendar: CalendarData; panel?: PanelData | null }
 
-export function PlanCalendar({ frame, projects, asked, config, calendar, panel }: PlanCalendarProps) {
+export function PlanCalendar({ frame, projects, asked, plans, config, calendar, panel }: PlanCalendarProps) {
   const t = useText()
   const visit = useTurn()
   const { act, error } = useAct()
@@ -46,7 +46,7 @@ export function PlanCalendar({ frame, projects, asked, config, calendar, panel }
   const title = new Intl.DateTimeFormat(t('prj.locale'), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${day}T00:00:00Z`))
   return (
     <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
-      <PlanHead active="calendar" asked={asked} projects={held} all={frame.projects} />
+      <PlanHead active="calendar" asked={asked} plans={plans} projects={held} all={frame.projects} />
       <Stack gap={3}>
         <Row gap={2} wrap>
           <Button variant="outlined" onPress={() => go(monthBeside(day, -1))}>{t('prj.time.before')}</Button>

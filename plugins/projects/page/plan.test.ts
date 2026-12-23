@@ -9,7 +9,7 @@ const release = (id: number, projectId: number, name: string, released = false) 
 
 test('versions with one name stand together and tell how far they are', async () => {
   const releases = [release(1, 1, 'Summer'), release(2, 2, 'summer'), release(3, 2, 'Quay'), release(4, 1, 'Spring', true)]
-  const page = await openPage({ view: 'PlanReleases', data: { frame: both, projects: [1, 2], asked: 'WEB,OPS', releases }, visit: () => ({}) })
+  const page = await openPage({ view: 'PlanReleases', data: { frame: both, projects: [1, 2], asked: 'WEB,OPS', plans: [], releases }, visit: () => ({}) })
   expect(page.find('Section', 'Summer').props.hint).toMatch(/^3 of 8 done · the last on /)
   expect(page.find('Section', 'In one project')).toBeTruthy()
   const titles = () => page.all('ListItem').map((item) => item.props.title)
@@ -26,7 +26,7 @@ test('the calendar of a plan moves only what I may change', async () => {
   const dated = (id: number, projectId: number) => ({ ...issue(id, 10, null), projectId, dueDate: '2027-06-10' })
   const sprints = [{ id: 7, projectId: 2, name: 'Sprint 7', goal: '', state: 'active', startsAt: 1_812_000_000, endsAt: 1_813_000_000 }]
   const calendar = { view: 'month', day: '2027-06-01', issues: [dated(1, 1), dated(2, 2)], cut: false, undated: [], undatedTotal: 0, sprints, releases: [] }
-  const page = await openPage({ view: 'PlanCalendar', data: { frame: both, projects: [1, 2], asked: '', config, calendar, panel: null }, visit: () => ({}) })
+  const page = await openPage({ view: 'PlanCalendar', data: { frame: both, projects: [1, 2], asked: '', plans: [], config, calendar, panel: null }, visit: () => ({}) })
   const month = page.find('Calendar', 'Calendar')
   expect(month.props.entries.map((entry) => [entry.id, entry.editable])).toEqual([['sprint-7', false], ['1', true], ['2', false]])
   expect(month.props.entries[0]?.title).toBe('OPS Sprint 7')
@@ -35,4 +35,22 @@ test('the calendar of a plan moves only what I may change', async () => {
   await page.press(page.find('Button', 'Next'))
   expect(page.visits.at(-1)?.path).toBe('/plan/calendar?day=2027-07-01')
   page.close()
+})
+
+test('a saved plan is chosen, renamed only by its owner, and keeps its address', async () => {
+  const plans = [{ id: 7, name: 'Season', mine: true, ownerName: '', partial: false }, { id: 8, name: 'Harbour', mine: false, ownerName: 'Jonas', partial: true }]
+  const open = (asked: string) => openPage({ view: 'PlanReleases', data: { frame: both, projects: [1, 2], asked, plans, releases: [] }, visit: () => ({}) })
+  const page = await open('7')
+  expect(page.find('Menu', 'More about the plan').props.items.map((item) => item.id)).toEqual(['new', 'rename', 'share', 'remove'])
+  await page.change(page.find('MultiSelectField', 'Projects'), ['WEB'])
+  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/plan/saved/7', data: { plan: { projects: 'WEB' }, back: '/plan/releases?plan=7' } })
+  await page.change(page.find('Select', 'Plan'), '8')
+  expect(page.visits.at(-1)?.path).toBe('/plan/releases?plan=8')
+  page.close()
+  const foreign = await open('8')
+  expect(foreign.find('Menu', 'More about the plan').props.items.map((item) => item.id)).toEqual(['new'])
+  expect(foreign.all('Text').map((text) => text.children.join(''))).toContain('This plan holds projects that you may not open.')
+  await foreign.change(foreign.find('MultiSelectField', 'Projects'), ['WEB'])
+  expect(foreign.visits.at(-1)).toMatchObject({ method: 'get', path: '/plan/releases?projects=WEB' })
+  foreign.close()
 })

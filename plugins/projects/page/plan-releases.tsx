@@ -6,7 +6,7 @@ import { dateOf, useText } from './model.ts'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { ReleaseRow } from './release-row.tsx'
 import { Shell } from './shell.tsx'
-import type { Frame, Release } from './types.ts'
+import type { Frame, Release, SavedPlan } from './types.ts'
 
 type Group = { name: string; releases: Release[] }
 
@@ -20,9 +20,9 @@ export function together(releases: Release[]): { shared: Group[]; single: Releas
   }
 }
 
-type PlanReleasesProps = { frame: Frame; projects: number[]; asked: string; releases: Release[] }
+type PlanReleasesProps = { frame: Frame; projects: number[]; asked: string; plans: SavedPlan[]; releases: Release[] }
 
-export function PlanReleases({ frame, projects, asked, releases }: PlanReleasesProps) {
+export function PlanReleases({ frame, projects, asked, plans, releases }: PlanReleasesProps) {
   const t = useText()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -41,7 +41,7 @@ export function PlanReleases({ frame, projects, asked, releases }: PlanReleasesP
   }
   return (
     <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
-      <PlanHead active="releases" asked={asked} projects={frame.projects.filter((project) => projects.includes(project.id))} all={frame.projects} />
+      <PlanHead active="releases" asked={asked} plans={plans} projects={frame.projects.filter((project) => projects.includes(project.id))} all={frame.projects} />
       <Stack gap={4}>
         <Row gap={2}>
           <ToggleChip label={t('prj.plan.unreleased')} pressed={open} onChange={setOpen} />

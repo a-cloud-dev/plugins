@@ -43,6 +43,8 @@ mod relocation;
 #[cfg(test)]
 mod rights;
 #[cfg(test)]
+mod scenarios;
+#[cfg(test)]
 mod screens;
 #[cfg(test)]
 mod secrecy;

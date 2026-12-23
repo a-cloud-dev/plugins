@@ -173,7 +173,8 @@ export type RoadmapData = { epics: Bar[]; progress: { epicId: number; total: num
 export type SprintLoad = { id: number; projectId: number; name: string; state: string; startsAt: number | null; endsAt: number | null; points: number; unsizedIssues: number; capacity: number | null; usual: number | null }
 
 export type ProgramData = { sprints: SprintLoad[]; issues: IssueRow[]; cut: boolean; blockers: { issue: number; by: number; key: string; sprintId: number | null }[] }
-export type Scenario = { id: number; name: string; shifts: { id: number; start: string; end: string }[] }
+export type SavedPlan = { id: number; name: string; mine: boolean; ownerName: string; partial: boolean }
+export type Scenario = { id: number; name: string; mine: boolean; author: string; shifts: { id: number; start: string; end: string }[] }
 export type PlanData = { projects: number[]; roadmap: RoadmapData; sprints: SprintLoad[]; people: { id: string; name: string; points: number; issues: number; late: number }[]; scenarios: Scenario[] }
 
 export type Closed = { id: number; key: string; summary: string; at: number; cycle: number; lead: number }

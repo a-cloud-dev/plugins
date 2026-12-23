@@ -4,7 +4,7 @@ use acloud::sharing::{self, Grantee, Resource};
 
 use crate::access;
 use crate::fail;
-use crate::tables::{Dashboard, SavedFilter};
+use crate::tables::{Dashboard, SavedFilter, SavedPlan};
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -34,6 +34,9 @@ fn owned(kind: &str, id: i64) -> Result<Resource> {
         "dashboard" => Dashboard::find(Id::from(id))?
             .filter(|dashboard| dashboard.owner_id == person)
             .map(|dashboard| dashboard.resource()),
+        "plan" => SavedPlan::find(Id::from(id))?
+            .filter(|plan| plan.owner_id == person)
+            .map(|plan| plan.resource()),
         _ => None,
     };
     found.ok_or_else(fail::not_found)

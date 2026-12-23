@@ -25,7 +25,7 @@ const program = {
   cut: false,
   blockers: [{ issue: 3, by: 2, key: 'WEB-2', sprintId: 2 }, { issue: 1, by: 9, key: 'OPS-9', sprintId: null }, { issue: 2, by: 1, key: 'WEB-1', sprintId: 1 }],
 }
-const open = () => openPage({ view: 'PlanProgram', data: { frame: { ...frame, projects: [project, other] }, projects: [1, 2], asked: '', config, program, panel: null }, visit: () => ({}) })
+const open = () => openPage({ view: 'PlanProgram', data: { frame: { ...frame, projects: [project, other] }, projects: [1, 2], asked: '', plans: [], config, program, panel: null }, visit: () => ({}) })
 
 test('the board says which issue waits for something that comes later', async () => {
   const page = await open()

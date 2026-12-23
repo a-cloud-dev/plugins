@@ -7,13 +7,13 @@ import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { cardsOf, columnsOf, isLate, iterationsOf, lanesOf, waitsOf } from './program-board.ts'
 import { Shell } from './shell.tsx'
-import type { Config, Frame, PanelData, ProgramData } from './types.ts'
+import type { Config, Frame, PanelData, ProgramData, SavedPlan } from './types.ts'
 
 type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
-type PlanProgramProps = { frame: Frame; projects: number[]; asked: string; config: Pick<Config, 'types' | 'statuses'>; program: ProgramData; panel?: PanelData | null }
+type PlanProgramProps = { frame: Frame; projects: number[]; asked: string; plans: SavedPlan[]; config: Pick<Config, 'types' | 'statuses'>; program: ProgramData; panel?: PanelData | null }
 
-export function PlanProgram({ frame, projects, asked, config, program, panel }: PlanProgramProps) {
+export function PlanProgram({ frame, projects, asked, plans, config, program, panel }: PlanProgramProps) {
   const t = useText()
   const plural = usePlural()
   const visit = useTurn()
@@ -46,7 +46,7 @@ export function PlanProgram({ frame, projects, asked, config, program, panel }: 
   const problem = error || refused
   return (
     <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
-      <PlanHead active="program" asked={asked} projects={held} all={frame.projects} />
+      <PlanHead active="program" asked={asked} plans={plans} projects={held} all={frame.projects} />
       <Stack gap={3}>
         <Row gap={2} wrap>
           <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />

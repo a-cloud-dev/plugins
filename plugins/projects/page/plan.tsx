@@ -4,13 +4,13 @@ import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { dayOf, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'
-import { PlanHead } from './plan-head.tsx'
+import { planAddress, PlanHead } from './plan-head.tsx'
 import { planLines, shiftedProject, tried, type Shift } from './plan-lines.ts'
 import { AS_PLANNED, ScenarioBar, ScenarioList, scenarioOf } from './plan-scenarios.tsx'
 import { ZOOMS } from './roadmap.tsx'
 import { TimelineNotes } from './timeline-notes.tsx'
 import { Shell } from './shell.tsx'
-import type { Frame, PanelData, PlanData, ProjectView, Scenario, SprintLoad } from './types.ts'
+import type { Frame, PanelData, PlanData, ProjectView, Scenario, SprintLoad, SavedPlan } from './types.ts'
 
 const rounded = (value: number) => Math.round(value * 10) / 10
 
@@ -55,9 +55,9 @@ function Loads({ people }: Pick<PlanData, 'people'>) {
   )
 }
 
-type PlansProps = { frame: Frame; plan: PlanData; asked: string; panel?: PanelData | null }
+type PlansProps = { frame: Frame; plan: PlanData; asked: string; plans: SavedPlan[]; panel?: PanelData | null }
 
-export function Plans({ frame, plan, asked, panel }: PlansProps) {
+export function Plans({ frame, plan, asked, plans, panel }: PlansProps) {
   const t = useText()
   const plural = usePlural()
   const visit = useTurn()
@@ -68,6 +68,7 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
   const [trying, setTrying] = useRemember(false, 'plan.trying')
   const [shifts, setShifts] = useRemember<Shift[]>([], 'plan.shifts')
   const [chosen, setChosen] = useRemember(0, 'plan.scenario')
+  const saved = plans.find((entry) => String(entry.id) === asked)
   const scenario = scenarioOf(plan.scenarios, chosen, shifts)
   const load = (next: Scenario | null) => {
     setChosen(next?.id ?? 0)
@@ -75,15 +76,15 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
     if (next !== null) setTrying(true)
   }
   const projects = frame.projects.filter((project) => plan.projects.includes(project.id))
-  const base = asked === '' ? '/plan' : `/plan?projects=${asked}`
-  const beside = (key: string) => `${base}${asked === '' ? '?' : '&'}issue=${key}`
+  const base = planAddress('timeline', asked)
+  const beside = (key: string) => planAddress('timeline', asked, { issue: key })
   const back = panel ? beside(panel.detail.issue.key) : base
   const roadmap = tried(plan.roadmap, shifts)
   const { rows, links, overlaps, undated } = planLines({ roadmap, projects, sprints: plan.sprints, openOnly: open })
   const keyOf = (id: string) => [...roadmap.epics, ...roadmap.children].find((issue) => String(issue.id) === id)?.key ?? ''
   const openRow = (id: string) => {
     const project = projects.find((entry) => `p${entry.id}` === id)
-    void visit('get', project ? get(`/${project.key}/roadmap`) : get(beside(keyOf(id)) as '/plan'))
+    void visit('get', project ? get(`/${project.key}/roadmap`) : beside(keyOf(id)))
   }
   const move = (shift: { id: string; start: string; end: string }) => {
     const line = rows.find((row) => row.id === shift.id)
@@ -103,18 +104,18 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
   const markers = roadmap.milestones.map(({ date, name, projectId }) => ({ date, label: several ? `${projects.find((project) => project.id === projectId)?.key ?? ''} ${name}` : name }))
   return (
     <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
-      <PlanHead active="timeline" asked={asked} projects={projects} all={frame.projects} />
+      <PlanHead active="timeline" asked={asked} plans={plans} projects={projects} all={frame.projects} />
       <Stack gap={4}>
         <Row gap={2} wrap>
           {ZOOMS.map((id) => <ToggleChip key={id} label={t(`prj.roadmap.zoom.${id}`)} pressed={zoom === id} onChange={() => setZoom(id)} />)}
           <ToggleChip label={t('prj.roadmap.open')} pressed={open} onChange={setOpen} />
           <ToggleChip label={t('prj.plan.try')} pressed={trying} onChange={setTrying} />
         </Row>
-        {trying || shifts.length > 0 ? <ScenarioBar shifts={shifts} scenario={scenario} asked={asked} back={back} act={act} onApply={() => void apply()} onDiscard={() => load(null)} /> : null}
+        {trying || shifts.length > 0 ? <ScenarioBar shifts={shifts} scenario={scenario} owns={saved?.mine ?? false} asked={asked} back={back} act={act} onApply={() => void apply()} onDiscard={() => load(null)} /> : null}
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {roadmap.epics.length === 0 ? <Empty icon="bolt" title={t('prj.roadmap.empty')} body={t('prj.plan.emptyBody')} /> : <Timeline label={t('prj.nav.plan')} column={t('prj.report.col.issues')} scale={ZOOMS.find((id) => id === zoom) ?? 'month'} rows={rows} links={links} markers={markers} empty={t('prj.roadmap.allDone')} onOpen={openRow} onMove={move} onLink={link} />}
-        <TimelineNotes overlaps={overlaps} undated={undated} onOpen={(key) => void visit('get', get(beside(key) as '/plan'))} />
-        <ScenarioList plan={plan} projects={projects} chosen={scenario?.id ?? (shifts.length === 0 ? AS_PLANNED : undefined)} onChoose={load} />
+        <TimelineNotes overlaps={overlaps} undated={undated} onOpen={(key) => void visit('get', beside(key))} />
+        <ScenarioList shared={saved !== undefined} plan={plan} projects={projects} chosen={scenario?.id ?? (shifts.length === 0 ? AS_PLANNED : undefined)} onChoose={load} />
         <Capacity sprints={plan.sprints} projects={projects} />
         <Loads people={plan.people} />
       </Stack>

@@ -1,5 +1,5 @@
 {
-  "migration": 30,
+  "migration": 31,
   "floor": 5,
   "tables": [
     {
@@ -1286,6 +1286,15 @@
       "name": "plan_scenario",
       "columns": [
         {
+          "name": "plan_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "saved_plan",
+          "on_delete": "cascade"
+        },
+        {
           "name": "owner_id",
           "type": "text",
           "nullable": false,
@@ -1786,6 +1795,43 @@
         {
           "name": "query",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "saved_plan",
+      "columns": [
+        {
+          "name": "owner_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "projects",
+          "type": "json",
           "nullable": false,
           "unique": false,
           "index": false,
