@@ -158,7 +158,7 @@ Still open: a run with a screen reader.
 | Import of 390 pictures, 24 MB | about 15 s | 10 |
 | Export of 9,507 contacts with 530 pictures, 37 MB | 17.9 s | 16 |
 
-A table of 24,000 rows was read at 1,000 rows in 5 s; the run was watched up to row 5,000. The loading state was looked at in 1440 light, 768 dark and 375 light.
+A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. The loading state was looked at in 1440 light, 768 dark and 375 light.
 
 **Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
 
