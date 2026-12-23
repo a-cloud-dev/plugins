@@ -266,7 +266,10 @@ impl Page {
             source if source.starts_with("data:") => {
                 self.left_out.insert(super::EMBEDDED.to_owned());
             }
-            source => self.picture(&format!("{FILE}{source}"), &name),
+            source => {
+                let width = tag.get("width").trim_end_matches("px").parse().ok();
+                self.picture(&format!("{FILE}{source}"), &name, width);
+            }
         }
         End::Nothing
     }

@@ -17,3 +17,11 @@ de = "{person} hat die Seite „{title}“ angelegt"
 [notifications.waiting]
 en = "{title} was not published at the planned time, because the page changed or you may no longer edit it"
 de = "„{title}“ wurde nicht wie geplant veröffentlicht, weil sich die Seite geändert hat oder du sie nicht mehr bearbeiten darfst"
+
+[notifications.asks]
+en = "{person} asks to see {title}"
+de = "{person} möchte „{title}“ sehen"
+
+[notifications.opened]
+en = "{person} let you see {title}"
+de = "{person} hat dir „{title}“ geöffnet"

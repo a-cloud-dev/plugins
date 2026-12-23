@@ -45,7 +45,7 @@ fn nobody_takes_hidden_pages_along() {
     assert_eq!(list["trashed"][0]["below"], 0);
     assert!(is_refused(&wiki.delete(&format!("/pages/{top}"))));
     wiki.ada().delete(&format!("/pages/{top}"));
-    assert_eq!(wiki.get(&format!("/pages/{secret}")), Answer::NotFound);
+    assert!(wiki.is_closed(secret));
 }
 
 #[test]
@@ -59,16 +59,10 @@ fn a_page_never_comes_back_without_the_restriction_from_above() {
     assert_eq!(state(&mut wiki, top, "trashed"), Answer::Done);
     assert!(is_refused(&state(&mut wiki, child, "current")));
     assert_eq!(state(&mut wiki, child, "trashed"), Answer::Done);
-    assert_eq!(
-        wiki.cleo().get(&format!("/pages/{child}")),
-        Answer::NotFound
-    );
+    assert!(wiki.cleo().is_closed(child));
     assert_eq!(state(wiki.ada(), top, "current"), Answer::Done);
     assert_eq!(state(&mut wiki, child, "current"), Answer::Done);
-    assert_eq!(
-        wiki.cleo().get(&format!("/pages/{child}")),
-        Answer::NotFound
-    );
+    assert!(wiki.cleo().is_closed(child));
 }
 
 #[test]
@@ -82,7 +76,7 @@ fn archived_pages_are_not_deleted_with_the_page_above() {
     assert!(is_refused(&wiki.delete(&format!("/pages/{top}"))));
     assert_eq!(state(&mut wiki, kept, "current"), Answer::Done);
     wiki.delete(&format!("/pages/{top}"));
-    assert_eq!(wiki.get(&format!("/pages/{top}")), Answer::NotFound);
+    assert!(wiki.is_closed(top));
     assert!(matches!(
         wiki.get(&format!("/pages/{kept}")),
         Answer::Page(_)
@@ -185,7 +179,7 @@ fn a_big_space_is_exported_in_parts_and_erased_with_all_its_files() {
         &json!({"key": "TEAM"}),
     );
     assert_eq!(answer, Answer::Redirect("/spaces".to_owned()));
-    assert_eq!(wiki.get(&format!("/pages/{first}")), Answer::NotFound);
+    assert!(wiki.is_closed(first));
     wiki.app.run_jobs().unwrap();
     assert!(!wiki.app.stand_ins().search.contains_key(&first.to_string()));
 }

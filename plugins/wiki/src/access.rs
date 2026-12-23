@@ -214,6 +214,10 @@ impl Access {
         self.roles.get(&space.get()).copied()
     }
 
+    pub fn holds(&self, restriction: Id) -> bool {
+        self.keys.contains(&restriction.get())
+    }
+
     pub fn require_space(&self, space: Id, need: Role) -> Result<Role> {
         match self.role_in(space) {
             None => Err(Error::not_found()),

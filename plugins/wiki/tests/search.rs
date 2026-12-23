@@ -145,6 +145,18 @@ fn page_and_people_pickers_answer_by_name() {
     let space = wiki.space("team", json!({}));
     wiki.page(space, None, "Harbour rules", "x");
     assert_eq!(titles(&wiki.data("/find/pages?q=RULE")), ["Harbour rules"]);
+    let other = wiki.space("crew", json!({}));
+    wiki.page(other, None, "Rules", "x");
+    wiki.page(other, None, "Rules for night watch", "x");
+    let near = |space: i64| format!("/find/pages?q=rules&near={space}");
+    assert_eq!(
+        titles(&wiki.data(&near(space))),
+        ["Rules", "Harbour rules", "Rules for night watch"]
+    );
+    assert_eq!(
+        titles(&wiki.data(&near(other))),
+        ["Rules", "Rules for night watch", "Harbour rules"]
+    );
     let people = wiki.data("/find/people?q=ben");
     assert_eq!(people[0]["name"], "Ben Cole");
     assert!(matches!(wiki.get("/nowhere"), Answer::NotFound));

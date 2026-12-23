@@ -6,9 +6,9 @@ use acloud::serde_json::{Value, json};
 
 use super::archive::Archive;
 use super::paths::{joined, last, media_type};
-use crate::attachments;
 use crate::document::{CHILDREN, PAGE_PREFIX, UPLOAD, link_of};
 use crate::webpage::{FILE, PAGE, TITLE};
+use crate::{attachments, pixels};
 
 const MOST_BYTES: u64 = 25 * 1024 * 1024;
 
@@ -29,10 +29,16 @@ pub struct Asked<'a> {
     pub files: &'a [(String, String)],
 }
 
+#[derive(Clone)]
+pub struct Shown {
+    pub blob: String,
+    pub pixels: Option<(u32, u32)>,
+}
+
 #[derive(Default)]
 struct Known {
     pages: BTreeMap<String, Id>,
-    files: BTreeMap<String, Option<String>>,
+    files: BTreeMap<String, Option<Shown>>,
 }
 
 pub fn is_far(address: &str) -> bool {
@@ -109,14 +115,16 @@ impl Asked<'_> {
             .filter(|kind| kind.contains('/') && kind.len() < 127 && !kind.contains(';'))
             .unwrap_or_else(|| media_type(if name.contains('.') { name } else { path }));
         let blob = archive.blob(path, name, kind, MOST_BYTES)?;
-        let made = match blob {
-            Some(blob) => attachments::keep(self.page, self.person, &blob).ok(),
+        let made = match &blob {
+            Some(blob) => attachments::keep(self.page, self.person, blob).ok(),
             None => None,
         };
         let shown = made.filter(|one| attachments::is_picture(&one.media_type));
-        known
-            .files
-            .insert(path.to_owned(), shown.map(|one| one.blob));
+        let shown = shown.map(|one| Shown {
+            blob: one.blob,
+            pixels: blob.as_ref().and_then(pixels::of),
+        });
+        known.files.insert(path.to_owned(), shown);
         Ok(())
     }
 }
@@ -191,10 +199,20 @@ impl Settler<'_, '_> {
     fn picture(&mut self, node: &mut Value) {
         let source = node["attrs"]["src"].as_str().unwrap_or_default().to_owned();
         let name = node["attrs"]["alt"].as_str().unwrap_or_default().to_owned();
-        let path = self.asked.map(|asked| asked.path(&source));
-        let blob = path.and_then(|path| self.known.files.get(&path).cloned().flatten());
-        if let Some(blob) = blob {
+        let path = match self.asked {
+            Some(asked) => asked.path(&source),
+            None => source.clone(),
+        };
+        let blob = self.known.files.get(&path).cloned().flatten();
+        if let Some(Shown { blob, pixels }) = blob {
+            let told = node["attrs"]["width"].as_u64();
+            let told = told.and_then(|width| u32::try_from(width).ok());
             node["attrs"] = json!({"src": format!("{UPLOAD}{blob}"), "alt": name});
+            if let Some(pixels) = pixels {
+                let (width, height) = pixels::fitted(pixels, told);
+                node["attrs"]["width"] = json!(width);
+                node["attrs"]["height"] = json!(height);
+            }
             return;
         }
         let shown = if name.is_empty() {
@@ -214,9 +232,16 @@ impl Settler<'_, '_> {
 }
 
 pub fn alone(blocks: &mut [Value]) {
+    settle_with(blocks, BTreeMap::new());
+}
+
+pub fn settle_with(blocks: &mut [Value], files: BTreeMap<String, Option<Shown>>) {
     let mut settler = Settler {
         asked: None,
-        known: Known::default(),
+        known: Known {
+            files,
+            ..Known::default()
+        },
         missing: BTreeSet::new(),
     };
     blocks.iter_mut().for_each(|block| settler.walk(block));

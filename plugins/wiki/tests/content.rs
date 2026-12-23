@@ -13,7 +13,7 @@ fn a_new_page_is_private_until_published_and_each_publish_makes_a_version() {
     let space = wiki.space("team", json!({"default_role": "edit"}));
     let page = wiki.draft(space, None, "Plan");
     let path = format!("/pages/{page}");
-    assert_eq!(wiki.ben().get(&path), Answer::NotFound);
+    assert!(wiki.ben().is_closed(page));
     assert_eq!(
         titles(&wiki.props("/spaces/TEAM/pages")["frame"]["tree"]),
         ["Home"]
@@ -116,7 +116,7 @@ fn refused_texts_and_discarded_drafts_change_nothing() {
     ));
     let gone = wiki.delete(&format!("/pages/{page}/draft"));
     assert_eq!(gone, Answer::Redirect("/".to_owned()));
-    assert_eq!(wiki.get(&format!("/pages/{page}")), Answer::NotFound);
+    assert!(wiki.is_closed(page));
     let kept = wiki.page(space, None, "Kept", "one");
     save(&mut wiki, kept, "Kept", text("two"));
     let back = wiki.delete(&format!("/pages/{kept}/draft"));
@@ -198,7 +198,8 @@ fn a_stranger_sees_nothing_of_a_space() {
         ["Plan"]
     );
     let ben = wiki.ben();
-    for path in ["", "/edit", "/history", "/export", "/restrictions"] {
+    assert!(ben.is_closed(page));
+    for path in ["/edit", "/history", "/export", "/restrictions"] {
         assert_eq!(ben.get(&format!("/pages/{page}{path}")), Answer::NotFound);
     }
     for path in ["", "/pages", "/settings", "/trash", "/export", "/templates"] {

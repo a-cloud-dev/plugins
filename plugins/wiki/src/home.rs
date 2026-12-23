@@ -126,7 +126,7 @@ pub fn changed(access: &Access, space: Id, without: Id, limit: i64) -> Result<Ve
     shown(rows)
 }
 
-pub fn keepers(space: Id) -> Result<Vec<String>> {
+pub fn admins(space: Id) -> Result<Vec<String>> {
     let item = Space::item(space);
     let rows: Vec<(String,)> = statement(
         "SELECT owner FROM (
@@ -141,6 +141,11 @@ pub fn keepers(space: Id) -> Result<Vec<String>> {
     let people: Vec<String> = rows.into_iter().map(|(person,)| person).collect();
     let mut held = item.who_may("share", &people)?;
     held.sort_by_key(|person| people.iter().position(|one| one == person));
+    Ok(held)
+}
+
+pub fn keepers(space: Id) -> Result<Vec<String>> {
+    let mut held = admins(space)?;
     held.truncate(MOST_KEEPERS);
     let names = Names::of(held.iter())?;
     Ok(held.iter().map(|person| names.name(person)).collect())

@@ -4,8 +4,9 @@ use acloud::prelude::*;
 
 const TREE: &str = "tree";
 const TEXT: &str = "text";
-const PARTS: [&str; 8] = [
+const PARTS: [&str; 9] = [
     "page",
+    "asks",
     "doc",
     "images",
     "comments",

@@ -91,7 +91,13 @@ impl Composer {
         if !marks.is_empty() {
             node["marks"] = json!(marks);
         }
-        self.line.push(node);
+        match self.line.last_mut() {
+            Some(last) if last["type"] == "text" && last["marks"] == node["marks"] => {
+                let joined = last["text"].as_str().unwrap_or_default().to_owned() + text;
+                last["text"] = json!(joined);
+            }
+            _ => self.line.push(node),
+        }
     }
 
     pub fn inline(&mut self, node: Value) {

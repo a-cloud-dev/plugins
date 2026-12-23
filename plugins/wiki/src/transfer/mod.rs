@@ -25,8 +25,10 @@ use crate::jobs::{TransferWork, work};
 use crate::language::refuse;
 use crate::pages::{self, Place};
 use crate::tables::{NewTransfer, NewTransferItem, Transfer, TransferItem};
+pub use archive::{Archive, open as open_archive};
 use pack::Piece;
-pub use settle::alone;
+pub use paths::{joined, last, media_type};
+pub use settle::{Shown, alone, settle_with};
 use survey::Found;
 use unpack::Unpacked;
 

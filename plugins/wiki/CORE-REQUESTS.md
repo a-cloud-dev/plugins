@@ -113,7 +113,7 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 ## 8. Render, files and other plugins
 
 - **Export as PDF and Word**, and print: waits for `render`. Markdown and HTML work today.
-- **Import from Word**: waits for `render` or `extract`.
+- **Text from files**, for the search inside attachments: waits for `extract`. The import from Word does not wait any more, the plugin reads such files itself.
 - **Larger uploads:** a file for a plugin can have 64 MB (`MAX_UPLOAD_MEGABYTES`), while a stored file can have 256 MB. The export of a Confluence space with pictures is often larger. Wanted: the same limit for both, for a field that asks for it.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.
 - **Files, tasks and events inside a page**: waits for `files` and for embedding between plugins.
@@ -126,6 +126,7 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 **Writing into a session from outside:** restoring a version and ticking an item change the published text. With a session open, the plugin must be able to bring that change into it.
 **What the wiki has ready:** a version can have several authors, the history, the page, the overview and the notifications know it, and a discarded draft comes back for a day. All reading and writing of drafts goes through `src/drafts.rs`, and in the page through `page/shared/draft.ts`.
 **What it needs from a session, in this order:** (1) the text as a document at the moment of publishing, read on the server; (2) who has written in it since a given moment; (3) a call to the plugin a few seconds after the last change and when the last person leaves, with the text; (4) replacing the text from outside; (5) an end of the session when a right is lost.
+**The announced `guard(about, read, write)` with one right of every list** fits the wiki, `SCORECARD.md`, section 8, has the lists. Two questions are open: (1) **the owner of a page** keeps it whatever a restriction says. Can a list name a person beside rights, or should the wiki put the owner into every restriction? (2) **The lists change while people write,** when a page is restricted or moved. Does the platform ask the plugin again, or is there a call for it?
 
 ## 11. The assistant
 
@@ -142,9 +143,60 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 - **A field for a time of day,** or `DateField` with a time. The plugin uses `DateField` and a `Select` with half hours.
 - **Jobs cannot unregister a shared thing.** `Item::can` and `Item::unregister` ask for a person, so the nightly job that empties the trash leaves the restrictions of erased pages registered. `TestApp` allows it.
 - **The divider of the side column** has no name for screen readers.
+- **An address that answers with `data`** gives a page "500" when it is opened by itself, without the call of a page. "Not found" would be right.
+- **An icon for bringing something back** (a curved arrow), for versions, the trash and discarded drafts. The wiki uses the clock.
 
 ## 13. A page for people without an account
 
 **Missing:** a plugin cannot declare a public address, although `acloud::pages::visitor()` and `Actor::is_anonymous` speak of one.
 **A user notices:** a page cannot be sent to a customer. Confluence offers a link per page, for everyone on the internet or for everyone with an account, to read, comment or edit, and it can be taken back.
 **Interface:** `#[get("/shared/{key}", public)]`, an attribute an administrator can forbid. The plugin checks the key; `Answer::file` works there; the page asks search engines to stay away.
+
+## 14. Things
+
+The news of 2026-12-23 asks for this. The wiki builds no bridges of its own to other apps.
+
+**Kinds of things the wiki has**
+
+| Kind | Named by | Who may see it |
+| --- | --- | --- |
+| Page | number of the page; the title may change | role in the space and every restriction above the page |
+| Space | key of the space | role in the space |
+| Task in a page | page and position | like the page |
+| Comment | page and number of the comment | like the page |
+
+A page is the one others will use most. Its rights come from several things at once, as with notifications and search entries. So a card must be asked for in the name of the person who looks, and a person without the right gets the same answer as for a thing that does not exist.
+
+**What a card shows**
+
+| Kind | Small, inside a line | Large |
+| --- | --- | --- |
+| Page | emoji, title | cover if there is one, title, space, status with its colour, the first two lines, who changed it last and when |
+| Space | emoji, name | name, description, who looks after it, number of pages |
+| Task | box, text | box to tick, text, person, day, title of the page |
+| Comment | name, first words | person, time, text, title of the page, whether it is resolved |
+
+**Buttons the wiki wants on things of others**
+
+| On | Button | What happens |
+| --- | --- | --- |
+| Event | Write notes | a new page from the template for meetings, with title, day and people of the event; the page is tied to the event and both show each other |
+| Mail, message in a chat | Make a page | a new draft with the text, sender and a link back |
+| Issue, project | Write a page | a new page tied to the thing |
+| File | Put into a page | choose a page; the file stands there as a card |
+| Person | Pages by this person | the search with this author |
+| Any thing | Pages about it | the list of pages that mention the thing |
+
+**Buttons of others that would help on a page:** make an issue of a task or of marked words, send the page as a message, plan an event with those who are mentioned.
+
+**Slots the pages offer**
+
+| Name | What it is about | Where it stands | Size |
+| --- | --- | --- | --- |
+| `page.side` | page | in the side panel, a tab beside the comments | 360 to 480 wide, full height |
+| `page.below` | page | under the text, above the labels, for things tied to it | full width, at most 320 high, then it scrolls |
+| `page.block` | page, and the settings of the block | inside the text, where someone put it with the slash menu | width of the text, 80 to 600 high |
+| `space.home` | space | on the home page of a space, beside the pages changed last | half the width, at most 320 high |
+| `home` | the person | on the overview, below the own tasks | full width, at most 240 high |
+
+`page.block` is the same as *What a list inside a page needs* in entry 3, seen from the other side: the wiki would fill it with its own lists and leave it open to others. An empty slot takes no room. On a phone all of them stand one below the other. What a slot shows is not part of the text, so export and search get a line of plain text from the app that fills it.

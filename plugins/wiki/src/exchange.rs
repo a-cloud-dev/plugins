@@ -4,6 +4,7 @@ pub mod handlers {
     use acloud::prelude::*;
 
     use crate::access::Access;
+    use crate::asking::{self, AskInput};
     use crate::comments::{self, CommentInput};
     use crate::drafts;
     use crate::frame;
@@ -62,6 +63,18 @@ pub mod handlers {
         access.editable(id)?;
         drafts::bring_back(id, access.me())?;
         Ok(redirect(format!("/pages/{id}/edit")))
+    }
+
+    #[post("/pages/{id}/ask")]
+    fn ask(id: Id, input: Json<AskInput>) -> Result<Answer> {
+        asking::ask(&Access::load()?, id, &input)?;
+        Ok(done())
+    }
+
+    #[put("/requests/{id}")]
+    fn answer_request(id: Id, input: Json<On>) -> Result<Answer> {
+        asking::answer(&Access::load()?, id, input.on)?;
+        Ok(done())
     }
 
     #[put("/pages/{id}/tick")]

@@ -68,6 +68,7 @@ impl Page {
             "ac:image" => {
                 self.links.push(Link {
                     label: tag.get("ac:alt").to_owned(),
+                    width: tag.get("ac:width").trim_end_matches("px").parse().ok(),
                     ..Link::default()
                 });
                 End::Picture
@@ -165,7 +166,9 @@ impl Page {
         };
         let source = link.target.unwrap_or_default();
         match source.as_str() {
-            Some(source) if source.starts_with(FILE) => self.picture(source, &link.label),
+            Some(source) if source.starts_with(FILE) => {
+                self.picture(source, &link.label, link.width);
+            }
             Some(source) if !source.is_empty() => self.picture_link(source, &link.label),
             _ => {}
         }

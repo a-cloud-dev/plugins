@@ -6,7 +6,7 @@ use acloud::serde_json::{Value, json};
 use archives::{bring, fetch, id_of, moved_to, outline, unzipped, zipped};
 use kit::{Wiki, is_refused, paragraph};
 
-const PNG: &[u8] = b"\x89PNG\r\n\x1a\nnot much of a picture";
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x03\xc0\0\0\x01\xe0";
 
 fn full_page(target: i64, blob: &str) -> Value {
     json!({"type": "doc", "content": [
@@ -86,7 +86,8 @@ fn a_space_leaves_as_an_archive_and_comes_back_whole() {
         assert_eq!(page["labels"], json!(["crew", "safety"]));
         assert_eq!(page["attachments"][0]["name"], "pier.png");
         let doc = page["doc"].to_string();
-        for part in ["\"warning\"", "☑", "upload:", "\"level\":1"] {
+        let size = "\"height\":240,";
+        for part in ["\"warning\"", "☑", "upload:", "\"level\":1", size] {
             assert!(doc.contains(part), "{form}: {part} is missing in {doc}");
         }
         let crumbs = page["frame"]["crumbs"].as_array().expect("crumbs").clone();
@@ -203,7 +204,7 @@ const ENTITIES: &str = r#"<?xml version="1.0" encoding="UTF-8"?><hibernate-gener
 <object class="Page" package="com.atlassian.confluence.pages"><id name="id">11</id><property name="title"><![CDATA[Harbour]]></property><property name="contentStatus"><![CDATA[current]]></property></object>
 <object class="Page" package="com.atlassian.confluence.pages"><id name="id">12</id><property name="title"><![CDATA[Night duty]]></property><property name="parent" class="Page"><id name="id">11</id></property><property name="contentStatus"><![CDATA[current]]></property></object>
 <object class="BodyContent"><id name="id">1</id><property name="body"><![CDATA[<p>Go to <ac:link><ri:page ri:content-title="Night duty" /></ac:link></p>]]></property><property name="content" class="Page"><id name="id">11</id></property></object>
-<object class="BodyContent"><id name="id">2</id><property name="body"><![CDATA[<ac:structured-macro ac:name="tip"><ac:rich-text-body><p>Bring a lamp</p></ac:rich-text-body></ac:structured-macro><ac:image><ri:attachment ri:filename="pier.png" /></ac:image><ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">X-1</ac:parameter></ac:structured-macro><ac:image><ri:attachment ri:filename="lost.png" /></ac:image><p>Ask <ac:link><ri:user ri:account-id="7" /></ac:link></p>]]></property><property name="content" class="Page"><id name="id">12</id></property></object>
+<object class="BodyContent"><id name="id">2</id><property name="body"><![CDATA[<ac:structured-macro ac:name="tip"><ac:rich-text-body><p>Bring a lamp</p></ac:rich-text-body></ac:structured-macro><ac:image ac:width="200"><ri:attachment ri:filename="pier.png" /></ac:image><ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">X-1</ac:parameter></ac:structured-macro><ac:image><ri:attachment ri:filename="lost.png" /></ac:image><p>Ask <ac:link><ri:user ri:account-id="7" /></ac:link></p>]]></property><property name="content" class="Page"><id name="id">12</id></property></object>
 <object class="Attachment"><id name="id">55</id><property name="title"><![CDATA[pier.png]]></property><property name="contentType"><![CDATA[image/png]]></property><property name="version">3</property><property name="containerContent" class="Page"><id name="id">12</id></property></object>
 <object class="Label"><id name="id">70</id><property name="name"><![CDATA[Night]]></property><property name="namespace"><![CDATA[global]]></property></object>
 <object class="Labelling"><id name="id">71</id><property name="label" class="Label"><id name="id">70</id></property><property name="content" class="Page"><id name="id">12</id></property></object>
@@ -243,6 +244,7 @@ fn an_xml_export_of_confluence_is_brought_in() {
     assert_eq!(page["labels"], json!(["night"]));
     assert_eq!(page["attachments"][0]["name"], "pier.png");
     let doc = page["doc"].to_string();
+    assert!(doc.contains("\"width\":200") && doc.contains("\"height\":100"));
     assert!(doc.contains("\"success\"") && doc.contains("upload:") && doc.contains("lost.png"));
     let harbour = id_of(&mut wiki, "Harbour");
     assert!(

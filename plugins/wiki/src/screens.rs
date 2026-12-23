@@ -1,5 +1,6 @@
 #[acloud::pages(with = [crate::exchange::handlers, crate::transfer::routes::handlers])]
 mod handlers {
+    use acloud::ErrorKind;
     use acloud::directory::PartyKind;
     use acloud::pages::{Answer, data, done, files, invalid, redirect, show};
     use acloud::prelude::*;
@@ -19,7 +20,8 @@ mod handlers {
     use crate::tasks::{self, TaskFilter};
     use crate::templates::{self, TemplateInput};
     use crate::{
-        attachments, details, home, moves, pages, planned, removal, search, tree, versions, views,
+        asking, attachments, details, home, moves, pages, planned, removal, search, tree, versions,
+        views,
     };
 
     fn to_page(id: Id) -> Result<Answer> {
@@ -47,6 +49,8 @@ mod handlers {
             frame: Frame::plain(&access)?,
             tasks: tasks::list(&access, &filter, 200)?,
             people: tasks::people(&access)?,
+            authors: tasks::authors(&access)?,
+            labels: social::known_labels(&access, None)?,
             filter: filter.0,
         })
     }
@@ -187,7 +191,11 @@ mod handlers {
 
     #[get("/pages/{id}")]
     fn page(id: Id, query: Query<PageQuery>) -> Result<Answer> {
-        views::page(&Access::load()?, id, query.comments)
+        let access = Access::load()?;
+        match views::page(&access, id, query.comments) {
+            Err(error) if error.kind() == ErrorKind::NotFound => asking::closed(&access, id),
+            answer => answer,
+        }
     }
 
     #[put("/pages/{id}/open")]
@@ -345,7 +353,7 @@ mod handlers {
 
     #[get("/find/pages", read_only)]
     fn find_pages(asked: Query<Asked>) -> Result<Answer> {
-        data(&search::by_title(&Access::load()?, &asked.q)?)
+        data(&search::by_title(&Access::load()?, &asked)?)
     }
 
     #[get("/find/people", read_only)]

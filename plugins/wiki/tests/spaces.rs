@@ -89,7 +89,7 @@ fn everyone_in_a_restriction_opens_the_page_again() {
     let everyone = json!({"kind": "everyone", "id": ""});
     let only = json!({"view": [ben.clone()], "edit": [ben.clone()]});
     assert_eq!(wiki.put(&path, only), Answer::Done);
-    assert_eq!(wiki.cleo().get(&format!("/pages/{page}")), Answer::NotFound);
+    assert!(wiki.cleo().is_closed(page));
     let read = json!({"view": [everyone.clone()], "edit": [ben.clone()]});
     assert_eq!(wiki.ada().put(&path, read), Answer::Done);
     let role = |wiki: &mut Wiki| wiki.props(&format!("/pages/{page}"))["page"]["role"].clone();
@@ -139,7 +139,7 @@ fn a_revoked_right_ends_at_once() {
     assert_eq!(wiki.ben().found("q=harbour"), ["Plan"]);
     wiki.ada().grant("TEAM", "user", "2", "none");
     assert!(wiki.ben().found("q=harbour").is_empty());
-    assert_eq!(wiki.ben().get(&format!("/pages/{page}")), Answer::NotFound);
+    assert!(wiki.ben().is_closed(page));
     assert_eq!(
         wiki.ben().get(&format!("/pages/{page}/edit")),
         Answer::NotFound
@@ -206,5 +206,5 @@ fn a_space_is_deleted_only_when_archived_and_named() {
         delete(&mut wiki, key("OLD")),
         Answer::Redirect("/spaces".to_owned())
     );
-    assert_eq!(wiki.get(&format!("/pages/{page}")), Answer::NotFound);
+    assert!(wiki.is_closed(page));
 }

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -29,6 +31,14 @@ pub struct TaskFilter {
     pub space: String,
     #[serde(default)]
     pub done: String,
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub author: String,
+    #[serde(default)]
+    pub due: String,
+    #[serde(default)]
+    pub day: String,
 }
 
 #[data]
@@ -136,12 +146,29 @@ pub fn ticked(page: Id, item: usize, done: bool) -> Result<()> {
     Ok(())
 }
 
+impl TaskFilter {
+    fn days(&self) -> (Option<String>, Option<String>) {
+        let today: Option<Timestamp> = format!("{}T00:00:00Z", self.day).parse().ok();
+        let day = |after: u64| {
+            let day = today?.plus(Duration::from_secs(after * 86_400));
+            Some(day.to_string().chars().take(10).collect())
+        };
+        match self.due.as_str() {
+            "late" => (None, day(0)),
+            "today" => (day(0), day(1)),
+            "week" => (day(0), day(7)),
+            _ => (None, None),
+        }
+    }
+}
+
 pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<TaskRow>> {
     let person = match filter.who.as_str() {
         "" => access.me(),
         "all" => "",
         someone => someone,
     };
+    let (from, before) = filter.days();
     let rows: Vec<Row> = access
         .ask(crate::visible!(
             "SELECT k.id, p.id, p.title, s.name, s.id, p.published, k.item, k.text, k.person, k.due, k.is_done,
@@ -149,6 +176,9 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
                         SELECT 1 FROM guard g WHERE g.page = p.id AND g.kind = 'edit' AND g.restriction NOT IN (SELECT id FROM my_key))
              FROM task k JOIN wiki_page p ON p.id = k.page JOIN space s ON s.id = p.space
              WHERE k.is_done = $5 AND ($6 = '' OR k.person = $6) AND ($7 = '' OR s.key = $7)
+               AND ($9 = '' OR p.owner = $9) AND ($10::text IS NULL OR k.due >= $10) AND ($11::text IS NULL OR k.due < $11)
+               AND (NOT $12 OR k.due IS NULL)
+               AND ($13 = '' OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $13))
                AND p.published IS NOT NULL AND p.state = 'current' AND s.archived_at IS NULL AND ",
             crate::may_see!(),
             " ORDER BY k.due NULLS LAST, p.edited_at DESC, p.id, k.item LIMIT $8"
@@ -157,6 +187,11 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
         .bind(person.to_owned())
         .bind(filter.space.clone())
         .bind(limit)
+        .bind(filter.author.clone())
+        .bind(from)
+        .bind(before)
+        .bind(filter.due == "none")
+        .bind(filter.label.clone())
         .rows()?;
     let names = Names::of(rows.iter().filter_map(|row| row.8.as_ref()))?;
     let shown = rows.into_iter().map(|row| TaskRow {
@@ -175,6 +210,13 @@ pub fn list(access: &Access, filter: &TaskFilter, limit: i64) -> Result<Vec<Task
     Ok(shown.collect())
 }
 
+fn sorted(rows: &[(String,)]) -> Result<Vec<PersonRef>> {
+    let names = Names::of(rows.iter().map(|(person,)| person))?;
+    let mut shown: Vec<PersonRef> = rows.iter().map(|(id,)| names.person(id)).collect();
+    shown.sort_by_key(|person| person.name.to_lowercase());
+    Ok(shown)
+}
+
 pub fn people(access: &Access) -> Result<Vec<PersonRef>> {
     let rows: Vec<(String,)> = access
         .ask(crate::visible!(
@@ -185,10 +227,20 @@ pub fn people(access: &Access) -> Result<Vec<PersonRef>> {
         ))
         .bind(i64::try_from(MOST_PEOPLE)?)
         .rows()?;
-    let names = Names::of(rows.iter().map(|(person,)| person))?;
-    let mut shown: Vec<PersonRef> = rows.iter().map(|(id,)| names.person(id)).collect();
-    shown.sort_by_key(|person| person.name.to_lowercase());
-    Ok(shown)
+    sorted(&rows)
+}
+
+pub fn authors(access: &Access) -> Result<Vec<PersonRef>> {
+    let rows: Vec<(String,)> = access
+        .ask(crate::visible!(
+            "SELECT DISTINCT p.owner FROM wiki_page p
+             WHERE p.id IN (SELECT page FROM task) AND p.published IS NOT NULL AND p.state = 'current' AND ",
+            crate::may_see!(),
+            " LIMIT $5"
+        ))
+        .bind(i64::try_from(MOST_PEOPLE)?)
+        .rows()?;
+    sorted(&rows)
 }
 
 #[cfg(test)]

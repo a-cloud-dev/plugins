@@ -20,6 +20,7 @@ const FAMILIES: Record<string, string[]> = {
   'restrict.': ['view', 'edit'],
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
+  'tasks.due.': ['late', 'today', 'week', 'none'],
   'status.': ['draft', 'progress', 'review', 'done'],
   'status.colour.': ['gray', 'blue', 'green', 'amber', 'red', 'violet'],
   'role.': ['view', 'comment', 'edit', 'admin'],

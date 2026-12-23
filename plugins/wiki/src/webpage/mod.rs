@@ -64,6 +64,7 @@ struct Macro {
 struct Link {
     target: Option<Value>,
     label: String,
+    width: Option<u32>,
     is_marked: bool,
 }
 
@@ -254,9 +255,12 @@ impl Page {
         text.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
-    fn picture(&mut self, source: &str, name: &str) {
-        self.to
-            .inline(json!({"type": "image", "attrs": {"src": source, "alt": name}}));
+    fn picture(&mut self, source: &str, name: &str, width: Option<u32>) {
+        let mut attrs = json!({"src": source, "alt": name});
+        if let Some(width) = width {
+            attrs["width"] = json!(width);
+        }
+        self.to.inline(json!({"type": "image", "attrs": attrs}));
     }
 
     fn picture_link(&mut self, address: &str, name: &str) {

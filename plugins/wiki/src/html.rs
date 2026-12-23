@@ -1,6 +1,7 @@
 use acloud::serde_json::Value;
 
 use crate::document::children;
+use crate::lists::Lists;
 use crate::markup::{Form, code_of, escape, inline, inside};
 
 const STYLE: &str = "body{font:16px/1.6 system-ui,sans-serif;max-width:46rem;margin:3rem auto;padding:0 1rem;color:#1f2328}\
@@ -23,54 +24,15 @@ pub fn write(doc: &Value) -> String {
     blocks(doc)
 }
 
-#[derive(Default)]
-struct Lists {
-    open: Vec<&'static str>,
-    out: String,
-}
-
-impl Lists {
-    fn close_to(&mut self, depth: usize) {
-        while self.open.len() > depth {
-            let end = self.open.pop().unwrap_or_default();
-            self.out.push_str(&format!("</li></{end}>"));
-        }
-    }
-
-    fn item(&mut self, node: &Value, list: &Value) {
-        let level = usize::try_from(list["level"].as_u64().unwrap_or(0).min(8)).unwrap_or(0);
-        let done = match list["text"].as_str() {
-            Some("☐") => Some(false),
-            Some("☑" | "☒") => Some(true),
-            _ => None,
-        };
-        let is_numbered = list["kind"] == "ordered";
-        let kind = if is_numbered { "ol" } else { "ul" };
-        self.close_to(level + 1);
-        if self.open.len() == level + 1 && self.open.last() != Some(&kind) {
-            self.close_to(level);
-        } else if self.open.len() == level + 1 {
-            self.out.push_str("</li>");
-        }
-        while self.open.len() <= level {
-            let kind = if self.open.len() == level { kind } else { "ul" };
-            let class = if done.is_some() {
-                " class=\"tasks\""
-            } else {
-                ""
-            };
-            let missing = if self.open.len() == level { "" } else { "<li>" };
-            self.out.push_str(&format!("<{kind}{class}>{missing}"));
-            self.open.push(kind);
-        }
-        let tick = match done {
-            Some(true) => "<input type=\"checkbox\" disabled checked> ",
-            Some(false) => "<input type=\"checkbox\" disabled> ",
-            None => "",
-        };
-        self.out
-            .push_str(&format!("<li>{tick}{}", inside(node, Form::Html)));
-    }
+fn item(lists: &mut Lists, node: &Value, list: &Value) {
+    let level = usize::try_from(list["level"].as_u64().unwrap_or(0).min(8)).unwrap_or(0);
+    let tick = match list["text"].as_str() {
+        Some("☐") => "<input type=\"checkbox\" disabled> ",
+        Some("☑" | "☒") => "<input type=\"checkbox\" disabled checked> ",
+        _ => "",
+    };
+    let inside = format!("{tick}{}", inside(node, Form::Html));
+    lists.item(level, list["kind"] == "ordered", !tick.is_empty(), &inside);
 }
 
 fn blocks(node: &Value) -> String {
@@ -78,14 +40,12 @@ fn blocks(node: &Value) -> String {
     for child in children(node) {
         let list = &child["attrs"]["list"];
         if child["type"] == "paragraph" && list.is_object() {
-            lists.item(child, list);
-            continue;
+            item(&mut lists, child, list);
+        } else {
+            lists.block(&block(child));
         }
-        lists.close_to(0);
-        lists.out.push_str(&block(child));
     }
-    lists.close_to(0);
-    lists.out
+    lists.finish()
 }
 
 fn table(node: &Value) -> String {

@@ -102,7 +102,9 @@ pub fn inline(node: &Value, form: Form) -> String {
                 Form::Markdown if is_beside => format!("![{name}](<{source}>)"),
                 Form::Markdown => format!("*[{name}]*"),
                 Form::Html if is_beside || source.starts_with("data:image/") => {
-                    format!("<img src=\"{}\" alt=\"{name}\">", escape(source))
+                    let width = node["attrs"]["width"].as_u64();
+                    let width = width.map_or(String::new(), |width| format!(" width=\"{width}\""));
+                    format!("<img src=\"{}\" alt=\"{name}\"{width}>", escape(source))
                 }
                 Form::Html => format!("<em>[{name}]</em>"),
             }

@@ -129,7 +129,7 @@ fn pages_are_deleted_for_good_only_from_the_trash() {
     wiki.grant("TEAM", "user", "2", "view");
     assert_eq!(wiki.ben().delete(&path), Answer::Denied);
     assert_eq!(wiki.ada().delete(&path), Answer::Done);
-    assert_eq!(wiki.get(&path), Answer::NotFound);
+    assert!(wiki.is_closed(page));
     let kept = wiki.app.stand_ins().blob(&blob.id).map(|(_, kept)| kept);
     assert_ne!(kept, Some(true));
 }
@@ -151,7 +151,7 @@ fn old_trash_is_emptied_every_day() -> acloud::Result<()> {
     })?;
     wiki.app.run_job("empty_trash", "")?;
     assert_eq!(wiki.titles("/spaces/TEAM/trash", "trashed"), ["New"]);
-    assert_eq!(wiki.get(&format!("/pages/{old}")), Answer::NotFound);
+    assert!(wiki.is_closed(old));
     Ok(())
 }
 

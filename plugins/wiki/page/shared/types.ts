@@ -32,6 +32,8 @@ export type SpaceHome = { description: string; changed: Recent[]; keepers: strin
 export type Status = { text: string; colour: string }
 export type TaskRow = { id: number; page: number; title: string; space: string; version: number; item: number; text: string; person: Person | null; due: string | null; done: boolean; editable: boolean }
 
+export type AskRow = { id: number; person: string; words: string; asked_at: string; space: string | null; pages: string[] }
+
 export type PageInfo = {
   id: number
   title: string

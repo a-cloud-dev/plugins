@@ -97,3 +97,37 @@ fn a_status_is_set_by_those_who_may_edit_and_offered_again_in_the_space() {
     let shown = wiki.props(&format!("/pages/{page}"));
     assert_eq!(shown["page"]["status"], Value::Null);
 }
+
+#[test]
+fn tasks_are_narrowed_by_day_label_and_author() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let days = ["2027-01-04", "2027-01-05", "2027-01-11", "2027-01-12", ""];
+    let tasks: Vec<Value> = days
+        .iter()
+        .map(|day| item("☐", None, &format!("by {day}"), day))
+        .collect();
+    let page = wiki.page(space, None, "Plan", "x");
+    wiki.publish(page, "Plan", doc(&tasks));
+    let labels = json!({"labels": ["winter"]});
+    wiki.put(&format!("/pages/{page}/labels"), labels);
+    let other = wiki.ben().page(space, None, "Other", "x");
+    wiki.publish(other, "Other", doc(&[item("☐", None, "of Ben", "")]));
+    let mut seen = |query: &str| {
+        let path = format!("/tasks?who=all&day=2027-01-05&{query}");
+        let shown = wiki.props(&path);
+        names(&shown).join(", ")
+    };
+    assert_eq!(seen("due=late"), "by 2027-01-04");
+    assert_eq!(seen("due=today"), "by 2027-01-05");
+    assert_eq!(seen("due=week"), "by 2027-01-05, by 2027-01-11");
+    assert_eq!(seen("due=none&author=1"), "by");
+    assert_eq!(seen("author=2"), "of Ben");
+    assert_eq!(seen("label=winter&due=none"), "by");
+    assert_eq!(seen("label=summer"), "");
+    let shown = wiki.props("/tasks");
+    assert_eq!(shown["labels"], json!(["winter"]));
+    let authors = shown["authors"].as_array().expect("a list");
+    assert_eq!(authors.len(), 2);
+}

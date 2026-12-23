@@ -68,7 +68,7 @@ function Versions({ id, role, current, versions, shown, onChoose }: VersionsProp
           trailing={one.number === current ? [{ kind: 'chip', label: t('history.current'), signal: 'green' }] : undefined}
           actions={[
             ...(one.number > 1 ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),
-            ...(one.number !== current && reaches(role, 'edit') ? [{ id: 'restore', icon: 'upload' as const, label: t('history.restore') }] : []),
+            ...(one.number !== current && reaches(role, 'edit') ? [{ id: 'restore', icon: 'clock' as const, label: t('history.restore') }] : []),
           ]}
           onAction={(action) => onChoose(one.number, action)}
         />

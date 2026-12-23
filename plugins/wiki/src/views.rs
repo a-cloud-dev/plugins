@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use acloud::serde_json::{Value, from_value, json};
 
 use crate::access::{Access, Role};
+use crate::asking::AskRow;
 use crate::attachments::{self, AttachmentRow};
 use crate::comments::{CommentRow, Remarks};
 use crate::content::{self, DraftView, OtherDraft};
@@ -24,7 +25,7 @@ use crate::templates::TemplateRow;
 use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
-use crate::{covers, document, drafts, status, tree, versions};
+use crate::{asking, covers, document, drafts, status, tree, versions};
 
 const MOST_FIRST: usize = 100;
 
@@ -34,6 +35,8 @@ pub struct Tasks {
     pub filter: TaskFilter,
     pub tasks: Vec<TaskRow>,
     pub people: Vec<PersonRef>,
+    pub authors: Vec<PersonRef>,
+    pub labels: Vec<String>,
 }
 
 #[acloud::view]
@@ -107,6 +110,7 @@ pub struct WikiPageView {
     pub comments_cut: bool,
     pub banner: bool,
     pub home: Option<SpaceHome>,
+    pub asks: Vec<AskRow>,
 }
 
 #[acloud::view]
@@ -325,6 +329,7 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let answer = show(&WikiPageView {
         banner: banner.is_some(),
         home: home_of(access, &frame, id)?,
+        asks: asking::waiting(access, &page, found.role)?,
         page: info(access, &page, found.role, &names, &with, &standing),
         doc: content::shown_doc(access, &page)?,
         images: pictures(&held),

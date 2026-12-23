@@ -12,6 +12,8 @@ pub struct SpaceQuery {
 pub struct Asked {
     #[serde(default)]
     pub q: String,
+    #[serde(default)]
+    pub near: String,
 }
 
 #[data]

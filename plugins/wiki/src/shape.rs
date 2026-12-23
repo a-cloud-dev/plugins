@@ -56,6 +56,7 @@ fn fits(kind: &str, name: &str, value: &Value) -> bool {
         ("heading", "level") => whole(6),
         ("tableRow", "header") => value.is_boolean(),
         ("tableCell", "colspan" | "rowspan") => whole(100),
+        ("image", "width" | "height") => whole(10_000),
         ("panel", "kind") => KINDS.contains(&text),
         ("codeBlock", "language") => is_language(text),
         ("expand", "open") => value.is_boolean(),

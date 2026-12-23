@@ -85,6 +85,16 @@ impl Wiki {
     }
 
     #[track_caller]
+    pub fn is_closed(&mut self, page: i64) -> bool {
+        let Answer::Page(screen) = self.get(&format!("/pages/{page}")) else {
+            return false;
+        };
+        let props: Value = from_str(&screen.props).expect("properties are JSON");
+        let names: Vec<&String> = props.as_object().expect("an object").keys().collect();
+        names == ["frame", "id"]
+    }
+
+    #[track_caller]
     pub fn data(&mut self, path: &str) -> Value {
         match self.get(path) {
             Answer::Data(value) => from_str(&value).expect("data is JSON"),

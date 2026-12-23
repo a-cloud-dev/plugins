@@ -35,7 +35,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Up to 30 people write in one page at once | a | **worse** | the largest gap. Own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`. Waits for CR 9. What does not need the platform is ready, section 8 |
 | 3 | Page tree: levels, emoji, stays open, new page inside, drag | g | equal | runs "tree" and "menu", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
 | 3 | Tick an action item while reading | t | equal | one click, 82 ms until it is saved, no new version, nobody is told. Run "tick" (six fast clicks on two items all kept), `a_tick_changes_the_page_but_makes_no_version_and_tells_nobody`. With the mouse only: CR 3 |
-| 2 | Tasks: who does it, by when, a list of the own ones, a report by space, person and state | t | equal | mention a person in an item and add a date. "Tasks" lists the own ones, or everybody's, by day, late ones in red, and ticks them on the spot; the first five stand on the overview. `a_task_belongs_to_the_person_in_its_line_and_the_earliest_day_comes_first`, `tasks_on_pages_one_may_not_see_stay_hidden`, run "tasks". There the report also filters by label, author and date. It can stand inside a page there, here not: CR 3, *What a list inside a page needs* |
+| 2 | Tasks: who does it, by when, a list of the own ones, a report by space, person, state, day, label and author | t | equal | mention a person in an item and add a date. "Tasks" lists the own ones, or everybody's, by day, late ones in red, and ticks them on the spot; the first five stand on the overview. `a_task_belongs_to_the_person_in_its_line_and_the_earliest_day_comes_first`, `tasks_on_pages_one_may_not_see_stay_hidden`, run "tasks". The report filters like the one there: `tasks_are_narrowed_by_day_label_and_author`. It can stand inside a page there, here not: CR 3, *What a list inside a page needs* |
 | 2 | Status of a page with a colour, ready ones and own ones | n | equal | two clicks, while writing and while reading. Four ready ones, own ones up to 24 letters. `a_status_is_set_by_those_who_may_edit_and_offered_again_in_the_space`, runs "tasks" and "back". It shows at once, there after publishing; an own one is offered to everybody in the space, there only to its author, so here a team keeps the same words |
 | 2 | Move, reorder, to another space | g | **better** | one drag, or Shift and an arrow key, for whoever may edit on both sides; there about five steps with the window and rights of an administrator. `pages_move_with_their_children_only_with_edit_rights_on_both_sides` |
 | 2 | Copy, also with child pages | g | equal | `copying_takes_children_labels_and_files_along` |
@@ -92,10 +92,10 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Rights for people, groups and everyone | i | equal | four roles, `people_groups_and_everyone_get_the_role_they_were_given`, `a_revoked_right_ends_at_once`. Own roles are missing |
 | 3 | Restrict who sees or edits a page | h | **better** | reading *and* editing hold for everything below; there editing does not, and the free plan has none of it. `a_view_restriction_hides_the_page_and_everything_below_it`, `an_edit_restriction_lets_others_read_and_comment_but_not_change` |
 | 2 | Links for people without a right or an account | i | **missing** | a plugin cannot offer a public page: CR 13. There it needs a paid plan |
-| 1 | Ask for access | h | **missing** | a locked page answers as if it did not exist, so nobody learns its name |
+| 1 | Ask for access | h | equal | whoever opens the address of a locked page can ask, with a sentence. Those who may allow it are told and answer on the page with one click; the person is told, too. A locked page and one that does not exist look the same, so nobody learns whether it exists. `tests/asking.rs`, run "ask" |
 | 2 | Create, change, archive, delete a space; personal space | – | equal | `tests/spaces.rs` |
 | 2 | Export | s | **worse** | a zip archive of web pages or Markdown, with folders like the tree, pictures, files and working links, for whoever may read; there for administrators. `a_space_leaves_as_an_archive_and_comes_back_whole`. PDF and Word wait for CR 8 |
-| 2 | Import of documents | s | **worse** | Markdown, HTML and text, several at once: `markdown_files_become_pages_for_those_who_may_write`. Word and Google Docs are missing: CR 8 |
+| 2 | Import of documents | s | equal | Word, Markdown, HTML and text, several at once: `markdown_files_become_pages_for_those_who_may_write`, `a_word_document_becomes_a_page_with_its_pictures`, run "word". From Word come headings, lists, tables with joined cells, links, footnotes, code, contents and pictures in their size. Google Docs come as a downloaded Word file, there from the account directly. Comments and tracked changes in Word are left out, drawings keep only their name. Tried with files written by pandoc and LibreOffice, **not with one from Microsoft Word** |
 | 1 | Move a whole space in | s | equal | a zip of this wiki, folders of Markdown, the HTML and the XML export of a Confluence space, see below |
 
 **What the import from Confluence takes over:** tree and order, titles, texts, headings, lists, task lists, tables with joined cells, code, info, tip, note and warning boxes, panels, expand, status, dates, table of contents, child pages, links between pages, links to old addresses with a page number, pictures, attached files (up to 25 MB each) and, from XML, labels. **Not taken over:** comments, old versions, restrictions, mentions of people. Blog posts become ordinary pages at the top, other macros keep only their text. Macros, mentions and pictures that did not come along are listed by page at the end, with a link to the page; comments, old versions and restrictions are not listed. A text that is too long for one page goes on in pages below. The import can be taken back with one step. Nobody is notified, and the pages do not fill the overview of others.
@@ -123,6 +123,8 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Give a page a status | 2 (Add status, choice) | 2, while writing |
 
 No task takes more steps than there, where the help states them.
+
+**On a phone:** the first ten were done by touch at 375 pixels, run "phone", all ten to the end, and nothing is wider than the screen. Creating takes two taps there (`+`, Create page). Found and corrected: the dialog for moving showed eight pages of another space before the page with exactly the name that was typed; the name of the space was cut to two letters while writing, because the state of saving stood there twice; restoring had the arrow of an upload.
 
 ## 3. Clearly better
 
@@ -169,6 +171,8 @@ Opening a page took 81 before. One query now asks for marks, labels, reactions, 
 ### Tasks
 
 Measured on 2026-12-23 with 20,000 tasks on 10,000 pages, on a build of `acloud-plugin dev` with a.cloud 6496f3cd, 15 calls each, middle and second slowest in milliseconds. A member: overview 89 and 100, own tasks 56 and 62, everybody's 65 and 69, done ones 55 and 61. An administrator: overview 50 and 59, own tasks 34 and 43, everybody's 72 and 81. The other tables of this section were measured before the move to 6496f3cd.
+
+The new filters, measured the same way on 2026-12-23 with 20,060 tasks: late ones 47 and 49, this week 41 and 43, with a label 74 and 87, by author 28 and 31; an administrator 51 and 63, 45 and 50, 77 and 79, 29 and 31. The page for asking 9 and 10. Search for a page by its title in the dialogs 16 to 23. Import of a Word file 80 to 130; one with 9 MB of text is refused after about 115 with "too long for one page".
 
 ### A large space: 10,000 pages, six levels deep
 
@@ -223,7 +227,7 @@ The new screen of tasks was looked at with 1440 light in English, 768 dark and 3
 
 States: empty (trash, new page, templates), missing page, lost connection while writing and publishing, slow connection (the page before stays until the next one is there).
 
-Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search, trash, export and the result of an import at 1440 light; start, home page of a space, settings and a page with comments were checked again after the fifth review, start, home page, tasks and a page with comments after the move to a.cloud 6496f3cd. The first 45 stops of Tab on each of them all have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
+Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search, trash, export and the result of an import at 1440 light; start, home page of a space, settings and a page with comments were checked again after the fifth review, start, home page, tasks and a page with comments after the move to a.cloud 6496f3cd, and tasks, history, editor and the page for asking after the new filters. The first 45 stops of Tab on each of them all have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
 
 Found this way and corrected: red and green in the comparison that were too pale to read, a raw "failed 0" when the connection was lost, saving that did not start again after a failed publish, cut lines in the comparison, exports without their pictures, numbered lists exported without numbers.
 
@@ -257,11 +261,12 @@ The reviews of the lead session, what is open:
 | Third | deeper pages in the tree (CR 4), comments from the text and the edge of the comment field (CR 3) |
 | Fourth | comments at a passage and links while typing `[[` are prepared on the server and wait for the element (CR 3); writing together is planned in section 8 |
 | Fifth | "Quote words from the page" goes when comments on a passage arrive. "Everyone" is a real share since a.cloud 6496f3cd |
-| Sixth, of 554f8b8 | writing together: prepared as far as possible, section 8. The interfaces for a passage and for a list inside a page are written down in CR 3. The search counts as worse until words can be marked (CR 5). The pictures of the store are taken again with the next pair |
+| Sixth, of 554f8b8 | the search counts as worse until words can be marked (CR 5). The pictures of the store are taken again with the next pair |
+| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Left without the platform: blog posts and writing without a connection, both weight 1. The rights of a session are worked out in section 8 |
 
 ## 7. Verdict
 
-Not finished. Of the 51 functions above, counted without weight: 9 better, 29 equal, 8 worse, 5 missing. Worse with weight 3 are four, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`, marked words in the search.
+Not finished. Of the 51 functions above, counted without weight: 9 better, 31 equal, 7 worse, 4 missing. Worse with weight 3 are four, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`, marked words in the search.
 
 ## 8. Plan: writing together
 
@@ -291,6 +296,15 @@ Not finished. Of the 51 functions above, counted without weight: 9 better, 29 eq
 | Versions with several authors | table `version_author`. The history shows up to three faces, the page names everyone, a page counts as changed by others if someone else wrote in it, and co-authors are not told of their own version. `a_version_names_everyone_who_wrote_in_it`. Until a session fills `draft.writers`, every version has one author |
 | Discard and bring back | in use today for the own draft: `a_discarded_draft_comes_back_for_a_day`, `a_new_draft_does_not_mix_with_the_discarded_one` |
 | One place for drafts | `src/drafts.rs` on the server, `page/shared/draft.ts` in the page. Nothing else changes a draft, but for the planned time |
+
+**The rights, as lists for `guard(about, read, write)`.** Of every list the person needs one right. *S* is the space, *V* and *E* are the restrictions on reading and editing that hold for the page, its own and those from above.
+
+| | First list | One more list for each restriction |
+| --- | --- | --- |
+| Read | `S view` | `V view` or `S share` |
+| Write | `S edit` | `V view` or `S share`; `E edit` or `S share` |
+
+The second right in a list is there because administrators of a space are never locked out. One rule does not fit: the owner of a page is never locked out either, and is a person, not a right (CR 9). `Access::page_role` answers by the same rules today, so the lists come from the same table `guard`. When a restriction is set, changed or inherited after a move, the lists change; the session has to be told then.
 
 **Not built on purpose:** the table for the one draft per page. What it has to hold depends on what a session stores itself, and a table that is published cannot be changed back.
 

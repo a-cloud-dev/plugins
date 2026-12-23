@@ -22,7 +22,7 @@ export function Relocate({ kind, page, space, spaces, act, onClose }: Props) {
   return (
     <Dialog title={t(`${kind}.title`)} description={t('move.body')} open onClose={onClose}>
       <Stack gap={3}>
-        <PagePicker label={t('move.search')} without={kind === 'move' ? page : undefined} selected={parent?.id} onPick={setParent} />
+        <PagePicker label={t('move.search')} near={target} without={kind === 'move' ? page : undefined} selected={parent?.id} onPick={setParent} />
         <Select
           label={t('move.space')}
           search

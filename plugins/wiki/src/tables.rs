@@ -63,6 +63,19 @@ pub struct PageVersion {
 }
 
 #[derive(Table)]
+#[table(unique(page, person))]
+pub struct AccessRequest {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    #[index]
+    pub person: String,
+    pub words: String,
+    pub asked_at: Timestamp,
+    pub is_open: bool,
+}
+
+#[derive(Table)]
 #[table(unique(version, person))]
 pub struct VersionAuthor {
     pub id: Id,

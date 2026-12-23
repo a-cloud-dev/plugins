@@ -31,7 +31,7 @@ fn a_view_restriction_hides_the_page_and_everything_below_it() {
     assert_eq!(wiki.ben().found("q=harbour").len(), 3);
     let cleo = wiki.cleo();
     for id in [page, child, later] {
-        assert_eq!(cleo.get(&format!("/pages/{id}")), Answer::NotFound);
+        assert!(cleo.is_closed(id));
     }
     assert!(cleo.found("q=harbour").is_empty());
     assert_eq!(
@@ -99,7 +99,7 @@ fn moving_a_page_changes_what_it_inherits() {
         &format!("{path}/move"),
         json!({"space": space, "parent": secret}),
     );
-    assert_eq!(wiki.cleo().get(&path), Answer::NotFound);
+    assert!(wiki.cleo().is_closed(page));
     let from = wiki.ada().data(&format!("{path}/restrictions"))["inherited"].clone();
     assert_eq!(titles(&from), ["Secret"]);
     wiki.post(&format!("{path}/move"), json!({"space": space}));
@@ -200,5 +200,5 @@ fn whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others() {
     assert!(!wiki.app.stand_ins().finds("3", &entry));
     wiki.publish(page, "Plan", mention(2));
     assert!(wiki.notified().is_empty());
-    assert_eq!(wiki.cleo().get(&format!("/pages/{page}")), Answer::NotFound);
+    assert!(wiki.cleo().is_closed(page));
 }

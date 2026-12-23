@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Dialog, Icon, IconButton, Menu, Row, Spacer, StatusChip, Text, useRef, useState, useT, useVisit, type Doc, type IconName, type Signal } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Dialog, IconButton, Menu, Row, Spacer, StatusChip, Text, useRef, useState, useT, useVisit, type Doc, type Signal } from '@a-cloud/ui'
 import { PagePicker } from '../dialogs/PagePicker.tsx'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
@@ -72,31 +72,19 @@ function usePublish(id: number, text: Text, act: Act, behind: boolean) {
   return { conflict, publish }
 }
 
-const SIGNS: Record<Text['status'], { icon: IconName; signal: Signal }> = {
-  fresh: { icon: 'edit', signal: 'gray' },
-  unsaved: { icon: 'edit', signal: 'gray' },
-  saving: { icon: 'clock', signal: 'gray' },
-  saved: { icon: 'check', signal: 'green' },
-  failed: { icon: 'flag', signal: 'red' },
-}
+const SIGNS: Record<Text['status'], Signal> = { fresh: 'gray', unsaved: 'gray', saving: 'gray', saved: 'green', failed: 'red' }
 
 function Saving({ text }: { text: Text }) {
   const t = useT()
   const words = text.status === 'failed' && text.reason !== '' ? text.reason : t(`edit.${text.status}`)
-  const hint = text.savedAt === null ? words : fill(t('edit.savedAt'), { when: moment(t, text.savedAt) })
-  return (
-    <>
-      <Icon icon={SIGNS[text.status].icon} label={hint} signal={SIGNS[text.status].signal} />
-      <StatusChip label={words.slice(0, 100)} signal={SIGNS[text.status].signal} outlined />
-    </>
-  )
+  return <StatusChip label={words.slice(0, 100)} signal={SIGNS[text.status]} outlined />
 }
 
-function LinkDialog({ id, onPick, onClose }: { id: number; onPick: (page: FoundPage) => void; onClose: () => void }) {
+function LinkDialog({ id, space, onPick, onClose }: { id: number; space?: number; onPick: (page: FoundPage) => void; onClose: () => void }) {
   const t = useT()
   return (
     <Dialog title={t('insert.link')} open onClose={onClose}>
-      <PagePicker label={t('move.search')} without={id} onPick={onPick} />
+      <PagePicker label={t('move.search')} near={space} without={id} onPick={onPick} />
     </Dialog>
   )
 }
@@ -167,7 +155,7 @@ export function EditPage({ frame, id, draft, published, status, images, others }
       {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
       {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={() => setAsking(null)} /> : null}
       {asking === 'status' ? <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={() => setAsking(null)} /> : null}
-      {asking === 'link' ? <LinkDialog id={id} onPick={link} onClose={() => setAsking(null)} /> : null}
+      {asking === 'link' ? <LinkDialog id={id} space={frame.space?.id} onPick={link} onClose={() => setAsking(null)} /> : null}
     </Frame>
   )
 }

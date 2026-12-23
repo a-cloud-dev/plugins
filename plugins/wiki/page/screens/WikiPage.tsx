@@ -4,6 +4,7 @@ import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { SaveTemplate } from '../dialogs/SaveTemplate.tsx'
+import { Asks } from '../page/Asks.tsx'
 import { AboutSpace, Cover } from '../page/Banner.tsx'
 import { Comments } from '../page/Comments.tsx'
 import { Content } from '../page/Content.tsx'
@@ -14,7 +15,7 @@ import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
 import { fill, joined, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { reaches, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
+import { reaches, type AskRow, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
   frame: FrameData
@@ -31,6 +32,7 @@ export type WikiPageData = {
   commenting: boolean
   banner: boolean
   home: SpaceHome | null
+  asks: AskRow[]
 }
 
 function Byline({ page, doc, onStatus }: { page: PageInfo; doc: Doc | null; onStatus?: () => void }) {
@@ -84,6 +86,7 @@ export function WikiPage(data: WikiPageData) {
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} readable={!wide && data.home === null}>
       <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => setPanel(!panel)} />
       <Gone page={page} act={act} />
+      <Asks asks={data.asks} act={act} />
       <Cover page={page} attachments={attachments} drawn={data.banner} />
       <TitleField label={t('page.title')} value={page.title || t('untitled')} mark={page.emoji || undefined} readOnly />
       {data.home && data.home.description !== '' ? <Text size="large">{data.home.description}</Text> : null}
