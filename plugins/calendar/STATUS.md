@@ -1,4 +1,4 @@
-# Status of the calendar, 2026-12-23, 21:47 CET
+# Status of the calendar, 2026-12-23, 22:02 CET
 
 **Now:** on the correction release, server `7d7c1397` and SDK `8e4924b`, nothing had to change; checker, tests, check and build are green. The grid fills the whole page, links in events open, an import invites nobody by itself. New: 12 or 24 hours by choice, the side bar with month and calendars is open from the start, "Create" is one click at every size, the list names the month. Time spent goes by week or month, by calendar or colour; an event may end in another zone than it starts; all own calendars come in one file. Repaired: filled buttons turned white under the mouse. Store pictures taken again.
 

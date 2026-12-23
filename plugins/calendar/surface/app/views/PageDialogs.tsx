@@ -5,7 +5,7 @@ import type { Interval } from '@/ui/schedule/machine'
 import type { Occurrence } from '../engine/occurrence'
 import type { Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
-import { draftFromInterval, draftFromOccurrence } from '../state/editorDraft'
+import { draftFromInterval, draftFromOccurrence, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { alignedPatch, choiceForRule } from '../state/repeat'
 import type { Named } from '../state/named'
@@ -80,18 +80,19 @@ function Scopes({ view, dispatch, model, actions, words }: Noticed & Pick<Props,
   )
 }
 
-function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterval }: Omit<Props, 'editing' | 'popover'>) {
+function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterval, words }: Omit<Props, 'editing' | 'popover'> & { words: KeptWords }) {
   const env = useEnv()
   const { quick } = view
   if (!quick || !quickInterval) return null
   const change = (patch: Partial<typeof quick>) => dispatch({ type: 'quick', value: { ...quick, ...patch } })
   const guests = guestsOf(quick, named.guests, env)
-  const more = () => {
+  const fullDraft = (): EditorDraft => {
     const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guests)
     const alerts = remindersFor(env.prefs, quick.calendarId, quickInterval.allDay)
     const rule = parsedQuick?.recurrence ?? undefined
-    dispatch({ type: 'editor', value: { ...draft, alerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', repeat: rule ? choiceForRule(rule, draft.startDate) : 'none', recurrenceRule: rule } })
+    return { ...draft, alerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', repeat: rule ? choiceForRule(rule, draft.startDate) : 'none', recurrenceRule: rule }
   }
+  const save = () => words.hold({ draft: fullDraft(), base: null, place: { view: view.view, anchorDay: view.anchorDay } }, actions.saveQuick)
   return (
     <QuickCreate
       quick={quick}
@@ -102,8 +103,8 @@ function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterv
       summary={quickInterval}
       onTitle={(title) => change({ title })}
       onCalendar={(calendarId) => change({ calendarId })}
-      onSave={actions.saveQuick}
-      onMore={more}
+      onSave={save}
+      onMore={() => dispatch({ type: 'editor', value: fullDraft() })}
       onClose={() => dispatch({ type: 'quick', value: null })}
     />
   )
@@ -133,7 +134,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
         onColor={(color) => popover && actions.requestEdit('edited', popover, { color })}
         onRsvp={(status) => popover && actions.rsvp(popover, status)}
       />
-      <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} />
+      <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} words={words} />
       {editor ? (
         <EventEditor
           draft={rescued ?? editor}
