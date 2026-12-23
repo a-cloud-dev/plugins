@@ -260,8 +260,8 @@ fn a_large_export_is_made_in_steps_and_loses_nothing() {
 
 fn pictured(at: usize) -> String {
     format!(
-        "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:pic-{at}\r\nFN:Pic Person{at}\r\nPHOTO;ENCODING=b;TYPE=JPEG:{}\r\nEND:VCARD\r\n",
-        format!("/9j/4AAQ{}{at:04}", "Qk3a".repeat(30_000))
+        "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:pic-{at}\r\nFN:Pic Person{at}\r\nPHOTO;ENCODING=b;TYPE=JPEG:/9j/4AAQ{}{at:04}\r\nEND:VCARD\r\n",
+        "Qk3a".repeat(30_000)
     )
 }
 
