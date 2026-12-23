@@ -65,7 +65,21 @@ export function subjectOf(text: string): { subject: string; rest: string } {
   return subject === '' ? { subject: '', rest: text } : { subject, rest }
 }
 
+const DRAFT = /^\*([^*\n]{1,150})\*\n\n([\s\S]*)$/
+
+export function draftParts(draft: string): { subject: string; rest: string } {
+  const [, subject = '', rest = draft] = DRAFT.exec(draft) ?? []
+  return { subject, rest }
+}
+
+export const draftOf = (subject: string, text: string): string => {
+  const line = lineOf(subject)
+  return line === '' ? text : `*${line}*\n\n${text}`
+}
+
+const lineOf = (subject: string): string => subject.replace(/[*\s]+/g, ' ').trim()
+
 export const withSubject = (subject: string, text: string): string => {
-  const line = subject.replace(/[*\s]+/g, ' ').trim()
+  const line = lineOf(subject)
   return line === '' || text === '' ? text || line : `*${line}*\n\n${text}`
 }

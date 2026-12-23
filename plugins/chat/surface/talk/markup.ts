@@ -8,6 +8,7 @@ export type Block = { kind: 'plain' | 'quote' | 'bullet' | 'number'; rows: Part[
 
 const LINK = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]}'*_~`]/
 const STYLES: Record<string, Style> = { '*': 'bold', _: 'italic', '~': 'strike' }
+const DOUBLED: Record<string, Style> = { '**': 'bold', __: 'bold', '~~': 'strike' }
 export const FOR_ALL = ['everyone', 'team', 'channel', 'here']
 
 export const isWord = (letter: string | undefined): boolean => letter !== undefined && /[\p{L}\p{N}]/u.test(letter)
@@ -19,9 +20,18 @@ function nameAt(text: string, at: number, people: readonly string[]): string | n
 }
 
 function closing(text: string, at: number, sign: string): number {
-  if (isWord(text[at - 1]) || /\s/.test(text[at + 1] ?? ' ')) return -1
+  if (isWord(text[at - 1]) || text[at - 1] === sign || text[at + 1] === sign || /\s/.test(text[at + 1] ?? ' ')) return -1
   for (let end = text.indexOf(sign, at + 1); end > 0; end = text.indexOf(sign, end + 1)) {
-    if (end > at + 1 && !/\s/.test(text[end - 1] ?? ' ') && !isWord(text[end + 1])) return end
+    if (end > at + 1 && text[end - 1] !== sign && text[end + 1] !== sign && !/\s/.test(text[end - 1] ?? ' ') && !isWord(text[end + 1])) return end
+  }
+  return -1
+}
+
+function closingTwo(text: string, at: number, sign: string): number {
+  if (isWord(text[at - 1]) || /\s/.test(text[at + 2] ?? ' ')) return -1
+  for (let end = text.indexOf(sign, at + 3); end > 0; end = text.indexOf(sign, end + 1)) {
+    const last = text[end + 2] === sign[0] ? end + 1 : end
+    if (!/\s/.test(text[last - 1] ?? ' ') && !isWord(text[last + 2])) return last
   }
   return -1
 }
@@ -33,6 +43,11 @@ function pieceAt(text: string, at: number, people: readonly string[]): Piece | n
   if (sign === '`') {
     const end = text.indexOf('`', at + 1)
     return end > at + 1 ? { part: { kind: 'styled', style: 'code', parts: [{ kind: 'text', text: text.slice(at + 1, end) }] }, end: end + 1 } : null
+  }
+  const doubled = DOUBLED[text.slice(at, at + 2)]
+  if (doubled !== undefined) {
+    const end = closingTwo(text, at, sign + sign)
+    if (end > 0) return { part: { kind: 'styled', style: doubled, parts: partsOf(text.slice(at + 2, end), people) }, end: end + 2 }
   }
   const style = STYLES[sign]
   if (style !== undefined) {
@@ -92,6 +107,10 @@ export function blocksOf(text: string, people: readonly string[]): Block[] {
     return rest.trim() === '' ? [] : rowsOf(rest, people)
   })
 }
+
+const isStyled = (parts: readonly Part[]): boolean => parts.some((part) => part.kind === 'styled')
+
+export const hasMarks = (text: string): boolean => blocksOf(text, []).some((one) => one.kind !== 'plain' || one.rows.some(isStyled))
 
 const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]*\s*){1,8}$/u
 

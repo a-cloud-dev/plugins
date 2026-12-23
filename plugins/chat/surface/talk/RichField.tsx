@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { drawn, rowsOf } from './drawing.ts'
-import { caretToEnd, closesSign, format, formatsHere, startsRow, type, type Format } from './editor.ts'
+import { caretToEnd, closesSign, format, formatsHere, paste, startsRow, withoutStyle, type Format } from './editor.ts'
 import { written } from './written.ts'
 
 type Props = {
@@ -30,10 +30,12 @@ function useFormats(field: Props['field'], onFormats: Props['onFormats']) {
   }, [])
 }
 
+const isEmpty = (node: HTMLElement): boolean => node.textContent?.replace(/\u200b/g, '') === '' && node.querySelector('li, blockquote, pre') === null
+
 export function RichField({ field, value, label, placeholder, offered, autoFocus, onText, onFormats, onFiles, onKeyDown }: Props) {
   const known = useRef('')
   const [isBlank, setBlank] = useState(value === '')
-  const look = (node: HTMLElement) => setBlank(node.textContent?.replace(/\u200b/g, '') === '' && node.querySelector('li, blockquote, pre') === null)
+  const look = (node: HTMLElement) => setBlank(isEmpty(node))
   useFormats(field, onFormats)
   useLayoutEffect(() => {
     const node = field.current
@@ -55,6 +57,7 @@ export function RichField({ field, value, label, placeholder, offered, autoFocus
     if (!node) return
     if (typed !== null && SIGN.test(typed)) closesSign(node)
     known.current = written(rowsOf(node))
+    if (typed === null && isEmpty(node)) withoutStyle()
     look(node)
     onFormats?.(formatsHere())
     onText(known.current)
@@ -62,7 +65,7 @@ export function RichField({ field, value, label, placeholder, offered, autoFocus
   const take = (event: { preventDefault: () => void }, data: DataTransfer) => {
     event.preventDefault()
     if (data.files.length > 0) onFiles?.(data.files)
-    else type(data.getData('text/plain').replace(/\r\n?/g, '\n'))
+    else paste(data.getData('text/plain').replace(/\r\n?/g, '\n'))
   }
   const pressed = (event: KeyboardEvent) => {
     const node = field.current

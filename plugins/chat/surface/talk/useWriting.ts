@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { whenOf } from '../../page/shared/clock.ts'
-import { withSubject } from '../../page/shared/feed.ts'
+import { draftOf, draftParts, withSubject } from '../../page/shared/feed.ts'
 import { withEmoji } from '../../page/shared/emoji.ts'
 import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
@@ -82,7 +82,7 @@ export function useFiles() {
   return { files, add, drop: (key: string) => setFiles((before) => before.filter((one) => one.key !== key)), clear: () => setFiles([]) }
 }
 
-type Asked = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void }
+type Asked = { asPost: boolean; thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void }
 
 function useLocal(clear: () => void) {
   const { call, tell, t, locale } = useLink()
@@ -103,9 +103,11 @@ function useLocal(clear: () => void) {
   }
 }
 
-export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) {
+export function useWriting({ asPost, thread, draft, quote, onQuote, onPending }: Asked) {
   const { data, call, tell, t } = useLink()
-  const [text, setText] = useState(draft)
+  const [start] = useState(() => (asPost ? draftParts(draft) : { subject: '', rest: draft }))
+  const [text, setText] = useState(start.rest)
+  const [subject, setSubject] = useState(start.subject)
   const [everywhere, setEverywhere] = useState(false)
   const [level, setLevel] = useState('')
   const beats = useBeats(thread, draft)
@@ -113,11 +115,16 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
   const write = (next: string) => {
     setText(next)
     if (next !== '' && !next.startsWith('/')) beats.typing()
-    beats.keep(next)
+    beats.keep(draftOf(subject, next))
+  }
+  const about = (next: string) => {
+    setSubject(next)
+    beats.keep(draftOf(next, text))
   }
   const clear = () => {
     beats.stop()
     setText('')
+    setSubject('')
     chosen.clear()
     setEverywhere(false)
     setLevel('')
@@ -141,7 +148,7 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
     if (value?.go) tell('go', value.go)
   }
   const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null)
-  const send = (subject = '') => {
+  const send = () => {
     const typed = withEmoji(text.trim())
     const said = typed === '' ? typed : withSubject(subject, typed)
     const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
@@ -157,5 +164,5 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
     void say(pending, input, files)
     return true
   }
-  return { text, write, send, isReady, everywhere, setEverywhere, level, setLevel, chosen }
+  return { text, write, subject, about, send, isReady, everywhere, setEverywhere, level, setLevel, chosen }
 }

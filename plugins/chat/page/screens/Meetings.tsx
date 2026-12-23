@@ -78,9 +78,9 @@ export function Meetings({ frame, meetings, live, from }: Data) {
   const next = isToday ? nearest(coming) : undefined
   const isNear = next !== undefined && (isLive(next.room) || isSoon(next))
   const more = [
-    { id: 'plan', label: t('meeting.new'), icon: 'calendar' as const },
+    ...(isNear && isPhone() ? [{ id: 'plan', label: t('meeting.new'), icon: 'calendar' as const }] : []),
     { id: 'join', label: t('meeting.join'), icon: 'link' as const },
-    ...(isNear ? [{ id: 'now', label: t('meeting.meetNow'), icon: 'phone' as const }] : []),
+    ...(isNear || isPhone() ? [{ id: 'now', label: t('meeting.meetNow'), icon: 'phone' as const }] : []),
     { id: 'today', label: t('week.today'), icon: 'clock' as const, separator: true },
     ...(isPhone() ? [{ id: 'on', label: t('week.on') }, { id: 'back', label: t('week.back') }] : []),
   ]
@@ -98,7 +98,9 @@ export function Meetings({ frame, meetings, live, from }: Data) {
       <Views shown={shown} onShow={show} />
       <Menu label={t('meeting.more')} icon="more" items={more} onChoose={choose} />
       <Spacer />
-      <Button variant="filled" onPress={() => (isNear ? act.go(`/call/${next.room}`) : void now())}>{t(isNear ? 'call.join' : 'meeting.meetNow')}</Button>
+      {isNear || isPhone() ? null : <Button onPress={() => void now()}>{t('meeting.meetNow')}</Button>}
+      {isNear && isPhone() ? null : <Button variant={isNear ? undefined : 'filled'} onPress={() => plan()}>{t('meeting.new')}</Button>}
+      {isNear ? <Button variant="filled" onPress={() => act.go(`/call/${next.room}`)}>{t('call.join')}</Button> : null}
     </>
   )
   const agenda = <Agenda meetings={coming} live={live} />

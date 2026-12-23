@@ -145,7 +145,7 @@ function useTyping({ writing, field, large, onSend, onLarge, onEditLast }: Typin
 
 export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast, placeholder, asPost = false }: Props) {
   const { t } = useLink()
-  const writing = useWriting({ thread, draft, quote, onQuote, onPending })
+  const writing = useWriting({ asPost, thread, draft, quote, onQuote, onPending })
   const field = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState<Format[]>([])
   const hints = useOffered(writing, field)
@@ -157,13 +157,11 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
   })
   const [formats, setFormats] = useState(false)
   const [large, setLarge] = useState(asPost)
-  const [subject, setSubject] = useState('')
   useEffect(() => {
     if (!asPost && (quote || thread || matchMedia('(pointer: fine)').matches)) field.current?.focus({ preventScroll: true })
   }, [quote?.event])
   const onSend = () => {
-    if (!writing.send(subject)) return
-    setSubject('')
+    if (!writing.send()) return
     setOpen(!asPost)
     if (!asPost) setLarge(false)
   }
@@ -176,7 +174,7 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
     <div ref={whole} className={`composer${large ? ' large' : ''}`}>
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
-        {asPost ? <div className="subject-line"><input autoFocus value={subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => setSubject(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}
+        {asPost ? <div className="subject-line"><input autoFocus value={writing.subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => writing.about(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}
         {formats || large ? <Formats field={field} on={on} onChange={setOn} writing={writing} /> : null}
         {writing.level === '' ? null : <div className={`level ${writing.level}`}><Icon name="important" /> {t(`level.${writing.level}`)}<Tool icon="close" label={t('level.drop')} onPress={() => writing.setLevel('')} /></div>}
         {quote ? <div className="quoted"><b>{quote.name}</b> <span>{quote.words}</span><Tool icon="close" label={t('quote.drop')} onPress={() => onQuote(null)} /></div> : null}

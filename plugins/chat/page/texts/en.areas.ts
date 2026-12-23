@@ -36,7 +36,7 @@ export const areas = {
   'keys.searchHere': 'Search in this conversation',
   'keys.line': 'New line',
   'keys.editLast': 'Edit your last message',
-  'meeting.new': 'Plan a meeting',
+  'meeting.new': 'New meeting',
   'meeting.about': 'It is written into your calendar, and everybody you invite gets an invitation.',
   'meeting.title': 'Title',
   'meeting.example': 'for example Crew briefing',

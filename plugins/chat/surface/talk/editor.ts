@@ -1,4 +1,5 @@
-import { rowsOf } from './drawing.ts'
+import { drawn, rowsOf } from './drawing.ts'
+import { hasMarks } from './markup.ts'
 import { plainRows } from './written.ts'
 
 export type Format = 'bold' | 'italic' | 'strike' | 'code' | 'bullet' | 'number' | 'quote'
@@ -6,8 +7,8 @@ export type Format = 'bold' | 'italic' | 'strike' | 'code' | 'bullet' | 'number'
 const COMMANDS: Partial<Record<Format, string>> = { bold: 'bold', italic: 'italic', strike: 'strikeThrough', bullet: 'insertUnorderedList', number: 'insertOrderedList' }
 const PLACES: Partial<Record<Format, string>> = { code: 'code', quote: 'blockquote' }
 export const FORMATS: readonly Format[] = ['bold', 'italic', 'strike', 'code', 'bullet', 'number', 'quote']
-const SIGNED: Record<string, Format> = { '*': 'bold', _: 'italic', '~': 'strike', '`': 'code' }
-const CLOSED = /(?:^|\s)([*_~`])([^\s*_~`](?:[^*_~`]*[^\s*_~`])?)\1$/
+const SIGNED: Record<string, Format> = { '*': 'bold', _: 'italic', '~': 'strike', '`': 'code', '**': 'bold', __: 'bold', '~~': 'strike' }
+const CLOSED = /(?:^|\s)(\*\*|__|~~|[*_~`])([^\s*_~`](?:[^*_~`]*[^\s*_~`])?)\1$/
 
 const run = (command: string, value?: string): boolean => document.execCommand(command, false, value)
 
@@ -64,6 +65,18 @@ function selectBack(count: number): void {
 
 export const type = (text: string): boolean => run('insertText', text)
 
+export function withoutStyle(): void {
+  for (const style of formatsHere()) if (COMMANDS[style] !== undefined) format(style)
+}
+
+export function paste(text: string): void {
+  if (near('code') || near('pre') || !hasMarks(text)) return void type(text)
+  const rows = drawn(text)
+  const [only] = rows
+  const html = rows.length === 1 && only?.tagName === 'DIV' ? only.innerHTML : rows.map((row) => row.outerHTML).join('')
+  run('insertHTML', html)
+}
+
 export function replaceBefore(before: string, next: string): void {
   let same = 0
   while (same < before.length && before[same] === next[same]) same += 1
@@ -87,10 +100,10 @@ export function closesSign(field: HTMLElement): void {
   const [, sign = '', body = ''] = CLOSED.exec(rowBefore(field)) ?? []
   const wanted = SIGNED[sign]
   if (wanted === undefined || near('code') || near('pre')) return
-  selectBack([...body].length + 2)
+  selectBack([...body].length + 2 * sign.length)
   type(body)
   selectBack([...body].length)
-  format(wanted)
+  if (!formatsHere().includes(wanted)) format(wanted)
   getSelection()?.collapseToEnd()
   if (wanted !== 'code' && formatsHere().includes(wanted)) format(wanted)
 }
