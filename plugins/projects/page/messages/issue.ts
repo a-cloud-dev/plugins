@@ -204,10 +204,10 @@ export const issue: Texts = {
     links: ['Web links', 'Weblinks'],
     shortcuts: ['Shortcuts', 'Kurzverweise'],
     shortcutsHint: ['Pages everybody in this project needs.', 'Seiten, die alle in diesem Projekt brauchen.'],
-    title: ['Name (optional)', 'Name (freiwillig)'],
+    title: ['Name (optional)', 'Name (optional)'],
   },
   links: {
-    '': ['Linked issues', 'Verknüpfte Vorgänge'],
+    '': ['Links', 'Verknüpfungen'],
   },
   look: {
     bolt: ['Bolt', 'Blitz'],

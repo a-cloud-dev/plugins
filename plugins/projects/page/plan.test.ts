@@ -10,7 +10,7 @@ const release = (id: number, projectId: number, name: string, released = false) 
 test('versions with one name stand together and tell how far they are', async () => {
   const releases = [release(1, 1, 'Summer'), release(2, 2, 'summer'), release(3, 2, 'Quay'), release(4, 1, 'Spring', true)]
   const page = await openPage({ view: 'PlanReleases', data: { frame: both, projects: [1, 2], asked: 'WEB,OPS', releases }, visit: () => ({}) })
-  expect(page.find('Section', 'Summer').props.hint).toMatch(/^3 of 8 done · last on /)
+  expect(page.find('Section', 'Summer').props.hint).toMatch(/^3 of 8 done · the last on /)
   expect(page.find('Section', 'In one project')).toBeTruthy()
   const titles = () => page.all('ListItem').map((item) => item.props.title)
   expect(titles()).not.toContain('Spring')

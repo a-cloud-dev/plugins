@@ -37,7 +37,7 @@ export function PlanReleases({ frame, projects, asked, releases }: PlanReleasesP
   const told = ({ releases: group }: Group) => {
     const sum = (of: 'done' | 'total') => group.reduce((all, release) => all + release[of], 0)
     const last = group.map((release) => release.releaseDate ?? '').sort().at(-1) ?? ''
-    return [t('prj.release.progress', { done: sum('done'), total: sum('total') }), last === '' ? '' : t('prj.plan.lastDate', { date: dateOf(last, t) })].filter(Boolean).join(' · ')
+    return [sum('total') === 0 ? t('prj.release.noIssues') : t('prj.release.progress', { done: sum('done'), total: sum('total') }), last === '' ? '' : t('prj.plan.lastDate', { date: dateOf(last, t) })].filter(Boolean).join(' · ')
   }
   return (
     <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>

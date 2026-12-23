@@ -14,7 +14,7 @@ export function ReleaseRow({ release, project, within, grouped, me, onEdit, onRe
   const t = useText()
   const visit = useTurn()
   const { name, approvers, driver } = release
-  const progress = t('prj.release.progress', { done: release.done, total: release.total })
+  const progress = release.total === 0 ? t('prj.release.noIssues') : t('prj.release.progress', { done: release.done, total: release.total })
   const approved = approvers.filter((entry) => entry.state === 'approved').length
   const declined = approvers.filter((entry) => entry.state === 'declined').map((entry) => entry.name ?? t('prj.deletedUser'))
   const mine = approvers.find((entry) => entry.id === me)
@@ -22,7 +22,7 @@ export function ReleaseRow({ release, project, within, grouped, me, onEdit, onRe
   const trailing: Mark[] = [
     ...release.links.slice(0, SHOWN_LINKS).map((link): Mark => ({ kind: 'tag', icon: 'link', label: link.title, to: link.url as `https://${string}` })),
     ...approval,
-    { kind: 'progress', value: release.total === 0 ? 0 : release.done / release.total, label: progress },
+    ...(release.total === 0 ? [] : [{ kind: 'progress', value: release.done / release.total, label: progress } as const]),
     ...(release.archived || release.released ? [{ kind: 'chip', label: t(release.archived ? 'prj.release.archived' : 'prj.release.released'), signal: release.released ? 'green' : 'gray' } as const] : []),
     ...(driver === null ? [] : [{ kind: 'avatar', name: driver, label: `${t('prj.release.driver')}: ${driver}` } as const]),
   ]
