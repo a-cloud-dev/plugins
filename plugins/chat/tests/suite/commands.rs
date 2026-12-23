@@ -1,7 +1,5 @@
-mod kit;
-
+use crate::kit::{Office, refused, texts};
 use acloud::serde_json::json;
-use kit::{Office, refused, texts};
 
 #[test]
 fn commands_do_what_they_say() {

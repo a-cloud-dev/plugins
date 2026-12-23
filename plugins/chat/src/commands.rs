@@ -110,103 +110,115 @@ fn mute(caller: &Caller, room: &str) -> Result<Outcome> {
     Ok(noted(if muted { "note.unmuted" } else { "note.muted" }))
 }
 
-pub fn run(caller: &Caller, room: &str, words: &Words) -> Result<Option<Outcome>> {
-    let text = words.text.trim();
-    let Some(typed) = text.strip_prefix('/').filter(|rest| {
-        rest.starts_with(char::is_alphabetic)
-            && !rest
-                .split_whitespace()
-                .next()
-                .unwrap_or_default()
-                .contains('/')
-    }) else {
-        return Ok(None);
+fn typed(text: &str) -> Option<(String, &str)> {
+    let typed = text.trim().strip_prefix('/')?;
+    let (name, rest) = typed.split_once(char::is_whitespace).unwrap_or((typed, ""));
+    let is_name = name.starts_with(char::is_alphabetic) && !name.contains('/');
+    is_name.then(|| (name.to_lowercase(), rest.trim()))
+}
+
+fn page_of(name: &str, room: &str) -> Option<String> {
+    let page = match name {
+        "call" => format!("/call/{room}"),
+        "files" => format!("/c/{room}?panel=files"),
+        "participants" => format!("/c/{room}?panel=members"),
+        "teams" | "calls" | "meetings" | "people" => format!("/{name}"),
+        "saved" => "/later".to_owned(),
+        "mentions" | "activity" => "/activity".to_owned(),
+        "browse" | "channels" => "/channels".to_owned(),
+        _ => return None,
     };
-    let (name, rest) = typed
-        .split_once(char::is_whitespace)
-        .map_or((typed, ""), |(name, rest)| (name, rest.trim()));
-    let outcome = match name.to_lowercase().as_str() {
-        "me" => emote(caller, room, words, rest)?,
-        "shrug" => {
-            let shrugged = Words {
-                text: format!("{rest} ¯\\_(ツ)_/¯").trim().to_owned(),
-                thread: words.thread.clone(),
-                quote: words.quote.clone(),
-                everywhere: false,
-                key: words.key.clone(),
-            };
-            say(caller, room, &shrugged, &[])?
-        }
-        "topic" | "description" => {
-            change_room(
-                room,
-                &Settings {
-                    topic: Some(rest.to_owned()),
-                    ..Settings::default()
-                },
-            )?;
-            noted("note.topic")
-        }
-        "rename" => {
-            let name = channel_name(rest);
-            if name.is_empty() {
-                return Err(Error::invalid("problem.channelName"));
-            }
-            change_room(
-                room,
-                &Settings {
-                    name: Some(name),
-                    ..Settings::default()
-                },
-            )?;
-            noted("note.renamed")
-        }
-        "invite" => {
-            let person = people::named(caller, rest)?;
-            chat::change_membership(room, &person.id, MembershipChange::Invite)?;
-            live::room_changed(room)?;
-            noted("note.invited")
-        }
-        "remove" | "kick" => {
-            let person = member_named(room, rest)?;
-            chat::change_membership(room, &person, MembershipChange::Remove)?;
-            live::room_changed(room)?;
-            noted("note.removed")
-        }
-        "leavechat" | "leave" => {
-            chat::leave(room)?;
-            going("/")
-        }
-        "mute" | "unmute" => mute(caller, room)?,
-        "msg" | "dm" => message_to(caller, words, rest)?,
+    Some(page)
+}
+
+fn rename(room: &str, wanted: &str) -> Result<Outcome> {
+    let name = channel_name(wanted);
+    if name.is_empty() {
+        return Err(Error::invalid("problem.channelName"));
+    }
+    let changes = Settings {
+        name: Some(name),
+        ..Settings::default()
+    };
+    change_room(room, &changes)?;
+    Ok(noted("note.renamed"))
+}
+
+fn describe(room: &str, topic: &str) -> Result<Outcome> {
+    let changes = Settings {
+        topic: Some(topic.to_owned()),
+        ..Settings::default()
+    };
+    change_room(room, &changes)?;
+    Ok(noted("note.topic"))
+}
+
+fn invite(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
+    let person = people::named(caller, name)?;
+    chat::change_membership(room, &person.id, MembershipChange::Invite)?;
+    live::room_changed(room)?;
+    Ok(noted("note.invited"))
+}
+
+fn remove(room: &str, name: &str) -> Result<Outcome> {
+    let person = member_named(room, name)?;
+    chat::change_membership(room, &person, MembershipChange::Remove)?;
+    live::room_changed(room)?;
+    Ok(noted("note.removed"))
+}
+
+fn shrug(caller: &Caller, room: &str, words: &Words, rest: &str) -> Result<Outcome> {
+    let shrugged = Words {
+        text: format!("{rest} ¯\\_(ツ)_/¯").trim().to_owned(),
+        thread: words.thread.clone(),
+        quote: words.quote.clone(),
+        everywhere: false,
+        key: words.key.clone(),
+    };
+    say(caller, room, &shrugged, &[])
+}
+
+fn meet(caller: &Caller, title: &str, key: String) -> Result<Outcome> {
+    let title = if title.is_empty() {
+        caller.name.as_str()
+    } else {
+        title
+    };
+    let made = meetings::begin(caller, title, key)?;
+    Ok(going(&format!("/call/{}", made.room)))
+}
+
+fn done(caller: &Caller, room: &str, words: &Words, name: &str, rest: &str) -> Result<Outcome> {
+    match name {
+        "me" => emote(caller, room, words, rest),
+        "shrug" => shrug(caller, room, words, rest),
+        "topic" | "description" => describe(room, rest),
+        "rename" => rename(room, rest),
+        "invite" => invite(caller, room, rest),
+        "remove" | "kick" => remove(room, rest),
+        "leavechat" | "leave" => chat::leave(room).map(|()| going("/")),
+        "mute" | "unmute" => mute(caller, room),
+        "msg" | "dm" => message_to(caller, words, rest),
         "available" | "active" | "busy" | "dnd" | "brb" | "away" | "offline" => {
             people::set_presence(caller, presence_of(name))?;
-            noted("note.presence")
+            Ok(noted("note.presence"))
         }
-        "meetnow" => {
-            let title = if rest.is_empty() {
-                caller.name.as_str()
-            } else {
-                rest
-            };
-            let made = meetings::begin(caller, title, words.key.clone())?;
-            going(&format!("/call/{}", made.room))
-        }
-        "call" => going(&format!("/call/{room}")),
-        "files" => going(&format!("/c/{room}?panel=files")),
-        "participants" => going(&format!("/c/{room}?panel=members")),
-        "teams" => going("/teams"),
-        "calls" => going("/calls"),
-        "meetings" => going("/meetings"),
+        "meetnow" => meet(caller, rest, words.key.clone()),
         "star" => {
             shelf::star(caller, room, true)?;
-            noted("note.starred")
+            Ok(noted("note.starred"))
         }
-        "saved" => going("/later"),
-        "mentions" | "activity" => going("/activity"),
-        "browse" | "channels" => going("/channels"),
-        "people" => going("/people"),
-        _ => return Err(Error::invalid("problem.command")),
+        _ => Err(Error::invalid("problem.command")),
+    }
+}
+
+pub fn run(caller: &Caller, room: &str, words: &Words) -> Result<Option<Outcome>> {
+    let Some((name, rest)) = typed(&words.text) else {
+        return Ok(None);
+    };
+    let outcome = match page_of(&name, room) {
+        Some(page) => going(&page),
+        None => done(caller, room, words, &name, rest)?,
     };
     crate::writing::forget_draft(&caller.id, room, words.thread.as_deref())?;
     Ok(Some(outcome))

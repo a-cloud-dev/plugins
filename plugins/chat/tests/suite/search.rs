@@ -1,7 +1,5 @@
-mod kit;
-
+use crate::kit::Office;
 use acloud::serde_json::{Value, json};
-use kit::Office;
 
 fn found(office: &mut Office, query: &str) -> Vec<String> {
     let encoded = query

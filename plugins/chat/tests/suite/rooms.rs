@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Office, refused, texts, value};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Office, refused, texts, value};
 
 fn made(office: &mut Office, name: &str, listed: bool) -> String {
     let wanted =

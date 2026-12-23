@@ -1,15 +1,13 @@
-mod kit;
-
+use crate::kit::{Office, refused, texts};
 use acloud::serde_json::json;
-use kit::{Office, refused, texts};
 
 #[test]
 fn what_is_said_is_shown_once_to_everybody_in_the_room() {
     let mut office = Office::start();
     let words = json!({"text": "Cranes on *Friday*", "key": "same"});
-    let first = kit::value(office.act("say", words.clone()));
+    let first = crate::kit::value(office.act("say", words.clone()));
     assert_eq!(
-        kit::value(office.act("say", words))["event"],
+        crate::kit::value(office.act("say", words))["event"],
         first["event"]
     );
 
@@ -160,7 +158,7 @@ fn a_message_is_passed_on_with_its_author() {
     let event = office.heard("ben", "Tide at six");
     let other = office.app.stand_ins().chat.add_room("watch", &["ada"]);
     let wanted = json!({"event": event, "to": [other], "text": "fyi", "key": "p"});
-    kit::value(office.act("forward", wanted));
+    crate::kit::value(office.act("forward", wanted));
     let shown = office.props(&format!("/c/{other}"));
     assert_eq!(texts(&shown["messages"]), ["fyi\n> *ben*\n> Tide at six"]);
 }

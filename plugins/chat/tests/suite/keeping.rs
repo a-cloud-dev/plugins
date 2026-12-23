@@ -1,10 +1,8 @@
-mod kit;
-
+use crate::kit::{Office, refused, value};
 use acloud::events::platform;
 use acloud::pages::Answer;
 use acloud::prelude::Timestamp;
 use acloud::serde_json::json;
-use kit::{Office, refused, value};
 
 fn from_now(seconds: i64) -> String {
     Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + seconds).to_string()

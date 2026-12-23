@@ -148,7 +148,7 @@ impl Asked<'_> {
             .find(|line| line.id == room)
             .is_some_and(|line| {
                 let name = line.name.to_lowercase();
-                self.wanted.outside.iter().any(|one| name == *one)
+                self.wanted.outside.contains(&name)
             })
     }
 

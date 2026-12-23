@@ -19,7 +19,7 @@ mod jobs {
         }
         Notification::new("reminder", &saved, "/later")
             .argument("title", saved.words.clone())
-            .send(&[saved.person.clone()])?;
+            .send(std::slice::from_ref(&saved.person))?;
         crate::live::inbox_changed(&saved.person)
     }
 

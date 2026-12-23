@@ -30,7 +30,7 @@ p,h2,ul,ol,pre,blockquote{margin:0}
 .begin{padding:24px 20px 4px;color:var(--muted-foreground)}
 .day,.fresh{display:flex;align-items:center;gap:8px;margin:10px 20px 6px}
 .day::before,.day::after,.fresh::before{content:"";flex:1;height:1px;background:var(--border)}
-.day span{font-size:13px;font-weight:600;padding:2px 12px;border:1px solid var(--border);border-radius:99px;background:var(--background)}
+.day span{font-size:13px;font-weight:600;padding:2px 12px;border:1px solid var(--border);border-radius:8px;background:var(--background)}
 .fresh{margin:4px 20px}
 .fresh::before{background:var(--signal-red)}
 .fresh span{color:var(--signal-red);font-size:12px;font-weight:600}
@@ -80,7 +80,7 @@ p,h2,ul,ol,pre,blockquote{margin:0}
 .mention{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent);border-radius:4px;padding:0 3px}
 .mention.mine{color:var(--foreground);background:color-mix(in srgb,var(--signal-amber) 35%,transparent)}
 .reactions{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
-.reaction{display:flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:99px;font-size:12px;background:var(--muted);border:1px solid transparent}
+.reaction{display:flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:8px;font-size:12px;background:var(--muted);border:1px solid transparent}
 .reaction:hover{border-color:var(--border)}
 .reaction[aria-pressed=true]{background:color-mix(in srgb,var(--primary) 14%,transparent);border-color:var(--primary)}
 .reaction b{font-weight:500}
@@ -117,10 +117,10 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .file:hover{background:var(--muted)}
 .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pending .words{opacity:.6}
-.newest{position:absolute;bottom:10px;left:50%;translate:-50%;display:flex;align-items:center;gap:6px;padding:5px 14px 5px 10px;border-radius:99px;font-size:13px;font-weight:500;color:var(--primary-foreground);background:var(--primary);box-shadow:0 2px 8px rgb(0 0 0/.2)}
+.newest{position:absolute;bottom:10px;left:50%;translate:-50%;display:flex;align-items:center;gap:6px;padding:5px 14px 5px 10px;border-radius:8px;font-size:13px;font-weight:500;color:var(--primary-foreground);background:var(--primary);box-shadow:0 2px 8px rgb(0 0 0/.2)}
 .composer{position:relative;padding:2px 20px 14px}
 .thread .composer{padding:4px 12px 20px}
-.field{border:1px solid var(--input);border-radius:12px;background:var(--background)}
+.field{border:1px solid var(--input);border-radius:8px;background:var(--background)}
 .field:focus-within{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}
 .field textarea{display:block;width:100%;min-height:42px;padding:10px 12px;border:0;outline:0;background:none;resize:none}
 .field textarea::placeholder{color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
