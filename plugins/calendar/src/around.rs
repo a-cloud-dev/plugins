@@ -20,6 +20,18 @@ mod home {
     }
 }
 
+#[acloud::events]
+mod heard {
+    use acloud::events::platform;
+    use acloud::prelude::*;
+    use acloud::{Subject, live};
+
+    #[on(platform::COLLECTION_CHANGED)]
+    fn calendar_changed(calendar: String) -> Result<()> {
+        live::changed(Subject::new("calendar", calendar))
+    }
+}
+
 fn path(uid: &str, start: Timestamp) -> String {
     let encoded: String = uid
         .bytes()

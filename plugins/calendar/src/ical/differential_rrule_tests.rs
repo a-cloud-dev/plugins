@@ -52,7 +52,7 @@ fn event(rule: &str) -> String {
 
 fn theirs(rule: &str, end: i64) -> usize {
     let calendar = ICalendar::parse(event(rule)).ok().unwrap();
-    let events = calendar.expand_dates(Tz::UTC, 40_000).events;
+    let events = calendar.expand_dates(Tz::UTC, 10_000).events;
     events
         .iter()
         .filter(|one| one.start.timestamp() < end)

@@ -1,4 +1,4 @@
-import { useEffect, useReducer, useState } from 'react'
+import { useEffect, useReducer, useRef, useState } from 'react'
 import type { CalendarSettings, Start } from '@/host/api'
 import { useLocale } from '@/host/i18n'
 import { hear } from '@/host/link'
@@ -7,7 +7,7 @@ import { useIsPhone } from '@/ui/hooks/useMediaQuery'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { Toaster } from '@/ui/shadcn/sonner'
 import { calendarsApi } from './data/calendars'
-import { loadRange } from './data/loadRange'
+import { allIn, loadRange, type Range } from './data/loadRange'
 import { loadBusy, loadDirectory, workingHoursOf } from './data/people'
 import { serverPort } from './data/port'
 import type { BusyInterval, Person } from './engine/model'
@@ -45,9 +45,15 @@ export function CalendarApp({ start }: { start: Start }) {
     store.forget()
     patch({ reloadKey: shared.reloadKey + 1 })
   }
+  const range = useRef<Range>({ fromMs: 0, toMs: 0 })
+  const show = ({ fromMs, toMs }: Range) => {
+    range.current = { fromMs, toMs }
+    return loadRange(fromMs, toMs, (events) => store.mergeEvents(events)).catch(() => notifyError(t('cal.load.failed')))
+  }
   useEffect(() => hear('changed', () => {
     void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
-    patch({ reloadKey: Date.now() })
+    const { fromMs, toMs } = range.current
+    if (toMs > fromMs) void store.refresh(() => allIn(fromMs, toMs)).catch(() => undefined)
   }), [store])
   return (
     <>
@@ -66,7 +72,7 @@ export function CalendarApp({ start }: { start: Start }) {
         onSettings={setSettings}
         initialView={phone ? 'day' : settings.defaultView}
         path={start.path}
-        onRange={({ fromMs, toMs }) => loadRange(fromMs, toMs, (events) => store.mergeEvents(events)).catch(() => notifyError(t('cal.load.failed')))}
+        onRange={show}
       />
       <Toaster position={phone ? 'top-center' : 'bottom-left'} />
     </>

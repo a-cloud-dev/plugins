@@ -2,7 +2,7 @@ export type Preference = { id: number; person: string; settings: unknown; hidden
 export type NewPreference = { person: string; settings: unknown; hidden: unknown }
 export type Undo = { id: number; person: string; steps: unknown }
 export type NewUndo = { person: string; steps: unknown }
-export type Calendar = { me: Me; calendars: Array<unknown>; settings: unknown; asked: unknown; exported: boolean }
+export type Calendar = { me: Me; calendars: Array<unknown>; settings: unknown; asked: unknown; exported: boolean; seen: number }
 export type Me = { id: string; name: string; addresses: Array<string> }
 
 export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | '/events' | '/people' | '/search'

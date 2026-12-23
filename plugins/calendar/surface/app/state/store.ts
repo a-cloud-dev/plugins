@@ -93,6 +93,12 @@ export class CalendarStore {
     this.set({ events: next })
   }
 
+  async refresh(load: () => Promise<readonly CalendarEvent[]>): Promise<void> {
+    await this.queue
+    const events = await load()
+    if (this.state.pending === 0) this.set({ events: new Map(events.map((event) => [event.id, event])) })
+  }
+
   forget(): void {
     this.set({ events: new Map() })
   }

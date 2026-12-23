@@ -3,14 +3,14 @@ import { de, en } from './messages.ts'
 import { isAsk, relay, type Json } from './relay.ts'
 
 type Asked = { event?: string | null; at?: number | null; new?: string | null; title?: string | null }
-type CalendarProps = { me: Json; calendars: Json; settings: Json; asked: Asked; exported: boolean }
+type CalendarProps = { me: Json; calendars: Json; settings: Json; asked: Asked; exported: boolean; seen: number }
 
 function pathOf(asked: Asked): string {
   const wanted = Object.entries(asked).flatMap(([key, value]) => (value === null || value === undefined ? [] : [`${key}=${encodeURIComponent(String(value))}`]))
   return `/?${wanted.join('&')}`
 }
 
-function Calendar({ me, calendars, settings, asked, exported }: CalendarProps) {
+function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarProps) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -23,6 +23,12 @@ function Calendar({ me, calendars, settings, asked, exported }: CalendarProps) {
     followed.current = path
     grid.send('open', { path })
   }, [path])
+  const last = useRef(seen)
+  useEffect(() => {
+    if (last.current === seen) return
+    last.current = seen
+    grid.send('changed', {})
+  }, [seen])
   const hear = (type: string, data: unknown) => {
     if (type === 'ask' && isAsk(data)) void relay(call, data).then((reply) => grid.send('answer', reply))
     if (type === 'export') void visit('get', `/calendars/${encodeURIComponent((data as { id: string }).id)}/export`)

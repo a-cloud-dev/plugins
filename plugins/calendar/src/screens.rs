@@ -1,3 +1,4 @@
+use acloud::Timestamp;
 use acloud::prelude::*;
 
 use crate::calendars::{self, CalendarView};
@@ -11,6 +12,7 @@ pub struct Calendar {
     pub settings: Settings,
     pub asked: Asked,
     pub exported: bool,
+    pub seen: i64,
 }
 
 #[acloud::data]
@@ -52,11 +54,13 @@ fn calendar(asked: &Asked) -> Result<Calendar> {
         settings: settings::mine()?.settings,
         asked: asked.clone(),
         exported: false,
+        seen: Timestamp::now().unix_micros(),
     })
 }
 
 #[acloud::pages]
 mod pages {
+    use acloud::Subject;
     use acloud::collections;
     use acloud::pages::{Answer, Presentation, data, done, show};
     use acloud::prelude::*;
@@ -73,7 +77,11 @@ mod pages {
 
     #[get("/", read_only)]
     fn home(asked: Query<Asked>) -> Result<Answer> {
-        show(&super::calendar(&asked)?)
+        let shown = super::calendar(&asked)?;
+        let start = show(&shown)?;
+        Ok(shown.calendars.iter().fold(start, |answer, found| {
+            answer.watch(Subject::new("calendar", &found.id), &["seen"])
+        }))
     }
 
     #[get("/calendars", read_only)]
