@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 
 type Outcome = Result<(), String>;
 
+const BLANK: &[u8] = include_bytes!("../../../../plugins/office/templates/blank-de.xlsx");
 const BUDGET: &[u8] = include_bytes!("../../../../plugins/office/templates/budget-de.xlsx");
 
 fn opened(name: &str, bytes: &[u8]) -> Result<Editor, String> {
@@ -45,6 +46,20 @@ fn sheets(editor: &mut Editor) -> Vec<String> {
     let view = editor.view();
     let names = view["sheets"].as_array().into_iter().flatten();
     names.map(|sheet| sheet["name"].to_string()).collect()
+}
+
+#[test]
+fn a_date_widens_its_column_and_one_undo_takes_both_back() -> Outcome {
+    let mut editor = opened("blank-de.xlsx", BLANK)?;
+    let width = |editor: &mut Editor| editor.window()["cols"].clone();
+    let before = width(&mut editor);
+    typed(&mut editor, "A1", "31.12.2026", "stay")?;
+    assert_ne!(width(&mut editor), before);
+    editor.run("edit.undo", &json!({}))?;
+    assert_eq!(width(&mut editor), before);
+    typed(&mut editor, "A1", "12", "stay")?;
+    assert_eq!(width(&mut editor), before);
+    Ok(())
 }
 
 #[test]

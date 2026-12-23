@@ -87,6 +87,10 @@ fn is_a_name(text: &str, language: Language) -> bool {
     if digits(body) {
         return body.len() > LONGEST_NUMBER || body.len() > 1 && body.starts_with('0');
     }
+    let pair = body.split_once(['/', '-']);
+    if pair.is_some_and(|(first, second)| digits(first) && digits(second)) {
+        return true;
+    }
     language == Language::German && decimals(body) == Some(false)
 }
 

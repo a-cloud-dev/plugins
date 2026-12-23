@@ -102,7 +102,10 @@ fn valid(day: &str, month: usize) -> Option<u32> {
 
 fn numbers(text: &str) -> Option<String> {
     let (date, time) = text.split_once(' ').unwrap_or((text, ""));
-    let mut parts = date.split('.');
+    let sign = date
+        .find(['.', '/', '-'])
+        .and_then(|at| date.get(at..=at))?;
+    let mut parts = date.split(sign);
     let day = parts.next()?;
     let month: usize = parts.next()?.parse().ok()?;
     let day = valid(day, month)?;

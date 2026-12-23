@@ -216,7 +216,7 @@ impl Editor {
             .session
             .group_begin("Typing")
             .map_err(|error| error.to_string())?;
-        match self.write(&input, &then) {
+        match self.write(&input, &then).and_then(|()| self.widened()) {
             Ok(()) => self.session.group_end(group).map(|_| ()),
             Err(reason) => {
                 let _ = self.session.group_rollback(group);

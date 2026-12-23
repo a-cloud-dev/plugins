@@ -38,3 +38,25 @@ fn quotes_follow_the_language_of_the_person_when_the_text_names_none() -> Result
     assert_eq!(typed("en")?, "“ja”");
     Ok(())
 }
+
+#[test]
+fn typing_on_a_new_slide_writes_its_title_and_leaves_a_written_one_alone() -> Result<(), String> {
+    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let titles = |editor: &mut Editor, index: usize| -> Result<Vec<String>, String> {
+        let slide = editor.run("slide.inspect", &json!({ "index": index }))?;
+        let shapes = slide["value"]["shapes"].as_array().cloned();
+        let written = shapes.unwrap_or_default().into_iter();
+        Ok(written
+            .filter_map(|shape| shape["text"].as_str().map(str::to_owned))
+            .collect())
+    };
+    let before = titles(&mut editor, 0)?;
+    editor.run(TYPE, &json!({ "text": "Nein" }))?;
+    assert_eq!(titles(&mut editor, 0)?, before);
+    editor.run("slide.new", &json!({}))?;
+    for sign in ["H", "a", "fen"] {
+        editor.run(TYPE, &json!({ "text": sign }))?;
+    }
+    assert_eq!(titles(&mut editor, 1)?, ["Hafen"]);
+    Ok(())
+}

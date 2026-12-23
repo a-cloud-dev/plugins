@@ -71,10 +71,15 @@ impl Editor {
         self.lend(id);
         let quoted = (id == INSERT).then(|| self.quoted(params)).flatten();
         let before = self.session.rev();
-        let result = self
-            .session
-            .run(id, quoted.as_ref().unwrap_or(params))
-            .map_err(|error| error.to_string())?;
+        let capitals = self.session.prefs.autocorrect.cap_sentences;
+        if id == INSERT && self.after_an_address(params) {
+            self.session.prefs.autocorrect.cap_sentences = false;
+        }
+        let result = self.session.run(id, quoted.as_ref().unwrap_or(params));
+        if id == INSERT {
+            self.session.prefs.autocorrect.cap_sentences = capitals;
+        }
+        let result = result.map_err(|error| error.to_string())?;
         let moved = LOCAL.iter().any(|prefix| id.starts_with(prefix));
         if !moved && (self.session.rev() != before || shows(id)) {
             self.repaint = true;

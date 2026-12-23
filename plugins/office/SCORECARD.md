@@ -238,6 +238,23 @@ Ours counted in the browser from an open document with the Home tab in front, ru
 
 The first three are small. Nothing here outweighs that two people cannot work in one file yet.
 
+## 5c. What disappoints someone from the original
+
+Walked on 2026-12-24 with the first things such a person does in a new file.
+
+| | What | State |
+| --- | --- | --- |
+| 1 | A customer list as CSV loses zeros and phone numbers by one saved change | mended, better than Excel now |
+| 2 | A CSV export with commas cannot be read by a German Excel | mended |
+| 3 | After New slide the typed words went nowhere; PowerPoint writes the title | mended: `typing_on_a_new_slide_writes_its_title_and_leaves_a_written_one_alone` |
+| 4 | A typed date shows `#######` instead of a wider column | mended: `a_date_widens_its_column_and_one_undo_takes_both_back` |
+| 5 | `1/2` became 2 January for a German reader, not 1 February | mended: `typed_values_are_read_the_german_way` |
+| 6 | An address at the start of a line became `Www.` | mended: `an_address_at_the_start_of_a_line_keeps_its_small_letter` |
+| 7 | A PDF for an e-mail lay in the cloud and had to be fetched from there | mended: Export saves to the device |
+| 8 | Two people cannot write in one file | open, needs the live channel |
+| 9 | Calibri and Cambria are replaced, lines break elsewhere | open, CORE-REQUESTS 5 |
+| 10 | Text in a shape of a sheet opens a window | open |
+
 ## 6. Worst lines, next
 
 Two people at once; spelling on slides; grouped pictures and foreign PivotTables, which are only announced, not kept.

@@ -29,3 +29,23 @@ fn quotes_follow_the_language_of_the_text() -> Result<(), String> {
     assert_eq!(typed(GERMAN, false)?, "\"Ja\" 'so'");
     Ok(())
 }
+
+#[test]
+fn an_address_at_the_start_of_a_line_keeps_its_small_letter() -> Result<(), String> {
+    for (typed, kept) in [
+        ("www.beispiel.de ", "www.beispiel.de"),
+        ("ada@beispiel.de ", "ada@beispiel.de"),
+        ("morgen ", "Morgen"),
+    ] {
+        let mut editor = Editor::open("blank.docx", GERMAN, None)?;
+        for sign in typed.split_inclusive(['.', ' ', '@']) {
+            let (word, last) = sign.split_at(sign.len() - 1);
+            editor.run("text.insert", &json!({ "text": word }))?;
+            editor.run("text.insert", &json!({ "text": last }))?;
+        }
+        editor.run("select.paragraph", &json!({}))?;
+        let copied = editor.copied();
+        assert_eq!(copied["text"].as_str().map(str::trim), Some(kept));
+    }
+    Ok(())
+}

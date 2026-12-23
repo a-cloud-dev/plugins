@@ -9,6 +9,7 @@ use crate::Editor;
 pub const POINT: &str = "office.point";
 pub const KEY: &str = "office.key";
 pub const TYPE: &str = "office.type";
+const TITLES: &[&str] = &["title", "ctrTitle"];
 pub const TOOL: &str = "office.tool";
 pub const SIGN: &str = "office.sign";
 pub const TOGETHER: &str = "office.together";
@@ -138,11 +139,32 @@ impl Editor {
     fn typed(&mut self, params: &Value) -> Result<Value, String> {
         let text = params["text"].as_str().unwrap_or_default();
         self.enter_table()?;
+        self.enter_title()?;
         match params["as"].as_str() {
             Some("draft") => told(self.session.compose_text(text, None)),
             Some("final") => told(self.session.commit_text(text)),
             _ => told(self.session.type_text(self.quoted(text).unwrap_or(text))),
         }
+    }
+
+    fn enter_title(&mut self) -> Result<(), String> {
+        let idle = self.state().is_some_and(|state| {
+            let chosen = &state.selection;
+            chosen.text.is_none() && chosen.shapes.is_empty() && chosen.cells.is_none()
+        });
+        if !idle {
+            return Ok(());
+        }
+        let slide = self.run("slide.inspect", &Value::Null)?;
+        let shapes = slide["value"]["shapes"].as_array();
+        let title = shapes.into_iter().flatten().find(|shape| {
+            let place = shape["placeholder"].as_str().unwrap_or_default();
+            TITLES.contains(&place) && shape["text"].is_null()
+        });
+        if let Some(shape) = title {
+            self.run("text.edit", &json!({ "id": shape["id"] }))?;
+        }
+        Ok(())
     }
 
     fn tool(&mut self, params: &Value) -> Result<Value, String> {

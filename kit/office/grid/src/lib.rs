@@ -12,6 +12,7 @@ mod plain;
 mod print;
 mod steps;
 mod view;
+mod widen;
 mod window;
 
 use office_bridge::{answer, parse};
