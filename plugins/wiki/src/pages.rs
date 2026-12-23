@@ -3,10 +3,11 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::access::{Access, Role};
+use crate::gaps::Values;
 use crate::language::refuse;
 use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
 use crate::templates::Loaded;
-use crate::{blog, covers, document, guards, templates, versions};
+use crate::{blog, covers, document, guards, social, templates, versions};
 
 const MOST_TITLE: usize = 250;
 #[derive(Clone, Copy)]
@@ -128,6 +129,7 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
     if input.post {
         blog::make(&page, None)?;
     }
+    social::add_labels(page.id, &template.labels)?;
     Draft::insert(NewDraft {
         page: page.id,
         person: access.me().to_owned(),
@@ -142,7 +144,11 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
     Ok(page.id)
 }
 
-pub fn use_template(access: &Access, id: Id, template: &str) -> Result<Loaded> {
+pub fn use_template(
+    access: &Access,
+    id: Id,
+    (template, values): (&str, &Values),
+) -> Result<Loaded> {
     let page = access.editable(id)?.page;
     if page.published.is_some() {
         return Err(refuse(
@@ -150,7 +156,9 @@ pub fn use_template(access: &Access, id: Id, template: &str) -> Result<Loaded> {
             "Vorlagen sind für neue Seiten",
         ));
     }
-    let loaded = templates::load(access, page.space, template)?;
+    let mut loaded = templates::load(access, page.space, template)?;
+    loaded.fill(values);
+    social::add_labels(id, &loaded.labels)?;
     WikiPage {
         emoji: loaded.emoji.clone(),
         ..page

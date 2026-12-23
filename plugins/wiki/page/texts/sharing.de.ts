@@ -107,7 +107,7 @@ export const sharing = {
   'template.none': "Keine Vorlage passt",
   'template.preview': "So fängt die Seite an.",
   'template.save': "Als Vorlage speichern",
-  'template.save.body': "Die Vorlage steht allen zur Verfügung, die in diesem Bereich Seiten anlegen dürfen.",
+  'template.save.body': "Die Vorlage steht allen zur Verfügung, die in diesem Bereich Seiten anlegen dürfen. Labels gehen mit. Schreibe {{Kunde}}, wo für jede neue Seite etwas einzusetzen ist.",
   'template.search': "Vorlagen durchsuchen",
   'template.start': "Mit einer Vorlage beginnen",
   'template.use': "Vorlage nehmen",

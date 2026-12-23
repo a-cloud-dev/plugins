@@ -75,6 +75,26 @@ pub fn put_labels(page: Id, found: &[String]) -> Result<()> {
     Ok(())
 }
 
+pub fn add_labels(page: Id, more: &[String]) -> Result<()> {
+    if more.is_empty() {
+        return Ok(());
+    }
+    let mut all = labels_of(page)?;
+    all.extend_from_slice(more);
+    statement("DELETE FROM page_label WHERE page = $1")
+        .bind(page)
+        .execute()?;
+    put_labels(page, &all)
+}
+
+pub fn labels_of(page: Id) -> Result<Vec<String>> {
+    let rows: Vec<(String,)> =
+        statement("SELECT label FROM page_label WHERE page = $1 ORDER BY label LIMIT 20")
+            .bind(page)
+            .rows()?;
+    Ok(rows.into_iter().map(|(label,)| label).collect())
+}
+
 pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
     let rows: Vec<(String, i64)> = access
         .ask(crate::visible!(

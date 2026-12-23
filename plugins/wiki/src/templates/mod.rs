@@ -3,15 +3,38 @@ use acloud::serde_json::Value;
 
 use crate::access::{Access, Role};
 use crate::builtins::BUILTINS;
+use crate::gaps::Values;
 use crate::language::{pick, refuse};
 use crate::tables::{NewTemplate, Template};
-use crate::{content, document as text};
+use crate::{content, document as text, gaps, social};
 
 #[data]
 pub struct Loaded {
     pub title: String,
     pub emoji: String,
     pub doc: Value,
+    pub labels: Vec<String>,
+    pub gaps: Vec<String>,
+}
+
+impl Loaded {
+    fn new(title: &str, emoji: &str, doc: Value, labels: Vec<String>) -> Self {
+        Self {
+            gaps: gaps::of(title, &doc),
+            title: title.to_owned(),
+            emoji: emoji.to_owned(),
+            doc,
+            labels,
+        }
+    }
+
+    pub fn fill(&mut self, values: &Values) {
+        self.title = gaps::filled(&self.title, values)
+            .chars()
+            .take(250)
+            .collect();
+        gaps::fill(&mut self.doc, values);
+    }
 }
 
 #[data]
@@ -73,29 +96,24 @@ pub fn preview(access: &Access, space: Id, id: &str) -> Result<Loaded> {
 
 pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
     if id.is_empty() {
-        return Ok(Loaded {
-            title: String::new(),
-            emoji: String::new(),
-            doc: text::blank(),
-        });
+        return Ok(Loaded::new("", "", text::blank(), Vec::new()));
     }
     if let Some(name) = id.strip_prefix("builtin:") {
         let german = access.german();
         let built = BUILTINS.iter().find(|one| one.id == name);
         let built = built.ok_or_else(Error::not_found)?;
-        return Ok(Loaded {
-            title: pick(german, built.title.0, built.title.1).to_owned(),
-            emoji: built.emoji.to_owned(),
-            doc: built.doc(german),
-        });
+        let title = pick(german, built.title.0, built.title.1);
+        return Ok(Loaded::new(
+            title,
+            built.emoji,
+            built.doc(german),
+            Vec::new(),
+        ));
     }
     let number: Id = id.strip_prefix("custom:").unwrap_or_default().parse()?;
     let found = in_space(space, number)?;
-    Ok(Loaded {
-        title: found.title,
-        emoji: found.emoji,
-        doc: found.doc.0,
-    })
+    let labels = found.labels.map(|labels| labels.0).unwrap_or_default();
+    Ok(Loaded::new(&found.title, &found.emoji, found.doc.0, labels))
 }
 
 fn in_space(space: Id, id: Id) -> Result<Template> {
@@ -130,6 +148,7 @@ pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
         description,
         doc: Json(content::shown_doc(access, &page)?),
         created_at: Timestamp::now(),
+        labels: Some(Json(social::labels_of(page.id)?)),
     })?;
     Ok(made.id)
 }

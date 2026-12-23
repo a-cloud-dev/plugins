@@ -107,7 +107,7 @@ export const sharing = {
   'template.none': "No template fits",
   'template.preview': "This is how the page will start.",
   'template.save': "Save as template",
-  'template.save.body': "The template is available to everyone who can create pages in this space.",
+  'template.save.body': "The template is available to everyone who can create pages in this space. Labels go along. Write {{Customer}} where something is to be filled in for each new page.",
   'template.search': "Search templates",
   'template.start': "Start with a template",
   'template.use': "Use template",

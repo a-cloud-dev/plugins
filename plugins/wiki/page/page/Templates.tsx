@@ -1,9 +1,10 @@
-import { Button, List, ListItem, RichText, Row, SearchField, Section, Stack, Text, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, RichText, Row, SearchField, Section, Stack, Tag, Text, TextField, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
 import { reading } from '../shared/reading.ts'
 import type { TemplateRow } from '../shared/types.ts'
 
-type Loaded = { title: string; emoji: string; doc: Doc }
+type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: string[] }
+type Values = { [name: string]: string }
 type Props = { page: number; space: string; onUse: (loaded: Loaded) => void }
 
 const GROUPS = ['meetings', 'planning', 'decisions', 'guides', 'own']
@@ -14,10 +15,11 @@ export function offered(templates: TemplateRow[], group: string, query: string):
   return templates.filter((row) => `${row.title} ${row.description}`.toLowerCase().includes(words))
 }
 
-function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse: () => void }) {
+function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse: (values: Values) => void }) {
   const t = useT()
   const { ask, failed } = useAsk()
   const [shown, setShown] = useState<Loaded | null>(null)
+  const [values, setValues] = useState<Values>({})
   useEffect(() => {
     void ask<Loaded | null>(`/spaces/${space}/templates/${row.id}?language=${t('locale')}`, null).then(setShown)
   }, [row.id])
@@ -25,11 +27,21 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
   const parts = reading(shown?.doc ?? null).filter((part) => part.kind === 'text')
   return (
     <Section title={row.title} hint={t('template.preview')}>
-      <Row>
-        <Button variant="filled" onPress={onUse}>
-          {t('template.use')}
-        </Button>
-      </Row>
+      <Form onSubmit={() => onUse(values)}>
+        <Stack gap={3}>
+          {(shown?.gaps ?? []).map((name) => (
+            <TextField key={name} label={name} maxLength={200} value={values[name] ?? ''} onChange={(value) => setValues({ ...values, [name]: value })} />
+          ))}
+          <Row gap={2} wrap>
+            <Button type="submit" variant="filled">
+              {t('template.use')}
+            </Button>
+            {(shown?.labels ?? []).map((label) => (
+              <Tag key={label} label={label} />
+            ))}
+          </Row>
+        </Stack>
+      </Form>
       {parts.map((part, at) => (
         <RichText key={at} label={row.title} value={part.doc} readOnly />
       ))}
@@ -49,8 +61,8 @@ export function Templates({ page, space, onUse }: Props) {
   useEffect(() => {
     void ask<TemplateRow[]>(`/spaces/${space}/templates?language=${t('locale')}`, []).then(setTemplates)
   }, [space])
-  const use = async (template: string) => {
-    const { data } = await call('post', `/pages/${page}/start`, { template, language: t('locale') })
+  const use = async (template: string, values: Values) => {
+    const { data } = await call('post', `/pages/${page}/start`, { template, values, language: t('locale') })
     if (data === undefined) setLost(true)
     else onUse(data as Loaded)
   }
@@ -84,7 +96,7 @@ export function Templates({ page, space, onUse }: Props) {
             ))}
           </List>
         </Stack>
-        {chosen ? <Preview key={chosen.id} row={chosen} space={space} onUse={() => void use(chosen.id)} /> : null}
+        {chosen ? <Preview key={chosen.id} row={chosen} space={space} onUse={(values) => void use(chosen.id, values)} /> : null}
       </Stack>
     </Section>
   )

@@ -238,7 +238,11 @@ mod handlers {
     #[post("/pages/{id}/start")]
     fn use_template(id: Id, input: Json<TemplateChoice>) -> Result<Answer> {
         let access = Access::load()?.speaking(&input.language);
-        data(&pages::use_template(&access, id, &input.template)?)
+        data(&pages::use_template(
+            &access,
+            id,
+            (&input.template, &input.values),
+        )?)
     }
 
     #[put("/pages/{id}/plan")]

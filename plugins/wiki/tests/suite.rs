@@ -16,5 +16,6 @@ mod search;
 mod sharing;
 mod spaces;
 mod tasks;
+mod templates;
 mod transfers;
 mod word;

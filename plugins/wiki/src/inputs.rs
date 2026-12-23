@@ -101,6 +101,8 @@ pub struct PartyHit {
 pub struct TemplateChoice {
     pub template: String,
     #[serde(default)]
+    pub values: crate::gaps::Values,
+    #[serde(default)]
     pub language: String,
 }
 
