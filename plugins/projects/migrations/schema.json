@@ -1,5 +1,5 @@
 {
-  "migration": 15,
+  "migration": 16,
   "floor": 5,
   "tables": [
     {
@@ -1189,6 +1189,34 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "project_person",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project_id",
+          "user_id"
+        ]
       ]
     },
     {

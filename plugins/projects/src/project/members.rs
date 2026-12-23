@@ -120,6 +120,7 @@ pub fn set(project: i64, input: SetMember) -> Result<Vec<MemberView>> {
         keeps_an_administrator(&shares, &grantee)?;
     }
     item.share(&grantee, level.actions())?;
+    remember(project, &grantee)?;
     signals::members_changed(project)?;
     list(project)
 }
@@ -135,6 +136,19 @@ pub fn remove(project: i64, share: i64) -> Result<Vec<MemberView>> {
     sharing::revoke(share)?;
     signals::members_changed(project)?;
     list(project)
+}
+
+fn remember(project: i64, grantee: &Grantee) -> Result<()> {
+    let Grantee::User(user) = grantee else {
+        return Ok(());
+    };
+    acloud::db::statement(
+        r#"INSERT INTO "project_person" ("project_id", "user_id") VALUES ($1, $2) ON CONFLICT DO NOTHING"#,
+    )
+    .bind(project)
+    .bind(user.clone())
+    .execute()
+    .map(drop)
 }
 
 fn person(party: Party) -> Person {
@@ -174,6 +188,7 @@ pub fn everyone(text: &str) -> Result<Candidates> {
 }
 
 const WORKING: &str = r#"SELECT "lead_id" FROM "project" WHERE "id" = $1 AND "lead_id" IS NOT NULL
+    UNION SELECT "user_id" FROM "project_person" WHERE "project_id" = $1
     UNION SELECT "assignee_id" FROM "issue" WHERE "project_id" = $1 AND "assignee_id" IS NOT NULL
     UNION SELECT "reporter_id" FROM "issue" WHERE "project_id" = $1 AND "reporter_id" IS NOT NULL
     LIMIT 100"#;

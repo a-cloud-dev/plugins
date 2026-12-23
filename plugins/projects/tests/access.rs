@@ -256,3 +256,28 @@ fn the_backlog_lists_work_but_not_its_subtasks() {
     assert_eq!(issues.len(), 1);
     assert_eq!(issues[0]["id"], json!(parent));
 }
+
+#[test]
+fn a_new_member_can_be_chosen_by_members_even_in_a_large_organisation() {
+    let mut w = World::new();
+    for at in 0..60 {
+        w.app
+            .stand_ins()
+            .add_person(&format!("crew{at}"), &format!("Crew {at:02}"));
+    }
+    let late = ("zoe", "Zoe");
+    w.app.stand_ins().add_person(late.0, late.1);
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    w.member("WEB", late, "member");
+    w.act(BEN);
+    let found = w.read("/WEB/people?q=");
+    assert!(!found.as_array().unwrap().is_empty());
+    let page = w
+        .app
+        .visit(acloud::http::Method::Get, "/WEB/backlog", &json!({}));
+    let acloud::pages::Answer::Page(screen) = page else {
+        panic!("a page");
+    };
+    assert!(screen.props.contains(r#""name":"Zoe""#));
+}
