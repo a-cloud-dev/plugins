@@ -40,7 +40,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         if (PASSWORD.test(reason)) return setHeld({ step: 'password', reason: WRONG.test(reason) && password ? 'wrong' : null, opened: null })
         return setHeld({ step: 'failed', reason, opened: null })
       }
-      const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(session) }, file.writable)
+      const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(session), settled: () => session.settled() }, file.writable)
       ready = true
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
       let before = editsOf(session.store.get().view)

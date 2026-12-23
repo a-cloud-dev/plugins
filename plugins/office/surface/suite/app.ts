@@ -19,6 +19,7 @@ export type Setting<S extends Session> = {
   readOnly: boolean
   field: RefObject<HTMLTextAreaElement | null>
   run: (action: Action) => void
+  keep: (part: string, extension: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>
 }
 
 export type Parts = {

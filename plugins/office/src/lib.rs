@@ -44,12 +44,14 @@ mod screens {
     struct Copy {
         folder: Option<String>,
         extension: Option<String>,
+        name: Option<String>,
     }
 
     #[data]
     struct Export {
         extension: String,
         folder: Option<String>,
+        name: Option<String>,
     }
 
     #[data]
@@ -126,14 +128,22 @@ mod screens {
 
     #[post("/edit/{file}/copy")]
     fn copy(file: String, copy: Json<Copy>) -> Result<Answer> {
-        let entry = work::copy(&file, copy.0.folder, copy.0.extension)?;
-        data(&entry.id)
+        let Copy {
+            folder,
+            extension,
+            name,
+        } = copy.0;
+        data(&work::copy(&file, folder, extension, name)?.id)
     }
 
     #[post("/edit/{file}/export")]
     fn export(file: String, export: Json<Export>) -> Result<Answer> {
-        let Export { extension, folder } = export.0;
-        data(&work::export(&file, &extension, folder)?.name)
+        let Export {
+            extension,
+            folder,
+            name,
+        } = export.0;
+        data(&work::export(&file, &extension, folder, name)?.name)
     }
 
     #[post("/recent/{file}/pin")]

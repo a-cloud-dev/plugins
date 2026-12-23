@@ -2,6 +2,7 @@ import { Ban } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { Popup } from './Popup.tsx'
+import { Form } from './Form.tsx'
 
 const THEME = ['FFFFFF', '000000', 'E8E8E8', '0E2841', '156082', 'E97132', '196B24', '0F9ED5', 'A02B93', '4EA72E']
 const SHADES = [0.8, 0.6, 0.4, -0.25, -0.5]
@@ -52,15 +53,14 @@ export function Palette({ onChoose, none, value, themed }: Props) {
         : SHADES.map((by) => <div key={by}>{THEME.map((colour) => chip(shaded(colour, by), `#${shaded(colour, by)}`))}</div>)}
       <h4>{say(['Standard colours', 'Standardfarben'])}</h4>
       <div>{STANDARD.map(([colour, words]) => chip(colour, say(words)))}</div>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
+      <Form
+        onSend={() => {
           onChoose(recent)
         }}
       >
         <input type="color" value={`#${recent}`} aria-label={say(['Own colour', 'Eigene Farbe'])} onChange={(event) => setRecent(event.currentTarget.value.slice(1).toUpperCase())} />
-        <button type="submit">{say(['Use this colour', 'Diese Farbe nehmen'])}</button>
-      </form>
+        <button type="button" data-send>{say(['Use this colour', 'Diese Farbe nehmen'])}</button>
+      </Form>
     </div>
   )
 }

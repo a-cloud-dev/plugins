@@ -5,6 +5,7 @@ import { Find } from './Find.tsx'
 import { Functions } from './Functions.tsx'
 import { Names } from './Names.tsx'
 import { Rules } from './Rules.tsx'
+import { Watched } from './Watched.tsx'
 
 export function Side({ model, onChange }: { model: Model; onChange: (pane: Pane | null) => void }) {
   const { pane } = model.frame
@@ -15,5 +16,6 @@ export function Side({ model, onChange }: { model: Model; onChange: (pane: Pane 
   if (pane === 'functions') return <Functions model={model} onClose={close} />
   if (pane === 'pivot') return <Fields model={model} onClose={close} />
   if (pane === 'rules') return <Rules model={model} onClose={close} />
+  if (pane === 'watched') return <Watched model={model} onClose={close} />
   return null
 }

@@ -8,6 +8,7 @@ use wordcraft_engine::layout::DocLayout;
 use wordcraft_engine::render::{RenderOptions, render_area_to};
 use wordcraft_geom::Rect;
 
+use crate::aloud::SENTENCES;
 use crate::changed::{Changed, changes};
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
@@ -53,6 +54,9 @@ impl Editor {
         if id == FLOW {
             return Ok(self.flow(params));
         }
+        if id == SENTENCES {
+            return Ok(self.sentences());
+        }
         if id == FOLLOW {
             return self.follow();
         }
@@ -73,6 +77,10 @@ impl Editor {
             "value": result,
             "requests": std::mem::take(&mut self.session.ui_requests),
         }))
+    }
+
+    pub(crate) fn theme(&self) -> Option<&Theme> {
+        self.theme.as_ref()
     }
 
     pub(crate) fn refresh(&mut self) -> (Arc<DocLayout>, Changed) {

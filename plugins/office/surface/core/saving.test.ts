@@ -1,20 +1,91 @@
-import { expect, test } from 'vitest'
-import { earliest } from './saving.ts'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { Saving } from './saving.ts'
 
-const MINUTE = 60_000
+type Message = { type: string; data?: unknown }
+type Surface = ConstructorParameters<typeof Saving>[0]
 
-test('the first saves of an hour follow each pause at once', () => {
-  expect(earliest([], 0)).toBe(0)
-  expect(earliest([1, 2, 3], 10_000)).toBe(0)
+const HOUR = 3_600_000
+const BYTES = new Uint8Array(1)
+
+function started(outcome: string, settled: Promise<unknown> = Promise.resolve()) {
+  const sent: Message[] = []
+  let answer: (message: Message) => void = () => undefined
+  const surface = {
+    upload: () => Promise.resolve('u1'),
+    onMessage: (listener: (message: Message) => void) => {
+      answer = listener
+      return () => undefined
+    },
+    send: (type: string, data?: unknown) => {
+      sent.push({ type, data })
+      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: outcome }))
+    },
+  } as unknown as Surface
+  const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)
+  return { saving, sent, last: () => sent.at(-1) }
+}
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+test('an hour of typing with pauses is saved after every pause', async () => {
+  const { saving, sent } = started('saved')
+  for (let at = 0; at < HOUR; at += 30_000) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(30_000)
+  }
+  expect(sent.length).toBe(120)
 })
 
-test('an hour of steady typing stays below forty saves', () => {
-  let kept: number[] = []
-  let now = 100 * MINUTE
-  const end = now + 60 * MINUTE
-  while (now < end) {
-    now += Math.max(1500, earliest(kept, now))
-    kept = [...kept, now]
+test('typing without a pause is saved every ten seconds', async () => {
+  const { saving, sent } = started('saved')
+  for (let at = 0; at < 60_000; at += 500) {
+    saving.changed()
+    await vi.advanceTimersByTimeAsync(500)
   }
-  expect(kept.length).toBeLessThan(40)
+  expect(sent.length).toBeGreaterThanOrEqual(5)
+  expect(sent.length).toBeLessThanOrEqual(7)
+})
+
+test('saving right after a key waits until the key is written', async () => {
+  let arrive: () => void = () => undefined
+  const { saving, sent } = started('saved', new Promise<void>((done) => (arrive = done)))
+  const saved = saving.now()
+  saving.changed()
+  arrive()
+  await vi.advanceTimersByTimeAsync(10)
+  await saved
+  expect(sent.map(({ type }) => type)).toEqual(['save'])
+  expect(saving.store.get().state).toBe('saved')
+})
+
+test('saving while a save is on its way writes what came after', async () => {
+  const { saving, sent } = started('saved')
+  saving.changed()
+  const first = saving.now()
+  await vi.advanceTimersByTimeAsync(0)
+  saving.changed()
+  const second = saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+  await Promise.all([first, second])
+  expect(sent.length).toBe(2)
+})
+
+test('made letters are opened after the letter itself is saved', async () => {
+  const { saving, sent, last } = started('saved')
+  saving.changed()
+  const made = saving.made('letters', 'docx', BYTES)
+  await vi.advanceTimersByTimeAsync(10)
+  await made
+  expect(sent.map(({ type }) => type)).toEqual(['save', 'copy'])
+  expect(last()?.data).toEqual({ upload: 'u1', extension: 'docx', name: 'letter – letters' })
+})
+
+test('made letters are laid beside when the letter could not be saved', async () => {
+  const { saving, last } = started('conflict')
+  saving.changed()
+  const made = saving.made('letters', 'docx', BYTES)
+  await vi.advanceTimersByTimeAsync(10)
+  await made
+  expect(last()?.type).toBe('export')
 })

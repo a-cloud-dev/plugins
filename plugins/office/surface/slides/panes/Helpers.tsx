@@ -53,7 +53,7 @@ export function Accessible({ model, onClose }: { model: Model; onClose: () => vo
   return (
     <Pane words={['Accessibility', 'Barrierefreiheit']} onClose={onClose}>
       {issues?.length === 0 ? <p className="soft">{say(['Nothing found. People with a screen reader can follow these slides.', 'Nichts gefunden. Menschen mit Screenreader können diesen Folien folgen.'])}</p> : null}
-      <ul className="choices">
+      <ul className="choices advice">
         {issues?.map(({ slide, shape, issue }, at) => {
           const [, words, advice] = ISSUES.find(([pattern]) => pattern.test(issue)) ?? [null, [issue, issue] as const, ['', ''] as const]
           return (

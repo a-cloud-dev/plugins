@@ -17,7 +17,9 @@ export abstract class Session<State extends BaseState = BaseState> {
   commands: ReadonlyMap<string, Command> = new Map()
   keys = new Keymap([])
   author = ''
+  finish: () => Promise<unknown> = () => Promise.resolve()
   private listeners = new Set<() => void>()
+  private last: Promise<unknown> = Promise.resolve()
   private resting: ReturnType<typeof setTimeout> | null = null
 
   constructor(
@@ -77,7 +79,16 @@ export abstract class Session<State extends BaseState = BaseState> {
 
   protected abstract rest(): Promise<void>
 
-  protected async send(id: string, params: Params): Promise<unknown> {
+  settled(): Promise<unknown> {
+    return this.last
+  }
+
+  protected send(id: string, params: Params): Promise<unknown> {
+    this.last = this.act(id, params)
+    return this.last
+  }
+
+  private async act(id: string, params: Params): Promise<unknown> {
     try {
       const { value, requests, view } = await this.engine.call<Acted<State['view']>>('act', id, JSON.stringify(params))
       this.show(view)

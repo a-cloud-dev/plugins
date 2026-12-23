@@ -4,9 +4,13 @@ import type { Params } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
 import { speakerOf, useWords } from '../core/words.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
+import { useAloud } from './aloud.ts'
+import { AloudBar } from './AloudBar.tsx'
 import { DIALOGS } from './dialogs/index.ts'
+import { loadRecipients } from './dialogs/recipients.tsx'
 import { base64, choosePictures } from '../ui/files.ts'
 import { insertPicture, printed } from './files.ts'
+import { inkActions, NO_INK } from './ink.ts'
 import type { FrameState, Model, Pane, Style } from './model.ts'
 import { Pages } from './Pages.tsx'
 import { cssScale } from './painter.ts'
@@ -16,7 +20,7 @@ import { Properties } from './Properties.tsx'
 import { WordSession } from './session.ts'
 import { tabsOf } from './tabs/index.ts'
 
-const PANES = ['find', 'replace', 'comments', 'changes', 'spelling'] as const
+const PANES = ['find', 'replace', 'comments', 'changes', 'spelling', 'accessibility'] as const
 
 function useLists(session: WordSession) {
   const [styles, setStyles] = useState<readonly Style[]>([])
@@ -52,7 +56,7 @@ function useZoom(frame: FrameState, session: WordSession): number {
 }
 
 function useFrame(session: WordSession) {
-  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false })
+  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false, ink: NO_INK })
   const setFrame = useCallback((change: Partial<FrameState>) => setHeld((before) => ({ ...before, ...change })), [])
   const zoom = useZoom(held, session)
   useEffect(() => {
@@ -75,6 +79,7 @@ function ownActions(session: WordSession, frame: FrameState, setFrame: (change: 
   const change = (picture: Blob | undefined) => picture && void base64(picture).then((data) => session.run('picture.change', { data }))
   return {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
+    ...inkActions(session, frame.ink, (ink) => setFrame({ ink })),
     navigation: () => setFrame({ navigation: !frame.navigation }),
     whitePage: () => setFrame({ white: !frame.white }),
     ruler: () => setFrame({ ruler: !frame.ruler }),
@@ -120,11 +125,12 @@ function Status({ model, page }: { model: Model; page: number }) {
   )
 }
 
-function useWord({ session, state, dark, readOnly, field, run }: Setting<WordSession>): Parts {
+function useWord({ session, state, dark, readOnly, field, run, keep }: Setting<WordSession>): Parts {
   const lists = useLists(session)
   const { frame, setFrame } = useFrame(session)
+  const speaker = useAloud(session)
   const [page, setPage] = useState(0)
-  const model: Model = { session, state, ...lists, frame, dark, run }
+  const model: Model = { session, state, ...lists, frame, setFrame, dark, run, keep }
   const change = (pane: Pane | null) => {
     setFrame({ pane })
     if (!pane) field.current?.focus()
@@ -135,6 +141,7 @@ function useWord({ session, state, dark, readOnly, field, run }: Setting<WordSes
       <main>
         {frame.navigation ? <Navigation model={model} onClose={() => setFrame({ navigation: false })} /> : null}
         <Pages model={model} zoom={frame.zoom} dark={dark && !frame.white} readOnly={readOnly} field={field} onPage={setPage} />
+        <AloudBar speaker={speaker} />
         <Side model={model} readOnly={readOnly} onChange={change} />
       </main>
     ),
@@ -143,8 +150,8 @@ function useWord({ session, state, dark, readOnly, field, run }: Setting<WordSes
     onZoom: (zoom) => setFrame({ zoom, fit: null }),
     properties: <Properties session={session} readOnly={readOnly} />,
     comments: frame.pane === 'comments',
-    form: (name) => DIALOGS[name]?.(model) ?? null,
-    own: ownActions(session, frame, setFrame),
+    form: (name) => (name === 'recipients' ? loadRecipients(model) : (DIALOGS[name]?.(model) ?? null)),
+    own: { ...ownActions(session, frame, setFrame), readAloud: () => void speaker.start() },
     pages: () => printed(session),
   }
 }
@@ -161,7 +168,7 @@ export const WORD: App<WordSession> = {
     { extension: 'md', words: ['Markdown', 'Markdown'] },
     { extension: 'txt', words: ['Plain text', 'Reiner Text'] },
   ],
-  reading: new Set(['find', 'comments', 'changes', 'navigation', 'ruler', 'whitePage', 'zoom', 'wordCount']),
+  reading: new Set(['find', 'comments', 'changes', 'accessibility', 'readAloud', 'navigation', 'ruler', 'whitePage', 'zoom', 'wordCount']),
   shortcuts: { 'ui.bookmark': 'insert.bookmark' },
   keys: [
     { key: 'f', id: 'ui.find' },

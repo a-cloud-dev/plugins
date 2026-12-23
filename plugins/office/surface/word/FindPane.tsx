@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useWords } from '../core/words.ts'
 import type { WordSession } from './session.ts'
+import { Form } from '../ui/Form.tsx'
 
 type Found = { count: number }
 type Props = { session: WordSession; replacing: boolean; readOnly: boolean; onReplacing: (on: boolean) => void; onClose: () => void }
@@ -42,9 +43,8 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
           <X size={16} aria-hidden />
         </button>
       </header>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
+      <Form
+        onSend={() => {
           void next(false)
         }}
       >
@@ -57,7 +57,7 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
           <button type="button" className="control small" aria-label={say(['Previous', 'Vorheriger Treffer'])} disabled={!count} onClick={() => void next(true)}>
             <ChevronUp size={16} aria-hidden />
           </button>
-          <button type="submit" className="control small" aria-label={say(['Next', 'Nächster Treffer'])} disabled={!count}>
+          <button type="button" data-send className="control small" aria-label={say(['Next', 'Nächster Treffer'])} disabled={!count}>
             <ChevronDown size={16} aria-hidden />
           </button>
         </div>
@@ -67,7 +67,7 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
             <span>{key === 'matchCase' ? say(['Match case', 'Groß-/Kleinschreibung beachten']) : say(['Whole words only', 'Nur ganzes Wort'])}</span>
           </label>
         ))}
-      </form>
+      </Form>
       {readOnly ? null : replacing ? (
         <div className="replace">
           <label>

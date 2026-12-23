@@ -3,6 +3,7 @@ import { useWords, type Words } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
 import { sheetPrefix } from '../names.ts'
+import { Form } from '../../ui/Form.tsx'
 
 type Hit = { cell: string; sheet: string; value: string }
 type Props = { model: Model; replacing: boolean; onReplacing: () => void; onClose: () => void }
@@ -49,9 +50,8 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
   }
   return (
     <Pane words={replacing ? ['Find and replace', 'Suchen und Ersetzen'] : ['Find', 'Suchen']} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
+      <Form
+        onSend={() => {
           next()
         }}
       >
@@ -77,11 +77,11 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         ))}
         <div className="line">
           <output>{found ? say([`${found.count} found`, `${found.count} gefunden`]) : ''}</output>
-          <button type="submit" disabled={!found?.count}>
+          <button type="button" data-send disabled={!found?.count}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>
-      </form>
+      </Form>
       {readOnly ? null : replacing ? (
         <div className="replace">
           <label>

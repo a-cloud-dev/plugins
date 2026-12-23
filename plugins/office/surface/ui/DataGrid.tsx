@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
-import { useWords } from '../core/words.ts'
+import { useWords, type Words } from '../core/words.ts'
 
 export type Data = { categories: readonly string[]; series: readonly { name: string; values: readonly (number | null)[] }[] }
 
@@ -22,7 +22,9 @@ export function dataOf(rows: readonly (readonly string[])[]): Data {
   return { categories: rest.map(([name = '']) => name), series: head.slice(1).map((name, at) => ({ name, values: rest.map((row) => numberOf(row[at + 1] ?? '')) })) }
 }
 
-export function DataGrid({ rows, onChange }: { rows: readonly (readonly string[])[]; onChange: (rows: readonly (readonly string[])[]) => void }) {
+type Props = { rows: readonly (readonly string[])[]; onChange: (rows: readonly (readonly string[])[]) => void; list?: boolean; column?: Words }
+
+export function DataGrid({ rows, onChange, list = false, column = ['Series', 'Datenreihe'] }: Props) {
   const say = useWords()
   const table = useRef<HTMLTableElement>(null)
   const wide = rows[0]?.length ?? 0
@@ -51,8 +53,8 @@ export function DataGrid({ rows, onChange }: { rows: readonly (readonly string[]
           {rows.map((line, row) => (
             <tr key={row}>
               {line.map((value, col) => (
-                <td key={col} className={row && col ? undefined : 'head'}>
-                  {row || col ? <input data-cell={`${row}:${col}`} value={value} aria-label={say([`Row ${row + 1}, column ${col + 1}`, `Zeile ${row + 1}, Spalte ${col + 1}`])} onPaste={(event) => paste(event, row, col)} onKeyDown={(event) => go(event, row, col)} onChange={(event) => put(row, col, [[event.currentTarget.value]])} /> : null}
+                <td key={col} className={row && (col || list) ? undefined : 'head'}>
+                  {row || col || list ? <input data-cell={`${row}:${col}`} value={value} aria-label={say([`Row ${row + 1}, column ${col + 1}`, `Zeile ${row + 1}, Spalte ${col + 1}`])} onPaste={(event) => paste(event, row, col)} onKeyDown={(event) => go(event, row, col)} onChange={(event) => put(row, col, [[event.currentTarget.value]])} /> : null}
                 </td>
               ))}
               <td>
@@ -68,7 +70,7 @@ export function DataGrid({ rows, onChange }: { rows: readonly (readonly string[]
             <tr>
               {rows[0]?.map((_, col) => (
                 <td key={col}>
-                  {col ? (
+                  {col || list ? (
                     <button type="button" className="control small" aria-label={say(['Remove column', 'Spalte entfernen'])} onClick={() => remove(null, col)}>
                       ×
                     </button>
@@ -84,7 +86,7 @@ export function DataGrid({ rows, onChange }: { rows: readonly (readonly string[]
           <Plus size={14} aria-hidden /> {say(['Row', 'Zeile'])}
         </button>
         <button type="button" onClick={() => put(0, wide, [['']])}>
-          <Plus size={14} aria-hidden /> {say(['Series', 'Datenreihe'])}
+          <Plus size={14} aria-hidden /> {say(column)}
         </button>
       </p>
     </div>

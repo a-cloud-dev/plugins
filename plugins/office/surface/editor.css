@@ -72,8 +72,8 @@ h1, h2, h3, h4, p { margin: 0; }
 .entry .chip { width: 14px; height: 14px; }
 .chip[aria-checked=true] { outline: 2px solid var(--tint); outline-offset: 1px; }
 .palette > div { display: flex; gap: 4px; padding: 2px 8px; }
-.palette form { display: flex; gap: 8px; align-items: center; padding: 8px; }
-.palette form button, .pane button:not(.control, .link), .dialog footer button, .notice button, .opening button { height: 30px; padding: 0 12px; border: 1px solid var(--border); }
+.palette .form { display: flex; gap: 8px; align-items: center; padding: 8px; }
+.palette .form button, .pane button:not(.control, .link), .dialog footer button, .notice button, .opening button { height: 30px; padding: 0 12px; border: 1px solid var(--border); }
 .palette input[type=color] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; }
 .filled { background: var(--primary); color: var(--primary-foreground, #fff); border-color: transparent !important; }
 
@@ -110,7 +110,7 @@ html.dark .caret { border-color: #eee; }
 .pane { width: 280px; flex: none; border-left: 1px solid var(--border); padding: 12px; overflow: auto; background: var(--background); display: flex; flex-direction: column; gap: 12px; }
 .pane header { display: flex; justify-content: space-between; align-items: center; }
 .pane h2, .dialog h2 { font-size: 14px; font-weight: 600; }
-.pane form, .pane .replace { display: flex; flex-direction: column; gap: 8px; }
+.pane .form, .pane .replace { display: flex; flex-direction: column; gap: 8px; }
 .pane label > span { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
 .pane .check, .field.check label { display: flex; gap: 8px; align-items: center; }
 .pane .check > span { margin: 0; color: inherit; }
@@ -132,7 +132,7 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 
 .dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); box-shadow: 0 16px 48px rgb(0 0 0 / 24%); }
 .dialog::backdrop { background: rgb(0 0 0 / 28%); }
-.dialog form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.dialog .form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .dialog header, .dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dialog footer { justify-content: flex-end; }
 .dialog .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
@@ -157,7 +157,7 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .opening h1 { font-size: 16px; overflow-wrap: anywhere; }
 .opening .logo { width: 48px; height: 48px; }
 .opening progress { width: 180px; height: 4px; accent-color: var(--primary); }
-.opening form, .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
+.opening .form, .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
 
 @media (max-width: 700px) {
   .title .state span { display: none; }
@@ -280,3 +280,10 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
   .ribbon nav .fold { display: none; }
   .ribbon nav { overflow-x: auto; scrollbar-width: none; }
 }
+.ink-layer { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; outline: none; }
+.ink-layer polyline, .ink-layer rect { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.ink-layer .loop { stroke: var(--tint); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.aloud { position: absolute; z-index: 5; bottom: 16px; left: 50%; translate: -50%; max-width: calc(100% - 16px); display: flex; align-items: center; gap: 4px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); box-shadow: 0 4px 16px rgb(0 0 0 / .16); }
+.pane .advice .entry { display: grid; gap: 2px; height: auto; padding: 6px 8px; white-space: normal; }
+.pane .advice small { color: var(--muted-foreground); font-size: 12px; }
+.pane .advice .link { padding: 0 8px 8px; }

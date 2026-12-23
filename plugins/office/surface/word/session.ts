@@ -1,5 +1,6 @@
 import type { Engine } from '../core/engine.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
+import type { Words } from '../core/words.ts'
 import type { Section, Shown, TableState } from './model.ts'
 
 export type Band = readonly [page: number, top: number, bottom: number]
@@ -53,7 +54,8 @@ export type Paragraph = {
 }
 
 export type Counted = { words: number; selected: number }
-export type Status = Counted & { marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null; link: string | null }
+export type Mail = { kind: string; fields: readonly string[]; records: number; of: number; record: number; preview: boolean; highlight: boolean }
+export type Status = Counted & { mail: Mail | null; protection: string | null; inkHidden: boolean; marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null; link: string | null }
 
 export type WordState = {
   view: View
@@ -73,7 +75,7 @@ const FIRST: WordState = {
   view: EMPTY,
   look: {},
   disabled: new Set(),
-  status: { words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null, link: null },
+  status: { mail: null, protection: null, inkHidden: false, words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null, link: null },
   refused: null,
   section: null,
   table: null,
@@ -92,6 +94,16 @@ export class WordSession extends Session<WordState> {
   override run(id: string, params: Params = {}): Promise<unknown> {
     void this.flush()
     return this.send(id, params)
+  }
+
+  async made(id: string, params: Params, name: string): Promise<Uint8Array<ArrayBuffer>> {
+    await this.flush()
+    return this.engine.call('made', id, JSON.stringify(params), name)
+  }
+
+  protected override reason(text: string): Words {
+    if (/protected|only comments are allowed/i.test(text)) return ['This document is protected. You can stop that under Review, Restrict editing.', 'Dieses Dokument ist geschützt. Aufheben kannst du das unter Überprüfen, Bearbeitung einschränken.']
+    return super.reason(text)
   }
 
   type(text: string): void {

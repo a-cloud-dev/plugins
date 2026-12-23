@@ -34,6 +34,7 @@ export class Editing {
     private readOnly: boolean,
   ) {
     session.onView((view) => this.moved(view))
+    session.finish = () => this.commit('stay')
   }
 
   get now(): Written | null {

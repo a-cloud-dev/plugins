@@ -3,7 +3,7 @@ import { get, post, type Editor as Props } from '../generated.ts'
 
 type Message = { type: string; data: unknown }
 
-type Kept = { upload: string; extension: string; open: boolean }
+type Kept = { upload: string; extension: string; name: string | null; open: boolean }
 
 const textOf = (data: unknown, key: string): string => String((data as Record<string, unknown> | null)?.[key] ?? '')
 
@@ -30,10 +30,10 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
   const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const keep = async (wanted: Kept, folder: string | null) => {
-    const { upload, extension, open } = wanted
+    const { upload, extension, name, open } = wanted
     const { data } = !open
-      ? await call('post', post(`/edit/${file}/export`), { folder, extension }, { files: [upload] })
-      : await call('post', post(`/edit/${file}/copy`), { folder, extension: extension || null }, { files: [upload] })
+      ? await call('post', post(`/edit/${file}/export`), { folder, extension, name }, { files: [upload] })
+      : await call('post', post(`/edit/${file}/copy`), { folder, extension: extension || null, name }, { files: [upload] })
     if (typeof data !== 'string') return setKeeping(wanted)
     setKept(open ? t('copy.kept') : t('export.kept').replace('{name}', data))
     if (open) void visit('get', get(`/edit/${data}`))
@@ -42,7 +42,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     if (type === 'file') setAsked(true)
     if (type === 'home') void visit('get', get('/'))
     if (type === 'save') void save(textOf(data, 'upload'))
-    if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension'), open: type === 'copy' }, null)
+    if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension'), name: textOf(data, 'name') || null, open: type === 'copy' }, null)
   }
   return (
     <Page title={name} fill>

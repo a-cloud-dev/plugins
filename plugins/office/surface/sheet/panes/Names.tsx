@@ -22,7 +22,7 @@ export function Names({ model, onClose }: { model: Model; onClose: () => void })
       <ul>
         {names?.map((held) => (
           <li key={`${held.scope}!${held.name}`} className="held">
-            <button type="button" className="jump" onClick={() => (model.editing.now ? model.run({ id: 'ui.putName', params: { name: held.name }, words: ['Use', 'Verwenden'] }) : void session.run('edit.goTo', { reference: held.refersTo.replace(/^=/, '') }))}>
+            <button type="button" className="jump" onClick={() => (model.editing.now ? model.run({ id: 'ui.putName', params: { name: held.name }, words: ['Use', 'Verwenden'] }) : void session.run('edit.goTo', { reference: held.refersTo.replace(/^=/, '') }).then(model.focus))}>
               <b>{held.name}</b>
               <span>{held.refersTo}</span>
               {held.scope === 'Workbook' ? null : <span>{held.scope}</span>}

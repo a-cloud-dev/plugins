@@ -1,6 +1,7 @@
-import { Check, CheckCheck, ChevronLeft, ChevronRight, Languages, MessageSquare, MessageSquarePlus, MessageSquareX, PencilLine, Settings2, SpellCheck, Undo2, WholeWord } from 'lucide-react'
+import { Accessibility, AudioLines, Check, CheckCheck, ChevronLeft, ChevronRight, Languages, MessageSquare, MessageSquarePlus, MessageSquareX, PencilLine, Settings2, ShieldCheck, ShieldPlus, ShieldX, LockKeyhole, SpellCheck, Undo2, WholeWord } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { button, menu, type Tab } from '../../ui/ribbon.ts'
+import { canSpeak } from '../aloud.ts'
 import type { Model } from '../model.ts'
 
 const LANGUAGES: readonly (readonly [string, Words])[] = [
@@ -23,6 +24,8 @@ export const review = (model: Model): Tab => ({
       icon: SpellCheck,
       blocks: [{ big: button('ui.spelling', ['Spelling', 'Rechtschreibung'], SpellCheck) }, { stack: [button('ui.wordCount', ['Word count', 'Wörter zählen'], WholeWord), button('review.proofing', ['Mark mistakes', 'Fehler markieren'], SpellCheck)] }],
     },
+    ...(canSpeak() ? [{ key: 'speech', words: ['Speech', 'Sprachausgabe'] as const, icon: AudioLines, blocks: [{ big: button('ui.readAloud', ['Read aloud', 'Laut vorlesen'], AudioLines) }] }] : []),
+    { key: 'accessibility', words: ['Accessibility', 'Barrierefreiheit'], icon: Accessibility, blocks: [{ big: button('ui.accessibility', ['Check accessibility', 'Barrierefreiheit überprüfen'], Accessibility, { on: () => model.frame.pane === 'accessibility' }) }] },
     {
       key: 'language',
       words: ['Language', 'Sprache'],
@@ -79,6 +82,20 @@ export const review = (model: Model): Tab => ({
           ], { main: true }),
         },
         { stack: [button('review.previousChange', ['Previous', 'Vorherige'], ChevronLeft), button('review.nextChange', ['Next', 'Nächste'], ChevronRight)] },
+      ],
+    },
+    {
+      key: 'protect',
+      words: ['Protect', 'Schützen'],
+      icon: ShieldCheck,
+      blocks: [
+        { big: button('ui.protect', ['Restrict editing', 'Bearbeitung einschränken'], LockKeyhole, { on: () => model.state.status.protection !== null }) },
+        {
+          stack: [
+            button('review.restrict', ['Everybody may edit the selection', 'Auswahl darf jeder bearbeiten'], ShieldPlus, { params: { exception: 'add' } }),
+            button('review.restrict', ['Take exceptions back', 'Ausnahmen aufheben'], ShieldX, { params: { exception: 'removeAll' } }),
+          ],
+        },
       ],
     },
   ],

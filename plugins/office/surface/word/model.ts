@@ -1,11 +1,12 @@
 import type { Action } from '../ui/ribbon.ts'
+import type { Ink } from './ink.ts'
 import type { WordSession, WordState } from './session.ts'
 
 export type Style = { id: string; name: string; kind: string; quick: boolean }
 
-export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling'
+export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'accessibility'
 
-export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean }
+export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean; ink: Ink }
 
 export type Section = {
   landscape: boolean
@@ -47,7 +48,9 @@ export type Model = {
   themes: readonly string[]
   frame: FrameState
   dark: boolean
+  setFrame: (change: Partial<FrameState>) => void
   run: (action: Action) => void
+  keep: (part: string, extension: string, bytes: Uint8Array<ArrayBuffer>) => Promise<void>
 }
 
 export const FONT_PAIRS = [

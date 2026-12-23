@@ -111,6 +111,25 @@ impl Editor {
             }),
             "rowHeight": self.row_height(),
             "link": self.link(),
+            "mail": self.mail(),
+            "protection": document.settings.protection,
+            "inkHidden": self.session.view.hide_ink,
+        })
+    }
+
+    fn mail(&self) -> Value {
+        let merge = &self.session.merge;
+        if merge.headers.is_empty() && merge.kind.is_empty() {
+            return Value::Null;
+        }
+        json!({
+            "kind": merge.kind,
+            "fields": merge.headers,
+            "records": merge.rows.len(),
+            "of": merge.source.len(),
+            "record": merge.record + 1,
+            "preview": merge.preview,
+            "highlight": merge.highlight,
         })
     }
 

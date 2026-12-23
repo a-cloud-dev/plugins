@@ -25,7 +25,7 @@ import { nextError, traced } from './traced.ts'
 import type { PageSetup } from './types.ts'
 import { gridKey } from './typing.ts'
 
-const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules'] as const
+const PANES = ['find', 'replace', 'comments', 'names', 'functions', 'pivot', 'rules', 'watched'] as const
 const START: FrameState = { pane: null, bar: 30, formulaBar: true, white: false, painter: false, menu: null, filter: null, list: false, renaming: null, arrows: [], rings: [], told: null }
 
 function useLists(session: SheetSession) {
@@ -169,7 +169,7 @@ export const SHEET: App<SheetSession> = {
     { extension: 'tsv', words: ['Tab separated values, this sheet', 'Werte mit Tabulator, dieses Blatt'] },
     { extension: 'html', words: ['Web page', 'Webseite'] },
   ],
-  reading: new Set(['find', 'comments', 'names', 'zoom', 'zoomSelection', 'formulaBar', 'whitePage', 'goTo', 'trace', 'clearArrows', 'selectName', 'statistics']),
+  reading: new Set(['find', 'comments', 'names', 'watched', 'zoom', 'zoomSelection', 'formulaBar', 'whitePage', 'goTo', 'trace', 'clearArrows', 'selectName', 'statistics']),
   shortcuts: {},
   keys: [
     { key: 'f', id: 'ui.find' },

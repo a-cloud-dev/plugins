@@ -4,6 +4,7 @@ import { LocaleContext, useWords } from '../../core/words.ts'
 import { shownTime } from '../../ui/time.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
+import { Form } from '../../ui/Form.tsx'
 
 type Comment = { id: number; parent: number | null; author: string; date: string; text: string; resolved: boolean; anchor: object | null }
 
@@ -11,17 +12,16 @@ function Reply({ model, comment }: { model: Model; comment: Comment }) {
   const say = useWords()
   const [text, setText] = useState('')
   return (
-    <form
+    <Form
       className="reply"
-      onSubmit={(event) => {
-        event.preventDefault()
+      onSend={() => {
         if (!text.trim()) return
         void model.session.run('review.reply', { id: comment.id, text })
         setText('')
       }}
     >
       <input value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
-    </form>
+    </Form>
   )
 }
 

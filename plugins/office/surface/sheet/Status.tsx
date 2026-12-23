@@ -1,3 +1,4 @@
+import { Scissors, Sheet } from 'lucide-react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import type { Model } from './model.ts'
@@ -8,6 +9,25 @@ function sizeOf(model: Model): string | null {
   if (!area || model.state.view.ranges.length !== 1) return null
   const [rows, cols] = [area[2] - area[0], area[3] - area[1]]
   return (rows || cols) && rows < LAST_ROW && cols < LAST_COL ? `${rows + 1} × ${cols + 1}` : null
+}
+
+const VIEWS = [
+  { id: 'view.normal', words: ['Normal', 'Normal'], icon: Sheet },
+  { id: 'view.pageBreakPreview', words: ['Page break preview', 'Umbruchvorschau'], icon: Scissors },
+] as const
+
+function Views({ model }: { model: Model }) {
+  const say = useWords()
+  const broken = model.state.status.view === 'pageBreakPreview'
+  return (
+    <span className="views">
+      {VIEWS.map(({ id, words, icon: Icon }) => (
+        <button key={id} type="button" title={say(words)} aria-label={say(words)} aria-pressed={broken === (id === 'view.pageBreakPreview')} onClick={() => model.run({ id, words })}>
+          <Icon size={15} aria-hidden />
+        </button>
+      ))}
+    </span>
+  )
 }
 
 export function Status({ model, selected }: { model: Model; selected: string }) {
@@ -31,6 +51,7 @@ export function Status({ model, selected }: { model: Model; selected: string }) 
         {numbers ? <span className="wide-only">{say([`Max: ${stats.most}`, `Max: ${stats.most}`])}</span> : null}
         {numbers ? <span>{say([`Sum: ${stats.sum}`, `Summe: ${stats.sum}`])}</span> : null}
       </span>
+      <Views model={model} />
     </>
   )
 }

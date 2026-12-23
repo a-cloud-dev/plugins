@@ -1,6 +1,7 @@
 import { X } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
+import { Form } from './Form.tsx'
 
 type Props = { words: Words; onClose: () => void; onSubmit: () => void; submit?: Words; children: ReactNode; more?: ReactNode; error?: string | null }
 
@@ -24,9 +25,8 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
       }}
       onKeyDown={(event) => event.stopPropagation()}
     >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
+      <Form
+        onSend={() => {
           onSubmit()
         }}
       >
@@ -43,11 +43,11 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
           <button type="button" onClick={onClose}>
             {say(['Cancel', 'Abbrechen'])}
           </button>
-          <button type="submit" className="filled">
+          <button type="button" data-send className="filled">
             {say(submit)}
           </button>
         </footer>
-      </form>
+      </Form>
     </dialog>
   )
 }

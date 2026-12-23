@@ -3,6 +3,7 @@ import { useWords } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Known, Model } from '../model.ts'
 import { categoryWords } from '../tabs/formulas.tsx'
+import { Form } from '../../ui/Form.tsx'
 
 const MOST = 300
 
@@ -23,9 +24,8 @@ export function Functions({ model, onClose }: { model: Model; onClose: () => voi
   const insert = ({ name }: Known) => model.run({ id: 'ui.startFunction', params: { name }, words: ['Insert', 'Einfügen'] })
   return (
     <Pane words={['Insert function', 'Funktion einfügen']} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
+      <Form
+        onSend={() => {
           const first = chosen ?? listed[0]
           if (first) insert(first)
         }}
@@ -49,10 +49,10 @@ export function Functions({ model, onClose }: { model: Model; onClose: () => voi
           <div className="known">
             <code>{chosen.signature}</code>
             <p lang="en">{chosen.description}</p>
-            <button type="submit">{say(['Insert', 'Einfügen'])}</button>
+            <button type="button" data-send>{say(['Insert', 'Einfügen'])}</button>
           </div>
         ) : null}
-      </form>
+      </Form>
       <ul className="choices">
         {listed.slice(0, MOST).map((item) => (
           <li key={item.name}>

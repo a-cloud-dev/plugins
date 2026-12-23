@@ -118,7 +118,18 @@ fn writable(extension: &str) -> Result<()> {
     }
 }
 
-pub fn copy(file: &str, folder: Option<String>, extension: Option<String>) -> Result<Entry> {
+fn titled(name: Option<String>, stem: &str) -> String {
+    name.map(|name| name.trim().to_owned())
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| stem.to_owned())
+}
+
+pub fn copy(
+    file: &str,
+    folder: Option<String>,
+    extension: Option<String>,
+    name: Option<String>,
+) -> Result<Entry> {
     let entry = openable(file)?;
     let (stem, held) = entry.name.rsplit_once('.').unwrap_or((&entry.name, ""));
     let extension = extension.filter(|extension| !extension.is_empty());
@@ -126,17 +137,22 @@ pub fn copy(file: &str, folder: Option<String>, extension: Option<String>) -> Re
         writable(extension)?;
     }
     let extension = extension.as_deref().unwrap_or(held);
-    put(&target(folder)?, stem, extension, &sent()?)
+    put(&target(folder)?, &titled(name, stem), extension, &sent()?)
 }
 
-pub fn export(file: &str, extension: &str, folder: Option<String>) -> Result<Entry> {
+pub fn export(
+    file: &str,
+    extension: &str,
+    folder: Option<String>,
+    name: Option<String>,
+) -> Result<Entry> {
     let entry = openable(file)?;
     writable(extension)?;
     let stem = entry
         .name
         .rsplit_once('.')
         .map_or(&*entry.name, |(stem, _)| stem);
-    create_in(&target(folder)?, stem, extension, &sent()?)
+    create_in(&target(folder)?, &titled(name, stem), extension, &sent()?)
 }
 
 pub fn choose_place(folder: &str) -> Result<()> {

@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowDownRight, ArrowUpRight, BookOpen, Calculator, CalendarClock, Eraser, FunctionSquare, Hash, History, Landmark, Search, Sigma, Tag, Tags, Type, Workflow } from 'lucide-react'
+import { AlertTriangle, ArrowDownRight, ArrowUpRight, BookOpen, Calculator, CalendarClock, Eraser, Eye, FunctionSquare, Hash, History, Landmark, Search, Sigma, Tag, Tags, Type, Workflow } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { button, menu, type Control, type Entry, type Tab } from '../../ui/ribbon.ts'
@@ -56,6 +56,7 @@ export function formulas(model: Model): Tab {
         blocks: [
           { stack: [button('ui.trace', ['Trace precedents', 'Spur zum Vorgänger'], ArrowUpRight, { params: { kind: 'precedents' } }), button('ui.trace', ['Trace dependents', 'Spur zum Nachfolger'], ArrowDownRight, { params: { kind: 'dependents' } }), button('ui.clearArrows', ['Remove arrows', 'Pfeile entfernen'], Eraser)] },
           { stack: [button('formulas.showFormulas', ['Show formulas', 'Formeln anzeigen'], FunctionSquare, { on: () => state.status.formulas }), menu('', ['Error checking', 'Fehlerüberprüfung'], AlertTriangle, [{ id: 'ui.errors', words: ['Next cell with an error', 'Nächste Zelle mit Fehler'] }, { id: 'ui.trace', params: { kind: 'error' }, words: ['Trace error', 'Spur zum Fehler'] }]), button('ui.evaluate', ['Evaluate formula', 'Formel auswerten'], Calculator)] },
+          { big: button('ui.watched', ['Watch window', 'Überwachungs- fenster'], Eye, { on: () => model.frame.pane === 'watched' }) },
         ],
       },
       {

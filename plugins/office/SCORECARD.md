@@ -33,12 +33,12 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | --- | --- | --- |
 | Home | Clipboard, Font, Paragraph, Styles, Editing | Paste as text only from the button (CORE-REQUESTS 6) |
 | Insert | Pages, Tables, Illustrations, Links, Comments, Header and footer, Text, Symbols | Media |
-| Draw | | the whole tab, shown when drawing works |
+| Draw | Tools (select, lasso, eraser), pens with colour and width, ink to shape, hide ink | ink to text |
 | Design | Document formatting, Page background | |
 | Layout | Page setup, Paragraph, Arrange | |
 | References | Table of contents, Footnotes, Citations, Captions, Index | Research |
-| Mailings | | the whole tab |
-| Review | Proofing, Language, Comments, Tracking, Changes | Speech, Accessibility, Compare, Protect |
+| Mailings | Create (envelopes, labels), Start, Write and insert fields, Preview results, Finish | sending as mail; fields with a grey ground |
+| Review | Proofing, Speech, Accessibility, Language, Comments, Tracking, Changes, Protect | Compare: the engine reads the second document only from a path of the computer |
 | View | Views, Show, Zoom | Window |
 | Table design, Table layout, Picture, Shape, Header and footer | stand | |
 | Work area | grey, ruler above, status bar with page, words, language, page or flowing view, zoom | ruler at the left |
@@ -50,12 +50,12 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Home | Clipboard, Font, Alignment, Number, Styles, Cells, Editing | |
 | Insert | Tables, Illustrations, Charts, Sparklines, Filters, Links, Comments, Text, Symbols | icons, equations |
 | Page Layout | Themes, Page setup, Scale to fit, Sheet options, Arrange | names of the themes are English |
-| Formulas | Function library, Defined names, Formula auditing, Calculation | watch window |
+| Formulas | Function library, Defined names, Formula auditing, Calculation, with watch window | |
 | Data | Get data, Queries, Sort and filter, Data tools, Forecast, Outline | sources other than text and tables |
 | Review | Proofing, Accessibility, Comments, Protect | spelling |
 | View | Workbook views, Show, Zoom, Window | page layout view; split is left out, the engine shows it only as frozen panes |
 | Chart, Table, Picture, Shape, Slicer, PivotTable | stand when chosen | |
-| Work area | name box, cancel, accept, fx, formula bar that can be pulled larger, frame in green, fill handle, widths by drag and double click, sheet tabs with plus at the left, average, count and sum, zoom | buttons for the views in the status bar |
+| Work area | name box, cancel, accept, fx, formula bar that can be pulled larger, frame in green, fill handle, widths by drag and double click, sheet tabs with plus at the left, average, count and sum, zoom | button for the page layout view |
 
 ### Presentations
 
@@ -73,7 +73,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
 | Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
 
-Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss: `pictures/`.
+Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss, mailings and drawing: `pictures/`.
 
 ## 2. Daily and weekly functions, documents
 
@@ -83,7 +83,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | --- | --- | --- | --- |
 | 3 | New document, from a template | equal | run "cloud", `a_new_file_opens_in_the_chosen_folder` |
 | 3 | Type, delete, select, move with keys and mouse | equal | runs "type", "use"; `typed_text_is_there_after_saving_and_opening_again`, `a_double_press_takes_the_word_and_typing_replaces_only_that` |
-| 3 | Saves itself | equal | run "cloud", `saving_keeps_the_new_content_and_its_version` |
+| 3 | Saves itself | equal | runs "cloud" and "many saves": 42 saves in 45 seconds, all taken; `Ctrl+S` right after a key writes that key too, in a cell it takes the entry first; `saving_keeps_the_new_content_and_its_version` |
 | 3 | Bold, italic, underline, size, font, colour, highlight | equal | runs "type", "use" |
 | 3 | Styles | equal | gallery and list, run "type" |
 | 3 | Lists, alignment, distances, indents | equal | runs "type" and "ruler": the three markers by mouse and arrow keys, the file holds the new indents |
@@ -103,7 +103,11 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 1 | Export with nothing lost | **worse** | rich text loses the footer, Markdown names a picture that does not come with it |
 | 2 | Find a command by its name | equal | `a command is found by its own words, …` |
 | 2 | Compare two documents | missing | |
-| 1 | Mail merge | missing | |
+| 1 | Mail merge | equal without sending mail | run "mail": list from CSV or typed, address block, greeting, rules, preview, find, filter, errors, letters, labels, envelope; the made files read back. In the cloud the letters open as a file of their own. The list is not kept in the file and has to be chosen again after opening. Tests in `kit/office/word/tests/mail.rs`, `letters_of_a_mail_merge_get_a_name_of_their_own` |
+| 1 | Draw with pen, highlighter, eraser, lasso | equal | run "review and draw": strokes counted in the saved file |
+| 1 | Protect a document with a password | equal | run "review and draw": two different passwords refused, typing refused with a reason, protection read back from the file, wrong password refused |
+| 1 | Accessibility checker | equal | run "review and draw": a picture without a description and a floating object are named, each with its remedy |
+| 1 | Read aloud | equal, voice not heard | the sentence read is marked; the machine of the runs has no voice, the bar says so |
 
 ## 2b. Daily and weekly functions, spreadsheets
 

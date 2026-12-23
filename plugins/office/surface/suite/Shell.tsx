@@ -53,10 +53,11 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
   const latest = useRef<Parts | null>(null)
   const [backstage, setBackstage] = useState(false)
   const { printing, print } = usePrinting(surface, latest)
-  const common = useMemo(() => ({ file: () => setBackstage(true), print: () => void print(), save: () => void saving.now(), openLink: ({ address }: Params) => void surface.open(String(address)).catch(() => undefined) }), [print, saving, surface])
+  const keep = useCallback(() => session.finish().then(() => saving.now()), [session, saving])
+  const common = useMemo(() => ({ file: () => void session.finish().then(() => setBackstage(true)), print: () => void session.finish().then(print), save: () => void keep(), openLink: ({ address }: Params) => void surface.open(String(address)).catch(() => undefined) }), [print, keep, session, surface])
   const { form, setForm, open, run, host, press } = useActions({ app, session, readOnly, latest, field, common })
   const state = useStore(session.store, (held) => held) as ReturnType<S['store']['get']>
-  const parts = app.use({ session, state, file, dark, readOnly, field, run })
+  const parts = app.use({ session, state, file, dark, readOnly, field, run, keep: (...made) => saving.made(...made) })
   latest.current = parts
   requests.current = (request) => request.open && void (request.open === 'address' ? open('openLink', request) : open(app.named[request.open] ?? request.open, request.params))
   const ribbon = useTabs(parts.tabs)
@@ -72,13 +73,13 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
     return () => document.removeEventListener('visibilitychange', leave)
   }, [saving])
   const home = async () => {
-    await saving.now()
+    await keep()
     const { state: kept, edited } = saving.store.get()
     if (!edited || (kept !== 'held' && kept !== 'conflict')) return surface.send('home')
     setBackstage(false)
     setForm({ ...LEAVING, done: () => surface.send('home') })
   }
-  const about = () => void saving.now().then(() => surface.send('file'))
+  const about = () => void keep().then(() => surface.send('file'))
   const close = (then?: () => void) => {
     setBackstage(false)
     then?.()

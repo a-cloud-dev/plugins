@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
+import { Form } from '../../ui/Form.tsx'
 
 type Hit = { slide: number; shape: number | null; cell: readonly [number, number] | null; para: number; start: number; end: number; around?: readonly [string, string, string] }
 type Props = { model: Model; replacing: boolean; onReplacing: () => void; onClose: () => void }
@@ -75,9 +76,8 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
   }
   return (
     <Pane words={replacing ? ['Find and replace', 'Suchen und Ersetzen'] : ['Find', 'Suchen']} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
+      <Form
+        onSend={() => {
           next()
         }}
       >
@@ -93,11 +93,11 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         ))}
         <div className="line">
           <output>{hits ? say([`${hits.length} found`, `${hits.length} gefunden`]) : ''}</output>
-          <button type="submit" disabled={!hits?.length}>
+          <button type="button" data-send disabled={!hits?.length}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>
-      </form>
+      </Form>
       {readOnly ? null : replacing ? (
         <div className="replace">
           <label>

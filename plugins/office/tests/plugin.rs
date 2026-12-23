@@ -165,6 +165,31 @@ fn an_export_lies_beside_and_is_not_a_recent_file() -> acloud::Result<()> {
 }
 
 #[test]
+fn letters_of_a_mail_merge_get_a_name_of_their_own() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Letters");
+    app.stand_ins().give_file("1", &folder, true);
+    let file = app
+        .stand_ins()
+        .add_file(Some(&folder), "Invitation.docx", b"one");
+    let made = |app: &mut TestApp, name: &str| {
+        app.stand_ins().attach("made.docx", TYPE, b"many");
+        app.visit(
+            Method::Post,
+            &format!("/edit/{file}/export"),
+            &json!({ "folder": folder, "extension": "docx", "name": name }),
+        )
+    };
+
+    assert_eq!(
+        props(made(&mut app, "Invitation – letters")),
+        "Invitation – letters.docx"
+    );
+    assert_eq!(props(made(&mut app, "  ")), "Invitation 2.docx");
+    Ok(())
+}
+
+#[test]
 fn a_new_file_opens_in_the_chosen_folder() -> acloud::Result<()> {
     let mut app = started()?;
     let folder = app.stand_ins().add_folder(None, "Letters");

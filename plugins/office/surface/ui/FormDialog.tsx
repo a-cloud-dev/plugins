@@ -9,7 +9,7 @@ export type Values = Record<string, Value>
 
 export type Field = { key: string; words: Words; section?: Words } & (
   | { type: 'number'; unit: Unit; least?: number; most?: number; step?: number; empty?: boolean }
-  | { type: 'text'; long?: boolean; hint?: Words; suggestions?: readonly string[] }
+  | { type: 'text'; long?: boolean; secret?: boolean; hint?: Words; suggestions?: readonly string[] }
   | { type: 'choice'; options: readonly (readonly [string, Words])[] }
   | { type: 'check' }
   | { type: 'fact' }
@@ -70,7 +70,7 @@ export function FieldInput({ field, value, onChange }: FieldProps) {
     case 'fact':
       return <output>{Number(value ?? 0).toLocaleString(document.documentElement.lang)}</output>
     case 'text':
-      return field.long ? <textarea rows={4} value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)} /> : <input type="text" value={String(value ?? '')} placeholder={field.hint && say(field.hint)} list={field.suggestions && `list-${field.key}`} onChange={(event) => onChange(event.currentTarget.value)} />
+      return field.long ? <textarea rows={4} value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)} /> : <input type={field.secret ? 'password' : 'text'} autoComplete={field.secret ? 'new-password' : undefined} value={String(value ?? '')} placeholder={field.hint && say(field.hint)} list={field.suggestions && `list-${field.key}`} onChange={(event) => onChange(event.currentTarget.value)} />
     case 'choice':
       return (
         <select value={String(value ?? '')} onChange={(event) => onChange(event.currentTarget.value)}>

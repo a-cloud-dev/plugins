@@ -3,6 +3,7 @@ import { useState } from 'react'
 import type { OpenFile } from '../core/file.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { Logo } from './Logo.tsx'
+import { Form } from './Form.tsx'
 
 export type Step = 'loading' | 'reading' | 'password' | 'failed'
 
@@ -17,9 +18,8 @@ function Password({ wrong, onPassword }: { wrong: boolean; onPassword: (password
   const say = useWords()
   const [password, setPassword] = useState('')
   return (
-    <form
-      onSubmit={(event) => {
-        event.preventDefault()
+    <Form
+      onSend={() => {
         onPassword(password)
       }}
     >
@@ -29,10 +29,10 @@ function Password({ wrong, onPassword }: { wrong: boolean; onPassword: (password
         <input type="password" autoFocus value={password} aria-invalid={wrong} onChange={(event) => setPassword(event.currentTarget.value)} />
       </label>
       {wrong ? <p role="alert">{say(['That password is not right.', 'Das Passwort stimmt nicht.'])}</p> : null}
-      <button type="submit" className="filled">
+      <button type="button" data-send className="filled">
         {say(['Open', 'Öffnen'])}
       </button>
-    </form>
+    </Form>
   )
 }
 

@@ -1,9 +1,11 @@
+mod aloud;
 mod changed;
 mod dark;
 mod editor;
 mod flow;
 mod lent;
 mod link;
+mod made;
 mod press;
 mod view;
 
@@ -65,6 +67,12 @@ impl Engine {
     pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {
         let after = self.save(name)?;
         Ok(office_bridge::losses(before, &after).to_string())
+    }
+
+    pub fn made(&mut self, id: &str, params: &str, name: &str) -> Result<Vec<u8>, JsError> {
+        parse(params)
+            .and_then(|params| self.editor.made(id, &params, name))
+            .map_err(|error| JsError::new(&error))
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {

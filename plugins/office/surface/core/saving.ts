@@ -7,26 +7,18 @@ export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' |
 type Kept = { state: SaveState; edited: boolean; losses: readonly Loss[] | null }
 
 type Bytes = Uint8Array<ArrayBuffer>
-type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null> }
+type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
 const REST_MS = 1500
 const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
-const HOUR_MS = 3_600_000
-const QUICK = 8
-const SPACED_MS = 120_000
-
-export const earliest = (kept: readonly number[], now: number): number => {
-  const recent = kept.filter((at) => at > now - HOUR_MS)
-  return recent.length < QUICK ? 0 : Math.max(0, (recent.at(-1) ?? 0) + SPACED_MS - now)
-}
 
 export class Saving {
   readonly store: Store<Kept>
   private changedAt = 0
-  private kept: readonly number[] = []
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
+  private running: Promise<void> | null = null
   private checked: Promise<void> | null = null
   private answer: ((outcome: string) => void) | null = null
 
@@ -48,12 +40,13 @@ export class Saving {
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
-    const wait = Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now()))
-    this.plan(Math.max(wait, earliest(this.kept, Date.now())))
+    this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
   }
 
-  now(): Promise<void> {
-    return this.store.get().state === 'changed' || this.store.get().state === 'failed' ? this.save() : Promise.resolve()
+  async now(): Promise<void> {
+    await this.work.settled()
+    await this.running
+    if (this.store.get().state === 'changed' || this.store.get().state === 'failed') await this.save()
   }
 
   check(): Promise<void> {
@@ -85,6 +78,14 @@ export class Saving {
     this.surface.send('export', { upload: await this.surface.upload(name, new Blob([await bytes()])), extension })
   }
 
+  async made(part: string, extension: string, bytes: Bytes): Promise<void> {
+    const name = `${this.stem()} – ${part}`
+    const upload = await this.surface.upload(`${name}.${extension}`, new Blob([bytes]))
+    await this.now()
+    const opens = extension === 'docx' && ['saved', 'locked'].includes(this.store.get().state)
+    this.surface.send(opens ? 'copy' : 'export', { upload, extension, name })
+  }
+
   private stem(): string {
     return this.work.name.replace(/\.[^.]*$/, '')
   }
@@ -94,13 +95,17 @@ export class Saving {
     this.timer = setTimeout(() => void this.save(), wait)
   }
 
-  private async save(): Promise<void> {
+  private save(): Promise<void> {
+    this.running = this.write()
+    return this.running
+  }
+
+  private async write(): Promise<void> {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     await this.check()
     if (this.store.get().state === 'held') return
     this.store.set({ state: 'saving' })
-    this.kept = [...this.kept.slice(-QUICK), Date.now()]
     const outcome = await this.send()
     if (outcome === 'saved') {
       this.store.set({ state: 'saved' })
