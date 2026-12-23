@@ -8,7 +8,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
 - Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
 
-## Urgent: line breaks of mails are lost
+## Urgent: line breaks of mails are lost (confirmed 18:40, comes with the correction release)
 
 - **What:** `MailBody` draws `<br>` and the lines of a plain text mail as a space. An address on three lines becomes one line (`pictures/lines-1440-light.png`). It concerns nearly every mail.
 - **Where:** `mail::display` delivers `\n` inside `spans`, but the paragraph in `server/resources/js/ui/richDocument/BlockList.tsx` has no `whitespace-pre-line`; only `preformatted` keeps lines.

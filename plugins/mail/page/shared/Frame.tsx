@@ -3,7 +3,7 @@ import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
 import { TOAST_SECONDS, type Teller } from './act.ts'
-import { count, fill } from './format.ts'
+import { badge, count, fill } from './format.ts'
 import { placePath, setupPath } from './paths.ts'
 import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
@@ -21,7 +21,7 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
   const late = SPOTS.slice(6)
   const item = (spot: (typeof SPOTS)[number]) => {
     const amount = spot.count?.(frame) ?? 0
-    return <NavItem key={spot.place} label={t(`place.${spot.place}`)} count={amount > 0 ? amount : undefined} strong={spot.place === 'inbox' && amount > 0} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
+    return <NavItem key={spot.place} label={t(`place.${spot.place}`)} count={badge(amount)} strong={spot.place === 'inbox' && amount > 0} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
   }
   return (
     <NavSection title={t('nav.mail')} action={all ? t('nav.less') : t('nav.more')} onAction={() => setAll(!all)}>
@@ -57,7 +57,7 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
       {frame.folders
         .filter((folder) => folder.kind === 'folder')
         .map((folder) => (
-          <NavItem key={folder.id} label={folder.name} count={folder.unread > 0 ? folder.unread : undefined} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
+          <NavItem key={folder.id} label={folder.name} count={badge(folder.unread)} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
         ))}
     </NavSection>
   )

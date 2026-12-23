@@ -4,6 +4,6 @@
 
 **Next:** strict pass over the new windows, full height of the list, then lines of weight 1.
 
-**Waits for** (`CORE-REQUESTS.md`): **urgent: `MailBody` loses every line break, one missing class in `BlockList.tsx`**; keys inside a window and Tab into the text (1), full text search under 100 ms (7), signs, paper clip, scrolling (12).
+**Waits for** (`CORE-REQUESTS.md`): the correction release for line breaks in `MailBody` and large counts; keys inside a window and Tab into the text (1), full text search under 100 ms (7), signs, paper clip, scrolling (12).
 
-**Questions:** While a window for writing is open, one-letter keys of Mail count only with the list or the conversation in focus, because Tab after the subject goes to the tool bar and typing there archived mails. I keep it so until request 1 is there. Right?
+**Questions:** none. The answers of 18:40 are taken: letters stay with the list and the conversation, and a count above 9,999 is left out until the correction release.

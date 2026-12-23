@@ -178,3 +178,14 @@ test('marking an open conversation unread goes back to the list, beside the list
   await beside.press(beside.find('Hotkey', 'Mark as unread'))
   expect(lists(beside.visits)).toBe(0)
 })
+
+test('a count the navigation cannot take is left out, the title still says it', async () => {
+  const inbox = async (unread: number) => {
+    const page = await mail({ frame: { ...frame, folders: [{ ...frame.folders[0], unread }] } })
+    return [page.find('NavItem', 'Inbox').props.count, page.find('Page').props.tabTitle]
+  }
+  expect((await inbox(9999))[0]).toBe(9999)
+  const [count, title] = await inbox(10000)
+  expect(count).toBeUndefined()
+  expect(title).toContain('(10,000)')
+})
