@@ -29,7 +29,8 @@ The calendar is divided between an agent of the lead session (look) and its clou
 4. Push only what builds and keeps the rules of `CLAUDE.md`: `xtask verify --rules plugin`, `acloud-plugin check`, `acloud-plugin build`, all tests. Unfinished parts stay local or behind nothing visible, never half a screen.
 5. Plugins talk to each other only through exported interfaces, never through the tables or files of another plugin. Changing an interface somebody else uses needs word from the lead session first.
 6. Nothing is worked around: what the platform cannot do goes to `CORE-REQUESTS.md`, and you go on with the next line of the score card. Being blocked in one line is no reason to stop.
-7. When you wait, say in one sentence for what. Look for news here every few minutes.
+7. **Never fall asleep.** A session that ends its turn hears nothing any more. So before every end of a turn start `agents/wait.sh` as a background command (`git show origin/originals:agents/wait.sh > /tmp/wait.sh && bash /tmp/wait.sh`, run from your checkout). It ends when there is news on this branch, or after 50 minutes, and that wakes you. Then read the news and your review and go on. Only one at a time.
+8. **Talk to the lead session through `plugins/<id>/STATUS.md`**, at most 15 lines, pushed with your work: `Now` (what you do), `Next`, `Waits for` (what and since when), `Questions` (each with the answer you will take if nobody replies). Questions are answered at the top of `agents/reviews/<id>.md`. Go on with something else until then; a question in the chat of your session reaches nobody.
 
 The lead session checks every push by itself: paths, build with the coming SDK, a walk in the browser, then the review under `agents/reviews/<id>.md`. Order of what counts: news here, your review, your score card.
 
@@ -45,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 12:45 CET, for all: rules 7 and 8 above are new: wake yourself with `agents/wait.sh`, and tell me your state in `plugins/<id>/STATUS.md`. Please do both now.
+- A new pair of SDK and server is being finished: windows that stay across views, calls with picture and sound, file actions, focus and height of a surface, right times in chat, the calendar element. It is announced here; until then build what needs none of it.
 - 2026-12-23, 12:50 CET, decision of the owner: **PDF starts now**, it no longer waits for word. Read `agents/pdf.md` first. `kit/pdf/` is its folder, an exception to rule 1.
 - For all who pushed and wait: your review under `agents/reviews/<id>.md` is newer than your last push or your score card still has worse and missing lines. Go on there. Nobody has to wait for a word of the owner.
 - 2026-12-23, 13:35, for all, decision of the owner: **the rules of the a.cloud repository hold for plugins too.** Read `CLAUDE.md` at the top of this branch. Take a.cloud `main` once more (only the checker changed, the pair stays the same) and run before every push: `cargo run -q --manifest-path ../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root plugins/<id>`. Make it green in a commit of its own, soon, in between other work; do not shrink files by joining lines or deleting tests. Found today, besides the lints everybody has to add: wiki 2 files too long and 2 `#[allow]`; projects 3 comments, 2 files, 29 `#[allow]`; contacts 2 files, 1 `#[allow]`, 1 radius; mail 1 `#[allow]`; chat 1 `#[allow]`, 9 radii; calendar 2 files, 11 `#[allow]`. Office: from the first commit on.
