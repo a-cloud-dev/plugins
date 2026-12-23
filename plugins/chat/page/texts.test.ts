@@ -36,6 +36,7 @@ const FAMILIES: Record<string, string[]> = {
   'role.': ['admin', 'moderator'],
   'status.preset.': ['meeting', 'commuting', 'sick', 'holiday', 'remote'],
   'status.until.': ['never', 'half', 'hour', 'four', 'today', 'week'],
+  'week.': ['work', 'week', 'day', 'list'],
   'write.': ['bold', 'italic', 'strike', 'code', 'bullet', 'number', 'quote'],
   'team.sure.': ['leave', 'dissolve'],
 }

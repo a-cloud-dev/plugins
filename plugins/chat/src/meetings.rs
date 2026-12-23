@@ -13,7 +13,8 @@ use crate::teams::TeamPerson;
 
 const LETTERS: &[u8; 20] = b"abcdefghjkmnpqrstvwx";
 const DAY: i64 = 86_400;
-const DAYS_SHOWN: i64 = 14;
+const DAYS_BEFORE: i64 = 8;
+const DAYS_AFTER: i64 = 16;
 
 #[data]
 pub struct MeetingLine {
@@ -191,8 +192,8 @@ pub fn enter(caller: &Caller, rooms: &[RoomLine], typed: &str) -> Result<Entranc
 }
 
 pub fn coming(caller: &Caller, rooms: &[RoomLine], from: Timestamp) -> Result<Vec<MeetingLine>> {
-    let end = Timestamp::from_unix_seconds(from.unix_seconds() + DAYS_SHOWN * DAY);
-    let dated = datebook::between(from, end)?;
+    let away = |days: i64| Timestamp::from_unix_seconds(from.unix_seconds() + days * DAY);
+    let dated = datebook::between(away(-DAYS_BEFORE), away(DAYS_AFTER))?;
     let uids: Vec<String> = dated.iter().map(|one| one.uid.clone()).collect();
     let mut known: HashMap<String, Meeting> = HashMap::new();
     if !uids.is_empty() {

@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Link } from './link.ts'
+import type { Link, MessageView } from './link.ts'
 
 export const LinkContext = createContext<Link | null>(null)
 
@@ -24,5 +24,24 @@ export function useRun() {
     if (!ok) tell('say', reason)
     else if (done !== '') tell('say', t(done))
     return ok
+  }
+}
+
+export function useOpen() {
+  const { open, tell, t } = useLink()
+  return (address: string) => {
+    open(address).catch(() => {
+      void navigator.clipboard.writeText(address)
+      tell('say', t('link.copied'))
+    })
+  }
+}
+
+export function useSave() {
+  const { files, download, tell } = useLink()
+  return ({ id, file }: MessageView) => {
+    const name = `d:${file?.address}`
+    if (files.includes(name)) download(name).catch(() => tell('file', id))
+    else tell('file', id)
   }
 }

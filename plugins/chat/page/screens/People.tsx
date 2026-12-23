@@ -21,7 +21,7 @@ export function People({ frame }: Data) {
     <Frame title={t('message.new')} frame={frame} at="chat" act={act}>
       <Stack gap={3}>
         <Text tone="muted">{t('people.about')}</Text>
-        <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus most={20} />
+        <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus />
         <Button variant="filled" disabled={people.length === 0 || busy} onPress={() => void start()}>{t(people.length > 1 ? 'people.group' : 'people.write')}</Button>
       </Stack>
     </Frame>

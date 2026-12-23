@@ -20,7 +20,7 @@ export function Own() {
   ]
   return (
     <div ref={place}>
-      <button type="button" className="own" title={state} aria-label={`${name}: ${state}`} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}><Face name={name} small /><span className={`presence ${presence}`} /></button>
+      <button type="button" className="own" title={state} aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}><Face name={name} small /><span className={`presence ${presence}`} /><span className="spoken">{`${name}: ${state}`}</span></button>
       {isOpen ? <Choices anchor={place} label={name} items={items} onChoose={(id) => (id === 'later' ? tell('go', '/later') : tell('key', id))} onClose={() => setOpen(false)} /> : null}
     </div>
   )

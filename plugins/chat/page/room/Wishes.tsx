@@ -80,15 +80,6 @@ function Opened({ message, onClose }: { message: MessageView; onClose: () => voi
   )
 }
 
-export function Address({ address, onClose }: { address: string; onClose: () => void }) {
-  const t = useT()
-  return (
-    <Dialog title={t('link.title')} description={t('link.about')} open onClose={onClose}>
-      <RichText label={t('link.title')} readOnly value={{ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: address, marks: [{ type: 'link', attrs: { href: address } }] }] }] }} />
-    </Dialog>
-  )
-}
-
 export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame: Frame; act: Act; onClose: () => void }) {
   const t = useT()
   if (wished === null) return null

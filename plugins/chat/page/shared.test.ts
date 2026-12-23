@@ -8,7 +8,11 @@ import { fitted } from './room/Area.tsx'
 import { spanFrom } from './dialogs/NewMeeting.tsx'
 import type { CallLine, Frame, RoomLine } from './generated.ts'
 import { deskOf } from './room/Area.tsx'
-import { codeOf, nearest } from './screens/Meetings.tsx'
+import { drawnOf } from './dialogs/NewMeeting.tsx'
+import { isSoon, nearest } from './meetings/Agenda.tsx'
+import { entryOf, stepped } from './meetings/Week.tsx'
+import { codeOf } from './screens/Meetings.tsx'
+import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf } from './shared/calls.ts'
 import { spanOf } from './shared/clock.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
@@ -173,4 +177,32 @@ test('the next meeting is the one that has not ended and has a room', () => {
   const all = [meeting('over', '08:00', '09:00'), meeting('entry', '10:00', '11:00', { room: null }), meeting('soon', '10:05', '10:30')]
   expect(nearest(all, at)?.uid).toBe('soon')
   expect(nearest(all.slice(0, 2), at)).toBeUndefined()
+})
+
+test('the calendar shows a meeting with its zone, an entry of all day with days', () => {
+  const meeting = { uid: 'u'.repeat(300), title: '', place: 'Pier 4', people: ['Ben Cole'], start: '2026-05-04T08:00:00Z', end: '2026-05-04T09:00:00Z', all_day: false, room: 'r', code: null, mine: true }
+  const shown = entryOf(meeting, true, 'Without a title')
+  expect(shown).toMatchObject({ title: 'Without a title', start: meeting.start, end: meeting.end, allDay: false, signal: 'green', detail: 'Ben Cole' })
+  expect(shown.id.length).toBe(200)
+  const day = { ...meeting, room: null, all_day: true, start: '2026-05-04T00:00:00Z', end: '2026-05-05T00:00:00Z' }
+  expect(entryOf(day, false, '')).toMatchObject({ start: '2026-05-04', end: '2026-05-05', allDay: true, signal: 'gray', detail: 'Pier 4' })
+  expect(entryOf({ ...meeting, end: '2026-05-04T07:00:00Z' }, false, '').end).toBe(meeting.start)
+  expect(isSoon(meeting, Date.parse('2026-05-04T07:50:00Z'))).toBe(true)
+  expect(isSoon(meeting, Date.parse('2026-05-04T07:30:00Z'))).toBe(false)
+  expect(isSoon(meeting, Date.parse('2026-05-04T09:00:00Z'))).toBe(false)
+})
+
+test('the week walks over the end of a year, a drawn span plans a meeting', () => {
+  expect(stepped('2026-12-28', 'work', 1)).toBe('2027-01-04')
+  expect(stepped('2027-01-01', 'day', -1)).toBe('2026-12-31')
+  const start = new Date(2026, 4, 4, 9, 30)
+  const span = { start: start.toISOString(), end: new Date(start.getTime() + 75 * 60_000).toISOString(), allDay: false }
+  expect(drawnOf(span)).toEqual({ day: '2026-05-04', time: '09:30', minutes: 75 })
+  expect(drawnOf({ start: '2026-05-04', end: '2026-05-05', allDay: true })).toEqual({ day: '2026-05-04', time: '09:00', minutes: 30 })
+})
+
+test('a typed name that nobody has never reaches the plugin as a person', () => {
+  const entries = [{ id: '7', title: 'Ben Cole' }, { id: 'x', title: 'x', typed: true }, { id: 'y', title: 'y', invalid: true }]
+  expect(sorted(entries).known).toEqual([{ id: '7', name: 'Ben Cole' }])
+  expect(sorted(entries).unknown.map((one) => [one.title, one.invalid])).toEqual([['x', true], ['y', true]])
 })

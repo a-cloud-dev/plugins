@@ -67,10 +67,10 @@ p,h1,h2,ul,ol,pre,blockquote{margin:0}
 .words p:only-of-type:not(.large){display:inline}
 .words p:has(.line+.line){display:block!important}
 .emote{font-style:italic}
-.words a{color:var(--primary);text-decoration:none}
-.words a:hover{text-decoration:underline}
+.words a{color:var(--primary);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+.words a:hover{text-decoration-thickness:2px}
 .words ul,.words ol{padding-left:24px}
-.words code{font:13px/1.4 ui-monospace,monospace;color:var(--signal-red);background:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px}
+.words code{font:13px/1.4 ui-monospace,monospace;color:color-mix(in srgb,var(--signal-red),var(--foreground) 30%);background:var(--muted);border:1px solid var(--border);border-radius:4px;padding:1px 4px}
 .words pre{font:13px/1.5 ui-monospace,monospace;background:var(--muted);border:1px solid var(--border);border-radius:6px;padding:8px 10px;overflow-x:auto}
 .words blockquote,.quoted{border-left:4px solid var(--border);padding-left:10px}
 .words .large{font-size:32px;line-height:1.3}

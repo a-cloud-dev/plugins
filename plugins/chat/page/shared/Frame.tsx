@@ -12,9 +12,11 @@ import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
 export type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
 export type Pressed = { does: string; value?: string; count: number } | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; bare?: boolean; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
+
+const numbered = (count: number): number | undefined => (count > 0 ? count : undefined)
 
 function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed: Pressed }) {
   const t = useT()
@@ -30,9 +32,9 @@ function Areas({ frame, at }: { frame: FrameData; at: Place }) {
   const unread = (inTeams: boolean) => frame.rooms.filter((room) => isChannel(room) === inTeams && (room.unread > 0 || room.invited)).length
   return (
     <NavSection>
-      <NavItem label={counted(t('nav.activity'), frame.news)} icon="bell" to="/activity" active={at === 'activity'} />
-      <NavItem label={counted(t('nav.chat'), unread(false))} icon="comment" to="/" active={at === 'chat'} />
-      <NavItem label={counted(t('nav.teams'), unread(true))} icon="people" to="/teams" active={at === 'teams'} />
+      <NavItem label={t('nav.activity')} icon="bell" to="/activity" count={numbered(frame.news)} strong={frame.news > 0} active={at === 'activity'} />
+      <NavItem label={t('nav.chat')} icon="comment" to="/" count={numbered(unread(false))} strong={unread(false) > 0} active={at === 'chat'} />
+      <NavItem label={t('nav.teams')} icon="people" to="/teams" count={numbered(unread(true))} strong={unread(true) > 0} active={at === 'teams'} />
       <NavItem label={t('nav.meetings')} icon="calendar" to="/meetings" active={at === 'meetings'} />
       <NavItem label={t('nav.calls')} icon="clock" to="/calls" active={at === 'calls'} />
     </NavSection>
@@ -88,16 +90,16 @@ function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
   }
 }
 
-export function Frame({ title, tabTitle, frame, at, act, room, team, tools, bare = false, pressed = null, children }: Props) {
+export function Frame({ title, tabTitle, frame, at, act, room, team, tools, bare = false, filled = false, main, pressed = null, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const does = useDoes(frame, room, act, open, t('unreads.allRead'))
   const unread = frame.rooms.filter((one) => one.unread > 0).length
   const named = tabTitle ?? title
   return (
-    <Page title={bare ? '' : title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named}>
+    <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip">
       {bare ? null : <AppHeader title={title}><Spacer />{tools}</AppHeader>}
-      <NavAction label={t('message.new')} icon="edit" onPress={() => act.go('/people')} />
+      <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />
       <Areas frame={frame} at={at} />
       {bare ? null : <Ringing frame={frame} does={does} />}
       {children}

@@ -2,7 +2,7 @@ import { Button, Callout, Empty, Row, Text, useState, useT, useVisit } from '@a-
 import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
 import { Area } from '../room/Area.tsx'
 import { Details } from '../room/Details.tsx'
-import { Address, Wishes, type Wished } from '../room/Wishes.tsx'
+import { Wishes, type Wished } from '../room/Wishes.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Frame, type Pressed } from '../shared/Frame.tsx'
 import { areaOf, type Rail } from '../shared/rail.ts'
@@ -50,7 +50,6 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const visit = useVisit()
   const act = useAct()
   const [wished, wish] = useState<Wished>(null)
-  const [address, setAddress] = useState<string | null>(null)
   const [pressed, press] = useState<Pressed>(null)
   const place = calls ? 'calls' : notices ? 'activity' : area
   const title = t(`nav.${place}`)
@@ -60,10 +59,9 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   return (
     <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} bare>
       {data ? <Asked head={data.head} act={act} /> : null}
-      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onLink={setAddress} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
+      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
       <Wishes wished={wished} frame={frame} act={act} onClose={() => wish(null)} />
-      {address === null ? null : <Address address={address} onClose={() => setAddress(null)} />}
     </Frame>
   )
 }

@@ -10,7 +10,6 @@ import { presenceText, statusText } from '../shared/status.ts'
 import { useLeaving } from './leaving.ts'
 import type { Wished } from './Wishes.tsx'
 
-const UNMEASURED = 4000
 const MOST_PAGES = 5
 const MOST_LETTERS = 236_000
 const MOST_MESSAGES = 150_000
@@ -93,13 +92,13 @@ export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: S
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
-  const addresses = messages.flatMap(({ kind, file }) => (file && (kind === 'image' || file.media_type.startsWith('image/')) ? [`i:${file.address}`] : []))
+  const addresses = messages.flatMap(({ kind, file }) => (file ? [`d:${file.address}`, ...(kind === 'image' || file.media_type.startsWith('image/') ? [`i:${file.address}`] : [])] : []))
   return Object.fromEntries(addresses.map((address) => [address, address]))
 }
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onLink: (address: string) => void; onKey: (does: string, value?: string) => void }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onKey: (does: string, value?: string) => void }
 
 function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const visit = useVisit()
@@ -132,11 +131,8 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
   }
 }
 
-let known: number | undefined
-
 export function Area(props: Props) {
   const t = useT()
-  const [height, setHeight] = useState(known ?? UNMEASURED)
   const canvas = useSurface()
   const { frame, area, data, notices, calls, act } = props
   const talk = useTalk(props)
@@ -150,18 +146,13 @@ export function Area(props: Props) {
     ...talk,
     remove: (said) => (data ? leaving.remove(data.room.id, String(said)) : undefined),
     undo: (said) => leaving.undo(String(said)),
-    height: (said) => {
-      known = said === null ? undefined : Number(said)
-      setHeight(known ?? UNMEASURED)
-    },
     call: (said) => void answer(said as unknown as Called),
     say: (said) => act.say(String(said)),
     go: (said) => act.go(String(said)),
     ring: (said) => (data ? void startCall(act, data.room.id, said === 'audio') : undefined),
-    link: (said) => props.onLink(String(said)),
     channelIn: (said) => props.onKey('channelIn', String(said)),
     shelf: (said) => props.onKey('shelf', String(said)),
   }
-  const all = data ? [...data.messages, ...(data.thread?.messages ?? [])] : []
-  return <Surface name="talk" height={height} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  const all = data ? [...data.messages, ...(data.thread?.messages ?? []), ...(data.files ?? [])] : []
+  return <Surface name="talk" height="fill" autoFocus={data !== null} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

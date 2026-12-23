@@ -138,9 +138,9 @@ function History({ calls }: { calls: CallLine[] }) {
   const { t } = useLink()
   const [way, setWay] = useState<string>('all')
   const shown = calls.filter((call) => way === 'all' || call.way === way)
-  if (calls.length === 0) return <main className="choose"><b>{t('calls.empty')}</b><br />{t('calls.about')}</main>
+  if (calls.length === 0) return <div className="choose"><b>{t('calls.empty')}</b><br />{t('calls.about')}</div>
   return (
-    <main className="history">
+    <div className="history">
       <header className="head-bar">
         <h2>{t('calls.history')}</h2>
         <div className="ways" role="group" aria-label={t('list.filter')}>
@@ -149,7 +149,7 @@ function History({ calls }: { calls: CallLine[] }) {
       </header>
       <ul>{shown.map((call) => <Past key={call.id} call={call} />)}</ul>
       {shown.length === 0 ? <p className="none">{t('calls.nothing')}</p> : null}
-    </main>
+    </div>
   )
 }
 

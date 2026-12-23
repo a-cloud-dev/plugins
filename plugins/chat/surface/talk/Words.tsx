@@ -1,19 +1,18 @@
 import { memo } from 'react'
 import { withEmoji } from '../../page/shared/emoji.ts'
-import { useLink } from './context.ts'
+import { useOpen } from './context.ts'
 import { blocksOf, FOR_ALL, isOnlyEmoji, type Block, type Part } from './markup.ts'
 
 const TAGS = { bold: 'strong', italic: 'em', strike: 's', code: 'code' } as const
 
 function Address({ address }: { address: string }) {
-  const { tell } = useLink()
-  const open = () => tell('link', address)
+  const open = useOpen()
   return (
     <a
       href={address}
       onClick={(event) => {
         event.preventDefault()
-        open()
+        open(address)
       }}
     >
       {address.replace(/^https?:\/\//, '')}

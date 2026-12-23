@@ -130,7 +130,7 @@ function Body({ message }: { message: MessageView }) {
   const { subject, rest } = isChannelRoom(data) ? subjectOf(message.text) : { subject: '', rest: message.text }
   return (
     <>
-      {subject === '' ? null : <h3 className="subject">{subject}</h3>}
+      {subject === '' ? null : <h2 className="subject">{subject}</h2>}
       {message.quote ? <div className="quoted"><b>{message.quote.name}</b> {message.quote.words || t('message.deleted')}</div> : null}
       {message.text === '' ? null : <div className={`words${message.kind === 'emote' ? ' emote' : ''}`}><Words text={rest} people={data.people} me={data.name} />{message.edited ? <span className="quiet small"> {t('message.edited')}</span> : null}</div>}
       <Attached message={message} />

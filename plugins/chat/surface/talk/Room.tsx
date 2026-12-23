@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLink, useRun } from './context.ts'
 import { Composer } from './Composer.tsx'
 import { Feed } from './Feed.tsx'
@@ -8,6 +8,7 @@ import { Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
+import { readyToType } from './ready.ts'
 import { useReading } from './useReading.ts'
 
 function Told() {
@@ -82,11 +83,12 @@ export function Room() {
       else main.onQuote({ event: lastOther.id, name: lastOther.name, words: lastOther.text.slice(0, 140) })
     },
   })
+  useEffect(() => (data.at === null ? readyToType() : undefined), [])
   const waiting = pending.waiting.filter((one) => one.thread === null)
   const isAnswering = waiting.some((one) => one.failed === '')
   const isOver = data.thread !== null && data.files === null
   return (
-    <main className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
+    <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       <Head />
       {data.files === null ? <section className="pane main" aria-label={data.title}>
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
@@ -94,6 +96,6 @@ export function Room() {
         {data.canSend ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.encrypted ? 'room.encrypted' : 'room.readOnly')}</p>}
       </section> : <FileList />}
       {isOver ? <Thread around={side} pending={pending} quote={quote?.inThread ? quote.quote : null} onQuote={() => setQuote(null)} /> : null}
-    </main>
+    </div>
   )
 }

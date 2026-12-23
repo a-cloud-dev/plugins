@@ -90,11 +90,11 @@ fn conversations_are_starred_and_sorted_into_own_sections() {
 #[test]
 fn a_status_is_seen_by_others_until_it_is_over() {
     let mut office = Office::start();
-    let status = json!({"emoji": "🌴", "words": "On holiday", "until": from_now(1)});
+    let status = json!({"emoji": "🌴", "words": "On holiday", "until": from_now(4)});
     assert_eq!(office.post("/status", status), Answer::Done);
     let members = office.be("ben").talk()["head"]["members"].clone();
     assert_eq!(members[0]["status"]["words"], "On holiday");
-    std::thread::sleep(std::time::Duration::from_millis(1200));
+    std::thread::sleep(std::time::Duration::from_millis(4200));
     let members = office.talk()["head"]["members"].clone();
     assert_eq!(members[0]["status"]["words"], "");
 }

@@ -71,6 +71,7 @@ h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .tool.wide{display:flex;gap:4px;width:auto;padding:0 8px;font-size:13px}
 .joining{display:flex;align-items:center;gap:6px;margin-right:6px}
 .only-small{display:none}
+.spoken{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .bubbles .lines{padding-inline:12px}
 .bubbles .day::before,.bubbles .day::after,.posts .day::before,.posts .day::after{content:none}
 .bubbles .day,.posts .day{justify-content:center;margin-block:14px 4px}

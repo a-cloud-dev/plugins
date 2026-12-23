@@ -1,13 +1,11 @@
-import { Button, Dialog, Empty, Form, List, ListItem, Menu, Row, Section, Stack, Tag, Text, TextField, useState, useT, type Mark } from '@a-cloud/ui'
-import { post, type MeetingLine, type Meetings as Data } from '../generated.ts'
-import { NewMeeting } from '../dialogs/NewMeeting.tsx'
+import { Button, Dialog, Empty, Form, Menu, Row, Select, Stack, TextField, useRemember, useState, useT } from '@a-cloud/ui'
+import { NewMeeting, type Drawn } from '../dialogs/NewMeeting.tsx'
+import { post, type Meetings as Data } from '../generated.ts'
+import { Agenda, isSoon, nearest, Next } from '../meetings/Agenda.tsx'
+import { stepped, VIEWS, Week, type Shown } from '../meetings/Week.tsx'
 import { newKey, useAct, type Act, type Outcome } from '../shared/act.ts'
-import { dayOf, sameDay, timeOf } from '../shared/clock.ts'
+import { dayKey, isoAt, monthOf, startOfDay } from '../shared/clock.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { pathOf } from '../shared/rooms.ts'
-
-const NEAR_MS = 15 * 60_000
-const FACES = 3
 
 export const codeOf = (typed: string): string => /(?:\/join\/)?([a-z0-9-]+)\/?$/i.exec(typed.trim())?.[1]?.toLowerCase() ?? ''
 
@@ -35,114 +33,75 @@ function Joining({ act, onClose }: { act: Act; onClose: () => void }) {
   )
 }
 
-const days = (meetings: MeetingLine[]): MeetingLine[][] =>
-  meetings.reduce<MeetingLine[][]>((all, meeting) => {
-    const last = all.at(-1)
-    if (last?.[0] && sameDay(last[0].start, meeting.start)) last.push(meeting)
-    else all.push([meeting])
-    return all
-  }, [])
+type BarProps = { shown: Shown; day: string; onShow: (shown: Shown) => void; onDay: (day: string) => void }
 
-export const nearest = (meetings: MeetingLine[], now = Date.now()): MeetingLine | undefined =>
-  meetings.find((meeting) => meeting.room !== null && !meeting.all_day && Date.parse(meeting.end) > now)
-
-const spanned = (meeting: MeetingLine, t: (key: string) => string): string =>
-  meeting.all_day ? t('meeting.allDay') : `${timeOf(meeting.start, t('locale'))} – ${timeOf(meeting.end, t('locale'))}`
-
-type ItemProps = { meeting: MeetingLine; isLive: boolean; act: Act }
-
-function Next({ meeting, isLive, act }: ItemProps) {
+function Views({ shown, onShow }: Pick<BarProps, 'shown' | 'onShow'>) {
   const t = useT()
-  const isNear = isLive || Date.parse(meeting.start) - Date.now() < NEAR_MS
-  const more = [
-    ...(meeting.code === null ? [] : [{ id: 'link', label: t('meeting.link'), icon: 'link' as const, copy: `/join/${meeting.code}` }]),
-    { id: 'chat', label: t('meeting.chat'), icon: 'comment' as const },
-  ]
+  return <Select compact label={t('week.view')} value={shown} options={VIEWS.map((value) => ({ value, label: t(`week.${value}`) }))} onChange={(next) => onShow(VIEWS.find((one) => one === next) ?? 'work')} />
+}
+
+function Steps({ shown, day, onDay }: Omit<BarProps, 'onShow'>) {
+  const t = useT()
   return (
-    <Section title={t('meeting.next')}>
-      <Stack gap={3}>
-        <Stack gap={1}>
-          <Text size="large">{meeting.title || t('meeting.untitled')}</Text>
-          <Text tone="muted">{`${dayOf(meeting.start, t('locale'))}, ${spanned(meeting, t)}`}</Text>
-          {isLive ? <Row><Tag label={t('call.running')} signal="green" strong /></Row> : null}
-        </Stack>
-        <Row gap={2}>
-          <Button variant={isNear ? 'filled' : 'outlined'} onPress={() => act.go(`/call/${meeting.room}`)}>{t('call.join')}</Button>
-          <Menu label={t('meeting.more')} icon="more" items={more} onChoose={(id) => id === 'chat' && act.go(pathOf(meeting.room ?? ''))} />
-        </Row>
-        {meeting.people.length === 0 ? null : (
-          <List label={t('panel.members')}>
-            {meeting.people.map((name) => <ListItem key={name} title={name} leading={[{ kind: 'avatar', name }]} />)}
-          </List>
-        )}
-      </Stack>
-    </Section>
+    <>
+      <Button onPress={() => onDay(stepped(day, shown, -1))}>{t('week.back')}</Button>
+      <Button onPress={() => onDay(dayKey(Date.now()))}>{t('week.today')}</Button>
+      <Button onPress={() => onDay(stepped(day, shown, 1))}>{t('week.on')}</Button>
+    </>
   )
 }
 
-function Item({ meeting, isLive }: Omit<ItemProps, 'act'>) {
-  const t = useT()
-  const { room, people } = meeting
-  const isNow = Date.parse(meeting.start) <= Date.now() && Date.parse(meeting.end) > Date.now()
-  const faces: Mark[] = people.slice(0, FACES).map((name) => ({ kind: 'avatar', name, label: name }))
-  if (people.length > FACES) faces.push({ kind: 'text', text: `+${people.length - FACES}`, tone: 'muted' })
-  if (isLive) faces.push({ kind: 'tag', label: t('call.running'), signal: 'green', strong: true, to: `/call/${room}` })
-  else if (isNow && !meeting.all_day) faces.push({ kind: 'tag', label: t('meeting.now'), signal: 'blue' })
-  return (
-    <ListItem
-      title={meeting.title || t('meeting.untitled')}
-      description={[spanned(meeting, t), room === null ? meeting.place : ''].filter(Boolean).join(' · ')}
-      leading={[{ kind: 'icon', icon: room === null ? 'calendar' : 'people', label: t(room === null ? 'meeting.entry' : 'meeting.one'), framed: true }]}
-      trailing={faces}
-      to={room === null ? undefined : pathOf(room)}
-    />
-  )
-}
-
-function Agenda({ meetings, live }: { meetings: MeetingLine[]; live: string[] }) {
-  const t = useT()
-  return (
-    <Stack gap={4}>
-      {days(meetings).map((day) => {
-        const title = dayOf(day[0]?.start ?? '', t('locale'))
-        return (
-          <Section key={title} title={title}>
-            <List label={title}>{day.map((meeting) => <Item key={`${meeting.uid} ${meeting.start}`} meeting={meeting} isLive={meeting.room !== null && live.includes(meeting.room)} />)}</List>
-          </Section>
-        )
-      })}
-    </Stack>
-  )
-}
-
-export function Meetings({ frame, meetings, live }: Data) {
+export function Meetings({ frame, meetings, live, from }: Data) {
   const t = useT()
   const act = useAct()
   const [opened, open] = useState<'plan' | 'join' | null>(null)
+  const [drawn, setDrawn] = useState<Drawn | undefined>(undefined)
+  const [remembered, show] = useRemember<string>('work', 'meetings')
   const [key] = useState(newKey)
+  const shown = VIEWS.find((one) => one === remembered) ?? 'work'
+  const day = dayKey(Date.parse(from))
+  const isToday = day === dayKey(Date.now())
+  const isLive = (room: string | null) => room !== null && live.includes(room)
   const now = async () => {
     const { ok, value, reason } = await act.ask<Outcome>(post('/meetings/now'), { title: t('meeting.of').replace('{name}', frame.name), key })
     if (!ok) act.say(reason)
     else if (value?.go) act.go(value.go)
   }
-  const next = nearest(meetings)
+  const plan = (span?: Drawn) => {
+    setDrawn(span)
+    open('plan')
+  }
+  const goTo = (next: string) => act.go(`/meetings?from=${isoAt(next, 12, 0)}`)
+  const since = isToday ? Date.now() : startOfDay(Date.parse(from))
+  const coming = meetings.filter((meeting) => Date.parse(meeting.end) > since)
+  const next = isToday ? nearest(coming) : undefined
+  const isNear = next !== undefined && (isLive(next.room) || isSoon(next))
+  const more = [
+    { id: 'plan', label: t('meeting.new'), icon: 'calendar' as const },
+    { id: 'join', label: t('meeting.join'), icon: 'link' as const },
+    ...(isNear ? [{ id: 'now', label: t('meeting.meetNow'), icon: 'phone' as const }] : []),
+    { id: 'today', label: t('week.today'), icon: 'clock' as const, separator: true },
+  ]
   const tools = (
     <>
-        <Button variant="filled" onPress={() => void now()}>{t('meeting.meetNow')}</Button>
-        <Button onPress={() => open('plan')}>{t('meeting.new')}</Button>
-        <Button onPress={() => open('join')}>{t('meeting.join')}</Button>
+      <Views shown={shown} onShow={show} />
+      <Button variant="filled" onPress={() => (isNear ? act.go(`/call/${next.room}`) : void now())}>{t(isNear ? 'call.join' : 'meeting.meetNow')}</Button>
+      <Menu label={t('meeting.more')} icon="more" items={more} onChoose={(id) => (id === 'today' ? goTo(dayKey(Date.now())) : id === 'join' ? open('join') : id === 'now' ? void now() : plan())} />
+      <Steps shown={shown} day={day} onDay={goTo} />
     </>
   )
+  const agenda = <Agenda meetings={coming} live={live} />
   return (
-    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools}>
-      {meetings.length === 0 ? <Empty icon="calendar" title={t('meetings.empty')} body={t('meetings.about')} /> : null}
-      {next === undefined ? <Agenda meetings={meetings} live={live} /> : (
+    <Frame title={shown === 'list' ? t('nav.meetings') : monthOf(from, t('locale'))} tabTitle={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools} main={{ label: t('meeting.new'), onPress: () => plan() }} filled={shown !== 'list'}>
+      {shown !== 'list' ? <Week shown={shown} day={day} meetings={meetings} isLive={isLive} act={act} onDay={goTo} onDrawn={plan} /> : null}
+      {shown === 'list' && coming.length === 0 ? <Empty icon="calendar" title={t('meetings.empty')} body={t('meetings.about')} /> : null}
+      {shown !== 'list' ? null : next === undefined ? agenda : (
         <Stack gap={6} columns={2}>
-          <Next meeting={next} isLive={next.room !== null && live.includes(next.room)} act={act} />
-          <Agenda meetings={meetings} live={live} />
+          <Next meeting={next} isLive={isLive(next.room)} act={act} />
+          {agenda}
         </Stack>
       )}
-      {opened === 'plan' ? <NewMeeting act={act} onClose={() => open(null)} /> : null}
+      {opened === 'plan' ? <NewMeeting act={act} drawn={drawn} onClose={() => open(null)} /> : null}
       {opened === 'join' ? <Joining act={act} onClose={() => open(null)} /> : null}
     </Frame>
   )

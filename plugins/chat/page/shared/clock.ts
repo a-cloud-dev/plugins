@@ -1,12 +1,14 @@
 const DAY = 86_400_000
 
-const startOfDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0)
+export const startOfDay = (time: number): number => new Date(time).setHours(0, 0, 0, 0)
 
 export const daysApart = (one: number, other: number): number => Math.round((startOfDay(one) - startOfDay(other)) / DAY)
 
 export const sameDay = (one: string, other: string): boolean => daysApart(Date.parse(one), Date.parse(other)) === 0
 
 export const timeOf = (at: string, locale: string): string => new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(new Date(at))
+
+export const monthOf = (at: string, locale: string): string => new Intl.DateTimeFormat(locale, { month: 'long', year: 'numeric' }).format(new Date(at))
 
 export function dayOf(at: string, locale: string, now = Date.now()): string {
   const time = Date.parse(at)

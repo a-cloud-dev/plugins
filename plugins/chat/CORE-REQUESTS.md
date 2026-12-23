@@ -2,36 +2,7 @@
 
 Each entry says what is missing, what a user notices today, and the interface the plugin would use. What costs users most comes first. Nothing here is worked around in the plugin.
 
-## 1. The side bar as a narrow strip
-
-**Asked for by the owner on 2026-12-23**, after seeing the three columns: two side bars beside each other are one too many.
-**Missing:** the side bar of the cloud is 224 px wide with words. A plugin can neither narrow it nor hide it (`Shell.tsx`: only the reader folds it away with the menu button). Beside the list of chats it reads as a second navigation.
-**A user notices:** 544 px of 1440 are navigation, before the first message.
-**Interface:** `<Page nav="strip">`: at 1024 px and wider the side bar is about 64 px wide, each `NavItem` shows its icon with a small word below, a count or a dot at the icon, and the button for new things is a plus. The list of the plugin stands directly beside it. Below 1024 px nothing changes. The plugin needs one word for it, nothing else.
-
-## 2. Times of messages are wrong on the real server
-
-**Fault:** the server hands `origin_server_ts` out as it is, in milliseconds (`crates/core/src/capabilities/chat/fold.rs`, `at: row.origin_server_ts.unsigned_abs()`). The SDK reads the number as seconds (`crates/acloud/src/host/wasm/chat.rs`, `fn time(seconds: u64)`). The value is cut to the last possible moment.
-**A user notices:** every message carries "31 December 9999, 23:59". Days are not told apart, and rooms cannot be sorted by time. The same holds for `Receipt::at`. The stand-in of the tests gives seconds, so no test sees it. For the pictures and the walk in the browser the unit was corrected in a private copy of the SDK; the plugin itself is built with the official one.
-**Interface:** one unit on both sides, written into `chat.wit`. The plugin needs no change.
-
-## 3. The focus never reaches a surface
-
-**Missing:** the frame of a `Surface` may not take the focus before the first click into it (`focus-without-user-activation is not allowed in this document`), and the page cannot give it. This is also so after a click on a channel in the side bar.
-**A user notices:** one opens a chat and wants to type. Here one click into the field comes first, every time.
-**Interface:** `canvas.focus()` from `useSurface`, and `<Surface autoFocus>`.
-
-## 4. The height of a surface
-
-The height is fixed: `100dvh - 12rem`, or a number of pixels. The owner did not accept the empty strip this left below a chat, so the plugin measures: it asks for a tall frame once, sees how much of it is visible, and asks for that number. This follows a window that gets smaller or changes its width. A window that only gets taller is not noticed until the page is loaded again.
-**Interface:** `<Surface height="fill">`, as high as the page leaves room. The measuring (`useHeight` in `surface/talk.tsx`) is deleted then.
-
-The title line of the page is left out in Chat, Teams and Activity by an empty `title`, because a second head stood above the one of the conversation. If that is not meant to work, please offer `<Page header={false}>`.
-
-## 5. Links and downloads out of a surface
-
-The frame may neither open an address nor save a file. A link in a message and a file take a dialog of the page and a second click.
-**Interface:** `surface.open(address)`, opened by the page in a new tab, and `surface.download(name)` for a file the page handed over.
+**Delivered with SDK d71ddcb and taken up:** 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14. The numbers of the others stay.
 
 ## 6. Rooms in the search of the cloud
 
@@ -61,11 +32,6 @@ Mentions of the person across rooms, files of a room, pinned events, and `Notify
 `Room` has a name but not who the other person is. Their status is shown only after the room was opened.
 **Interface:** `Room::person: Option<String>`.
 
-## 11. Counts in the side bar
-
-`NavItem` has a label, an icon and a colour, but no count and no strong text. The plugin writes the count into the label: `fleet (2)`.
-**Interface:** `NavItem count strong`.
-
 ## 12. Files of a message without a copy
 
 A page cannot show a file of a room. The plugin copies it into its own storage for a day.
@@ -79,9 +45,9 @@ Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in t
 
 - Shortcuts with `mod` and a letter, and `escape`, while typing.
 - Do not disturb for all plugins at once.
-- **A fault, every plugin with a surface:** `theme.dark` is `false` when a page is loaded in dark mode, until the person changes the mode. `resources/views/app.html` sets only `data-theme`, while `surfaceTheme()` asks for the class `dark`. A user notices light scroll bars and fields in a dark app, and wrong colours under `.dark`. Either `dataset.theme === 'dark'` there or the class in the page.
 - A `Surface` shows nothing until its frame has loaded, a white area on a slow line. A quiet sign of loading after half a second, drawn by the core.
-- For screen readers: a page with `<Page title="">` has no heading of the first level, and the frame `/plugin-realm` has no `lang`.
+- In `Calendar` the spoken name of a day and of an entry does not hold the words one sees (axe, `label-content-name-mismatch`): the time is spoken in another form than it is written.
+- For screen readers: a page with `fill` has no heading of the first level, although it has a `title`, and the frame `/plugin-realm` has no `lang`.
 
 ## 15. What the service for calls needs for meetings
 
@@ -139,10 +105,18 @@ Kinds of things this app has, what a card of each shows, and what it opens. A ca
 Something that comes from outside and asks for an answer, such as a call, a reminder or a question of another person, needs a place above the page. `Callout` pushes the content down, `Toast` holds only text and no buttons, `Popover` opens only from its own button. In our surfaces we draw the card ourselves, on pages of the kit we cannot.
 **Interface:** `<Notice avatar title text actions onAction>`, at the top right, above everything, announced to screen readers, moving nothing. Calendar and tasks need the same for reminders.
 
-The kit also has no icons for video and phone and no size for `Avatar`. This is why the calls are drawn in the surface.
+The kit has an icon for the phone now, but none for video.
 
 ## 21. The window that stays
 
 **For `keep` on `DockWindow`, exactly:** one window per person with a running call: picture of the one who speaks, name, time, and buttons for microphone, camera, back to the call and hang up. It appears when the person leaves `/call/{room}` while still in, and goes with hanging up.
 The sound must not break off between the page and the window: the connection has to live in the kept part from the start, and the page only shows it larger. About 320 by 200 px, on a phone a line at the top.
 A second use: one conversation kept open beside another app, 360 by 480 px, with its own surface. Losing the line or signing out closes both.
+
+## 22. Between phone and desk, and heads that fit
+
+**From 720 to 1023 px** a page with `nav="strip"` shows its areas neither at the side nor at the bottom, only behind the menu button. A tablet held upright loses the five areas.
+**Interface:** the strip from 720 px on; it takes 68 px.
+
+**The head of a page on a phone** has one line that is cut off at the edge. Our calendar has a view, "Meet now", a menu and three buttons to walk: on 375 px the first of the three is cut. They are not needed there, because `Calendar` draws its own arrows.
+**Interface:** `hideOnNarrow` on `Button`, `IconButton` and `Select` in `AppHeader`, as columns of a `Table` have it, or a head that puts what does not fit into a menu. And icons `back` and `forward`, so that walking takes 64 px instead of 220.

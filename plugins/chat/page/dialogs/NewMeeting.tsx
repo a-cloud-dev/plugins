@@ -1,4 +1,4 @@
-import { Button, DateField, Dialog, Form, Row, Select, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, DateField, Dialog, Form, Row, Select, TextField, TimeField, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
 import { dayKey, isoAt } from '../shared/clock.ts'
@@ -22,13 +22,23 @@ export function spanFrom(day: string, time: string, minutes: number): { starts_a
   return { starts_at, ends_at: end.toISOString(), local_start: local(new Date(starts_at)), local_end: local(end) }
 }
 
-export function NewMeeting({ act, onClose }: { act: Act; onClose: () => void }) {
+export type Drawn = { day: string; time: string; minutes: number }
+
+export function drawnOf({ start, end, allDay }: { start: string; end: string; allDay: boolean }): Drawn {
+  if (allDay) return { day: start.slice(0, 10), time: '09:00', minutes: 30 }
+  const minutes = Math.round((Date.parse(end) - Date.parse(start)) / 60_000)
+  return { day: dayKey(Date.parse(start)), time: new Date(start).toTimeString().slice(0, 5), minutes: Math.max(15, minutes) }
+}
+
+const lengths = (minutes: string): string[] => [...new Set([...LENGTHS, minutes])].sort((one, other) => Number(one) - Number(other))
+
+export function NewMeeting({ act, drawn, onClose }: { act: Act; drawn?: Drawn; onClose: () => void }) {
   const t = useT()
   const [title, setTitle] = useState('')
   const [about, setAbout] = useState('')
   const [people, setPeople] = useState<Chosen[]>([])
-  const [start, setStart] = useState(nextHalfHour)
-  const [minutes, setMinutes] = useState('30')
+  const [start, setStart] = useState(() => drawn ?? nextHalfHour())
+  const [minutes, setMinutes] = useState(String(drawn?.minutes ?? 30))
   const [repeat, setRepeat] = useState('')
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
@@ -49,9 +59,9 @@ export function NewMeeting({ act, onClose }: { act: Act; onClose: () => void }) 
         <TextField label={t('meeting.title')} placeholder={t('meeting.example')} value={title} onChange={setTitle} maxLength={120} autoFocus required />
         <PeoplePicker label={t('meeting.people')} chosen={people} onChange={setPeople} act={act} />
         <Row gap={2} wrap>
-          <DateField label={t('remind.day')} value={start.day} min={dayKey(Date.now())} onChange={(day) => setStart({ ...start, day })} />
-          <TextField label={t('meeting.start')} value={start.time} onChange={(time) => setStart({ ...start, time })} error={span ? undefined : t('remind.badTime')} />
-          <Select label={t('meeting.length')} value={minutes} options={LENGTHS.map((value) => ({ value, label: t('meeting.minutes').replace('{count}', value) }))} onChange={setMinutes} />
+          <DateField label={t('remind.day')} value={start.day} min={dayKey(Date.now())} onChange={(day) => setStart({ day, time: start.time })} />
+          <TimeField label={t('meeting.start')} value={start.time} onChange={(time) => setStart({ day: start.day, time })} error={span ? undefined : t('remind.badTime')} />
+          <Select label={t('meeting.length')} value={minutes} options={lengths(minutes).map((value) => ({ value, label: t('meeting.minutes').replace('{count}', value) }))} onChange={setMinutes} />
           <Select label={t('meeting.repeat')} value={repeat} options={REPEATS.map((value) => ({ value, label: t(`meeting.repeat.${value === '' ? 'never' : value}`) }))} onChange={setRepeat} />
         </Row>
         <TextField label={t('meeting.words')} value={about} onChange={setAbout} multiline maxLength={2000} />

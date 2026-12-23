@@ -25,7 +25,7 @@ export function useTone(isOn: boolean) {
     if (!isOn) return
     const audio = new AudioContext()
     const play = () => (audio.state === 'running' ? chime(audio) : undefined)
-    void audio.resume().then(play)
+    audio.resume().then(play, () => undefined)
     const timer = setInterval(play, EVERY_MS)
     return () => {
       clearInterval(timer)

@@ -240,6 +240,10 @@ fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
     let coming = "/meetings?from=2027-02-28T00:00:00Z";
     let line = office.props(coming)["meetings"].clone();
     assert_eq!(line.as_array().map(Vec::len), Some(1));
+    let past = "/meetings?from=2027-03-05T11:00:00Z";
+    assert_eq!(office.props(past)["meetings"], line);
+    let later = "/meetings?from=2027-03-20T11:00:00Z";
+    assert_eq!(office.props(later)["meetings"], json!([]));
     assert_eq!(line[0]["title"], "Crane, tides; and more");
     assert_eq!(line[0]["people"], json!(["ada", "ben"]));
     assert_eq!(

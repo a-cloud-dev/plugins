@@ -4,8 +4,6 @@ Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23
 
 **How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
-Runs and pictures were made with one correction in a private copy of the SDK: the unit of the times, CR 2. With the official SDK every message carries the year 9999 until that is fixed.
-
 ## 1. Layout
 
 Pictures at 1440 and 375, light and dark: `pictures/`.
@@ -14,11 +12,12 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | --- | --- |
 | Side bar holds only the five areas | done |
 | List column of 320 px, content beside it, one column at a time on a phone | done |
-| **One navigation instead of two (owner, 2026-12-23)** | **not done**: the plugin cannot narrow the side bar of the cloud. Requested as CR 1, first of all |
+| **One navigation instead of two (owner, 2026-12-23)** | done: a strip of icons, 68 px, on a phone the five areas at the bottom. Between 720 and 1023 px they are only behind the menu, CR 22 |
 | Chat list: picture, name, last line, time, unread bold with a dot, Pinned and Recent, filters Unread, Meetings, Muted | done |
 | Presence dot in the chat list | not done: the list does not say who the other person is, CR 10. The dot stands in the head and in the list of people |
 | One head line instead of two, filters behind one button, no empty strip below (owner, 2026-12-23) | done |
-| No numbers in brackets | in the list done; the five areas still show them, CR 11 |
+| No numbers in brackets | done, the count stands at the icon |
+| Content touches the edges, no white strip, follows the window | done |
 | Bubbles: own at the right, others at the left with a picture, name and time once above a run | done |
 | Reactions at the lower edge, actions above the bubble, answer quotes in the bubble, no threads in a chat | done |
 | Small read sign at the last message, who is typing above the field | done |
@@ -27,9 +26,9 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | One rounded writing line, format bar on demand | done |
 | Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
-| Meetings: the next one with its people, Join and a link to copy beside the list of two weeks, each row with its people and state at the right | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`. The week view waits for the calendar element |
+| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. On a phone the head is cut at the right, CR 22 |
 | Calls: people with pictures of 36 px and icons for video and audio beside the history, filters from All, a call button in each row | done, picture and sound wait for the service |
-| Somebody is calling: a card at the top right that moves nothing | done in Activity, Chat, Teams and Calls. On Meetings, search and the other pages of the kit it is still a bar in the page, CR 20 |
+| Somebody is calling: a card at the top right that moves nothing | done in Activity, Chat, Teams and Calls. On Calendar, search and the other pages of the kit it is still a bar in the page, CR 20 |
 | Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
 | Head of a group: up to three pictures of its members | done; the list still shows the sign, it does not say who the members are, CR 10 |
 | Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
@@ -44,13 +43,13 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | Weight | Function in Teams | State | Proof or gap | Help |
 | --- | --- | --- | --- | --- |
 | 3 | Write, Enter sends, Shift+Enter breaks, others see it at once | equal | run, `what_is_said_is_shown_once_to_everybody_in_the_room` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
-| 3 | Open a chat and type at once | worse | one click into the field first: CR 3 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Open a chat and type at once | equal | run: opening, changing the chat and opening a thread. On a phone the keyboard stays away until one touches the field | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Edit, delete | equal | run, `only_the_author_edits_and_an_admin_may_delete`. After deleting, "Deleting this message …" with Undo stands in place for five seconds (run). It goes at once when one opens another chat, view or area or sends the next message (run for Meetings, Calls, Teams, Files, another chat and sending). Gap: only a closed or reloaded tab still keeps the message (run), CR 7 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | React | equal | run, `a_reaction_is_given_and_taken_back` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Answer with the message quoted | equal | run | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Mention a person or everybody | equal | run, `a_mention_counts_and_is_listed_under_activity` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
 | 3 | Format, seen while writing | equal | run with 12 cases: keys, buttons, lists, quote, code, a part of a word, signs `*so*`, lists by `- ` and `1. `; `what is formatted in the field is sent with signs`. No tables, colours or headings | [page](https://support.microsoft.com/en-us/teams/chat/format-a-message-in-microsoft-teams) |
-| 3 | Send files and pictures | worse | run for choosing. Up to 20 MB. The conversation stays at its end while pictures load (four pages at once, three times). Dropping anywhere in the conversation and pasting tried with made events in a browser, not by hand from a desktop. Opening takes a dialog: CR 5 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Send files and pictures | equal | run for choosing. Up to 20 MB. The conversation stays at its end while pictures load (four pages at once, three times). Dropping anywhere in the conversation and pasting tried with made events in a browser, not by hand from a desktop. A click on a file downloads it (run), on a picture shows it large | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Pin, mute, mark unread | equal | `conversations_are_starred_and_sorted_into_own_sections`, `commands_do_what_they_say`. A hidden chat comes back with the next message, `a_hidden_chat_comes_back_with_the_next_message` | [page](https://support.microsoft.com/en-us/teams/chat/hide-unhide-mute-add-a-chat-to-favorites-or-mark-a-chat-as-unread-in-microsoft-teams) |
 | 3 | Seen marks | equal | seen in a picture. All names, not only the first 20 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 2 | Group chat with a name | equal | `people_are_invited_removed_and_written_to` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
@@ -86,7 +85,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | Weight | Function in Teams | State | Proof or gap | Help |
 | --- | --- | --- | --- | --- |
 | 3 | Picture and sound | missing | waits for the service: CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/use-meeting-controls-in-microsoft-teams) |
-| 3 | Join from the list or with a link or code | worse | run. The link is copied from the next meeting. No link in the calendar entry: CR 17 | [page](https://support.microsoft.com/en-us/teams/meetings/join-a-meeting-in-microsoft-teams) |
+| 3 | Join from the list or with a link or code | worse | run. The link is copied from the entry. No link in the calendar entry: CR 17 | [page](https://support.microsoft.com/en-us/teams/meetings/join-a-meeting-in-microsoft-teams) |
 | 3 | Meet now | worse | run, `meeting_now_opens_a_call_page`. Without picture and sound | [page](https://support.microsoft.com/en-us/teams/meetings/start-an-instant-meeting-in-microsoft-teams) |
 | 3 | Plan with people, repeat, in the calendar | equal | run, `a_meeting_is_refused_with_a_wrong_time_or_place`. No look at when people are free | [page](https://support.microsoft.com/en-us/teams/meetings/schedule-a-meeting-in-microsoft-teams) |
 | 2 | Waiting room | missing | CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/using-the-lobby-in-microsoft-teams-meetings) |
@@ -107,16 +106,16 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 | Task | Teams | Chat |
 | --- | --- | --- |
-| Open another chat and say something | 1 click, text, Enter | 2 clicks, text, Enter: CR 3 |
+| Open another chat and say something | 1 click, text, Enter | same |
 | React with a quick one | hover, 1 click | same |
 | Answer a message in a chat | hover, 1 click, text, Enter | same |
 | Open what somebody mentioned me in | 2 clicks | same |
 | Remind me of a message tomorrow | not described in the help pages read | hover, 3 clicks |
-| Open a link | 1 click | 2 clicks: CR 5 |
+| Open a link | 1 click | same for https. Browsers get no other address from a surface, an http one is copied |
 
 ## 4. Speed
 
-Measured on 2026-12-23 with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other. Not measured: many people at once, hundreds of chats, a slow line.
+Measured on 2026-12-23 before the new pair, with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other. Not measured: many people at once, hundreds of chats, a slow line.
 
 | What | Median | Slowest |
 | --- | --- | --- |
@@ -139,10 +138,10 @@ These three were compared with the help pages only.
 
 ## Keyboard, screen reader, bad moments
 
-Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the order one reads; sending, editing with the arrow up, reacting with R, the menu of a message with Enter or the menu key, the filter and the way back with Escape work. **Checker for screen readers** (axe, ten pages, 1440 light and dark, 375 light): two faults of ours repaired (contrast of the faces in dark mode, order of the headings); left are the `lang` of the frame and the heading of the page, both of the core (CR 14), the list alone on a phone without a main area, and the initials in the button of the own state. The calls and the calling card were checked the same way, declining by key too. Not heard with a real screen reader. **Bad moments:** without a line a message stays with "Send again" and arrives once; empty areas say what comes there; while a surface loads one sees white (CR 14).
+Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the order one reads; sending, editing with the arrow up, reacting with R, the menu of a message with Enter or the menu key, the filter and the way back with Escape work. **Checker for screen readers** (axe, ten pages, 1440 light and dark, 375 light): all faults of ours are repaired, last the colour of code, links without underline, the main area on a phone and the button of the own state; left are the `lang` of the frame, the heading of the page and spoken names in `Calendar`, all of the core (CR 14). The calls and the calling card were checked the same way, declining by key too. Not heard with a real screen reader. **Bad moments:** without a line a message stays with "Send again" and arrives once; empty areas say what comes there; while a surface loads one sees white (CR 14).
 
 **Rights:** on 2026-12-23 a stranger tried 32 requests on a closed channel, its call and a team of others, and a plain member those that belong to the owners. The database was compared before and after each: nothing changed that should not, and no page or search showed the words of the closed channel.
 
 ## 6. Open
 
-Most costly first: picture and sound (wait for the service, CR 15), one navigation instead of two (CR 1), the focus (CR 3). The pictures are renewed as a whole with the next pair; the faces are a little darker since the last ones.
+Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the areas on a tablet held upright (CR 22), the calling card on pages of the kit (CR 20).
