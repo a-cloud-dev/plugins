@@ -16,7 +16,7 @@ pub fn separator(bytes: &[u8]) -> u8 {
     let mut lines = bytes.split(|byte| matches!(byte, b'\n' | b'\r'));
     let first = lines.find(|line| !line.is_empty()).unwrap_or_default();
     let count = |sign: u8| first.iter().filter(|byte| **byte == sign).count();
-    *b",;\t"
+    (*b",;\t")
         .into_iter()
         .max_by_key(|sign| (count(*sign), *sign == b','))
         .unwrap_or(b',')
