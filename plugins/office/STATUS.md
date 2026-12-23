@@ -1,8 +1,8 @@
 # Status
 
-**Now:** server `a2f98fe7`, SDK `8e4924b`. The detour for windows is out, they are real forms again; all 140 were opened and confirmed by Enter and by click. Enter in Find jumps to the hit at once, in all three apps. New: Options with AutoCorrect for each person, document inspector, one icon sheet, equations in Excel, German quotation marks. Mended: AutoCorrect with fast typing, a window that stayed open without a word when a field was empty, a file that could not be loaded was called damaged, the colours of a window opened hidden behind it. Since then: the styles pane in Word.
+**Now:** server `a2f98fe7`, SDK `8e4924b`. The detour for windows is out, they are real forms again; all 140 were opened and confirmed by Enter and by click. Enter in Find jumps to the hit at once, in all three apps. New: Options with AutoCorrect for each person, document inspector, one icon sheet, equations in Excel, German quotation marks. Mended: AutoCorrect with fast typing, a window that stayed open without a word when a field was empty, a file that could not be loaded was called damaged, the colours of a window opened hidden behind it. Since then: the styles pane in Word, the page layout view in Excel; ninety quick arrow keys in Excel no longer raise a message.
 
-**Next:** page layout view in Excel; a second person and taken rights in more tests; the listing.
+**Next:** a second person and taken rights in more tests; the listing; a strict review of my own.
 
 **Waits for:** the folder of a recent file (CORE-REQUESTS 11).
 

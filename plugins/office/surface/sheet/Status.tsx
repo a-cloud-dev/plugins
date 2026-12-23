@@ -1,4 +1,4 @@
-import { Scissors, Sheet } from 'lucide-react'
+import { FileText, Scissors, Sheet } from 'lucide-react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import type { Model } from './model.ts'
@@ -13,16 +13,17 @@ function sizeOf(model: Model): string | null {
 
 const VIEWS = [
   { id: 'view.normal', words: ['Normal', 'Normal'], icon: Sheet },
+  { id: 'view.pageLayout', words: ['Page layout', 'Seitenlayout'], icon: FileText },
   { id: 'view.pageBreakPreview', words: ['Page break preview', 'Umbruchvorschau'], icon: Scissors },
 ] as const
 
 function Views({ model }: { model: Model }) {
   const say = useWords()
-  const broken = model.state.status.view === 'pageBreakPreview'
+  const { view } = model.state.status
   return (
     <span className="views">
       {VIEWS.map(({ id, words, icon: Icon }) => (
-        <button key={id} type="button" title={say(words)} aria-label={say(words)} aria-pressed={broken === (id === 'view.pageBreakPreview')} onClick={() => model.run({ id, words })}>
+        <button key={id} type="button" title={say(words)} aria-label={say(words)} aria-pressed={id === `view.${view}`} onClick={() => model.run({ id, words })}>
           <Icon size={15} aria-hidden />
         </button>
       ))}

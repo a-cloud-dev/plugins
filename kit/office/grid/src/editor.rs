@@ -10,6 +10,7 @@ use serde_json::{Value as Json, json};
 
 use crate::language::{Language, lists};
 use crate::objects;
+use crate::paper::Paper;
 use crate::steps::{Row, STEP};
 use crate::window::Place;
 
@@ -68,6 +69,7 @@ pub struct Editor {
     warnings: Vec<String>,
     pub(crate) row: Option<Row>,
     theme: Option<Theme>,
+    pub(crate) paper: Option<Paper>,
 }
 
 impl Editor {
@@ -93,6 +95,7 @@ impl Editor {
             warnings,
             row: None,
             theme: Theme::of(bytes),
+            paper: None,
         })
     }
 

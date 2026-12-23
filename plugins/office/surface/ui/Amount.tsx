@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useFollowed } from '../core/followed.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { useHost } from './Control.tsx'
 import { fromShown, toShown, unitWords, type Unit } from './units.ts'
@@ -8,8 +8,7 @@ type Props = { words: Words; value: number; unit: Unit; step: number; least: num
 export function Amount({ words, value, unit, step, least, id = 'ui.amount', onChoose }: Props) {
   const say = useWords()
   const host = useHost()
-  const [text, setText] = useState(toShown(value, unit))
-  useEffect(() => setText(toShown(value, unit)), [value, unit])
+  const [text, setText] = useFollowed(toShown(value, unit), toShown(value, unit))
   const choose = (typed: string) => {
     const next = fromShown(typed, unit)
     if (next === null) return setText(toShown(value, unit))

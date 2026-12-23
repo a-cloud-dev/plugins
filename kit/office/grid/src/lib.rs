@@ -1,3 +1,4 @@
+mod axis;
 mod editor;
 pub mod equation;
 pub mod language;
@@ -5,6 +6,7 @@ mod lists;
 mod look;
 mod naming;
 mod objects;
+mod paper;
 mod print;
 mod steps;
 mod view;

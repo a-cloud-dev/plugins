@@ -56,6 +56,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
       {
         filter: (col, row) => latest.current?.change({ filter: { col, row } }),
         replace: (to) => latest.current?.run({ id: 'ui.moveCells', params: { to }, words: ['Move', 'Verschieben'] }),
+        rim: () => latest.current?.run({ id: 'ui.headerFooter', words: ['Header and footer', 'Kopf- und Fußzeile'] }),
         link: (link) => latest.current?.run(openLink(link)),
         edit: (thing) => {
           const name = thing.shape === 'Equation' ? 'equation' : { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]

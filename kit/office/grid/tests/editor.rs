@@ -261,3 +261,59 @@ fn a_broken_file_is_refused() -> Outcome {
     assert!(Editor::open("kaputt.xlsx", &BUDGET[..2000], None).is_err());
     Ok(())
 }
+
+fn line(window: &Value, side: &str, at: u64) -> Option<(f64, f64)> {
+    let found = window[side].as_array()?.iter().find(|line| line[0] == at)?;
+    Some((found[1].as_f64()?, found[2].as_f64()?))
+}
+
+#[test]
+fn page_layout_keeps_every_cell_between_the_margins_of_a_page() -> Outcome {
+    let mut editor = budget()?;
+    editor.run("cell.set", &json!({ "cell": "A70", "input": "Ende" }))?;
+    let plain = editor.view()["window"].take();
+    editor.run("view.pageLayout", &json!({}))?;
+    editor.look_at(office_grid::Place {
+        x: 0.0,
+        y: 0.0,
+        width: 3000.0,
+        height: 5000.0,
+    });
+    let window = editor.view()["window"].take();
+    let leaves = window["paper"]["leaves"].as_array().ok_or("no pages")?;
+    assert!(leaves.iter().any(|leaf| leaf["number"] == 1));
+    assert!(leaves.iter().any(|leaf| leaf["number"].is_null()));
+    assert!(leaves.len() > 1);
+    for at in 0..70 {
+        let (start, size) = line(&window, "rows", at).ok_or("no row")?;
+        let inside = leaves.iter().any(|leaf| {
+            let (top, high) = (leaf["body"][1].as_f64(), leaf["body"][3].as_f64());
+            top.zip(high)
+                .is_some_and(|(top, high)| start >= top - 0.01 && start + size <= top + high + 0.01)
+        });
+        assert!(inside, "row {at}");
+        if let Some((_, before)) = line(&plain, "rows", at) {
+            assert!((before - size).abs() < 0.01, "row {at}");
+        }
+    }
+    assert_eq!(plain["paper"], Value::Null);
+    Ok(())
+}
+
+#[test]
+fn page_layout_grows_by_a_page_when_the_pointer_leaves_the_last_one() -> Outcome {
+    let mut editor = budget()?;
+    editor.run("view.pageLayout", &json!({}))?;
+    let end = |view: &Value| view["window"]["paper"]["end"][0].as_f64();
+    let before = end(&editor.view()).ok_or("no end")?;
+    editor.run("selection.set", &json!({ "range": "A200" }))?;
+    let after = editor.view();
+    assert!(end(&after).ok_or("not told again")? > before);
+    let place = after["cell"]["frame"][1].as_f64().ok_or("no frame")?;
+    assert_eq!(
+        line(&after["window"], "rows", 199).map(|found| found.0),
+        None
+    );
+    assert!(place < end(&after).ok_or("no end")?);
+    Ok(())
+}

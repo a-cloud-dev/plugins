@@ -18,6 +18,7 @@ export type Asked = {
   replace: (to: string) => void
   edit: (thing: Thing) => void
   link: (link: string) => void
+  rim: () => void
 }
 
 const EDGE = 26
@@ -142,6 +143,7 @@ export class Pointer {
     const zone = this.zone(event)
     if (!zone) return
     const { hit } = zone
+    if (zone.kind === 'rim' || zone.kind === 'margin' || zone.kind === 'desk') return this.beside(zone.kind === 'rim')
     this.stage.dragging = true
     if (this.editing.pointing && (zone.kind === 'cell' || zone.kind === 'head' || zone.kind === 'border' || zone.kind === 'handle')) {
       this.drag = this.pointing(hit, event.shiftKey)
@@ -162,6 +164,12 @@ export class Pointer {
       await this.select({ range: cellName(hit.row, hit.col) })
       void this.session.run('cell.toggleCheckbox')
     } else this.drag = hit.head ? this.heading(hit, event) : this.selecting(hit, event)
+  }
+
+  private async beside(rim: boolean): Promise<void> {
+    if (this.editing.pointing || (this.editing.now && !(await this.editing.commit('stay')))) return
+    this.session.choose(null)
+    if (rim && !this.readOnly) this.asked.rim()
   }
 
   private selecting(hit: Hit, event: PointerEvent): Drag {
@@ -260,6 +268,7 @@ export class Pointer {
     if (!zone) return
     if (zone.kind === 'thing') return this.session.choose({ kind: zone.thing.kind, id: zone.thing.id })
     this.session.choose(null)
+    if (zone.kind === 'rim' || zone.kind === 'margin' || zone.kind === 'desk') return
     const { hit } = zone
     const { row, col, head } = hit
     const area: Area = head === 'row' ? [row, 0, row, LAST_COL] : head === 'col' ? [0, col, LAST_ROW, col] : [row, col, row, col]

@@ -94,10 +94,16 @@ export type Part = {
   headings: boolean
 }
 
+export type Margins = readonly [left: number, right: number, top: number, bottom: number, header: number, footer: number]
+export type EdgeText = { text: string; bold: boolean; italic: boolean; size: number | null }
+export type Leaf = { frame: Frame; body: Frame; number: number | null; header: readonly EdgeText[]; footer: readonly EdgeText[] }
+export type Paper = { leaves: readonly Leaf[]; dot: number; width: number; margins: Margins; end: readonly [height: number, width: number] }
+
 export type Window = Part & {
   place: Frame
   frozen: readonly [height: number, width: number]
   pages: readonly Frame[]
+  paper: Paper | null
   outline: { rows: Side; cols: Side } | null
 }
 

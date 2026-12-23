@@ -14,7 +14,7 @@ use crate::window::{indexes, sheet_part};
 
 const SHEET_OF_PAPER: &str = "A4";
 
-fn on_paper(wb: &Workbook, language: Language) -> Cow<'_, Workbook> {
+pub(crate) fn on_paper(wb: &Workbook, language: Language) -> Cow<'_, Workbook> {
     let open = |settings: &PrintSettings| settings.paper.is_empty();
     if language == Language::English || !wb.sheets.iter().any(|sheet| open(&sheet.print)) {
         return Cow::Borrowed(wb);
@@ -126,7 +126,7 @@ impl Editor {
         Json::from(frames)
     }
 
-    fn context(
+    pub(crate) fn context(
         &self,
         wb: &Workbook,
         layout: &SheetLayout,
@@ -185,15 +185,20 @@ impl Editor {
     }
 }
 
-fn page(layout: &SheetLayout, (row, col): (usize, usize), context: &HfContext) -> Json {
-    let settings = &layout.settings;
+pub(crate) fn texts(settings: &PrintSettings, context: &HfContext) -> (Vec<Json>, Vec<Json>) {
     let (header, footer) = heading(settings, context.page);
-    let texts = |spec: &str| -> Vec<Json> {
+    let parts = |spec: &str| {
         expand_header_footer(spec, context)
             .iter()
             .map(|part| json!({ "text": part.text, "bold": part.bold, "italic": part.italic, "size": part.size }))
             .collect()
     };
+    (parts(header), parts(footer))
+}
+
+fn page(layout: &SheetLayout, (row, col): (usize, usize), context: &HfContext) -> Json {
+    let settings = &layout.settings;
+    let (header, footer) = texts(settings, context);
     json!({
         "sheet": layout.sheet,
         "width": layout.page_w,
@@ -202,8 +207,8 @@ fn page(layout: &SheetLayout, (row, col): (usize, usize), context: &HfContext) -
         "scale": layout.scale,
         "rows": lines(layout.title_rows, layout.row_bands.get(row)),
         "cols": lines(layout.title_cols, layout.col_bands.get(col)),
-        "header": texts(header),
-        "footer": texts(footer),
+        "header": header,
+        "footer": footer,
         "gridlines": settings.gridlines,
         "headings": settings.headings,
         "centre": [settings.center_h, settings.center_v],

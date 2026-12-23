@@ -1,5 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
+import { useFollowed } from '../core/followed.ts'
 import { useWords, type Words } from '../core/words.ts'
 import { Popup } from './Popup.tsx'
 
@@ -10,10 +11,9 @@ export function Combo({ words, value, options, width, onChoose, free, disabled }
   const say = useWords()
   const list = useId()
   const anchor = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState(value)
+  const [text, setText] = useFollowed(value, value)
   const [open, setOpen] = useState(false)
   const [at, setAt] = useState(-1)
-  useEffect(() => setText(value), [value])
   const choose = (chosen: string) => {
     setOpen(false)
     setText(chosen)

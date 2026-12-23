@@ -1,12 +1,13 @@
 import { filterRoom } from './draw/marks.ts'
 import { knobs, levelButtons, type Knob } from './draw/heads.ts'
+import { leafAt } from './draw/leaves.ts'
 import { frameOf, hitAt, shownX, shownY, type Hit, type Lens } from './draw/lens.ts'
 import { keyOf, prepare } from './draw/prepared.ts'
 import { FLAG, type Area, type Frame, type Line, type Thing, type View } from './types.ts'
 import { thingAt } from './stage.ts'
 
 export type Zone =
-  | { kind: 'cell' | 'head' | 'filter' | 'box' | 'handle' | 'border'; hit: Hit }
+  | { kind: 'cell' | 'rim' | 'margin' | 'desk' | 'head' | 'filter' | 'box' | 'handle' | 'border'; hit: Hit }
   | { kind: 'edge'; hit: Hit; line: Line; rows: boolean }
   | { kind: 'thing'; hit: Hit; thing: Thing }
   | { kind: 'knob'; hit: Hit; knob: Knob }
@@ -62,13 +63,15 @@ export function zoneAt(lens: Lens, view: View, left: number, top: number, readOn
     const edge = readOnly ? null : edgeAt(lens, left, top, hit)
     return edge ? { kind: 'edge', hit, ...edge } : { kind: 'head', hit }
   }
+  const place = leafAt(lens.window, hit.x, hit.y)
+  if (place !== 'body' && !(selectionAt(lens, view, left, top) === 'handle' && !readOnly)) return { kind: place, hit }
   const thing = thingAt(lens.window, hit.x, hit.y)
   if (thing) return { kind: 'thing', hit, thing }
   const mark = readOnly ? null : (selectionAt(lens, view, left, top) ?? markAt(lens, hit))
   return { kind: mark ?? 'cell', hit }
 }
 
-const CURSORS: Partial<Record<Zone['kind'], string>> = { cell: 'cell', handle: 'crosshair', border: 'move', filter: 'pointer', box: 'pointer', thing: 'move', knob: 'pointer', level: 'pointer' }
+const CURSORS: Partial<Record<Zone['kind'], string>> = { cell: 'cell', handle: 'crosshair', border: 'move', filter: 'pointer', box: 'pointer', thing: 'move', knob: 'pointer', level: 'pointer', rim: 'pointer', margin: 'default', desk: 'default' }
 
 export function cursorOf(zone: Zone): string {
   if (zone.kind === 'edge') return zone.rows ? 'row-resize' : 'col-resize'

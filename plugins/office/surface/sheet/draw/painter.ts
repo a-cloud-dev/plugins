@@ -2,6 +2,7 @@ import type { Area, Frame, Thing } from '../types.ts'
 import { drawCells, type Sight } from './cells.ts'
 import type { Theme } from './colours.ts'
 import { drawHeads } from './heads.ts'
+import { drawLeaves } from './leaves.ts'
 import { frameOf, quarters, type Lens, type Quarter } from './lens.ts'
 import { drawThing, type Drawings } from './objects.ts'
 
@@ -21,6 +22,11 @@ export type Scene = {
   drawings: Drawings
   revision: number
   moved: { thing: Thing; frame: Frame } | null
+}
+
+const EDGES = {
+  de: (header: boolean) => (header ? 'Kopfzeile hinzufügen' : 'Fußzeile hinzufügen'),
+  en: (header: boolean) => (header ? 'Add header' : 'Add footer'),
 }
 
 const placed = ({ offset, zoom }: Sight, [x, y, width, height]: Frame): Frame => {
@@ -150,6 +156,7 @@ function quarter(pen: Pen, scene: Scene, { clip, offset }: Quarter): void {
   selection(pen, scene, sight)
   drawThings(pen, window.objects, sight, window.sheet, scene)
   arrows(pen, scene, sight)
+  if (window.paper) drawLeaves(pen, window.paper, { sight, theme, hint: EDGES[document.documentElement.lang.startsWith('de') ? 'de' : 'en'] })
   pen.restore()
 }
 

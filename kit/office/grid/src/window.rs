@@ -6,10 +6,12 @@ use gridcraft_engine::model::{LineIndex, Sheet, Style, Workbook};
 use gridcraft_engine::numfmt::format_general_fit;
 use serde_json::{Value as Json, json};
 
+use crate::axis::Axis;
 use crate::language::{Language, Shown};
 use crate::lists::outline;
 use crate::look::{Look, Styles, described, hex, look};
 use crate::objects;
+use crate::paper::Paper;
 
 const MAX_ROWS: u32 = 1_048_576;
 const MAX_COLS: u32 = 16_384;
@@ -45,41 +47,40 @@ impl Default for Place {
 }
 
 pub(crate) struct Lines {
-    index: LineIndex,
+    axis: Axis,
     pub shown: Vec<u32>,
 }
 
 impl Lines {
-    fn new(index: LineIndex, frozen: u32, from: f64, length: f64) -> Self {
-        let still = index.start(frozen);
-        let first = index.at(still + from).max(frozen);
-        let last = index.at(still + from + length);
+    fn new(axis: Axis, frozen: u32, from: f64, length: f64) -> Self {
+        let still = if frozen > 0 { axis.start(frozen) } else { 0.0 };
+        let first = axis.at(still + from).max(frozen);
+        let last = axis.at(still + from + length);
         let mut shown = Vec::new();
         if frozen > 0 {
-            shown.extend(index.visible(0, frozen - 1).take(MOST_LINES));
+            shown.extend(axis.visible(0, frozen - 1).take(MOST_LINES));
         }
-        shown.extend(index.visible(first, last).take(MOST_LINES));
-        Self { index, shown }
+        shown.extend(axis.visible(first, last).take(MOST_LINES));
+        Self { axis, shown }
     }
 
     pub fn start(&self, line: u32) -> f64 {
-        self.index.start(line)
+        self.axis.start(line)
     }
 
-    fn between(index: LineIndex, [from, to, first, last]: [u32; 4]) -> Self {
+    fn between(axis: Axis, [from, to, first, last]: [u32; 4]) -> Self {
         let mut shown = Vec::new();
         if to > from {
-            shown.extend(index.visible(from, to - 1).take(MOST_LINES));
+            shown.extend(axis.visible(from, to - 1).take(MOST_LINES));
         }
-        shown.extend(index.visible(first, last).take(MOST_LINES));
-        Self { index, shown }
+        shown.extend(axis.visible(first, last).take(MOST_LINES));
+        Self { axis, shown }
     }
 
     fn list(&self) -> Vec<Json> {
-        let size = |line: u32| self.start(line + 1) - self.start(line);
         self.shown
             .iter()
-            .map(|line| json!([line, self.start(*line), size(*line)]))
+            .map(|line| json!([line, self.start(*line), self.axis.size(*line)]))
             .collect()
     }
 }
@@ -99,17 +100,18 @@ pub(crate) fn window(
     language: Language,
     cf: &mut CfCache,
     place: Place,
+    paper: Option<&Paper>,
 ) -> Json {
     let Some(sheet) = wb.sheet(at) else {
         return Json::Null;
     };
-    let frozen = sheet.freeze.unwrap_or_default();
-    let (rows, cols) = indexes(sheet);
+    let frozen = sheet.freeze.filter(|_| paper.is_none()).unwrap_or_default();
+    let (rows, cols) = axes(sheet, paper);
     let rows = Lines::new(rows, frozen.0, place.y, place.height);
     let cols = Lines::new(cols, frozen.1, place.x, place.width);
     let mut drawn = drawn((wb, at, sheet), language, cf, &rows, &cols);
     drawn["place"] = json!([place.x, place.y, place.width, place.height]);
-    drawn["frozen"] = json!([rows.start(frozen.0), cols.start(frozen.1)]);
+    drawn["frozen"] = json!([still(&rows, frozen.0), still(&cols, frozen.1)]);
     drawn["outline"] = outline(sheet);
     drawn
 }
@@ -124,8 +126,8 @@ pub(crate) fn sheet_part(
     let Some(sheet) = wb.sheet(at) else {
         return Json::Null;
     };
-    let index = indexes(sheet);
-    let (rows, cols) = (Lines::between(index.0, rows), Lines::between(index.1, cols));
+    let axes = axes(sheet, None);
+    let (rows, cols) = (Lines::between(axes.0, rows), Lines::between(axes.1, cols));
     drawn((wb, at, sheet), language, cf, &rows, &cols)
 }
 
@@ -134,6 +136,18 @@ pub(crate) fn indexes(sheet: &Sheet) -> (LineIndex, LineIndex) {
         LineIndex::new(&sheet.rows, sheet.default_row_height, MAX_ROWS),
         LineIndex::new(&sheet.cols, sheet.default_col_width, MAX_COLS),
     )
+}
+
+pub(crate) fn axes(sheet: &Sheet, paper: Option<&Paper>) -> (Axis, Axis) {
+    let (rows, cols) = indexes(sheet);
+    let (down, across) = paper
+        .map(|paper| (paper.down.clone(), paper.across.clone()))
+        .unwrap_or_default();
+    (Axis::new(rows, down), Axis::new(cols, across))
+}
+
+fn still(lines: &Lines, frozen: u32) -> f64 {
+    if frozen > 0 { lines.start(frozen) } else { 0.0 }
 }
 
 fn drawn(
@@ -170,25 +184,24 @@ fn drawn(
     })
 }
 
-pub(crate) fn frame(sheet: &Sheet, cell: CellRef) -> [f64; 4] {
+pub(crate) fn frame(sheet: &Sheet, paper: Option<&Paper>, cell: CellRef) -> [f64; 4] {
     let range = sheet.merge_at(cell).unwrap_or(RangeRef {
         start: cell,
         end: cell,
     });
-    let (rows, cols) = indexes(sheet);
-    let (x, y) = (cols.start(range.start.col), rows.start(range.start.row));
+    let (rows, cols) = axes(sheet, paper);
     [
-        x,
-        y,
-        cols.start(range.end.col + 1) - x,
-        rows.start(range.end.row + 1) - y,
+        cols.start(range.start.col),
+        rows.start(range.start.row),
+        cols.length(range.start.col, range.end.col),
+        rows.length(range.start.row, range.end.row),
     ]
 }
 
 fn placed(range: RangeRef, rows: &Lines, cols: &Lines) -> Json {
     let (x, y) = (cols.start(range.start.col), rows.start(range.start.row));
-    let width = cols.start(range.end.col + 1) - x;
-    let height = rows.start(range.end.row + 1) - y;
+    let width = cols.axis.length(range.start.col, range.end.col);
+    let height = rows.axis.length(range.start.row, range.end.row);
     let (start, end) = (range.start, range.end);
     json!([start.row, start.col, end.row, end.col, x, y, width, height])
 }
@@ -232,7 +245,7 @@ impl Painter<'_> {
     fn cell(&mut self, cell: CellRef, cols: &Lines) -> Option<Json> {
         let look = look(self.wb, self.at, self.sheet, cell, self.cf);
         let value = self.sheet.value(cell);
-        let width = cols.start(cell.col + 1) - cols.start(cell.col);
+        let width = cols.axis.size(cell.col);
         let (shown, mut flags) = self.text(cell, &value, &look, width as f32);
         flags |= self.marks(cell, &value, &look);
         let style = self.styles.of(&look, shown.colour, &self.wb.theme);

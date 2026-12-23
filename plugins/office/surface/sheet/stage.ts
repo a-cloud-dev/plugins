@@ -31,9 +31,11 @@ export class Stage {
   private shown: Shown = { zoom: 1, dark: false, readOnly: false, hidden: null, rings: [], arrows: [] }
   private extra: readonly Ringed[] = []
   private waiting = false
+  private shifted = false
   private grown: readonly [number, number] = [0, 0]
   private places = new Map<number, readonly [number, number]>()
   private sheet = 0
+  private paper = false
   private listeners = new Set<() => void>()
 
   constructor(readonly session: SheetSession) {
@@ -184,12 +186,15 @@ export class Stage {
     this.waiting = true
     requestAnimationFrame(() => {
       this.waiting = false
+      const { shifted } = this
+      this.shifted = false
+      if (shifted) for (const listener of this.listeners) listener()
       this.draw()
     })
   }
 
   private changed(): void {
-    const { view } = this.session.store.get()
+    const { view, window } = this.session.store.get()
     if (view.sheet !== this.sheet && this.parts) {
       this.places.set(this.sheet, this.scroll)
       this.sheet = view.sheet
@@ -199,8 +204,18 @@ export class Stage {
       this.parts.scroller.scrollTo(x * this.zoom, y * this.zoom)
       this.scrolled()
     }
+    if (Boolean(window?.paper) !== this.paper && this.parts) this.turned(view.cell.frame)
     this.grow(this.scroll)
     this.paint()
+  }
+
+  private turned(cell: Frame): void {
+    this.paper = !this.paper
+    this.grown = [0, 0]
+    this.grow([0, 0])
+    this.parts?.scroller.scrollTo(0, 0)
+    this.scrolled()
+    this.reveal(cell)
   }
 
   private grow([x, y]: readonly [number, number]): void {
@@ -208,6 +223,12 @@ export class Stage {
     if (!this.parts || !window) return
     const { sizer, scroller } = this.parts
     const { zoom } = this
+    if (window.paper) {
+      const [left, top] = this.lens()?.heads ?? [0, 0]
+      sizer.style.width = `${window.paper.end[1] * zoom + left}px`
+      sizer.style.height = `${window.paper.end[0] * zoom + top}px`
+      return
+    }
     const wide = Math.max(window.end[1] * zoom, x * zoom) + scroller.clientWidth * 1.5
     const high = Math.max(window.end[0] * zoom, y * zoom) + scroller.clientHeight * 1.5
     const next = [Math.max(wide, this.grown[0]), Math.max(high, this.grown[1])] as const
@@ -225,7 +246,7 @@ export class Stage {
     const [wide, high] = [size[0] / zoom, size[1] / zoom]
     const inside = (at: number, long: number, from: number, all: number) => at - NEAR >= from - (from === 0 ? NEAR : 0) && at + long + NEAR <= from + all
     if (!inside(scroll[0], wide, x, width) || !inside(scroll[1], high, y, height)) this.session.look([Math.max(0, scroll[0] - AHEAD[0]), Math.max(0, scroll[1] - AHEAD[1]), wide + 2 * AHEAD[0], high + 2 * AHEAD[1]])
-    for (const listener of this.listeners) listener()
+    this.shifted = true
     this.paint()
   }
 

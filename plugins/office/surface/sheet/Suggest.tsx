@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
+import { useFollowed } from '../core/followed.ts'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Popup } from '../ui/Popup.tsx'
@@ -10,12 +11,11 @@ const MOST = 9
 
 export function useSuggestions(editing: Editing, functions: readonly Known[], german: boolean) {
   const now = useStore(editing.store, (held) => held.now)
-  const [at, setAt] = useState(0)
   const [closed, setClosed] = useState<string | null>(null)
   const typed = now && now.caret[0] === now.caret[1] && !now.point ? wordAt(now.text, now.caret[0]) : null
   const word = typed?.word.toUpperCase() ?? null
+  const [at, setAt] = useFollowed(word, 0)
   const items = useMemo(() => (word ? functions.filter(({ name }) => name.startsWith(word)).slice(0, MOST) : []), [functions, word])
-  useEffect(() => setAt(0), [word])
   const open = items.length > 0 && closed !== word
   const accept = (index = at) => {
     const item = items[index]

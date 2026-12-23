@@ -54,9 +54,9 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Formulas | Function library, Defined names, Formula auditing, Calculation, with watch window | |
 | Data | Get data, Queries, Sort and filter, Data tools, Forecast, Outline | sources other than text and tables |
 | Review | Proofing, Accessibility, Comments, Protect | spelling |
-| View | Workbook views, Show, Zoom, Window | page layout view; split is left out, the engine shows it only as frozen panes |
+| View | Workbook views with the page layout (pictures `pagelayout-*`: real sheets of paper with margins, header and footer to click, one empty page ahead; `page_layout_keeps_every_cell_between_the_margins_of_a_page`, browser test "a header is written on the page itself"; 37 to 41 ms for an entry in 20,000 rows), Show, Zoom, Window | rulers and repeated titles in the page layout; split is left out, the engine shows it only as frozen panes |
 | Chart, Table, Picture, Shape, Slicer, PivotTable | stand when chosen | |
-| Work area | name box, cancel, accept, fx, formula bar that can be pulled larger, frame in green, fill handle, widths by drag and double click, sheet tabs with plus at the left, average, count and sum, zoom | button for the page layout view |
+| Work area | name box, cancel, accept, fx, formula bar that can be pulled larger, frame in green, fill handle, widths by drag and double click, sheet tabs with plus at the left, average, count and sum, buttons for the three views, zoom | - |
 
 ### Presentations
 

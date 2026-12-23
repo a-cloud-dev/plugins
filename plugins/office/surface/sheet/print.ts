@@ -1,23 +1,23 @@
 import { drawCells } from './draw/cells.ts'
 import { LIGHT } from './draw/colours.ts'
+import { edgeText } from './draw/edges.ts'
 import type { Drawings } from './draw/objects.ts'
 import { drawThings } from './draw/painter.ts'
 import { letters } from './names.ts'
 import type { SheetSession } from './session.ts'
-import type { Frame, Line, Part } from './types.ts'
+import type { EdgeText, Frame, Line, Margins, Part } from './types.ts'
 
-type Text = { text: string; bold: boolean; italic: boolean; size: number }
 type Span = readonly [from: number, to: number, first: number, last: number]
 type Page = {
   sheet: number
   width: number
   height: number
-  margins: readonly [left: number, right: number, top: number, bottom: number, header: number, footer: number]
+  margins: Margins
   scale: number
   rows: Span
   cols: Span
-  header: readonly Text[]
-  footer: readonly Text[]
+  header: readonly EdgeText[]
+  footer: readonly EdgeText[]
   gridlines: boolean
   headings: boolean
   centre: readonly [boolean, boolean]
@@ -30,17 +30,6 @@ const HEAD = [36, 20] as const
 type Pen = CanvasRenderingContext2D
 
 const lengthOf = (lines: readonly Line[]): number => lines.reduce((sum, [, , size]) => sum + size, 0)
-
-function edgeText(pen: Pen, texts: readonly Text[], { width, margins }: Page, y: number): void {
-  texts.forEach(({ text, bold, italic, size }, at) => {
-    if (!text) return
-    pen.font = `${italic ? 'italic ' : ''}${bold ? '700 ' : ''}${size}px "Office Narrow", Carlito, sans-serif`
-    pen.fillStyle = '#111111'
-    pen.textAlign = (['left', 'center', 'right'] as const)[at] ?? 'left'
-    const x = [margins[0], width / 2, width - margins[1]][at] ?? margins[0]
-    text.split('\n').forEach((line, row) => pen.fillText(line, x, y + row * size * 1.2))
-  })
-}
 
 function headings(pen: Pen, part: Part, at: Frame, scale: number): void {
   const [left, top] = at

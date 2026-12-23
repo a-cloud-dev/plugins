@@ -21,8 +21,14 @@ fn corners(range: &RangeRef) -> [u32; 4] {
 
 impl Editor {
     pub fn view(&mut self) -> Json {
-        let changed = self.now() != self.sent;
-        let window = if changed { self.window() } else { Json::Null };
+        let paper = self.on_pages();
+        let changed = self.now() != self.sent || paper != self.paper;
+        let window = if changed {
+            self.paper = paper;
+            self.drawn()
+        } else {
+            Json::Null
+        };
         let Ok(document) = self.document() else {
             return Json::Null;
         };
@@ -58,6 +64,11 @@ impl Editor {
     }
 
     pub fn window(&mut self) -> Json {
+        self.paper = self.on_pages();
+        self.drawn()
+    }
+
+    fn drawn(&mut self) -> Json {
         let now = self.now();
         let moved_only = matches!((self.sent, now), (Some(old), Some(new)) if old.same_book(new));
         if !moved_only {
@@ -72,11 +83,13 @@ impl Editor {
                 self.language,
                 &mut rules,
                 self.place,
+                self.paper.as_ref(),
             )
         });
         self.rules = rules;
         if drawn.is_object() {
             drawn["pages"] = self.breaks();
+            drawn["paper"] = self.leaves().unwrap_or_default();
         }
         drawn
     }
@@ -100,7 +113,7 @@ impl Editor {
             row: far(range.start.row, range.end.row, active.row),
             col: far(range.start.col, range.end.col, active.col),
         };
-        Some(frame(sheet, cell))
+        Some(frame(sheet, self.paper.as_ref(), cell))
     }
 
     fn cell(&self) -> Json {
@@ -115,7 +128,7 @@ impl Editor {
         let code = document.wb.styles.get(sheet.style_id(at)).num_fmt.as_str();
         json!({
             "name": at.a1(),
-            "frame": frame(sheet, at),
+            "frame": frame(sheet, self.paper.as_ref(), at),
             "text": self.language.edited(&text),
             "shown": self.language.shown(&value, code, &document.wb).text,
             "formula": formula,
