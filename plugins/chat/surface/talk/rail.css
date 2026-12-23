@@ -126,7 +126,7 @@ h3 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .start{display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font-size:14px;font-weight:500;color:var(--primary-foreground);background:var(--primary)}
 .subject-line{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--border)}
 .subject-line input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:17px;font-weight:600}
-.composer.large .field textarea{min-height:140px}
+.composer.large .rich{min-height:140px}
 .hint{padding:3px 2px 0;font-size:12px;color:var(--muted-foreground)}
 .file-list{width:100%;border-collapse:collapse;font-size:14px}
 .file-list th{padding:8px 16px;font-size:12px;font-weight:500;text-align:left;color:var(--muted-foreground);border-bottom:1px solid var(--border)}

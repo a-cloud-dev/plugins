@@ -51,7 +51,7 @@ function step(event: KeyboardEvent<HTMLElement>) {
   const next = all[at < 0 ? all.length - 1 : at + (event.key === 'ArrowUp' ? -1 : 1)]
   event.preventDefault()
   if (next) next.focus()
-  else if (event.key === 'ArrowDown') document.querySelector<HTMLElement>('.composer textarea')?.focus()
+  else if (event.key === 'ArrowDown') document.querySelector<HTMLElement>('.composer .rich')?.focus()
 }
 
 export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNewer, label, foot }: Props) {

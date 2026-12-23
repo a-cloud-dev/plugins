@@ -25,7 +25,7 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | Head: picture, name, tabs, video, call, people, details | done |
 | Teams with sign and channels, posts as cards, answers folded, New post, Meet now | done |
 | One rounded writing line, format bar on demand | done |
-| Formatting visible while writing | not done, next step |
+| Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
 | Meetings: the next one with its people, Join and a link to copy beside the list of two weeks | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`. The week view waits for the calendar element |
 | Calls: people with buttons for video and audio beside the history, a call button in each row | done, without picture and sound: CR 15 |
@@ -46,7 +46,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 3 | React | equal | run, `a_reaction_is_given_and_taken_back` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Answer with the message quoted | equal | run | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Mention a person or everybody | equal | run, `a_mention_counts_and_is_listed_under_activity` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
-| 3 | Format, seen while writing | worse | buttons and keys work, but the signs `*` and `_` stay visible while writing. Next step | [page](https://support.microsoft.com/en-us/teams/chat/format-a-message-in-microsoft-teams) |
+| 3 | Format, seen while writing | equal | run with 12 cases: keys, buttons, lists, quote, code, a part of a word, signs `*so*`, lists by `- ` and `1. `; `what is formatted in the field is sent with signs`. No tables, colours or headings | [page](https://support.microsoft.com/en-us/teams/chat/format-a-message-in-microsoft-teams) |
 | 3 | Send files and pictures | worse | run for choosing. Up to 20 MB. Dropping and pasting not tried. Opening takes a dialog: CR 5 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Pin, mute, mark unread | equal | `conversations_are_starred_and_sorted_into_own_sections`, `commands_do_what_they_say`. A chat cannot be hidden | [page](https://support.microsoft.com/en-us/teams/chat/hide-unhide-mute-add-a-chat-to-favorites-or-mark-a-chat-as-unread-in-microsoft-teams) |
 | 3 | Seen marks | equal | seen in a picture. All names, not only the first 20 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
@@ -125,4 +125,4 @@ These three were compared with the help pages only.
 
 ## 6. Open
 
-Most costly first: picture and sound (CR 15), one navigation instead of two (CR 1), the focus (CR 3), formatting visible while writing, the speed measurements, dropping and pasting files, a run with a screen reader, pictures of loading and error states.
+Most costly first: picture and sound (CR 15), one navigation instead of two (CR 1), the focus (CR 3), the speed measurements, dropping and pasting files, a run with a screen reader, pictures of loading and error states.

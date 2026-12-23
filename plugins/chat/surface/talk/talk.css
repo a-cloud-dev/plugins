@@ -102,12 +102,12 @@ p,h2,ul,ol,pre,blockquote{margin:0}
 .choice.danger{color:var(--destructive)}
 kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .emoji{width:324px;padding:8px}
-.emoji input,.editing textarea{width:100%;padding:6px 10px;border:1px solid var(--input);border-radius:6px;background:var(--background)}
+.emoji input,.editing .rich{width:100%;padding:6px 10px;border:1px solid var(--input);border-radius:6px;background:var(--background)}
 .grid{display:grid;grid-template-columns:repeat(9,1fr);max-height:220px;overflow-y:auto;margin-top:6px}
 .grid button{height:34px;font-size:20px;border-radius:6px}
 .grid button:hover,.grid button:focus{background:var(--muted)}
 .editing{padding:4px 0}
-.editing textarea{min-height:64px;resize:vertical;field-sizing:content;max-height:40vh}
+.editing .rich{min-height:64px}
 .button{height:30px;padding:0 12px;border:1px solid var(--border);border-radius:6px;font-size:13px;font-weight:500}
 .button.strong{color:var(--primary-foreground);background:var(--primary);border-color:transparent}
 .picture{display:block;margin:4px 0;border-radius:8px;overflow:hidden;border:1px solid var(--border);max-width:min(360px,100%)}
@@ -122,8 +122,10 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .thread .composer{padding:4px 12px 20px}
 .field{border:1px solid var(--input);border-radius:8px;background:var(--background)}
 .field:focus-within{border-color:var(--ring);box-shadow:0 0 0 1px var(--ring)}
-.field textarea{display:block;width:100%;min-height:42px;padding:10px 12px;border:0;outline:0;background:none;resize:none}
-.field textarea::placeholder{color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rich{position:relative;max-height:40vh;overflow-y:auto;outline:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.rich:focus-visible{outline:0}
+.field .rich{min-height:42px;padding:10px 12px}
+.rich.blank::before{content:attr(data-placeholder);position:absolute;inset:10px 12px auto;color:var(--muted-foreground);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
 .field .quoted{display:flex;align-items:center;gap:6px;margin:8px 8px 0 12px}
 .field .quoted span{flex:1;overflow:hidden;text-overflow:ellipsis}
 .formats,.bar{display:flex;align-items:center;gap:2px;padding:4px 6px}
@@ -132,7 +134,7 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .send{display:grid;place-items:center;margin-left:auto;width:34px;height:30px;border-radius:6px;color:var(--primary-foreground);background:var(--primary)}
 .send:disabled{color:var(--muted-foreground);background:none;opacity:.6}
 .line-in{display:flex;align-items:flex-end}
-.line-in textarea{flex:1;min-width:0}
+.line-in .rich{flex:1;min-width:0}
 .everywhere{display:flex;align-items:center;gap:6px;padding:6px 4px 0;font-size:13px;color:var(--muted-foreground)}
 .files{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 6px}
 .files li{display:flex;align-items:center;gap:6px;max-width:260px;padding:2px 2px 2px 8px;border:1px solid var(--border);border-radius:8px;font-size:13px}
@@ -158,6 +160,6 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .message:focus .toolbar,.toolbar[data-opened=true]{display:flex}
 .message:focus-within .toolbar:focus-within{display:flex}
 .reaction{height:30px}
-.field textarea,.emoji input,.editing textarea{font-size:16px}
+.rich,.emoji input{font-size:16px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}

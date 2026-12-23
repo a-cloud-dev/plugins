@@ -106,7 +106,7 @@ export function RailList() {
   const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, typed.trim(), filter)) }))
   const rows = groups.flatMap((group) => group.rows)
   const open = (room: string) => {
-    if (room === data.room && data.files === null) return document.querySelector<HTMLElement>('.composer textarea')?.focus()
+    if (room === data.room && data.files === null) return document.querySelector<HTMLElement>('.composer .rich')?.focus()
     setGoing({ to: room, from: data.room })
     tell('go', pathOf(room))
   }

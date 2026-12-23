@@ -10,7 +10,7 @@ const LINK = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]}'*_~`]/
 const STYLES: Record<string, Style> = { '*': 'bold', _: 'italic', '~': 'strike' }
 export const FOR_ALL = ['everyone', 'team', 'channel', 'here']
 
-const isWord = (letter: string | undefined): boolean => letter !== undefined && /[\p{L}\p{N}]/u.test(letter)
+export const isWord = (letter: string | undefined): boolean => letter !== undefined && /[\p{L}\p{N}]/u.test(letter)
 
 function nameAt(text: string, at: number, people: readonly string[]): string | null {
   if (isWord(text[at - 1])) return null
@@ -96,28 +96,3 @@ export function blocksOf(text: string, people: readonly string[]): Block[] {
 const ONLY_EMOJI = /^(?:\p{Extended_Pictographic}[\u{1F3FB}-\u{1F3FF}\u{FE0F}\u{200D}]*\s*){1,8}$/u
 
 export const isOnlyEmoji = (text: string): boolean => ONLY_EMOJI.test(text.trim())
-
-export function wrapped(text: string, from: number, to: number, sign: string): { text: string; from: number; to: number } {
-  const inside = text.slice(from, to)
-  const isOn = text.slice(from - sign.length, from) === sign && text.slice(to, to + sign.length) === sign
-  if (isOn) return { text: text.slice(0, from - sign.length) + inside + text.slice(to + sign.length), from: from - sign.length, to: to - sign.length }
-  return { text: text.slice(0, from) + sign + inside + sign + text.slice(to), from: from + sign.length, to: to + sign.length }
-}
-
-export function prefixed(text: string, from: number, to: number, kind: 'bullet' | 'number' | 'quote'): { text: string; from: number; to: number } {
-  const start = text.lastIndexOf('\n', from - 1) + 1
-  const end = text.indexOf('\n', to) < 0 ? text.length : text.indexOf('\n', to)
-  const rows = text.slice(start, end).split('\n')
-  const signs = rows.map((_, at) => (kind === 'bullet' ? '- ' : kind === 'quote' ? '> ' : `${at + 1}. `))
-  const isOn = rows.every((row, at) => row.startsWith(signs[at] ?? ''))
-  const changed = rows.map((row, at) => (isOn ? row.slice((signs[at] ?? '').length) : (signs[at] ?? '') + row)).join('\n')
-  return { text: text.slice(0, start) + changed + text.slice(end), from: start + changed.length, to: start + changed.length }
-}
-
-export function continued(text: string, at: number): string | null {
-  const row = text.slice(text.lastIndexOf('\n', at - 1) + 1, at)
-  const [, bullet, number, rest = ''] = /^\s*(?:([-•])|(\d+)\.)\s+(.*)$/.exec(row) ?? []
-  if (bullet === undefined && number === undefined) return null
-  if (rest.trim() === '') return ''
-  return bullet === undefined ? `${Number(number) + 1}. ` : `${bullet} `
-}

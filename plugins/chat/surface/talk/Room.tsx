@@ -58,7 +58,7 @@ export function Room() {
       editing,
       onEdit: (id: string | null) => {
         setEditing(id)
-        if (id === null) requestAnimationFrame(() => document.querySelector<HTMLElement>('.composer textarea')?.focus())
+        if (id === null) requestAnimationFrame(() => document.querySelector<HTMLElement>('.composer .rich')?.focus())
       },
       onThread: (root: string) => tell('thread', root),
       onUnread: (message: { id: string }) => {

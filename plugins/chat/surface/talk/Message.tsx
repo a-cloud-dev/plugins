@@ -6,10 +6,12 @@ import { pathOf } from '../../page/shared/rooms.ts'
 import { Attached } from './Attached.tsx'
 import { useLink, useRun } from './context.ts'
 import { Emoji } from './Emoji.tsx'
+import { newLine } from './editor.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
 import { Choices, type Choice } from './Popup.tsx'
+import { RichField } from './RichField.tsx'
 import { Words } from './Words.tsx'
 
 export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void }
@@ -91,6 +93,7 @@ function Reactions({ message, onReact }: { message: MessageView; onReact: (sign:
 function Editing({ message, onClose }: { message: MessageView; onClose: () => void }) {
   const { t, call } = useLink()
   const { subject, rest } = subjectOf(message.text)
+  const field = useRef<HTMLDivElement>(null)
   const [text, setText] = useState(rest)
   const [problem, setProblem] = useState('')
   const save = async () => {
@@ -102,14 +105,15 @@ function Editing({ message, onClose }: { message: MessageView; onClose: () => vo
   const onKeyDown = (event: KeyboardEvent) => {
     event.stopPropagation()
     if (event.key === 'Escape') onClose()
-    else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    else if (event.key === 'Enter') {
       event.preventDefault()
-      void save()
+      if (!event.shiftKey) void save()
+      else if (field.current) newLine(field.current)
     }
   }
   return (
     <div className="editing">
-      <textarea autoFocus aria-label={t('message.edit')} value={text} onFocus={(event) => event.target.setSelectionRange(text.length, text.length)} onChange={(event) => setText(event.target.value)} onKeyDown={onKeyDown} />
+      <RichField field={field} autoFocus label={t('message.edit')} value={text} onText={setText} onKeyDown={onKeyDown} />
       {problem === '' ? null : <p className="problem" role="alert">{problem}</p>}
       <div className="row end">
         <button type="button" className="button" onClick={onClose}>{t('cancel')}</button>

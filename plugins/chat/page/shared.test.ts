@@ -1,7 +1,8 @@
 import { chosen, namesOf, wayOf } from './shared/notices.ts'
 import { expect, test } from 'vitest'
 import { keyOf } from '../surface/talk/keys.ts'
-import { blocksOf, continued, isOnlyEmoji, partsOf, prefixed, wrapped } from '../surface/talk/markup.ts'
+import { blocksOf, isOnlyEmoji, partsOf } from '../surface/talk/markup.ts'
+import { written, type Row, type Run } from '../surface/talk/written.ts'
 import type { MessageView } from './generated.ts'
 import { fitted } from './room/Area.tsx'
 import { spanFrom } from './dialogs/NewMeeting.tsx'
@@ -31,13 +32,19 @@ test('nothing but web addresses becomes a link', () => {
   expect(partsOf('javascript:alert(1) data:text/html,x', [])).toEqual([{ kind: 'text', text: 'javascript:alert(1) data:text/html,x' }])
 })
 
-test('writing helps with marks and lists', () => {
-  expect(wrapped('a b', 2, 3, '*')).toEqual({ text: 'a *b*', from: 3, to: 4 })
-  expect(wrapped('a *b*', 3, 4, '*').text).toBe('a b')
-  expect(prefixed('a\nb', 0, 3, 'number').text).toBe('1. a\n2. b')
-  expect(continued('1. a', 4)).toBe('2. ')
-  expect(continued('- ', 2)).toBe('')
-  expect(continued('plain', 5)).toBeNull()
+const row = (kind: Row['kind'], ...runs: Run[]): Row => ({ kind, runs, number: 1 })
+const run = (text: string, ...styles: Run['styles']): Run => ({ text, styles })
+
+test('what is formatted in the field is sent with signs', () => {
+  expect(written([row('plain', run('a '), run('b ', 'bold'), run('c', 'bold', 'italic'), run(' d'))])).toBe('a *b _c_* d')
+  expect(written([row('bullet', run('one')), row('number', run('two')), row('quote', run('x', 'code')), row('plain')])).toBe('- one\n1. two\n> `x`\n')
+  expect(written([row('code', run('let a')), row('code', run('let b')), row('plain', run('after'))])).toBe('```\nlet a\nlet b\n```\nafter')
+  expect(written([row('bullet', run(' '))])).toBe('')
+})
+
+test('a style over a part of a word survives', () => {
+  const text = written([row('plain', run('har'), run('bour', 'bold'), run('s'))])
+  expect(partsOf(text, []).map((part) => part.kind)).toEqual(['text', 'styled', 'text'])
 })
 
 test('previews show words without marks', () => {

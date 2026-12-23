@@ -40,7 +40,7 @@ export function keyOf(event: Pressed): string | null {
   return held.length === 0 ? null : (KEYS[[...held, key].join('+')] ?? null)
 }
 
-const isWritingIn = (target: EventTarget | null): boolean => target instanceof HTMLElement && target.matches('input, textarea')
+const isWritingIn = (target: EventTarget | null): boolean => target instanceof HTMLElement && (target.isContentEditable || target.matches('input, textarea'))
 
 const last = <T,>(all: ArrayLike<T>): T | undefined => all[all.length - 1]
 const focus = (place: string) => last(document.querySelectorAll<HTMLElement>(place))?.focus()
@@ -49,7 +49,7 @@ const press = (place: string) => last(document.querySelectorAll<HTMLElement>(pla
 const HERE: Record<string, () => void> = {
   focusList: () => (document.querySelector<HTMLElement>('.conv[aria-current]') ?? document.querySelector<HTMLElement>('.conv'))?.focus(),
   focusMessages: () => focus('.main .message[data-id]'),
-  focusWriting: () => focus('.composer textarea, .composer .start'),
+  focusWriting: () => focus('.composer .rich, .composer .start'),
   unreadOnly: () => dispatchEvent(new Event('only-unread')),
   clearFilter: () => press('.chip[aria-pressed=true]'),
   attach: () => press('.composer .attach input'),
@@ -75,7 +75,7 @@ export function useKeys(own: Record<'readAll' | 'answer', () => void>) {
       }
       if (does === null) {
         const isLetter = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey
-        if (!isWritingIn(event.target) && isLetter) focus('.composer textarea')
+        if (!isWritingIn(event.target) && isLetter) focus('.composer .rich')
         return
       }
       event.preventDefault()
