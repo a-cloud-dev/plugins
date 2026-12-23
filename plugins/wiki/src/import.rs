@@ -1,16 +1,19 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
-use acloud::serde_json::Value;
+use acloud::serde_json::{Value, from_value, json};
 
 use crate::access::Access;
+use crate::comments::{self, Kept};
 use crate::language::refuse;
 use crate::pages::{self, Look, Place};
 use crate::transfer::alone as settle;
-use crate::word::{self, Outcome, Word};
+use crate::word::{self, Outcome, Remark, Word};
 use crate::{attachments, blocks, document, index, reader, shape, webpage};
 
 const MOST_BYTES: u64 = 512 * 1024;
 const MOST_WORD: u64 = 25 * 1024 * 1024;
+const MOST_SAID: usize = 9_000;
+const MOST_PERSON: usize = 100;
 const MOST_TITLE: usize = 250;
 
 pub fn title_of(name: &str, blocks: &mut Vec<Value>) -> String {
@@ -88,7 +91,37 @@ fn read(file: &Blob) -> Result<Word> {
     Ok(Word {
         blocks,
         pictures: Vec::new(),
+        remarks: Vec::new(),
     })
+}
+
+fn day_of(told: &str) -> Option<Timestamp> {
+    let told = told.trim_end_matches('Z');
+    from_value(json!(format!("{told}Z"))).ok()
+}
+
+fn talked(access: &Access, page: Id, remarks: &[Remark]) -> Result<()> {
+    let mut made: Vec<Id> = Vec::new();
+    for one in remarks {
+        let mut left = MOST_SAID;
+        let lines = one.lines.iter().map_while(|line| {
+            let line: String = line.chars().take(left).collect();
+            left -= line.chars().count();
+            (!line.is_empty()).then(|| blocks::p(&line))
+        });
+        let kept = comments::keep(Kept {
+            page,
+            parent: one.parent.and_then(|at| made.get(at).copied()),
+            importer: access.me(),
+            origin: one.person.trim().chars().take(MOST_PERSON).collect(),
+            body: blocks::document(lines.collect()),
+            quote: &one.quote,
+            is_resolved: one.is_resolved,
+            at: day_of(&one.day),
+        })?;
+        made.push(kept);
+    }
+    Ok(())
 }
 
 pub fn files(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
@@ -119,6 +152,7 @@ pub fn files(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
         for picture in &found.pictures {
             attachments::keep(page, access.me(), picture)?;
         }
+        talked(access, page, &found.remarks)?;
         made.push(page);
     }
     index::refresh(&made)?;

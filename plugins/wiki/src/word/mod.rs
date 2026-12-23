@@ -1,6 +1,7 @@
 mod body;
 mod notes;
 mod parts;
+mod remarks;
 mod table;
 mod xml;
 
@@ -16,6 +17,8 @@ use crate::pixels;
 use crate::transfer::{Archive, Shown, last, media_type, open_archive, settle_with};
 use crate::webpage::{self, FILE};
 
+pub use remarks::Remark;
+
 const MOST_TEXT: u64 = 64 * 1024 * 1024;
 const MOST_SMALL: u64 = 4 * 1024 * 1024;
 const MOST_PICTURE: u64 = 25 * 1024 * 1024;
@@ -24,6 +27,7 @@ const MOST_PICTURES: usize = 200;
 pub struct Word {
     pub blocks: Vec<Value>,
     pub pictures: Vec<Blob>,
+    pub remarks: Vec<Remark>,
 }
 
 pub enum Outcome {
@@ -97,5 +101,12 @@ pub fn read(file: &Blob) -> Result<Outcome> {
         }
     }
     settle_with(&mut blocks, known);
-    Ok(Outcome::Read(Word { blocks, pictures }))
+    let small = |name: &str| archive.text(name, MOST_SMALL).unwrap_or_default();
+    let threads = small("word/commentsExtended.xml");
+    let remarks = remarks::read(&small("word/comments.xml"), &threads, &written.quotes);
+    Ok(Outcome::Read(Word {
+        blocks,
+        pictures,
+        remarks,
+    }))
 }

@@ -1,4 +1,5 @@
 use std::cell::Cell;
+use std::collections::BTreeMap;
 use std::io::BufRead;
 
 use quick_xml::events::BytesStart;
@@ -23,6 +24,7 @@ const DEEPEST: u8 = 8;
 const MOST_WRITTEN: usize = 400 * 1024;
 const UNITS: u32 = 12_700;
 const MOST_WIDTH: usize = 63;
+const MOST_QUOTE: usize = 1600;
 
 #[derive(Default)]
 struct Run {
@@ -53,12 +55,15 @@ struct Body<'a> {
     width: u32,
     has_contents: bool,
     notes: Vec<String>,
+    quoted: Vec<String>,
+    quotes: BTreeMap<String, String>,
     written: &'a Cell<usize>,
 }
 
 pub struct Written {
     pub html: String,
     pub notes: Vec<String>,
+    pub quotes: BTreeMap<String, String>,
     pub is_too_long: bool,
 }
 
@@ -77,6 +82,8 @@ pub fn write(source: impl BufRead, parts: &Parts) -> Written {
         width: 0,
         has_contents: false,
         notes: Vec::new(),
+        quoted: Vec::new(),
+        quotes: BTreeMap::new(),
         written: &length,
     };
     stream(
@@ -92,6 +99,7 @@ pub fn write(source: impl BufRead, parts: &Parts) -> Written {
     Written {
         html: page.finish(),
         notes: body.notes,
+        quotes: body.quotes,
         is_too_long: length.get() > MOST_WRITTEN,
     }
 }
@@ -145,6 +153,11 @@ impl Body<'_> {
             }
             "docPr" => self.alt = value(tag, "descr").unwrap_or_default(),
             "blip" => self.picture(tag),
+            "commentRangeStart" => self.quoted.extend(value(tag, "id")),
+            "commentRangeEnd" => {
+                let id = value(tag, "id").unwrap_or_default();
+                self.quoted.retain(|one| *one != id);
+            }
             "footnoteReference" | "endnoteReference" => {
                 let kind = name.trim_end_matches("Reference");
                 let id = value(tag, "id").unwrap_or_default();
@@ -182,6 +195,12 @@ impl Body<'_> {
 
     fn says(&mut self, text: &str) {
         self.written.set(self.written.get() + text.len());
+        for id in &self.quoted {
+            let quote = self.quotes.entry(id.clone()).or_default();
+            if quote.len() < MOST_QUOTE {
+                quote.push_str(text);
+            }
+        }
         self.says_plain(text);
         let mut out = escape(text);
         for mark in &self.run.marks {

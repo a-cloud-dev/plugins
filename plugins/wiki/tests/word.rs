@@ -64,7 +64,9 @@ fn body() -> String {
         styled("T", "Winter plan"),
         styled("V1", "Chapter one 2"),
         styled("V1", "Chapter two 3"),
+        r#"<w:commentRangeStart w:id="4"/>"#.to_owned(),
         styled("Own", "Before the frost"),
+        r#"<w:commentRangeEnd w:id="4"/>"#.to_owned(),
         line("", &first),
         item(0, "Close"),
         item(1, "Pier A"),
@@ -78,6 +80,12 @@ fn body() -> String {
     .concat()
 }
 
+const REMARKS: &str = r#"<w:comments>
+<w:comment w:id="4" w:author="Nora Quay" w:date="2024-03-05T09:30:00Z"><w:p w14:paraId="A1"><w:r><w:t>Which </w:t></w:r><w:r><w:t>week?</w:t></w:r></w:p><w:p w14:paraId="A2"><w:r><w:t>Please ask</w:t></w:r></w:p></w:comment>
+<w:comment w:id="5" w:author="Tom Reed" w:date="2024-03-06T10:00:00"><w:p w14:paraId="B1"><w:r><w:t>The second</w:t></w:r></w:p></w:comment>
+<w:comment w:id="6" w:author="Tom Reed"><w:p w14:paraId="C1"/></w:comment></w:comments>"#;
+const THREADS: &str = r#"<w15:commentsEx><w15:commentEx w15:paraId="A2" w15:done="1"/><w15:commentEx w15:paraId="B1" w15:paraIdParent="A2" w15:done="0"/></w15:commentsEx>"#;
+
 fn document() -> Vec<u8> {
     let body = format!("<w:document><w:body>{}</w:body></w:document>", body());
     zipped(&[
@@ -86,6 +94,8 @@ fn document() -> Vec<u8> {
         ("word/numbering.xml", NUMBERING.as_bytes()),
         ("word/_rels/document.xml.rels", LINKS.as_bytes()),
         ("word/footnotes.xml", NOTES.as_bytes()),
+        ("word/comments.xml", REMARKS.as_bytes()),
+        ("word/commentsExtended.xml", THREADS.as_bytes()),
         ("word/media/image1.png", PNG),
         ("word/media/drawing.emf", b"old"),
     ])
@@ -162,6 +172,25 @@ fn a_word_document_becomes_a_page_with_its_pictures() {
         (&picture["width"], &picture["height"]),
         (&json!(150), &json!(60))
     );
+}
+
+#[test]
+fn the_comments_of_a_word_document_come_along() {
+    let mut wiki = Wiki::start();
+    let shown = brought_in(&mut wiki);
+    let comments = shown["comments"].as_array().expect("a list");
+    assert_eq!(comments.len(), 2);
+    let (first, reply) = (&comments[0], &comments[1]);
+    assert_eq!(first["origin"], "Nora Quay");
+    assert_eq!(first["quote"], "Before the frost");
+    assert_eq!(first["created_at"], "2024-03-05T09:30:00Z");
+    assert_eq!(
+        first["body"]["content"][0]["content"][0]["text"],
+        "Which week?"
+    );
+    assert!(first["resolved_at"].is_string());
+    assert_eq!(reply["parent"], first["id"]);
+    assert_eq!(reply["origin"], "Tom Reed");
 }
 
 #[test]
