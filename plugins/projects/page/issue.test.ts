@@ -1,6 +1,7 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { sorted, type Order } from './issue-files.tsx'
 import { board, config, detail, frame, issue, panel, picks, project } from './samples.ts'
 
 test('the status of a subtask changes in the list of its issue', async () => {
@@ -14,13 +15,39 @@ test('the status of a subtask changes in the list of its issue', async () => {
   page.close()
 })
 
-test('a picked file is attached to the issue', async () => {
+test('files are attached together once all have arrived', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
 
   await page.press(page.find('Button', 'Add file'))
-  await page.fire(page.find('FileField', 'Add file'), 'change', [{ id: 'up-1', name: 'plan.pdf', size: 9 }])
+  const [first, second] = [{ id: 'up-1', name: 'plan.pdf', size: 9 }, { id: 'up-2', name: 'map.pdf', size: 9 }]
+  await page.fire(page.find('FileField', 'Add file'), 'change', [first])
+  await page.fire(page.find('FileField', 'Add file'), 'change', [first, second])
+  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([])
+  await page.fire(page.find('Form', 'Add file'), 'submit', null)
 
-  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1'] }])
+  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1', 'up-2'] }])
+  page.close()
+})
+
+test('a file from the drive is attached, and files are tiles or a list in the chosen order', async () => {
+  const file = (id: number, name: string, size: number) => ({ id, name, size, mediaType: 'image/png', preview: true, addedBy: 'Maya', createdAt: id })
+  const attachments = [file(1, 'map.png', 100), file(2, 'plan 10.png', 9), file(3, 'plan 9.png', 4096)]
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, detail: { ...detail, attachments } } } })
+  const named = (order: Order) => sorted(attachments, order).map((entry) => entry.name)
+
+  expect(named('added')).toEqual(['plan 9.png', 'plan 10.png', 'map.png'])
+  expect(named('name')).toEqual(['map.png', 'plan 9.png', 'plan 10.png'])
+  expect(named('size')).toEqual(['plan 9.png', 'map.png', 'plan 10.png'])
+  expect(page.all('Image')).toHaveLength(3)
+  await page.press(page.find('IconButton', 'Show as a list'))
+  expect(page.all('Image')).toHaveLength(0)
+  await page.change(page.find('Select', 'Order of the files'), 'name')
+  expect(page.all('FileLink')).toHaveLength(3)
+
+  await page.press(page.find('IconButton', 'Add file'))
+  await page.press(page.find('Button', 'From my files'))
+  await page.fire(page.find('FilePicker', 'From my files'), 'choose', { id: 7 })
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/1/attachments/drive', data: { node: '7', back: '/WEB/issues/WEB-1' } })
   page.close()
 })
 

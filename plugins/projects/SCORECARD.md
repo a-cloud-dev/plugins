@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 41 equal, 18 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 162 tests of the server and 58 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 42 equal, 17 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 163 tests of the server and 59 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -24,7 +24,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Restrict a comment to a role | 2 | equal | `tests/collaboration.rs`: not found by the search and not told to others |
 | Watch, vote, share | 2 | equal | `tests/collaboration.rs`, B; sharing is copying the address, there too |
 | Activity: comments, history, work log. *What are the different types of activity on an issue*° | 2 | equal | `tests/domain.rs`, B; also all in one stream. Runs of rules are in the log of the project, not on the issue |
-| Attachments. *Add an attachment to a work item* | 2 | worse | `tests/collaboration.rs`, B. No choice between strip and list, no file from Drive (core) |
+| Attachments. *Add an attachment to a work item* | 2 | equal | `tests/collaboration.rs`, `page/issue.test.ts`, B: several files at once, from the computer or from the Drive (an own copy, tried on the server), as tiles or as a list, by date, name or size; `14-files`. No download of all at once |
 | Links and subtasks. *Link work items* | 2 | equal | `tests/collaboration.rs`, B |
 | Log time, estimates. *Log time on a work item* | 2 | better | `tests/workflow.rs`, `tests/ahead.rs`, B: with a time sheet for the week, which there needs an app |
 | Clone. *Clone a work item*° | 2 | equal | `tests/relocation.rs`, B: subtasks, links, sprint, files and comments, each by choice. The files are own copies; comments the cloner may not read are left out; `12-clone` |
@@ -124,7 +124,6 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Summary, ring (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
-| Attachments, file from Drive (2) | us |
 | Keys (2) | us |
 | Dashboards, more gadgets (2) | us |
 | Automation, web requests (2) | us |
@@ -383,7 +382,7 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A file from Drive on an issue, attachments as strip or list.
+1. All files of an issue in one download.
 2. A list of commands by key, and keys that can be switched off.
 3. More gadgets, rules over several projects.
 4. Stage 5: web requests in rules, development links, forms, webhooks.

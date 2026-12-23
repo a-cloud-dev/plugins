@@ -62,6 +62,8 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 
 | Seen | Effect |
 | --- | --- |
+| `[fetch] hosts` is fixed in `plugin.toml` | A rule that calls a server needs one the plugin cannot know. Wanted: the plugin declares that it asks for servers, the administrator adds and removes them, the plugin reads the list. |
+| `Image` is as wide as its column | Files on an issue as small tiles need a height or a size, as in a strip of pictures. |
 | `#[event]` asks for a `///` sentence, `xtask verify --rules plugin` forbids every comment | A plugin with an event can never be green. `comments` could let the line above `#[event]` pass, or the sentence becomes `#[event("…")]`. |
 | Installing takes over 30 s while the machine is busy | `acloud-plugin dev` says "Server Error" although the install would finish. |
 | First view right after an install under load | "This app page stopped". It has not come back with the release server. |

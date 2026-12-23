@@ -1,6 +1,7 @@
 use std::io::BufRead;
 
 use acloud::blobs::{self, Blob};
+use acloud::files;
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 
@@ -91,6 +92,18 @@ pub fn attach(issue: i64, files: Vec<Blob>) -> Result<()> {
         })?;
     }
     signals::issue_changed(&loaded.issue, &loaded.project.key)
+}
+
+pub fn attach_from_drive(issue: i64, node: &str) -> Result<()> {
+    load(issue, Level::Member)?;
+    let chosen = files::get(node)?;
+    if chosen.is_folder() || chosen.size > MOST_COPIED {
+        return Err(fail::invalid(
+            "Choose a file of at most 100 MB.",
+            "Bitte eine Datei mit höchstens 100 MB wählen.",
+        ));
+    }
+    attach(issue, vec![doubled(&chosen.open()?)?])
 }
 
 fn doubled(file: &Blob) -> Result<Blob> {

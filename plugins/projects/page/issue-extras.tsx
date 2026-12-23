@@ -1,4 +1,4 @@
-import { Button, Callout, CommandPicker, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
+import { Button, Callout, CommandPicker, Dialog, Form, IconButton, List, ListItem, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
 import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post, remove } from './generated.ts'
@@ -98,49 +98,6 @@ export function Links({ data, back, adding, onAdding }: PartProps) {
           <Button type="submit" variant="filled" disabled={form.processing || form.data.issue === ''}>{t('prj.add')}</Button>
         </Form>
       </Dialog>
-    </Stack>
-  )
-}
-
-function sizeText(bytes: number): string {
-  const kilo = bytes / 1024
-  return kilo < 1024 ? `${Math.max(1, Math.round(kilo))} KB` : `${(kilo / 1024).toFixed(1)} MB`
-}
-
-export function Files({ data, back, adding, onAdding }: PartProps) {
-  const t = useText()
-  const { act, error } = useAct()
-  const visit = useTurn()
-  const [round, setRound] = useState(0)
-  const [failed, setFailed] = useState('')
-  const { detail } = data
-  const send = async (files: string[]) => {
-    const errors = await visit('post', post(`/issues/${detail.issue.id}/attachments`), { back }, { files })
-    setFailed(Object.values(errors)[0] ?? '')
-    setRound(round + 1)
-    if (Object.keys(errors).length === 0) onAdding(false)
-  }
-  if (detail.attachments.length === 0 && !adding) return null
-  return (
-    <Stack gap={2}>
-      <Row gap={2} align="between">
-        <Text>{t('prj.attachments')}</Text>
-        {detail.mayEdit && !adding ? <IconButton icon="plus" label={t('prj.attachment.add')} onPress={() => onAdding(true)} /> : null}
-      </Row>
-      {error || failed ? <Text tone="danger">{error || failed}</Text> : null}
-      {detail.attachments.map((file) => (
-        <Stack key={file.id} gap={1}>
-          <Row gap={2} align="between">
-            <Row gap={2}>
-              <FileLink label={file.name} file={`file-${file.id}`} />
-              <Text tone="muted" size="small">{`${sizeText(file.size)} · ${file.addedBy ?? t('prj.deletedUser')}`}</Text>
-            </Row>
-            {detail.mayEdit ? <IconButton icon="close" label={`${t('prj.attachment.remove')}: ${file.name}`} onPress={() => void act('delete', remove(`/attachments/${file.id}`), { back })} /> : null}
-          </Row>
-          {file.preview ? <Image file={`picture-${file.id}`} alt={file.name} /> : null}
-        </Stack>
-      ))}
-      {detail.mayEdit && adding ? <FileField key={round} label={t('prj.attachment.add')} multiple onChange={(files) => { if (files.length > 0) void send(files.map((file) => file.id)) }} /> : null}
     </Stack>
   )
 }

@@ -2,6 +2,7 @@ use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
+use acloud::sharing::Grantee;
 
 use projects::exports::api;
 
@@ -56,6 +57,46 @@ fn an_attachment_is_kept_shown_and_released_and_watching_is_personal() {
     let response = w.app.delete(&file);
     w.ok(response);
     assert_eq!(w.get(&file).status, 404);
+}
+
+#[test]
+fn a_file_from_the_drive_becomes_a_copy_of_the_issue() {
+    let mut w = World::new();
+    w.project("DRI");
+    w.member("DRI", BEN, "viewer");
+    let id = w.issue("DRI", "with plan");
+    let folder = w.app.stand_ins().add_folder(None, "plans");
+    let plan = w
+        .app
+        .stand_ins()
+        .add_file(Some(&folder), "plan.txt", b"first");
+    let send = |w: &mut World, node: &str| {
+        let body = json!({"back": "/DRI/issues/DRI-1", "node": node});
+        let address = format!("/issues/{id}/attachments/drive");
+        w.app.visit(Method::Post, &address, &body)
+    };
+    let hidden = send(&mut w, &plan);
+    assert!(!matches!(hidden, Answer::Redirect(_)), "{hidden:?}");
+    for person in [ANNA.0, BEN.0] {
+        let shared = Grantee::User(person.to_owned());
+        w.app.stand_ins().share_file(&folder, shared, false);
+    }
+    w.app.stand_ins().give_file(ANNA.0, &folder, false);
+    let whole = send(&mut w, &folder);
+    assert!(matches!(whole, Answer::Invalid(_)), "{whole:?}");
+    let sent = send(&mut w, &plan);
+    assert!(matches!(sent, Answer::Redirect(_)), "{sent:?}");
+
+    w.app.stand_ins().write_file(&plan, b"second");
+    w.app.stand_ins().take_back_file(ANNA.0, &folder);
+    let shown = w.read(&format!("/issue/{id}"))["attachments"][0].clone();
+    assert_eq!(shown["name"], "plan.txt");
+    w.act(BEN);
+    let file = w.get(&format!("/attachment/{}", shown["id"]));
+    assert_eq!((file.status, file.body), (200, b"first".to_vec()));
+    w.app.stand_ins().give_file(BEN.0, &folder, false);
+    let refused = send(&mut w, &plan);
+    assert!(!matches!(refused, Answer::Redirect(_)), "{refused:?}");
 }
 
 #[test]

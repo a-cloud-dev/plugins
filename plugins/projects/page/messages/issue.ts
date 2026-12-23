@@ -49,10 +49,18 @@ export const issue: Texts = {
   },
   attachment: {
     add: ['Add file', 'Datei anhängen'],
+    send: ['Attach', 'Anhängen'],
+    drive: ['From my files', 'Aus meinen Dateien'],
     remove: ['Remove attachment', 'Anhang entfernen'],
   },
   attachments: {
     '': ['Files', 'Dateien'],
+    list: ['Show as a list', 'Als Liste zeigen'],
+    order: ['Order of the files', 'Reihenfolge der Dateien'],
+    'order.added': ['Newest first', 'Neueste zuerst'],
+    'order.name': ['By name', 'Nach Name'],
+    'order.size': ['Largest first', 'Größte zuerst'],
+    strip: ['Show as tiles', 'Als Kacheln zeigen'],
   },
   children: {
     '': ['Child issues', 'Untergeordnete Vorgänge'],

@@ -67,6 +67,12 @@ pub struct TimeBody {
 }
 
 #[acloud::data]
+pub struct FromDrive {
+    pub node: String,
+    pub back: String,
+}
+
+#[acloud::data]
 pub struct Decision {
     pub state: String,
     pub back: String,
@@ -154,8 +160,8 @@ pub mod pages {
     use acloud::pages::Answer;
     use acloud::prelude::*;
 
-    use super::{Decision, GoalBody, GoalsOpen, TimeBody, TimeOpen};
-    use crate::issue::{self, worklogs};
+    use super::{Decision, FromDrive, GoalBody, GoalsOpen, TimeBody, TimeOpen};
+    use crate::issue::{self, attach, worklogs};
     use crate::planning::calendar::CalendarOpen;
     use crate::project::change;
     use crate::project::directory::resolve;
@@ -192,6 +198,12 @@ pub mod pages {
     #[put("/{project}/releases/{id}/approval")]
     fn decide_release(project: String, id: i64, input: Json<Decision>) -> Result<Answer> {
         change::decide(resolve(&project)?, id, &input.state)?;
+        return_to(&input.back)
+    }
+
+    #[post("/issues/{id}/attachments/drive")]
+    fn attach_from_drive(id: i64, input: Json<FromDrive>) -> Result<Answer> {
+        attach::attach_from_drive(id, &input.node)?;
         return_to(&input.back)
     }
 

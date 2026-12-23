@@ -1,11 +1,12 @@
 # Status of Projects, 2026-12-23
 
-**Now:** attachments: a file from the Drive on an issue, strip or list.
+**Now:** a list of all keys and a switch to turn them off. Done today: rules of a.cloud with one test program, files from the Drive, files as tiles or list.
 
-**Next:** a list of all keys and a switch to turn them off; more gadgets; then stage 5 (web requests in rules, development links, forms, webhooks).
+**Next:** more gadgets; stage 5 without the network (development links, forms).
 
-**Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): empty column of a board, faces as filters, cells edited in place, members of a group for `membersOf` (the four worse lines of weight 3); ring and steps in `Chart`; links to the web; `Calendar`.
+**Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): empty column of a board, faces as filters, cells edited in place, members of a group for `membersOf`; ring and steps in `Chart`; links to the web; `Calendar`; `#[event]` without a comment; servers that an administrator adds (see 1).
 
 **Questions**
 
-1. `#[event]` of the SDK does not compile without a `///` sentence, the rule `comments` forbids it. My answer if nobody replies: the three lines in `src/signals.rs` stay as the guide of the SDK writes them, `xtask verify` stays red in these three only, everything else is green.
+1. Web requests in rules. Which addresses: only `https` servers an administrator of the cloud approved. Who allows: that administrator names the server, an administrator of the project picks from these in a rule, members cannot. Secrets: only in `acloud::secrets`, bound to one server, set once, never shown, not in the rule, its history or an export. Sent: key, summary, status and link of the issue, nothing of issues with a security level. But `[fetch] hosts` is fixed in `plugin.toml`, so no server of a customer can be named. My answer if nobody replies: I build nothing of it until hosts can be added by the administrator.
+2. Webhooks from outside need an address without sign-in. My answer: they wait as well.
