@@ -156,8 +156,10 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Results> {
     let few = !words.is_empty() && filter.titles.is_empty() && rows.len() < FEW;
     let mut hits = shown(rows)?;
     if few && filter.kind.is_empty() {
-        let more = (beside::Beside::Comment, MOST_REMARKS);
-        hits.extend(beside::find(access, filter, &words, more)?);
+        for what in [beside::Beside::InFile, beside::Beside::Comment] {
+            let more = beside::find(access, filter, &words, (what, MOST_REMARKS))?;
+            hits.extend(more);
+        }
     }
     Ok(Results { hits, few })
 }

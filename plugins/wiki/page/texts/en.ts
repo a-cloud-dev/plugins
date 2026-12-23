@@ -228,7 +228,7 @@ export const en = {
   'search.empty': "Nothing found",
   'search.empty.body': "Check the spelling or remove a filter.",
   'search.kind': "Kind",
-  'search.kind.all': "Pages, posts and comments",
+  'search.kind.all': "Everything",
   'search.kind.comment': "Comments",
   'search.kind.file': "Files",
   'search.kind.page': "Pages only",

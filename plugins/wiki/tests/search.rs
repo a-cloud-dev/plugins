@@ -266,3 +266,41 @@ fn comments_from_before_the_search_are_learnt_at_night() {
     wiki.app.run_job("learn_comments", "null").unwrap();
     assert_eq!(hits(&mut wiki, "q=broken%20lant").len(), 1);
 }
+
+#[test]
+fn words_inside_files_are_found_by_those_who_may_see_the_page() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Papers", "see below");
+    let body = "<w:document><w:body><w:p><w:r><w:t>The bollard near the lock is cracked</w:t></w:r></w:p></w:body></w:document>";
+    let word = crate::archives::zipped(&[("word/document.xml", body.as_bytes())]);
+    let files: [(&str, &[u8]); 3] = [
+        ("report.docx", &word),
+        ("prices.csv", b"rope;12\nfender;80"),
+        ("broken.docx", b"no archive"),
+    ];
+    for (name, bytes) in files {
+        wiki.app
+            .stand_ins()
+            .attach(name, "application/octet-stream", bytes);
+        wiki.post(&format!("/pages/{page}/attachments"), json!({}));
+    }
+    wiki.app.run_jobs().expect("the files are read");
+    let hits = wiki.props("/search?q=crack lock")["hits"].clone();
+    assert_eq!(hits[0]["file"], "report.docx");
+    assert_eq!(hits[0]["title"], "Papers");
+    assert!(
+        hits[0]["excerpt"]
+            .as_str()
+            .is_some_and(|text| text.contains("cracked"))
+    );
+    assert_eq!(wiki.found("q=fender&kind=file"), ["Papers"]);
+    assert_eq!(wiki.found("q=report cracked&kind=file"), ["Papers"]);
+    assert_eq!(wiki.found("kind=file").len(), 3);
+    assert!(wiki.found("q=crack&titles=yes").is_empty());
+    assert!(wiki.ben().found("q=crack").is_empty());
+    let shown = wiki.ada().props(&format!("/pages/{page}"));
+    let id = shown["attachments"][0]["id"].clone();
+    wiki.delete(&format!("/attachments/{id}"));
+    assert!(wiki.found("q=crack").is_empty());
+}

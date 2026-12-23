@@ -74,7 +74,7 @@ fn word_of(file: &Blob) -> Result<Word> {
     }
 }
 
-fn read(file: &Blob) -> Result<Word> {
+pub fn read(file: &Blob) -> Result<Word> {
     let name = file.name.to_lowercase();
     let ends = |known: &[&str]| known.iter().any(|end| name.ends_with(end));
     if ends(&[".docx"]) {
@@ -82,7 +82,7 @@ fn read(file: &Blob) -> Result<Word> {
     }
     let mut blocks = if ends(&[".html", ".htm"]) {
         webpage::read(&text_of(file)?).blocks
-    } else if ends(&[".md", ".markdown", ".txt"]) {
+    } else if ends(&[".md", ".markdown", ".txt", ".csv"]) {
         reader::read(&text_of(file)?)
     } else {
         return Err(unreadable(file));

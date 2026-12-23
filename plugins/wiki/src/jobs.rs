@@ -49,7 +49,7 @@ pub mod work {
     use acloud::prelude::*;
 
     use super::{AskedWork, DigestWork, FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
-    use crate::{asking, comments, digest, drafts, index, planned, removal, transfer};
+    use crate::{asking, comments, digest, drafts, filed, index, planned, removal, transfer};
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
@@ -102,6 +102,21 @@ pub mod work {
             .files
             .iter()
             .try_for_each(|file| acloud::blobs::release(file))
+    }
+
+    #[job]
+    fn read_files(input: FileWork) -> Result<()> {
+        filed::read(&input.files)
+    }
+
+    #[job(daily = "03:15")]
+    fn read_missing_files() -> Result<()> {
+        let mut after = 0;
+        while let Some(last) = filed::read_missing(after)? {
+            acloud::db::save()?;
+            after = last;
+        }
+        Ok(())
     }
 
     #[job]

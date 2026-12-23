@@ -87,7 +87,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Home: go on where one stopped, news, drafts, starred | p, e | equal | visited pages with space and time, own tasks, then what others changed, drafts, starred pages. `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else`. Below that, three tabs like there: new for me, people I follow, popular (where most people reacted or commented in two weeks; who only read a page is never counted). Following is one entry in the menu of a page or one word on the overview, and tells of new pages. `following_somebody_shows_their_pages_and_tells_of_new_ones`, `popular_pages_come_by_reactions_and_comments_and_never_by_who_read_them`. There the feed can also be edited as a page of the company |
 | 3 | Home page of a space | q | **better** | cover, description, pages, recently changed and who looks after it stand there at once; there one builds it from macros. `the_home_page_shows_the_space_its_changes_and_who_looks_after_it`. There it is freer |
 | 2 | Search over the whole site | e | equal | run "global search", also for those who are in through everyone |
-| 1 | Search inside files | e | **missing** | waits for CR 8 |
+| 1 | Search inside files | e | **worse** | Word, Markdown, web pages, text and CSV, read a moment after they are attached; the result shows the passage: `words_inside_files_are_found_by_those_who_may_see_the_page`, run "papers". With 10,000 files of 1,040 words each 60 to 90 ms, the middle of 15. PDF, Excel and PowerPoint are not read: CR 8 |
 
 ### Spaces and rights
 
@@ -272,7 +272,7 @@ The reviews of the lead session, what is open:
 
 ## 7. Verdict
 
-Not finished. Of the 55 functions above, counted without weight: 9 better, 37 equal, 4 worse, 5 missing. Worse with weight 3 is one: marked words in the search, which come with the next version of `@a-cloud/ui`.
+Not finished. Of the 55 functions above, counted without weight: 9 better, 37 equal, 5 worse, 4 missing. Worse with weight 3 is one: marked words in the search, which come with the next version of `@a-cloud/ui`.
 
 ## 8. Writing together
 

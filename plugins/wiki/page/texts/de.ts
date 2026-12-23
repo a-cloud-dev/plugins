@@ -230,7 +230,7 @@ export const de: Record<keyof typeof en, string> = {
   'search.empty': "Nichts gefunden",
   'search.empty.body': "Prüfe die Schreibweise oder entferne einen Filter.",
   'search.kind': "Art",
-  'search.kind.all': "Seiten, Beiträge und Kommentare",
+  'search.kind.all': "Alles",
   'search.kind.comment': "Kommentare",
   'search.kind.file': "Dateien",
   'search.kind.page': "Nur Seiten",

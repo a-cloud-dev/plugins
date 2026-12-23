@@ -102,10 +102,12 @@ pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
     }
     let media_type = true_type(file)?;
     file.keep()?;
+    let name = clean_name(&file.name);
+    crate::filed::expect(&name, &file.id)?;
     Attachment::insert(NewAttachment {
         page,
         owner: person.to_owned(),
-        name: clean_name(&file.name),
+        name,
         media_type,
         size: i64::try_from(file.size)?,
         blob: file.id.clone(),
@@ -206,6 +208,7 @@ fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {
     .bind(Json(json!(blobs)))
     .rows()?;
     blobs.retain(|blob| used.iter().all(|(found,)| found != blob));
+    crate::filed::forget(&blobs)?;
     if blobs.len() <= MOST_RELEASED {
         return blobs.iter().try_for_each(|blob| blobs::release(blob));
     }

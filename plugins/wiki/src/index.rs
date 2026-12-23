@@ -48,6 +48,12 @@ fn by_letter(words: impl IntoIterator<Item = String>, titled: bool, rows: &mut V
     rows.extend(found);
 }
 
+pub fn by_letters(text: &str) -> Vec<Value> {
+    let mut rows = Vec::new();
+    by_letter(words(text).into_iter().take(MOST_WORDS), false, &mut rows);
+    rows
+}
+
 pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
     statement("DELETE FROM page_text WHERE page = $1")
         .bind(page)
@@ -58,7 +64,7 @@ pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
     })?;
     let mut rows = Vec::new();
     by_letter(words(title), true, &mut rows);
-    by_letter(words(body).into_iter().take(MOST_WORDS), false, &mut rows);
+    rows.extend(by_letters(body));
     statement("DELETE FROM page_words WHERE page = $1")
         .bind(page)
         .execute()?;
