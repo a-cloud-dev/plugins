@@ -1,3 +1,17 @@
+## Round 3: tried at 6b701ca on a.cloud 49d1ecae, 2026-12-23
+
+No error in the browser; writing and reading look the same now, the page is centred, saving is quiet. Good. What someone from Confluence would complain about, worst first:
+
+1. **The tree does not show where I am.** After creating and publishing "Release checklist" below Home, Home stays closed and the new page is not to be seen. The way to the open page is always unfolded, the page is marked and scrolled into view, also after creating, moving and following a link.
+2. **Comments on a passage start at the text.** Select words, a small button appears at the selection, write, done; the passage stays marked and a click on it opens the thread. "About a passage" in the panel is not understood by anyone.
+3. **The comment field does not look like a field.** It is grey text without an edge. Use the normal field with the picture of the person beside it, `mod+enter` sends.
+4. **Phone:** opening a page address shows the comments over the whole screen instead of the page. On a phone the panel opens only by a tap and closes with "back".
+5. **"Home" stands three times** (path, chip under the title, tree). The path in the head is enough; make its parts links.
+6. **"1 reader", "Create personal space", "Say what ... is about":** read all texts once as a new user and leave out what nobody needs. The overview has room for what others changed since the last visit, the reason why people open a wiki in the morning.
+7. Opening a page took 148 ms (median of 15, debug server, busy machine), overview and search 74 ms. Find out which host calls make the page twice as slow; the platform numbers follow, but fewer calls are yours.
+
+Arriving today in the SDK, plan for it: ticking checkboxes and comment marks while reading, emoji before a title, `Diff` for the history, `Crumbs`, search inside your plugin (full text, with rights), sharing with everyone, savepoints, Drive files and web requests. Editing together with cursors comes with the live channel, which is nearly finished: keep the editor's data in a form that can be fed from outside.
+
 # Review of the wiki, aa1d5c0
 
 Tried in a browser on a fresh server: create a space, create, write and publish a page, slash menu, search, comments, 375 px dark. No errors, no overflow. A good core. What a Confluence user would complain about, worst first:
