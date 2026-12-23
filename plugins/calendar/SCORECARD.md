@@ -81,7 +81,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Import and export (37118) | 2 | worse | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`. No zip of all calendars |
 | Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
-| Screen reader | 2 | unproven | Names and announcements are built; the card is named when it opens and the focus returns to the event: **B**. Nobody has listened to it |
+| Screen reader | 2 | unproven | Names and announcements are built; a script found no control without a name in five views, five dialogs and the editor, English in 1440 and German in 375 pixels; the card is named when it opens and the focus returns to the event: **B**. Nobody has listened to it |
 
 ## Speed
 

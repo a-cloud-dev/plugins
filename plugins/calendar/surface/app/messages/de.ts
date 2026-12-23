@@ -55,7 +55,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.close': 'Schließen',
   'cal.details': 'Termindetails',
   'cal.moreOptions': 'Weitere Optionen',
-  'cal.add.title': 'Titel und Uhrzeit hinzufügen',
+  'cal.add.title': 'Titel und Uhrzeit',
   'cal.calendar': 'Kalender',
   'cal.start': 'Beginn',
   'cal.end': 'Ende',
