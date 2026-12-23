@@ -6,7 +6,7 @@
 
 **Mended by the keyboard walk:** Escape threw away what was written on the page, Ctrl+Enter did nothing. Both now keep it.
 
-**Pair:** server `7d7c1397`, SDK `8e4924b` (0.65.3), the new web part walked: opening, writing, saving, conflict, download, search, keyboard.
+**Pair:** server `a2f98fe7`, SDK `8e4924b` (0.65.3), the new web part walked: opening, writing, saving, conflict, download, search, keyboard.
 
 **Next:** `download(name, blob)` and the new folder picker with the next pair (`CORE-REQUESTS.md` 1b: empty until one types; a refused folder is therefore tried only up to the picker). Known gaps: reading text in scans, checking certificates, mentions in comments, accessibility check of a file.
 
