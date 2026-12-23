@@ -148,6 +148,8 @@ Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: f
 
 Without a mouse, walked on 7d7c1397: write (`c`), choose a person, subject, text, send (`Ctrl+Enter`); then open, answer (`r`), send, archive (`e`) and undo (`z`). Everything is reached, nothing holds the keyboard. The keyboard stands in "To" after `c` and in the text after `r`; after sending it is at the start of the page, and the letters work again at once.
 
+All eight forms (label, folder, search, snooze, filter, signature, template, absence) answer a click on their button and Enter, walked on a2f98fe7.
+
 ## Clearly better
 
 Compared with the public help of Gmail, not with a trial in an account.
