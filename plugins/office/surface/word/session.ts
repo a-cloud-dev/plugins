@@ -107,6 +107,11 @@ export class WordSession extends Session<WordState> {
     this.typing = false
   }
 
+  override sign(name: string): void {
+    super.sign(name)
+    void this.run('file.setAuthor', { name })
+  }
+
   protected async rest(): Promise<void> {
     const [look, off, status] = await Promise.all([this.ask<Look>('format.state'), this.engine.call<string[]>('disabled'), this.engine.call<Status>('status')])
     const disabled = new Set(off)

@@ -75,7 +75,6 @@ export function Conflict({ saving }: { saving: Saving }) {
 }
 
 export function Refused<State extends { refused: string | null }>({ store }: { store: Store<State> }) {
-  const say = useWords()
   const refused = useStore(store, (state) => state.refused)
   useEffect(() => {
     if (!refused) return
@@ -84,7 +83,7 @@ export function Refused<State extends { refused: string | null }>({ store }: { s
   }, [refused, store])
   return refused ? (
     <div className="toast" role="status">
-      {say([`That does not work here: ${refused}`, 'Das geht an dieser Stelle nicht.'])}
+      {refused}
     </div>
   ) : null
 }

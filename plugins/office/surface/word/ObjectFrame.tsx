@@ -1,24 +1,8 @@
 import { useRef, useState, type PointerEvent } from 'react'
 import { useWords } from '../core/words.ts'
+import { cursorFor, HANDLES, resized, type Box, type Handle } from '../ui/handles.ts'
 import type { Placed } from './places.ts'
 import type { Framed, WordSession } from './session.ts'
-
-type Box = { x: number; y: number; w: number; h: number }
-type Handle = readonly [horizontal: -1 | 0 | 1, vertical: -1 | 0 | 1]
-
-const HANDLES: readonly Handle[] = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]]
-const LEAST = 4
-
-export function resized(box: Box, [across, down]: Handle, dx: number, dy: number, free: boolean): Box {
-  let w = Math.max(LEAST, box.w + across * dx)
-  let h = Math.max(LEAST, box.h + down * dy)
-  if (across && down && !free) {
-    const scale = Math.max(w / box.w, h / box.h)
-    w = box.w * scale
-    h = box.h * scale
-  }
-  return { x: across < 0 ? box.x + box.w - w : box.x, y: down < 0 ? box.y + box.h - h : box.y, w, h }
-}
 
 type Props = { session: WordSession; object: Framed; at: Placed; css: number; left: number; readOnly: boolean }
 
@@ -56,7 +40,7 @@ export function ObjectFrame({ session, object, at, css, left, readOnly }: Props)
       {readOnly
         ? null
         : HANDLES.map((handle) => (
-            <i key={handle.join()} style={{ left: `${(handle[0] + 1) * 50}%`, top: `${(handle[1] + 1) * 50}%`, cursor: handle[0] === 0 ? 'ns-resize' : handle[1] === 0 ? 'ew-resize' : handle[0] === handle[1] ? 'nwse-resize' : 'nesw-resize' }} onPointerDown={start(handle)} />
+            <i key={handle.join()} style={{ left: `${(handle[0] + 1) * 50}%`, top: `${(handle[1] + 1) * 50}%`, cursor: cursorFor(handle) }} onPointerDown={start(handle)} />
           ))}
     </div>
   )

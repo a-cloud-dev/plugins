@@ -73,7 +73,7 @@ const TEMPLATES: &[Template] = &[
         Kind::Sheet,
         "blank",
         include_bytes!("../templates/blank.xlsx"),
-        include_bytes!("../templates/blank.xlsx"),
+        include_bytes!("../templates/blank-de.xlsx"),
     ),
     (
         Kind::Sheet,

@@ -2991,7 +2991,9 @@ dependencies = [
 name = "office-grid"
 version = "0.1.0"
 dependencies = [
+ "gridcraft-chart",
  "gridcraft-engine",
+ "office-bridge",
  "serde_json",
  "wasm-bindgen",
 ]

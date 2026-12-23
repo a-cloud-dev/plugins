@@ -1,0 +1,19 @@
+import type { Model, Pane } from '../model.ts'
+import { Comments } from './Comments.tsx'
+import { Fields } from './Fields.tsx'
+import { Find } from './Find.tsx'
+import { Functions } from './Functions.tsx'
+import { Names } from './Names.tsx'
+import { Rules } from './Rules.tsx'
+
+export function Side({ model, onChange }: { model: Model; onChange: (pane: Pane | null) => void }) {
+  const { pane } = model.frame
+  const close = () => onChange(null)
+  if (pane === 'find' || pane === 'replace') return <Find model={model} replacing={pane === 'replace'} onReplacing={() => onChange('replace')} onClose={close} />
+  if (pane === 'comments') return <Comments model={model} onClose={close} />
+  if (pane === 'names') return <Names model={model} onClose={close} />
+  if (pane === 'functions') return <Functions model={model} onClose={close} />
+  if (pane === 'pivot') return <Fields model={model} onClose={close} />
+  if (pane === 'rules') return <Rules model={model} onClose={close} />
+  return null
+}

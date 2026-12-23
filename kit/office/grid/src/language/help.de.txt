@@ -1,0 +1,516 @@
+ABS Betrag einer Zahl, also die Zahl ohne Vorzeichen.
+ACCRINT Aufgelaufene Zinsen eines Wertpapiers mit regelmäßiger Zinszahlung.
+ACCRINTM Aufgelaufene Zinsen eines Wertpapiers mit Zinszahlung bei Fälligkeit.
+ACOS Arkuskosinus im Bogenmaß.
+ACOSH Umkehrung des hyperbolischen Kosinus.
+ACOT Arkuskotangens im Bogenmaß (0 bis Pi).
+ACOTH Umkehrung des hyperbolischen Kotangens.
+ADDRESS Bildet aus Zeilen- und Spaltennummer eine Zelladresse als Text.
+AGGREGATE Fasst Werte zusammen und kann ausgeblendete Zeilen und Fehler übergehen.
+AMORDEGRC Französische degressive Abschreibung mit einem Koeffizienten nach Lebensdauer.
+AMORLINC Französische lineare Abschreibung, anteilig für die erste Periode.
+AND WAHR, wenn alle Argumente WAHR sind.
+ARABIC Wandelt römische Zahlen in eine Zahl um.
+AREAS Anzahl der Bereiche in einem Bezug.
+ARRAYTOTEXT Wandelt eine Matrix in Text um, als Liste oder in genauer Schreibweise.
+ASC Wandelt Zeichen voller Breite in Zeichen halber Breite um.
+ASIN Arkussinus im Bogenmaß.
+ASINH Umkehrung des hyperbolischen Sinus.
+ATAN Arkustangens im Bogenmaß.
+ATAN2 Winkel des Punktes (x; y) zur x-Achse im Bogenmaß.
+ATANH Umkehrung des hyperbolischen Tangens.
+AVEDEV Mittlere absolute Abweichung vom Mittelwert.
+AVERAGE Arithmetisches Mittel der Zahlen.
+AVERAGEA Mittelwert, bei dem Text als 0 und Wahrheitswerte als 1 oder 0 zählen.
+AVERAGEIF Mittelwert der Zellen, die eine Bedingung erfüllen.
+AVERAGEIFS Mittelwert der Zellen, die alle Bedingungen erfüllen.
+BAHTTEXT Schreibt eine Zahl in thailändischen Wörtern mit Baht aus.
+BASE Schreibt eine Zahl in einem anderen Zahlensystem, mit Nullen aufgefüllt.
+BESSELI Modifizierte Besselfunktion erster Art, I_n(x).
+BESSELJ Besselfunktion erster Art, J_n(x).
+BESSELK Modifizierte Besselfunktion zweiter Art, K_n(x).
+BESSELY Besselfunktion zweiter Art, Y_n(x).
+BETA.DIST Dichte oder Wahrscheinlichkeit der Betaverteilung.
+BETA.INV Umkehrung der kumulierten Betaverteilung.
+BETADIST Kumulierte Wahrscheinlichkeit der Betaverteilung.
+BETAINV Umkehrung der kumulierten Betaverteilung.
+BIN2DEC Wandelt eine Binärzahl in eine Dezimalzahl um.
+BIN2HEX Wandelt eine Binärzahl in eine Hexadezimalzahl um.
+BIN2OCT Wandelt eine Binärzahl in eine Oktalzahl um.
+BINOM.DIST Wahrscheinlichkeit der Binomialverteilung.
+BINOM.DIST.RANGE Wahrscheinlichkeit, dass die Zahl der Erfolge in einem Bereich liegt.
+BINOM.INV Kleinste Zahl von Erfolgen, deren kumulierte Wahrscheinlichkeit Alpha erreicht.
+BINOMDIST Wahrscheinlichkeit der Binomialverteilung.
+BITAND Bitweises UND zweier nicht negativer ganzer Zahlen.
+BITLSHIFT Verschiebt die Bits einer Zahl nach links.
+BITOR Bitweises ODER zweier nicht negativer ganzer Zahlen.
+BITRSHIFT Verschiebt die Bits einer Zahl nach rechts.
+BITXOR Bitweises ausschließendes ODER zweier nicht negativer ganzer Zahlen.
+BYCOL Wendet ein LAMBDA auf jede Spalte an.
+BYROW Wendet ein LAMBDA auf jede Zeile an.
+CEILING Rundet eine Zahl auf ein Vielfaches eines Schritts auf.
+CEILING.MATH Rundet eine Zahl auf die nächste ganze Zahl oder ein Vielfaches auf.
+CEILING.PRECISE Rundet eine Zahl in Richtung plus unendlich auf ein Vielfaches.
+CELL Angaben zu einer Zelle.
+CHAR Zeichen zu einem Code des Zeichensatzes Windows-1252.
+CHIDIST Rechtsseitige Wahrscheinlichkeit der Chi-Quadrat-Verteilung.
+CHIINV Umkehrung der rechtsseitigen Chi-Quadrat-Verteilung.
+CHISQ.DIST Dichte oder linksseitige Wahrscheinlichkeit der Chi-Quadrat-Verteilung.
+CHISQ.DIST.RT Rechtsseitige Wahrscheinlichkeit der Chi-Quadrat-Verteilung.
+CHISQ.INV Umkehrung der linksseitigen Chi-Quadrat-Verteilung.
+CHISQ.INV.RT Umkehrung der rechtsseitigen Chi-Quadrat-Verteilung.
+CHISQ.TEST Chi-Quadrat-Test auf Unabhängigkeit.
+CHITEST Chi-Quadrat-Test auf Unabhängigkeit.
+CHOOSE Wählt einen Wert nach seiner Stelle aus einer Liste.
+CHOOSECOLS Wählt Spalten einer Matrix nach ihrer Stelle, negativ vom Ende gezählt.
+CHOOSEROWS Wählt Zeilen einer Matrix nach ihrer Stelle, negativ vom Ende gezählt.
+CLEAN Entfernt nicht druckbare Steuerzeichen aus einem Text.
+CODE Code des ersten Zeichens eines Textes im Zeichensatz Windows-1252.
+COLUMN Spaltennummer eines Bezugs.
+COLUMNS Anzahl der Spalten einer Matrix oder eines Bereichs.
+COMBIN Anzahl der Kombinationen ohne Wiederholung.
+COMBINA Anzahl der Kombinationen mit Wiederholung.
+COMPLEX Bildet aus Real- und Imaginärteil eine komplexe Zahl als Text.
+CONCAT Verbindet Texte aus Werten und Bereichen ohne Trennzeichen.
+CONCATENATE Verbindet mehrere Texte zu einem.
+CONFIDENCE Halbe Breite des Konfidenzintervalls bei Normalverteilung.
+CONFIDENCE.NORM Halbe Breite des Konfidenzintervalls bei Normalverteilung.
+CONFIDENCE.T Halbe Breite des Konfidenzintervalls bei t-Verteilung.
+CONVERT Rechnet einen Messwert von einer Einheit in eine andere um.
+CORREL Korrelationskoeffizient zweier Datenreihen.
+COS Kosinus eines Winkels im Bogenmaß.
+COSH Hyperbolischer Kosinus.
+COT Kotangens eines Winkels im Bogenmaß.
+COTH Hyperbolischer Kotangens.
+COUNT Zählt die Zahlen.
+COUNTA Zählt die nicht leeren Werte.
+COUNTBLANK Zählt leere Zellen und leere Texte in einem Bereich.
+COUNTIF Zählt die Zellen, die eine Bedingung erfüllen.
+COUNTIFS Zählt die Zellen, die alle Bedingungen erfüllen.
+COUPDAYBS Tage vom Beginn der Zinsperiode bis zur Abrechnung.
+COUPDAYS Tage der Zinsperiode, in der die Abrechnung liegt.
+COUPDAYSNC Tage von der Abrechnung bis zum nächsten Zinstermin.
+COUPNCD Nächster Zinstermin nach der Abrechnung.
+COUPNUM Anzahl der Zinstermine zwischen Abrechnung und Fälligkeit.
+COUPPCD Letzter Zinstermin vor oder am Tag der Abrechnung.
+COVAR Kovarianz einer Grundgesamtheit aus Wertepaaren.
+COVARIANCE.P Kovarianz einer Grundgesamtheit aus Wertepaaren.
+COVARIANCE.S Kovarianz einer Stichprobe aus Wertepaaren.
+CRITBINOM Kleinste Zahl von Erfolgen, deren kumulierte Wahrscheinlichkeit Alpha erreicht.
+CSC Kosekans eines Winkels im Bogenmaß.
+CSCH Hyperbolischer Kosekans.
+CUBEKPIMEMBER Leistungskennzahl aus einem Cube (ohne Verbindung: #NV).
+CUBEMEMBER Element oder Tupel aus einem Cube (ohne Verbindung: #NV).
+CUBEMEMBERPROPERTY Eigenschaft eines Cube-Elements (ohne Verbindung: #NV).
+CUBERANKEDMEMBER Das n-te Element einer Cube-Menge (ohne Verbindung: #NV).
+CUBESET Bildet eine Menge von Cube-Elementen (ohne Verbindung: #NV).
+CUBESETCOUNT Zählt die Elemente einer Cube-Menge (ohne Verbindung: #NV).
+CUBEVALUE Zusammengefasster Wert aus einem Cube (ohne Verbindung: #NV).
+CUMIPMT Zinsen, die zwischen zwei Perioden insgesamt gezahlt werden.
+CUMPRINC Tilgung, die zwischen zwei Perioden insgesamt gezahlt wird.
+DATE Bildet aus Jahr, Monat und Tag ein Datum.
+DATEDIF Zählt ganze Jahre, Monate oder Tage zwischen zwei Daten. Einheit: Y, M, D, MD, YM oder YD.
+DATEVALUE Wandelt ein als Text geschriebenes Datum in ein Datum um.
+DAVERAGE Mittelwert eines Feldes der Datensätze, die die Kriterien erfüllen.
+DAY Tag des Monats eines Datums.
+DAYS Anzahl der Tage zwischen zwei Daten.
+DAYS360 Tage zwischen zwei Daten bei einem Jahr mit 360 Tagen.
+DB Geometrisch-degressive Abschreibung für eine Periode.
+DBCS Wandelt Zeichen halber Breite in Zeichen voller Breite um.
+DCOUNT Zählt Zahlen in einem Feld der passenden Datensätze.
+DCOUNTA Zählt nicht leere Zellen in einem Feld der passenden Datensätze.
+DDB Degressive Doppelraten-Abschreibung für eine Periode.
+DEC2BIN Wandelt eine Dezimalzahl in eine Binärzahl um.
+DEC2HEX Wandelt eine Dezimalzahl in eine Hexadezimalzahl um.
+DEC2OCT Wandelt eine Dezimalzahl in eine Oktalzahl um.
+DECIMAL Liest einen Text eines Zahlensystems als Zahl.
+DEGREES Rechnet Bogenmaß in Grad um.
+DELTA 1, wenn zwei Zahlen gleich sind, sonst 0.
+DEVSQ Summe der quadrierten Abweichungen vom Mittelwert.
+DGET Feldwert des einzigen Datensatzes, der die Kriterien erfüllt.
+DISC Abschlag eines Wertpapiers in Prozent.
+DMAX Größte Zahl in einem Feld der passenden Datensätze.
+DMIN Kleinste Zahl in einem Feld der passenden Datensätze.
+DOLLAR Schreibt eine Zahl als Text im Währungsformat.
+DOLLARDE Wandelt einen Kurs mit Bruch in eine Dezimalzahl um.
+DOLLARFR Wandelt einen Dezimalkurs in die Schreibweise mit Bruch um.
+DPRODUCT Multipliziert die Zahlen in einem Feld der passenden Datensätze.
+DROP Entfernt Zeilen oder Spalten am Anfang oder Ende einer Matrix.
+DSTDEV Standardabweichung einer Stichprobe über ein Feld der passenden Datensätze.
+DSTDEVP Standardabweichung der Grundgesamtheit über ein Feld der passenden Datensätze.
+DSUM Addiert die Zahlen in einem Feld der passenden Datensätze.
+DURATION Macaulay-Duration eines Wertpapiers mit regelmäßiger Zinszahlung.
+DVAR Varianz einer Stichprobe über ein Feld der passenden Datensätze.
+DVARP Varianz der Grundgesamtheit über ein Feld der passenden Datensätze.
+ECMA.CEILING Rundet eine Zahl auf ein Vielfaches eines Schritts auf.
+EDATE Datum eine Anzahl von Monaten vor oder nach einem Datum.
+EFFECT Jährlicher Effektivzins aus Nominalzins und Zahl der Zinsperioden.
+ENCODEURL Kodiert einen Text für die Verwendung in einer Webadresse.
+EOMONTH Letzter Tag des Monats, eine Anzahl von Monaten entfernt.
+ERF Fehlerfunktion von 0 bis zu einer Grenze oder zwischen zwei Grenzen.
+ERF.PRECISE Fehlerfunktion von 0 bis x.
+ERFC Komplement der Fehlerfunktion.
+ERFC.PRECISE Komplement der Fehlerfunktion.
+ERROR.TYPE Nummer eines Fehlerwerts, oder #NV, wenn es keiner ist.
+EUROCONVERT Rechnet zwischen Euro und früheren Währungen zum festen Kurs um.
+EVEN Rundet von null weg auf die nächste gerade ganze Zahl.
+EXACT WAHR, wenn zwei Texte genau gleich sind, auch in Groß- und Kleinschreibung.
+EXP e hoch eine Zahl.
+EXPAND Vergrößert eine Matrix und füllt neue Zellen mit einem Wert.
+EXPON.DIST Dichte oder Wahrscheinlichkeit der Exponentialverteilung.
+EXPONDIST Dichte oder Wahrscheinlichkeit der Exponentialverteilung.
+F.DIST Dichte oder linksseitige Wahrscheinlichkeit der F-Verteilung.
+F.DIST.RT Rechtsseitige Wahrscheinlichkeit der F-Verteilung.
+F.INV Umkehrung der linksseitigen F-Verteilung.
+F.INV.RT Umkehrung der rechtsseitigen F-Verteilung.
+F.TEST Zweiseitige Wahrscheinlichkeit, dass sich zwei Varianzen nicht unterscheiden.
+FACT Fakultät einer Zahl.
+FACTDOUBLE Doppelfakultät einer Zahl.
+FALSE Der Wahrheitswert FALSCH.
+FDIST Rechtsseitige Wahrscheinlichkeit der F-Verteilung.
+FILTER Behält die Zeilen oder Spalten einer Matrix, deren Bedingung WAHR ist.
+FILTERXML Liest mit XPath Daten aus XML (hier nicht verfügbar: #WERT!).
+FIND Stelle eines Textes in einem anderen, mit Groß- und Kleinschreibung.
+FINDB Wie FINDEN, nach Bytes gezählt.
+FINV Umkehrung der rechtsseitigen F-Verteilung.
+FISHER Fisher-Transformation.
+FISHERINV Umkehrung der Fisher-Transformation.
+FIXED Rundet eine Zahl und schreibt sie als Text mit festen Nachkommastellen.
+FLOOR Rundet eine Zahl auf ein Vielfaches eines Schritts ab.
+FLOOR.MATH Rundet eine Zahl auf die nächste ganze Zahl oder ein Vielfaches ab.
+FLOOR.PRECISE Rundet eine Zahl in Richtung minus unendlich auf ein Vielfaches.
+FORECAST Schätzt einen Wert entlang eines linearen Trends.
+FORECAST.ETS Schätzt einen Wert durch exponentielle Glättung.
+FORECAST.ETS.CONFINT Halbe Breite des Konfidenzintervalls um einen geschätzten Wert.
+FORECAST.ETS.SEASONALITY Länge des Musters, das sich in einer Zeitreihe wiederholt.
+FORECAST.ETS.STAT Kennzahl der Glättung: 1 Alpha, 2 Beta, 3 Gamma, 4 MASE, 5 SMAPE, 6 MAE, 7 RMSE, 8 Schrittweite.
+FORECAST.LINEAR Schätzt einen Wert entlang eines linearen Trends.
+FORMULATEXT Formel einer Zelle als Text.
+FREQUENCY Zählt, wie viele Werte in jede Klasse fallen, als senkrechte Matrix.
+FTEST Zweiseitige Wahrscheinlichkeit, dass sich zwei Varianzen nicht unterscheiden.
+FV Endwert einer Anlage mit gleichbleibenden Zahlungen und festem Zins.
+FVSCHEDULE Endwert eines Kapitals nach einer Folge von Zinssätzen.
+GAMMA Gammafunktion.
+GAMMA.DIST Dichte oder Wahrscheinlichkeit der Gammaverteilung.
+GAMMA.INV Umkehrung der kumulierten Gammaverteilung.
+GAMMADIST Dichte oder Wahrscheinlichkeit der Gammaverteilung.
+GAMMAINV Umkehrung der kumulierten Gammaverteilung.
+GAMMALN Natürlicher Logarithmus der Gammafunktion.
+GAMMALN.PRECISE Natürlicher Logarithmus der Gammafunktion.
+GAUSS Wahrscheinlichkeit, dass ein standardnormaler Wert zwischen Mittelwert und z liegt.
+GCD Größter gemeinsamer Teiler ganzer Zahlen.
+GEOMEAN Geometrisches Mittel positiver Zahlen.
+GESTEP 1, wenn eine Zahl mindestens den Schwellenwert erreicht, sonst 0.
+GETPIVOTDATA Wert aus einer Pivot-Tabelle nach Wertfeld und Elementen.
+GROUPBY Gruppiert Zeilen nach Feldern und fasst die Werte jeder Gruppe zusammen.
+GROWTH Werte entlang einer angepassten exponentiellen Kurve.
+HARMEAN Harmonisches Mittel positiver Zahlen.
+HEX2BIN Wandelt eine Hexadezimalzahl in eine Binärzahl um.
+HEX2DEC Wandelt eine Hexadezimalzahl in eine Dezimalzahl um.
+HEX2OCT Wandelt eine Hexadezimalzahl in eine Oktalzahl um.
+HLOOKUP Sucht einen Wert in der ersten Zeile und gibt den Wert derselben Spalte aus einer anderen Zeile zurück.
+HOUR Stunde (0–23) einer Uhrzeit.
+HSTACK Stellt Matrizen nebeneinander.
+HYPERLINK Erstellt einen Link; die Zelle zeigt den Anzeigenamen oder den Link selbst.
+HYPGEOM.DIST Wahrscheinlichkeit der hypergeometrischen Verteilung.
+HYPGEOMDIST Wahrscheinlichkeit der hypergeometrischen Verteilung für eine genaue Anzahl.
+IF Gibt einen Wert zurück, wenn eine Bedingung WAHR ist, und einen anderen, wenn sie FALSCH ist.
+IFERROR Gibt einen Ersatzwert zurück, wenn der Wert ein Fehler ist, sonst den Wert.
+IFNA Gibt einen Ersatzwert zurück, wenn der Wert #NV ist, sonst den Wert.
+IFS Gibt den Wert zur ersten Bedingung zurück, die WAHR ist.
+IMABS Betrag einer komplexen Zahl.
+IMAGINARY Imaginärteil einer komplexen Zahl.
+IMARGUMENT Winkel einer komplexen Zahl im Bogenmaß.
+IMCONJUGATE Konjugiert komplexe Zahl.
+IMCOS Kosinus einer komplexen Zahl.
+IMCOSH Hyperbolischer Kosinus einer komplexen Zahl.
+IMCOT Kotangens einer komplexen Zahl.
+IMCSC Kosekans einer komplexen Zahl.
+IMCSCH Hyperbolischer Kosekans einer komplexen Zahl.
+IMDIV Quotient zweier komplexer Zahlen.
+IMEXP e hoch eine komplexe Zahl.
+IMLN Natürlicher Logarithmus einer komplexen Zahl.
+IMLOG10 Logarithmus zur Basis 10 einer komplexen Zahl.
+IMLOG2 Logarithmus zur Basis 2 einer komplexen Zahl.
+IMPOWER Potenz einer komplexen Zahl.
+IMPRODUCT Produkt komplexer Zahlen.
+IMREAL Realteil einer komplexen Zahl.
+IMSEC Sekans einer komplexen Zahl.
+IMSECH Hyperbolischer Sekans einer komplexen Zahl.
+IMSIN Sinus einer komplexen Zahl.
+IMSINH Hyperbolischer Sinus einer komplexen Zahl.
+IMSQRT Quadratwurzel einer komplexen Zahl.
+IMSUB Differenz zweier komplexer Zahlen.
+IMSUM Summe komplexer Zahlen.
+IMTAN Tangens einer komplexen Zahl.
+INDEX Element, Zeile oder Spalte einer Matrix an einer Stelle.
+INDIRECT Bezug, der durch einen Text benannt wird.
+INFO Angaben zur Umgebung.
+INT Rundet eine Zahl auf die nächste ganze Zahl ab.
+INTERCEPT Schnittpunkt der Regressionsgeraden mit der y-Achse.
+INTRATE Zinssatz eines voll investierten Wertpapiers.
+IPMT Zinsanteil der Zahlung einer Periode.
+IRR Interner Zinsfuß regelmäßiger Zahlungen.
+ISBLANK WAHR, wenn sich der Wert auf eine leere Zelle bezieht.
+ISERR WAHR, wenn der Wert ein Fehler außer #NV ist.
+ISERROR WAHR, wenn der Wert ein Fehler ist.
+ISEVEN WAHR, wenn der ganzzahlige Teil einer Zahl gerade ist.
+ISFORMULA WAHR, wenn die Zelle eine Formel enthält.
+ISLOGICAL WAHR, wenn der Wert WAHR oder FALSCH ist.
+ISNA WAHR, wenn der Wert der Fehler #NV ist.
+ISNONTEXT WAHR, wenn der Wert kein Text ist.
+ISNUMBER WAHR, wenn der Wert eine Zahl ist.
+ISO.CEILING Rundet eine Zahl in Richtung plus unendlich auf ein Vielfaches.
+ISODD WAHR, wenn der ganzzahlige Teil einer Zahl ungerade ist.
+ISOMITTED WAHR, wenn ein Argument eines LAMBDA fehlt.
+ISOWEEKNUM Kalenderwoche eines Datums nach ISO 8601.
+ISPMT Zinsen einer Periode bei einem Darlehen mit gleicher Tilgung.
+ISREF WAHR bei Bezügen.
+ISTEXT WAHR, wenn der Wert Text ist.
+JIS Wandelt Zeichen halber Breite in Zeichen voller Breite um.
+KURT Exzess einer Stichprobe.
+LAMBDA Erstellt eine eigene, wiederverwendbare Funktion.
+LARGE Die k-größte Zahl einer Datengruppe.
+LCM Kleinstes gemeinsames Vielfaches ganzer Zahlen.
+LEFT Die ersten Zeichen eines Textes.
+LEFTB Wie LINKS, nach Bytes gezählt.
+LEN Zählt die Zeichen eines Textes.
+LENB Wie LÄNGE, nach Bytes gezählt.
+LET Gibt Zwischenergebnissen Namen.
+LINEST Koeffizienten der Regressionsgeraden und wahlweise ihre Statistik.
+LN Natürlicher Logarithmus.
+LOG Logarithmus zu einer Basis (ohne Angabe 10).
+LOG10 Logarithmus zur Basis 10.
+LOGEST Koeffizienten einer exponentiellen Kurve und wahlweise ihre Statistik.
+LOGINV Umkehrung der kumulierten Lognormalverteilung.
+LOGNORM.DIST Dichte oder Wahrscheinlichkeit der Lognormalverteilung.
+LOGNORM.INV Umkehrung der kumulierten Lognormalverteilung.
+LOGNORMDIST Kumulierte Wahrscheinlichkeit der Lognormalverteilung.
+LOOKUP Sucht ungefähr in einer sortierten Reihe.
+LOWER Wandelt Text in Kleinbuchstaben um.
+MAKEARRAY Bildet eine Matrix aus einem LAMBDA.
+MAP Wendet ein LAMBDA auf jeden Wert an.
+MATCH Stelle eines Werts in einer Zeile oder Spalte, ab 1 gezählt.
+MAX Größte Zahl (0, wenn es keine gibt).
+MAXA Größter Wert, Text zählt als 0 und Wahrheitswerte als 1 oder 0.
+MAXIFS Größter Wert der Zellen, die alle Bedingungen erfüllen.
+MDETERM Determinante einer quadratischen Matrix.
+MDURATION Modifizierte Duration eines Wertpapiers mit regelmäßiger Zinszahlung.
+MEDIAN Mittlerer Wert der Zahlen.
+MID Zeichen aus der Mitte eines Textes.
+MIDB Wie TEIL, nach Bytes gezählt.
+MIN Kleinste Zahl (0, wenn es keine gibt).
+MINA Kleinster Wert, Text zählt als 0 und Wahrheitswerte als 1 oder 0.
+MINIFS Kleinster Wert der Zellen, die alle Bedingungen erfüllen.
+MINUTE Minute (0–59) einer Uhrzeit.
+MINVERSE Umkehrung einer quadratischen Matrix.
+MIRR Modifizierter interner Zinsfuß mit getrennten Zinssätzen für Aufnahme und Anlage.
+MMULT Produkt zweier Matrizen.
+MOD Rest einer Division, mit dem Vorzeichen des Divisors.
+MODE Häufigste Zahl.
+MODE.MULT Senkrechte Matrix aller häufigsten Zahlen.
+MODE.SNGL Häufigste Zahl.
+MONTH Monat (1–12) eines Datums.
+MROUND Rundet eine Zahl auf das nächste Vielfache.
+MULTINOMIAL Fakultät einer Summe geteilt durch das Produkt der Fakultäten.
+MUNIT Einheitsmatrix der angegebenen Größe.
+N Wandelt einen Wert in eine Zahl um: Zahlen bleiben, WAHR ist 1, alles andere 0.
+NA Der Fehlerwert #NV.
+NEGBINOM.DIST Wahrscheinlichkeit der negativen Binomialverteilung.
+NEGBINOMDIST Wahrscheinlichkeit der negativen Binomialverteilung.
+NETWORKDAYS Zählt Arbeitstage (Montag bis Freitag) zwischen zwei Daten ohne Feiertage.
+NETWORKDAYS.INTL Zählt Arbeitstage zwischen zwei Daten mit eigenem Wochenende.
+NOMINAL Jährlicher Nominalzins aus Effektivzins und Zahl der Zinsperioden.
+NORM.DIST Dichte oder Wahrscheinlichkeit der Normalverteilung.
+NORM.INV Umkehrung der kumulierten Normalverteilung.
+NORM.S.DIST Dichte oder Wahrscheinlichkeit der Standardnormalverteilung.
+NORM.S.INV Umkehrung der kumulierten Standardnormalverteilung.
+NORMDIST Dichte oder Wahrscheinlichkeit der Normalverteilung.
+NORMINV Umkehrung der kumulierten Normalverteilung.
+NORMSDIST Kumulierte Wahrscheinlichkeit der Standardnormalverteilung.
+NORMSINV Umkehrung der kumulierten Standardnormalverteilung.
+NOT Kehrt einen Wahrheitswert um.
+NOW Aktuelles Datum mit Uhrzeit.
+NPER Anzahl der Perioden, um einen Betrag abzuzahlen oder anzusparen.
+NPV Kapitalwert regelmäßiger Zahlungen bei einem Zinssatz.
+NUMBERVALUE Wandelt Text mit angegebenen Trennzeichen in eine Zahl um.
+OCT2BIN Wandelt eine Oktalzahl in eine Binärzahl um.
+OCT2DEC Wandelt eine Oktalzahl in eine Dezimalzahl um.
+OCT2HEX Wandelt eine Oktalzahl in eine Hexadezimalzahl um.
+ODD Rundet von null weg auf die nächste ungerade ganze Zahl.
+ODDFPRICE Kurs je 100 Nennwert bei unregelmäßiger erster Zinsperiode.
+ODDFYIELD Rendite bei unregelmäßiger erster Zinsperiode.
+ODDLPRICE Kurs je 100 Nennwert bei unregelmäßiger letzter Zinsperiode.
+ODDLYIELD Rendite bei unregelmäßiger letzter Zinsperiode.
+OFFSET Bezug, der gegenüber einem Ausgangspunkt verschoben ist.
+OR WAHR, wenn mindestens ein Argument WAHR ist.
+PDURATION Perioden, bis eine Anlage einen Zielwert erreicht.
+PEARSON Korrelationskoeffizient nach Pearson.
+PERCENTILE k-Quantil, k von 0 bis 1 einschließlich.
+PERCENTILE.EXC k-Quantil, k zwischen 0 und 1 ohne die Grenzen.
+PERCENTILE.INC k-Quantil, k von 0 bis 1 einschließlich.
+PERCENTOF Summe einer Teilmenge als Anteil an der Summe aller Werte.
+PERCENTRANK Rang eines Werts als Anteil der Datengruppe.
+PERCENTRANK.EXC Rang eines Werts zwischen 0 und 1 ohne die Grenzen.
+PERCENTRANK.INC Rang eines Werts von 0 bis 1 einschließlich.
+PERMUT Anzahl der geordneten Auswahlen ohne Wiederholung.
+PERMUTATIONA Anzahl der geordneten Auswahlen mit Wiederholung.
+PHI Dichte der Standardnormalverteilung.
+PHONETIC Phonetischer Text (Furigana); hier der Text selbst.
+PI Die Zahl Pi mit 15 Stellen.
+PIVOTBY Bildet eine Übersicht, gruppiert nach Zeilen- und Spaltenfeldern.
+PMT Regelmäßige Zahlung eines Darlehens bei festem Zins.
+POISSON Wahrscheinlichkeit der Poisson-Verteilung.
+POISSON.DIST Wahrscheinlichkeit der Poisson-Verteilung.
+POWER Potenz einer Zahl.
+PPMT Tilgungsanteil der Zahlung einer Periode.
+PRICE Kurs je 100 Nennwert bei regelmäßiger Zinszahlung.
+PRICEDISC Kurs je 100 Nennwert eines unverzinslichen Wertpapiers.
+PRICEMAT Kurs je 100 Nennwert bei Zinszahlung zur Fälligkeit.
+PROB Wahrscheinlichkeit, dass Werte zwischen zwei Grenzen liegen.
+PRODUCT Multipliziert alle Zahlen.
+PROPER Schreibt den ersten Buchstaben jedes Worts groß und den Rest klein.
+PV Barwert einer Reihe gleicher künftiger Zahlungen.
+QUARTILE Quartil (0–4) einer Datengruppe.
+QUARTILE.EXC Quartil (1–3) einer Datengruppe, ohne die Grenzen.
+QUARTILE.INC Quartil (0–4) einer Datengruppe, mit den Grenzen.
+QUOTIENT Ganzzahliger Teil einer Division.
+RADIANS Rechnet Grad in Bogenmaß um.
+RAND Zufallszahl zwischen 0 und 1, bei jeder Berechnung neu.
+RANDARRAY Bildet eine Matrix aus Zufallszahlen eines Bereichs.
+RANDBETWEEN Ganze Zufallszahl zwischen zwei Grenzen einschließlich.
+RANK Rang einer Zahl in einer Liste.
+RANK.AVG Rang einer Zahl in einer Liste; gleiche Werte erhalten den mittleren Rang.
+RANK.EQ Rang einer Zahl in einer Liste; gleiche Werte teilen sich den besten Rang.
+RATE Zinssatz je Periode einer Annuität, schrittweise bestimmt.
+RECEIVED Betrag, der bei Fälligkeit eines voll investierten Wertpapiers ausgezahlt wird.
+REDUCE Fasst eine Matrix schrittweise zu einem Wert zusammen.
+REGEXEXTRACT Liest Treffer oder Gruppen eines regulären Ausdrucks aus einem Text.
+REGEXREPLACE Ersetzt Treffer eines regulären Ausdrucks, alle oder einen bestimmten.
+REGEXTEST WAHR, wenn ein regulärer Ausdruck im Text vorkommt.
+REPLACE Ersetzt einen Teil eines Textes nach seiner Stelle.
+REPLACEB Wie ERSETZEN, nach Bytes gezählt.
+REPT Wiederholt einen Text mehrmals.
+RIGHT Die letzten Zeichen eines Textes.
+RIGHTB Wie RECHTS, nach Bytes gezählt.
+ROMAN Wandelt eine Zahl in römische Ziffern um.
+ROUND Rundet eine Zahl auf eine Anzahl von Stellen.
+ROUNDDOWN Rundet eine Zahl in Richtung null auf eine Anzahl von Stellen.
+ROUNDUP Rundet eine Zahl von null weg auf eine Anzahl von Stellen.
+ROW Zeilennummer eines Bezugs.
+ROWS Anzahl der Zeilen einer Matrix oder eines Bereichs.
+RRI Gleichwertiger Zinssatz für das Wachstum einer Anlage.
+RSQ Quadrat des Korrelationskoeffizienten.
+SCAN Laufende Zusammenfassung einer Matrix.
+SEARCH Stelle eines Textes in einem anderen, ohne Groß- und Kleinschreibung und mit Platzhaltern.
+SEARCHB Wie SUCHEN, nach Bytes gezählt.
+SEC Sekans eines Winkels im Bogenmaß.
+SECH Hyperbolischer Sekans.
+SECOND Sekunde (0–59) einer Uhrzeit.
+SEQUENCE Bildet eine Matrix aus Zahlen mit gleichem Abstand.
+SERIESSUM Summe einer Potenzreihe.
+SHEET Nummer des Blatts.
+SHEETS Anzahl der Blätter.
+SIGN 1 bei positiven, -1 bei negativen Zahlen und 0 bei null.
+SIN Sinus eines Winkels im Bogenmaß.
+SINH Hyperbolischer Sinus.
+SKEW Schiefe einer Stichprobe.
+SKEW.P Schiefe der Grundgesamtheit.
+SLN Lineare Abschreibung für eine Periode.
+SLOPE Steigung der Regressionsgeraden.
+SMALL Die k-kleinste Zahl einer Datengruppe.
+SORT Sortiert die Zeilen oder Spalten einer Matrix.
+SORTBY Sortiert eine Matrix nach den Werten anderer Matrizen.
+SQRT Positive Quadratwurzel.
+SQRTPI Quadratwurzel der Zahl mal Pi.
+STANDARDIZE Standardisierter Wert (z-Wert).
+STDEV Standardabweichung einer Stichprobe.
+STDEV.P Standardabweichung der Grundgesamtheit.
+STDEV.S Standardabweichung einer Stichprobe.
+STDEVA Standardabweichung einer Stichprobe, Text zählt als 0 und Wahrheitswerte als 1 oder 0.
+STDEVP Standardabweichung der Grundgesamtheit.
+STDEVPA Standardabweichung der Grundgesamtheit, Text zählt als 0 und Wahrheitswerte als 1 oder 0.
+STEYX Standardfehler der geschätzten y-Werte einer Regression.
+SUBSTITUTE Ersetzt einen Text durch einen anderen, überall oder nur an einem bestimmten Vorkommen.
+SUBTOTAL Teilergebnis, das ausgeblendete Zeilen übergehen kann.
+SUM Addiert alle Zahlen.
+SUMIF Addiert die Zellen, die eine Bedingung erfüllen.
+SUMIFS Addiert die Zellen, die alle Bedingungen erfüllen.
+SUMPRODUCT Multipliziert zusammengehörige Werte gleich großer Bereiche und addiert die Produkte.
+SUMSQ Addiert die Quadrate der Zahlen.
+SUMX2MY2 Summe der Differenzen der Quadrate zusammengehöriger Werte.
+SUMX2PY2 Summe der Summen der Quadrate zusammengehöriger Werte.
+SUMXMY2 Summe der quadrierten Differenzen zusammengehöriger Werte.
+SWITCH Vergleicht einen Ausdruck mit einer Liste und gibt das Ergebnis zum ersten Treffer zurück.
+SYD Digitale Abschreibung für eine Periode.
+T Gibt den Wert zurück, wenn er Text ist, sonst leeren Text.
+T.DIST Dichte oder linksseitige Wahrscheinlichkeit der t-Verteilung.
+T.DIST.2T Zweiseitige Wahrscheinlichkeit der t-Verteilung.
+T.DIST.RT Rechtsseitige Wahrscheinlichkeit der t-Verteilung.
+T.INV Linksseitige Umkehrung der t-Verteilung.
+T.INV.2T Zweiseitige Umkehrung der t-Verteilung.
+T.TEST Wahrscheinlichkeit des t-Tests.
+TAKE Behält Zeilen oder Spalten am Anfang oder Ende einer Matrix.
+TAN Tangens eines Winkels im Bogenmaß.
+TANH Hyperbolischer Tangens.
+TBILLEQ Rendite eines Schatzwechsels, wie bei einer Anleihe gerechnet.
+TBILLPRICE Kurs je 100 Nennwert eines Schatzwechsels.
+TBILLYIELD Rendite eines Schatzwechsels.
+TDIST Ein- oder zweiseitige Wahrscheinlichkeit der t-Verteilung.
+TEXT Schreibt eine Zahl in einem Format als Text.
+TEXTAFTER Text nach einem Trennzeichen.
+TEXTBEFORE Text vor einem Trennzeichen.
+TEXTJOIN Verbindet Texte mit einem Trennzeichen und übergeht wahlweise leere.
+TEXTSPLIT Teilt Text an Trennzeichen in Spalten und Zeilen auf.
+TIME Bildet aus Stunden, Minuten und Sekunden eine Uhrzeit.
+TIMEVALUE Wandelt eine als Text geschriebene Uhrzeit in eine Uhrzeit um.
+TINV Zweiseitige Umkehrung der t-Verteilung.
+TOCOL Macht aus einer Matrix eine einzige Spalte.
+TODAY Aktuelles Datum.
+TOROW Macht aus einer Matrix eine einzige Zeile.
+TRANSPOSE Vertauscht Zeilen und Spalten einer Matrix.
+TREND Werte entlang einer Regressionsgeraden.
+TRIM Entfernt Leerzeichen am Rand und kürzt mehrere auf eines.
+TRIMMEAN Mittelwert ohne einen Anteil der Randwerte.
+TRIMRANGE Bereich oder Matrix ohne leere Zeilen und Spalten am Rand.
+TRUE Der Wahrheitswert WAHR.
+TRUNC Schneidet die Nachkommastellen einer Zahl ab.
+TTEST Wahrscheinlichkeit des t-Tests.
+TYPE Art eines Werts: 1 Zahl, 2 Text, 4 Wahrheitswert, 16 Fehler, 64 Matrix.
+UNICHAR Zeichen zu einer Unicode-Nummer.
+UNICODE Unicode-Nummer des ersten Zeichens eines Textes.
+UNIQUE Die verschiedenen Zeilen oder Spalten einer Matrix.
+UPPER Wandelt Text in Großbuchstaben um.
+USDOLLAR Schreibt eine Zahl als Text im Währungsformat.
+VALUE Wandelt Text, der wie eine Zahl aussieht, in eine Zahl um.
+VALUETOTEXT Wandelt einen Wert in Text um.
+VAR Varianz einer Stichprobe.
+VAR.P Varianz der Grundgesamtheit.
+VAR.S Varianz einer Stichprobe.
+VARA Varianz einer Stichprobe, Text zählt als 0 und Wahrheitswerte als 1 oder 0.
+VARP Varianz der Grundgesamtheit.
+VARPA Varianz der Grundgesamtheit, Text zählt als 0 und Wahrheitswerte als 1 oder 0.
+VDB Degressive Abschreibung über mehrere Perioden mit Wechsel zur linearen.
+VLOOKUP Sucht einen Wert in der ersten Spalte und gibt den Wert derselben Zeile aus einer anderen Spalte zurück.
+VSTACK Stellt Matrizen untereinander.
+WEBSERVICE Ruft Daten eines Webdienstes ab (hier nicht verfügbar: #WERT!).
+WEEKDAY Wochentag eines Datums als Zahl.
+WEEKNUM Kalenderwoche eines Datums.
+WEIBULL Dichte oder Wahrscheinlichkeit der Weibull-Verteilung.
+WEIBULL.DIST Dichte oder Wahrscheinlichkeit der Weibull-Verteilung.
+WORKDAY Datum eine Anzahl von Arbeitstagen vor oder nach einem Datum.
+WORKDAY.INTL Datum eine Anzahl von Arbeitstagen entfernt, mit eigenem Wochenende.
+WRAPCOLS Bricht eine Zeile oder Spalte in Spalten gleicher Länge um.
+WRAPROWS Bricht eine Zeile oder Spalte in Zeilen gleicher Länge um.
+XIRR Interner Zinsfuß von Zahlungen an bestimmten Tagen.
+XLOOKUP Durchsucht eine Zeile oder Spalte und gibt das passende Element aus einer anderen zurück.
+XMATCH Stelle eines Werts in einer Zeile oder Spalte, mit wählbarer Suche.
+XNPV Kapitalwert von Zahlungen an bestimmten Tagen.
+XOR WAHR, wenn eine ungerade Zahl von Argumenten WAHR ist.
+YEAR Jahr eines Datums.
+YEARFRAC Anteil des Jahres zwischen zwei Daten.
+YIELD Rendite eines Wertpapiers mit regelmäßiger Zinszahlung.
+YIELDDISC Jahresrendite eines unverzinslichen Wertpapiers.
+YIELDMAT Jahresrendite eines Wertpapiers mit Zinszahlung bei Fälligkeit.
+Z.TEST Einseitige Wahrscheinlichkeit des z-Tests.
+ZTEST Einseitige Wahrscheinlichkeit des z-Tests.

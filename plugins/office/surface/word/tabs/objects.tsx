@@ -5,7 +5,7 @@ import { Tick } from '../../ui/Tick.tsx'
 import { button, menu, type Control, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
 import { styleWords } from '../Styles.tsx'
 import type { Model } from '../model.ts'
-import { colourEntry } from './home.tsx'
+import { colourEntry } from '../../ui/look.tsx'
 import { cellSign } from './signs.tsx'
 
 const WRAPS: readonly (readonly [string, Words])[] = [

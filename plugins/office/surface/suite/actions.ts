@@ -34,7 +34,7 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
       if (own) return own(params)
       const wide = common[name]
       if (wide) return wide()
-      const made = await parts.form(name)
+      const made = await parts.form(name, params)
       if (made) setForm(made)
     },
     [latest, common],

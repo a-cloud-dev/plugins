@@ -1,0 +1,108 @@
+import type { Words } from '../core/words.ts'
+import { refusal } from './refusals.ts'
+import type { Engine } from '../core/engine.ts'
+import { Session, type Params, type Request } from '../core/session.ts'
+import type { Chosen, Frame, Status, Style, View, Window } from './types.ts'
+
+export type SheetState = {
+  view: View
+  window: Window | null
+  status: Status
+  disabled: ReadonlySet<string>
+  refused: string | null
+  chosen: Chosen | null
+}
+
+const PLAIN: Style = { font: 'Calibri', size: 11, bold: false, italic: false, underline: 'None', strike: false, vert: 'Baseline', color: null, fill: null, borders: null, h: 'General', v: 'Bottom', wrap: false, shrink: false, indent: 0, rotation: 0, format: 'General' }
+
+const FIRST: SheetState = {
+  view: { revision: 0, sheets: [], sheet: 0, active: [0, 0], ranges: [], cell: { name: 'A1', frame: [0, 0, 64, 20], text: '', shown: '', formula: false, list: false, link: null, comment: null }, edge: null, undo: null, redo: null, dirty: false, copying: false, window: null },
+  window: null,
+  status: {
+    stats: { count: 0, numeric: 0, average: null, sum: null, least: null, most: null },
+    look: PLAIN,
+    merged: false,
+    table: null,
+    filter: false,
+    frozen: false,
+    view: 'normal',
+    pivot: null,
+    protected: false,
+    gridlines: true,
+    headings: true,
+    formulas: false,
+    zeros: true,
+    zoom: 100,
+  },
+  disabled: new Set(),
+  refused: null,
+  chosen: null,
+}
+
+export class SheetSession extends Session<SheetState> {
+  private place: Frame = [0, 0, 1600, 1000]
+  private wanted: Frame | null = null
+  private looking = false
+
+  constructor(engine: Engine, requested: (request: Request) => void) {
+    super(engine, requested, FIRST)
+  }
+
+  override async open(name: string, bytes: ArrayBuffer, password?: string): Promise<void> {
+    await super.open(name, bytes, password)
+    await this.engine.call('speak', document.documentElement.lang)
+    this.show(await this.engine.call<View>('view'))
+    await this.rest()
+  }
+
+  look(place: Frame): void {
+    this.wanted = place
+    if (!this.looking) void this.follow()
+  }
+
+  choose(chosen: Chosen | null): void {
+    this.store.set({ chosen })
+  }
+
+  override run(id: string, params: Params = {}): Promise<unknown> {
+    return id.startsWith('insert.') ? this.inserted(id, params) : this.send(id, params)
+  }
+
+  private async inserted(id: string, params: Params): Promise<unknown> {
+    const { view, window } = this.store.get()
+    const held = new Set(window?.objects.map((thing) => `${thing.kind} ${thing.id}`))
+    const value = await this.send(id, params)
+    const after = this.store.get()
+    const fresh = after.window?.objects.filter((thing) => !held.has(`${thing.kind} ${thing.id}`)) ?? []
+    if (after.view.sheet === view.sheet && fresh[0]) this.choose({ kind: fresh[0].kind, id: fresh[0].id })
+    return value
+  }
+
+  protected override show(view: View): void {
+    const before = this.store.get()
+    const window = view.window ?? before.window
+    const chosen = before.chosen && window?.objects.some(({ kind, id }) => kind === before.chosen?.kind && id === before.chosen.id) ? before.chosen : null
+    this.store.set({ window, chosen })
+    super.show(view)
+  }
+
+  protected override reason(text: string): Words {
+    return refusal(text)
+  }
+
+  protected async rest(): Promise<void> {
+    const [off, status] = await Promise.all([this.engine.call<string[]>('disabled'), this.engine.call<Status>('status')])
+    this.store.set({ disabled: new Set(off), status })
+  }
+
+  private async follow(): Promise<void> {
+    this.looking = true
+    while (this.wanted) {
+      this.place = this.wanted
+      this.wanted = null
+      const window = await this.engine.call<Window>('window', ...this.place).catch(() => null)
+      if (window) this.store.set({ window })
+    }
+    this.looking = false
+  }
+}

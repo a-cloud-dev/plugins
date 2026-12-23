@@ -2,7 +2,7 @@
 
 Yardstick: Microsoft Word, Excel and PowerPoint, the real products, as their public help describes them. State of 2026-12-23. There was no Microsoft account and no installed copy: nothing was tried or timed there, and a verdict on their side is an estimate from the documentation.
 
-State of the suite: **documents can be used**; spreadsheets and presentations are not offered yet, so the start page does not show them. PDF waits for word.
+State of the suite: **documents and spreadsheets can be used**; presentations are not offered yet, so the start page does not show them. PDF waits for word.
 
 ## 1. Arrangement
 
@@ -40,11 +40,25 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Table design, Table layout, Picture, Shape, Header and footer | stand | |
 | Work area | grey, ruler above, status bar with page, words, language, zoom | ruler at the left, buttons for the views in the status bar |
 
-### Spreadsheets, presentations
+### Spreadsheets
+
+| Tab | Groups that stand | Missing |
+| --- | --- | --- |
+| Home | Clipboard, Font, Alignment, Number, Styles, Cells, Editing | |
+| Insert | Tables, Illustrations, Charts, Sparklines, Filters, Links, Comments, Text, Symbols | icons, equations |
+| Page Layout | Themes, Page setup, Scale to fit, Sheet options, Arrange | names of the themes are English |
+| Formulas | Function library, Defined names, Formula auditing, Calculation | watch window |
+| Data | Get data, Queries, Sort and filter, Data tools, Forecast, Outline | sources other than text and tables |
+| Review | Proofing, Accessibility, Comments, Protect | spelling |
+| View | Workbook views, Show, Zoom, Window | page layout view; split is left out, the engine shows it only as frozen panes |
+| Chart, Table, Picture, Shape, Slicer, PivotTable | stand when chosen | |
+| Work area | name box, cancel, accept, fx, formula bar that can be pulled larger, frame in green, fill handle, widths by drag and double click, sheet tabs with plus at the left, average, count and sum, zoom | buttons for the views in the status bar |
+
+### Presentations
 
 Not begun.
 
-Pictures of the three sizes, light and dark, empty selection, table and picture chosen: `pictures/`.
+Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen: `pictures/`.
 
 ## 2. Daily and weekly functions, documents
 
@@ -76,6 +90,29 @@ Pictures of the three sizes, light and dark, empty selection, table and picture 
 | 2 | Compare two documents | missing | |
 | 1 | Mail merge | missing | |
 
+## 2b. Daily and weekly functions, spreadsheets
+
+| Weight | Function of Excel | Ours | Proof, or what is missing |
+| --- | --- | --- | --- |
+| 3 | Type, correct, Enter and Tab as in Excel, also typed fast | equal | runs "basic" and "fast"; `enter_after_tabs_returns_to_the_first_column`, `enter_stays_inside_a_chosen_area` |
+| 3 | Formulas, in German with German names and commas | equal | `formulas_change_language_and_come_back`, `every_function_name_has_one_translation`; suggestions, arguments and pointing at cells in run "basic" |
+| 3 | Numbers, dates, money, percent | equal | `typed_values_are_read_the_german_way` |
+| 3 | Copy, cut, paste, fill handle | equal | moving cells by dragging is built, not walked yet; run "basic"; `copied_german_numbers_come_back_as_numbers` |
+| 3 | Rows and columns: insert, delete, hide, size | open | run "basic" inserts by the menu; delete, hide and size are built, not walked yet |
+| 3 | Sort and filter | equal | run "lists"; `a_filter_lists_every_value_of_its_column` |
+| 3 | Tables with styles | equal | run "lists", pictures |
+| 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; titles and change of type are built, not walked yet |
+| 3 | Saves itself, sums right after opening again | equal | `a_changed_number_reaches_every_sum_and_the_saved_file` |
+| 3 | Print and PDF | equal | run "export"; `pages_are_printed_and_kept_as_pdf` |
+| 3 | Work in one workbook at the same time | **worse** | not there, as with documents |
+| 2 | Conditional formatting | equal | run "lists"; `equal_cells_share_a_style_and_rules_get_their_own` |
+| 2 | Data validation with list and refusal | equal | run "protect"; `a_checked_entry_is_held_back_until_it_fits` |
+| 2 | PivotTable | equal in its steps, **worse** in German | run "lists"; months sort by letters in German |
+| 2 | Freeze, group, page breaks | equal | `grouped_rows_are_drawn_with_their_level`; page breaks are shown, not yet dragged |
+| 2 | Protect a sheet, comments, trace formulas, next error | equal | runs "protect", "lists" |
+| 2 | Text in a shape | **worse** | typing opens a window, Excel writes in the shape |
+| 1 | Export as CSV | **worse** in German | decimal points and commas as separators; German Excel writes semicolons |
+
 ## 3. Fidelity
 
 - A part of the file the engine does not know survives saving: `a_part_the_engine_does_not_know_survives_saving`.
@@ -94,10 +131,19 @@ Headless Chromium in a container with 4 shared cores, own server on the same mac
 | First page, engine not kept, 20 Mbit/s | 3 s | not measured |
 | First page, engine kept | 0.5 s | not measured |
 
+Spreadsheet of 20,000 rows and five columns with a sum over all of them, same machine:
+
+| | At most | Measured |
+| --- | --- | --- |
+| Edit a cell to drawn | 50 ms | median 25 ms, 90 of 100 below 36; single outliers up to 250 ms on the shared machine |
+| The same at the last row | 50 ms | median 26 ms, 90 of 100 below 29 |
+| Scrolling | 60 a second | median 16.7 ms a frame |
+| Open | | 1.0 to 1.2 s |
+
 ## 5. Clicks and keys
 
 Not counted yet.
 
 ## 6. Worst lines, next
 
-Spreadsheets and presentations; two people at once; the phone, where a whole page at 43 % cannot be read.
+Presentations; two people at once; the phone, where a whole page at 43 % cannot be read.

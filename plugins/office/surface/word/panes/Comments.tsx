@@ -1,15 +1,11 @@
 import { Check, MessageSquarePlus, Trash2, Undo2 } from 'lucide-react'
 import { use, useEffect, useState } from 'react'
 import { LocaleContext, useWords } from '../../core/words.ts'
+import { shownTime } from '../../ui/time.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
 
 type Comment = { id: number; parent: number | null; author: string; date: string; text: string; resolved: boolean; anchor: object | null }
-
-export const shownTime = (date: string, locale: string): string => {
-  const at = new Date(date)
-  return Number.isNaN(at.getTime()) ? '' : at.toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' })
-}
 
 function Reply({ model, comment }: { model: Model; comment: Comment }) {
   const say = useWords()

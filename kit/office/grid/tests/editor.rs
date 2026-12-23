@@ -1,0 +1,236 @@
+use office_grid::{Editor, Place};
+use serde_json::{Value, json};
+
+type Outcome = Result<(), String>;
+
+const BUDGET: &[u8] = include_bytes!("../../../../plugins/office/templates/budget-de.xlsx");
+
+fn opened(name: &str, bytes: &[u8]) -> Result<Editor, String> {
+    let mut editor = Editor::open(name, bytes, None)?;
+    editor.speak("de");
+    editor.look_at(Place {
+        x: 0.0,
+        y: 0.0,
+        width: 1200.0,
+        height: 900.0,
+    });
+    Ok(editor)
+}
+
+fn typed(editor: &mut Editor, cell: &str, text: &str, then: &str) -> Outcome {
+    editor.run("edit.goTo", &json!({ "reference": cell }))?;
+    editor.run("surface.enter", &json!({ "text": text, "then": then }))?;
+    Ok(())
+}
+
+fn shown(editor: &mut Editor, cell: &str) -> Result<Value, String> {
+    editor.run("edit.goTo", &json!({ "reference": cell }))?;
+    Ok(editor.view()["cell"]["text"].clone())
+}
+
+fn active(editor: &mut Editor) -> Value {
+    editor.view()["cell"]["name"].clone()
+}
+
+fn chosen(editor: &mut Editor, area: &str) -> Outcome {
+    editor.run("edit.goTo", &json!({ "reference": area }))?;
+    Ok(())
+}
+
+fn budget() -> Result<Editor, String> {
+    opened("budget-de.xlsx", BUDGET)
+}
+
+fn sheets(editor: &mut Editor) -> Vec<String> {
+    let view = editor.view();
+    let names = view["sheets"].as_array().into_iter().flatten();
+    names.map(|sheet| sheet["name"].to_string()).collect()
+}
+
+#[test]
+fn a_changed_number_reaches_every_sum_and_the_saved_file() -> Outcome {
+    let mut editor = budget()?;
+    typed(&mut editor, "B4", "1.000,5", "down")?;
+    assert_eq!(shown(&mut editor, "B4")?, "1000,5");
+    chosen(&mut editor, "B13")?;
+    assert_eq!(editor.view()["cell"]["shown"], "1.665,50");
+    let saved = editor.save("budget-de.xlsx")?;
+    let mut again = opened("budget-de.xlsx", &saved)?;
+    chosen(&mut again, "B13")?;
+    assert_eq!(again.view()["cell"]["shown"], "1.665,50");
+    assert_eq!(again.view()["cell"]["text"], "=SUMME(B4:B12)");
+    assert!(again.warnings().is_empty());
+    Ok(())
+}
+
+#[test]
+fn enter_after_tabs_returns_to_the_first_column() -> Outcome {
+    let mut editor = budget()?;
+    typed(&mut editor, "F4", "1", "right")?;
+    for (then, cell) in [
+        ("right", "H4"),
+        ("down", "F5"),
+        ("down", "F6"),
+        ("up", "F5"),
+        ("left", "E5"),
+    ] {
+        editor.run("surface.enter", &json!({ "text": "2", "then": then }))?;
+        assert_eq!(active(&mut editor), cell, "{then}");
+    }
+    Ok(())
+}
+
+#[test]
+fn enter_stays_inside_a_chosen_area() -> Outcome {
+    let mut editor = budget()?;
+    chosen(&mut editor, "F4:G5")?;
+    let mut seen = Vec::new();
+    for _ in 0..4 {
+        editor.run("surface.step", &json!({ "then": "down" }))?;
+        seen.push(active(&mut editor));
+    }
+    assert_eq!(seen, ["F5", "G4", "G5", "F4"]);
+    Ok(())
+}
+
+#[test]
+fn a_checked_entry_is_held_back_until_it_fits() -> Outcome {
+    let mut editor = budget()?;
+    chosen(&mut editor, "F4")?;
+    editor.run(
+        "data.validation",
+        &json!({ "type": "list", "formula1": "Offen,Fertig" }),
+    )?;
+    let mut enter = |text: &str, check: bool| -> Result<Value, String> {
+        chosen(&mut editor, "F4")?;
+        let params = json!({ "text": text, "then": "down", "check": check });
+        Ok(editor.run("surface.enter", &params)?["value"].clone())
+    };
+    assert_eq!(enter("Quatsch", true)?["ok"], false);
+    assert_eq!(enter("Offen", true)?, Value::Null);
+    assert_eq!(enter("Quatsch", false)?, Value::Null);
+    assert_eq!(shown(&mut editor, "F4")?, "Quatsch");
+    Ok(())
+}
+
+#[test]
+fn new_sheets_carry_german_names() -> Outcome {
+    let mut editor = budget()?;
+    editor.run("home.insertSheet", &json!({}))?;
+    let names = sheets(&mut editor);
+    assert_eq!(names.len(), 2);
+    assert!(
+        names.iter().any(|name| name.contains("Tabelle")),
+        "{names:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn an_undone_entry_is_gone_in_one_step() -> Outcome {
+    let mut editor = budget()?;
+    typed(&mut editor, "B4", "12 €", "down")?;
+    chosen(&mut editor, "B4")?;
+    assert!(
+        editor.view()["cell"]["shown"]
+            .as_str()
+            .unwrap()
+            .contains('€')
+    );
+    editor.run("edit.undo", &json!({}))?;
+    assert_eq!(shown(&mut editor, "B4")?, "900");
+    assert_eq!(editor.view()["undo"], Value::Null);
+    Ok(())
+}
+
+#[test]
+fn the_view_repeats_the_window_only_after_a_change() -> Outcome {
+    let mut editor = budget()?;
+    assert!(editor.view()["window"].is_object());
+    chosen(&mut editor, "C5")?;
+    assert!(editor.view()["window"].is_null());
+    typed(&mut editor, "C5", "7", "stay")?;
+    assert!(editor.view()["window"].is_object());
+    Ok(())
+}
+
+#[test]
+fn equal_cells_share_a_style_and_rules_get_their_own() -> Outcome {
+    let mut editor = budget()?;
+    let style = |editor: &mut Editor, row: u64| {
+        let window = editor.window();
+        let cells = window["cells"].as_array().into_iter().flatten();
+        let mut own = cells.filter(|cell| cell[0] == row && cell[1] == 1);
+        let at = own.next().and_then(|cell| cell[3].as_u64());
+        at.map(|at| window["styles"][at as usize].clone())
+    };
+    assert_eq!(style(&mut editor, 3), style(&mut editor, 5));
+    chosen(&mut editor, "B4:B8")?;
+    editor
+        .run(
+            "home.conditionalFormat",
+            &json!({ "rule": { "type": "cellIs", "operator": "greater", "value": "500", "preset": "lightRedFill" } }),
+        )?;
+    assert_ne!(style(&mut editor, 3), style(&mut editor, 5));
+    assert_eq!(style(&mut editor, 5), style(&mut editor, 7));
+    Ok(())
+}
+
+#[test]
+fn pages_are_printed_and_kept_as_pdf() -> Outcome {
+    let mut editor = budget()?;
+    let pages = editor.pages("budget-de", false);
+    assert_eq!(pages.as_array().unwrap().len(), 1);
+    assert!(editor.save("budget-de.pdf").unwrap().starts_with(b"%PDF-"));
+    editor.run("view.pageBreakPreview", &json!({}))?;
+    assert!(
+        !editor.view()["window"]["pages"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    Ok(())
+}
+
+#[test]
+fn copied_german_numbers_come_back_as_numbers() -> Outcome {
+    let mut editor = budget()?;
+    chosen(&mut editor, "B4:C5")?;
+    let copied = editor.copied(false);
+    let text = copied["text"].as_str().unwrap().to_string();
+    chosen(&mut editor, "F4")?;
+    editor.run("edit.paste", &json!({ "text": text }))?;
+    typed(&mut editor, "F6", "=SUMME(F4:G5)", "stay")?;
+    assert_eq!(editor.view()["cell"]["shown"], "2454");
+    Ok(())
+}
+
+#[test]
+fn a_filter_lists_every_value_of_its_column() -> Outcome {
+    let mut editor = budget()?;
+    chosen(&mut editor, "A3:D8")?;
+    editor.run("data.filter", &json!({}))?;
+    let choices = editor.choices(0).to_string();
+    for name in ["Miete", "Einkauf", "Transport", "Freizeit", "Sonstiges"] {
+        assert!(choices.contains(name), "{name}");
+    }
+    Ok(())
+}
+
+#[test]
+fn grouped_rows_are_drawn_with_their_level() -> Outcome {
+    let mut editor = budget()?;
+    chosen(&mut editor, "4:6")?;
+    editor.run("data.group", &json!({ "rows": true }))?;
+    let rows = editor.view()["window"]["outline"]["rows"].clone();
+    assert_eq!(rows["levels"], 1);
+    assert_eq!(rows["groups"][0][1], 3);
+    assert_eq!(rows["groups"][0][2], 5);
+    Ok(())
+}
+
+#[test]
+fn a_broken_file_is_refused() -> Outcome {
+    assert!(Editor::open("kaputt.xlsx", &BUDGET[..2000], None).is_err());
+    Ok(())
+}

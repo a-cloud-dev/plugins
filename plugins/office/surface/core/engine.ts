@@ -19,6 +19,7 @@ export class Engine {
 
   private constructor(
     private worker: Worker,
+    readonly assets: string,
     private crashed: () => void,
   ) {
     worker.onmessage = ({ data }: MessageEvent<Reply>) => this.settle(data)
@@ -29,7 +30,7 @@ export class Engine {
     const answer = await fetch(new URL(`${name}.js`, assets))
     if (!answer.ok) throw new EngineError('the engine did not load', false)
     const address = URL.createObjectURL(new Blob([await answer.text()], { type: 'text/javascript' }))
-    const engine = new Engine(new Worker(address), crashed)
+    const engine = new Engine(new Worker(address), assets, crashed)
     await engine.call('start', new URL(`${name}.wasm`, assets).href)
     URL.revokeObjectURL(address)
     return engine

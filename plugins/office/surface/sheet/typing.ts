@@ -1,0 +1,112 @@
+import type { KeyboardEvent } from 'react'
+import type { Params } from '../core/session.ts'
+import type { Then, Editing } from './editing.ts'
+import { spanned, LAST_COL, LAST_ROW } from './names.ts'
+import type { SheetSession } from './session.ts'
+import type { Stage } from './stage.ts'
+
+const STEPS: Record<string, readonly [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }
+const NATIVE = new Set(['edit.copy', 'edit.cut', 'edit.paste', 'edit.beginEdit', 'file.save', 'file.open', 'file.new', 'file.print', 'file.close'])
+
+type Hands = { session: SheetSession; stage: Stage; editing: Editing; readOnly: boolean; run: (id: string, params?: Params) => void; list: () => void }
+
+const then = (event: KeyboardEvent): Then | null => {
+  if (event.key === 'Enter') return event.ctrlKey && event.shiftKey ? 'array' : event.ctrlKey || event.metaKey ? 'all' : event.shiftKey ? 'up' : 'down'
+  if (event.key === 'Tab') return event.shiftKey ? 'left' : 'right'
+  return null
+}
+
+function pointed({ editing, session, stage }: Hands, event: KeyboardEvent): boolean {
+  const step = STEPS[event.key]
+  const { now } = editing
+  if (!step || !now || now.mode !== 'enter' || !editing.pointing) return false
+  const [top, left, bottom, right] = now.point?.area ?? [...now.cell, ...now.cell]
+  const anchor = event.shiftKey && now.point ? now.point.anchor : null
+  const from = anchor ? [anchor[0] === top ? bottom : top, anchor[1] === left ? right : left] : [top, left]
+  const row = Math.min(LAST_ROW, Math.max(0, (from[0] ?? 0) + step[0]))
+  const col = Math.min(LAST_COL, Math.max(0, (from[1] ?? 0) + step[1]))
+  editing.point(anchor ? spanned(anchor[0], anchor[1], row, col) : [row, col, row, col], anchor ?? [row, col])
+  const line = (lines: readonly (readonly [number, number, number])[] | undefined, index: number) => lines?.find(([at]) => at === index)
+  const { window } = session.store.get()
+  const [r, c] = [line(window?.rows, row), line(window?.cols, col)]
+  if (r && c) stage.reveal([c[1], r[1], c[2], r[2]])
+  return true
+}
+
+function written(hands: Hands, event: KeyboardEvent): boolean {
+  const { editing } = hands
+  const { now } = editing
+  if (!now) return false
+  if (event.key === 'Escape') void editing.cancel()
+  else if (event.key === 'F4') editing.turn()
+  else if (event.key === 'F2') editing.settle()
+  else if (event.key === 'Enter' && event.altKey) editing.put('\n', ...now.caret)
+  else if (then(event)) void editing.commit(then(event) ?? 'down')
+  else if (pointed(hands, event)) return true
+  else if (STEPS[event.key] && now.mode === 'enter' && now.place === 'cell' && !event.shiftKey) {
+    void editing.commit(({ ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' } as const)[event.key as 'ArrowUp'])
+  } else return false
+  return true
+}
+
+function moved({ session, stage, run }: Hands, event: KeyboardEvent): boolean {
+  const far = event.ctrlKey || event.metaKey
+  const extend = event.shiftKey
+  const step = STEPS[event.key]
+  const { view, status } = session.store.get()
+  const by = (dr: number, dc: number, more: Params = {}) => run('selection.move', { dr, dc, extend, ...more })
+  if (step && !event.altKey) by(...step, { jump: far })
+  else if (event.key === 'Home') {
+    const frozen = session.store.get().window?.frozen ?? [0, 0]
+    const col = status.frozen ? (session.store.get().window?.cols.find(([, start]) => start >= frozen[1])?.[0] ?? 0) : 0
+    const row = far && status.frozen ? (session.store.get().window?.rows.find(([, start]) => start >= frozen[0])?.[0] ?? 0) : 0
+    by(far ? row - view.active[0] : 0, col - view.active[1])
+  } else if (event.key === 'End' && far) run('edit.goToSpecial', { kind: 'lastCell' })
+  else if ((event.key === 'PageDown' || event.key === 'PageUp') && !far) {
+    const sign = event.key === 'PageDown' ? 1 : -1
+    if (event.altKey) by(0, sign * 8)
+    else by(sign * stage.rows(), 0)
+  } else return false
+  return true
+}
+
+const DATES: Record<string, () => string> = {
+  ';': () => new Date().toLocaleDateString(document.documentElement.lang, { day: '2-digit', month: '2-digit', year: 'numeric' }),
+  ':': () => new Date().toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' }),
+}
+
+function intoThing({ session, readOnly, run }: Hands, event: KeyboardEvent): boolean {
+  const { chosen, window } = session.store.get()
+  if (!chosen || readOnly || event.ctrlKey || event.metaKey || event.altKey || (event.key.length !== 1 && event.key !== 'F2')) return false
+  const thing = window?.objects.find(({ kind, id }) => kind === chosen.kind && id === chosen.id)
+  if (chosen.kind === 'shape' && !['line', 'arrow'].includes(thing?.shape ?? '')) run('ui.shapeText', { typed: event.key === 'F2' ? '' : event.key })
+  return true
+}
+
+export function gridKey(hands: Hands, event: KeyboardEvent): boolean {
+  const { editing, session, readOnly, run, list } = hands
+  if (editing.now) return written(hands, event)
+  const far = event.ctrlKey || event.metaKey
+  const next = then(event)
+  if (moved(hands, event) || intoThing(hands, event)) return true
+  if (next && !far) run('surface.step', { then: next })
+  else if (event.key === 'Escape') {
+    session.choose(null)
+    run('edit.clearClipboard')
+  } else if (readOnly) {
+    const found = session.keys.find(event.nativeEvent)
+    if (!found || NATIVE.has(found.id) || session.commands.get(found.id)?.changes) return false
+    run(found.id, found.params)
+  } else if (event.key === 'F2') editing.begin(null, 'edit')
+  else if (event.key === 'Backspace' && !far) editing.begin('', 'enter')
+  else if (event.key === 'ArrowDown' && event.altKey) list()
+  else if (far && DATES[event.key]) editing.begin(DATES[event.key]?.() ?? '', 'enter')
+  else if (event.altKey && event.key === '=') run('formulas.autoSum')
+  else if (event.key === ' ' && !far && !event.shiftKey) return false
+  else {
+    const found = session.keys.find(event.nativeEvent)
+    if (!found || NATIVE.has(found.id)) return false
+    run(found.id, found.params)
+  }
+  return true
+}

@@ -5,7 +5,7 @@ import { button, menu, type Control, type Group, type Tab } from '../../ui/ribbo
 import { FONT_PAIRS } from '../model.ts'
 import type { Model } from '../model.ts'
 import { arrange } from './objects.tsx'
-import { colourEntry } from './home.tsx'
+import { colourEntry } from '../../ui/look.tsx'
 
 const SETS: readonly (readonly [string, Words])[] = [
   ['default', ['Standard', 'Standard']],

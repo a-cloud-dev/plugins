@@ -30,7 +30,7 @@ export type Parts = {
   onZoom: (zoom: number) => void
   properties: ReactNode
   comments: boolean
-  form: (name: string) => FormSpec | Promise<FormSpec> | null
+  form: (name: string, params: Params) => FormSpec | Promise<FormSpec | null> | null
   own: Readonly<Record<string, (params: Params) => void>>
   pages: () => Promise<HTMLElement>
 }

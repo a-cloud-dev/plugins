@@ -1,6 +1,7 @@
 import type { Engine } from './engine.ts'
 import { Keymap, type Command } from './keys.ts'
 import { Store } from './store.ts'
+import { speakerOf, type Words } from './words.ts'
 
 export type Params = Record<string, unknown>
 export type Request = { open?: string } & Params
@@ -15,6 +16,7 @@ export abstract class Session<State extends BaseState = BaseState> {
   readonly store: Store<State>
   commands: ReadonlyMap<string, Command> = new Map()
   keys = new Keymap([])
+  author = ''
   private listeners = new Set<() => void>()
   private resting: ReturnType<typeof setTimeout> | null = null
 
@@ -54,11 +56,23 @@ export abstract class Session<State extends BaseState = BaseState> {
   }
 
   async tried(id: string, params: Params): Promise<string | null> {
+    return (await this.attempt(id, params)).refused
+  }
+
+  async attempt<T>(id: string, params: Params): Promise<{ value: T | null; refused: string | null }> {
     this.set({ refused: null })
-    await this.run(id, params)
+    const value = ((await this.run(id, params)) ?? null) as T | null
     const { refused } = this.store.get()
     this.set({ refused: null })
-    return refused
+    return { value, refused }
+  }
+
+  sign(name: string): void {
+    this.author = name
+  }
+
+  protected reason(text: string): Words {
+    return [`That does not work here: ${text}`, 'Das geht an dieser Stelle nicht.']
   }
 
   protected abstract rest(): Promise<void>
@@ -70,7 +84,7 @@ export abstract class Session<State extends BaseState = BaseState> {
       requests.forEach(this.requested)
       return value
     } catch (cause) {
-      this.set({ refused: cause instanceof Error ? cause.message : String(cause) })
+      this.set({ refused: speakerOf(document.documentElement.lang)(this.reason(cause instanceof Error ? cause.message : String(cause))) })
       return undefined
     }
   }

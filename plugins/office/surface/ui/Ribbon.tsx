@@ -11,7 +11,7 @@ function BlockView({ block }: { block: Block }) {
   if ('wide' in block) return <div className="wide"><ControlView control={block.wide} size="labelled" /></div>
   if ('stack' in block) {
     return (
-      <div className="stack">
+      <div className={block.stack.every((control) => control.kind !== 'own') ? 'stack bare' : 'stack'}>
         {block.stack.map((control, index) => (
           <ControlView key={index} control={control} size="labelled" />
         ))}
@@ -75,47 +75,66 @@ function Folded({ group }: { group: Group }) {
   )
 }
 
+type Step = 'tight' | 'folded'
+type Widths = { full: number; tight: number }
+
+const FOLDED_WIDTH = 108
+const ICON_WIDTH = 28
+
+function widthsOf(section: HTMLElement): Widths {
+  const full = section.offsetWidth
+  const labels = [...section.querySelectorAll<HTMLElement>('.stack.bare')].reduce((sum, stack) => sum + Math.max(0, stack.offsetWidth - Math.max(...[...stack.children].map((row) => (row.classList.contains('split') ? ICON_WIDTH + 14 : ICON_WIDTH)))), 0)
+  return { full, tight: full - labels }
+}
+
+function stepsFor(groups: readonly Group[], room: number, widthOf: (group: Group) => Widths): ReadonlyMap<string, Step> {
+  const steps = new Map<string, Step>()
+  let missing = groups.reduce((sum, group) => sum + widthOf(group).full, 0) - room
+  const shrink = (step: Step, saved: (widths: Widths) => number) => {
+    for (const group of [...groups].reverse()) {
+      if (missing <= 0) return
+      const by = saved(widthOf(group))
+      if (by <= 0) continue
+      steps.set(group.key, step)
+      missing -= by
+    }
+  }
+  shrink('tight', ({ full, tight }) => full - tight)
+  shrink('folded', ({ tight }) => tight - FOLDED_WIDTH)
+  return steps
+}
+
 function useFolding(tab: Tab) {
   const area = useRef<HTMLDivElement>(null)
-  const widths = useRef(new Map<string, number>())
-  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set())
+  const widths = useRef(new Map<string, Widths>())
+  const [steps, setSteps] = useState<ReadonlyMap<string, Step>>(new Map())
   useLayoutEffect(() => {
     const element = area.current
     if (!element) return
     const fit = () => {
-      if (innerWidth <= NARROW) return setFolded(new Set())
-      for (const child of element.querySelectorAll<HTMLElement>('[data-group]:not(.folded)')) widths.current.set(`${tab.key}:${child.dataset.group}`, child.offsetWidth)
-      const wide = (group: Group) => widths.current.get(`${tab.key}:${group.key}`) ?? 0
-      let missing = tab.groups.reduce((sum, group) => sum + wide(group), 0) - element.clientWidth + 16
-      const next = new Set<string>()
-      for (const group of [...tab.groups].reverse()) {
-        if (missing <= 0) break
-        if (wide(group) <= FOLDED_WIDTH) continue
-        next.add(group.key)
-        missing -= wide(group) - FOLDED_WIDTH
-      }
-      setFolded((held) => ([...held].join() === [...next].join() ? held : next))
+      if (innerWidth <= NARROW) return setSteps(new Map())
+      for (const child of element.querySelectorAll<HTMLElement>('[data-group]:not(.tight)')) widths.current.set(`${tab.key}:${child.dataset.group}`, widthsOf(child))
+      const next = stepsFor(tab.groups, element.clientWidth - 16, (group) => widths.current.get(`${tab.key}:${group.key}`) ?? { full: 0, tight: 0 })
+      setSteps((held) => ([...held].join() === [...next].join() ? held : next))
     }
     fit()
     const watch = new ResizeObserver(fit)
     watch.observe(element)
     return () => watch.disconnect()
   }, [tab])
-  return { area, folded }
+  return { area, steps }
 }
-
-const FOLDED_WIDTH = 108
 
 function Panel({ tab }: { tab: Tab }) {
   const say = useWords()
-  const { area, folded } = useFolding(tab)
+  const { area, steps } = useFolding(tab)
   return (
     <div className="panel" ref={area} role="tabpanel" id="ribbon-panel" aria-label={say(tab.words)}>
       {tab.groups.map((group) =>
-        folded.has(group.key) ? (
+        steps.get(group.key) === 'folded' ? (
           <Folded key={group.key} group={group} />
         ) : (
-          <section key={group.key} className="group" data-group={group.key} aria-label={say(group.words)}>
+          <section key={group.key} className={steps.has(group.key) ? 'group tight' : 'group'} data-group={group.key} aria-label={say(group.words)}>
             <GroupBody group={group} />
           </section>
         ),

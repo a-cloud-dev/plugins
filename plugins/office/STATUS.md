@@ -1,11 +1,11 @@
 # Status
 
-**Now:** spreadsheets as in Excel. The engine is wrapped (German formulas, numbers and dates both ways), the grid is next.
+**Now:** spreadsheets as in Excel are in: all tabs, German and English formulas, charts, tables, pivot, print, phone.
 
-**Next:** presentations, then points 5 to 7 of the first review.
+**Next:** presentations as in PowerPoint, then points 5 to 7 of the first review.
 
-**Done since the last push:** points 1 to 4 of the first review. All open lines walked and read back from the saved file. Found and mended on the way: after a dialog or a picture the keys went to the button, a click did not lead out of a footnote, the header tab showed in a footnote, English placeholders in German, a selection left over after replacing all. The footer of the templates had a typed `01`, now it is a page number.
+**Done since the last push:** the whole spreadsheet app, the light tile of the icon, the ribbon with aligned group names. Open and noted in the score card: split panes, spelling, dragging page breaks, typing right inside a shape.
 
-**Waits for:** nothing.
+**Waits for:** nothing. The new pair of SDK and a.cloud comes in as its own commit once it is announced.
 
-**Questions:** none. Thanks for the two answers.
+**Questions:** none.

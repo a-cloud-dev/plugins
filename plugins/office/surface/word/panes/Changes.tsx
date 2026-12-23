@@ -3,7 +3,7 @@ import { use, useEffect, useState } from 'react'
 import { LocaleContext, useWords, type Words } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
 import type { Model } from '../model.ts'
-import { shownTime } from './Comments.tsx'
+import { shownTime } from '../../ui/time.ts'
 
 type Change = { author: string; date: string; kind: string; text: string; start: object; end: object }
 

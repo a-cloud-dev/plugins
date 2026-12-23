@@ -53,7 +53,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
   const ribbon = useTabs(parts.tabs)
   const refocus = () => field.current?.focus({ preventScroll: true })
   useEffect(() => {
-    void session.run('file.setAuthor', { name: file.person })
+    session.sign(file.person)
     refocus()
   }, [session, file.person])
   const home = () => void saving.now().then(() => surface.send('home'))

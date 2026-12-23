@@ -2,27 +2,11 @@ import {
   AArrowDown, AArrowUp, AlignCenter, AlignJustify, AlignLeft, AlignRight, ArrowDownAZ, Bold, CaseSensitive, ClipboardPaste, Copy, Eraser, Highlighter, Italic, IndentDecrease, IndentIncrease, List, ListOrdered, ListTree, MousePointerClick, PaintBucket, Paintbrush, Palette as PaletteIcon, Pilcrow, Replace, Scissors, Search, Square, Strikethrough, Subscript, Superscript, TextCursorInput, Type, Underline, UnfoldVertical,
 } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
-import { Palette } from '../../ui/Colours.tsx'
 import { Combo } from '../../ui/Combo.tsx'
-import { button, menu, type Block, type Control, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
+import { colourEntry, SIZES } from '../../ui/look.tsx'
+import { button, menu, type Block, type Control, type Group, type Tab } from '../../ui/ribbon.ts'
 import { aligned, looks, type Model } from '../model.ts'
 import { Styles } from '../Styles.tsx'
-
-export const SIZES = [8, 9, 10, 10.5, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72]
-
-export const colourEntry = (model: Model, id: string, words: Words, none: Words | undefined, value: string | null, cleared: string | null): Entry => ({
-  key: id,
-  draw: (close) => (
-    <Palette
-      value={value}
-      none={none}
-      onChoose={(colour) => {
-        close()
-        model.run({ id, params: { color: colour ?? cleared }, words })
-      }}
-    />
-  ),
-})
 
 function fontBox(model: Model): Control {
   const { look } = model.state

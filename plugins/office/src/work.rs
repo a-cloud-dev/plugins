@@ -8,7 +8,7 @@ use acloud::{ErrorKind, blobs, blobs::Blob};
 use crate::{Kind, model, names, templates};
 
 const EXPORTS: &[&str] = &[
-    "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "ods", "csv", "pptx", "odp",
+    "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "ods", "csv", "tsv", "pptx", "odp",
 ];
 
 #[acloud::view]

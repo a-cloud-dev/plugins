@@ -21,6 +21,7 @@ export type FormSpec = {
   fields: readonly Field[]
   start: Values
   submit?: Words
+  note?: Words
   done: (values: Values, changed: ReadonlySet<string>) => Promise<string | null> | void
 }
 
@@ -99,6 +100,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
   }
   return (
     <Dialog words={spec.words} submit={spec.submit} onClose={onClose} onSubmit={() => void submit()} error={error}>
+      {spec.note ? <p className="note">{say(spec.note)}</p> : null}
       {spec.fields.map((field) => (
         <div key={field.key} className={`field ${field.type}`}>
           {field.section ? <h3>{say(field.section)}</h3> : null}

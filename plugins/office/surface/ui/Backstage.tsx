@@ -49,7 +49,14 @@ export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrin
   const say = useWords()
   const [place, setPlace] = useState<Place>('info')
   const first = useRef<HTMLButtonElement>(null)
-  useEffect(() => first.current?.focus(), [])
+  const close = useRef(onClose)
+  close.current = onClose
+  useEffect(() => {
+    first.current?.focus()
+    const leave = (event: KeyboardEvent) => event.key === 'Escape' && document.activeElement === document.body && close.current()
+    window.addEventListener('keydown', leave)
+    return () => window.removeEventListener('keydown', leave)
+  }, [])
   const item = (words: Words, icon: LucideIcon, onClick: () => void, on?: boolean) => {
     const Icon = icon
     return (

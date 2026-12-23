@@ -1,4 +1,4 @@
-import { useWords, type Words } from '../../core/words.ts'
+import { useWords, type Words } from '../core/words.ts'
 
 const SETS: readonly (readonly [Words, string])[] = [
   [['Punctuation', 'Satzzeichen'], '– — … „ “ ” ‚ ‘ ’ « » · • § ¶ † ‡ ‰'],
