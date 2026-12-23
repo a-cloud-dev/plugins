@@ -112,7 +112,7 @@ impl Page {
             }
             "ri:url" => Some((tag.get("ri:value").to_owned(), String::new())),
             "ri:user" => {
-                self.left_out.insert("@".to_owned());
+                self.left_out.insert(super::PERSON.to_owned());
                 None
             }
             _ => None,

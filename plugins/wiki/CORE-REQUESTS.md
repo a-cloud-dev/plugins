@@ -63,12 +63,16 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 - **Export as PDF and Word**, and print: waits for `render`. Markdown and HTML work today.
 - **Import from Word**: waits for `render` or `extract`.
+- **Larger uploads:** a file for a plugin can have 64 MB (`MAX_UPLOAD_MEGABYTES`), while a stored file can have 256 MB. The export of a Confluence space with pictures is often larger. Wanted: the same limit for both, for a field that asks for it.
+- **One archive over 256 MB:** the export of a space becomes several zip files then.
 - **Files, tasks and events inside a page**: waits for `files` and for embedding between plugins.
 
 ## 9. Working on a page at the same time
 
 **Missing:** shared editing with the cursors of others. The plugin keeps one draft per person, says who else has a draft, and refuses to overwrite a newer version without showing the changes.
 **Interface:** a document session of the platform that `RichText` can join: `<RichText session={key}>`, with a stored snapshot the plugin reads when publishing.
+**The rights of a session:** a wiki page is not a registered thing. Its rights come from its space and from its restrictions. So a session needs what notifications and search entries have already: `about` with several subjects, and the action asked for in each of them (`edit`). When one of them is lost, the session ends.
+**Writing into a session from outside:** restoring a version and ticking an item change the published text. With a session open, the plugin must be able to bring that change into it.
 
 ## 10. Jobs stop after a restart (a fault)
 
@@ -81,6 +85,7 @@ Reported for 2f877ebd, corrected in 49d1ecae. Tried again: a page planned for a 
 
 ## 12. Smaller things
 
+- **The language of the browser:** `me().language` is empty for people who never chose one, although the page is shown in the language of their browser. Templates and errors from the server came in English then. The plugin sends the language along where it writes texts; the errors still come in English.
 - **Limits in the test app:** `TestApp` does not know "one transaction holds too much work" (1000 effects or 1 MiB) nor "a title is 300 bytes at most". Two faults of the wiki were green in the tests for that reason.
 
 - **Language:** `useLocale()` for dates and names of languages in the page; the plugin reads it from a text key today.

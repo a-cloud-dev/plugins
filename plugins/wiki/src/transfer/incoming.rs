@@ -14,7 +14,7 @@ use crate::access::Access;
 use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
 use crate::tables::{Transfer, WikiPage};
-use crate::webpage::Read as WebRead;
+use crate::webpage::{self, Read as WebRead};
 use crate::{compose, document as doc, import, index, language, reader, shape, social, versions};
 
 const MAKE_AT_ONCE: i64 = 60;
@@ -177,7 +177,7 @@ fn front(text: &str) -> Front {
 
 fn read_text(form: &str, text: &str) -> WebRead {
     if form != "markdown" {
-        return crate::webpage::read(text);
+        return webpage::read(text);
     }
     let front = front(text);
     WebRead {
@@ -236,7 +236,12 @@ fn fill_one(
         _ => item.title.clone(),
     };
     for name in &read.left_out {
-        transfer.note(Problem::new("left_out", &title, name).on(item.page));
+        let kind = match name.as_str() {
+            webpage::PERSON => "person",
+            webpage::EMBEDDED => "embedded",
+            _ => "left_out",
+        };
+        transfer.note(Problem::new(kind, &title, name).on(item.page));
     }
     let labels: Vec<String> = from_value(item.more["labels"].clone()).unwrap_or_default();
     read.labels.extend(labels);

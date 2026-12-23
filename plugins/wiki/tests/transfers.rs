@@ -274,7 +274,7 @@ const ENTITIES: &str = r#"<?xml version="1.0" encoding="UTF-8"?><hibernate-gener
 <object class="Page" package="com.atlassian.confluence.pages"><id name="id">11</id><property name="title"><![CDATA[Harbour]]></property><property name="contentStatus"><![CDATA[current]]></property></object>
 <object class="Page" package="com.atlassian.confluence.pages"><id name="id">12</id><property name="title"><![CDATA[Night duty]]></property><property name="parent" class="Page"><id name="id">11</id></property><property name="contentStatus"><![CDATA[current]]></property></object>
 <object class="BodyContent"><id name="id">1</id><property name="body"><![CDATA[<p>Go to <ac:link><ri:page ri:content-title="Night duty" /></ac:link></p>]]></property><property name="content" class="Page"><id name="id">11</id></property></object>
-<object class="BodyContent"><id name="id">2</id><property name="body"><![CDATA[<ac:structured-macro ac:name="tip"><ac:rich-text-body><p>Bring a lamp</p></ac:rich-text-body></ac:structured-macro><ac:image><ri:attachment ri:filename="pier.png" /></ac:image><ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">X-1</ac:parameter></ac:structured-macro><ac:image><ri:attachment ri:filename="lost.png" /></ac:image>]]></property><property name="content" class="Page"><id name="id">12</id></property></object>
+<object class="BodyContent"><id name="id">2</id><property name="body"><![CDATA[<ac:structured-macro ac:name="tip"><ac:rich-text-body><p>Bring a lamp</p></ac:rich-text-body></ac:structured-macro><ac:image><ri:attachment ri:filename="pier.png" /></ac:image><ac:structured-macro ac:name="jira"><ac:parameter ac:name="key">X-1</ac:parameter></ac:structured-macro><ac:image><ri:attachment ri:filename="lost.png" /></ac:image><p>Ask <ac:link><ri:user ri:account-id="7" /></ac:link></p>]]></property><property name="content" class="Page"><id name="id">12</id></property></object>
 <object class="Attachment"><id name="id">55</id><property name="title"><![CDATA[pier.png]]></property><property name="contentType"><![CDATA[image/png]]></property><property name="version">3</property><property name="containerContent" class="Page"><id name="id">12</id></property></object>
 <object class="Label"><id name="id">70</id><property name="name"><![CDATA[Night]]></property><property name="namespace"><![CDATA[global]]></property></object>
 <object class="Labelling"><id name="id">71</id><property name="label" class="Label"><id name="id">70</id></property><property name="content" class="Page"><id name="id">12</id></property></object>
@@ -304,6 +304,7 @@ fn an_xml_export_of_confluence_is_brought_in() {
     assert_eq!(
         problems,
         [
+            "\"person\": \"Night duty\" \"@\"",
             "\"left_out\": \"Night duty\" \"jira\"",
             "\"file\": \"Night duty\" \"lost.png\""
         ]

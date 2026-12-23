@@ -264,7 +264,7 @@ impl Page {
             "" => {}
             source if is_far(source) => self.picture_link(source, &name),
             source if source.starts_with("data:") => {
-                self.left_out.insert("data:".to_owned());
+                self.left_out.insert(super::EMBEDDED.to_owned());
             }
             source => self.picture(&format!("{FILE}{source}"), &name),
         }

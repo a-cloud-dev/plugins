@@ -16,7 +16,7 @@ const FAMILIES: Record<string, string[]> = {
   'page.': ['move', 'copy'],
   'page.is.': ['trashed', 'archived'],
   'page.watch.': ['on', 'off'],
-  'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'file', 'cut', 'split'],
+  'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'person', 'embedded', 'file', 'cut', 'split'],
   'restrict.': ['view', 'edit', 'viewHint', 'editHint'],
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
