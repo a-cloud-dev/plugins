@@ -47,6 +47,7 @@ Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in t
 - Do not disturb for all plugins at once.
 - A `Surface` shows nothing until its frame has loaded, a white area on a slow line. A quiet sign of loading after half a second, drawn by the core.
 - In `Calendar` the spoken name of a day and of an entry does not hold the words one sees (axe, `label-content-name-mismatch`): the time is spoken in another form than it is written.
+- A `NavItem` with a `count` in the strip is spoken as "Chat, 1" but written the other way round (axe, `label-content-name-mismatch`).
 - For screen readers: a page with `fill` has no heading of the first level, although it has a `title`, and the frame `/plugin-realm` has no `lang`.
 
 ## 15. What the service for calls needs for meetings

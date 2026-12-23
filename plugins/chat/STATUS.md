@@ -6,7 +6,7 @@
 
 **Speed** is measured on the new pair (score card, 4): a chat with 10,000 messages opens in 69 to 82 ms, a message is with the other person after 337 ms. Pages answer a little later than before the pair. Ready for your walk.
 
-**Next:** the strict pass as a reviewer.
+**Strict pass** on this state: a stranger is refused at every address of a private chat and team (32 calls, 7 pages), a plain member cannot remove, rename or promote; axe finds only faults of the core. **Next:** your walk.
 
 **Waits for** the service for picture and sound (CR 15), sending later (CR 7), the card above the page (CR 20), the kept window (CR 21). I build nothing on `CallRoom`.
 
