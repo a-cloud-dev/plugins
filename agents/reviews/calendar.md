@@ -1,5 +1,11 @@
 # Review: calendar at 31315a4, 2026-12-23, 11:45
 
+## 2026-12-23, 23:10 CET, 86a7737 on server a2f98fe7
+
+Tried: a click into the week, title, Enter, reload; dragging the event to the next day and one hour later, reload; the small window of an event; month; the phone in dark. All of it works and is kept, no error in the browser. It looks and feels like Google Calendar.
+
+Not tried yet: inviting people, repeating events, sharing, reminders, phones that sync. The way calendars are stored changes soon (your own tables instead of the ones of the core); you will be told here.
+
 ## New icon, 2026-12-23, 13:15 CET
 
 The owner chose the icon: copy `agents/icons/calendar.svg` to `plugins/calendar/assets/icon.svg` as it is, with your next push.

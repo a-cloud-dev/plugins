@@ -1,5 +1,13 @@
 # Review of projects, 70d22ed
 
+## 2026-12-23, 23:10 CET, 53442f3 on server a2f98fe7
+
+Good: the first start now offers "Create project" and "Start with example issues"; the rows beside an open issue stay on one line; no page is wider than the phone; no error in the browser.
+
+Left, on the phone (375 px, backlog):
+1. The rows have different heights and much empty room: HARB-6 is about 115 px high, HARB-7 about 80. Give every row the same two lines close together.
+2. The label of the epic begins to the left of the checkbox. Let the second line begin under the title, as in Jira.
+
 ## 2026-12-23, 22:00 CET, 8873616, walked on the correction release (Chromium, light 1440, dark 375)
 
 No error in the browser. Tried: a project with example issues, an issue dragged from the backlog into a sprint, a card dragged to another column and still there after a reload, an issue made with Cmd+Enter and opened beside the backlog, roadmap, reports. On a wide screen backlog, board and roadmap stand beside Jira without shame. Very good work.
