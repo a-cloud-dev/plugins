@@ -38,7 +38,7 @@ export function Popup({ anchor, onClose, children, label, role = 'menu', focus =
   }, [anchor, side])
   const ready = spot !== null
   useEffect(() => {
-    if (ready && focus && box.current) choicesIn(box.current)[0]?.focus({ preventScroll: true })
+    if (ready && focus && box.current) (box.current.querySelector<HTMLElement>(':scope > [role^=menuitem]:not(:disabled)') ?? choicesIn(box.current)[0])?.focus({ preventScroll: true })
   }, [ready, focus])
   useEffect(() => {
     const outside = ({ target }: Event) => {

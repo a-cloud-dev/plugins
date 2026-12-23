@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { ColourButton } from './Colours.tsx'
 import { Dialog } from './Dialog.tsx'
@@ -14,6 +14,7 @@ export type Field = { key: string; words: Words; section?: Words } & (
   | { type: 'check' }
   | { type: 'fact' }
   | { type: 'colour'; none?: Words }
+  | { type: 'own'; draw: (value: Value, onChange: (value: Value) => void) => ReactNode }
 )
 
 export type FormSpec = {
@@ -61,7 +62,7 @@ function NumberField({ field, value, onChange }: FieldProps & { field: Extract<F
   )
 }
 
-function FieldInput({ field, value, onChange }: FieldProps) {
+export function FieldInput({ field, value, onChange }: FieldProps) {
   const say = useWords()
   switch (field.type) {
     case 'number':
@@ -83,9 +84,22 @@ function FieldInput({ field, value, onChange }: FieldProps) {
       )
     case 'check':
       return <input type="checkbox" checked={value === true} onChange={(event) => onChange(event.currentTarget.checked)} />
+    case 'own':
+      return field.draw(value, onChange)
     case 'colour':
       return <ColourButton words={field.words} value={typeof value === 'string' ? value : null} none={field.none} onChange={onChange} />
   }
+}
+
+function Row({ field, children }: { field: Field; children: ReactNode }) {
+  const say = useWords()
+  if (field.type === 'own') return children
+  return (
+    <label>
+      <span>{say(field.words)}</span>
+      {children}
+    </label>
+  )
 }
 
 export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => void }) {
@@ -104,8 +118,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
       {spec.fields.map((field) => (
         <div key={field.key} className={`field ${field.type}`}>
           {field.section ? <h3>{say(field.section)}</h3> : null}
-          <label>
-            <span>{say(field.words)}</span>
+          <Row field={field}>
             <FieldInput
               field={field}
               value={values[field.key] ?? null}
@@ -114,7 +127,7 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
                 setChanged((held) => new Set([...held, field.key]))
               }}
             />
-          </label>
+          </Row>
           {field.type === 'text' && field.suggestions ? (
             <datalist id={`list-${field.key}`}>
               {field.suggestions.map((text) => (

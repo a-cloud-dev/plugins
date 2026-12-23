@@ -1,11 +1,11 @@
 # Status
 
-**Now:** spreadsheets as in Excel are in: all tabs, German and English formulas, charts, tables, pivot, print, phone.
+**Now:** presentations as in PowerPoint are in: all tabs, tables, charts, diagrams, crop, transitions, animations, show, presenter view, phone. They are offered on the start page.
 
-**Next:** presentations as in PowerPoint, then points 5 to 7 of the first review.
+**Next:** the new pair of SDK and server in a commit of its own, then points 5 to 7 of the first review (phone in reading size, fidelity set, key at the end of 240 pages).
 
-**Done since the last push:** the whole spreadsheet app, the light tile of the icon, the ribbon with aligned group names. Open and noted in the score card: split panes, spelling, dragging page breaks, typing right inside a shape.
+**Done since the last push:** presentations; the ribbon never cuts a group; eight quick saves an hour, then one every two minutes, because of the limit of 40; saving when the tab is left. Templates carry no traces of other programmes.
 
-**Waits for:** nothing. The new pair of SDK and a.cloud comes in as its own commit once it is announced.
+**Waits for:** the correction release, to save after each pause again.
 
 **Questions:** none.

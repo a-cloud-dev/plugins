@@ -1,10 +1,10 @@
 # Office
 
-Documents and spreadsheets for a.cloud, arranged as in Word and Excel. Presentations follow in the same plugin.
+Documents, spreadsheets and presentations for a.cloud, arranged as in Word, Excel and PowerPoint.
 
 - `src/`: start page, templates, opening, saving, copies, exports. The files stay in the Drive of the person; the plugin keeps only the list of last files and the folder for new ones.
 - `page/`: start page and the frame around the editor.
-- `surface/`: the editor. `ui/` is common to all apps of the suite, `word/` belongs to documents, `sheet/` to spreadsheets. The ribbon is data in their `tabs/`.
+- `surface/`: the editor. `ui/` is common to all apps of the suite, `word/` belongs to documents, `sheet/` to spreadsheets, `slides/` to presentations. The ribbon is data in their `tabs/`.
 - `surface/assets/`: the engine, built from `kit/office/`, and `licences.txt`, the licence texts of everything linked.
 - `templates/`: own templates with invented content.
 
@@ -21,7 +21,7 @@ acloud-plugin build
 The engine is committed because a build takes its own toolchain. To build it again (Rust with `wasm32-unknown-unknown`, `wasm-bindgen` 0.2.130, `wasm-opt`):
 
 ```bash
-../../kit/office/build.sh word grid
+../../kit/office/build.sh word grid deck
 ```
 
 ## Trying it

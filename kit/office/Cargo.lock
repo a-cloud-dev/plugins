@@ -2982,9 +2982,15 @@ dependencies = [
 name = "office-deck"
 version = "0.1.0"
 dependencies = [
+ "deckcraft-anim",
  "deckcraft-engine",
+ "deckcraft-fonts",
+ "deckcraft-text",
+ "office-bridge",
+ "serde",
  "serde_json",
  "wasm-bindgen",
+ "wordcraft-fonts",
 ]
 
 [[package]]

@@ -2,7 +2,7 @@
 
 Yardstick: Microsoft Word, Excel and PowerPoint, the real products, as their public help describes them. State of 2026-12-23. There was no Microsoft account and no installed copy: nothing was tried or timed there, and a verdict on their side is an estimate from the documentation.
 
-State of the suite: **documents and spreadsheets can be used**; presentations are not offered yet, so the start page does not show them. PDF waits for word.
+State of the suite: **documents, spreadsheets and presentations can be used**. PDF waits for word.
 
 ## 1. Arrangement
 
@@ -16,7 +16,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Head line: click the name to rename, Share | missing, CORE-REQUESTS 4 |
 | Ribbon with File first, tabs, groups with names and lines, corner button, big and small buttons, split buttons | stands |
 | Double click on a tab and `Ctrl+F1` fold the ribbon | stands |
-| A group that does not fit becomes one button with its content below | stands, from right to left; Word shrinks in several steps |
+| A group that does not fit becomes one button with its content below | stands, from right to left, first without labels, then as one button; no tab is cut off at 1440, 1280 and 1024 (run "over") |
 | Tabs for the selection at the right, own colour | stands: table, picture, shape, header and footer |
 | Mini bar at a selection, and above the menu of the right click | stands |
 | `Alt` shows key tips | stands; the letters are taken from the words, not those of Word |
@@ -56,7 +56,19 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 
 ### Presentations
 
-Not begun.
+| Tab | Groups that stand | Missing |
+| --- | --- | --- |
+| Home | Clipboard, Slides, Font, Paragraph, Drawing, Editing | |
+| Insert | Slides, Tables, Images, Illustrations, Links, Comments, Text, Symbols, Media | screen recording, online pictures and videos |
+| Draw | Tools, pens, eraser | ink to shape |
+| Design | Themes, Variants, Customise with slide size and background | |
+| Transitions | Preview, Transition, Timing | sound |
+| Animations | Preview, Animation, Advanced, Timing | |
+| Slide Show | Start, Set up, Monitors | rehearsing times, recording |
+| Review | Word count, Accessibility, Comments, Protect | spelling: the engine brings no dictionary for slides; compare |
+| View | Presentation views, Master views, Show, Zoom | Window |
+| Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
+| Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
 
 Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen: `pictures/`.
 
@@ -114,6 +126,30 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Text in a shape | **worse** | typing opens a window, Excel writes in the shape |
 | 1 | Export as CSV | **worse** in German | decimal points and commas as separators; German Excel writes semicolons |
 
+## 2c. Daily and weekly functions, presentations
+
+| Weight | Function of PowerPoint | Ours | Proof, or what is missing |
+| --- | --- | --- | --- |
+| 3 | New presentation from a template, type into title and text | equal | runs "slides a"; `typed_text_lands_in_the_title_and_is_undone` |
+| 3 | New, duplicate, move, delete, hide slides | equal | run "slides d": by menu, keys and dragging |
+| 3 | Draw, move, size, turn, align and group shapes | equal | run "slides c"; `a_drawn_shape_is_selected_saved_and_read_again` |
+| 3 | Pictures: insert, crop by the edges, styles, size | equal | run "slides a": cropped, one step back, ratio 1:1 |
+| 3 | Tables: type in the first click, cells by dragging, merge, rows, columns, styles | equal | run "slides b"; `one_click_reaches_a_table_cell_and_dragging_picks_cells` |
+| 3 | Charts with a data table | equal | run "slides e": data window and type; figures can be pasted from a spreadsheet |
+| 3 | Show with F5, presenter view, all slides, pen, pointer, black | equal | run "show": a stroke of the pen is kept on its slide or thrown away; `the_show_runs_through_every_slide_to_its_end` |
+| 3 | Undo, redo | equal | runs; `several_commands_are_one_step_back` |
+| 3 | Saves itself | equal | runs; clicking alone is no change: `choosing_a_shape_is_no_change_of_the_file` |
+| 3 | Work in one presentation at the same time | **worse** | not there, as with documents |
+| 2 | Themes, background, slide size, slide master | equal | runs "slides d" and "views" |
+| 2 | Transitions and animations with a pane for their order | equal | run "slides a": both read back from the saved file |
+| 2 | Notes | equal | run "slides a", read back from the saved file |
+| 2 | Comments | equal | run "slides d"; `comments_carry_the_name_of_who_wrote_them` |
+| 2 | Export as PDF, print | equal for the PDF | run "slides a"; handouts with several slides on a page are built, not walked yet |
+| 2 | Video and sound in the show | equal | run "slides b": the video plays |
+| 2 | Spelling | missing | |
+| 1 | Record a show, rehearse times | missing | |
+| 1 | Change upper and lower case without a selection | **worse** | PowerPoint takes the word at the caret |
+
 ## 3. Fidelity
 
 - A part of the file the engine does not know survives saving: `a_part_the_engine_does_not_know_survives_saving`.
@@ -147,4 +183,4 @@ Not counted yet.
 
 ## 6. Worst lines, next
 
-Presentations; two people at once; the phone, where a whole page at 43 % cannot be read.
+Two people at once; spelling on slides; the phone, where a whole page at 43 % cannot be read.

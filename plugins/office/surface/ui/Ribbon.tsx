@@ -80,6 +80,7 @@ type Widths = { full: number; tight: number }
 
 const FOLDED_WIDTH = 108
 const ICON_WIDTH = 28
+const MOST_OVER = 600
 
 function widthsOf(section: HTMLElement): Widths {
   const full = section.offsetWidth
@@ -107,21 +108,41 @@ function stepsFor(groups: readonly Group[], room: number, widthOf: (group: Group
 function useFolding(tab: Tab) {
   const area = useRef<HTMLDivElement>(null)
   const widths = useRef(new Map<string, Widths>())
+  const over = useRef(0)
+  const shown = useRef(tab.key)
+  const again = useRef<() => void>(() => {})
+  const current = useRef<ReadonlyMap<string, Step>>(new Map())
   const [steps, setSteps] = useState<ReadonlyMap<string, Step>>(new Map())
   useLayoutEffect(() => {
     const element = area.current
     if (!element) return
     const fit = () => {
-      if (innerWidth <= NARROW) return setSteps(new Map())
+      if (innerWidth <= NARROW) return setSteps((current.current = new Map())), true
       for (const child of element.querySelectorAll<HTMLElement>('[data-group]:not(.tight)')) widths.current.set(`${tab.key}:${child.dataset.group}`, widthsOf(child))
-      const next = stepsFor(tab.groups, element.clientWidth - 16, (group) => widths.current.get(`${tab.key}:${group.key}`) ?? { full: 0, tight: 0 })
-      setSteps((held) => ([...held].join() === [...next].join() ? held : next))
+      const next = stepsFor(tab.groups, element.clientWidth - 16 - over.current, (group) => widths.current.get(`${tab.key}:${group.key}`) ?? { full: 0, tight: 0 })
+      const changes = [...current.current].join() !== [...next].join()
+      if (changes) setSteps((current.current = next))
+      return changes
     }
-    fit()
-    const watch = new ResizeObserver(fit)
+    const settle = () => {
+      const missing = innerWidth > NARROW ? element.scrollWidth - element.clientWidth : 0
+      if (missing <= 0) return
+      do over.current += missing
+      while (over.current < MOST_OVER && !fit())
+    }
+    const afresh = () => {
+      over.current = 0
+      if (!fit()) settle()
+    }
+    again.current = settle
+    if (shown.current === tab.key) fit()
+    else afresh()
+    shown.current = tab.key
+    const watch = new ResizeObserver(afresh)
     watch.observe(element)
     return () => watch.disconnect()
   }, [tab])
+  useLayoutEffect(() => again.current(), [steps, tab])
   return { area, steps }
 }
 

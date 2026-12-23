@@ -2,7 +2,7 @@ export type Kind = 'document' | 'sheet' | 'slides'
 
 const NAMES: readonly Kind[] = ['document', 'sheet', 'slides']
 
-export const KINDS: readonly Kind[] = ['document', 'sheet']
+export const KINDS: readonly Kind[] = NAMES
 
 export const FACTS = {
   document: { path: '/documents', plural: 'documents', icon: 'note', signal: 'blue' },

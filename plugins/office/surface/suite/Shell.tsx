@@ -49,13 +49,18 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
   const state = useStore(session.store, (held) => held) as ReturnType<S['store']['get']>
   const parts = app.use({ session, state, file, dark, readOnly, field, run })
   latest.current = parts
-  requests.current = (request) => request.open && void open(app.named[request.open] ?? request.open)
+  requests.current = (request) => request.open && void open(app.named[request.open] ?? request.open, request.params)
   const ribbon = useTabs(parts.tabs)
   const refocus = () => field.current?.focus({ preventScroll: true })
   useEffect(() => {
     session.sign(file.person)
     refocus()
   }, [session, file.person])
+  useEffect(() => {
+    const leave = () => void (document.hidden && saving.now())
+    document.addEventListener('visibilitychange', leave)
+    return () => document.removeEventListener('visibilitychange', leave)
+  }, [saving])
   const home = () => void saving.now().then(() => surface.send('home'))
   const close = (then?: () => void) => {
     setBackstage(false)

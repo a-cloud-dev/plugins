@@ -2,29 +2,12 @@ import { Check, MessageSquarePlus, Trash2, Undo2 } from 'lucide-react'
 import { use, useEffect, useState } from 'react'
 import { LocaleContext, useWords } from '../../core/words.ts'
 import { Pane } from '../../ui/Pane.tsx'
+import { Reply } from '../../ui/Reply.tsx'
 import { shownTime } from '../../ui/time.ts'
 import type { Model } from '../model.ts'
 import { sheetPrefix } from '../names.ts'
 
 type Remark = { sheet: number; cell: string; author: string; text: string; replies: readonly (readonly [author: string, text: string])[]; dates: readonly string[]; threaded: boolean; resolved: boolean }
-
-function Reply({ onSend }: { onSend: (text: string) => void }) {
-  const say = useWords()
-  const [text, setText] = useState('')
-  return (
-    <form
-      className="reply"
-      onSubmit={(event) => {
-        event.preventDefault()
-        if (!text.trim()) return
-        onSend(text)
-        setText('')
-      }}
-    >
-      <input value={text} placeholder={say(['Reply', 'Antworten'])} aria-label={say(['Reply', 'Antworten'])} onChange={(event) => setText(event.currentTarget.value)} />
-    </form>
-  )
-}
 
 function Thread({ model, remark }: { model: Model; remark: Remark }) {
   const say = useWords()

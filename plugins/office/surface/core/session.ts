@@ -4,8 +4,8 @@ import { Store } from './store.ts'
 import { speakerOf, type Words } from './words.ts'
 
 export type Params = Record<string, unknown>
-export type Request = { open?: string } & Params
-export type BaseView = { revision: number }
+export type Request = { open?: string; params?: Params } & Params
+export type BaseView = { revision: number; edits?: number }
 export type BaseState<View extends BaseView = BaseView> = { view: View; disabled: ReadonlySet<string>; refused: string | null }
 
 type Acted<View> = { value: unknown; requests: readonly Request[]; view: View }

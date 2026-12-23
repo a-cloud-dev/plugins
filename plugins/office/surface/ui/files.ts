@@ -5,14 +5,16 @@ export async function base64(file: Blob): Promise<string> {
   return btoa(binary)
 }
 
-export function choosePictures(done: (files: readonly File[]) => void): void {
+export function chooseFiles(accept: string, done: (files: readonly File[]) => void, multiple = false): void {
   const input = document.createElement('input')
   input.type = 'file'
-  input.accept = 'image/*'
-  input.multiple = true
+  input.accept = accept
+  input.multiple = multiple
   input.onchange = () => done([...(input.files ?? [])])
   input.click()
 }
+
+export const choosePictures = (done: (files: readonly File[]) => void): void => chooseFiles('image/*', done, true)
 
 function decoded(bytes: ArrayBuffer): string {
   try {

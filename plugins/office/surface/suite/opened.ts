@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Engine } from '../core/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import { Saving } from '../core/saving.ts'
-import type { Request, Session } from '../core/session.ts'
+import type { BaseView, Request, Session } from '../core/session.ts'
 import type { Step } from '../ui/Opening.tsx'
 
 export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S }
@@ -39,10 +39,12 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       }
       const saving = new Saving(surface, { name: file.name, bytes: () => kept(session) }, file.writable)
       ready = true
-      let revision = session.store.get().view.revision
+      const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
+      let before = editsOf(session.store.get().view)
       session.onView((view) => {
-        if (view.revision === revision) return
-        revision = view.revision
+        const now = editsOf(view)
+        if (now === before) return
+        before = now
         saving.changed()
       })
       turn.current += 1

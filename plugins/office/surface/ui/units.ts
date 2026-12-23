@@ -1,10 +1,10 @@
 import type { Words } from '../core/words.ts'
 
-export type Unit = 'pt' | 'length' | 'plain' | 'percent' | 'lines'
+export type Unit = 'pt' | 'length' | 'plain' | 'percent' | 'lines' | 'seconds'
 
 const POINTS_PER_CM = 72 / 2.54
 
-const WORDS: Record<Unit, Words> = { pt: ['pt', 'pt'], length: ['cm', 'cm'], plain: ['', ''], percent: ['%', '%'], lines: ['lines', 'Zeilen'] }
+const WORDS: Record<Unit, Words> = { pt: ['pt', 'pt'], length: ['cm', 'cm'], plain: ['', ''], percent: ['%', '%'], lines: ['lines', 'Zeilen'], seconds: ['s', 's'] }
 
 export const unitWords = (unit: Unit): Words => WORDS[unit]
 

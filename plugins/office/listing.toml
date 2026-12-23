@@ -6,8 +6,8 @@ en = "Office"
 de = "Office"
 
 [summaries]
-en = "Write documents next to your files, in the arrangement you know."
-de = "Dokumente schreiben, direkt bei deinen Dateien und in gewohnter Anordnung."
+en = "Documents, spreadsheets and presentations next to your files, in the arrangement you know."
+de = "Dokumente, Tabellen und Präsentationen, direkt bei deinen Dateien und in gewohnter Anordnung."
 
 [descriptions]
 en = """
@@ -15,12 +15,16 @@ Open and write Word documents where your files are. Styles, lists, tables, pictu
 
 Comment on a passage, follow the changes of others, accept or reject them, and check the spelling. Every change is saved by itself; if somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy.
 
+Calculate in spreadsheets with formulas, filters, charts and pivot tables. Build presentations with pictures, tables and animations, and show them with your notes in front of you.
+
 Start from a template, print, or export as PDF, OpenDocument, web page or text. The document never leaves your cloud.
 """
 de = """
 Öffne und schreibe Word-Dokumente dort, wo deine Dateien liegen. Formatvorlagen, Listen, Tabellen, Bilder, Kopf- und Fußzeilen, Fußnoten und Inhaltsverzeichnisse stehen da, wo du sie erwartest.
 
 Kommentiere eine Stelle, verfolge die Änderungen anderer, nimm sie an oder lehne sie ab und prüfe die Rechtschreibung. Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten.
+
+Rechne in Tabellen mit Formeln, Filtern, Diagrammen und Pivot-Tabellen. Baue Präsentationen mit Bildern, Tabellen und Animationen und zeige sie mit deinen Notizen vor dir.
 
 Beginne mit einer Vorlage, drucke oder exportiere als PDF, OpenDocument, Webseite oder Text. Das Dokument verlässt deine Cloud nie.
 """
@@ -46,3 +50,10 @@ date = "2026-12-23"
 [changelog.entries]
 en = ["Documents: open, write, comment, follow changes, print and export."]
 de = ["Dokumente: öffnen, schreiben, kommentieren, Änderungen verfolgen, drucken und exportieren."]
+
+[[screenshots]]
+file = "assets/slides.webp"
+
+[screenshots.alt]
+en = "A presentation with a chosen title, the slides at the left and the notes below"
+de = "Eine Präsentation mit ausgewähltem Titel, links die Folien, unten die Notizen"

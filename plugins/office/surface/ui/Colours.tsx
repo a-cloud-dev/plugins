@@ -28,12 +28,13 @@ export function shaded(hex: string, by: number): string {
   return parts.map((part) => channel(by > 0 ? part + (255 - part) * by : part * (1 + by))).join('')
 }
 
-type Props = { onChoose: (colour: string | null) => void; none?: Words; value: string | null }
+export type Themed = readonly (readonly [value: string, hex: string, words: Words])[]
+type Props = { onChoose: (colour: string | null) => void; none?: Words; value: string | null; themed?: readonly Themed[] }
 
-export function Palette({ onChoose, none, value }: Props) {
+export function Palette({ onChoose, none, value, themed }: Props) {
   const say = useWords()
   const [recent, setRecent] = useState<string>(value && value !== 'auto' ? value : '5E6AD2')
-  const chip = (colour: string, label: string) => <button key={label + colour} type="button" role="menuitemradio" aria-checked={value === colour} className="chip" style={{ background: `#${colour}` }} title={label} aria-label={label} onClick={() => onChoose(colour)} />
+  const chip = (colour: string, label: string, sent = colour) => <button key={label + sent} type="button" role="menuitemradio" aria-checked={value === sent} className="chip" style={{ background: `#${colour}` }} title={label} aria-label={label} onClick={() => onChoose(sent)} />
   return (
     <div className="palette">
       {none ? (
@@ -45,10 +46,10 @@ export function Palette({ onChoose, none, value }: Props) {
         </button>
       ) : null}
       <h4>{say(['Theme colours', 'Designfarben'])}</h4>
-      <div>{THEME.map((colour) => chip(colour, `#${colour}`))}</div>
-      {SHADES.map((by) => (
-        <div key={by}>{THEME.map((colour) => chip(shaded(colour, by), `#${shaded(colour, by)}`))}</div>
-      ))}
+      {themed ? null : <div>{THEME.map((colour) => chip(colour, `#${colour}`))}</div>}
+      {themed
+        ? themed.map((row, index) => <div key={index}>{row.map(([sent, hex, words]) => chip(hex, say(words), sent))}</div>)
+        : SHADES.map((by) => <div key={by}>{THEME.map((colour) => chip(shaded(colour, by), `#${shaded(colour, by)}`))}</div>)}
       <h4>{say(['Standard colours', 'Standardfarben'])}</h4>
       <div>{STANDARD.map(([colour, words]) => chip(colour, say(words)))}</div>
       <form

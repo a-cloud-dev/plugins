@@ -117,6 +117,7 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 adler2 2.0.1 (0BSD OR MIT OR Apache-2.0)
 displaydoc 0.2.7 (MIT OR Apache-2.0)
 itoa 1.0.19 (MIT OR Apache-2.0)
+lazy_static 1.5.1 (MIT OR Apache-2.0)
 once_cell 1.21.4 (MIT OR Apache-2.0)
 pin-project-lite 0.2.19 (Apache-2.0 OR MIT)
 proc-macro-crate 3.5.0 (MIT OR Apache-2.0)
@@ -410,6 +411,7 @@ base64 0.22.1 (MIT OR Apache-2.0)
 base64 0.23.1 (MIT OR Apache-2.0)
 bit-set 0.8.0 (Apache-2.0 OR MIT)
 bit-vec 0.8.0 (Apache-2.0 OR MIT)
+bitflags 1.3.2 (MIT/Apache-2.0)
 bitflags 2.13.2 (MIT OR Apache-2.0)
 block-buffer 0.10.4 (MIT OR Apache-2.0)
 block-buffer 0.12.2 (MIT OR Apache-2.0)
@@ -422,14 +424,19 @@ cipher 0.5.2 (MIT OR Apache-2.0)
 cmov 0.5.4 (Apache-2.0 OR MIT)
 const-oid 0.10.3 (Apache-2.0 OR MIT)
 cpubits 0.1.1 (MIT OR Apache-2.0)
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -439,6 +446,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -447,13 +455,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -489,6 +500,7 @@ jpeg-encoder 0.7.1 ((MIT OR Apache-2.0) AND IJG)
 js-sys 0.3.107 (MIT OR Apache-2.0)
 krilla 0.8.2 (MIT OR Apache-2.0)
 kurbo 0.13.1 (Apache-2.0 OR MIT)
+lazy_static 1.5.1 (MIT OR Apache-2.0)
 log 0.4.35 (MIT OR Apache-2.0)
 md-5 0.10.6 (MIT OR Apache-2.0)
 md4 0.11.0 (MIT OR Apache-2.0)
@@ -530,6 +542,7 @@ url 2.5.9 (MIT OR Apache-2.0)
 utf16_iter 1.1.0 (Apache-2.0 OR MIT)
 utf8_iter 1.1.0 (Apache-2.0 OR MIT)
 utf_types 1.0.0 (Apache-2.0 OR MIT)
+uuid 1.29.3 (Apache-2.0 OR MIT)
 wasm-bindgen 0.2.130 (MIT OR Apache-2.0)
 wasm-bindgen-macro 0.2.130 (MIT OR Apache-2.0)
 wasm-bindgen-macro-support 0.2.130 (MIT OR Apache-2.0)
@@ -738,7 +751,7 @@ Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-	http://www.apache.org/licenses/LICENSE-2.0
+   http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
@@ -1218,6 +1231,7 @@ Apache License
 
 ========================================================================
 
+bitflags 1.3.2 (MIT/Apache-2.0)
 bitflags 2.13.2 (MIT OR Apache-2.0)
 log 0.4.35 (MIT OR Apache-2.0)
 num-traits 0.2.19 (MIT OR Apache-2.0)
@@ -2030,14 +2044,19 @@ SOFTWARE.
 
 color 0.3.3 (Apache-2.0 OR MIT)
 constant_time_eq 0.6.2 (CC0-1.0 OR MIT-0 OR Apache-2.0)
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -2047,6 +2066,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -2055,18 +2075,34 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
 craft-xml 0.1.0 (MIT OR Apache-2.0)
 craft-zip 0.1.0 (MIT OR Apache-2.0)
+deckcraft-anim 0.20.0 (MIT OR Apache-2.0)
+deckcraft-color 0.20.0 (MIT OR Apache-2.0)
+deckcraft-engine 0.20.0 (MIT OR Apache-2.0)
+deckcraft-fonts 0.20.0 (MIT OR Apache-2.0)
+deckcraft-format 0.20.0 (MIT OR Apache-2.0)
+deckcraft-geom 0.20.0 (MIT OR Apache-2.0)
+deckcraft-media 0.20.0 (MIT OR Apache-2.0)
+deckcraft-model 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pdf 0.20.0 (MIT OR Apache-2.0)
+deckcraft-ppt 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pptx 0.20.0 (MIT OR Apache-2.0)
+deckcraft-render 0.20.0 (MIT OR Apache-2.0)
+deckcraft-text 0.20.0 (MIT OR Apache-2.0)
 fdeflate 0.3.7 (MIT OR Apache-2.0)
 fearless_simd 0.4.1 (Apache-2.0 OR MIT)
 glifo 0.3.0 (Apache-2.0 OR MIT)
@@ -2085,6 +2121,7 @@ half 2.7.1 (MIT OR Apache-2.0)
 hayro-ccitt 0.3.0 (Apache-2.0 OR MIT)
 hayro-jbig2 0.3.0 (Apache-2.0 OR MIT)
 hayro-jpeg2000 0.3.5 (Apache-2.0 OR MIT)
+hypher 0.1.8 (MIT OR Apache-2.0)
 image 0.25.10 (MIT OR Apache-2.0)
 image-webp 0.2.5 (MIT OR Apache-2.0)
 itoa 1.0.19 (MIT OR Apache-2.0)
@@ -2307,6 +2344,7 @@ Apache License
 color 0.3.3 (Apache-2.0 OR MIT)
 fdeflate 0.3.7 (MIT OR Apache-2.0)
 half 2.7.1 (MIT OR Apache-2.0)
+hypher 0.1.8 (MIT OR Apache-2.0)
 image 0.25.10 (MIT OR Apache-2.0)
 image-webp 0.2.5 (MIT OR Apache-2.0)
 linebender_resource_handle 0.1.1 (Apache-2.0 OR MIT)
@@ -2316,23 +2354,29 @@ xmp-writer 0.3.4 (MIT OR Apache-2.0)
 
 MIT License
 
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
 
 ========================================================================
 
@@ -2593,14 +2637,19 @@ DEALINGS IN THE SOFTWARE.
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -2610,6 +2659,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -2618,70 +2668,34 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
 craft-xml 0.1.0 (MIT OR Apache-2.0)
 craft-zip 0.1.0 (MIT OR Apache-2.0)
-hayro-ccitt 0.3.0 (Apache-2.0 OR MIT)
-hayro-jbig2 0.3.0 (Apache-2.0 OR MIT)
-hayro-jpeg2000 0.3.5 (Apache-2.0 OR MIT)
-krilla 0.8.2 (MIT OR Apache-2.0)
-
-Copyright (c) The Hayro Authors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-========================================================================
-
-craft-cfb 0.1.0 (MIT OR Apache-2.0)
-craft-codepage 0.1.0 (MIT OR Apache-2.0)
-craft-csv 0.1.0 (MIT OR Apache-2.0)
-craft-dds 0.1.0 (MIT OR Apache-2.0)
-craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
-craft-docx 0.1.0 (MIT OR Apache-2.0)
-craft-drawingml 0.1.0 (MIT OR Apache-2.0)
-craft-flow 0.1.0 (MIT OR Apache-2.0)
-craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
-craft-host 0.1.0 (MIT OR Apache-2.0)
-craft-html 0.1.0 (MIT OR Apache-2.0)
-craft-i18n 0.1.0 (MIT OR Apache-2.0)
-craft-jpeg 0.1.0 (MIT OR Apache-2.0)
-craft-keymap 0.1.0 (MIT OR Apache-2.0)
-craft-latex 0.1.0 (MIT OR Apache-2.0)
-craft-markdown 0.1.0 (MIT OR Apache-2.0)
-craft-math 0.1.0 (MIT OR Apache-2.0)
-craft-metadata 0.1.0 (MIT OR Apache-2.0)
-craft-metafile 0.1.0 (MIT OR Apache-2.0)
-craft-mime 0.1.0 (MIT OR Apache-2.0)
-craft-odf 0.1.0 (MIT OR Apache-2.0)
-craft-ods 0.1.0 (MIT OR Apache-2.0)
-craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
-craft-opc 0.1.0 (MIT OR Apache-2.0)
-craft-pdf 0.1.0 (MIT OR Apache-2.0)
-craft-proof 0.1.0 (MIT OR Apache-2.0)
-craft-rtf 0.1.0 (MIT OR Apache-2.0)
-craft-sheet 0.1.0 (MIT OR Apache-2.0)
-craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
-craft-tiff 0.1.0 (MIT OR Apache-2.0)
-craft-tracked 0.1.0 (MIT OR Apache-2.0)
-craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
-craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
-craft-xls 0.1.0 (MIT OR Apache-2.0)
-craft-xlsx 0.1.0 (MIT OR Apache-2.0)
-craft-xml 0.1.0 (MIT OR Apache-2.0)
-craft-zip 0.1.0 (MIT OR Apache-2.0)
+deckcraft-anim 0.20.0 (MIT OR Apache-2.0)
+deckcraft-color 0.20.0 (MIT OR Apache-2.0)
+deckcraft-engine 0.20.0 (MIT OR Apache-2.0)
+deckcraft-fonts 0.20.0 (MIT OR Apache-2.0)
+deckcraft-format 0.20.0 (MIT OR Apache-2.0)
+deckcraft-geom 0.20.0 (MIT OR Apache-2.0)
+deckcraft-media 0.20.0 (MIT OR Apache-2.0)
+deckcraft-model 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pdf 0.20.0 (MIT OR Apache-2.0)
+deckcraft-ppt 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pptx 0.20.0 (MIT OR Apache-2.0)
+deckcraft-render 0.20.0 (MIT OR Apache-2.0)
+deckcraft-text 0.20.0 (MIT OR Apache-2.0)
 hayro-jpeg2000 0.3.5 (Apache-2.0 OR MIT)
 krilla 0.8.2 (MIT OR Apache-2.0)
 
@@ -2804,14 +2818,19 @@ http://creativecommons.org/publicdomain/zero/1.0/
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -2821,6 +2840,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -2829,13 +2849,221 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
+craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
+craft-xls 0.1.0 (MIT OR Apache-2.0)
+craft-xlsx 0.1.0 (MIT OR Apache-2.0)
+craft-xml 0.1.0 (MIT OR Apache-2.0)
+craft-zip 0.1.0 (MIT OR Apache-2.0)
+epaint_default_fonts 0.37.0 ((MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0)
+krilla 0.8.2 (MIT OR Apache-2.0)
+
+This Font Software is licensed under the SIL Open Font License,
+Version 1.1.
+
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font
+creation efforts of academic and linguistic communities, and to
+provide a free and open framework in which fonts may be shared and
+improved in partnership with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply to
+any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software
+components as distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to,
+deleting, or substituting -- in part or in whole -- any of the
+components of the Original Version, by changing formats or by porting
+the Font Software to a new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION & CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed,
+modify, redistribute, and sell modified and unmodified copies of the
+Font Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components, in
+Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the
+corresponding Copyright Holder. This restriction only applies to the
+primary font name as presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created using
+the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+
+========================================================================
+
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
+craft-cfb 0.1.0 (MIT OR Apache-2.0)
+craft-codepage 0.1.0 (MIT OR Apache-2.0)
+craft-csv 0.1.0 (MIT OR Apache-2.0)
+craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
+craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
+craft-docx 0.1.0 (MIT OR Apache-2.0)
+craft-drawingml 0.1.0 (MIT OR Apache-2.0)
+craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
+craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
+craft-host 0.1.0 (MIT OR Apache-2.0)
+craft-html 0.1.0 (MIT OR Apache-2.0)
+craft-i18n 0.1.0 (MIT OR Apache-2.0)
+craft-jpeg 0.1.0 (MIT OR Apache-2.0)
+craft-keymap 0.1.0 (MIT OR Apache-2.0)
+craft-latex 0.1.0 (MIT OR Apache-2.0)
+craft-markdown 0.1.0 (MIT OR Apache-2.0)
+craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
+craft-metadata 0.1.0 (MIT OR Apache-2.0)
+craft-metafile 0.1.0 (MIT OR Apache-2.0)
+craft-mime 0.1.0 (MIT OR Apache-2.0)
+craft-odf 0.1.0 (MIT OR Apache-2.0)
+craft-ods 0.1.0 (MIT OR Apache-2.0)
+craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
+craft-opc 0.1.0 (MIT OR Apache-2.0)
+craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
+craft-proof 0.1.0 (MIT OR Apache-2.0)
+craft-rtf 0.1.0 (MIT OR Apache-2.0)
+craft-sheet 0.1.0 (MIT OR Apache-2.0)
+craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
+craft-tiff 0.1.0 (MIT OR Apache-2.0)
+craft-tracked 0.1.0 (MIT OR Apache-2.0)
+craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
+craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
+craft-xls 0.1.0 (MIT OR Apache-2.0)
+craft-xlsx 0.1.0 (MIT OR Apache-2.0)
+craft-xml 0.1.0 (MIT OR Apache-2.0)
+craft-zip 0.1.0 (MIT OR Apache-2.0)
+hayro-ccitt 0.3.0 (Apache-2.0 OR MIT)
+hayro-jbig2 0.3.0 (Apache-2.0 OR MIT)
+hayro-jpeg2000 0.3.5 (Apache-2.0 OR MIT)
+krilla 0.8.2 (MIT OR Apache-2.0)
+
+Copyright (c) The Hayro Authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
+craft-cfb 0.1.0 (MIT OR Apache-2.0)
+craft-codepage 0.1.0 (MIT OR Apache-2.0)
+craft-csv 0.1.0 (MIT OR Apache-2.0)
+craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
+craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
+craft-docx 0.1.0 (MIT OR Apache-2.0)
+craft-drawingml 0.1.0 (MIT OR Apache-2.0)
+craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
+craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
+craft-host 0.1.0 (MIT OR Apache-2.0)
+craft-html 0.1.0 (MIT OR Apache-2.0)
+craft-i18n 0.1.0 (MIT OR Apache-2.0)
+craft-jpeg 0.1.0 (MIT OR Apache-2.0)
+craft-keymap 0.1.0 (MIT OR Apache-2.0)
+craft-latex 0.1.0 (MIT OR Apache-2.0)
+craft-markdown 0.1.0 (MIT OR Apache-2.0)
+craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
+craft-metadata 0.1.0 (MIT OR Apache-2.0)
+craft-metafile 0.1.0 (MIT OR Apache-2.0)
+craft-mime 0.1.0 (MIT OR Apache-2.0)
+craft-odf 0.1.0 (MIT OR Apache-2.0)
+craft-ods 0.1.0 (MIT OR Apache-2.0)
+craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
+craft-opc 0.1.0 (MIT OR Apache-2.0)
+craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
+craft-proof 0.1.0 (MIT OR Apache-2.0)
+craft-rtf 0.1.0 (MIT OR Apache-2.0)
+craft-sheet 0.1.0 (MIT OR Apache-2.0)
+craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
+craft-tiff 0.1.0 (MIT OR Apache-2.0)
+craft-tracked 0.1.0 (MIT OR Apache-2.0)
+craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -2872,14 +3100,19 @@ DEALINGS IN THE SOFTWARE.
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -2889,6 +3122,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -2897,13 +3131,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -2935,14 +3172,19 @@ SOFTWARE.
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -2952,6 +3194,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -2960,13 +3203,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -3473,14 +3719,19 @@ the copy of it in crates/raster3d/tests/it/reference/ are moved from:
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -3490,6 +3741,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -3498,13 +3750,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -3543,14 +3798,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -3560,6 +3820,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -3568,13 +3829,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -3612,14 +3876,19 @@ krilla 0.8.2 (MIT OR Apache-2.0)
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -3629,6 +3898,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -3637,13 +3907,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -3675,14 +3948,19 @@ SOFTWARE.
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -3692,6 +3970,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -3700,13 +3979,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -3724,14 +4006,19 @@ THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR I
 
 ========================================================================
 
+craft 0.1.0 (MIT OR Apache-2.0)
+craft-audio 0.1.0 (MIT OR Apache-2.0)
+craft-behavior 0.1.0 (MIT OR Apache-2.0)
 craft-cfb 0.1.0 (MIT OR Apache-2.0)
 craft-codepage 0.1.0 (MIT OR Apache-2.0)
 craft-csv 0.1.0 (MIT OR Apache-2.0)
 craft-dds 0.1.0 (MIT OR Apache-2.0)
+craft-deckcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
 craft-docx 0.1.0 (MIT OR Apache-2.0)
 craft-drawingml 0.1.0 (MIT OR Apache-2.0)
 craft-flow 0.1.0 (MIT OR Apache-2.0)
+craft-font-catalog 0.1.0 (MIT OR Apache-2.0)
 craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
 craft-host 0.1.0 (MIT OR Apache-2.0)
 craft-html 0.1.0 (MIT OR Apache-2.0)
@@ -3741,6 +4028,7 @@ craft-keymap 0.1.0 (MIT OR Apache-2.0)
 craft-latex 0.1.0 (MIT OR Apache-2.0)
 craft-markdown 0.1.0 (MIT OR Apache-2.0)
 craft-math 0.1.0 (MIT OR Apache-2.0)
+craft-media 0.1.0 (MIT OR Apache-2.0)
 craft-metadata 0.1.0 (MIT OR Apache-2.0)
 craft-metafile 0.1.0 (MIT OR Apache-2.0)
 craft-mime 0.1.0 (MIT OR Apache-2.0)
@@ -3749,13 +4037,16 @@ craft-ods 0.1.0 (MIT OR Apache-2.0)
 craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
 craft-opc 0.1.0 (MIT OR Apache-2.0)
 craft-pdf 0.1.0 (MIT OR Apache-2.0)
+craft-pptx 0.1.0 (MIT OR Apache-2.0)
 craft-proof 0.1.0 (MIT OR Apache-2.0)
 craft-rtf 0.1.0 (MIT OR Apache-2.0)
 craft-sheet 0.1.0 (MIT OR Apache-2.0)
 craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
+craft-theme 0.1.0 (MIT OR Apache-2.0)
 craft-tiff 0.1.0 (MIT OR Apache-2.0)
 craft-tracked 0.1.0 (MIT OR Apache-2.0)
 craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
+craft-video 0.1.0 (MIT OR Apache-2.0)
 craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
 craft-xls 0.1.0 (MIT OR Apache-2.0)
 craft-xlsx 0.1.0 (MIT OR Apache-2.0)
@@ -3841,140 +4132,6 @@ must be distributed entirely under this license, and must not be
 distributed under any other license. The requirement for fonts to
 remain under this license does not apply to any document created
 using the Font Software.
-
-TERMINATION
-This license becomes null and void if any of the above conditions are
-not met.
-
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-OTHER DEALINGS IN THE FONT SOFTWARE.
-
-========================================================================
-
-craft-cfb 0.1.0 (MIT OR Apache-2.0)
-craft-codepage 0.1.0 (MIT OR Apache-2.0)
-craft-csv 0.1.0 (MIT OR Apache-2.0)
-craft-dds 0.1.0 (MIT OR Apache-2.0)
-craft-doc-binary 0.1.0 (MIT OR Apache-2.0)
-craft-docx 0.1.0 (MIT OR Apache-2.0)
-craft-drawingml 0.1.0 (MIT OR Apache-2.0)
-craft-flow 0.1.0 (MIT OR Apache-2.0)
-craft-gridcraft-format 0.1.0 (MIT OR Apache-2.0)
-craft-host 0.1.0 (MIT OR Apache-2.0)
-craft-html 0.1.0 (MIT OR Apache-2.0)
-craft-i18n 0.1.0 (MIT OR Apache-2.0)
-craft-jpeg 0.1.0 (MIT OR Apache-2.0)
-craft-keymap 0.1.0 (MIT OR Apache-2.0)
-craft-latex 0.1.0 (MIT OR Apache-2.0)
-craft-markdown 0.1.0 (MIT OR Apache-2.0)
-craft-math 0.1.0 (MIT OR Apache-2.0)
-craft-metadata 0.1.0 (MIT OR Apache-2.0)
-craft-metafile 0.1.0 (MIT OR Apache-2.0)
-craft-mime 0.1.0 (MIT OR Apache-2.0)
-craft-odf 0.1.0 (MIT OR Apache-2.0)
-craft-ods 0.1.0 (MIT OR Apache-2.0)
-craft-offcrypto 0.1.0 (MIT OR Apache-2.0)
-craft-opc 0.1.0 (MIT OR Apache-2.0)
-craft-pdf 0.1.0 (MIT OR Apache-2.0)
-craft-proof 0.1.0 (MIT OR Apache-2.0)
-craft-rtf 0.1.0 (MIT OR Apache-2.0)
-craft-sheet 0.1.0 (MIT OR Apache-2.0)
-craft-stream-codecs 0.1.0 (MIT OR Apache-2.0)
-craft-tiff 0.1.0 (MIT OR Apache-2.0)
-craft-tracked 0.1.0 (MIT OR Apache-2.0)
-craft-ui-macros 0.1.0 (MIT OR Apache-2.0)
-craft-wordmodel 0.1.0 (MIT OR Apache-2.0)
-craft-xls 0.1.0 (MIT OR Apache-2.0)
-craft-xlsx 0.1.0 (MIT OR Apache-2.0)
-craft-xml 0.1.0 (MIT OR Apache-2.0)
-craft-zip 0.1.0 (MIT OR Apache-2.0)
-krilla 0.8.2 (MIT OR Apache-2.0)
-
-This Font Software is licensed under the SIL Open Font License,
-Version 1.1.
-
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
-
------------------------------------------------------------
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
------------------------------------------------------------
-
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide
-development of collaborative font projects, to support the font
-creation efforts of academic and linguistic communities, and to
-provide a free and open framework in which fonts may be shared and
-improved in partnership with others.
-
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded,
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works. The fonts and derivatives,
-however, cannot be released under any other type of license. The
-requirement for fonts to remain under this license does not apply to
-any document created using the fonts or their derivatives.
-
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such. This may
-include source files, build scripts and documentation.
-
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
-
-"Original Version" refers to the collection of Font Software
-components as distributed by the Copyright Holder(s).
-
-"Modified Version" refers to any derivative made by adding to,
-deleting, or substituting -- in part or in whole -- any of the
-components of the Original Version, by changing formats or by porting
-the Font Software to a new environment.
-
-"Author" refers to any designer, engineer, programmer, technical
-writer or other person who contributed to the Font Software.
-
-PERMISSION & CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Font Software, to use, study, copy, merge, embed,
-modify, redistribute, and sell modified and unmodified copies of the
-Font Software, subject to the following conditions:
-
-1) Neither the Font Software nor any of its individual components, in
-Original or Modified Versions, may be sold by itself.
-
-2) Original or Modified Versions of the Font Software may be bundled,
-redistributed and/or sold with any software, provided that each copy
-contains the above copyright notice and this license. These can be
-included either as stand-alone text files, human-readable headers or
-in the appropriate machine-readable metadata fields within text or
-binary files as long as those fields can be easily viewed by the user.
-
-3) No Modified Version of the Font Software may use the Reserved Font
-Name(s) unless explicit written permission is granted by the
-corresponding Copyright Holder. This restriction only applies to the
-primary font name as presented to the users.
-
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-Software shall not be used to promote, endorse or advertise any
-Modified Version, except to acknowledge the contribution(s) of the
-Copyright Holder(s) and the Author(s) or with their explicit written
-permission.
-
-5) The Font Software, modified or unmodified, in part or in whole,
-must be distributed entirely under this license, and must not be
-distributed under any other license. The requirement for fonts to
-remain under this license does not apply to any document created using
-the Font Software.
 
 TERMINATION
 This license becomes null and void if any of the above conditions are
@@ -4118,6 +4275,269 @@ Original src/avx2/fdct.rs opening notice
  * Based on the x86 SIMD extension for IJG JPEG library
  * Copyright (C) 1999-2006, MIYASAKA Masaru.
  */
+
+========================================================================
+
+craft-text 0.1.0 (MIT OR Apache-2.0)
+
+en-us-scowl-50.txt.deflate: English word list for Edit > Check Spelling.
+Source: SCOWL (Spell Checker Oriented Word Lists) 2020.12.07 by Kevin Atkinson,
+http://wordlist.aspell.net/ (downloads.sourceforge.net/project/wordlist/SCOWL/2020.12.07/scowl-2020.12.07.tar.gz).
+Built from final/{english,american}-{words,upper,contractions,proper-names,abbreviations}.{10,20,35,40,50}
+(size 50, en_US spelling), converted Latin-1 -> UTF-8, possessives ("'s") removed (the checker strips them),
+grouped by SCOWL level ("#10", "#20", "#35", "#40", "#50" header lines; each word under the most common level it appears in), sorted within a level, one word per line, raw deflate level 9. 72,403 words.
+
+SCOWL licence (verbatim from the distribution's Copyright file):
+-----------------------------------------------------------------
+
+The collective work is Copyright 2000-2018 by Kevin Atkinson as well
+as any of the copyrights mentioned below:
+
+  Copyright 2000-2018 by Kevin Atkinson
+
+  Permission to use, copy, modify, distribute and sell these word
+  lists, the associated scripts, the output created from the scripts,
+  and its documentation for any purpose is hereby granted without fee,
+  provided that the above copyright notice appears in all copies and
+  that both that copyright notice and this permission notice appear in
+  supporting documentation. Kevin Atkinson makes no representations
+  about the suitability of this array for any purpose. It is provided
+  "as is" without express or implied warranty.
+
+Alan Beale <biljir@pobox.com> also deserves special credit as he has,
+in addition to providing the 12Dicts package and being a major
+contributor to the ENABLE word list, given me an incredible amount of
+feedback and created a number of special lists (those found in the
+Supplement) in order to help improve the overall quality of SCOWL.
+
+The 10 level includes the 1000 most common English words (according to
+the Moby (TM) Words II [MWords] package), a subset of the 1000 most
+common words on the Internet (again, according to Moby Words II), and
+frequently class 16 from Brian Kelk's "UK English Wordlist
+with Frequency Classification".
+
+The MWords package was explicitly placed in the public domain:
+
+    The Moby lexicon project is complete and has
+    been place into the public domain. Use, sell,
+    rework, excerpt and use in any way on any platform.
+
+    Placing this material on internal or public servers is
+    also encouraged. The compiler is not aware of any
+    export restrictions so freely distribute world-wide.
+
+    You can verify the public domain status by contacting
+
+    Grady Ward
+    3449 Martha Ct.
+    Arcata, CA  95521-4884
+
+    grady@netcom.com
+    grady@northcoast.com
+
+The "UK English Wordlist With Frequency Classification" is also in the
+Public Domain:
+
+  Date: Sat, 08 Jul 2000 20:27:21 +0100
+  From: Brian Kelk <Brian.Kelk@cl.cam.ac.uk>
+
+  > I was wondering what the copyright status of your "UK English
+  > Wordlist With Frequency Classification" word list as it seems to
+  > be lacking any copyright notice.
+
+  There were many many sources in total, but any text marked
+  "copyright" was avoided. Locally-written documentation was one
+  source. An earlier version of the list resided in a filespace called
+  PUBLIC on the University mainframe, because it was considered public
+  domain.
+
+  Date: Tue, 11 Jul 2000 19:31:34 +0100
+
+  > So are you saying your word list is also in the public domain?
+
+  That is the intention.
+
+The 20 level includes frequency classes 7-15 from Brian's word list.
+
+The 35 level includes frequency classes 2-6 and words appearing in at
+least 11 of 12 dictionaries as indicated in the 12Dicts package.  All
+words from the 12Dicts package have had likely inflections added via
+my inflection database.
+
+The 12Dicts package and Supplement is in the Public Domain.
+
+The WordNet database, which was used in the creation of the
+Inflections database, is under the following copyright:
+
+  This software and database is being provided to you, the LICENSEE,
+  by Princeton University under the following license.  By obtaining,
+  using and/or copying this software and database, you agree that you
+  have read, understood, and will comply with these terms and
+  conditions.:
+
+  Permission to use, copy, modify and distribute this software and
+  database and its documentation for any purpose and without fee or
+  royalty is hereby granted, provided that you agree to comply with
+  the following copyright notice and statements, including the
+  disclaimer, and that the same appear on ALL copies of the software,
+  database and documentation, including modifications that you make
+  for internal use or for distribution.
+
+  WordNet 1.6 Copyright 1997 by Princeton University.  All rights
+  reserved.
+
+  THIS SOFTWARE AND DATABASE IS PROVIDED "AS IS" AND PRINCETON
+  UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR
+  IMPLIED.  BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON
+  UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT-
+  ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE
+  LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY
+  THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.
+
+  The name of Princeton University or Princeton may not be used in
+  advertising or publicity pertaining to distribution of the software
+  and/or database.  Title to copyright in this software, database and
+  any associated documentation shall at all times remain with
+  Princeton University and LICENSEE agrees to preserve same.
+
+The 40 level includes words from Alan's 3esl list found in version 4.0
+of his 12dicts package.  Like his other stuff the 3esl list is also in the
+public domain.
+
+The 50 level includes Brian's frequency class 1, words appearing
+in at least 5 of 12 of the dictionaries as indicated in the 12Dicts
+package, and uppercase words in at least 4 of the previous 12
+dictionaries.  A decent number of proper names is also included: The
+top 1000 male, female, and Last names from the 1990 Census report; a
+list of names sent to me by Alan Beale; and a few names that I added
+myself.  Finally a small list of abbreviations not commonly found in
+other word lists is included.
+
+The name files form the Census report is a government document which I
+don't think can be copyrighted.
+
+The file special-jargon.50 uses common.lst and word.lst from the
+"Unofficial Jargon File Word Lists" which is derived from "The Jargon
+File".  All of which is in the Public Domain.  This file also contain
+a few extra UNIX terms which are found in the file "unix-terms" in the
+special/ directory.
+
+The 55 level includes words from Alan's 2of4brif list found in version
+4.0 of his 12dicts package.  Like his other stuff the 2of4brif is also
+in the public domain.
+
+The 60 level includes all words appearing in at least 2 of the 12
+dictionaries as indicated by the 12Dicts package.
+
+The 70 level includes Brian's frequency class 0 and the 74,550 common
+dictionary words from the MWords package.  The common dictionary words,
+like those from the 12Dicts package, have had all likely inflections
+added.  The 70 level also included the 5desk list from version 4.0 of
+the 12Dics package which is in the public domain.
+
+The 80 level includes the ENABLE word list, all the lists in the
+ENABLE supplement package (except for ABLE), the "UK Advanced Cryptics
+Dictionary" (UKACD), the list of signature words from the YAWL package,
+and the 10,196 places list from the MWords package.
+
+The ENABLE package, mainted by M\Cooper <thegrendel@theriver.com>,
+is in the Public Domain:
+
+  The ENABLE master word list, WORD.LST, is herewith formally released
+  into the Public Domain. Anyone is free to use it or distribute it in
+  any manner they see fit. No fee or registration is required for its
+  use nor are "contributions" solicited (if you feel you absolutely
+  must contribute something for your own peace of mind, the authors of
+  the ENABLE list ask that you make a donation on their behalf to your
+  favorite charity). This word list is our gift to the Scrabble
+  community, as an alternate to "official" word lists. Game designers
+  may feel free to incorporate the WORD.LST into their games. Please
+  mention the source and credit us as originators of the list. Note
+  that if you, as a game designer, use the WORD.LST in your product,
+  you may still copyright and protect your product, but you may *not*
+  legally copyright or in any way restrict redistribution of the
+  WORD.LST portion of your product. This *may* under law restrict your
+  rights to restrict your users' rights, but that is only fair.
+
+UKACD, by J Ross Beresford <ross@bryson.demon.co.uk>, is under the
+following copyright:
+
+  Copyright (c) J Ross Beresford 1993-1999. All Rights Reserved.
+
+  The following restriction is placed on the use of this publication:
+  if The UK Advanced Cryptics Dictionary is used in a software package
+  or redistributed in any form, the copyright notice must be
+  prominently displayed and the text of this document must be included
+  verbatim.
+
+  There are no other restrictions: I would like to see the list
+  distributed as widely as possible.
+
+The 95 level includes the 354,984 single words, 256,772 compound
+words, 4,946 female names and the 3,897 male names, and 21,986 names
+from the MWords package, ABLE.LST from the ENABLE Supplement, and some
+additional words found in my part-of-speech database that were not
+found anywhere else.
+
+Accent information was taken from UKACD.
+
+The VarCon package was used to create the American, British, Canadian,
+and Australian word list.  It is under the following copyright:
+
+  Copyright 2000-2016 by Kevin Atkinson
+
+  Permission to use, copy, modify, distribute and sell this array, the
+  associated software, and its documentation for any purpose is hereby
+  granted without fee, provided that the above copyright notice appears
+  in all copies and that both that copyright notice and this permission
+  notice appear in supporting documentation. Kevin Atkinson makes no
+  representations about the suitability of this array for any
+  purpose. It is provided "as is" without express or implied warranty.
+
+  Copyright 2016 by Benjamin Titze
+
+  Permission to use, copy, modify, distribute and sell this array, the
+  associated software, and its documentation for any purpose is hereby
+  granted without fee, provided that the above copyright notice appears
+  in all copies and that both that copyright notice and this permission
+  notice appear in supporting documentation. Benjamin Titze makes no
+  representations about the suitability of this array for any
+  purpose. It is provided "as is" without express or implied warranty.
+
+  Since the original words lists come from the Ispell distribution:
+
+  Copyright 1993, Geoff Kuenning, Granada Hills, CA
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions
+  are met:
+
+  1. Redistributions of source code must retain the above copyright
+     notice, this list of conditions and the following disclaimer.
+  2. Redistributions in binary form must reproduce the above copyright
+     notice, this list of conditions and the following disclaimer in the
+     documentation and/or other materials provided with the distribution.
+  3. All modifications to the source code must be clearly marked as
+     such.  Binary redistributions based on modified source code
+     must be clearly marked as modified versions in the documentation
+     and/or other materials provided with the distribution.
+  (clause 4 removed with permission from Geoff Kuenning)
+  5. The name of Geoff Kuenning may not be used to endorse or promote
+     products derived from this software without specific prior
+     written permission.
+
+  THIS SOFTWARE IS PROVIDED BY GEOFF KUENNING AND CONTRIBUTORS ``AS IS'' AND
+  ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+  ARE DISCLAIMED.  IN NO EVENT SHALL GEOFF KUENNING OR CONTRIBUTORS BE LIABLE
+  FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+  OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+  HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+  LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+  OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+  SUCH DAMAGE.
 
 ========================================================================
 
@@ -4870,6 +5290,178 @@ DEALINGS IN THE SOFTWARE.
 
 ========================================================================
 
+deckcraft-anim 0.20.0 (MIT OR Apache-2.0)
+deckcraft-color 0.20.0 (MIT OR Apache-2.0)
+deckcraft-engine 0.20.0 (MIT OR Apache-2.0)
+deckcraft-fonts 0.20.0 (MIT OR Apache-2.0)
+deckcraft-format 0.20.0 (MIT OR Apache-2.0)
+deckcraft-geom 0.20.0 (MIT OR Apache-2.0)
+deckcraft-media 0.20.0 (MIT OR Apache-2.0)
+deckcraft-model 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pdf 0.20.0 (MIT OR Apache-2.0)
+deckcraft-ppt 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pptx 0.20.0 (MIT OR Apache-2.0)
+deckcraft-render 0.20.0 (MIT OR Apache-2.0)
+deckcraft-text 0.20.0 (MIT OR Apache-2.0)
+
+MIT License
+
+Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+
+deckcraft-anim 0.20.0 (MIT OR Apache-2.0)
+deckcraft-color 0.20.0 (MIT OR Apache-2.0)
+deckcraft-engine 0.20.0 (MIT OR Apache-2.0)
+deckcraft-fonts 0.20.0 (MIT OR Apache-2.0)
+deckcraft-format 0.20.0 (MIT OR Apache-2.0)
+deckcraft-geom 0.20.0 (MIT OR Apache-2.0)
+deckcraft-media 0.20.0 (MIT OR Apache-2.0)
+deckcraft-model 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pdf 0.20.0 (MIT OR Apache-2.0)
+deckcraft-ppt 0.20.0 (MIT OR Apache-2.0)
+deckcraft-pptx 0.20.0 (MIT OR Apache-2.0)
+deckcraft-render 0.20.0 (MIT OR Apache-2.0)
+deckcraft-text 0.20.0 (MIT OR Apache-2.0)
+
+DeckCraft
+Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors.
+Licensed under the MIT License or the Apache License, Version 2.0, at your option
+(LICENSE-MIT, LICENSE-APACHE).
+
+The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
+not open source and are not covered by the license above; their terms are in
+docs/brand/LICENSE-brand.txt.
+
+Third-party material
+
+This product bundles third-party material under its own licenses, listed below. The per-file
+list (author, source, license) is in ATTRIBUTION.md.
+
+- Ubuntu Light (via the epaint_default_fonts crate) — Ubuntu Font Licence 1.0.
+- Hack, Noto Emoji and the egui emoji icon font (via epaint_default_fonts) — MIT, Bitstream Vera,
+  OFL-1.1.
+- Builds made with craft-fonts (CRAFT_FONTS_DIR; all official releases) embed the fonts listed in
+  ATTRIBUTION.md (Inter, Carlito, Caladea, Liberation, Montserrat, Lato, Open Sans, Roboto,
+  Merriweather, Playfair Display, Poppins, Nunito Sans, BIZ UD, Shippori Mincho, Noto Sans
+  Arabic, Noto Sans Thai, Noto Sans Georgian, NanumGothic, Noto Sans Symbols, Noto Sans Symbols 2,
+  Noto Sans Hebrew) under the SIL Open Font License 1.1; their licence texts ship with release
+  packages (the exact font files and OFL texts are retained in craft-fonts releases). Native
+  builds may additionally read craft-fonts' separate Simplified Chinese manifest and embed LXGW
+  WenKai Lite 1.530 under OFL-1.1; its OFL text ships with release packages, and the exact font
+  and licence files are retained in craft-fonts with the LXGW Reserved Font Names. That face is
+  not in the web payload.
+- Lucide icon paths embedded in crates/engine/src/icon_data.rs (Insert › Icons), release 1.56.0,
+  commit 440a1e1dfb1e712505308da46bead3c28b1f1398, https://github.com/lucide-icons/lucide.
+  ISC License, Copyright (c) 2026 Lucide Icons and Contributors. Icons Lucide derives from Feather
+  are MIT, Copyright (c) 2013-present Cole Bemis; which names those are is the list in Lucide's
+  LICENSE at that commit. Among the paths embedded here, the Feather-derived names are arrow-down,
+  arrow-left, arrow-right, arrow-up, at-sign, calendar, check, chevron-right, clipboard, clock,
+  compass, download, info, key, link, lock, minus, moon, move, music, plus, search, target and x.
+
+  ISC License
+
+  Copyright (c) 2026 Lucide Icons and Contributors
+
+  Permission to use, copy, modify, and/or distribute this software for any
+  purpose with or without fee is hereby granted, provided that the above
+  copyright notice and this permission notice appear in all copies.
+
+  THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+  WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+  MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+  ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+  WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+  ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+  OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+  The MIT License (MIT) (for the Feather-derived icons)
+
+  Copyright (c) 2013-present Cole Bemis
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy
+  of this software and associated documentation files (the "Software"), to deal
+  in the Software without restriction, including without limitation the rights
+  to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+  copies of the Software, and to permit persons to whom the Software is
+  furnished to do so, subject to the following conditions:
+
+  The above copyright notice and this permission notice shall be included in all
+  copies or substantial portions of the Software.
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+  FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+  AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+  LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+  OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.
+
+Code dependencies
+
+- symphonia (audio decoding for MP3, AAC, ALAC, FLAC, Vorbis, WAV, AIFF, CAF) is used unmodified
+  under the Mozilla Public License 2.0; its source is available at
+  https://github.com/pdeljanov/Symphonia.
+- The H.264, HEVC, VP9 and AV1 crates under crates/ are ported from FilmCraft (same owner,
+  MIT OR Apache-2.0). The Opus decoder (craft-audio) and the MP4, Matroska and Ogg demuxers
+  (craft-media) come from craft-libs (same owner, MIT OR Apache-2.0).
+
+- Krilla 0.8.2 (https://github.com/LaurenzV/krilla) is used through craft-pdf under
+  MIT OR Apache-2.0. craft-libs vendors that version with page/surface unwind recovery
+  and rejection of serialization after failed cleanup. Its upstream licence files are
+  retained in craft-libs/licenses/pdf-writer. Its bundled Compact ICC Profiles by Clinton Ingram
+  (https://github.com/saucecontrol/Compact-ICC-Profiles) are CC0-1.0; the profile
+  licence is retained in licenses/pdf-writer/LICENSE-ICC.txt and exact files, sources
+  and hashes are in ATTRIBUTION.md.
+
+
+egui icon font subset (dependency asset)
+----------------------------------------
+epaint_default_fonts 0.37 embeds egui-icons.ttf, a five-glyph subset of
+emoji-icon-font by John Slegers. The full monochrome emoji-icon-font fallback
+uses the same MIT license. Upstream license text follows unchanged.
+
+MIT License
+
+Copyright (c) 2014 John Slegers
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+FreeBSD audio uses CPAL 0.18.2 (Apache-2.0), adapted by Storytold from RustAudio/cpal,
+and pulseaudio 0.3.2 (MIT), https://github.com/colinmarc/pulseaudio-rs.
+
+Copyright 2023 Colin Marc <hi@colinmarc.com>
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+========================================================================
+
 digest 0.10.7 (MIT OR Apache-2.0)
 hmac 0.13.0 (MIT OR Apache-2.0)
 
@@ -5140,13 +5732,11 @@ unicode-normalization 0.1.26 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-properties 0.1.5 ((MIT OR Apache-2.0) AND Unicode-3.0)
 unicode-segmentation 1.13.3 (MIT OR Apache-2.0)
 
-Licensed under the Apache License, Version 2.0
-<LICENSE-APACHE or
-http://www.apache.org/licenses/LICENSE-2.0> or the MIT
-license <LICENSE-MIT or http://opensource.org/licenses/MIT>,
-at your option. All files in the project carrying such
-notice may not be copied, modified, or distributed except
-according to those terms.
+Licensed under the Apache License, Version 2.0 <LICENSE-APACHE or
+http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
+<LICENSE-MIT or http://opensource.org/licenses/MIT>, at your
+option. All files in the project carrying such notice may not be
+copied, modified, or distributed except according to those terms.
 
 ========================================================================
 
@@ -5185,6 +5775,30 @@ Redistribution and use in source and binary forms, with or without modification,
 3. Neither the name of the copyright holder nor the names of its contributors may be used to endorse or promote products derived from this software without specific prior written permission.
 
 THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+========================================================================
+
+extended 0.1.0 (MIT)
+
+Copyright 2022 Dietrich Epp
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of
+this software and associated documentation files (the "Software"), to deal in
+the Software without restriction, including without limitation the rights to
+use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies
+of the Software, and to permit persons to whom the Software is furnished to do
+so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ========================================================================
 
@@ -5526,6 +6140,7 @@ DEALINGS IN THE SOFTWARE.
 
 font-types 0.12.7 (MIT OR Apache-2.0)
 read-fonts 0.41.0 (MIT OR Apache-2.0)
+read-fonts 0.43.3 (MIT OR Apache-2.0)
 read-fonts 0.44.0 (MIT OR Apache-2.0)
 read-fonts 0.46.0 (MIT OR Apache-2.0)
 skrifa 0.44.0 (MIT OR Apache-2.0)
@@ -5603,6 +6218,7 @@ limitations under the License.
 
 font-types 0.12.7 (MIT OR Apache-2.0)
 read-fonts 0.41.0 (MIT OR Apache-2.0)
+read-fonts 0.43.3 (MIT OR Apache-2.0)
 read-fonts 0.44.0 (MIT OR Apache-2.0)
 read-fonts 0.46.0 (MIT OR Apache-2.0)
 skrifa 0.44.0 (MIT OR Apache-2.0)
@@ -6767,6 +7383,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ========================================================================
 
 harfrust 0.12.0 (MIT)
+harfrust 0.13.3 (MIT)
 harfrust 0.15.0 (MIT)
 rustybuzz 0.20.1 (MIT)
 
@@ -6822,6 +7439,59 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
+
+========================================================================
+
+i_float 5.0.0 (MIT)
+i_shape 5.0.0 (MIT)
+
+MIT License
+
+Copyright (c) 2023 iShape-Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+========================================================================
+
+i_tree 0.20.0 (MIT)
+
+MIT License
+
+Copyright (c) 2024 iShape-Rust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ========================================================================
 
@@ -10387,6 +11057,37 @@ the individual files for PD/CC0-dedicated sections).
 
 ========================================================================
 
+uuid 1.29.3 (Apache-2.0 OR MIT)
+
+Copyright (c) 2014 The Rust Project Developers
+Copyright (c) 2018 Ashley Mannix, Christopher Armstrong, Dylan DPC, Hunar Roop Kahlon
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+========================================================================
+
 vello_common 0.2.0 (Apache-2.0 OR MIT)
 vello_cpu 0.2.0 (Apache-2.0 OR MIT)
 
@@ -12039,8 +12740,29 @@ freely, subject to the following restrictions:
 ========================================================================
 
 Without a text of their own in their package:
+accesskit 0.25.2 (MIT OR Apache-2.0)
+ecolor 0.37.0 (MIT OR Apache-2.0)
+emath 0.37.0 (MIT OR Apache-2.0)
+i_key_sort 0.12.0 (MIT)
+i_overlay 9.3.0 (MIT OR Apache-2.0)
 ratex-font 0.1.14 (MIT)
 ratex-layout 0.1.14 (MIT)
 ratex-lexer 0.1.14 (MIT)
 ratex-parser 0.1.14 (MIT)
 ratex-types 0.1.14 (MIT)
+symphonia 0.5.5 (MPL-2.0)
+symphonia-bundle-flac 0.5.5 (MPL-2.0)
+symphonia-bundle-mp3 0.5.5 (MPL-2.0)
+symphonia-codec-aac 0.5.5 (MPL-2.0)
+symphonia-codec-adpcm 0.5.5 (MPL-2.0)
+symphonia-codec-alac 0.5.5 (MPL-2.0)
+symphonia-codec-pcm 0.5.5 (MPL-2.0)
+symphonia-codec-vorbis 0.5.5 (MPL-2.0)
+symphonia-core 0.5.5 (MPL-2.0)
+symphonia-format-caf 0.5.5 (MPL-2.0)
+symphonia-format-isomp4 0.5.5 (MPL-2.0)
+symphonia-format-mkv 0.5.5 (MPL-2.0)
+symphonia-format-ogg 0.5.5 (MPL-2.0)
+symphonia-format-riff 0.5.5 (MPL-2.0)
+symphonia-metadata 0.5.5 (MPL-2.0)
+symphonia-utils-xiph 0.5.5 (MPL-2.0)

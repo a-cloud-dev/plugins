@@ -6,8 +6,9 @@ import { LocaleContext } from './core/words.ts'
 import './editor.css'
 import './sheet.css'
 import { SHEET } from './sheet/app.tsx'
+import './slides.css'
+import { SLIDES } from './slides/app.tsx'
 import { Shell } from './suite/Shell.tsx'
-import { Opening } from './ui/Opening.tsx'
 import { WORD } from './word/app.tsx'
 
 type Area = SurfaceArea<OpenFile>
@@ -19,7 +20,7 @@ function Editor({ surface }: { surface: Area }) {
   const shared = { surface, dark: theme.dark }
   return (
     <LocaleContext value={theme.locale}>
-      {file.kind === 'document' ? <Shell app={WORD} file={file} {...shared} /> : file.kind === 'sheet' ? <Shell app={SHEET} file={file} {...shared} /> : <Opening file={file} step="failed" reason={null} onHome={() => surface.send('home')} />}
+      {file.kind === 'document' ? <Shell app={WORD} file={file} {...shared} /> : file.kind === 'sheet' ? <Shell app={SHEET} file={file} {...shared} /> : <Shell app={SLIDES} file={file} {...shared} />}
     </LocaleContext>
   )
 }

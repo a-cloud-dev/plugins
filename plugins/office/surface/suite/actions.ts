@@ -68,7 +68,7 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
     }
   }, [app, run, session, readOnly])
   const press = (event: KeyboardEvent) => {
-    if (!(event.ctrlKey || event.metaKey)) return
+    if (!(event.ctrlKey || event.metaKey) || (event.target as Element).closest('.show')) return
     const found = [...app.keys, ...COMMON].find(({ key, alt = false, shift = false }) => key === event.key.toLowerCase() && alt === event.altKey && shift === event.shiftKey)
     if (!found || host.off(found.id)) return
     event.preventDefault()

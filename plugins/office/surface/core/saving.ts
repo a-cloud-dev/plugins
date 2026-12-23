@@ -9,10 +9,19 @@ type Work = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>> }
 const REST_MS = 1500
 const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
+const HOUR_MS = 3_600_000
+const QUICK = 8
+const SPACED_MS = 120_000
+
+export const earliest = (kept: readonly number[], now: number): number => {
+  const recent = kept.filter((at) => at > now - HOUR_MS)
+  return recent.length < QUICK ? 0 : Math.max(0, (recent.at(-1) ?? 0) + SPACED_MS - now)
+}
 
 export class Saving {
   readonly store: Store<{ state: SaveState }>
   private changedAt = 0
+  private kept: readonly number[] = []
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private answer: ((outcome: string) => void) | null = null
@@ -34,7 +43,8 @@ export class Saving {
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
-    this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
+    const wait = Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now()))
+    this.plan(Math.max(wait, earliest(this.kept, Date.now())))
   }
 
   now(): Promise<void> {
@@ -63,6 +73,7 @@ export class Saving {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     this.store.set({ state: 'saving' })
+    this.kept = [...this.kept.slice(-QUICK), Date.now()]
     const outcome = await this.send()
     if (outcome === 'saved') {
       this.store.set({ state: 'saved' })

@@ -1,0 +1,209 @@
+use std::sync::Arc;
+
+use deckcraft_engine::cmd::file::{add_opened, open_checked, pdf_bytes, save_bytes};
+use deckcraft_engine::model::Presentation;
+use deckcraft_engine::{DocState, Session, Target, command_specs};
+use office_bridge::{fits, reserved};
+use serde_json::{Value, json};
+
+use crate::language::Language;
+use crate::outline::Stamps;
+use crate::show::Show;
+
+pub struct Editor {
+    pub(crate) session: Session,
+    pub(crate) language: Language,
+    pub(crate) stamps: Stamps,
+    pub(crate) show: Option<Show>,
+    edits: (u64, Option<Arc<Presentation>>),
+}
+
+impl Editor {
+    pub fn open(name: &str, bytes: &[u8]) -> Result<Self, String> {
+        fits(bytes)?;
+        let (document, damage) = open_checked(name, bytes).map_err(|error| error.to_string())?;
+        if document.slides.is_empty() && !damage.slides.is_empty() {
+            return Err("the slides of this file cannot be read".into());
+        }
+        let mut session = Session::new();
+        session.mac_keys = false;
+        add_opened(&mut session, name, None, document);
+        Ok(Self {
+            session,
+            language: Language::default(),
+            stamps: Stamps::default(),
+            show: None,
+            edits: (0, None),
+        })
+    }
+
+    pub fn speak(&mut self, tag: &str) {
+        self.language = Language::of(tag);
+    }
+
+    pub(crate) fn count_edits(&mut self) -> u64 {
+        let now = self.session.active().map(|state| state.doc.clone());
+        let (count, before) = &mut self.edits;
+        let same = match (&*before, &now) {
+            (Some(before), Some(now)) => Arc::ptr_eq(before, now),
+            (None, _) => true,
+            _ => false,
+        };
+        if !same {
+            *count += 1;
+        }
+        *before = now;
+        *count
+    }
+
+    pub(crate) fn state(&self) -> Option<&DocState> {
+        self.session.active()
+    }
+
+    pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        let value = match self.touch(id, params) {
+            Some(result) => result?,
+            None if reserved(id) => return Err(format!("{id} is not available here")),
+            None => self
+                .session
+                .execute(id, params)
+                .map_err(|error| error.to_string())?,
+        };
+        let requests = std::mem::take(&mut self.session.ui_requests);
+        Ok(json!({ "value": value, "requests": requests }))
+    }
+
+    pub fn ask(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        self.kept(|editor| editor.run(id, params))
+    }
+
+    pub(crate) fn supposed(
+        &mut self,
+        id: &str,
+        params: &Value,
+    ) -> Option<(Arc<Presentation>, Target, usize)> {
+        self.kept(|editor| {
+            editor.run(id, params).ok()?;
+            let state = editor.state()?;
+            Some((
+                state.doc.clone(),
+                state.selection.target,
+                state.selection.slide,
+            ))
+        })
+    }
+
+    pub(crate) fn settled(
+        &mut self,
+        act: impl FnOnce(&mut Self) -> Result<Value, String>,
+    ) -> Result<Value, String> {
+        let before = self.state().map(|state| {
+            (
+                state.doc.clone(),
+                state.selection.clone(),
+                state.history.clone(),
+            )
+        });
+        let answer = act(self);
+        if let (Some((document, selection, history)), Some(state)) =
+            (before, self.session.active_mut())
+        {
+            if answer.is_err() {
+                state.doc = document;
+                state.selection = selection;
+                state.history = history;
+            } else if let Some(first) = state
+                .history
+                .undo
+                .iter()
+                .rposition(|entry| Arc::ptr_eq(&entry.doc, &document))
+            {
+                state.history.undo.truncate(first + 1);
+            }
+        }
+        answer
+    }
+
+    fn kept<T>(&mut self, act: impl FnOnce(&mut Self) -> T) -> T {
+        let kept = self.state().map(|state| {
+            (
+                state.doc.clone(),
+                state.selection.clone(),
+                state.history.clone(),
+                state.revision,
+            )
+        });
+        let answer = act(self);
+        if let (Some((document, selection, history, revision)), Some(state)) =
+            (kept, self.session.active_mut())
+        {
+            state.doc = document;
+            state.selection = selection;
+            state.history = history;
+            state.revision = revision;
+        }
+        answer
+    }
+
+    pub fn commands(&self) -> Value {
+        command_specs()
+            .iter()
+            .filter(|command| !reserved(command.id))
+            .map(|command| {
+                json!({
+                    "id": command.id,
+                    "label": command.label,
+                    "location": command.menu,
+                    "shortcut": command.shortcut.map(|keys| keys.replace("Cmd", "Mod")),
+                    "changes": command.undoable,
+                })
+            })
+            .collect()
+    }
+
+    pub fn disabled(&self) -> Value {
+        let grouped = self.state().is_some_and(|state| {
+            let slide = state.doc.slides.get(state.selection.slide);
+            let chosen = |id| slide.and_then(|slide| slide.shape(id));
+            let mut shapes = state.selection.shapes.iter();
+            shapes.any(|id| {
+                chosen(*id).is_some_and(|shape| shape.is_group() || shape.diagram.is_some())
+            })
+        });
+        self.session
+            .commands()
+            .into_iter()
+            .filter(|command| !command.enabled || (command.id == "arrange.ungroup" && !grouped))
+            .filter(|command| !reserved(command.id))
+            .map(|command| command.id)
+            .collect()
+    }
+
+    pub fn prepared(&mut self, slides: bool) -> Value {
+        let params = if slides {
+            json!({ "scope": "slides" })
+        } else {
+            json!({})
+        };
+        let held = self.session.clipboard.clone();
+        let copied = self.session.execute("edit.copy", &params);
+        self.session.clipboard = held;
+        copied.unwrap_or(Value::Null)
+    }
+
+    pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
+        let state = self.state().ok_or("no file is open")?;
+        let format = name.rsplit('.').next().unwrap_or_default().to_lowercase();
+        let format = if format == "potx" || format == "ppsx" {
+            format
+        } else {
+            "pptx".into()
+        };
+        save_bytes(&state.doc, &format).map_err(|error| error.to_string())
+    }
+
+    pub fn pdf(&self, options: &Value) -> Result<Vec<u8>, String> {
+        let state = self.state().ok_or("no file is open")?;
+        pdf_bytes(&state.doc, options).map_err(|error| error.to_string())
+    }
+}
