@@ -73,3 +73,34 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - Generated types: a struct with `#[serde(default)]` or an enum inside another struct becomes `unknown`.
 - `Answer::file` shows nothing for a blob that is not kept, because the address answers 404. The test stand-in accepts it, so no test finds this.
 - The local PostgreSQL of `acloud-plugin test` does not start as root, as in many containers.
+
+## Things
+
+Answer to the note of 2026-12-23, 12:00. Nothing of it is built as a bridge to a single app.
+
+**Things of mail**
+
+| Thing | What its card shows | Who may see it |
+| --- | --- | --- |
+| Conversation | subject, people, number of messages, first words of the newest, time, paperclip, labels | only the owner of the mailbox; others see "a mail of Ada Berg" and nothing else |
+| Message | sender with picture, time, first words | as above |
+| Attachment | name, kind, size, small picture | as above; saved to Files it becomes a file with its own rights |
+
+**Buttons mail wants to put on things of others**
+
+- Person, contact: write a mail, show all mail with this person.
+- File: send as an attachment.
+- Event: write to everybody who is invited.
+- Page, issue: send as a mail, with its card in the text.
+
+**Slots mail offers**
+
+| Name | About | Where | How large |
+| --- | --- | --- | --- |
+| `conversation.side` | the conversation: its people, subject and addresses | beside an open conversation, folded by default; below it on a phone | 320 px wide, up to the height of the window, several below each other |
+| `conversation.actions` | the conversation | menu "More" of the conversation: make an issue, an event, a page of it | one line each |
+| `message.found` | one message | below its text: an invitation answered, a parcel followed, a card for a link to a thing | full width, at most 240 px |
+| `person.card` | an address | when pressing the name of a sender | 320 by 240 px |
+| `compose.insert` | the draft | menu beside "Send": a free time, a file, a card of a thing | one line each; the answer is text, a file or a card |
+
+**Slots mail wants to fill:** the newest unread mail on "Today" (up to five lines); mail with this person on a contact; mail about this event in the calendar.

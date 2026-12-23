@@ -38,13 +38,25 @@ fn new_mail_is_sorted_into_tabs() {
 #[test]
 fn older_mail_is_sorted_while_it_is_learned() {
     let mut post = Post::start();
+    post.put("/prefs", prefs(json!({"layout": "unread"})));
+    post.page("/");
     post.arrive("newsletter@example.net", "20% off tents", LEAVE);
     assert_eq!(post.subjects("/"), ["20% off tents"]);
 
     post.learn();
+    post.put("/prefs", prefs(json!({})));
 
     assert!(post.subjects("/").is_empty());
     assert_eq!(post.subjects("/?in=category:promotions"), ["20% off tents"]);
+}
+
+#[test]
+fn the_first_visit_finds_sorted_mail() {
+    let mut post = Post::start();
+    post.arrive("newsletter@example.net", "20% off tents", LEAVE);
+    post.arrive("lena@example.com", "Boat", "Text");
+
+    assert_eq!(post.subjects("/"), ["Boat"]);
 }
 
 #[test]

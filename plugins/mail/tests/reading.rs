@@ -1,5 +1,6 @@
 mod kit;
 
+use acloud::db::statement;
 use acloud::pages::Answer;
 use kit::{Post, letter};
 
@@ -79,6 +80,35 @@ fn attachments_are_handed_over_when_asked_for() {
         panic!("a page");
     };
     assert!(plain.files.is_empty());
+}
+
+fn held(post: &mut Post) -> i64 {
+    let count = || statement("SELECT count(*) FROM shown").one::<(i64,)>();
+    post.app.run(count).unwrap().unwrap().0
+}
+
+#[test]
+fn an_attachment_is_held_once_and_let_go_after_two_hours() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Map", "See the picture.");
+    let mut stand_ins = post.app.stand_ins();
+    stand_ins.add_mail_attachment("1", &id, "map.png", "image/png", b"picture");
+    drop(stand_ins);
+    let path = format!("/?open={id}&files=1");
+    post.get(&path);
+    post.get(&path);
+    assert_eq!(held(&mut post), 1);
+
+    post.app.run_job("sweep", "null").unwrap();
+    assert_eq!(held(&mut post), 1);
+    let old = "UPDATE shown SET seen_at = seen_at - interval '3 hours'";
+    post.app.run(|| statement(old).execute()).unwrap();
+    post.app.run_job("sweep", "null").unwrap();
+    assert_eq!(held(&mut post), 0);
+
+    let page = post.ben().page(&path);
+    assert_eq!(page["gone"], true);
+    assert_eq!(held(&mut post), 0);
 }
 
 #[test]

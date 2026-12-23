@@ -13,6 +13,7 @@ use crate::search::{self, Judge, parse};
 use crate::tables::{Filter, Mute, Preference};
 
 const NEWS: u32 = 100;
+const FIRST: usize = 60;
 
 fn number(head: &Head) -> i64 {
     head.id.parse().unwrap_or(0)
@@ -25,27 +26,26 @@ fn mutes(person: &str) -> Result<HashSet<String>> {
     Ok(rows.into_iter().map(|row| row.thread).collect())
 }
 
-fn start(row: Preference) -> Result<()> {
+fn start(row: Preference) -> Result<Vec<Head>> {
     let news = mailbox::news("", 1)?;
     let page = mailbox::talks(&Narrow::default(), None, 50)?;
-    let talks = page.talks;
-    let newest = mailbox::heads(&talks)?.iter().map(number).max();
+    let heads = mailbox::heads(&page.talks)?;
+    let newest = heads.iter().map(number).max();
     Preference {
         token: news.token,
         swept: newest.unwrap_or(0),
         ..row
     }
     .update()?;
-    Ok(())
+    Ok(heads)
 }
 
 pub fn arm(person: &str) -> Result<()> {
     let row = crate::prefs::load(person)?;
     if row.token.is_empty() {
-        start(row)
-    } else {
-        Ok(())
+        start(row)?;
     }
+    Ok(())
 }
 
 pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
@@ -66,8 +66,11 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         return Ok(false);
     }
     if row.token.is_empty() {
-        start(row)?;
-        return Ok(false);
+        let heads = start(row)?;
+        let mut newest: Vec<&Head> = heads.iter().filter(|head| !head.draft).collect();
+        newest.sort_by_key(|head| std::cmp::Reverse(head.at));
+        newest.truncate(FIRST);
+        return Ok(has_tabs && categorize(me, folders, &heads, &newest)?);
     }
     let news = mailbox::news(&row.token, NEWS)?;
     if news.token == row.token {
