@@ -5,7 +5,7 @@ use crate::access::{Access, Role};
 use crate::export::{self, Export};
 use crate::frame::{self, Frame};
 use crate::views::{self, Comparison, ExportFiles, History, ShownVersion};
-use crate::{attachments, diff, versions};
+use crate::{attachments, diff, social, versions};
 
 fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
     let old = versions::find(page, from)?;
@@ -45,6 +45,9 @@ pub fn history(
         (Some(from), Some(to)) => Some(compared(id, from.min(to), from.max(to))?),
         _ => None,
     };
+    if compared.as_ref().map(|found| found.to) == page.published && compared.is_some() {
+        social::record_visit(id, access.me())?;
+    }
     let answer = show(&History {
         frame: Frame::on_page(access, &page)?,
         id,

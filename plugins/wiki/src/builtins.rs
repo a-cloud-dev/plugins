@@ -1,257 +1,241 @@
+use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
-use crate::blocks::{bullets, child_pages, h, numbered, p, panel, status, table, todos};
+use crate::blocks::{child_pages, document};
+use crate::document::{children, text_of};
 use crate::language::pick;
+use crate::reader;
 
 pub struct Builtin {
     pub id: &'static str,
     pub emoji: &'static str,
     pub title: (&'static str, &'static str),
     pub description: (&'static str, &'static str),
-    pub build: fn(bool) -> Vec<Value>,
+    text: (&'static str, &'static str),
 }
 
-fn meeting(de: bool) -> Vec<Value> {
-    let mut out = vec![
-        panel(
-            "info",
-            pick(
-                de,
-                "Datum, Ort und Teilnehmende eintragen.",
-                "Add the date, place and attendees.",
+macro_rules! builtin {
+    ($id:literal, $emoji:literal, $title:expr, $description:expr) => {
+        Builtin {
+            id: $id,
+            emoji: $emoji,
+            title: $title,
+            description: $description,
+            text: (
+                include_str!(concat!("templates/de/", $id, ".md")),
+                include_str!(concat!("templates/en/", $id, ".md")),
             ),
-        ),
-        h(2, pick(de, "Teilnehmende", "Attendees")),
-        p(pick(de, "@Namen hier erwähnen", "Mention people here")),
-        h(2, pick(de, "Agenda", "Agenda")),
-    ];
-    out.extend(numbered(&[
-        pick(de, "Punkt 1", "Item 1"),
-        pick(de, "Punkt 2", "Item 2"),
-    ]));
-    out.push(h(2, pick(de, "Notizen", "Notes")));
-    out.push(p(""));
-    out.push(h(2, pick(de, "Aufgaben", "Action items")));
-    out.extend(todos(&[pick(
-        de,
-        "Aufgabe, Verantwortliche, Termin",
-        "Task, owner, due date",
-    )]));
-    out
+        }
+    };
 }
 
-fn decision(de: bool) -> Vec<Value> {
-    vec![
-        table(&[
-            &[pick(de, "Feld", "Field"), pick(de, "Inhalt", "Details")],
-            &[pick(de, "Status", "Status"), pick(de, "Offen", "Open")],
-            &[pick(de, "Entscheidende", "Deciders"), ""],
-            &[pick(de, "Datum", "Date"), ""],
-        ]),
-        h(2, pick(de, "Hintergrund", "Context")),
-        p(pick(
-            de,
-            "Worum geht es und warum muss entschieden werden?",
-            "What is this about and why does it need a decision?",
-        )),
-        h(2, pick(de, "Optionen", "Options")),
-        table(&[
-            &[
-                pick(de, "Option", "Option"),
-                pick(de, "Vorteile", "Pros"),
-                pick(de, "Nachteile", "Cons"),
-            ],
-            &["A", "", ""],
-            &["B", "", ""],
-        ]),
-        h(2, pick(de, "Entscheidung", "Decision")),
-        p(pick(
-            de,
-            "Welche Option wurde gewählt und warum?",
-            "Which option was chosen and why?",
-        )),
-        h(2, pick(de, "Folgen", "Consequences")),
-        p(""),
-    ]
-}
-
-fn howto(de: bool) -> Vec<Value> {
-    let mut out = vec![
-        panel(
-            "info",
-            pick(
-                de,
-                "Wofür ist diese Anleitung und für wen?",
-                "What is this guide for and who is it for?",
-            ),
-        ),
-        json!({"type": "toc", "attrs": {"items": []}}),
-        h(2, pick(de, "Voraussetzungen", "Prerequisites")),
-    ];
-    out.extend(bullets(&[pick(de, "Voraussetzung", "Requirement")]));
-    out.push(h(2, pick(de, "Schritte", "Steps")));
-    out.extend(numbered(&[
-        pick(de, "Erster Schritt", "First step"),
-        pick(de, "Zweiter Schritt", "Second step"),
-    ]));
-    out.push(h(2, pick(de, "Fehlerbehebung", "Troubleshooting")));
-    out.push(panel(
-        "warning",
-        pick(
-            de,
-            "Häufige Probleme und ihre Lösung.",
-            "Common problems and how to solve them.",
-        ),
-    ));
-    out
-}
-
-fn requirements(de: bool) -> Vec<Value> {
-    let mut out = vec![
-        table(&[
-            &[pick(de, "Feld", "Field"), pick(de, "Inhalt", "Details")],
-            &[pick(de, "Verantwortlich", "Owner"), ""],
-            &[pick(de, "Ziel-Release", "Target release"), ""],
-            &[pick(de, "Status", "Status"), ""],
-        ]),
-        h(2, pick(de, "Ziele", "Goals")),
-    ];
-    out.extend(bullets(&[pick(de, "Ziel", "Goal")]));
-    out.push(h(2, pick(de, "Hintergrund", "Background")));
-    out.push(p(""));
-    out.push(h(2, pick(de, "Anforderungen", "Requirements")));
-    out.push(table(&[
-        &[
-            "#",
-            pick(de, "Anforderung", "Requirement"),
-            pick(de, "Priorität", "Priority"),
-            pick(de, "Notizen", "Notes"),
-        ],
-        &["1", "", pick(de, "Hoch", "High"), ""],
-    ]));
-    out.push(h(2, pick(de, "Nicht im Umfang", "Out of scope")));
-    out.extend(bullets(&[""]));
-    out.push(h(2, pick(de, "Offene Fragen", "Open questions")));
-    out.extend(bullets(&[""]));
-    out
-}
-
-fn retrospective(de: bool) -> Vec<Value> {
-    let mut out = vec![p(pick(
-        de,
-        "Zeitraum und Teilnehmende:",
-        "Period and attendees:",
-    ))];
-    for (german, english) in [
-        ("Was lief gut?", "What went well?"),
-        ("Was lief nicht gut?", "What did not go well?"),
-        ("Was probieren wir aus?", "What do we try next?"),
-    ] {
-        out.push(h(2, pick(de, german, english)));
-        out.extend(bullets(&[""]));
-    }
-    out.push(h(2, pick(de, "Maßnahmen", "Actions")));
-    out.extend(todos(&[pick(
-        de,
-        "Maßnahme, Verantwortliche",
-        "Action, owner",
-    )]));
-    out
-}
-
-pub fn plan(de: bool) -> Vec<Value> {
-    vec![
-        status(pick(de, "IM PLAN", "ON TRACK"), "green"),
-        h(2, pick(de, "Ziel", "Goal")),
-        p(pick(
-            de,
-            "Was soll das Projekt erreichen?",
-            "What should the project achieve?",
-        )),
-        h(2, pick(de, "Team", "Team")),
-        table(&[
-            &[pick(de, "Rolle", "Role"), pick(de, "Person", "Person")],
-            &[pick(de, "Leitung", "Lead"), ""],
-        ]),
-        h(2, pick(de, "Meilensteine", "Milestones")),
-        table(&[
-            &[
-                pick(de, "Meilenstein", "Milestone"),
-                pick(de, "Termin", "Date"),
-                pick(de, "Status", "Status"),
-            ],
-            &["", "", ""],
-        ]),
-        h(2, pick(de, "Risiken", "Risks")),
-        panel(
-            "warning",
-            pick(
-                de,
-                "Risiken und Gegenmaßnahmen eintragen.",
-                "List risks and mitigations.",
-            ),
-        ),
-        h(2, pick(de, "Unterseiten", "Child pages")),
-        child_pages(pick(de, "Unterseiten", "Child pages")),
-    ]
-}
-
-pub const BUILTINS: [Builtin; 6] = [
-    Builtin {
-        id: "meeting",
-        emoji: "📝",
-        title: ("Besprechungsnotizen", "Meeting notes"),
-        description: (
-            "Agenda, Notizen und Aufgaben",
-            "Agenda, notes and action items",
-        ),
-        build: meeting,
-    },
-    Builtin {
-        id: "decision",
-        emoji: "⚖️",
-        title: ("Entscheidung", "Decision"),
-        description: (
-            "Optionen abwägen und festhalten",
-            "Weigh options and record the outcome",
-        ),
-        build: decision,
-    },
-    Builtin {
-        id: "howto",
-        emoji: "📖",
-        title: ("Anleitung", "How-to guide"),
-        description: ("Schritt für Schritt erklären", "Explain step by step"),
-        build: howto,
-    },
-    Builtin {
-        id: "requirements",
-        emoji: "📐",
-        title: ("Produktanforderung", "Product requirements"),
-        description: (
-            "Ziele, Anforderungen und offene Fragen",
-            "Goals, requirements and open questions",
-        ),
-        build: requirements,
-    },
-    Builtin {
-        id: "retrospective",
-        emoji: "🔁",
-        title: ("Retrospektive", "Retrospective"),
-        description: (
-            "Gut, schlecht, nächste Schritte",
-            "Went well, went badly, next steps",
-        ),
-        build: retrospective,
-    },
-    Builtin {
-        id: "plan",
-        emoji: "🗓️",
-        title: ("Projektplan", "Project plan"),
-        description: (
-            "Ziel, Team, Meilensteine und Risiken",
-            "Goal, team, milestones and risks",
-        ),
-        build: plan,
-    },
+pub const BUILTINS: [Builtin; 12] = [
+    builtin!(
+        "meeting",
+        "📝",
+        ("Besprechung", "Meeting notes"),
+        (
+            "Themen, Entscheidungen und wer was tut",
+            "Agenda, decisions and who does what"
+        )
+    ),
+    builtin!(
+        "decision",
+        "⚖️",
+        ("Entscheidung", "Decision"),
+        (
+            "Möglichkeiten abwägen und festhalten, warum",
+            "Weigh the options and record why"
+        )
+    ),
+    builtin!(
+        "howto",
+        "📖",
+        ("Anleitung", "How-to guide"),
+        (
+            "Schritt für Schritt, mit Hilfe bei Problemen",
+            "Step by step, with help when it fails"
+        )
+    ),
+    builtin!(
+        "plan",
+        "🗓️",
+        ("Projektplan", "Project plan"),
+        (
+            "Ziel, Beteiligte, Meilensteine und Risiken",
+            "Goal, people, milestones and risks"
+        )
+    ),
+    builtin!(
+        "weekly",
+        "📬",
+        ("Wochenbericht", "Weekly report"),
+        (
+            "Erledigt, geplant und was im Weg steht",
+            "Done, planned and what is in the way"
+        )
+    ),
+    builtin!(
+        "one-to-one",
+        "💬",
+        ("Gespräch zu zweit", "One-to-one"),
+        (
+            "Themen von beiden, Rückmeldung, Vereinbartes",
+            "Topics of both, feedback, agreements"
+        )
+    ),
+    builtin!(
+        "retrospective",
+        "🔁",
+        ("Rückblick", "Retrospective"),
+        (
+            "Was gut lief, was schwierig war, was wir ändern",
+            "What went well, what was hard, what we change"
+        )
+    ),
+    builtin!(
+        "requirements",
+        "📐",
+        ("Anforderungen", "Requirements"),
+        (
+            "Problem, Ziele, was gebaut wird und was nicht",
+            "Problem, goals, what is built and what is not"
+        )
+    ),
+    builtin!(
+        "goals",
+        "🎯",
+        ("Ziele", "Goals"),
+        (
+            "Woran wir messen, dass es besser wird",
+            "How we measure that things get better"
+        )
+    ),
+    builtin!(
+        "incident",
+        "🚨",
+        ("Störung", "Incident"),
+        (
+            "Verlauf, Ursache und was sich ändern muss",
+            "Timeline, cause and what has to change"
+        )
+    ),
+    builtin!(
+        "onboarding",
+        "👋",
+        ("Einarbeitung", "Onboarding"),
+        (
+            "Die ersten Tage und Wochen zum Abhaken",
+            "The first days and weeks to tick off"
+        )
+    ),
+    builtin!(
+        "handover",
+        "🤝",
+        ("Übergabe", "Handover"),
+        (
+            "Was läuft, was wiederkommt, wen man kennen muss",
+            "What is running, what recurs, who to know"
+        )
+    ),
 ];
+
+impl Builtin {
+    pub fn doc(&self, german: bool) -> Value {
+        let today = Timestamp::now().to_string();
+        let day = today.get(..10).unwrap_or_default();
+        let mut blocks = reader::read(pick(german, self.text.0, self.text.1));
+        for block in &mut blocks {
+            finish(block, day, german);
+        }
+        document(blocks)
+    }
+}
+
+pub fn plan(german: bool) -> Value {
+    let found = BUILTINS.iter().find(|one| one.id == "plan");
+    found.map_or_else(crate::document::blank, |one| one.doc(german))
+}
+
+fn finish(node: &mut Value, day: &str, german: bool) {
+    match text_of(node).as_str() {
+        "{toc}" => *node = json!({"type": "toc", "attrs": {"items": []}}),
+        "{children}" => *node = child_pages(pick(german, "Unterseiten", "Child pages")),
+        _ => {}
+    }
+    if node["type"] == "table" {
+        drop_empty_head(node);
+    }
+    let Some(content) = node.get_mut("content").and_then(Value::as_array_mut) else {
+        return;
+    };
+    let mut finished = Vec::with_capacity(content.len());
+    for mut child in content.drain(..) {
+        match child["text"].as_str() {
+            Some(text) if text.contains('{') => finished.extend(marked(text, day)),
+            _ => {
+                finish(&mut child, day, german);
+                finished.push(child);
+            }
+        }
+    }
+    *content = finished;
+}
+
+fn drop_empty_head(table: &mut Value) {
+    let is_empty = children(table)
+        .first()
+        .is_some_and(|row| text_of(row).is_empty());
+    if let Some(rows) = table["content"].as_array_mut()
+        && is_empty
+    {
+        rows.remove(0);
+    }
+}
+
+fn marked(text: &str, day: &str) -> Vec<Value> {
+    text.split_inclusive('}')
+        .flat_map(|part| {
+            let (before, token) = part.split_once('{').unwrap_or((part, ""));
+            let plain = (!before.is_empty()).then(|| json!({"type": "text", "text": before}));
+            [plain, token_of(token.trim_end_matches('}'), day)]
+        })
+        .flatten()
+        .collect()
+}
+
+fn token_of(token: &str, day: &str) -> Option<Value> {
+    if token == "date" {
+        return Some(json!({"type": "due", "attrs": {"date": day}}));
+    }
+    let (color, text) = token.strip_prefix("status:")?.split_once(':')?;
+    Some(json!({"type": "status", "attrs": {"text": text, "color": color}}))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_template_is_whole_in_both_languages() {
+        for one in &BUILTINS {
+            let shapes = [true, false].map(|german| {
+                let doc = one.doc(german);
+                assert_eq!(crate::shape::fault(&doc), None, "{}", one.id);
+                assert!(!text_of(&doc).contains('{'), "{} keeps a mark", one.id);
+                let kinds = children(&doc).iter().map(|block| block["type"].to_string());
+                kinds.collect::<Vec<_>>()
+            });
+            assert_eq!(shapes[0], shapes[1], "{} differs", one.id);
+            assert!(shapes[0].len() > 6, "{} is too short", one.id);
+        }
+    }
+
+    #[test]
+    fn marks_in_a_template_become_a_date_and_a_state() {
+        let found = marked("{date} {status:green:Fine}", "2026-12-23");
+        assert_eq!(found[0]["attrs"]["date"], "2026-12-23");
+        assert_eq!(found[1]["text"], " ");
+        assert_eq!(found[2]["attrs"]["text"], "Fine");
+    }
+}

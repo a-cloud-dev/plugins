@@ -39,7 +39,7 @@ fn walk(node: &mut Value, held: &[Attachment], budget: &mut Budget) -> Result<()
             node["attrs"]["src"] = json!(address);
         }
     }
-    if let Some(children) = node["content"].as_array_mut() {
+    if let Some(children) = node.get_mut("content").and_then(Value::as_array_mut) {
         for child in children {
             walk(child, held, budget)?;
         }

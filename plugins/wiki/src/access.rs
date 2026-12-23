@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::to_string;
 use acloud::sharing::{Held, accessible};
 
-use crate::language::{is_german, refuse};
+use crate::language::{is_german, refuse, speaking};
 use crate::tables::{Restriction, Space, WikiPage};
 
 #[data]
@@ -210,6 +210,11 @@ impl Access {
 
     pub fn me(&self) -> &str {
         &self.actor.id
+    }
+
+    pub fn speaking(mut self, language: &str) -> Self {
+        self.actor = speaking(self.actor, language);
+        self
     }
 
     pub fn german(&self) -> bool {

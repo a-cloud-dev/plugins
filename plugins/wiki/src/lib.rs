@@ -34,6 +34,7 @@ mod removal;
 mod restrictions;
 mod screens;
 mod search;
+mod shape;
 mod social;
 mod spaces;
 mod standing;

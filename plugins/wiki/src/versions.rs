@@ -8,6 +8,7 @@ use crate::names::{Names, PersonRef};
 use crate::tables::{NewPageLink, NewPageVersion, PageLink, PageVersion, WikiPage};
 use crate::{content, index};
 
+pub const RESTORED: &str = "restored:";
 const EXCERPT: usize = 240;
 const MOST_LISTED: i64 = 500;
 
@@ -101,7 +102,7 @@ pub fn list(page: Id) -> Result<Vec<VersionRow>> {
         created_at: row.3,
         restored: row
             .4
-            .strip_prefix("restored:")
+            .strip_prefix(RESTORED)
             .and_then(|number| number.parse().ok()),
         summary: row.4,
     });
@@ -115,7 +116,7 @@ pub fn restore(access: &Access, page: Id, number: i32) -> Result<i32> {
         title: old.title,
         doc: old.doc.0,
         expected: None,
-        summary: format!("restored:{number}"),
+        summary: format!("{RESTORED}{number}"),
         quiet: false,
     };
     content::bring_out(access, page, input)

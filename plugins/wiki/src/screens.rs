@@ -9,6 +9,7 @@ mod handlers {
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
     use crate::inputs::*;
+    use crate::language::speaking;
     use crate::moves::{CopyInput, MoveInput};
     use crate::pages::PageInput;
     use crate::restrictions::{self, RestrictionInput};
@@ -32,7 +33,8 @@ mod handlers {
             frame: Frame::plain(&access)?,
             visited: home::visited(&access, 8)?,
             starred: home::starred(&access, 20)?,
-            updated: home::updated(&access, 12)?,
+            news: home::news(&access, 12)?,
+            begun: home::is_begun(&access)?,
             drafts: home::drafts(&access, 8)?,
         })
     }
@@ -50,7 +52,7 @@ mod handlers {
 
     #[post("/spaces")]
     fn create_space(input: Json<SpaceInput>) -> Result<Answer> {
-        let space = spaces::create(&me()?, &input)?;
+        let space = spaces::create(&speaking(me()?, &input.language), &input)?;
         Ok(redirect(format!("/spaces/{}", space.key)))
     }
 
@@ -63,8 +65,8 @@ mod handlers {
     }
 
     #[post("/personal")]
-    fn personal_space() -> Result<Answer> {
-        let space = spaces::personal(&me()?)?;
+    fn personal_space(spoken: Json<Spoken>) -> Result<Answer> {
+        let space = spaces::personal(&speaking(me()?, &spoken.language))?;
         Ok(redirect(format!("/spaces/{}", space.key)))
     }
 
@@ -117,10 +119,17 @@ mod handlers {
     }
 
     #[get("/spaces/{key}/templates", read_only)]
-    fn space_templates(key: String) -> Result<Answer> {
-        let access = Access::load()?;
+    fn space_templates(key: String, spoken: Query<Spoken>) -> Result<Answer> {
+        let access = Access::load()?.speaking(&spoken.language);
         let space = frame::by_key(&access, &key)?;
         data(&templates::list(&access, space.id)?)
+    }
+
+    #[get("/spaces/{key}/templates/{id}", read_only)]
+    fn preview_template(key: String, id: String, spoken: Query<Spoken>) -> Result<Answer> {
+        let access = Access::load()?.speaking(&spoken.language);
+        let space = frame::by_key(&access, &key)?;
+        data(&templates::preview(&access, space.id, &id)?)
     }
 
     #[put("/spaces/{key}/templates/{id}")]
@@ -208,7 +217,8 @@ mod handlers {
 
     #[post("/pages/{id}/start")]
     fn use_template(id: Id, input: Json<TemplateChoice>) -> Result<Answer> {
-        data(&pages::use_template(&Access::load()?, id, &input.template)?)
+        let access = Access::load()?.speaking(&input.language);
+        data(&pages::use_template(&access, id, &input.template)?)
     }
 
     #[put("/pages/{id}/plan")]
@@ -305,7 +315,7 @@ mod handlers {
         Ok(done())
     }
 
-    #[get("/pages/{id}/history", read_only)]
+    #[get("/pages/{id}/history")]
     fn history(id: Id, query: Query<Compare>) -> Result<Answer> {
         details::history(&Access::load()?, id, (query.show, query.from, query.to))
     }

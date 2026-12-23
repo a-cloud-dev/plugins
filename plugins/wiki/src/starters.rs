@@ -82,7 +82,7 @@ pub fn starter_pages(starter: Starter, de: bool) -> Vec<StarterPage> {
             StarterPage {
                 title: pick(de, "Projektplan", "Project plan").to_owned(),
                 emoji: "🗓️".to_owned(),
-                doc: document(plan(de)),
+                doc: plan(de),
                 child: true,
             },
             empty(pick(de, "Anforderungen", "Requirements"), "📐", true),

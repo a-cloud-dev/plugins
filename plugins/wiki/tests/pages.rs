@@ -228,7 +228,14 @@ fn templates_make_pages_and_belong_to_one_space() {
     let one = wiki.space("one", json!({}));
     let two = wiki.space("two", json!({}));
     let list = wiki.data("/spaces/ONE/templates");
-    assert_eq!(list.as_array().map(Vec::len), Some(6));
+    assert_eq!(list.as_array().map(Vec::len), Some(12));
+    let shown = wiki.data("/spaces/ONE/templates/builtin:incident");
+    assert_eq!(shown["title"], "Incident");
+    let german = wiki.data("/spaces/ONE/templates/builtin:incident?language=de");
+    assert_eq!(german["title"], "Störung");
+    let foreign = wiki.ben().get("/spaces/ONE/templates/builtin:incident");
+    assert_eq!(foreign, Answer::NotFound);
+    wiki.ada();
     for entry in list.as_array().unwrap() {
         let input = json!({"space": one, "template": entry["id"]});
         assert!(matches!(wiki.post("/pages", input), Answer::Redirect(_)));
@@ -249,7 +256,7 @@ fn templates_make_pages_and_belong_to_one_space() {
     let new = json!({"title": "Standup"});
     assert_eq!(wiki.ben().put(&path, new.clone()), Answer::Denied);
     assert_eq!(wiki.ada().put(&path, new), Answer::Done);
-    assert_eq!(wiki.data("/spaces/ONE/templates")[6]["title"], "Standup");
+    assert_eq!(wiki.data("/spaces/ONE/templates")[12]["title"], "Standup");
     assert_eq!(wiki.delete(&path), Answer::Done);
 }
 
@@ -342,30 +349,28 @@ fn a_new_page_opens_empty_and_takes_a_template_until_it_is_published() {
 }
 
 #[test]
-fn the_overview_marks_what_others_changed_since_the_last_visit() {
+fn the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({"default_role": "edit"}));
+    assert_eq!(wiki.props("/")["begun"], false);
     let page = wiki.page(space, None, "Plan", "one");
-    let first = wiki.ben().props("/")["updated"][0].clone();
-    assert_eq!(
-        (&first["fresh"], &first["news_since"]),
-        (&json!(true), &json!(null))
-    );
+    assert_eq!(wiki.props("/")["begun"], true);
+    let news = |wiki: &mut Wiki| wiki.ben().props("/")["news"].clone();
+    let is_plan = |row: &Value| row["title"] == "Plan";
+    let first = news(&mut wiki);
+    let row = first.as_array().unwrap().iter().find(|row| is_plan(row));
+    assert_eq!(row.unwrap()["seen"], json!(null));
     let seen = wiki.ben().props(&format!("/pages/{page}?comments=true"));
     assert_eq!(seen["commenting"], true);
-    assert_eq!(wiki.ben().props("/")["updated"][0]["fresh"], false);
+    assert!(!news(&mut wiki).as_array().unwrap().iter().any(is_plan));
     wiki.ada().publish(page, "Plan", kit::text("two"));
-    let again = wiki.ben().props("/")["updated"][0].clone();
-    assert_eq!(
-        (&again["fresh"], &again["news_since"]),
-        (&json!(true), &json!(1))
-    );
-    assert!(
-        wiki.ada().props("/")["updated"]
-            .as_array()
-            .unwrap()
-            .is_empty()
-    );
+    let again = news(&mut wiki)[0].clone();
+    assert_eq!((&again["seen"], &again["version"]), (&json!(1), &json!(2)));
+    assert_eq!(again["editor"], "Ada Berg");
+    wiki.ben()
+        .props(&format!("/pages/{page}/history?from=1&to=2"));
+    assert!(!news(&mut wiki).as_array().unwrap().iter().any(is_plan));
+    assert_eq!(wiki.ada().props("/")["news"], json!([]));
 }
 
 #[test]

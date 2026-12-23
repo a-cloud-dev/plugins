@@ -1,14 +1,12 @@
 import { AppHeader, Button, Empty, IconButton, List, ListItem, Section, Stack, useState, useT } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { when } from '../shared/format.ts'
+import { named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { SpaceRow } from '../shared/SpaceRow.tsx'
 import { hasPersonal, reaches, type FrameData, type Recent, type Space } from '../shared/types.ts'
 
-const A_FEW = 5
-
-export type HomeData = { frame: FrameData; visited: Recent[]; starred: Recent[]; updated: Recent[]; drafts: Recent[] }
+export type HomeData = { frame: FrameData; visited: Recent[]; starred: Recent[]; news: Recent[]; drafts: Recent[]; begun: boolean }
 
 function NextSteps({ space, act }: { space: Space; act: Act }) {
   const t = useT()
@@ -17,6 +15,28 @@ function NextSteps({ space, act }: { space: Space; act: Act }) {
       <List label={t('next')}>
         <ListItem title={t('next.write')} description={t('next.write.body')} leading={[{ kind: 'icon', icon: 'edit', label: t('page') }]} onPress={() => void act.run('post', '/pages', { space: space.id, parent: null, title: '', template: '' })} />
         {reaches(space.role, 'admin') && !space.personal ? <ListItem title={t('next.people')} description={t('next.people.body')} leading={[{ kind: 'icon', icon: 'people', label: t('people.group') }]} to={`/spaces/${space.key}/settings`} /> : null}
+      </List>
+    </Section>
+  )
+}
+
+function News({ pages }: { pages: Recent[] }) {
+  const t = useT()
+  if (pages.length === 0) return null
+  return (
+    <Section title={t('home.news')}>
+      <List label={t('home.news')}>
+        {pages.map((page) => (
+          <ListItem
+            key={page.id}
+            title={named(page.emoji, page.title || t('untitled'))}
+            description={[page.editor, page.space, page.summary].filter(Boolean).join(' · ')}
+            meta={when(t, page.at)}
+            leading={[{ kind: 'avatar', name: page.editor ?? '' }]}
+            trailing={[{ kind: 'chip', label: t(page.seen === null ? 'home.fresh' : 'home.changed'), signal: page.seen === null ? 'green' : 'blue' }]}
+            to={page.seen === null ? `/pages/${page.id}` : `/pages/${page.id}/history?from=${page.seen}&to=${page.version}`}
+          />
+        ))}
       </List>
     </Section>
   )
@@ -32,10 +52,9 @@ function Pages({ title, pages, edit = false }: { title: string; pages: Recent[];
           <ListItem
             key={page.id}
             title={page.title || t('untitled')}
-            description={[page.space, edit ? '' : page.editor, page.summary].filter(Boolean).join(' · ')}
+            description={page.space}
             meta={when(t, page.at)}
             leading={[page.emoji === '' ? { kind: 'icon', icon: 'note', label: t('page') } : { kind: 'text', text: page.emoji }]}
-            trailing={page.fresh ? [{ kind: 'chip', label: t(page.news_since === null ? 'home.fresh' : 'home.changed'), signal: 'blue' }] : undefined}
             to={edit ? `/pages/${page.id}/edit` : `/pages/${page.id}`}
           />
         ))}
@@ -44,12 +63,11 @@ function Pages({ title, pages, edit = false }: { title: string; pages: Recent[];
   )
 }
 
-export function Home({ frame, visited, starred, updated, drafts }: HomeData) {
+export function Home({ frame, visited, starred, news, drafts, begun }: HomeData) {
   const t = useT()
   const act = useAct()
   const [creating, setCreating] = useState(false)
   const first = frame.spaces.find((space) => reaches(space.role, 'edit'))
-  const begun = updated.length === 0 && visited.length < A_FEW
   const side = drafts.length + visited.length + starred.length > 0
   const create = <Button onPress={() => setCreating(true)}>{t('space.new')}</Button>
   return (
@@ -62,8 +80,8 @@ export function Home({ frame, visited, starred, updated, drafts }: HomeData) {
       ) : (
         <Stack gap={6} aside={side}>
           <Stack gap={6}>
-            {begun && first ? <NextSteps space={first} act={act} /> : null}
-            <Pages title={t('home.updated')} pages={updated} />
+            {!begun && first ? <NextSteps space={first} act={act} /> : null}
+            <News pages={news} />
             <Section title={t('home.spaces')}>
               <List label={t('home.spaces')}>
                 {frame.spaces.slice(0, 12).map((space) => (

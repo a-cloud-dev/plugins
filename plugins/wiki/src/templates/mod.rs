@@ -2,7 +2,6 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::access::{Access, Role};
-use crate::blocks::document;
 use crate::builtins::BUILTINS;
 use crate::language::{pick, refuse};
 use crate::tables::{NewTemplate, Template};
@@ -64,6 +63,11 @@ pub fn custom(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
     Ok(shown.collect())
 }
 
+pub fn preview(access: &Access, space: Id, id: &str) -> Result<Loaded> {
+    access.require_space(space, Role::View)?;
+    load(access, space, id)
+}
+
 pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
     if id.is_empty() {
         return Ok(Loaded {
@@ -79,7 +83,7 @@ pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
         return Ok(Loaded {
             title: pick(german, built.title.0, built.title.1).to_owned(),
             emoji: built.emoji.to_owned(),
-            doc: document((built.build)(german)),
+            doc: built.doc(german),
         });
     }
     let number: Id = id.strip_prefix("custom:").unwrap_or_default().parse()?;

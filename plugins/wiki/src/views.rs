@@ -28,7 +28,8 @@ pub struct Home {
     pub frame: Frame,
     pub visited: Vec<Recent>,
     pub starred: Vec<Recent>,
-    pub updated: Vec<Recent>,
+    pub news: Vec<Recent>,
+    pub begun: bool,
     pub drafts: Vec<Recent>,
 }
 

@@ -93,6 +93,15 @@ pub struct PartyHit {
 #[data]
 pub struct TemplateChoice {
     pub template: String,
+    #[serde(default)]
+    pub language: String,
+}
+
+#[data]
+#[derive(Default)]
+pub struct Spoken {
+    #[serde(default)]
+    pub language: String,
 }
 
 #[data]

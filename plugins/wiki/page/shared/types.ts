@@ -24,7 +24,7 @@ export type Node = { id: number; parent: number | null; title: string; emoji: st
 export type Crumb = { label: string; path: string }
 export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: Node[]; crumbs: Crumb[] }
 
-export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null; fresh: boolean; news_since: number | null; summary: string }
+export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null; seen: number | null; version: number; summary: string }
 
 export type PageInfo = {
   id: number

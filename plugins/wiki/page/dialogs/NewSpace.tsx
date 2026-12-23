@@ -5,7 +5,7 @@ import type { Role } from '../shared/types.ts'
 
 const STARTERS = ['team', 'knowledge', 'project', 'blank']
 const PERSONAL = 'personal'
-type Data = { name: string; key: string; description: string; emoji: string; starter: string; default_role: Role | null }
+type Data = { name: string; key: string; description: string; emoji: string; starter: string; default_role: Role | null; language: string }
 
 export const keyFrom = (name: string): string => {
   const words = name.normalize('NFD').toUpperCase().replace(/[^A-Z0-9 ]/g, '').split(' ').filter(Boolean)
@@ -15,7 +15,7 @@ export const keyFrom = (name: string): string => {
 export function NewSpace({ personal, onClose }: { personal: boolean; onClose: () => void }) {
   const t = useT()
   const [ownKey, setOwnKey] = useState(false)
-  const form = useForm<Data>({ name: '', key: '', description: '', emoji: '', starter: 'team', default_role: null })
+  const form = useForm<Data>({ name: '', key: '', description: '', emoji: '', starter: 'team', default_role: null, language: t('locale') })
   const own = form.data.starter === PERSONAL
   const starters = personal ? STARTERS : [...STARTERS, PERSONAL]
   const rename = (name: string) => form.setData(ownKey ? { name } : { name, key: keyFrom(name) })
