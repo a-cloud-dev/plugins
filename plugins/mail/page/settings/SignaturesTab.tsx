@@ -21,7 +21,7 @@ function SignatureDialog({ signature, first, teller, here, onClose }: { signatur
     <Dialog title={signature ? t('signature.edit') : t('signature.new')} open onClose={onClose}>
       <Form onSubmit={() => void save()}>
         <TextField label={t('name')} value={name} maxLength={80} autoFocus onChange={setName} />
-        <RichText label={t('signature')} value={signature?.body ?? null} placeholder={t('signature.write')} onChange={setBody} onSave={setBody} />
+        <RichText label={t('signature')} value={body} placeholder={t('signature.write')} onChange={setBody} onSave={setBody} />
         <Checkbox label={t('signature.fresh')} checked={forNew} onChange={setForNew} />
         <Checkbox label={t('signature.replies')} checked={forReplies} onChange={setForReplies} />
         <Row gap={2} align="end">

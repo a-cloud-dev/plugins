@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, NavAction, NavItem, NavSection, Page, Row, Toast, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
@@ -31,9 +31,10 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
   )
 }
 
-const depth = (label: LabelRow): string => {
-  const parts = label.name.split('/')
-  return `${'\u2003'.repeat(parts.length - 1)}${parts.at(-1) ?? ''}`
+const depth = (label: LabelRow, all: LabelRow[]): string => {
+  const parents = all.filter((one) => label.name.startsWith(`${one.name}/`))
+  const nearest = Math.max(0, ...parents.map((one) => one.name.length + 1))
+  return `${'\u2003'.repeat(parents.length)}${label.name.slice(nearest)}`
 }
 
 function Labels({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNew: () => void }) {
@@ -42,7 +43,7 @@ function Labels({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onNe
   return (
     <NavSection title={t('nav.labels')} action={t('label.new')} onAction={onNew}>
       {shown.map((label) => (
-        <NavItem key={label.keyword} label={depth(label)} colour={SIGNS[label.colour] ?? '#6b7280'} to={placePath(`label:${label.keyword}`)} active={place === `label:${label.keyword}`} />
+        <NavItem key={label.keyword} label={depth(label, shown)} colour={SIGNS[label.colour] ?? '#6b7280'} to={placePath(`label:${label.keyword}`)} active={place === `label:${label.keyword}`} />
       ))}
     </NavSection>
   )
@@ -90,12 +91,10 @@ export function UndoLine({ teller }: { teller: Teller }) {
   const { undo } = teller
   if (!undo) return null
   return (
-    <Callout tone="success" title={undo.words}>
-      <Row gap={2}>
-        <Button onPress={() => void undo.run()}>{t('undo')}</Button>
-        <Button variant="text" onPress={() => teller.offer(null)}>{t('hide')}</Button>
-      </Row>
-    </Callout>
+    <Row gap={1}>
+      <Text size="small">{undo.words}</Text>
+      <Button variant="text" onPress={() => void undo.run()}>{t('undo')}</Button>
+    </Row>
   )
 }
 
@@ -112,7 +111,6 @@ export function Frame({ title, frame, place, here, teller, onCompose, tools, pan
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
       <Folders frame={frame} place={place} onNew={() => setAsked('folder')} />
       <Notices frame={frame} here={here} teller={teller} />
-      <UndoLine teller={teller} />
       {children}
       {asked === 'label' ? <LabelDialog labels={frame.labels} here={here} teller={teller} onClose={() => setAsked('')} /> : null}
       {asked === 'folder' ? <FolderDialog here={here} teller={teller} onClose={() => setAsked('')} /> : null}

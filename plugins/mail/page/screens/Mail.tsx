@@ -82,6 +82,8 @@ export function Mail(view: View) {
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
   const pick = (of: (row: (typeof box.rows)[number]) => boolean) => () => box.choose(box.rows.filter(of).map((row) => row.id))
+  const newest = open?.messages.findLast((one) => !one.draft)
+  const several = (newest?.to.length ?? 0) + (newest?.cc.length ?? 0) > 1
   const go = (name: string) => () => void visit('get', placePath(name))
 
   const keys: Keys = {
@@ -104,7 +106,7 @@ export function Mail(view: View) {
     l: () => ask('label'),
     v: () => ask('move'),
     c: () => compose.begin(),
-    r: () => answer('reply'),
+    r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
     a: () => answer('all'),
     f: () => answer('forward'),
     z: () => void teller.undo?.run(),
@@ -129,7 +131,7 @@ export function Mail(view: View) {
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
-      <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} here={here} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
+      <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
       {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )

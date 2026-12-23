@@ -1,0 +1,105 @@
+import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
+import { expect, test } from 'vitest'
+import './index.tsx'
+
+const folder = (id: string, kind: string, name = '', unread = 0) => ({ id, kind, name, total: 0, unread })
+const frame = {
+  person: '1',
+  folders: [folder('1', 'inbox', '', 2), folder('2', 'archive'), folder('3', 'spam'), folder('4', 'trash'), folder('9', 'folder', 'Receipts')],
+  labels: [{ id: 1, keyword: 'l-trips', name: 'Trips', colour: 'teal', hidden: false }],
+  identities: [{ address: 'ada@example.org', name: 'Ada Berg', default: true }],
+  signatures: [],
+  prefs: { undo_seconds: 10, pane: 'none', after: 'list', reply_all: false, previews: true },
+  scheduled: 0,
+  snoozed: 0,
+  away: false,
+  troubles: [],
+}
+const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, people: ['Lena Park'], address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', labels: [], count: 1, unread: true, starred: false, files: false, inbox: true, muted: false, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
+const list = { rows: [row('5', 'Boat keys'), row('6', 'Dinner')], next: null }
+const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+const lena = { name: 'Lena Park', address: 'lena@example.com' }
+const ada = { name: 'Ada Berg', address: 'ada@example.org' }
+const tom = { name: 'Tom Fischer', address: 'tom@example.net' }
+const body = { text: doc('In the shed.'), trimmed: null, files: [], reply_to: [], bcc: [], rich: false, cut: false, unsubscribe: null, message_id: '<a@example.com>' }
+const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: false, at: '2026-12-23T08:00:00Z', read: true, starred: false, draft: false, leaving: false, kind: 'inbox', preview: 'In the shed.', files: false, labels: [], blocked: false, body }
+const open = { id: '5', subject: 'Boat keys', labels: [], messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
+
+const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en') =>
+  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', unread: false, list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale })
+const found = (visits: Visit[], path: string) => visits.filter((visit) => visit.path === path && visit.method === 'post')
+
+test('the list shows people, subject and what is unread', async () => {
+  const page = await mail()
+  const data = page.find('Surface', 'Messages').props.data as { rows: { who: string; unread: boolean; spoken: string }[] }
+  expect(data.rows.map((one) => [one.who, one.unread])).toEqual([['Lena Park', true], ['Lena Park', true]])
+  expect(data.rows[0]?.spoken).toContain('Unread, Lena Park, Boat keys')
+  expect(page.find('NavItem', 'Inbox (2)').props.active).toBe(true)
+})
+
+test('archiving takes the row away at once and offers undo', async () => {
+  const page = await mail({}, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'act', data: { id: '5', act: 'archive' } })
+  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5'], place: 'inbox' } })
+  await page.press(page.find('Button', 'Undo'))
+  expect(found(page.visits, '/undo')).toHaveLength(1)
+})
+
+test('a refused action puts the row back', async () => {
+  const page = await mail({}, (visit) => (visit.path === '/do' ? { errors: { call: 'Not possible now' } } : {}))
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'act', data: { id: '5', act: 'archive' } })
+  const data = page.find('Surface', 'Messages').props.data as { rows: unknown[] }
+  expect(data.rows).toHaveLength(2)
+  expect(page.find('Toast').props.message).toBe('Not possible now')
+})
+
+test('keys of the list act on the current message', async () => {
+  const page = await mail({}, (visit) => (visit.path === '/do' ? { value: {} } : {}))
+  const press = (key: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: key })
+  await press('j')
+  await press('#')
+  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'trash', talks: ['6'] } })
+})
+
+test('a label is given from the picker', async () => {
+  const page = await mail({ open }, (visit) => (visit.path === '/do' ? { value: {} } : {}))
+  await page.press(page.find('IconButton', 'Label'))
+  await page.fire(page.find('CommandPicker', 'Label'), 'choose', 'l-trips')
+  expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'label', value: 'l-trips', talks: ['5'] } })
+})
+
+test('a reply goes to the sender, a reply to all to everybody else', async () => {
+  const page = await mail({ open })
+  await page.press(page.find('Button', 'Reply'))
+  expect(page.find('TextField', 'To').props.value).toContain('lena@example.com')
+  expect(page.find('TextField', 'To').props.value).not.toContain('tom@example.net')
+  expect(page.find('TextField', 'Subject').props.value).toBe('Re: Boat keys')
+  await page.press(page.find('Button', 'Reply to all'))
+  expect(page.all('TextField').map((field) => field.props.value).join(' ')).toContain('tom@example.net')
+})
+
+test('writing without a subject or a forgotten file asks first', async () => {
+  const page = await mail({ compose: 'lena@example.com' }, (visit): Reply => (visit.path === '/send' ? { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } } : visit.path === '/drafts' ? { value: { draft: '3', files: [] } } : {}))
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('The list is attached.'))
+  await page.press(page.find('Button', 'Send'))
+  expect(page.find('Dialog', 'Did you forget the attachment?')).toBeTruthy()
+  await page.press(page.find('Button', 'Send anyway'))
+  expect(found(page.visits, '/send')).toHaveLength(1)
+  expect(page.find('Button', 'Undo')).toBeTruthy()
+})
+
+test('an empty inbox says so, in German too', async () => {
+  const page = await mail({ list: { rows: [], next: null } }, undefined, 'de')
+  expect(page.find('Empty', 'Alles erledigt')).toBeTruthy()
+})
+
+test('a filter needs a condition and an action', async () => {
+  const setup = { frame, tab: 'filters', filters: [], templates: [], absence: { enabled: false, subject: '', text: '', start: null, end: null } }
+  const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en' })
+  await page.press(page.find('Button', 'New filter'))
+  expect(page.find('Button', 'Save').props.disabled).toBe(true)
+  await page.fire(page.find('TextField', 'From'), 'change', 'news@example.net')
+  await page.fire(page.find('Checkbox', 'Star it'), 'change', true)
+  await page.press(page.find('Button', 'Save'))
+  expect(found(page.visits, '/filters')[0]).toMatchObject({ data: { conditions: { from: 'news@example.net' }, actions: { star: true } } })
+})

@@ -26,7 +26,6 @@ export const en = {
   edit: 'Edit',
   remove: 'Delete',
   undo: 'Undo',
-  refresh: 'Check for new mail',
   loading: 'Loading …',
   failed: 'That did not work. Please try again.',
   list: 'Messages',

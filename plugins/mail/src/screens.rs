@@ -16,6 +16,7 @@ mod handlers {
     use crate::places::Place;
     use crate::prefs;
     use crate::search;
+    use crate::shown;
     use crate::snooze;
     use crate::sorting;
     use crate::views::{Mail, Original};
@@ -72,7 +73,7 @@ mod handlers {
         };
         let mut answer = show(&view)?;
         if let Some(open) = view.open.as_ref().filter(|open| open.with_files) {
-            answer = conversation::show_files(answer, open)?;
+            answer = conversation::show_files(answer, &me.id, open)?;
         }
         Ok(answer.watch(boxes(&me.id), &["frame", "list", "open"]))
     }
@@ -131,7 +132,7 @@ mod handlers {
     #[get("/original/{id}")]
     fn original(id: String) -> Result<Answer> {
         let letter = mailbox::letter(&id)?;
-        let source = mailbox::source(&id)?;
+        let source = shown::blob(&me()?.id, &id, shown::SOURCE)?;
         let view = Original::read(letter, &source)?;
         Ok(show(&view)?.file("source", &source, Presentation::Download))
     }

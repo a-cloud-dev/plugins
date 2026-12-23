@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -281,6 +281,58 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "shown",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "message",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "part",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "seen_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "message",
+          "part"
+        ]
       ]
     },
     {

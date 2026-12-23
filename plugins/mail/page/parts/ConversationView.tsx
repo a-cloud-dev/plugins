@@ -1,6 +1,7 @@
 import { Button, Callout, IconButton, Row, Spacer, Stack, Tag, Text, useCall, useEffect, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { UndoLine } from '../shared/Frame.tsx'
 import { many, soon, fill } from '../shared/format.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
@@ -60,6 +61,7 @@ export function ConversationView({ frame, open, box, teller, bar, onAnswer, onFi
         <IconButton icon="close" label={t('back')} onPress={box.close} />
         {bar}
         <Spacer />
+        <UndoLine teller={teller} />
         <Button variant="text" disabled={previous === ''} onPress={() => box.open(previous)}>{t('previous')}</Button>
         <Button variant="text" disabled={next === ''} onPress={() => box.open(next)}>{t('next')}</Button>
       </Row>
@@ -75,7 +77,7 @@ export function ConversationView({ frame, open, box, teller, bar, onAnswer, onFi
         if (message.draft) return <Closed key={message.id} message={message} onOpen={() => onAnswer('edit', message)} />
         const isOpen = !shut.includes(message.id) && (message.body !== null || message.id === last)
         if (!isOpen) return <Closed key={message.id} message={message} onOpen={() => show(message.id)} />
-        return <MessageCard key={message.id} message={message} last={message.id === last} withFiles={open.with_files} teller={teller} onAnswer={(answer) => onAnswer(answer, message)} onAct={(act) => acted(message, act)} onFold={() => setShut([...shut, message.id])} />
+        return <MessageCard key={message.id} allFirst={frame.prefs.reply_all} message={message} last={message.id === last} withFiles={open.with_files} teller={teller} onAnswer={(answer) => onAnswer(answer, message)} onAct={(act) => acted(message, act)} onFold={() => setShut([...shut, message.id])} />
       })}
       {open.hidden > 0 ? <Text tone="muted" size="small">{many(t, 'hidden', open.hidden)}</Text> : null}
     </Stack>

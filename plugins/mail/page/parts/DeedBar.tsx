@@ -1,7 +1,7 @@
-import { IconButton, Menu, Popover, Button, Checkbox, Form, SearchField, Stack, useState, useT, type IconName } from '@a-cloud/ui'
+import { CommandPicker, IconButton, Menu, useT, type IconName } from '@a-cloud/ui'
 import { snoozes } from '../shared/moments.ts'
 import { soon } from '../shared/format.ts'
-import type { Act, Frame, LabelRow } from '../shared/types.ts'
+import type { Act, Frame } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
 import { LabelDialog } from './LabelDialog.tsx'
 import { MomentDialog } from './MomentDialog.tsx'
@@ -14,91 +14,61 @@ type MenuItems = Parameters<typeof Menu>[0]['items']
 
 const ICONS: Partial<Record<Act, IconName>> = { archive: 'package', trash: 'trash', delete: 'trash', inbox: 'inbox', unsnooze: 'inbox' }
 
-function LabelPicker({ frame, labels, run, onNew, onClose }: Pick<Props, 'frame' | 'labels' | 'run'> & { onNew: () => void; onClose: () => void }) {
+type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted'>
+
+function LabelPicker({ frame, labels, asked, ask, run }: Picking) {
   const t = useT()
-  const [text, setText] = useState('')
-  const [given, setGiven] = useState(labels)
-  const found = frame.labels.filter((label) => label.name.toLowerCase().includes(text.trim().toLowerCase()))
-  const flip = (label: LabelRow) => {
-    const has = given.includes(label.keyword)
-    setGiven(has ? given.filter((one) => one !== label.keyword) : [...given, label.keyword])
-    run(has ? 'unlabel' : 'label', label.keyword, label.name)
+  const options = [...frame.labels.map((label) => ({ id: label.keyword, label: labels.includes(label.keyword) ? `✓ ${label.name}` : label.name })), { id: 'new', label: t('label.new') }]
+  const choose = (id: string) => {
+    const label = frame.labels.find((one) => one.keyword === id)
+    ask(label ? '' : 'new')
+    if (label) run(labels.includes(id) ? 'unlabel' : 'label', id, label.name)
   }
-  return (
-    <Popover label={t('act.label')} onClose={onClose}>
-      <Stack gap={2}>
-        <Form onSubmit={() => (found[0] ? flip(found[0]) : onNew())}>
-          <SearchField label={t('label.find')} value={text} autoFocus onChange={setText} onSubmit={() => (found[0] ? flip(found[0]) : onNew())} />
-        </Form>
-        {found.slice(0, 12).map((label) => (
-          <Checkbox key={label.keyword} label={label.name} checked={given.includes(label.keyword)} onChange={() => flip(label)} />
-        ))}
-        <Button variant="text" onPress={onNew}>{t('label.new')}</Button>
-      </Stack>
-    </Popover>
-  )
+  return <CommandPicker label={t('act.label')} placeholder={t('label.find')} open={asked === 'label'} options={options} onChoose={choose} onClose={() => ask('')} />
 }
 
-function MovePicker({ frame, place, run, onClose }: Pick<Props, 'frame' | 'place' | 'run'> & { onClose: () => void }) {
+function MovePicker({ frame, place, asked, ask, run }: Picking) {
   const t = useT()
   const folders = frame.folders.filter((folder) => folder.kind === 'folder' && place !== `folder:${folder.id}`)
-  const go = (act: Act, value = '', name = '') => {
-    onClose()
-    run(act, value, name)
+  const own = (['inbox', 'spam', 'trash'] as const).filter((one) => one !== place)
+  const options = [...folders.map((folder) => ({ id: folder.id, label: folder.name })), ...own.map((id) => ({ id, label: t(`place.${id}`) }))]
+  const choose = (id: string) => {
+    ask('')
+    const folder = folders.find((one) => one.id === id)
+    if (folder) run('move', folder.id, folder.name)
+    else run(id as Act)
   }
-  return (
-    <Popover label={t('act.move')} onClose={onClose}>
-      <Stack gap={1}>
-        {place === 'inbox' ? null : <Button variant="text" stretch onPress={() => go('inbox')}>{t('place.inbox')}</Button>}
-        {folders.map((folder) => (
-          <Button key={folder.id} variant="text" stretch onPress={() => go('move', folder.id, folder.name)}>{folder.name}</Button>
-        ))}
-        {place === 'spam' ? null : <Button variant="text" stretch onPress={() => go('spam')}>{t('place.spam')}</Button>}
-        {place === 'trash' ? null : <Button variant="text" stretch onPress={() => go('trash')}>{t('place.trash')}</Button>}
-      </Stack>
-    </Popover>
-  )
+  return <CommandPicker label={t('act.move')} open={asked === 'move'} options={options} onChoose={choose} onClose={() => ask('')} />
 }
 
-function SnoozeMenu({ run, ask }: Pick<Props, 'run' | 'ask'>) {
+function useSnoozes({ run, ask }: Pick<Props, 'run' | 'ask'>) {
   const t = useT()
   const moments = snoozes(t)
-  const items: MenuItems = [...moments.map(({ id, label, at }) => ({ id, label: `${label} · ${soon(t, at.toISOString())}` })), { id: 'other', label: t('when.other'), separator: true }]
+  const options = [...moments.map(({ id, label, at }) => ({ id, label: `${label} · ${soon(t, at.toISOString())}` })), { id: 'other', label: t('when.other') }]
   const choose = (id: string) => {
     const found = moments.find((one) => one.id === id)
+    ask(found ? '' : 'moment')
     if (found) run('snooze', found.at.toISOString(), soon(t, found.at.toISOString()))
-    else ask('moment')
   }
-  return <Menu label={t('act.snooze')} icon="clock" items={items} onChoose={choose} />
+  return { options, choose }
 }
 
-function SnoozePicker({ run, ask, onClose }: Pick<Props, 'run' | 'ask'> & { onClose: () => void }) {
+function SnoozeMenu(props: Pick<Props, 'run' | 'ask'>) {
   const t = useT()
-  return (
-    <Popover label={t('act.snooze')} onClose={onClose}>
-      <Stack gap={1}>
-        {snoozes(t).map(({ id, label, at }) => (
-          <Button
-            key={id}
-            variant="text"
-            stretch
-            onPress={() => {
-              onClose()
-              run('snooze', at.toISOString(), soon(t, at.toISOString()))
-            }}
-          >
-            {`${label} · ${soon(t, at.toISOString())}`}
-          </Button>
-        ))}
-        <Button variant="text" stretch onPress={() => ask('moment')}>{t('when.other')}</Button>
-      </Stack>
-    </Popover>
-  )
+  const { options, choose } = useSnoozes(props)
+  return <Menu label={t('act.snooze')} icon="clock" items={options.map((option) => ({ ...option, separator: option.id === 'other' }))} onChoose={choose} />
+}
+
+function SnoozePicker(props: Picking) {
+  const t = useT()
+  const { options, choose } = useSnoozes(props)
+  return <CommandPicker label={t('act.snooze')} open={props.asked === 'snooze'} options={options} onChoose={choose} onClose={() => props.ask('')} />
 }
 
 export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, teller, here }: Props) {
   const t = useT()
   const close = () => ask('')
+  const picking = { frame, place, labels, asked, ask, run }
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   const isAway = place === 'spam' || place === 'trash'
   const more: MenuItems = [
@@ -117,9 +87,9 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
       <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />
       <IconButton icon="tag" label={t('act.label')} pressed={asked === 'label'} onPress={() => ask(asked === 'label' ? '' : 'label')} />
       <Menu label={t('more')} icon="more" items={more} onChoose={(id) => run(id as Act)} />
-      {asked === 'label' ? <LabelPicker frame={frame} labels={labels} run={run} onNew={() => ask('new')} onClose={close} /> : null}
-      {asked === 'move' ? <MovePicker frame={frame} place={place} run={run} onClose={close} /> : null}
-      {asked === 'snooze' ? <SnoozePicker run={run} ask={ask} onClose={close} /> : null}
+      <LabelPicker {...picking} />
+      <MovePicker {...picking} />
+      <SnoozePicker {...picking} />
       {asked === 'moment' ? (
         <MomentDialog
           title={t('act.snooze')}

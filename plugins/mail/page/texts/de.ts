@@ -26,7 +26,6 @@ export const de = {
   edit: 'Bearbeiten',
   remove: 'Löschen',
   undo: 'Rückgängig',
-  refresh: 'Nach neuen E-Mails sehen',
   loading: 'Lädt …',
   failed: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
   list: 'Nachrichten',

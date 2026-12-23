@@ -110,3 +110,15 @@ pub struct Filter {
     pub enabled: bool,
     pub made_at: Timestamp,
 }
+
+#[derive(Table)]
+#[table(unique(person, message, part))]
+pub struct Shown {
+    pub id: Id,
+    pub person: String,
+    pub message: String,
+    pub part: i32,
+    pub blob: String,
+    #[index]
+    pub seen_at: Timestamp,
+}

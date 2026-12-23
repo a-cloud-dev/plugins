@@ -12,7 +12,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .row.current::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--primary); }
 .row.open { background: var(--selected, var(--muted)); }
 .box { display: grid; place-items: center; height: 40px; }
-.box input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.box input { appearance: none; display: grid; place-items: center; width: 16px; height: 16px; margin: 0; border: 1.5px solid var(--muted-foreground); border-radius: 4px; cursor: pointer; }
+.box input:checked { background: var(--primary); border-color: var(--primary); }
+.box input:checked::before { content: ''; width: 8px; height: 4px; margin-top: -2px; border: solid var(--background); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
 .star { display: grid; place-items: center; width: 32px; height: 40px; color: var(--muted-foreground); }
 .star svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .star[aria-pressed='true'] { color: var(--signal-amber, #b7791f); }

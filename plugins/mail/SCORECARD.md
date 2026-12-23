@@ -1,0 +1,102 @@
+# Score card of Mail
+
+Yardstick: Gmail on the web, from its public help (support.google.com/mail/answer/…, number in brackets). Weight: 3 daily, 2 weekly, 1 seldom. State: ⬇ worse, = equal, ⬆ better, – missing. Proof: a test in `tests/` or `page/`, or a walk in a real a.cloud (`walk`). What a walk has not shown yet is not called better.
+
+## Reading
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | Conversations: answers under one subject (5900) | = | `reading::an_answer_joins_the_conversation`, walk |
+| 3 | Inbox with sender, subject, first words, date, unread in bold | = | `reading::the_inbox_lists_the_newest_first_with_counts`, `page: the list shows…`, walk |
+| 3 | Earlier quoted text is folded | = | `reading::a_conversation_shows_its_text_and_trims_what_was_quoted`, walk |
+| 3 | HTML mail as it was sent, pictures after asking | ⬇ text and links only, core request 2 | `doc::links_open_and_dangerous_ones_do_not` |
+| 3 | Open, download attachments (7280128) | = | `reading::attachments_are_handed_over_when_asked_for`, walk |
+| 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
+| 2 | Next and previous conversation | = | walk |
+| 2 | Reading pane (18522) | ⬇ right only, no pane below | – |
+| 2 | Default, starred, unread, priority inbox (18522) | ⬇ all and unread only | walk |
+| 2 | Categories as tabs (3094499) | – | |
+| 1 | Original message, download | = | `reading::the_original_shows_what_arrived` |
+| 1 | Print (8255) | – core request 11 | |
+| 1 | Density of the list | – one density | |
+| 1 | Translate, summaries | – | |
+
+## Putting away
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | Archive, and undo (6576) | = | `acting::archiving_moves_out_of_the_inbox_and_can_be_undone`, `page: archiving…`, walk |
+| 3 | Delete, trash, delete for good | = | `acting::deleting_goes_to_the_trash_first_and_then_for_good` |
+| 3 | Read, unread, star | = one star, no other colours | `acting::reading_and_starring_are_undone` |
+| 3 | Select several, a range, all; act on everything that matches | = | `acting::everything_that_matches_is_changed_at_once`, walk |
+| 3 | Labels: give, remove, make while giving (118708) | = | `acting::labels_are_made_given_renamed_and_removed`, walk |
+| 2 | Labels in levels, colours, hidden | = | `acting::a_label_name_is_used_once`, walk |
+| 2 | Drag a conversation onto a label | – core request 9 | |
+| 2 | Move to a folder | = | `acting::folders_are_made_filled_renamed_and_deleted` |
+| 2 | Snooze with suggestions and own time (7622010) | ⬇ comes back with the next visit, core request 6 | `sorting::a_snoozed_conversation_comes_back_unread`, walk |
+| 2 | Mute (16594169) | = | `acting::a_muted_conversation_stays_out_of_the_inbox` |
+| 2 | Report spam, not spam (1366858) | ⬇ moves only, teaches nothing | `acting::the_trash_and_spam_are_emptied` |
+| 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
+| 1 | Unsubscribe (15433283) | ⬇ opens the link of the message | – |
+| 1 | List of all subscriptions (15621070) | – | |
+| 1 | Trash empties itself after 30 days | – | |
+
+## Writing
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply goes to…`, walk |
+| 3 | Suggested recipients | ⬇ Enter takes the first, no arrow keys, no chips, core request 4 | `writing::people_are_suggested_from_earlier_mail`, walk |
+| 3 | Drafts save themselves | = | `writing::a_draft_keeps_its_formatting_and_attachments`, walk |
+| 3 | Bold, lists, links | = | `doc::formatting_becomes_plain_mail_html` |
+| 3 | Attach files | = 20 MiB, Gmail 25 MB | `writing::a_draft_keeps_its_formatting_and_attachments` |
+| 3 | Undo send, 5 to 30 seconds (2819488) | = up to 30 seconds | `writing::it_is_too_late_once_it_left`, walk |
+| 3 | Ctrl+Enter sends | ⬇ not while the cursor is in the text, core request 1 | walk |
+| 2 | Several messages at a time, small and full window | – core request 3 | |
+| 2 | Send later (9214606) | = | `writing::a_message_waits_until_its_time` |
+| 2 | Question about a forgotten attachment or subject | = | `page: writing without a subject…`, walk |
+| 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |
+| 2 | Attach from Drive | = Files | `writing::a_draft_keeps_its_formatting_and_attachments` |
+| 2 | Pictures inside the text | – | |
+| 1 | Templates (14864208) | = | `writing::templates_belong_to_one_person`, walk |
+| 1 | Another sender address (22370) | = those the administrator gave | walk |
+| 1 | Confidential mode (7674059) | – | |
+| 1 | A discarded draft comes back | ⬆ from the trash; Gmail deletes it | `writing::a_discarded_draft_can_be_brought_back` |
+
+## Finding
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | Words in sender, subject and text | = after the first minutes of indexing | `search::words_inside_a_message_are_found`, walk |
+| 2 | Operators: from, to, subject, has, is, in, before, after, older_than, larger, OR, -, "" (7190) | = | `search::operators_narrow_the_search`, unit tests of the parser |
+| 2 | Form for the search | = | walk |
+| 1 | Operators in the language of the person | ⬆ `von:lena` works too | `search::operators_in_both_languages` |
+| 1 | Words inside attachments | – | |
+
+## By itself
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | New mail appears without loading | = | `sorting::changed_mail_reloads_open_pages` |
+| 2 | Filters: conditions, actions, for older mail too (6579) | ⬇ with several conditions or labels only at the next visit; no forwarding; core request 5 | `sorting::a_filter_is_applied_to_older_mail`, walk |
+| 2 | Absence reply (25922) | ⬇ not only to contacts | `sorting::the_absence_reply_is_kept` |
+| 1 | Forward all mail (15162918), delegation | – core request 11 | |
+
+## Everywhere
+
+| W | Gmail | Ours | Proof |
+| --- | --- | --- | --- |
+| 3 | Keys (6594): j k o u x e # ! r a f c / ? s b l v z g+… *+… | ⬇ `#`, `!`, `*` and capitals only in the list, core request 8 | `page: keys of the list…`, walk |
+| 3 | Phone: swipe to archive | = | – not walked |
+| 3 | Dark | = | pictures of the walk |
+| 2 | Two languages | = | `texts.test.ts` |
+
+## Clearly better, still to be proven
+
+Fewer than three have a proof so far, so this part is not done. Candidates: operators in one's own language, a discarded draft that comes back.
+
+## Not done
+
+- Ten most frequent tasks with clicks, keys and seconds beside Gmail: not counted yet.
+- 10,000 messages: measured only on a server without optimisation (median 100 to 225 ms for a whole page). To be repeated on an optimised build before it counts.
+- Screen reader: names and roles are set, no walk with one yet.

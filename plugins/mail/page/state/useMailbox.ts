@@ -82,13 +82,15 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
   const rows = all.flatMap((row) => (changes[row.id]?.gone ? [] : [{ ...row, ...changes[row.id] }]))
   const current = rows.some((row) => row.id === pointed) ? pointed : (rows[0]?.id ?? '')
   const openId = view.open?.id ?? ''
-  const [detail, setDetail] = useState<Detail>({ id: '', ids: [], files: false })
+  const detail = useRef<Detail>({ id: '', ids: [], files: false })
 
-  const here = (open = openId, more = detail) => {
+  const here = (open = openId, more = detail.current) => {
     const fits = more.id === open && open !== ''
     return mailPath(where, { open, show: fits ? more.ids.join(',') : '', files: fits && more.files ? '1' : '' })
   }
-  const refresh = async () => void (await visit('get', here(), undefined, { background: true }))
+  const address = useRef('')
+  address.current = here()
+  const refresh = async () => void (await visit('get', address.current, undefined, { background: true }))
   const beside = (step: 1 | -1): string => rows[rows.findIndex((row) => row.id === openId) + step]?.id ?? ''
 
   const leave = (talks: string[]) => {
@@ -153,8 +155,8 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     close: () => void visit('get', here('')),
     beside,
     show: async (ids, files) => {
-      const wanted = { id: openId, ids, files: files || (detail.id === openId && detail.files) }
-      setDetail(wanted)
+      const wanted = { id: openId, ids, files: files || (detail.current.id === openId && detail.current.files) }
+      detail.current = wanted
       await visit('get', here(openId, wanted), undefined, { background: true })
     },
     refresh,

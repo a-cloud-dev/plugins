@@ -17,14 +17,14 @@ function format(t: Texts, name: string, options: Intl.DateTimeFormatOptions, at:
 
 export function short(t: Texts, at: string, now = new Date()): string {
   const day = new Date(at)
-  if (day.toDateString() === now.toDateString()) return format(t, 'time', { hour: '2-digit', minute: '2-digit' }, day)
+  if (day.toDateString() === now.toDateString()) return format(t, 'time', { hour: 'numeric', minute: '2-digit' }, day)
   if (day.getFullYear() === now.getFullYear()) return format(t, 'day', { day: 'numeric', month: 'short' }, day)
   return format(t, 'year', { day: '2-digit', month: '2-digit', year: '2-digit' }, day)
 }
 
-export const full = (t: Texts, at: string): string => format(t, 'full', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }, new Date(at))
+export const full = (t: Texts, at: string): string => format(t, 'full', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }, new Date(at))
 
-export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, new Date(at))
+export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }, new Date(at))
 
 export function size(t: Texts, bytes: number): string {
   const units = ['B', 'KB', 'MB', 'GB']

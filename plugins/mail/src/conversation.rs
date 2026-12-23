@@ -7,6 +7,7 @@ use crate::filters;
 use crate::listing::Sight;
 use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
 use crate::people;
+use crate::shown;
 
 const OPENED: usize = 6;
 const MOST_FILES: usize = 12;
@@ -219,7 +220,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
     }))
 }
 
-pub fn show_files(mut answer: Answer, conversation: &Conversation) -> Result<Answer> {
+pub fn show_files(mut answer: Answer, person: &str, conversation: &Conversation) -> Result<Answer> {
     let bodies = conversation.messages.iter().filter_map(|message| {
         let body = message.body.as_ref()?;
         Some(
@@ -232,7 +233,7 @@ pub fn show_files(mut answer: Answer, conversation: &Conversation) -> Result<Ans
         .flatten()
         .filter(|(_, file)| file.size <= LARGEST_SHOWN);
     for (message, file) in files.take(MOST_FILES) {
-        let blob = mailbox::part(message, file.index)?;
+        let blob = shown::blob(person, message, file.index as i32)?;
         answer = answer.file(&file.key, &blob, Presentation::Download);
         if file.picture {
             let key = format!("{}-picture", file.key);

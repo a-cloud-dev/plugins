@@ -40,7 +40,10 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
     }
     teller.say(many(t, 'filter.applied', changed))
   }
+  const isEmpty = !conditions.files && !conditions.larger && [conditions.from, conditions.to, conditions.subject, conditions.words, conditions.without].every((text) => text.trim() === '')
+  const isIdle = goalOf(actions) === '' && actions.labels.length === 0 && SIMPLE.every((name) => !actions[name])
   const save = async () => {
+    if (isEmpty || isIdle) return
     const input = { conditions, actions, enabled: filter?.enabled ?? true }
     const id = filter ? ((await teller.ask('put', put(`/filters/${filter.id}`), input)) === null ? null : filter.id) : await teller.ask<number>('post', post('/filters'), input)
     if (id === null) return
@@ -69,7 +72,7 @@ export function FilterDialog({ frame, filter, start, teller, onDone, onClose }: 
         </Stack>
         <Row gap={2} align="end">
           <Button variant="text" onPress={onClose}>{t('cancel')}</Button>
-          <Button variant="filled" type="submit" disabled={teller.busy}>{t('save')}</Button>
+          <Button variant="filled" type="submit" disabled={teller.busy || isEmpty || isIdle}>{t('save')}</Button>
         </Row>
       </Form>
     </Dialog>

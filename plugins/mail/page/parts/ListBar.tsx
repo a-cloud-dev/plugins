@@ -1,12 +1,13 @@
-import { Button, Checkbox, Dialog, IconButton, Menu, Row, Spacer, Text, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, Menu, Row, Spacer, Text, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { UndoLine } from '../shared/Frame.tsx'
 import { fill, many } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
 import type { Act, Mail } from '../shared/types.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; here: string; forced: boolean; onFilter: () => void }
+type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; forced: boolean; onFilter: () => void }
 
 const STEPS = 60
 
@@ -59,14 +60,14 @@ function EmptyPlace({ view, teller, box }: Pick<Props, 'view' | 'teller' | 'box'
   )
 }
 
-export function ListBar({ view, box, teller, bar, here, forced, onFilter }: Props) {
+export function ListBar({ view, box, teller, bar, forced, onFilter }: Props) {
   const t = useT()
   const visit = useVisit()
   const { rows, chosen } = box
   const { place } = view
   const acts = !['drafts', 'scheduled'].includes(place)
   const all = rows.length > 0 && chosen.length === rows.length
-  if (rows.length === 0 && !view.unread && view.query === '') return null
+  if (rows.length === 0 && !view.unread && view.query === '') return <UndoLine teller={teller} />
   return (
     <Row gap={1} wrap>
       {acts ? <Checkbox label={chosen.length > 0 ? many(t, 'chosen', chosen.length) : t('choose.all')} checked={all} onChange={(on) => box.choose(on ? rows.map((row) => row.id) : [])} /> : null}
@@ -77,11 +78,11 @@ export function ListBar({ view, box, teller, bar, here, forced, onFilter }: Prop
           {acts && view.query === '' ? <ToggleChip label={t('unread')} pressed={view.unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
           {view.query === '' ? null : <Text tone="muted">{fill(t('search.for'), { query: view.query })}</Text>}
           {view.query === '' ? null : <Button variant="text" onPress={onFilter}>{t('filter.new')}</Button>}
-          <Spacer />
           {(place === 'spam' || place === 'trash') && rows.length > 0 ? <EmptyPlace view={view} teller={teller} box={box} /> : null}
-          <IconButton icon="download" label={t('refresh')} onPress={() => void visit('get', here)} />
         </>
       )}
+      <Spacer />
+      <UndoLine teller={teller} />
     </Row>
   )
 }

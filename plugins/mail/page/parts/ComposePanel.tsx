@@ -113,7 +113,7 @@ function Heads({ frame, compose, writing }: { frame: Frame; compose: Compose; wr
   return (
     <Stack gap={2}>
       {frame.identities.length > 1 ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
-      <Recipients label={t('to')} value={writing.to} autoFocus={writing.to === ''} onChange={(to) => compose.set({ to })} />
+      <Recipients label={t('to')} value={writing.to} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
       {writing.copies ? (
         <>
           <Recipients label="Cc" value={writing.cc} onChange={(cc) => compose.set({ cc })} />
@@ -135,7 +135,7 @@ export function ComposePanel({ frame, compose, teller }: Props) {
   return (
     <SidePanel label={t(`compose.${writing.title}`)} onClose={() => void compose.close()}>
       <Heads frame={frame} compose={compose} writing={writing} />
-      <RichText key={compose.version} label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.to !== ''} onChange={(body) => (body ? compose.setBody(body) : undefined)} onSave={(body) => (body ? compose.setBody(body) : undefined)} />
+      <RichText key={compose.version} label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.title === 'reply'} onChange={(body) => (body ? compose.setBody(body) : undefined)} onSave={(body) => (body ? compose.setBody(body) : undefined)} />
       {has ? (
         <Checkbox
           label={t(writing.quote.forward ? 'quote.forward' : 'quote.include')}

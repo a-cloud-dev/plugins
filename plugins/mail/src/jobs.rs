@@ -18,6 +18,11 @@ pub mod work {
         crate::snooze::tell(&waking)
     }
 
+    #[job(every = "1h")]
+    fn sweep() -> Result<()> {
+        crate::shown::sweep()
+    }
+
     #[job(daily = "03:20")]
     fn tidy() -> Result<()> {
         statement("DELETE FROM writing WHERE gone_at < now()").execute()?;

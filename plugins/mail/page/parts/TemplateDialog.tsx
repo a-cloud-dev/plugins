@@ -17,7 +17,7 @@ export function TemplateDialog({ start, teller, onSave, onClose }: Props) {
       <Form onSubmit={() => void save()}>
         <TextField label={t('name')} value={name} maxLength={80} autoFocus onChange={setName} />
         <TextField label={t('subject')} value={subject} maxLength={500} onChange={setSubject} />
-        <RichText label={t('message')} value={start.body} placeholder={t('message.write')} onChange={setBody} onSave={setBody} />
+        <RichText label={t('message')} value={body} placeholder={t('message.write')} onChange={setBody} onSave={setBody} />
         <Row gap={2} align="end">
           <Button variant="text" onPress={onClose}>{t('cancel')}</Button>
           <Button variant="filled" type="submit" disabled={name.trim() === '' || teller.busy}>{t('save')}</Button>

@@ -7,7 +7,7 @@ import type { Attached, Body, Contact, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
 export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search'
-type Props = { message: Message; last: boolean; withFiles: boolean; teller: Teller; onAnswer: (answer: Answer) => void; onAct: (act: CardAct) => void; onFold: () => void }
+type Props = { allFirst: boolean; message: Message; last: boolean; withFiles: boolean; teller: Teller; onAnswer: (answer: Answer) => void; onAct: (act: CardAct) => void; onFold: () => void }
 type MenuItems = Parameters<typeof Menu>[0]['items']
 
 function Names({ label, people }: { label: string; people: Contact[] }) {
@@ -48,10 +48,11 @@ function Files({ message, body, withFiles, teller }: { message: Message; body: B
   )
 }
 
-function Opened({ message, body, last, withFiles, teller, onAnswer }: Omit<Props, 'onAct' | 'onFold'> & { body: Body }) {
+function Opened({ allFirst, message, body, last, withFiles, teller, onAnswer }: Omit<Props, 'onAct' | 'onFold'> & { body: Body }) {
   const t = useT()
   const [all, setAll] = useState(false)
   const several = message.to.length + message.cc.length > 1
+  const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
   return (
     <Stack gap={3}>
       <RichText label={t('message')} value={body.text} readOnly />
@@ -61,8 +62,9 @@ function Opened({ message, body, last, withFiles, teller, onAnswer }: Omit<Props
       <Files message={message} body={body} withFiles={withFiles} teller={teller} />
       {last ? (
         <Row gap={2} wrap>
-          <Button variant="outlined" onPress={() => onAnswer('reply')}>{t('reply')}</Button>
-          {several ? <Button variant="outlined" onPress={() => onAnswer('all')}>{t('reply.all')}</Button> : null}
+          {answers.map((answer) => (
+            <Button key={answer} variant="outlined" onPress={() => onAnswer(answer)}>{t(answer === 'all' ? 'reply.all' : 'reply')}</Button>
+          ))}
           <Button variant="outlined" onPress={() => onAnswer('forward')}>{t('forward')}</Button>
         </Row>
       ) : null}
