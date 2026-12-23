@@ -10,6 +10,7 @@ use crate::mailbox::{self, Folders, Head, Kind, Narrow};
 use crate::people::Me;
 use crate::places::Place;
 use crate::search::{self, Judge, parse};
+use crate::spam::Nose;
 use crate::tables::{Filter, Mute, Preference};
 
 const NEWS: u32 = 100;
@@ -54,8 +55,9 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         .filter(filters::needs_sorting)
         .collect();
     let muted = mutes(&me.id)?;
+    let nose = Nose::load(&me.id)?;
     let has_tabs = !row.categories.is_empty() && row.layout == "tabs";
-    if wanted.is_empty() && muted.is_empty() && !has_tabs {
+    if wanted.is_empty() && muted.is_empty() && !has_tabs && nose.is_none() {
         if !row.token.is_empty() {
             Preference {
                 token: String::new(),
@@ -89,9 +91,29 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         ..row
     }
     .update()?;
+    let (bad, fresh) = match &nose {
+        Some(nose) => sniff(me, folders, nose, fresh)?,
+        None => (Vec::new(), fresh),
+    };
+    act(me, folders, &bad, "spam", "")?;
     let sorted = has_tabs && categorize(me, folders, &heads, &fresh)?;
     let changed = sort(me, folders, &fresh, &wanted, &muted)? || sorted;
-    Ok(changed || news.more)
+    Ok(changed || !bad.is_empty() || news.more)
+}
+
+type Split<'h> = (Vec<&'h Head>, Vec<&'h Head>);
+
+fn sniff<'h>(me: &Me, folders: &Folders, nose: &Nose, fresh: Vec<&'h Head>) -> Result<Split<'h>> {
+    let inbox = folders.of(Kind::Inbox)?;
+    let sorter = Sorter::load(me, folders)?;
+    let (mut bad, mut kept) = (Vec::new(), Vec::new());
+    for head in fresh {
+        match head.is_in(inbox) && nose.finds(head, &sorter)? {
+            true => bad.push(head),
+            false => kept.push(head),
+        }
+    }
+    Ok((bad, kept))
 }
 
 fn categorize(me: &Me, folders: &Folders, heads: &[Head], fresh: &[&Head]) -> Result<bool> {

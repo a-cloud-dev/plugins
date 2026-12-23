@@ -12,7 +12,7 @@ use crate::shown;
 use crate::subscriptions;
 
 const OPENED: usize = 6;
-const MOST_FILES: usize = 12;
+const MOST_FILES: usize = 20;
 const LARGEST_SHOWN: u64 = 20 * 1024 * 1024;
 
 #[data]
@@ -218,7 +218,13 @@ pub fn show_files(mut answer: Answer, person: &str, conversation: &Conversation)
     let files = bodies
         .flatten()
         .filter(|(_, file)| file.size <= LARGEST_SHOWN);
-    for (message, file) in files.take(MOST_FILES) {
+    let mut room = MOST_FILES;
+    for (message, file) in files {
+        let needed = if file.picture { 2 } else { 1 };
+        if room < needed {
+            break;
+        }
+        room -= needed;
         let blob = shown::blob(person, message, file.index as i32)?;
         answer = answer.file(&file.key, &blob, Presentation::Download);
         if file.picture {

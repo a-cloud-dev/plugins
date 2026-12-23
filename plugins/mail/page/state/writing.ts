@@ -18,6 +18,7 @@ export type Writing = {
   kept: Kept[]
   signature: number
   copies: boolean
+  blind: boolean
   title: 'new' | 'reply' | 'forward' | 'draft'
 }
 
@@ -50,7 +51,7 @@ const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.def
 
 function start(frame: Frame, title: Writing['title']): Writing {
   const signature = frame.signatures.find((one) => (title === 'new' ? one.for_new : one.for_replies))
-  return { draft: '', from: mainOf(frame), to: '', cc: '', bcc: '', subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, title }
+  return { draft: '', from: mainOf(frame), to: '', cc: '', bcc: '', subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, title }
 }
 
 export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? '' : `${to}, ` })
@@ -102,7 +103,8 @@ export function resumed(frame: Frame, draft: Draft): Writing {
     quote: draft.quote,
     kept: draft.files,
     signature: frame.signatures.find(tail)?.id ?? 0,
-    copies: draft.cc.length + draft.bcc.length > 0,
+    copies: draft.cc.length > 0,
+    blind: draft.bcc.length > 0,
     title: 'draft',
   }
 }

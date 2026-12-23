@@ -7,6 +7,7 @@ import type { Conversation, Draft, Frame, Kept, Message, Sent } from '../shared/
 import { answered, forwarded, fresh, isBlank, resumed, type Writing } from './writing.ts'
 
 const PAUSE = 2000
+type Stored = { draft: string; files: Kept[] }
 type Upload = { id: string; name: string; size: number }
 
 export type Compose = {
@@ -41,6 +42,7 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
   const changed = useRef(0)
   const running = useRef<Promise<boolean> | null>(null)
   const dropped = useRef<string[]>([])
+  const stored = useRef<Stored | null>(null)
   latest.current = writing
 
   const put = (next: Writing | null) => {
@@ -51,6 +53,7 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     files.current = []
     drive.current = []
     changed.current = 0
+    stored.current = null
     put(next)
     setVersion((held) => held + 1)
     setState('clean')
@@ -60,7 +63,7 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     changed.current += 1
     setState('dirty')
   }
-  const sent = (held: Writing) => ({
+  const sent = (held: Writing, taken: string[]) => ({
     key: newKey(),
     draft: held.draft,
     from: held.from,
@@ -71,9 +74,10 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     body: held.body,
     quote: held.quote,
     kept: held.kept,
-    drive: drive.current,
+    drive: taken,
   })
 
+  const merged = (held: Writing, answer: Stored): Writing => ({ ...held, draft: answer.draft, kept: answer.files.filter((file) => !dropped.current.includes(file.name)) })
   const saveNow = async (): Promise<boolean> => {
     const held = latest.current
     if (!held) return true
@@ -81,7 +85,8 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     const own = files.current
     const taken = drive.current
     setState('saving')
-    const answer = await teller.ask<{ draft: string; files: Kept[] }>('post', post('/drafts'), sent(held), { files: own })
+    stored.current = null
+    const answer = await teller.ask<Stored>('post', post('/drafts'), sent(held, taken), { files: own })
     if (answer === null) {
       setState('dirty')
       return false
@@ -89,7 +94,8 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     files.current = files.current.filter((id) => !own.includes(id))
     drive.current = drive.current.filter((id) => !taken.includes(id))
     if (own.length > 0) setUploads((count) => count + 1)
-    if (latest.current) put({ ...latest.current, draft: answer.draft, kept: answer.files.filter((file) => !dropped.current.includes(file.name)) })
+    stored.current = answer
+    if (latest.current) put(merged(latest.current, answer))
     dropped.current = []
     setState(changed.current === mark ? 'saved' : 'dirty')
     return true
@@ -169,16 +175,25 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
       await refresh()
     },
     send: async (at) => {
-      if (running.current) await running.current
-      const held = latest.current
-      if (!held) return false
-      setState('saving')
-      const answer = await teller.ask<Sent>('post', post('/send'), { ...sent(held), send_at: at?.toISOString() ?? null }, { files: files.current })
+      const typed = latest.current
+      if (!typed) return false
+      const saving = running.current
+      put(null)
+      teller.say(t('sending'))
+      const saved = saving ? await saving : false
+      const held = saved && stored.current ? merged(typed, stored.current) : typed
+      const [own, taken] = [files.current, drive.current]
+      const answer = await teller.ask<Sent>('post', post('/send'), { ...sent(held, taken), send_at: at?.toISOString() ?? null }, { files: own })
       if (answer === null) {
+        if (latest.current) {
+          await teller.ask('post', post('/drafts'), sent(held, taken), { files: own })
+          return false
+        }
+        put(held)
+        setVersion((count) => count + 1)
         setState('dirty')
         return false
       }
-      put(null)
       const back = async () => {
         teller.offer(null)
         const found = await teller.ask<{ draft: string }>('post', post('/cancel'), { submission: answer.submission })

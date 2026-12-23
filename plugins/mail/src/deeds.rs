@@ -10,6 +10,7 @@ use crate::mailbox::{self, Folders, Head, Kind, Marks, Narrow};
 use crate::people::Me;
 use crate::places::Place;
 use crate::snooze;
+use crate::spam::{self, Learned};
 use crate::tables::{Mute, NewMute};
 
 const MOST: usize = 500;
@@ -61,6 +62,8 @@ pub struct Undo {
     pub muted: Vec<String>,
     #[serde(default)]
     pub taught: Vec<Taught>,
+    #[serde(default)]
+    pub learned: Vec<Learned>,
 }
 
 pub struct Doer<'a> {
@@ -69,6 +72,7 @@ pub struct Doer<'a> {
     heads: Vec<Head>,
     place: Place,
     undo: Undo,
+    by_hand: bool,
 }
 
 fn ids<'h>(heads: impl IntoIterator<Item = &'h Head>) -> Vec<String> {
@@ -94,7 +98,32 @@ impl<'a> Doer<'a> {
             heads,
             place: Place::read(&deed.place),
             undo: Undo::default(),
+            by_hand: false,
         })
+    }
+
+    pub fn by_hand(self) -> Self {
+        Self {
+            by_hand: true,
+            ..self
+        }
+    }
+
+    fn learn(&mut self, spam: bool) -> Result<()> {
+        if !self.by_hand {
+            return Ok(());
+        }
+        let heads = match spam {
+            true => self.outside(&[Kind::Spam, Kind::Sent, Kind::Drafts])?,
+            false => self.within(Kind::Spam)?,
+        };
+        let heads = heads.into_iter().filter(|head| !self.me.is(&head.address));
+        let learned = heads.map(|head| spam::learn(&self.me.id, head, spam));
+        self.undo.learned = learned.collect::<Result<_>>()?;
+        if spam {
+            crate::sorting::arm(&self.me.id)?;
+        }
+        Ok(())
     }
 
     fn within(&self, kind: Kind) -> Result<Vec<&Head>> {
@@ -308,11 +337,15 @@ impl<'a> Doer<'a> {
             }
             "delete" => self.delete()?,
             "spam" => {
+                self.learn(true)?;
                 let chosen = ids(self.outside(&[Kind::Spam, Kind::Sent, Kind::Drafts])?);
                 let spam = self.folders.of(Kind::Spam)?.to_owned();
                 self.moving(&chosen, &spam)?;
             }
-            "inbox" => self.move_to_inbox()?,
+            "inbox" => {
+                self.learn(false)?;
+                self.move_to_inbox()?;
+            }
             "read" => {
                 let chosen = ids(self.heads.iter().filter(|head| !head.read));
                 self.marking(chosen, read(true))?;
@@ -345,6 +378,9 @@ pub fn undo(person: &str, folders: &Folders, undo: &Undo) -> Result<()> {
     }
     for one in &undo.taught {
         category::teach(person, &one.address, one.before.as_deref())?;
+    }
+    for one in &undo.learned {
+        spam::unlearn(person, one)?;
     }
     snooze::end(person, folders, &undo.snoozed)?;
     for moved in &undo.moved {

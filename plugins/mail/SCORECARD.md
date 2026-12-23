@@ -10,7 +10,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Inbox with sender, subject, first words, date, unread in bold | = | `reading::the_inbox_lists_the_newest_first_with_counts`, `page: the list shows…`, walk |
 | 3 | Earlier quoted text is folded | = | `reading::a_conversation_shows_its_text_and_trims_what_was_quoted`, walk |
 | 3 | HTML mail as it was sent, pictures after asking | ⬇ text and links only, core request 2 | `doc::links_open_and_dangerous_ones_do_not` |
-| 3 | Open, download attachments (7280128) | = | `reading::attachments_are_handed_over_when_asked_for`, walk |
+| 3 | Attachments as tiles, open large, download (7280128) | = pictures; ⬇ a document has no look inside, only download | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = | walk |
@@ -37,7 +37,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Move to a folder | = | `acting::folders_are_made_filled_renamed_and_deleted` |
 | 2 | Snooze with suggestions and own time (7622010) | ⬇ comes back with the next visit, core request 6 | `sorting::a_snoozed_conversation_comes_back_unread`, walk |
 | 2 | Mute (16594169) | = | `acting::a_muted_conversation_stays_out_of_the_inbox` |
-| 2 | Report spam, not spam (1366858) | ⬇ moves only, teaches nothing | `acting::the_trash_and_spam_are_emptied` |
+| 2 | Report spam, not spam (1366858) | ⬇ teaches by sender and by words of the subject, for this person only; works at the next visit; Gmail learns from everybody | `inbox::spam_teaches_by_sender_and_not_spam_takes_it_back`, `inbox::spam_teaches_by_words_but_never_hides_known_people` |
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
 | 1 | Unsubscribe (15433283) | ⬇ opens the link of the message | – |
 | 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender, no number of messages | `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
@@ -59,7 +59,8 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Question about a forgotten attachment or subject | = | `page: writing without a subject…`, walk |
 | 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |
 | 2 | Attach from Drive | = Files | `writing::a_draft_keeps_its_formatting_and_attachments` |
-| 2 | Pictures inside the text | – | |
+| 2 | Pictures inside the text | – core request 12 | |
+| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails | `page: sending works while a save is running…`, `page: a message that could not be sent…` |
 | 1 | Templates (14864208) | = | `writing::templates_belong_to_one_person`, walk |
 | 1 | Another sender address (22370) | = those the administrator gave | walk |
 | 1 | Confidential mode (7674059) | – | |
@@ -112,6 +113,15 @@ One mailbox with 10,003 invented messages, all of them in the index. Optimised s
 
 First view in the browser, until the first message can be seen: 338 to 371 ms (6 times).
 
+In the browser, same mailbox, from the press until it is seen:
+
+| Action | Median ms | Worst ms | Times |
+| --- | --- | --- | --- |
+| Archive from the list, row gone | 71 | 78 | 6 |
+| Next conversation | 112 | 209 | 8 |
+| Search for a word | 357 | 793 | 4 |
+| A letter while writing | 5 | 11 | 12 |
+
 ## The ten most frequent tasks
 
 Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: from the first press until the result is seen, typing by a script. Moves with the mouse are not counted.
@@ -131,7 +141,16 @@ Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: f
 
 ## Clearly better, still to be proven
 
-Fewer than three have a proof so far, so this part is not done. Candidates: operators in one's own language, a discarded draft that comes back.
+Two have a proof, three are asked for, so this part is not done.
+
+1. A discarded draft comes back from the trash: `writing::a_discarded_draft_can_be_brought_back`.
+2. Search operators in the language of the person: `search::operators_in_both_languages`.
+
+## Second review, point by point
+
+Done: tiles (1), one edge and picture size (2, but see below), reply at the top and at the end (3), "3 of 37+" (4), address and folded details (6), sending while saving (7), one row at the bottom (8), "From" only with several addresses, Cc and Bcc as words (9; Ada has two addresses in the pictures).
+
+Waiting for elements, all in core request 12: arrows and the archive sign without words (4, 5), fields without a label above (8), one frame around open and folded messages (2), the small formatting bar (10).
 
 ## Not done
 

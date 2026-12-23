@@ -102,7 +102,7 @@ mod handlers {
     fn act(deed: Json<Deed>) -> Result<Answer> {
         let me = Me::load()?;
         let folders = Folders::load()?;
-        data(&Doer::new(&me, &folders, &deed)?.run(&deed)?)
+        data(&Doer::new(&me, &folders, &deed)?.by_hand().run(&deed)?)
     }
 
     #[post("/everything")]

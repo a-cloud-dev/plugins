@@ -1,7 +1,8 @@
-import { Button, Checkbox, Dialog, FileField, FilePicker, Hotkey, IconButton, List, ListItem, Menu, RichText, Row, Select, SidePanel, Spacer, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, FileField, FilePicker, Hotkey, IconButton, List, ListItem, Menu, RichText, Row, Select, SidePanel, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { size, soon } from '../shared/format.ts'
+import { readAll } from '../shared/people.ts'
 import { departures } from '../shared/moments.ts'
 import type { Frame, Kept, TemplateRow } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
@@ -82,6 +83,7 @@ function Sending({ compose, writing }: { compose: Compose; writing: Writing }) {
   const [asking, setAsking] = useState<'' | 'subject' | 'file' | 'moment'>('')
   const [later, setLater] = useState<Date | null>(null)
   const moments = departures(t)
+  const reached = [writing.to, writing.cc, writing.bcc].some((text) => readAll(text).length > 0)
   const go = (at: Date | null, checked = false) => {
     setLater(at)
     if (!checked && forgotFile(writing, compose.fileCount())) return setAsking('file')
@@ -92,7 +94,7 @@ function Sending({ compose, writing }: { compose: Compose; writing: Writing }) {
   const items: MenuItems = [...moments.map(({ id, label, at }) => ({ id, label: `${label} · ${soon(t, at.toISOString())}` })), { id: 'other', label: t('when.other'), separator: true }]
   return (
     <>
-      <Button variant="filled" disabled={compose.state === 'saving'} onPress={() => go(null)}>{t('send')}</Button>
+      <Button variant="filled" disabled={!reached} onPress={() => go(null)}>{t('send')}</Button>
       <Menu label={t('send.later')} icon="clock" items={items} onChoose={(id) => (id === 'other' ? setAsking('moment') : go(moments.find((one) => one.id === id)?.at ?? null))} />
       <Hotkey keys="mod+enter" label={t('send')} onPress={() => go(null)} />
       {asking === 'moment' ? <MomentDialog title={t('send.later')} done={t('send.plan')} onChoose={(at) => go(at)} onClose={() => setAsking('')} /> : null}
@@ -113,15 +115,13 @@ function Heads({ frame, compose, writing }: { frame: Frame; compose: Compose; wr
   return (
     <Stack gap={2}>
       {frame.identities.length > 1 ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
-      <Recipients label={t('to')} value={writing.to} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
-      {writing.copies ? (
-        <>
-          <Recipients label="Cc" value={writing.cc} onChange={(cc) => compose.set({ cc })} />
-          <Recipients label="Bcc" value={writing.bcc} onChange={(bcc) => compose.set({ bcc })} />
-        </>
-      ) : (
-        <Button variant="text" onPress={() => compose.set({ copies: true })}>{t('copies')}</Button>
-      )}
+      <Row gap={0}>
+        <Recipients label={t('to')} value={writing.to} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
+        {writing.copies ? null : <Button variant="text" onPress={() => compose.set({ copies: true })}>Cc</Button>}
+        {writing.blind ? null : <Button variant="text" onPress={() => compose.set({ blind: true })}>Bcc</Button>}
+      </Row>
+      {writing.copies ? <Recipients label="Cc" value={writing.cc} onChange={(cc) => compose.set({ cc })} /> : null}
+      {writing.blind ? <Recipients label="Bcc" value={writing.bcc} onChange={(bcc) => compose.set({ bcc })} /> : null}
       <TextField label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} />
     </Stack>
   )
@@ -145,14 +145,13 @@ export function ComposePanel({ frame, compose, teller }: Props) {
         />
       ) : null}
       <Files files={writing.kept} onDrop={(file) => compose.set({ kept: writing.kept.filter((one) => one !== file) })} />
-      <FileField key={`files-${compose.version}-${compose.uploads}`} label={t('attach')} multiple onChange={(files) => compose.attach(files)} />
       <Row gap={2}>
         <Sending compose={compose} writing={writing} />
         <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
-        <Spacer />
-        <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
+        <FileField key={`files-${compose.version}-${compose.uploads}`} label="" multiple onChange={(files) => compose.attach(files)} />
         <IconButton icon="trash" label={t('draft.discard')} onPress={() => void compose.discard()} />
       </Row>
+      <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
     </SidePanel>
   )
 }

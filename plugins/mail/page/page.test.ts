@@ -1,5 +1,5 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import './index.tsx'
 
 const folder = (id: string, kind: string, name = '', unread = 0) => ({ id, kind, name, total: 0, unread })
@@ -70,7 +70,9 @@ test('a label is given from the picker', async () => {
 
 test('a reply goes to the sender, a reply to all to everybody else', async () => {
   const page = await mail({ open })
-  await page.press(page.find('Button', 'Reply'))
+  const [atTheTop, atTheEnd] = page.all('Button').filter((button) => button.children.join('') === 'Reply')
+  expect(atTheTop && atTheEnd).toBeTruthy()
+  if (atTheTop) await page.press(atTheTop)
   expect(page.find('TextField', 'To').props.value).toContain('lena@example.com')
   expect(page.find('TextField', 'To').props.value).not.toContain('tom@example.net')
   expect(page.find('TextField', 'Subject').props.value).toBe('Re: Boat keys')
@@ -86,6 +88,51 @@ test('writing without a subject or a forgotten file asks first', async () => {
   await page.press(page.find('Button', 'Send anyway'))
   expect(found(page.visits, '/send')).toHaveLength(1)
   expect(page.find('Button', 'Undo')).toBeTruthy()
+})
+
+const compose = (answer: (visit: Visit) => Reply) => mail({ compose: 'lena@example.com' }, answer)
+const gone = { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } }
+
+test('sending works while a save is running, and takes the saved draft along', async () => {
+  let pressed: Promise<unknown> | null = null
+  const page = await compose((visit) => {
+    if (visit.path === '/send') return gone
+    if (visit.path !== '/drafts') return {}
+    const send = page.find('Button', 'Send')
+    expect(send.props.disabled).toBe(false)
+    pressed ??= page.press(send)
+    return { value: { draft: '3', files: [] } }
+  })
+  await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('At six?'))
+  await vi.waitFor(() => expect(found(page.visits, '/send')).toHaveLength(1), 4000)
+  await pressed
+  expect(found(page.visits, '/drafts')).toHaveLength(1)
+  expect(found(page.visits, '/send')[0]).toMatchObject({ data: { draft: '3', subject: 'Rowing' } })
+  expect(page.all('SidePanel')).toHaveLength(0)
+})
+
+test('a message that could not be sent is back in the window', async () => {
+  const page = await compose((visit) => (visit.path === '/send' ? { errors: { call: 'No way out' } } : {}))
+  await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
+  await page.press(page.find('Button', 'Send'))
+  expect(page.find('TextField', 'Subject').props.value).toBe('Rowing')
+  expect(page.find('Toast').props.message).toBe('No way out')
+})
+
+test('without a recipient there is nothing to send', async () => {
+  const page = await mail({ compose: 'new' })
+  expect(page.find('Button', 'Send').props.disabled).toBe(true)
+})
+
+test('an attachment opens large from its tile', async () => {
+  const files = [{ index: 0, name: 'bay.png', media_type: 'image/png', size: 57000, picture: true, key: 'm5-0' }]
+  const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files } }] } })
+  const tiles = page.find('Surface', 'Attachments')
+  expect(tiles.props.data).toEqual({ tiles: [{ key: 'm5-0-picture', name: 'bay.png', size: '57 KB', kind: 'PNG' }] })
+  await page.fire(tiles, 'message', { type: 'open', data: 'm5-0-picture' })
+  expect(page.find('Image').props.file).toBe('m5-0-picture')
+  expect(page.find('FileLink', 'Download').props.file).toBe('m5-0')
 })
 
 test('an empty inbox says so, in German too', async () => {

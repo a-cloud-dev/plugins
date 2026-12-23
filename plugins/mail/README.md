@@ -13,6 +13,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | `src/sorting.rs`, `src/filters.rs` | filters, muted conversations, blocked senders |
 | `src/category` | the tabs of the inbox: rules, and what a person corrected |
 | `src/subscriptions.rs` | senders with a link to unsubscribe |
+| `src/spam.rs` | what a person marked as spam or not, and what follows from it |
 | `src/bin.rs` | trash and spam older than 30 days |
 | `src/snooze.rs`, `src/jobs.rs` | conversations that come back, cleaning up |
 | `src/shown.rs` | attachments that are open on a page; released after two hours |

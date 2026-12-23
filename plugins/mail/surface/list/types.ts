@@ -37,3 +37,7 @@ export type ListData = {
 }
 
 export type Tell = (type: string, data?: string | { id: string; shift?: boolean; act?: string }) => void
+
+export type Tile = { key: string; name: string; size: string; kind: string }
+
+export type TilesData = { tiles: Tile[] }

@@ -155,3 +155,14 @@ pub struct Binned {
     pub message: String,
     pub since: Timestamp,
 }
+
+#[derive(Table)]
+#[table(unique(person, message))]
+pub struct Lesson {
+    pub id: Id,
+    pub person: String,
+    pub message: String,
+    pub address: String,
+    pub words: String,
+    pub spam: bool,
+}

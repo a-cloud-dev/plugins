@@ -75,6 +75,15 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - `Answer::file` shows nothing for a blob that is not kept, because the address answers 404. The test stand-in accepts it, so no test finds this.
 - The local PostgreSQL of `acloud-plugin test` does not start as root, as in many containers.
 
+## 12. For the look of a mail program
+
+- **Frame of a conversation:** `List` takes only `ListItem`, so an open message cannot stand in the same frame as the folded ones. Wished: a `ListItem` that opens and holds content below it, with buttons that are always visible.
+- **Signs:** `archive`, `arrow-left`, `chevron-left`, `chevron-right`, `chevron-down`, `reply`, `reply-all`, `forward`. Until then archive is the parcel, and back, newer and older are words with an arrow.
+- **Small formatting bar:** `RichText` with a choice of tools. For mail: bold, italic, underline, colour, lists, quote, link, remove formatting, on one line, best placed below the text.
+- **Fields without a label above:** `TextField` with the name inside or at the left, still read out.
+- **Attach as a sign:** `FileField` draws a label and a wide button. Its label is empty here, so the group has no name for screen readers. Wished: a form of `IconButton` that opens the file choice.
+- **Pictures inside the text:** `Draft` has `content_id` for attachments, but hidden and without a method. Wished: `Draft::embed(&blob, "cid")`, and drafts that give the picture back when opened.
+
 ## Things
 
 Answer to the note of 2026-12-23, 12:00. Nothing of it is built as a bridge to a single app.
@@ -83,7 +92,7 @@ Answer to the note of 2026-12-23, 12:00. Nothing of it is built as a bridge to a
 
 | Thing | What its card shows | Who may see it |
 | --- | --- | --- |
-| Conversation | subject, people, number of messages, first words of the newest, time, paperclip, labels | only the owner of the mailbox; others see "a mail of Ada Berg" and nothing else |
+| Conversation | subject, people, number of messages, first words of the newest, time, paperclip, labels | only the owner of the mailbox; everybody else sees "No access" |
 | Message | sender with picture, time, first words | as above |
 | Attachment | name, kind, size, small picture | as above; saved to Files it becomes a file with its own rights |
 

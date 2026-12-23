@@ -114,7 +114,7 @@ impl<'a> Sorter<'a> {
         })
     }
 
-    fn knows(&self, address: &str) -> Result<bool> {
+    pub fn knows(&self, address: &str) -> Result<bool> {
         if let Some(known) = self.known.borrow().get(address) {
             return Ok(*known);
         }

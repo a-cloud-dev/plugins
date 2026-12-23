@@ -26,6 +26,7 @@ mod shown;
 mod snippets;
 mod snooze;
 mod sorting;
+mod spam;
 mod subscriptions;
 pub mod tables;
 mod upkeep;
