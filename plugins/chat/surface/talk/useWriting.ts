@@ -53,7 +53,10 @@ export function useFiles() {
   const { upload, tell, t } = useLink()
   const [files, setFiles] = useState<Chosen[]>([])
   const add = (list: Iterable<File>) => {
-    for (const file of [...list].slice(0, MOST_FILES - files.length)) {
+    const wanted = [...list]
+    const free = MOST_FILES - files.length
+    if (wanted.length > free) tell('say', t('write.tooMany'))
+    for (const file of wanted.slice(0, free)) {
       if (file.size > MOST_BYTES) {
         tell('say', t('write.tooLarge'))
         continue

@@ -67,6 +67,8 @@ function Forwarding({ frame, message, act, onClose }: { frame: Frame; message: M
 
 const sizeOf = (bytes: number): string => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
+const MOST_BYTES = 20 * 1024 * 1024
+
 function Opened({ message, onClose }: { message: MessageView; onClose: () => void }) {
   const t = useT()
   const { file } = message
@@ -74,8 +76,9 @@ function Opened({ message, onClose }: { message: MessageView; onClose: () => voi
   const isPicture = message.kind === 'image' || file.media_type.startsWith('image/')
   return (
     <Dialog title={file.name} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
-      {isPicture ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
-      <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size)}` : t('file.load')} file={`d:${file.address}`} />
+      {file.ready ? null : <Text tone="muted">{t(file.size > MOST_BYTES ? 'write.tooLarge' : 'file.waits')}</Text>}
+      {isPicture && file.ready ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
+      {file.ready ? <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size)}` : t('file.load')} file={`d:${file.address}`} /> : null}
     </Dialog>
   )
 }

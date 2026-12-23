@@ -74,7 +74,7 @@ export type SeatView = { person: string; name: string; state: string; here: bool
 export type MemberView = { person: string; name: string; role: string; membership: string; status: Status }
 export type BookmarkView = { id: number; title: string; address: string }
 export type WishView = { person: string; name: string }
-export type FileView = { address: string; name: string; media_type: string; size: number }
+export type FileView = { address: string; name: string; media_type: string; size: number; ready: boolean }
 export type Quote = { event: string; name: string; words: string }
 export type ReactionView = { key: string; count: number; names: Array<string>; mine: string | null }
 

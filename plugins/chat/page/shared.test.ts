@@ -14,6 +14,7 @@ import { entryOf, stepped } from './meetings/Week.tsx'
 import { codeOf } from './screens/Meetings.tsx'
 import { numbered } from './shared/Frame.tsx'
 import { isPhone } from './shared/phone.ts'
+import { inTurn } from './shared/queue.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
 import { spanOf } from './shared/clock.ts'
@@ -219,4 +220,20 @@ test('a phone is told from a desk and a tablet', () => {
 
 test('an area shows no number for nothing and for more than the side bar takes', () => {
   expect([0, 1, 9999, 10_000].map(numbered)).toEqual([undefined, 1, 9999, undefined])
+})
+
+test('only so many requests run at once, all get their answer, and a failed one holds nothing up', async () => {
+  let running = 0
+  let most = 0
+  const ask = inTurn(3, async (number: number) => {
+    running += 1
+    most = Math.max(most, running)
+    await new Promise((resolve) => setTimeout(resolve, 2))
+    running -= 1
+    if (number === 1) throw new Error('refused')
+    return number
+  })
+  const answers = await Promise.allSettled([...Array(12).keys()].map((number) => ask(number)))
+  expect(most).toBe(3)
+  expect(answers.map((one) => one.status)).toEqual([...Array(12).keys()].map((number) => (number === 1 ? 'rejected' : 'fulfilled')))
 })

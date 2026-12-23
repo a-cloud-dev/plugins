@@ -24,6 +24,7 @@ pub struct Place {
     pub panel: Option<String>,
     pub pages: Option<u8>,
     pub list: Option<String>,
+    pub file: Option<String>,
 }
 
 #[data]

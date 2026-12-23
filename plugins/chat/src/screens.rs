@@ -92,7 +92,7 @@ pub fn opened(
     if line.entering {
         chat::join(&room)?;
     }
-    let files = match place.panel.as_deref() {
+    let mut files = match place.panel.as_deref() {
         Some("files") => Some(search::files(caller, &frame.rooms, &room)?),
         _ => None,
     };
@@ -101,20 +101,26 @@ pub fn opened(
         Some(_) => notices::lines(caller, &frame.rooms)?,
         None => Vec::new(),
     };
-    let opened = room::open(caller, &room, &place)?;
+    let mut opened = room::open(caller, &room, &place)?;
     let answers = if line.posts {
         room::answers(&room, &opened.messages)?
     } else {
         Vec::new()
     };
     let threaded = opened.thread.iter().flat_map(|thread| &thread.messages);
-    let every: Vec<_> = opened
-        .messages
+    let newest_first = files
         .iter()
-        .chain(threaded)
-        .chain(files.iter().flatten())
-        .collect();
-    let copies = media::copies(&every)?;
+        .flatten()
+        .chain(threaded.rev())
+        .chain(opened.messages.iter().rev());
+    let copies = media::copies(newest_first, place.file.as_deref())?;
+    media::mark_ready(&mut opened.messages, &copies);
+    if let Some(thread) = &mut opened.thread {
+        media::mark_ready(&mut thread.messages, &copies);
+    }
+    if let Some(files) = &mut files {
+        media::mark_ready(files, &copies);
+    }
     let answer = show(&Talk {
         frame,
         room: line,

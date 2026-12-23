@@ -22,6 +22,7 @@ pub struct FileView {
     pub name: String,
     pub media_type: String,
     pub size: u64,
+    pub ready: bool,
 }
 
 #[data]
@@ -116,6 +117,7 @@ fn file_of(content: &Value) -> Option<FileView> {
             .pointer("/info/size")
             .and_then(Value::as_u64)
             .unwrap_or_default(),
+        ready: false,
     })
 }
 

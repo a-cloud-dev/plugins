@@ -92,7 +92,7 @@ export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: S
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
-  const addresses = messages.flatMap(({ kind, file }) => (file ? [`d:${file.address}`, ...(kind === 'image' || file.media_type.startsWith('image/') ? [`i:${file.address}`] : [])] : []))
+  const addresses = messages.flatMap(({ kind, file }) => (file?.ready ? [`d:${file.address}`, ...(kind === 'image' || file.media_type.startsWith('image/') ? [`i:${file.address}`] : [])] : []))
   return Object.fromEntries(addresses.map((address) => [address, address]))
 }
 
@@ -110,6 +110,7 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const wish = (what: NonNullable<Wished>['wish'], id: string) => {
     const message = [...messages, ...(thread?.messages ?? []), ...(files ?? [])].find((one) => one.id === id)
     if (message) onWish({ wish: what, message })
+    return message
   }
   return {
     key: (said) => (said === 'searchHere' ? act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" `)}`) : onKey(String(said))),
@@ -123,7 +124,10 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
     },
     newer: () => void visit('get', pathOf(room.id, { after: newer, list: data.list })),
     newest: () => void visit('get', pathOf(room.id, { list: data.list })),
-    file: (said) => wish('file', String(said)),
+    file: (said) => {
+      const found = wish('file', String(said))
+      if (found?.file && !found.file.ready) open({ thread: thread?.root, panel, file: found.file.address })
+    },
     wish: (said) => {
       const { wish: what, message } = said as { wish: 'remind' | 'forward'; message: string }
       wish(what, message)

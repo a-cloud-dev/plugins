@@ -43,6 +43,12 @@ function Asked({ head, act }: { head: RoomHead; act: Act }) {
   )
 }
 
+const freshOf = (wished: Wished, data: Data | null): Wished => {
+  if (wished === null || data === null) return wished
+  const all = [...data.messages, ...(data.thread?.messages ?? []), ...(data.files ?? [])]
+  return { ...wished, message: all.find((one) => one.id === wished.message.id) ?? wished.message }
+}
+
 const PANELS = new Set(['members', 'pins', 'about'])
 
 export function Desk({ frame, area, data, notices = null, calls = null }: { frame: FrameData; area: Rail['area']; data: Data | null; notices?: NoticeLine[] | null; calls?: CallLine[] | null }) {
@@ -61,7 +67,7 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
       {data ? <Asked head={data.head} act={act} /> : null}
       <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
-      <Wishes wished={wished} frame={frame} act={act} onClose={() => wish(null)} />
+      <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />
     </Frame>
   )
 }

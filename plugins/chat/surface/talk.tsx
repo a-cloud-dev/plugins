@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { de } from '../page/texts/de.ts'
 import { en } from '../page/texts/en.ts'
+import { inTurn } from '../page/shared/queue.ts'
 import { ActivityList } from './talk/ActivityList.tsx'
 import { LinkContext } from './talk/context.ts'
 import { readyToType } from './talk/ready.ts'
@@ -14,6 +15,9 @@ import { Room } from './talk/Room.tsx'
 import './talk/talk.css'
 import './talk/rail.css'
 import './talk/calls.css'
+
+const UPLOADS = 2
+const READS = 4
 
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download'>
 
@@ -48,8 +52,8 @@ export default function draw(surface: SurfaceArea<DeskData>): void {
     call: callsOf(surface),
     tell: (type, data = null) => surface.send(type, data),
     wish: (wish, message) => surface.send('wish', { wish, message: message.id }),
-    upload: surface.upload,
-    read: surface.read,
+    upload: inTurn(UPLOADS, surface.upload),
+    read: inTurn(READS, surface.read),
     open: surface.open,
     download: surface.download,
     addressOf: (path) => `${new URL(surface.assets, location.href).origin}/apps/chat${path}`,

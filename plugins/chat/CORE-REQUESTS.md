@@ -39,7 +39,7 @@ A page cannot show a file of a room. The plugin copies it into its own storage f
 
 ## 13. The stand-in differs from the server
 
-Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in the content, and whether a thread holds its first message.
+Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in the content, and whether a thread holds its first message. New with d71ddcb: a file of a message may be kept on the server but not in the stand-in (`the content of a file or message is not yours to keep`), so no test sees a file of a room arrive on a page.
 
 ## 14. Smaller things
 
