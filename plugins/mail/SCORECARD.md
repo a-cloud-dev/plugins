@@ -100,14 +100,14 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 
 ## With 10,000 messages
 
-One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 7d7c1397 (inbox sorted by importance, unread or stars: 6496f3cd; the browser: 9628b4f1) and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
+One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 7d7c1397 (the browser: 9628b4f1) and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
 
 | Page | Median ms | Worst ms |
 | --- | --- | --- |
 | Inbox, first tab | 49 | 53 |
-| Inbox, important first | 73 | **108** (one of nine) |
-| Inbox, unread first | 69 | 76 |
-| Inbox, starred first | 63 | 80 |
+| Inbox, important first | 52 | 97 |
+| Inbox, unread first | 43 | 54 |
+| Inbox, starred first | 43 | 50 |
 | Promotions | 61 | 74 |
 | Social, empty | 60 | 74 |
 | All mail | 47 | 54 |
@@ -140,11 +140,13 @@ Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: f
 | Delete from the list | 1 / 1 (`#`) | 1 / 1 | under 0.1 |
 | Archive three | 4 / 6 (`x j x j x e`) | 4 / 6 | 0.1 |
 | Answer and send | 2 / 2 (`r`, `Ctrl+Enter`) | 2 / 2 | 0.6 |
-| Write to somebody known | 2 / 5 | 2 / 5 | 1.0 |
+| Write to somebody known | 2 / 5 | 2 / ⬇ **17**: 3 times Tab to the subject, 11 times Tab through the tool bar into the text, core request 1 | 1.0 |
 | Give a label | 3 / 2 (`l`, name, `Enter`) | 3 / 2 | 0.2 |
 | Snooze until the first suggestion | 2 / 2 (`b`, `Enter`) | 2 / 2 | 0.3 |
 | Search a word | 1 / 2 (`/`, word, `Enter`) | 1 / 2 | 0.3 |
 | Undo the last action | 1 / 1 (`z`) | 1 / 1 | 0.4 for four in a row |
+
+Without a mouse, walked on 7d7c1397: write (`c`), choose a person, subject, text, send (`Ctrl+Enter`); then open, answer (`r`), send, archive (`e`) and undo (`z`). Everything is reached, nothing holds the keyboard. The keyboard stands in "To" after `c` and in the text after `r`; after sending it is at the start of the page, and the letters work again at once.
 
 ## Clearly better
 
@@ -169,6 +171,6 @@ Compared with the public help of Gmail, not with a trial in an account.
 ## Not done
 
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
-- Searching for a word with 10,000 messages takes about 230 ms on the server, once 485,, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
+- Searching for a word with 10,000 messages takes about 220 ms on the server, once 499, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
 - Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
 - Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

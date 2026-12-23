@@ -31,7 +31,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **What:** `Hotkey` counts for the whole page. With two `DockWindow`s open, both ask for `mod+enter`, and the first one registered gets it, wherever the keyboard is.
 - **What a person notices:** with several messages open, Ctrl+Enter does not send but says that "Send" in the right window is meant. Anything else could send the wrong message.
 - **Letters:** a letter counts whenever the keyboard is not in a text. Tab after the subject goes to the tool bar of `RichText`, and whoever types on there archives and deletes mails. Mail registers no letters while a window is open; the list and the conversation still hear them when they have the keyboard.
-- **Wished:** a `Hotkey` inside a `DockWindow` counts while the keyboard is in that window, a letter of the page never counts there, and Tab from the field before a `RichText` goes into the text (the tool bar with Shift+Tab or Alt+F10).
+- **Wished:** a `Hotkey` inside a `DockWindow` counts while the keyboard is in that window, a letter of the page never counts there, and Tab from the field before a `RichText` goes into the text (the tool bar with Shift+Tab or Alt+F10). Counted: from the subject into the text it is 11 times Tab, in Gmail once. It is the most used way of writing without a mouse and the one daily task where Mail needs more keys than Gmail.
 
 ## 14. Leaving a page with unsaved words
 
