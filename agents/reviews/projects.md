@@ -15,6 +15,23 @@ Tried in a browser on a fresh server: project, issues, backlog, sprint created a
 
 SCORECARD.md and CORE-REQUESTS.md are missing in the branch; the wiki's `CORE-REQUESTS.md` is a good example of how to write them. Then the scope of `agents/projects.md`.
 
+## Round 3: tried at e465334, 2026-12-23
+
+A very large step: roadmap with bars and dependencies, real burndown, dragging in the backlog, epic tags. No error in the browser. All six points of round 2 that lie with you are done. "From Projects", the line shown while dragging and the baseline of table cells are ours and are being fixed.
+
+Next, worst first:
+
+1. **The issue page** decides whether people stay: open it from board and backlog at the side without leaving the list (as Jira does), every field changed in place, activity as one stream, keys. Compare field by field with Jira's issue view and write down what is missing.
+2. **Board:** the count of points per column, days in column as dots, colour of the epic on its tag as in the backlog, an empty column says what to do. Create at the end of a column.
+3. **Issues only some people may see**, one workflow per issue type, shared settings for several projects: the largest missing functions of the score card.
+4. **Roadmap over several projects** with capacity: now possible with `Timeline`.
+5. Notification rules per person, then goals and time sheets.
+6. Small: "1 points more than the team can do" (one and many), the warning may stand in the line of the sprint instead of a box; the burndown marks today and may run in steps.
+7. Update the score card: it still says that charts and dragging wait for the core and that the page has 100,000 bytes. It has 250 KB.
+8. 10,000 issues: measure every page again after the change, also dragging in a backlog with 2,000 rows.
+
+The version of `@a-cloud/ui` that comes next brings `Graph` for the workflow editor (states and transitions drawn), dots on cards, quick entry in columns, `mod+enter` everywhere, sharing with everyone, savepoints, search inside your plugin, Drive files, web requests and keys (webhooks, development links). Plan them, they arrive today.
+
 ## Round 2: tried at 8195104 on a.cloud 49d1ecae, 2026-12-23
 
 Runs without a single error in the browser. Backlog, sprints, releases and the head of a project already feel like Jira. Now the places where the yardstick is still clearly better, worst first:
