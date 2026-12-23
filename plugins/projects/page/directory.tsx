@@ -55,7 +55,7 @@ export function Directory({ frame, found, q, archived }: DirectoryProps) {
           />
         ))}
       </List>
-      <CreateProject open={adding} onClose={() => setAdding(false)} />
+      <CreateProject projects={frame.projects} open={adding} onClose={() => setAdding(false)} />
     </Shell>
   )
 }

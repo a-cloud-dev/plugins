@@ -1,5 +1,5 @@
 {
-  "migration": 13,
+  "migration": 14,
   "floor": 5,
   "tables": [
     {
@@ -316,6 +316,14 @@
           "name": "options",
           "type": "json",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "origin_id",
+          "type": "i64",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -848,6 +856,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "origin_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ]
     },
@@ -1016,6 +1032,14 @@
         {
           "name": "rights",
           "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "follows_id",
+          "type": "i64",
           "nullable": true,
           "unique": false,
           "index": false,
@@ -1470,6 +1494,14 @@
           "name": "position",
           "type": "i32",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "origin_id",
+          "type": "i64",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

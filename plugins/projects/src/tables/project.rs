@@ -19,6 +19,7 @@ pub struct Project {
     pub created_at: i64,
     pub archived_at: Option<i64>,
     pub rights: Option<Json<Rights>>,
+    pub follows_id: Option<i64>,
 }
 
 #[derive(Table)]

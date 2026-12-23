@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::project::workflow::{self, Step};
-use crate::project::{boards, gate, layout};
+use crate::project::{boards, directory, gate, layout, sharing};
 use crate::tables::IssueVersion;
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
@@ -94,6 +94,7 @@ fn add_status(project: i64, name: &str, kind: &str) -> Result<()> {
         name: input::name(name, 60)?,
         category: category(kind)?,
         position: i32::try_from(position).unwrap_or(i32::MAX),
+        origin_id: None,
     }))?;
     Ok(())
 }
@@ -167,6 +168,7 @@ fn add_type(project: i64, name: &str, icon: &str, color: &str, level: i32) -> Re
         level,
         position: i32::try_from(position).unwrap_or(i32::MAX),
         layout: None,
+        origin_id: None,
     }))?;
     Ok(())
 }
@@ -239,6 +241,7 @@ fn add_field(project: i64, name: &str, kind: &str, options: Vec<String>) -> Resu
         name: input::name(name, 60)?,
         kind: kind.to_owned(),
         options: Json(options),
+        origin_id: None,
     }))?;
     Ok(())
 }
@@ -342,8 +345,23 @@ fn release(project: i64, change: ConfigChange) -> Result<()> {
 
 pub fn apply(project: i64, change: ConfigChange) -> Result<()> {
     access::require(project, Level::Admin)?;
+    let change = match change {
+        ConfigChange::Follow { project: source } => {
+            let source = source.map(|key| directory::resolve(&key)).transpose()?;
+            sharing::follow(project, source)?;
+            return signals::members_changed(project);
+        }
+        change => change,
+    };
+    let is_shared = change.is_shared();
+    if is_shared {
+        sharing::own_settings(project)?;
+    }
     if let Some(rest) = steps(project, change)? {
         catalogue(project, rest)?;
+    }
+    if is_shared {
+        sharing::pass_on(project)?;
     }
     signals::members_changed(project)
 }

@@ -8,6 +8,7 @@ pub mod gate;
 pub mod layout;
 pub mod members;
 pub mod rights;
+pub mod sharing;
 pub mod workflow;
 
 use acloud::prelude::*;
@@ -35,6 +36,8 @@ pub struct CreateProject {
     pub description: Option<String>,
     #[serde(default)]
     pub examples: bool,
+    #[serde(default)]
+    pub like: Option<String>,
 }
 
 #[acloud::data]
@@ -110,12 +113,14 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
         created_at: dates::now(),
         archived_at: None,
         rights: None,
+        follows_id: None,
     })
 }
 
 pub fn create(input: CreateProject) -> Result<Project> {
     let creator = access::person();
-    let with_examples = input.examples && defaults::has_examples(&input.kind);
+    let like = input.like.clone().filter(|key| !key.is_empty());
+    let with_examples = like.is_none() && input.examples && defaults::has_examples(&input.kind);
     let template = input.kind.clone();
     let new = checked(input, &creator)?;
     let lead = new.lead_id.clone().unwrap_or_else(|| creator.clone());
@@ -130,6 +135,9 @@ pub fn create(input: CreateProject) -> Result<Project> {
     }
     project.resource().register_shared(&members)?;
     defaults::seed(&project, &template)?;
+    if let Some(key) = like {
+        sharing::begin(&project, directory::resolve(&key)?)?;
+    }
     if with_examples {
         examples::fill(&project)?;
     }
@@ -163,6 +171,7 @@ pub fn update(id: i64, input: UpdateProject) -> Result<Project> {
 
 pub fn remove(id: i64) -> Result<()> {
     let (project, _) = access::project(id, Level::Admin)?;
+    sharing::release(project.id.get())?;
     signals::project_removed(&project)?;
     project.resource().unregister()?;
     crate::issue::attach::release_of_project(project.id.get())?;

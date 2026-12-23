@@ -83,6 +83,7 @@ fn types(project: i64, seeds: &[TypeSeed], is_tracker: bool) -> Result<()> {
             } else {
                 None
             },
+            origin_id: None,
         })?;
     }
     Ok(())
@@ -110,6 +111,7 @@ pub fn seed(project: &Project, template: &str) -> Result<()> {
             name: (*name).to_owned(),
             category: (*category).to_owned(),
             position,
+            origin_id: None,
         })?;
         ColumnStatus::insert(NewColumnStatus {
             column_id: column.id.get(),

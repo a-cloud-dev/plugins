@@ -19,6 +19,10 @@ pub struct ColumnInput {
     rename_all_fields = "camelCase"
 )]
 pub enum ConfigChange {
+    Follow {
+        #[serde(default)]
+        project: Option<String>,
+    },
     SetSecurity {
         level: LevelInput,
     },
@@ -120,6 +124,26 @@ pub enum ConfigChange {
     DeleteField {
         id: i64,
     },
+}
+
+impl ConfigChange {
+    pub fn is_shared(&self) -> bool {
+        matches!(
+            self,
+            Self::AddStatus { .. }
+                | Self::RenameStatus { .. }
+                | Self::DeleteStatus { .. }
+                | Self::OwnWorkflow { .. }
+                | Self::AddTransition { .. }
+                | Self::RemoveTransition { .. }
+                | Self::SetGate { .. }
+                | Self::AddType { .. }
+                | Self::EditType { .. }
+                | Self::DeleteType { .. }
+                | Self::AddField { .. }
+                | Self::DeleteField { .. }
+        )
+    }
 }
 
 impl From<crate::project::config::ColumnView> for ColumnInput {

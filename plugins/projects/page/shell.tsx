@@ -58,7 +58,7 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
       <Hotkey keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
       <Hotkey keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
       <CreateIssue request={creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />
-      <CreateProject open={adding} onClose={() => setAdding(false)} />
+      <CreateProject projects={frame.projects} open={adding} onClose={() => setAdding(false)} />
     </Page>
   )
 }

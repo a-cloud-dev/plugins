@@ -13,6 +13,7 @@ pub struct IssueType {
     pub level: i32,
     pub position: i32,
     pub layout: Option<Json<crate::project::layout::Layout>>,
+    pub origin_id: Option<i64>,
 }
 
 #[derive(Table)]
@@ -74,6 +75,7 @@ pub struct Status {
     pub name: String,
     pub category: String,
     pub position: i32,
+    pub origin_id: Option<i64>,
 }
 
 #[derive(Table)]
@@ -121,4 +123,5 @@ pub struct CustomField {
     pub name: String,
     pub kind: String,
     pub options: Json<Vec<String>>,
+    pub origin_id: Option<i64>,
 }
