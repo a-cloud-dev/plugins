@@ -11,7 +11,7 @@ use crate::list::{self, ListQuery};
 use crate::mailbox::{self, Contacted, Letter};
 use crate::mirror::ids_json;
 use crate::text::fold;
-use crate::vcard;
+use crate::vcard::{self, Labeled};
 
 const MOST_SHOWN: usize = 100;
 
@@ -101,11 +101,27 @@ pub fn others(books: &Books, person: &str) -> Result<Circle> {
     Ok(found)
 }
 
-pub fn letters(books: &Books, id: Id) -> Result<Vec<Letter>> {
-    let node = change::one(books, id)?.node()?;
-    let addresses = vcard::fields(&node).emails.into_iter();
-    let addresses: Vec<String> = addresses.map(|one| one.value).collect();
-    mailbox::letters(&addresses)
+#[acloud::data]
+pub struct Letters {
+    pub letters: Vec<Letter>,
+    pub numbers: Vec<Labeled>,
+}
+
+pub fn letters(books: &Books, person: &str, id: Id) -> Result<Letters> {
+    let held = change::one(books, id)?;
+    let fields = vcard::fields(&held.node()?);
+    let addresses: Vec<String> = fields.emails.into_iter().map(|one| one.value).collect();
+    let letters = mailbox::letters(&addresses)?;
+    let numbers = if books.by_mirror(held.mirror)?.can_write() {
+        let texts = mailbox::written_by(&addresses, &letters).unwrap_or_else(|error| {
+            acloud::log::warn!("mails of a contact could not be read: {:?}", error.kind());
+            Vec::new()
+        });
+        details::numbers(person, id, &fields.phones, &texts)?
+    } else {
+        Vec::new()
+    };
+    Ok(Letters { letters, numbers })
 }
 
 pub fn addresses(books: &Books, label: &str, ids: &[Id]) -> Result<Vec<String>> {

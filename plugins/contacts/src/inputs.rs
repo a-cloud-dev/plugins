@@ -19,6 +19,8 @@ pub struct StarInput {
 pub struct DetailInput {
     pub id: Id,
     pub address: String,
+    #[serde(default)]
+    pub label: String,
 }
 
 #[data]

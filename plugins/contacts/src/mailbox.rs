@@ -8,6 +8,7 @@ const PER_CALL: u32 = 100;
 const MOST_CALLS: usize = 5;
 const MOST_LETTERS: u32 = 5;
 const MOST_ADDRESSES: usize = 3;
+const MOST_READ: usize = 3;
 
 pub struct Contacted {
     pub address: String,
@@ -101,6 +102,25 @@ pub fn contacted() -> Result<Option<Vec<Contacted>>> {
             .collect();
         Ok(counted(sent()?, &own))
     })())
+}
+
+pub fn written_by(addresses: &[String], letters: &[Letter]) -> Result<Vec<String>> {
+    let threads: Vec<String> = letters.iter().map(|letter| letter.id.clone()).collect();
+    if threads.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut own = if_allowed(mail::headers(&threads))?.unwrap_or_default();
+    own.retain(|one| {
+        let is_from = |address: &String| address.eq_ignore_ascii_case(&one.sender_address);
+        !one.draft && addresses.iter().any(is_from)
+    });
+    own.sort_by_key(|one| std::cmp::Reverse(one.at));
+    let ids: Vec<String> = own.into_iter().take(MOST_READ).map(|one| one.id).collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let found = if_allowed(mail::messages(&ids))?.unwrap_or_default();
+    Ok(found.into_iter().map(|one| one.text).collect())
 }
 
 pub fn letters(addresses: &[String]) -> Result<Vec<Letter>> {

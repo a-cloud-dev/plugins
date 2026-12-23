@@ -213,4 +213,7 @@ export const people: Record<string, string> = {
   details: 'Fehlende Angaben ergänzen',
   'details.hint': 'Du hast jemandem geschrieben, der wie ein gespeicherter Kontakt heißt, an eine Adresse, die dort fehlt.',
   'details.add': 'Beim Kontakt ergänzen',
+  numbers: 'Nummern aus Mails',
+  'numbers.hint': 'Sie standen unter einer Mail dieser Person und sind noch nicht gespeichert.',
+  'numbers.not': 'Nicht mehr vorschlagen',
 }

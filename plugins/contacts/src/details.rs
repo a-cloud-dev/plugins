@@ -10,8 +10,11 @@ use crate::change::{self, Step};
 use crate::contacted::Mailed;
 use crate::mirror::ids_json;
 use crate::record;
-use crate::text::fold;
+use crate::signature;
+use crate::text::{digits, fold};
 use crate::vcard::{self, Labeled, Patch};
+
+const MOST_NUMBERS: usize = 4;
 
 #[acloud::data]
 #[derive(Clone)]
@@ -61,26 +64,53 @@ pub fn suggest(books: &Books, person: &str, people: &mut [Mailed]) -> Result<()>
     Ok(())
 }
 
-pub fn add(books: &Books, id: Id, address: &str) -> Result<()> {
-    let address = address.trim();
-    if !address.contains('@') {
-        return Err(Error::invalid("a mail address has an @"));
+pub fn numbers(person: &str, id: Id, known: &[Labeled], texts: &[String]) -> Result<Vec<Labeled>> {
+    let mut found: Vec<Labeled> = Vec::new();
+    for text in texts {
+        let had: Vec<Labeled> = known.iter().chain(&found).cloned().collect();
+        found.extend(signature::numbers(text, &had));
+    }
+    if !found.is_empty() {
+        let dismissed = apart::dismissed(person)?;
+        found.retain(|one| !dismissed.contains(&key_of(id, &one.value)));
+        found.truncate(MOST_NUMBERS);
+    }
+    Ok(found)
+}
+
+fn with(mut list: Vec<Labeled>, label: &str, value: &str) -> Vec<Labeled> {
+    list.push(Labeled::new(label, value));
+    list
+}
+
+pub fn add(books: &Books, id: Id, label: &str, value: &str) -> Result<()> {
+    let value = value.trim();
+    let label = if label.is_empty() { "other" } else { label };
+    let is_mail = value.contains('@');
+    if !is_mail && digits(value).len() < 3 {
+        return Err(Error::invalid("this is neither an address nor a number"));
     }
     let now = Timestamp::now();
     change::each(books, &Step::new("changed")?, &[id], |plan, book, held| {
         let mut node = held.node()?;
-        let mut emails = vcard::fields(&node).emails;
-        if emails.iter().any(|one| fold(&one.value) == fold(address)) {
-            return Ok(());
+        let fields = vcard::fields(&node);
+        let mut patch = Patch::default();
+        if is_mail {
+            if fields
+                .emails
+                .iter()
+                .any(|one| fold(&one.value) == fold(value))
+            {
+                return Ok(());
+            }
+            patch.emails = Some(with(fields.emails, label, value));
+        } else {
+            let mut known = fields.phones.iter();
+            if known.any(|one| record::same_number(&one.value, value)) {
+                return Ok(());
+            }
+            patch.phones = Some(with(fields.phones, label, value));
         }
-        emails.push(Labeled {
-            label: "other".to_owned(),
-            value: address.to_owned(),
-        });
-        let patch = Patch {
-            emails: Some(emails),
-            ..Patch::default()
-        };
         vcard::apply(&mut node, patch, now)?;
         plan.save(book, held, &node)
     })?;

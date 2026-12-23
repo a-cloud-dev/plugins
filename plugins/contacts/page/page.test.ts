@@ -197,3 +197,11 @@ test('a long action goes on by itself and adds up what was done', async () => {
   expect(written(page).map((visit) => visit.data)).toEqual([{ step: 's' }, { step: 's', again: 'a', ids: [7, 8] }])
   expect(told(page)).toContain('42')
 })
+
+test('a number found in a mail is added with one press and leaves the list', async () => {
+  const mail = { letters: [], numbers: [{ label: 'mobile', value: '+49 1555 0012345' }] }
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...fields, emails: [{ label: 'work', value: 'ada@example.com' }] } } })), visit: (visit) => (visit.path === '/c/1/mail' ? { value: mail } : {}) })
+  await page.fire(page.find('ListItem', '+49 1555 0012345'), 'action', 'add')
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: '+49 1555 0012345', label: 'mobile' } })
+  expect(page.all('ListItem').some((item) => JSON.stringify(item).includes('0012345'))).toBe(false)
+})

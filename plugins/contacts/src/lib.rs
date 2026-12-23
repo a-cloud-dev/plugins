@@ -29,6 +29,7 @@ mod rest;
 mod screens;
 mod sharing;
 mod shelf;
+mod signature;
 mod store;
 pub mod tables;
 mod tally;

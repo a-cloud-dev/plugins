@@ -81,7 +81,7 @@ fn the_last_mails_with_a_person_are_found_and_stay_with_their_owner() {
         all.sort();
         all
     };
-    let found = kit.data(&format!("/c/{id}/mail"));
+    let found = kit.data(&format!("/c/{id}/mail"))["letters"].clone();
     assert_eq!(subjects(&found), ["Boat", "Re: Tide"]);
     let other = kit.ben().get(&format!("/c/{id}/mail"));
     assert_eq!(other, acloud::pages::Answer::NotFound);
@@ -142,4 +142,42 @@ fn an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed() {
     let emails = kit.person(id)["fields"]["emails"].clone();
     assert_eq!(emails[2], json!({"label": "other", "value": first}));
     assert_eq!(emails.as_array().map(Vec::len), Some(3));
+}
+
+#[test]
+fn a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed() {
+    let mut kit = Kit::start();
+    let id = mira(&mut kit);
+    let receive = |kit: &mut Kit, from: &str, text: &str| {
+        kit.app.stand_ins().mail.receive("1", from, "Tide", text);
+    };
+    receive(
+        &mut kit,
+        "mira@example.com",
+        "Hello\n\nMira\nMobile: +49 1555 0012345\nTel. 030 5550 1234",
+    );
+    receive(
+        &mut kit,
+        "tom@example.com",
+        "To mira@example.com\nMobile: +49 1555 0077777",
+    );
+    let path = format!("/c/{id}/mail");
+    let numbers = kit.data(&path)["numbers"].clone();
+    assert_eq!(
+        numbers,
+        json!([{"label": "mobile", "value": "+49 1555 0012345"}, {"label": "work", "value": "030 5550 1234"}])
+    );
+    kit.post(
+        "/details",
+        json!({"id": id, "address": "+49 1555 0012345", "label": "mobile"}),
+    );
+    assert_eq!(
+        kit.person(id)["fields"]["phones"],
+        json!([{"label": "mobile", "value": "+49 1555 0012345"}])
+    );
+    kit.post(
+        "/details/dismiss",
+        json!({"id": id, "address": "030 5550 1234"}),
+    );
+    assert_eq!(kit.data(&path)["numbers"], json!([]));
 }

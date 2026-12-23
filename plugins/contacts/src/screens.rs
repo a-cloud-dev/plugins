@@ -71,7 +71,7 @@ mod handlers {
 
     #[get("/c/{id}/mail")]
     fn letters(id: Id) -> Result<Answer> {
-        data(&contacted::letters(&Books::seen()?, id)?)
+        data(&contacted::letters(&Books::seen()?, &me()?.id, id)?)
     }
 
     #[get("/person")]
@@ -176,7 +176,7 @@ mod handlers {
 
     #[post("/details")]
     fn add_detail(input: Json<DetailInput>) -> Result<Answer> {
-        details::add(&Books::load()?, input.id, &input.address)?;
+        details::add(&Books::load()?, input.id, &input.label, &input.address)?;
         Ok(done())
     }
 

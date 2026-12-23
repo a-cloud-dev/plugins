@@ -213,4 +213,7 @@ export const people: Record<string, string> = {
   details: 'Add missing details',
   'details.hint': 'You wrote to somebody with the name of a saved contact, at an address the contact lacks.',
   'details.add': 'Add to the contact',
+  numbers: 'Numbers from mails',
+  'numbers.hint': 'These stood under a mail of this person and are not saved yet.',
+  'numbers.not': 'Do not suggest again',
 }

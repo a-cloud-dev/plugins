@@ -70,6 +70,14 @@ pub fn name_key(name: &str) -> Option<String> {
     Some(format!("n:{}", words.join(" ")))
 }
 
+pub fn same_number(a: &str, b: &str) -> bool {
+    let end = |text: &str| {
+        let number = digits(text);
+        number[number.len().saturating_sub(SAME_DIGITS)..].to_owned()
+    };
+    end(a) == end(b)
+}
+
 pub fn keys(fields: &Fields) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for entry in &fields.emails {

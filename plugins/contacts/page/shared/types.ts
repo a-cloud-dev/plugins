@@ -113,4 +113,5 @@ export const usual = (books: Book[]): Book | undefined => books.find((book) => b
 
 export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null }
 export type Circle = { known: boolean; people: Mailed[] }
+export type Letters = { letters: Letter[]; numbers: { label: string; value: string }[] }
 export type Letter = { id: string; subject: string; sender: string; preview: string; at: string }

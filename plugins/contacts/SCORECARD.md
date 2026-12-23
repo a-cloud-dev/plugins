@@ -4,7 +4,7 @@ State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd. The yardstick is Google Cont
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
-**43 functions: 14 better, 18 equal, 9 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
+**43 functions: 14 better, 19 equal, 8 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
 
 ## Function by function
 
@@ -57,7 +57,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Suggestions, merge one, merge all [7078226] | 2 | better | `duplicates_are_suggested_and_merged_without_loss`, B: each says why, shows the result before, and can be put aside |
 | Merge chosen contacts [7078226] | 2 | better | `chosen_contacts_are_merged_with_the_chosen_name`, B: where they differ, one chooses |
 | Take a merge back | 2 | better | B: one click or `z`. In Google only by taking all contacts back to an earlier time [7078226] |
-| Suggestions to add missing details *(known)* | 1 | worse | `an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed`, B: a mail address one wrote to, at the contact of the same name, one click. Google also suggests numbers, jobs and pictures from profiles; there is no such source here |
+| Suggestions to add missing details *(known)* | 1 | equal | `an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed`, `a_number_under_a_mail_of_a_person_is_suggested_added_and_dismissed`, B: a mail address one wrote to, and the telephone numbers under a mail of the person, each with one click. Google also knows jobs and pictures from profiles, which do not exist here |
 
 ### Bring along, take along
 
@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (77 tests against PostgreSQL 17) and `build` are green, 26 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (79 tests against PostgreSQL 17) and `build` are green, 27 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
