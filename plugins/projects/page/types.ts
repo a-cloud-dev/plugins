@@ -95,6 +95,14 @@ export type IssueRow = {
   updatedAt: number
 }
 
+export type SheetData = { from: string; everyone: boolean; person: string; name: string; project: string; lines: { id: string; key: string; title: string; days: number[] }[]; days: number[] }
+
+export type GoalView = { id: number; name: string; description: string; state: string; ownerId: string | null; ownerName: string | null; dueDate: string | null; done: number; total: number; mayEdit: boolean }
+
+export type GoalWork = { id: number; key: string; summary: string; resolved: boolean; done: number; total: number }
+
+export type GoalDetailData = { goal: GoalView; work: GoalWork[]; notes: { id: number; userName: string | null; at: number; state: string; note: string }[] }
+
 export type NamedQuery = { name: string; query: string }
 
 export type BoardSettings = { everywhere: boolean; swimlane: string; cardFields: string[]; quickFilters: NamedQuery[]; lanes: NamedQuery[] }

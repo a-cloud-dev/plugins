@@ -4,6 +4,8 @@ import { ProjectBacklog } from './backlog.tsx'
 import { ProjectBoard } from './board.tsx'
 import { ProjectBoardSetup } from './board-setup.tsx'
 import { Dashboard } from './dashboard.tsx'
+import { Goals } from './goals.tsx'
+import { Timesheet } from './timesheet.tsx'
 import { Directory } from './directory.tsx'
 import { ProjectIssue } from './issue-view.tsx'
 import { ProjectIssues } from './issues.tsx'
@@ -16,6 +18,6 @@ import { YourWork } from './work.tsx'
 import { de, en } from './messages/index.ts'
 
 definePlugin({
-  views: { Dashboard, Directory, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, Search, YourWork },
+  views: { Dashboard, Directory, Goals, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, Search, Timesheet, YourWork },
   messages: { en, de },
 })

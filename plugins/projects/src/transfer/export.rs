@@ -11,7 +11,7 @@ use crate::work::jobs;
 const EXPORT_ROWS: usize = 5_000;
 const KEPT_SECONDS: i64 = 3_600;
 
-fn safe(cell: &str) -> String {
+pub fn safe(cell: &str) -> String {
     if cell.starts_with(['=', '+', '-', '@', '\t', '\r']) {
         format!("'{cell}")
     } else {
@@ -35,16 +35,16 @@ fn record(row: &IssueRow, names: &Lookup) -> [String; 10] {
 }
 
 fn written(rows: &[IssueRow], names: &Lookup) -> Option<String> {
-    let mut out = csv::Writer::from_writer(Vec::new());
     let header = [
         "Key", "Type", "Summary", "Status", "Priority", "Assignee", "Labels", "Points", "Due",
         "Parent",
     ];
-    out.write_record(header).ok()?;
-    for row in rows {
-        out.write_record(record(row, names)).ok()?;
-    }
-    String::from_utf8(out.into_inner().ok()?).ok()
+    let lines = rows.iter().map(|row| record(row, names));
+    table(
+        &std::iter::once(header.map(str::to_owned))
+            .chain(lines)
+            .collect::<Vec<_>>(),
+    )
 }
 
 pub fn csv(query: &str) -> Result<String> {
@@ -67,10 +67,22 @@ pub fn csv(query: &str) -> Result<String> {
     written(&rows, &names).ok_or_else(|| acloud::Error::internal("the export could not be written"))
 }
 
-pub fn file(query: &str) -> Result<Blob> {
-    let made = acloud::blobs::store("issues.csv", "text/csv", csv(query)?.as_bytes())?;
+pub fn table<const N: usize>(rows: &[[String; N]]) -> Option<String> {
+    let mut out = csv::Writer::from_writer(Vec::new());
+    for row in rows {
+        out.write_record(row).ok()?;
+    }
+    String::from_utf8(out.into_inner().ok()?).ok()
+}
+
+pub fn kept(name: &str, text: &str) -> Result<Blob> {
+    let made = acloud::blobs::store(name, "text/csv", text.as_bytes())?;
     made.keep()?;
     let gone = Timestamp::from_unix_seconds(dates::now() + KEPT_SECONDS);
     jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;
     Ok(made)
+}
+
+pub fn file(query: &str) -> Result<Blob> {
+    kept("issues.csv", &csv(query)?)
 }

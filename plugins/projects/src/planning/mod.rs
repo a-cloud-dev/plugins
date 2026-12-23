@@ -10,6 +10,7 @@ pub mod roadmap;
 pub mod scope;
 pub mod setup;
 pub mod sprints;
+pub mod timesheet;
 
 use acloud::prelude::*;
 

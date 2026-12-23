@@ -1,0 +1,135 @@
+use acloud::pages::{Answer, Presentation, show};
+use acloud::prelude::*;
+
+use super::{Frame, Panel, beside_any, frame, with_files};
+use crate::goals::{self, GoalChange, GoalDetail, GoalView};
+use crate::issue::worklogs::WorklogInput;
+use crate::planning::timesheet::{self, Sheet, SheetOpen};
+use crate::project::members::{self, Person};
+
+#[acloud::view]
+pub struct Timesheet {
+    pub frame: Frame,
+    pub sheet: Sheet,
+    pub exported: bool,
+    pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+pub struct Goals {
+    pub frame: Frame,
+    pub goals: Vec<GoalView>,
+    pub closed: bool,
+    pub detail: Option<GoalDetail>,
+    pub people: Vec<Person>,
+}
+
+#[acloud::data]
+pub struct TimeOpen {
+    #[serde(default)]
+    pub week: String,
+    #[serde(default)]
+    pub person: String,
+    #[serde(default)]
+    pub project: String,
+    #[serde(default)]
+    pub issue: String,
+    #[serde(default)]
+    pub export: String,
+}
+
+#[acloud::data]
+pub struct TimeBody {
+    pub issue: String,
+    pub entry: WorklogInput,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct GoalsOpen {
+    #[serde(default)]
+    pub closed: bool,
+    #[serde(default)]
+    pub goal: i64,
+}
+
+#[acloud::data]
+pub struct GoalBody {
+    pub change: GoalChange,
+    pub back: String,
+}
+
+fn show_time(query: TimeOpen) -> Result<Answer> {
+    let panel = beside_any(&query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
+    let open = SheetOpen {
+        week: query.week,
+        person: query.person,
+        project: query.project,
+    };
+    let screen = show(&Timesheet {
+        frame: frame()?,
+        sheet: timesheet::of(&open)?,
+        exported: !query.export.is_empty(),
+        panel,
+    })?;
+    let screen = with_files(screen, issue)?;
+    if query.export.is_empty() {
+        return Ok(screen);
+    }
+    let file = timesheet::file(&open)?;
+    Ok(screen.file("timesheet.csv", &file, Presentation::Download))
+}
+
+fn show_all(query: &GoalsOpen) -> Result<Answer> {
+    let detail = match query.goal {
+        0 => None,
+        id => Some(goals::detail(id)?),
+    };
+    show(&Goals {
+        frame: frame()?,
+        goals: goals::list(query.closed)?,
+        closed: query.closed,
+        people: match &detail {
+            Some(held) if held.goal.may_edit => members::everyone("")?.people,
+            _ => Vec::new(),
+        },
+        detail,
+    })
+}
+
+#[acloud::pages(part)]
+pub mod pages {
+    use acloud::pages::Answer;
+    use acloud::prelude::*;
+
+    use super::{GoalBody, GoalsOpen, TimeBody, TimeOpen};
+    use crate::issue::{self, worklogs};
+    use crate::screens::return_to;
+    use crate::{goals, once};
+
+    #[get("/timesheet")]
+    fn show_timesheet(query: Query<TimeOpen>) -> Result<Answer> {
+        once::during(|| super::show_time(query.0))
+    }
+
+    #[post("/timesheet")]
+    fn log_time(input: Json<TimeBody>) -> Result<Answer> {
+        worklogs::add(issue::by_key(&input.issue)?, &input.entry)?;
+        return_to(&input.back)
+    }
+
+    #[get("/goals")]
+    fn show_goals(query: Query<GoalsOpen>) -> Result<Answer> {
+        once::during(|| super::show_all(&query))
+    }
+
+    #[post("/goals")]
+    fn change_goal(input: Json<GoalBody>) -> Result<Answer> {
+        let GoalBody { change, back } = input.0;
+        match goals::change(change)? {
+            Some(made) => return_to(&format!("/goals?goal={made}")),
+            None => return_to(&back),
+        }
+    }
+}

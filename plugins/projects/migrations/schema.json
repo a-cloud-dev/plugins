@@ -1,5 +1,5 @@
 {
-  "migration": 14,
+  "migration": 15,
   "floor": 5,
   "tables": [
     {
@@ -533,6 +533,150 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "goal",
+      "columns": [
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "owner_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "due_date",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "updated_at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "goal_note",
+      "columns": [
+        {
+          "name": "goal_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "goal",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "note",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "goal_work",
+      "columns": [
+        {
+          "name": "goal_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "goal",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "issue",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "goal_id",
+          "issue_id"
+        ]
       ]
     },
     {
@@ -1680,7 +1824,7 @@
           "type": "text",
           "nullable": false,
           "unique": false,
-          "index": false,
+          "index": true,
           "references": null
         },
         {

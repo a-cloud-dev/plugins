@@ -120,6 +120,7 @@ pub struct Worklog {
     pub issue_id: i64,
     pub user_id: String,
     pub minutes: i32,
+    #[index]
     pub worked_on: String,
     pub note: String,
     pub created_at: i64,

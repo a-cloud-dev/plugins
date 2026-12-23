@@ -28,7 +28,7 @@ export function IssueSearch({ label, value, error, without, onChange }: IssueSea
   }
   return (
     <Stack gap={1}>
-      <TextField label={label} required autoFocus value={text} error={error} hint={t('prj.link.hint')} onChange={(typed) => void search(typed)} />
+      <TextField label={label} required autoFocus={value === ''} value={text} error={error} hint={t('prj.link.hint')} onChange={(typed) => void search(typed)} />
       {hits.length > 0 ? (
         <List label={label}>
           {hits.map((hit) => <ListItem key={hit.id} title={hit.summary.slice(0, 500)} leading={[{ kind: 'text', text: hit.key, tone: 'muted' }]} onPress={() => choose(hit)} />)}

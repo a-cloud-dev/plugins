@@ -1,26 +1,46 @@
 import { Button, Callout, DateField, Dialog, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
+import { IssueSearch } from './issue-search.tsx'
 import { post, remove } from './generated.ts'
 import { dateOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
 import type { PartProps } from './issue.tsx'
 
-const EMPTY = { time: '', date: '', note: '' }
+const EMPTY = { time: '', date: '', note: '', issue: '' }
+
+export type TimeEntry = { minutes: number; workedOn: string | null; note: string }
+
+type TimeDialogProps = { open: boolean; choosing?: string; error: string; onClose: () => void; onLog: (entry: TimeEntry, issue: string) => Promise<boolean> }
+
+export function TimeDialog({ open, choosing, error, onClose, onLog }: TimeDialogProps) {
+  const t = useText()
+  const [draft, setDraft] = useState({ ...EMPTY, issue: choosing ?? '' })
+  const minutes = parseMinutes(draft.time)
+  const set = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
+  const submit = async () => {
+    if (!minutes) return
+    if (!(await onLog({ minutes, workedOn: draft.date || null, note: draft.note }, draft.issue))) return
+    setDraft({ ...EMPTY, issue: choosing ?? '' })
+    onClose()
+  }
+  return (
+    <Dialog title={t('prj.worklog.add')} open={open} onClose={onClose}>
+      <Form error={error} onSubmit={() => void submit()}>
+        {choosing !== undefined ? <IssueSearch label={t('prj.time.issue')} value={choosing} without="" onChange={(issue) => set({ issue })} /> : null}
+        <TextField label={t('prj.worklog.time')} required autoFocus={choosing !== ''} value={draft.time} onChange={(time) => set({ time })} />
+        <DateField label={t('prj.worklog.date')} value={draft.date} onChange={(date) => set({ date })} />
+        <TextField label={t('prj.worklog.note')} value={draft.note} onChange={(note) => set({ note })} />
+        <Buttons label={t('prj.worklog.add')} disabled={!minutes || (choosing !== undefined && draft.issue === '')} onClose={onClose} />
+      </Form>
+    </Dialog>
+  )
+}
 
 export function Worklog({ data, back, adding, onAdding }: PartProps) {
   const t = useText()
   const { act, error } = useAct()
   const { detail, project } = data
-  const [draft, setDraft] = useState(EMPTY)
-  const minutes = parseMinutes(draft.time)
-  const submit = async () => {
-    if (!minutes) return
-    const entry = { minutes, workedOn: draft.date || null, note: draft.note }
-    if (await act('post', post(`/issues/${detail.issue.id}/worklogs`), { entry, back })) {
-      setDraft(EMPTY)
-      onAdding(false)
-    }
-  }
+  const log = (entry: TimeEntry) => act('post', post(`/issues/${detail.issue.id}/worklogs`), { entry, back })
   if (detail.worklogs.length === 0 && !adding) return null
   return (
     <Stack gap={2}>
@@ -42,14 +62,7 @@ export function Worklog({ data, back, adding, onAdding }: PartProps) {
         ))}
       </List>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Dialog title={t('prj.worklog.add')} open={adding} onClose={() => onAdding(false)}>
-        <Form error={error} onSubmit={() => void submit()}>
-          <TextField label={t('prj.worklog.time')} required autoFocus value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
-          <DateField label={t('prj.worklog.date')} value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
-          <TextField label={t('prj.worklog.note')} value={draft.note} onChange={(note) => setDraft({ ...draft, note })} />
-          <Buttons label={t('prj.worklog.add')} disabled={!minutes} onClose={() => onAdding(false)} />
-        </Form>
-      </Dialog>
+      <TimeDialog open={adding} error={error} onClose={() => onAdding(false)} onLog={log} />
     </Stack>
   )
 }
