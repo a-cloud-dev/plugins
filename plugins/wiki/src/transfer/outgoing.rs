@@ -3,9 +3,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use acloud::blobs;
 use acloud::db::statement;
 use acloud::prelude::*;
-use acloud::serde_json::{Value, json};
+use acloud::serde_json::{Value, from_value, json};
 
-use super::pack::{Pack, Piece, join};
+use super::large::{LARGE, Progress, fitting};
+use super::pack::{Pack, join};
 use super::paths::{encoded, free_name, name_for};
 use super::survey::Found;
 use super::written::{Writer, end_of};
@@ -18,7 +19,6 @@ use crate::{attachments, content, html};
 const ROWS: i64 = 5000;
 const PACK_AT_ONCE: i64 = 25;
 const ONE_PIECE: u64 = 32 * 1024 * 1024;
-const ONE_FILE: u64 = 200 * 1024 * 1024;
 const TEXT_AT_ONCE: usize = 1024 * 1024;
 
 type Row = (Id, Option<Id>, String);
@@ -27,7 +27,7 @@ struct Item {
     id: Id,
     page: Id,
     place: String,
-    packed: usize,
+    progress: Progress,
 }
 
 pub fn step(access: &Access, transfer: &mut Transfer) -> Result<()> {
@@ -178,20 +178,34 @@ fn pack_one(
     pack: &mut Pack,
 ) -> Result<Option<usize>> {
     let Ok(found) = access.page(item.page, Role::View) else {
+        item.progress.require(None)?;
         return Ok(Some(0));
     };
     let page = found.page;
     let held = attachments::of(page.id)?;
+    let begun = held.get(item.progress.packed);
+    item.progress.require(begun.map(|one| one.blob.as_str()))?;
     let paths = paths_of(page.id, &held);
-    for (at, one) in held.iter().enumerate().skip(item.packed) {
-        if pack.size() > ONE_PIECE {
-            statement("UPDATE transfer_item SET more = $2 WHERE id = $1")
-                .bind(item.id)
-                .bind(Json(json!({"packed": at})))
-                .execute()?;
+    for (at, one) in held.iter().enumerate().skip(item.progress.packed) {
+        let blob = blobs::get(&one.blob)?;
+        let is_large = blob.size > LARGE;
+        if pack.size() > ONE_PIECE || (is_large && pack.size() > 0) {
+            Progress::at(at).save(item.id)?;
             return Ok(None);
         }
-        pack.file(&paths[at], &blobs::get(&one.blob)?)?;
+        if !is_large {
+            pack.file(&paths[at], &blob)?;
+            continue;
+        }
+        let mut progress = if at == item.progress.packed {
+            item.progress.clone()
+        } else {
+            Progress::at(at)
+        };
+        if !progress.go_on(pack, &paths[at], &blob)? {
+            progress.save(item.id)?;
+            return Ok(None);
+        }
     }
     let doc = content::published_doc(&page)?.unwrap_or_default();
     let mut doc = crate::fills::portable(access, doc)?;
@@ -232,7 +246,7 @@ fn pack(access: &Access, transfer: &mut Transfer) -> Result<()> {
             id,
             page: page.unwrap_or(id),
             place,
-            packed: usize::try_from(more.0["packed"].as_u64().unwrap_or(0))?,
+            progress: from_value(more.0).unwrap_or_default(),
         };
         if page.is_some() {
             match pack_one(access, transfer, &item, &mut pack)? {
@@ -249,23 +263,16 @@ fn pack(access: &Access, transfer: &mut Transfer) -> Result<()> {
         .bind(Json(json!(done)))
         .execute()?;
     transfer.done += i32::try_from(done.len())?;
-    transfer.work.0.pieces.push(pack.finish()?);
+    if pack.size() > 0 {
+        transfer.work.0.pieces.push(pack.finish()?);
+    }
     Ok(())
 }
 
 fn finish(transfer: &mut Transfer) -> Result<()> {
     let work = &mut transfer.work.0;
     let left = &work.pieces[work.joined.min(work.pieces.len())..];
-    let mut size = 0;
-    let some: Vec<Piece> = left
-        .iter()
-        .take_while(|piece| {
-            let is_first = size == 0;
-            size += piece.body + piece.directory;
-            is_first || size <= ONE_FILE
-        })
-        .cloned()
-        .collect();
+    let some = left[..fitting(left)].to_vec();
     if some.is_empty() {
         transfer.enter("done");
         return Ok(());

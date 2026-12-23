@@ -12,7 +12,7 @@ use crate::jobs::work::RELEASE_FILES;
 use crate::language::refuse;
 use crate::tables::{Attachment, NewAttachment};
 
-const MOST_BYTES: u64 = 25 * 1024 * 1024;
+pub const MOST_BYTES: u64 = 250 * 1024 * 1024;
 const MOST_PER_PAGE: i64 = 200;
 const MOST_RELEASED: usize = 500;
 pub const COVER_PREFIX: &str = "attachment:";
@@ -91,8 +91,8 @@ pub fn rows(found: &[Attachment]) -> Vec<AttachmentRow> {
 pub fn fits(file: &Blob) -> Result<()> {
     if file.size > MOST_BYTES {
         return Err(refuse(
-            "A file can have at most 25 MB",
-            "Eine Datei darf höchstens 25 MB haben",
+            "A file can have at most 250 MB",
+            "Eine Datei darf höchstens 250 MB haben",
         ));
     }
     Ok(())

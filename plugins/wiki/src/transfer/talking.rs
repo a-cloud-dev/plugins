@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use acloud::serde_json::{Value, from_slice, from_value, json};
 
 use super::incoming::text_at;
+use super::load::Load;
 use super::remarks::{Remark, name_of};
 use super::settle::{Asked, settle};
 use super::{Problem, json_list};
@@ -72,6 +73,7 @@ fn body_of(
         hints: &[],
         files: &[],
         people,
+        load: &Load::default(),
     };
     settle(&asked, &mut blocks, None)?;
     let doc = document(blocks);

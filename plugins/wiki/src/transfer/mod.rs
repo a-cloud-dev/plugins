@@ -1,6 +1,8 @@
 mod archive;
 mod entities;
 mod incoming;
+mod large;
+mod load;
 mod outgoing;
 mod pack;
 mod paths;
@@ -28,6 +30,7 @@ use crate::language::refuse;
 use crate::pages::{self, Place};
 use crate::tables::{NewTransfer, NewTransferItem, Transfer, TransferItem};
 pub use archive::{Archive, open as open_archive};
+use load::Load;
 pub use pack::Pack;
 use pack::Piece;
 pub use paths::{joined, last, media_type};
@@ -65,6 +68,8 @@ pub struct Work {
     pub page: Option<Id>,
     pub pieces: Vec<Piece>,
     pub joined: usize,
+    #[serde(default)]
+    pub load: Load,
     pub results: Vec<ResultFile>,
 }
 
@@ -124,6 +129,7 @@ impl Transfer {
         blobs.extend(work.facts.take());
         blobs.extend(work.people.take());
         blobs.extend(work.remarks.take());
+        blobs.extend(work.load.scratch());
         blobs.extend(work.pieces.drain(..).map(|piece| piece.blob));
         blobs.iter().try_for_each(|blob| blobs::release(blob))
     }
@@ -253,6 +259,9 @@ fn skip_broken(transfer: &mut Transfer) -> Result<bool> {
         transfer.enter("done");
         return Ok(true);
     }
+    if transfer.work.0.load.give_up()? {
+        return Ok(true);
+    }
     if !matches!(transfer.state.as_str(), "filling" | "packing") {
         return Ok(false);
     }
@@ -266,6 +275,9 @@ fn skip_broken(transfer: &mut Transfer) -> Result<bool> {
     let Some((title,)) = broken else {
         return Ok(false);
     };
+    for blob in large::unfinished(&mut transfer.work.0.pieces) {
+        blobs::release(&blob)?;
+    }
     transfer.note(Problem::new("broken", &title, ""));
     transfer.done += 1;
     Ok(true)

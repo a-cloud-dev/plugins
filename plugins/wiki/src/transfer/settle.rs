@@ -1,18 +1,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
+use acloud::blobs;
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
 use super::archive::Archive;
+use super::load::{Heavy, Load, ONE_LOAD};
 use super::paths::{joined, last, media_type};
 use super::remarks::name_of;
 use crate::blocks::{key_in, renew};
 use crate::document::{PAGE_PREFIX, UPLOAD, link_of};
 use crate::webpage::{FILE, PAGE, PERSON_LINK, TITLE};
 use crate::{attachments, pixels};
-
-const MOST_BYTES: u64 = 25 * 1024 * 1024;
 
 #[data]
 #[derive(Clone, Default)]
@@ -30,6 +30,12 @@ pub struct Asked<'a> {
     pub hints: &'a [FileHint],
     pub files: &'a [(String, String)],
     pub people: &'a BTreeMap<String, String>,
+    pub load: &'a Load,
+}
+
+pub enum Settled {
+    Missing(BTreeSet<String>),
+    Waits(Heavy),
 }
 
 #[derive(Clone)]
@@ -42,6 +48,7 @@ pub struct Shown {
 struct Known {
     pages: BTreeMap<String, Id>,
     files: BTreeMap<String, Option<Shown>>,
+    lost: BTreeSet<String>,
 }
 
 pub fn is_far(address: &str) -> bool {
@@ -100,10 +107,7 @@ impl Asked<'_> {
         Ok(found)
     }
 
-    fn attach(&self, archive: &mut Archive, path: &str, known: &mut Known) -> Result<()> {
-        if known.files.contains_key(path) {
-            return Ok(());
-        }
+    fn told<'a>(&'a self, path: &'a str) -> (&'a str, &'a str) {
         let hint = self.hints.iter().find(|hint| hint.path == path);
         let told = self
             .files
@@ -117,11 +121,34 @@ impl Asked<'_> {
             .map(|hint| hint.media_type.as_str())
             .filter(|kind| kind.contains('/') && kind.len() < 127 && !kind.contains(';'))
             .unwrap_or_else(|| media_type(if name.contains('.') { name } else { path }));
-        let blob = archive.blob(path, name, kind, MOST_BYTES)?;
+        (name, kind)
+    }
+
+    fn heavy(&self, archive: &Archive, paths: &[String]) -> Option<Heavy> {
+        let mut sum = 0;
+        for path in paths.iter().filter(|path| self.load.of(path).is_none()) {
+            sum += archive.size(path);
+            if sum > ONE_LOAD {
+                let (name, kind) = self.told(path);
+                return Some(Heavy::new(path, name, kind));
+            }
+        }
+        None
+    }
+
+    fn attach(&self, archive: &mut Archive, path: &str, known: &mut Known) -> Result<()> {
+        let (name, kind) = self.told(path);
+        let blob = match self.load.of(path) {
+            Some(ready) => ready.blob.as_deref().map(blobs::get).transpose()?,
+            None => archive.blob(path, name, kind, ONE_LOAD)?,
+        };
         let made = match &blob {
             Some(blob) => attachments::keep(self.page, self.person, blob).ok(),
             None => None,
         };
+        if made.is_none() {
+            known.lost.insert(name.to_owned());
+        }
         let shown = made.filter(|one| attachments::is_picture(&one.media_type));
         let shown = shown.map(|one| Shown {
             blob: one.blob,
@@ -129,6 +156,19 @@ impl Asked<'_> {
         });
         known.files.insert(path.to_owned(), shown);
         Ok(())
+    }
+
+    fn paths(&self, archive: &Archive, named: &BTreeSet<String>, known: &Known) -> Vec<String> {
+        let told = self.files.iter().map(|(path, _)| path);
+        let mut paths: BTreeSet<String> = named
+            .iter()
+            .chain(told)
+            .filter(|address| !address.starts_with(TITLE) && !is_far(address))
+            .map(|address| self.path(address))
+            .collect();
+        paths.extend(self.hints.iter().map(|hint| hint.path.clone()));
+        paths.retain(|path| !known.pages.contains_key(path) && archive.has(path));
+        paths.into_iter().collect()
     }
 }
 
@@ -267,7 +307,7 @@ pub fn settle(
     asked: &Asked,
     blocks: &mut [Value],
     archive: Option<&mut Archive>,
-) -> Result<BTreeSet<String>> {
+) -> Result<Settled> {
     let mut links = BTreeSet::new();
     let mut pictures = BTreeSet::new();
     for block in blocks.iter() {
@@ -275,28 +315,23 @@ pub fn settle(
     }
     let mut known = Known {
         pages: asked.pages(&links)?,
-        files: BTreeMap::new(),
+        ..Known::default()
     };
     if let Some(archive) = archive {
-        let hinted = asked.hints.iter().map(|hint| hint.path.clone());
-        let told = asked.files.iter().map(|(path, _)| path);
-        let named = links.iter().chain(&pictures).chain(told);
-        let mut paths: BTreeSet<String> = named
-            .filter(|address| !address.starts_with(TITLE) && !is_far(address))
-            .map(|address| asked.path(address))
-            .collect();
-        paths.extend(hinted);
+        links.append(&mut pictures);
+        let paths = asked.paths(archive, &links, &known);
+        if let Some(heavy) = asked.heavy(archive, &paths) {
+            return Ok(Settled::Waits(heavy));
+        }
         for path in paths {
-            if !known.pages.contains_key(&path) && archive.has(&path) {
-                asked.attach(archive, &path, &mut known)?;
-            }
+            asked.attach(archive, &path, &mut known)?;
         }
     }
     let mut settler = Settler {
         asked: Some(asked),
+        missing: std::mem::take(&mut known.lost),
         known,
-        missing: BTreeSet::new(),
     };
     settler.settle(blocks);
-    Ok(settler.missing)
+    Ok(Settled::Missing(settler.missing))
 }

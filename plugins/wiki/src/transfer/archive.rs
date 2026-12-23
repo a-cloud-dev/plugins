@@ -25,11 +25,13 @@ pub struct Entry {
     name: String,
     at: u64,
     pub packed: u64,
+    pub size: u64,
     pub is_packed: bool,
 }
 
 pub struct Archive {
     pub blob: Blob,
+    pub taken: u64,
     entries: Vec<Entry>,
 }
 
@@ -112,6 +114,7 @@ fn entry(head: &[u8]) -> Option<(Entry, usize)> {
             _ => return None,
         },
         packed: number(head, 20, 4)?,
+        size: number(head, 24, 4)?,
         at: number(head, 42, 4)?,
         name: String::from_utf8_lossy(head.get(HEAD..HEAD + name)?).replace('\\', "/"),
     };
@@ -140,7 +143,11 @@ pub fn open(blob: &str) -> Result<Option<Archive>> {
     if disk.take(size).read_to_end(&mut held).is_err() {
         return Ok(None);
     }
-    Ok(entries(&held).map(|entries| Archive { blob, entries }))
+    Ok(entries(&held).map(|entries| Archive {
+        blob,
+        taken: 0,
+        entries,
+    }))
 }
 
 impl Archive {
@@ -151,6 +158,11 @@ impl Archive {
 
     pub fn has(&self, name: &str) -> bool {
         self.entries.iter().any(|one| one.name == name)
+    }
+
+    pub fn size(&self, name: &str) -> u64 {
+        let found = self.entries.iter().find(|one| one.name == name);
+        found.map_or(0, |one| one.size)
     }
 
     pub fn find(&self, name: &str) -> Option<(&Entry, u64)> {
@@ -187,10 +199,11 @@ impl Archive {
         Some(text.trim_start_matches('\u{feff}').to_owned())
     }
 
-    pub fn blob(&self, path: &str, name: &str, kind: &str, most: u64) -> Result<Option<Blob>> {
+    pub fn blob(&mut self, path: &str, name: &str, kind: &str, most: u64) -> Result<Option<Blob>> {
         let Some(found) = self.stream(path) else {
             return Ok(None);
         };
+        let most = most.min(self.size(path));
         let mut found = found.take(most + 1);
         let mut upload: Upload = blobs::create(name, kind)?;
         let mut part = vec![0; WINDOW as usize];
@@ -203,6 +216,7 @@ impl Archive {
                 break;
             }
             size += length as u64;
+            self.taken += length as u64;
             upload.write(&part[..length])?;
         }
         if size > most {

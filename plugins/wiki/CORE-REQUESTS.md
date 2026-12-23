@@ -26,7 +26,6 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **The compact field does not look like a field.** Before the first click, `RichText onSave` is grey text without an edge (`Reading` in `RichField.tsx`). Wanted: the edge of a `TextField` around it when it is empty. The picture of the person stands beside it already and `mod+enter` sends. A `TextField multiline` has the edge, but no mentions and no formatting.
 - **Very fast typing stops the page.** More than 200 messages in one second end the realm with "This app page stopped" (`flooding` in `remote/realm/realm.ts`). 318 keys at 4 ms each in a `RichText` are enough, at 8 ms they are not. People do not type like that, but programs that fill in text, dictation and tests do. The words are gone, because the plugin has no moment to keep them. Wanted: changes of one field are put together before they are sent, or the realm slows down and does not end.
 - **Words that were not saved** are kept with `useRemember` now. It lives in the tab only and has one place per view. Wanted: a place that survives closing the tab, is emptied at sign-out and belongs to one person.
-- **Ticking with the keyboard.** `RichText readOnly onCheck` works with the mouse only (`editorClick`). The box is no `checkbox` for a screen reader and Tab does not reach it. In the wiki the list of tasks has a button instead; on the page there is no way.
 - **More blocks:** columns, an excerpt that other pages can show.
 - **A comment on a picture.** `onComment` starts from words only. Wanted: the same button on a selected picture, with its `block` and an empty quote.
 - **Pictures in an included page.** The `doc` of a block shows pictures only from `data:` addresses, so the wiki puts the name of the picture there. Wanted: the `images` of the text hold for the blocks in it, too.
@@ -49,10 +48,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **Moving a cover with the keys.** After "Move" the slider of `Banner` does not get the focus (`autoFocus` on a `div` in `ui/Banner.tsx`), so the arrow keys do nothing until one clicks into the picture. With the mouse it works. On a touch screen the tools of the cover are always there and hide a part of the picture; they could wait for a tap. Until then only covers with an uploaded picture have them, the drawn ones are changed in the menu of the page.
 - **A card** as a tile that leads somewhere (icon, title, second line, `to`). The overview uses a `List` with one entry for each, which looks the same but is read out as six lists.
 - **`Button` with `to` and an icon.**
-- **Room for the title bar beside a side panel.** At 768 pixels the panel is 480 wide and the buttons of the bar can run into it. Wanted: the panel as an overlay below 1024 pixels.
 - **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.
-- **Found words marked in a `ListItem`:** `marked={string[]}`, words that are set off in `title` and `description` wherever they begin a word. Every list of search results needs it. Today the result shows the right passage, but not where the word stands in it.
-- **A box to tick in a `ListItem`**, `checked` and `onCheck`. The list of tasks has a button that shows only under the mouse on a desktop.
 
 ## 7. Full text search in the plugin's own tables
 
@@ -64,10 +60,10 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 ## 8. Render, files and other plugins
 
-- **Export as PDF:** waits for `render`; `render::document` is in the SDK, the server a2f98fe7 does not answer it yet. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
+- **Export as PDF:** waits for `render`; `render::document` is in the SDK, the server 5aec211c does not answer it yet. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
 - **Text from files:** done by the wiki itself, PDF included. The newer versions of `pdf-extract` and `lopdf` need random numbers, which `acloud-plugin build` refuses, so version 0.8.2 is in use.
 - **A `FileField` that says whether files are still under way.** With `multiple`, `onChange` comes after every single file, so a page that sends and clears the field at the first call silently loses the others. This happened in the wiki and can happen in every plugin. Wanted: one call when all are there, as `DropArea` does, or `pending` in it.
-- **Larger uploads:** a file for a plugin can have 64 MB (`MAX_UPLOAD_MEGABYTES`), while a stored file can have 256 MB. The export of a Confluence space with pictures is often larger. Wanted: the same limit for both, for a field that asks for it.
+- **Reading 1 MiB of a blob at once** fails on the server ("result exceed the value limit", the list and its frame are larger than `max_value_bytes`), and works in the test app. So a page with a file over 1 MB was lost in every export, and no test saw it. The wiki reads 512 KiB now. Wanted: the same limit in the test app, and a line in the guide, or `Blob::read` that splits by itself. Other plugins that read in pieces of 1 MiB have the same fault.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.
 - **Files, tasks and events inside a page**: waits for `files` and for embedding between plugins.
 

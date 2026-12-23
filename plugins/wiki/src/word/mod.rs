@@ -67,7 +67,7 @@ fn pictures_in(node: &Value, into: &mut BTreeSet<String>) {
 }
 
 pub fn read(file: &Blob) -> Result<Outcome> {
-    let Some(archive) = open_archive(&file.id)? else {
+    let Some(mut archive) = open_archive(&file.id)? else {
         return Ok(Outcome::Unreadable);
     };
     let Some(written) = html(&archive) else {

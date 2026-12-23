@@ -36,7 +36,7 @@ export const moving = {
   'problem.cut': "Ein Teil war zu groß und wurde ausgelassen",
   'problem.embedded': "Ein Bild im Text wurde ausgelassen",
   'problem.empty': "Hier gibt es nichts zu exportieren.",
-  'problem.file': "Das Bild „{detail}“ ist nicht im Archiv",
+  'problem.file': "Die Datei „{detail}“ ist nicht im Archiv, nicht lesbar oder größer als 250 MB",
   'problem.left_out': "Das Makro „{detail}“ fehlt hier, sein Text ist da",
   'problem.person': "Erwähnungen von Personen sind jetzt einfacher Text, niemand bekommt Bescheid",
   'problem.remark': "Ein Kommentar war nicht lesbar",

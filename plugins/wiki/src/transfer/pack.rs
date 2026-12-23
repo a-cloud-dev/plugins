@@ -6,7 +6,7 @@ use flate2::write::DeflateEncoder;
 use flate2::{Compression, Crc};
 
 const BUFFER: usize = 256 * 1024;
-const COPY: u32 = 1024 * 1024;
+const COPY: u32 = 512 * 1024;
 const LOCAL: u32 = 0x0403_4b50;
 const CENTRAL: u32 = 0x0201_4b50;
 const END: u32 = 0x0605_4b50;
@@ -20,6 +20,8 @@ pub struct Piece {
     pub body: u64,
     pub directory: u64,
     pub count: u32,
+    #[serde(default)]
+    pub goes_on: bool,
 }
 
 pub struct Pack {
@@ -29,6 +31,7 @@ pub struct Pack {
     directory: Vec<u8>,
     count: u32,
     stamp: (u16, u16),
+    pub goes_on: bool,
 }
 
 fn stamp(now: &str) -> (u16, u16) {
@@ -46,7 +49,7 @@ fn failed(_: std::io::Error) -> Error {
     Error::internal("the text could not be packed")
 }
 
-fn parts(
+pub fn parts(
     blob: &Blob,
     start: u64,
     length: u64,
@@ -78,10 +81,11 @@ impl Pack {
             directory: Vec::new(),
             count: 0,
             stamp: stamp(&Timestamp::now().to_string()),
+            goes_on: false,
         })
     }
 
-    fn write(&mut self, bytes: &[u8]) -> Result<()> {
+    pub fn write(&mut self, bytes: &[u8]) -> Result<()> {
         self.held.extend_from_slice(bytes);
         self.written += bytes.len() as u64;
         if self.held.len() >= BUFFER {
@@ -107,9 +111,12 @@ impl Pack {
             crc.update(part);
             Ok(())
         })?;
-        let size = u32::try_from(blob.size)?;
-        self.head(name, (0, crc.sum()), (size, size))?;
+        self.open(name, crc.sum(), u32::try_from(blob.size)?)?;
         parts(blob, 0, blob.size, |part| self.write(part))
+    }
+
+    pub fn open(&mut self, name: &str, crc: u32, size: u32) -> Result<()> {
+        self.head(name, (0, crc), (size, size))
     }
 
     fn head(
@@ -157,6 +164,7 @@ impl Pack {
             body,
             directory: directory.len() as u64,
             count: self.count,
+            goes_on: self.goes_on,
         })
     }
 

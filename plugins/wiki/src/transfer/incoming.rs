@@ -7,7 +7,8 @@ use acloud::serde_json::{Value, from_value, to_string};
 
 use super::archive::{self, Archive};
 use super::entities::body_text;
-use super::settle::{Asked, FileHint, settle};
+use super::load::ONE_LOAD;
+use super::settle::{Asked, FileHint, Settled, settle};
 use super::unpack::blobs_of;
 use super::{Problem, reading, talking};
 use crate::access::Access;
@@ -101,6 +102,11 @@ fn fill(access: &Access, transfer: &mut Transfer) -> Result<()> {
         Some(source) => archive::open(source)?,
         None => None,
     };
+    if let Some(archive) = &archive
+        && transfer.work.0.load.go_on(archive)?
+    {
+        return Ok(());
+    }
     let people = talking::people(transfer)?;
     let mut written = 0;
     for (id, title, source, more, page) in rows {
@@ -111,7 +117,12 @@ fn fill(access: &Access, transfer: &mut Transfer) -> Result<()> {
                 more: more.0,
                 page,
             };
-            written += fill_one(access, transfer, (&item, &people), archive.as_mut())?;
+            let size = fill_one(access, transfer, (&item, &people), archive.as_mut())?;
+            let Some(size) = size else {
+                return Ok(());
+            };
+            written += size;
+            transfer.work.0.load.clear()?;
         }
         statement("UPDATE transfer_item SET is_done = true WHERE id = $1")
             .bind(id)
@@ -120,7 +131,8 @@ fn fill(access: &Access, transfer: &mut Transfer) -> Result<()> {
         transfer.tries = 0;
         transfer.clone().update()?;
         acloud::db::save()?;
-        if written > ONE_STEP {
+        let taken = archive.as_ref().map_or(0, |held| held.taken);
+        if written > ONE_STEP || taken > ONE_LOAD {
             break;
         }
     }
@@ -214,7 +226,7 @@ fn settle_one(
     (item, people): (&Item, &People),
     (title, read): (&str, &mut WebRead),
     archive: Option<&mut Archive>,
-) -> Result<()> {
+) -> Result<bool> {
     let hints: Vec<FileHint> = from_value(item.more["files"].clone()).unwrap_or_default();
     let asked = Asked {
         transfer: transfer.id,
@@ -224,12 +236,19 @@ fn settle_one(
         hints: &hints,
         files: &read.files,
         people,
+        load: &transfer.work.0.load,
     };
-    let missing = settle(&asked, &mut read.blocks, archive)?;
+    let missing = match settle(&asked, &mut read.blocks, archive)? {
+        Settled::Missing(names) => names,
+        Settled::Waits(heavy) => {
+            transfer.work.0.load.under_way = Some(heavy);
+            return Ok(false);
+        }
+    };
     for name in missing {
         transfer.note(Problem::new("file", title, &name).on(item.page));
     }
-    Ok(())
+    Ok(true)
 }
 
 fn fill_one(
@@ -237,7 +256,7 @@ fn fill_one(
     transfer: &mut Transfer,
     (item, people): (&Item, &People),
     mut archive: Option<&mut Archive>,
-) -> Result<usize> {
+) -> Result<Option<usize>> {
     let raw = match item.source.as_str() {
         "" => None,
         _ => raw_text(transfer, item, archive.as_deref_mut())?,
@@ -261,13 +280,18 @@ fn fill_one(
     }
     let labels: Vec<String> = from_value(item.more["labels"].clone()).unwrap_or_default();
     read.labels.extend(labels);
-    settle_one(
+    let heard = transfer.problems.clone();
+    let is_settled = settle_one(
         access,
         transfer,
         (item, people),
         (&title, &mut read),
         archive,
     )?;
+    if !is_settled {
+        transfer.problems = heard;
+        return Ok(None);
+    }
     if compose::is_empty(&read.blocks) && item.source.is_empty() {
         read.blocks = vec![child_pages()];
     }
@@ -286,7 +310,7 @@ fn fill_one(
         blog::make(&page, from_value(Value::from(posted)).ok())?;
     }
     write(transfer, page, &title, read.blocks)?;
-    Ok(size)
+    Ok(Some(size))
 }
 
 fn parts(blocks: Vec<Value>) -> (Vec<Vec<Value>>, bool) {
