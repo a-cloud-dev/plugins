@@ -42,6 +42,13 @@ pub struct Person {
 }
 
 #[acloud::data]
+pub struct Colleague {
+    pub id: String,
+    pub name: String,
+    pub role: String,
+}
+
+#[acloud::data]
 pub struct Candidates {
     pub people: Vec<Person>,
     pub groups: Vec<Person>,
@@ -109,7 +116,7 @@ fn newcomer(user: Option<String>, group: Option<String>) -> Result<Grantee> {
 }
 
 pub fn set(project: i64, input: SetMember) -> Result<Vec<MemberView>> {
-    access::require(project, Level::Admin)?;
+    let (own, _) = access::project(project, Level::Admin)?;
     let level = Level::parse(&input.role)?;
     let item = Project::item(project);
     let shares = item.shares()?;
@@ -122,8 +129,12 @@ pub fn set(project: i64, input: SetMember) -> Result<Vec<MemberView>> {
     if level != Level::Admin {
         keeps_an_administrator(&shares, &grantee)?;
     }
+    let is_new = shares.iter().all(|share| share.grantee != grantee);
     item.share(&grantee, level.actions())?;
     remember(project, &grantee)?;
+    if let (true, Grantee::User(person)) = (is_new, &grantee) {
+        signals::welcome(&own, person)?;
+    }
     signals::members_changed(project)?;
     list(project)
 }
@@ -221,6 +232,30 @@ fn direct_members(project: i64, text: &str) -> Result<Vec<Party>> {
     let mut found = directory::lookup(&wanted)?;
     found.retain(|party| text.is_empty() || crate::input::contains(&party.name, text));
     Ok(found)
+}
+
+pub fn crew(project: i64) -> Result<Vec<Colleague>> {
+    access::require(project, Level::Viewer)?;
+    let people = direct_members(project, "")?;
+    let ids: Vec<String> = people.iter().map(|party| party.id.clone()).collect();
+    let item = Project::item(project);
+    let seeing = item.who_may("view", &ids)?;
+    let editing = item.who_may("edit", &ids)?;
+    let leading = item.who_may("administer", &ids)?;
+    let role = |id: &String| match (leading.contains(id), editing.contains(id)) {
+        (true, _) => Level::Admin,
+        (_, true) => Level::Member,
+        _ => Level::Viewer,
+    };
+    Ok(people
+        .into_iter()
+        .filter(|party| seeing.contains(&party.id))
+        .map(|party| Colleague {
+            role: role(&party.id).word().to_owned(),
+            id: party.id,
+            name: party.name,
+        })
+        .collect())
 }
 
 pub fn people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {

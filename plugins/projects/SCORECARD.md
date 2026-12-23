@@ -400,6 +400,17 @@ The second walk, as the lead of a project, on the same day:
 | A sprint in the velocity chart leads nowhere | fixed: to its report |
 | An empty velocity report does not say what it waits for | fixed |
 
+The third walk, as a person who is handed a project without a word:
+
+| Seen | State |
+| --- | --- |
+| Nobody tells a person that they were added to a project | fixed: a notification that leads to the summary, once, and it can be turned off, `tests/quiet.rs` |
+| What the project is for and who leads it stands only in the settings, which a member cannot open | fixed: "About this project" on the summary, `35-about-a-project` |
+| No list of who else is in the project and may do what | fixed there too: lead first, then by role, a press shows their open work. Who is in only through a group appears once they have worked in the project (`membersOf`, core) |
+| An empty burndown says "Not enough data yet" where no sprint was ever started | fixed: it says so and what to do |
+| 5654 beside 5,654 on the summary | fixed |
+| The settings of a project end for a member in a bare page "No access" that leads to the files | true, the page is of the platform; no link of ours leads there |
+
 ## What each role can do, tried on the real server
 
 Every main action was sent as a member and as a viewer, not only the pages opened.
@@ -414,6 +425,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A third walk, as a new person who is handed a project without a word.
+1. More templates, the only line about daily work that is still worse and in our own hands.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

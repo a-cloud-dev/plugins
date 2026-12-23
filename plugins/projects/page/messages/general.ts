@@ -254,6 +254,7 @@ export const general: Texts = {
     '': ['Keyboard shortcuts', 'Tastenkürzel'],
   },
   notices: {
+    added: ['Someone adds me to a project', 'Jemand mich in ein Projekt aufnimmt'],
     assigned: ['An issue is assigned to me', 'Mir ein Vorgang zugewiesen wird'],
     changed: ['An issue I watch moves to another status or sprint', 'Ein beobachteter Vorgang Status oder Sprint wechselt'],
     commented: ['Someone comments on an issue I watch', 'Jemand einen beobachteten Vorgang kommentiert'],

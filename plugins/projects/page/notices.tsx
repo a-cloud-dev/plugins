@@ -5,7 +5,7 @@ import { get, put } from './generated.ts'
 import { useText } from './model.ts'
 import type { Frame } from './types.ts'
 
-const KINDS = ['assigned', 'mentioned', 'commented', 'changed', 'due', 'rule', 'approval'] as const
+const KINDS = ['assigned', 'mentioned', 'commented', 'changed', 'due', 'rule', 'approval', 'added'] as const
 
 type Quiet = { kinds: string[]; projects: number[] }
 

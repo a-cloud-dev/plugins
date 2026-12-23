@@ -128,9 +128,15 @@ export function useText(): (key: string, values?: Record<string, string | number
   return (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
 }
 
+export function useAmount(): (count: number) => string {
+  const text = useText()
+  return (count) => new Intl.NumberFormat(text('prj.locale')).format(count)
+}
+
 export function usePlural(): (key: string, count: number) => string {
   const text = useText()
-  return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: new Intl.NumberFormat(text('prj.locale')).format(count) })
+  const amount = useAmount()
+  return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: amount(count) })
 }
 
 export function dayOf(seconds: number): string {

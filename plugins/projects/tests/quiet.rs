@@ -76,3 +76,45 @@ fn a_person_turns_the_keys_off_for_themselves_and_on_again() {
     turn(&mut w, true);
     assert_eq!(shown(&mut w), true);
 }
+
+#[test]
+fn a_person_hears_once_that_they_were_added_and_sees_who_else_is_there() {
+    let mut w = World::new();
+    w.project("NEW");
+    let heard = |w: &mut World| {
+        let held = w.app.stand_ins();
+        let added = held.notifications.iter().filter(|n| n.1.kind == "added");
+        added.map(|n| n.0.clone()).collect::<Vec<_>>()
+    };
+    w.member("NEW", BEN, "viewer");
+    assert_eq!(heard(&mut w), [[BEN.0]]);
+    let held = w.read("/NEW/members");
+    let share = held
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["userId"] == BEN.0);
+    let change = json!({"id": share.unwrap()["id"], "role": "member"});
+    w.put("/NEW/members", change);
+    assert_eq!(heard(&mut w).len(), 1);
+
+    w.act(MIA);
+    w.app.put("/quiet", &json!({"kinds": ["added"]}));
+    w.act(ANNA);
+    w.member("NEW", MIA, "member");
+    assert_eq!(heard(&mut w).len(), 1);
+
+    w.act(BEN);
+    let Answer::Page(page) = w.app.visit(Method::Get, "/NEW/summary", &json!({})) else {
+        panic!("no page");
+    };
+    let props: Value = from_str(&page.props).unwrap();
+    let crew = props["crew"].as_array().unwrap().iter();
+    let mut roles: Vec<(&str, &str)> = crew
+        .map(|m| (m["id"].as_str().unwrap(), m["role"].as_str().unwrap()))
+        .collect();
+    roles.sort_unstable();
+    let mut wanted = [(ANNA.0, "admin"), (BEN.0, "member"), (MIA.0, "member")];
+    wanted.sort_unstable();
+    assert_eq!(roles, wanted);
+}

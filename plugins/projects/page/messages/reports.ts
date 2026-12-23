@@ -8,6 +8,7 @@ export const reports: Texts = {
     moved: ['{open} open issues are now in: {place}', '{open} offene Vorgänge sind jetzt in: {place}'],
     own: ['Own dates', 'Eigene Daten'],
     report: ['Open sprint report', 'Sprint-Bericht öffnen'],
+    unplanned: ['Start a sprint in the backlog, and its report begins.', 'Starte im Backlog einen Sprint, dann beginnt sein Bericht.'],
     velocity: ['Complete a sprint with estimated issues, and its points stand here.', 'Schließe einen Sprint mit geschätzten Vorgängen ab, dann stehen seine Punkte hier.'],
     'weeks.one': ['1 week', '1 Woche'],
     'weeks.other': ['{n} weeks', '{n} Wochen'],

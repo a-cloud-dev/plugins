@@ -13,6 +13,12 @@ export const views = {
     waiting: ['{n} without a date', '{n} ohne Datum'],
     week: ['Week', 'Woche'],
   },
+  about: {
+    all: ['Show all {n}', 'Alle {n} zeigen'],
+    missing: ['Say in a sentence what this project is for.', 'Sage in einem Satz, wofür dieses Projekt da ist.'],
+    people: ['People in this project', 'Personen in diesem Projekt'],
+    title: ['About this project', 'Über dieses Projekt'],
+  },
   summary: {
     changes: ['Recent activity', 'Letzte Änderungen'],
     completed: ['completed in the last 7 days', 'in 7 Tagen erledigt'],

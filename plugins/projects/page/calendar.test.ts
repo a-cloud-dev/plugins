@@ -75,7 +75,7 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   const bars = (label: string) => page.all('Chart').find((chart) => chart.props.label === label)!
   expect(row('Unassigned').props.meta).toBe('3 · 75 %')
   const shown = page.find('Surface', 'Summary')
-  expect(shown.props.data).toMatchObject({ numbers: [{ id: 'completed', count: 0 }, { count: 8 }, { count: 0 }, { count: 0 }] })
+  expect(shown.props.data).toMatchObject({ numbers: [{ id: 'completed', count: '0' }, { count: '8' }, { count: '0' }, { count: '0' }] })
   expect(bars('Status').props).toMatchObject({ kind: 'ring', x: { values: ['To Do', 'Done'], signals: ['gray', 'green'] }, series: [{ values: [4, 4] }] })
   expect(bars('Priorities').props.series[0]!.values).toEqual([4])
   await page.fire(shown, 'message', { type: 'open', data: 'due' })
@@ -86,7 +86,7 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('assignee = "Maya" AND resolved is empty')}`)
   expect(row('Pier').props.meta).toBe('2 open of 3')
   await page.change(page.find('MultiSelectField', 'Assignee'), ['-'])
-  expect(page.find('Surface', 'Summary').props.data).toMatchObject({ numbers: [{ count: 0 }, { count: 3 }, { count: 0 }, { count: 0 }] })
+  expect(page.find('Surface', 'Summary').props.data).toMatchObject({ numbers: [{ count: '0' }, { count: '3' }, { count: '0' }, { count: '0' }] })
   await page.press(row('Unassigned'))
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('assignee is empty AND resolved is empty AND assignee in (EMPTY)')}`)
   await page.change(page.find('MultiSelectField', 'Labels'), ['ui', 'a,b'])

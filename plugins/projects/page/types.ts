@@ -34,6 +34,8 @@ export type Rights = { comment: number; sprints: number; archive: number; remove
 
 export type Member = { id: number; userId: string | null; groupId: string | null; everyone: boolean; name: string; role: string }
 
+export type Colleague = { id: string; name: string; role: string }
+
 export type Person = { id: string; name: string }
 
 export type Names = { types: IssueType[]; statuses: Status[] }

@@ -110,6 +110,7 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
   const chart = chartOf(kind, report, t)
   const spans = SPANS.includes(String(days)) ? SPANS : [...SPANS, String(days)]
   const isEmpty = kind === 'sprint' ? report.outcome === null : chart === null && table.rows.length === 0
+  const isWithoutSprint = ofSprint && report.sprint === null
   const press = ({ at }: { at: number }) => {
     const issue = report.cycle?.issues.at(-1 - at)
     if (issue) void visit('get', issueAddress(project.key, issue.key))
@@ -133,7 +134,7 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
         <Text tone="muted">{t(`prj.report.${kind}.hint`)}</Text>
         {ofSprint ? <SprintSummary report={report} /> : null}
         {kind === 'cycle' ? <CycleSummary report={report} /> : null}
-        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t('prj.report.empty')} body={t(kind === 'velocity' ? 'prj.closing.velocity' : 'prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : (
+        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t(isWithoutSprint ? 'prj.board.noSprint' : 'prj.report.empty')} body={t(isWithoutSprint ? 'prj.closing.unplanned' : kind === 'velocity' ? 'prj.closing.velocity' : 'prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : (
           <>
             {chart ? <Chart {...chart} {...presses[kind]} /> : null}
             {table.rows.length > 0 ? <Table label={t(`prj.report.${kind}`)} {...table} /> : null}

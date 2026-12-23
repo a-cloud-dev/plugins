@@ -3,7 +3,7 @@ import './overview.css'
 
 type Sign = 'done' | 'edit' | 'new' | 'due'
 type Data = {
-  numbers: { id: string; sign: Sign; signal: string; count: number; words: string }[]
+  numbers: { id: string; sign: Sign; signal: string; count: string; words: string }[]
 }
 
 const SIGNS: Record<Sign, string> = {
@@ -41,7 +41,7 @@ export default function draw(surface: SurfaceArea<Data>): void {
     return element
   }
   const number = ({ id, sign, signal, count, words }: Data['numbers'][number]) =>
-    press(made('button', 'number', made('span', 'sign', drawn(sign)), made('strong', '', String(count)), made('span', 'words', words)), id, signal)
+    press(made('button', 'number', made('span', 'sign', drawn(sign)), made('strong', '', count), made('span', 'words', words)), id, signal)
   const show = (data: Data) => {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.id
     root.replaceChildren(made('div', 'numbers', ...data.numbers.map(number)))

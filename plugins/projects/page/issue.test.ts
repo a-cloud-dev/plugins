@@ -165,3 +165,20 @@ test('shortcuts of a project stand on its summary and administrators change them
   await expect.poll(() => page.visits.at(-1)).toMatchObject({ method: 'put', path: '/weblinks/3', data: { link: { title: 'High water', url: 'https://example.org/tides' }, back: '/WEB/summary' } })
   page.close()
 })
+
+test('the summary says what a project is for and who is in it, the lead first', async () => {
+  const overview = { labels: [], components: [], cells: [], epics: [], changes: [] }
+  const member = (id: number, name: string, role: string) => ({ id: `u${id}`, name, role })
+  const crew = [...['Ada', 'Bo', 'Cleo', 'Dan', 'Eva', 'Finn'].map((name, at) => member(at + 1, name, 'member')), member(9, 'Lead', 'admin'), member(10, 'Crew', 'viewer')]
+  const page = await openPage({ view: 'ProjectSummary', data: { frame, project: { ...project, role: 1, description: 'Tickets for the ferry', leadId: 'u9' }, config, overview, crew } })
+  const about = page.find('Section', 'About this project')
+  expect(about.props.actions).toBeUndefined()
+  expect(page.find('Text', 'Tickets for the ferry')).toBeDefined()
+  expect(page.find('ListItem', 'Lead').props.meta).toBe('Lead')
+  expect(page.all('ListItem').some((item) => item.props.title === 'Crew')).toBe(false)
+  await page.press(page.find('ListItem', 'Show all 8'))
+  expect(page.find('ListItem', 'Crew').props.meta).toBe('Viewer')
+  await page.press(page.find('ListItem', 'Ada'))
+  expect(decodeURIComponent(page.visits.at(-1)?.path ?? '')).toContain('assignee = "Ada" AND resolved is empty')
+  page.close()
+})

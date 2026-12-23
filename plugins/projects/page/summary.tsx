@@ -1,14 +1,15 @@
 import { Chart, List, ListItem, Section, Stack, Surface, Text, useNarrow, useState, type Mark, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
+import { About } from './about.tsx'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { Changes } from './changes.tsx'
-import { priorityMark, PRIORITIES, ROLE, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { priorityMark, PRIORITIES, ROLE, statusSignal, typeMark, useAmount, usePlural, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import { fits, isNarrowed, narrowedQuery, NONE, SummaryFilter } from './summary-filter.tsx'
-import type { Config, Frame, OverviewData, ProjectView, WebLink } from './types.ts'
+import type { Colleague, Config, Frame, OverviewData, ProjectView, WebLink } from './types.ts'
 import { WebLinkDialog, WebLinkRows } from './web-links.tsx'
 
 const MOST_PEOPLE = 10
@@ -25,12 +26,13 @@ const quoted = (text: string) => `"${text.replaceAll('"', '\\"')}"`
 
 function Shares({ title, hint, lines, onOpen }: { title: string; hint?: string; lines: Line[]; onOpen: (q: string) => void }) {
   const t = useText()
+  const amount = useAmount()
   const all = lines.reduce((sum, line) => sum + line.count, 0)
   const share = (count: number) => `${Math.round((count / Math.max(1, all)) * 100)} %`
   return (
     <Section title={title} {...(hint ? { hint } : {})}>
       <List label={title} empty={t('prj.summary.nothing')}>
-        {lines.map((line) => <ListItem key={line.key} title={line.title} leading={[line.mark]} meta={`${line.count} · ${share(line.count)}`} trailing={[{ kind: 'progress', value: line.count / Math.max(1, all), label: share(line.count) }]} onPress={() => onOpen(line.q)} />)}
+        {lines.map((line) => <ListItem key={line.key} title={line.title} leading={[line.mark]} meta={`${amount(line.count)} · ${share(line.count)}`} trailing={[{ kind: 'progress', value: line.count / Math.max(1, all), label: share(line.count) }]} onPress={() => onOpen(line.q)} />)}
       </List>
     </Section>
   )
@@ -66,11 +68,12 @@ type Counts = Record<(typeof COUNTS)[number]['id'], number>
 
 function Overview({ counts, onOpen }: { counts: Counts; onOpen: (q: string) => void }) {
   const t = useText()
+  const amount = useAmount()
   const isNarrow = useNarrow()
   const [height, setHeight] = useState(isNarrow ? HEIGHT.phone : HEIGHT.wide)
   const queries = new Map<string, string>(COUNTS.map(({ id, q }) => [id, q]))
   const data = {
-    numbers: COUNTS.map(({ id, sign, signal }) => ({ id, sign, signal, count: counts[id], words: t(`prj.summary.${id}`) })),
+    numbers: COUNTS.map(({ id, sign, signal }) => ({ id, sign, signal, count: amount(counts[id]), words: t(`prj.summary.${id}`) })),
   }
   const heard = ({ type, data: value }: { type: string; data: unknown }) => {
     if (type === 'height' && typeof value === 'number') setHeight(Math.min(4000, Math.max(80, value)))
@@ -132,7 +135,7 @@ function Shortcuts({ project, shortcuts, back }: { project: ProjectView; shortcu
   )
 }
 
-export function ProjectSummary({ frame, project, config, overview, shortcuts = [], labels = [] }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData; shortcuts?: WebLink[]; labels?: string[] }) {
+export function ProjectSummary({ frame, project, config, overview, shortcuts = [], crew = [], labels = [] }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData; shortcuts?: WebLink[]; crew?: Colleague[]; labels?: string[] }) {
   const t = useText()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -158,6 +161,7 @@ export function ProjectSummary({ frame, project, config, overview, shortcuts = [
             <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>
           <Stack gap={4}>
+            {narrowed ? null : <About project={project} crew={crew} onOpen={list} />}
             {shortcuts.length > 0 ? own : null}
             <Section title={t('prj.summary.changes')}>
               <Changes label={t('prj.summary.changes')} changes={overview.changes.filter((change) => fits(chosen, change))} />

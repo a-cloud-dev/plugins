@@ -240,4 +240,7 @@ test('a sprint in the velocity chart leads to its report', async () => {
   await page.fire(page.find('Chart'), 'press', { series: 'completed', at: 0 })
   expect(page.visits.at(-1)?.path).toBe('/WEB/reports?kind=sprint&days=30&sprint=5')
   page.close()
+  const bare = await openPage({ view: 'ProjectReports', data: { frame, project: { ...project, kind: 'scrum' }, names: { projects: [], statuses: [], types: [], people: {} }, kind: 'burndown', sprints: [], days: 30, report: { ...report, velocity: [] } } })
+  expect(bare.find('Empty').props.title).toBe('No sprint is running')
+  bare.close()
 })

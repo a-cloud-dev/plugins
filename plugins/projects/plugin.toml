@@ -30,6 +30,10 @@ de = "{rule}: {key} {summary}"
 en = "{key} is due on {date}: {summary}"
 de = "{key} ist am {date} fällig: {summary}"
 
+[notifications.added]
+en = "{actor} added you to the project {project}"
+de = "{actor} hat dich in das Projekt {project} aufgenommen"
+
 [notifications.approval]
 en = "{actor} asks you to approve the release {release}"
 de = "{actor} bittet dich, das Release {release} freizugeben"

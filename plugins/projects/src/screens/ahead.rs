@@ -9,7 +9,7 @@ use crate::planning::overview::{self, Overview};
 use crate::planning::timesheet::{self, Sheet, SheetOpen};
 use crate::project::config::{self, ConfigView};
 use crate::project::directory::{self, ProjectView};
-use crate::project::members::{self, Person};
+use crate::project::members::{self, Colleague, Person};
 use crate::web_links::{self, Place, WebLinkInput, WebLinkView};
 
 #[acloud::view]
@@ -45,6 +45,7 @@ pub struct ProjectSummary {
     pub config: ConfigView,
     pub overview: Overview,
     pub shortcuts: Vec<WebLinkView>,
+    pub crew: Vec<Colleague>,
     pub labels: Vec<String>,
 }
 
@@ -171,6 +172,7 @@ fn show_summary(project: &str, open: &SummaryOpen) -> Result<Answer> {
         config: config::view(id)?,
         overview: overview::of(id, &labels)?,
         shortcuts: web_links::list(Place::Project(id))?,
+        crew: members::crew(id)?,
         labels,
     })
 }

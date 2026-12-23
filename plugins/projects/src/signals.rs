@@ -160,6 +160,23 @@ pub fn ask_approval(project: i64, key: &str, release: &str, to: &[String]) -> Re
     Ok(())
 }
 
+pub fn welcome(project: &Project, person: &str) -> Result<()> {
+    let actor = me()?;
+    if actor.id == person {
+        return Ok(());
+    }
+    let to = quiet::listening("added", project.id.get(), &[person.to_owned()])?;
+    if to.is_empty() {
+        return Ok(());
+    }
+    let address = format!("/{}/summary", project.key);
+    Notification::new("added", &project.resource(), address)
+        .argument("actor", actor.name)
+        .argument("project", project.name.clone())
+        .send(&to)?;
+    Ok(())
+}
+
 pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<()> {
     let to = quiet::listening("due", issue.project_id, &[to.to_owned()])?;
     if to.is_empty() {
