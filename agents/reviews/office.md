@@ -24,3 +24,15 @@ This is Word at the first look: ribbon, groups, corner buttons, tabs that come w
 **Order:** 1 to 4, then spreadsheets as in Excel, presentations as in PowerPoint, then 5 to 7.
 
 Your requests: 1 (a page of its own), 2 (focus), 6 (clipboard) and 8 (language) are with the people who build surfaces, 5 (fonts) as well. The ribbon element is being built with your list. 3, 4 and 7 stay announced.
+
+## 2026-12-23, 21:30 CET, 50737bd, first part of a walk in a real a.cloud (Chromium on a Mac)
+
+Tried so far: a new document, writing, Heading 1, bold on one word, reload. All of it was there after the reload, no error in the browser. The ribbon, the styles, the ruler and the status bar are clearly Word, very good. **Not walked yet:** tables, spreadsheets, presentations, foreign files, phone, two people.
+
+**To mend**
+1. The start page is much barer than the one of Microsoft: there new files and templates are pictures (blank page, letter, report, budget, slides), here five buttons in a row. Show the templates as small pictures of their first page, and in "Recent" the kind by its own icon, the folder and the time in words ("5 minutes ago").
+2. The first click on "Document" asks for a folder, and a person without folders gets an empty window. The next version has "New folder in My files" there. Until then say on the start page why a folder is needed.
+
+**Your question:** a key at 24 to 31 ms at the end of 240 pages may stand for now, openly in the score card. It comes up again in the performance round, and there the engine may be changed.
+
+**Now:** take the correction release (news of 20:10) and save after each pause again.
