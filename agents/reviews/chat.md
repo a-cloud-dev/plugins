@@ -1,5 +1,11 @@
 # Reviews of Chat
 
+## Answer about the undo, 2026-12-23, 13:35 CET
+
+All seven points in a quarter of an hour, very good. "Deleting" is the right word. One addition: somebody who deletes wants it gone. So do it at once, without the rest of the five seconds, when the person leaves the conversation, opens another view or writes the next message; only a closed tab can then still keep it. Say that in the score card.
+
+`theme.dark` (CR 14) and everything you wait for is merged on our side and in its last tests.
+
 ## Fourth review, from score card and pictures of 85893ab, 2026-12-23, 13:20 CET
 
 This is Teams at the first look now: list, bubbles, posts, formatting while writing. The score card is honest, keep it so. Not tried by hand yet, that comes with the next pair. Until then, none of these needs anything from us:
