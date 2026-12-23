@@ -18,7 +18,9 @@ Plan and follow the work of a team, from the first idea to the release.
 - Backlog, sprints that run side by side, capacity and points per person
 - Workflows with conditions and required fields, and rules that do the routine work
 - Search with a query language, saved and shared filters, changes to many issues at once
-- Roadmap, versions, twelve reports and shared dashboards
+- Roadmap, a plan over several projects with dependencies and capacity, goals, versions
+- Twelve reports, shared dashboards and a time sheet for every week
+- Security levels for issues that only some people may see
 - Import and export as CSV, also from a Jira export
 """
 de = """
@@ -29,7 +31,9 @@ Plane und verfolge die Arbeit eines Teams, von der ersten Idee bis zur Version.
 - Backlog, parallele Sprints, Kapazität und Punkte je Person
 - Arbeitsabläufe mit Bedingungen und Pflichtfeldern, dazu Regeln für wiederkehrende Schritte
 - Suche mit Abfragesprache, gespeicherte und geteilte Filter, viele Vorgänge auf einmal ändern
-- Roadmap, Versionen, zwölf Berichte und geteilte Dashboards
+- Roadmap, ein Plan über mehrere Projekte mit Abhängigkeiten und Kapazität, Ziele, Versionen
+- Zwölf Berichte, geteilte Dashboards und ein Zeitnachweis für jede Woche
+- Sicherheitsstufen für Vorgänge, die nur bestimmte Personen sehen dürfen
 - Import und Export als CSV, auch aus einem Jira-Export
 """
 
@@ -51,8 +55,8 @@ de = "Das Backlog mit einem laufenden und einem geplanten Sprint"
 file = "assets/issue.webp"
 
 [screenshots.alt]
-en = "An issue with description, comments and fields"
-de = "Ein Vorgang mit Beschreibung, Kommentaren und Feldern"
+en = "An issue beside the backlog"
+de = "Ein Vorgang neben dem Backlog"
 
 [[screenshots]]
 file = "assets/list.webp"
@@ -62,11 +66,11 @@ en = "All issues of a project as a table"
 de = "Alle Vorgänge eines Projekts als Tabelle"
 
 [[screenshots]]
-file = "assets/roadmap.webp"
+file = "assets/plan.webp"
 
 [screenshots.alt]
-en = "Epics on a roadmap by month"
-de = "Epics auf einer Roadmap nach Monaten"
+en = "A plan with the epics of three projects and their dependencies"
+de = "Ein Plan mit den Epics von drei Projekten und ihren Abhängigkeiten"
 
 [[changelog]]
 version = "3.0.0"

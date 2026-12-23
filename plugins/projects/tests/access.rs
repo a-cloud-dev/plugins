@@ -219,3 +219,40 @@ fn a_saved_filter_is_renamed_shared_and_unshared_only_by_its_owner() {
     w.act(BEN);
     assert_eq!(w.read("/filters"), json!([]));
 }
+
+#[test]
+fn a_member_who_is_no_administrator_finds_the_people_who_work_here() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    w.member("WEB", MIA, "member");
+    let id = w.issue("WEB", "Paint the gate");
+    w.app
+        .patch(&format!("/issue/{id}"), &json!({"assigneeId": MIA.0}));
+    w.act(BEN);
+    let found = w.read("/WEB/people");
+    let ids: Vec<&str> = found
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|person| person["id"].as_str())
+        .collect();
+    assert!(ids.contains(&"mia") && ids.contains(&"anna"), "{ids:?}");
+}
+
+#[test]
+fn the_backlog_lists_work_but_not_its_subtasks() {
+    let mut w = World::new();
+    w.project("WEB");
+    let parent = w.issue("WEB", "Paint the gate");
+    let subtask = w.named("WEB", "types", "Subtask");
+    let made = w.send(
+        "/WEB/issues",
+        json!({"typeId": subtask, "summary": "Buy paint", "parentId": parent}),
+    );
+    assert_eq!(made["key"], "WEB-2");
+    let listed = w.read("/WEB/backlog");
+    let issues = listed["issues"].as_array().unwrap();
+    assert_eq!(issues.len(), 1);
+    assert_eq!(issues[0]["id"], json!(parent));
+}

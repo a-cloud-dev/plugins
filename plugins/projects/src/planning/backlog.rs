@@ -44,7 +44,7 @@ const IN_SPRINTS: &str = concat!(
     JOIN "sprint" s ON s."id" = i."sprint_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$3"),
-    r#" AND t."level" > 0
+    r#" AND t."level" = 1
       AND (i."resolved_at" IS NULL OR s."state" = 'active')
       AND ($2 = 0 OR EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $2))
     ORDER BY i."rank", i."id" LIMIT 1000"#
@@ -71,7 +71,7 @@ const WAITING: &str = concat!(
     JOIN "project" p ON p."id" = i."project_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$7"),
-    r#" AND t."level" > 0 AND i."resolved_at" IS NULL
+    r#" AND t."level" = 1 AND i."resolved_at" IS NULL
       AND i."sprint_id" IS NULL
       AND ($2 = '' OR i."summary" ILIKE $2 OR lower(concat(p."key", '-', i."number")) LIKE $2)
       AND ($3 = '' OR i."assignee_id" = $3)

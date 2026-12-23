@@ -14,9 +14,10 @@ type IssueTableProps = Pick<TableProps, 'sort' | 'onSort' | 'page' | 'onPage' | 
   checked?: readonly number[]
   onCheck?: (ids: number[]) => void
   onOpen?: (key: string) => void
+  open?: string
 }
 
-export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, ...rest }: IssueTableProps) {
+export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, ...rest }: IssueTableProps) {
   const t = useText()
   const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const rows = issues.map((issue) => ({
@@ -24,6 +25,7 @@ export function IssueTable({ label, issues, names, columns, checked = [], onChec
     cells: cellsOf(issue, names, columns, t),
     ...(onOpen ? {} : { to: issueAddress(issue.projectKey, issue.key) }),
   }))
+  const current = issues.find((issue) => issue.key === open)
   const here = new Set(issues.map((issue) => issue.id))
   return (
     <Table
@@ -31,6 +33,7 @@ export function IssueTable({ label, issues, names, columns, checked = [], onChec
       label={label}
       columns={columnsOf(columns, t, rest.onSort !== undefined)}
       rows={rows}
+      {...(current ? { current: String(current.id) } : {})}
       selectable={onCheck !== undefined}
       selected={checked.filter((id) => here.has(id)).map(String)}
       onSelect={onCheck ? (ids) => onCheck([...checked.filter((id) => !here.has(id)), ...ids.map(Number)]) : undefined}

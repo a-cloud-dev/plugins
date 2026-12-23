@@ -173,13 +173,30 @@ pub fn everyone(text: &str) -> Result<Candidates> {
     })
 }
 
-fn direct_members(project: i64, text: &str) -> Result<Vec<Party>> {
-    let mut wanted: Vec<Grantee> = Project::item(project)
-        .shares()?
-        .into_iter()
-        .map(|share| share.grantee)
+const WORKING: &str = r#"SELECT "lead_id" FROM "project" WHERE "id" = $1 AND "lead_id" IS NOT NULL
+    UNION SELECT "assignee_id" FROM "issue" WHERE "project_id" = $1 AND "assignee_id" IS NOT NULL
+    UNION SELECT "reporter_id" FROM "issue" WHERE "project_id" = $1 AND "reporter_id" IS NOT NULL
+    LIMIT 100"#;
+
+fn working(project: i64) -> Result<Vec<Grantee>> {
+    let found: Vec<(String,)> = acloud::db::statement(WORKING).bind(project).rows()?;
+    Ok(found.into_iter().map(|(id,)| Grantee::User(id)).collect())
+}
+
+fn invited(project: i64) -> Result<Vec<Grantee>> {
+    let shares = Project::item(project).shares()?;
+    let grantees = shares.into_iter().map(|share| share.grantee);
+    Ok(grantees
         .filter(|grantee| matches!(grantee, Grantee::User(_)))
-        .collect();
+        .collect())
+}
+
+fn direct_members(project: i64, text: &str) -> Result<Vec<Party>> {
+    let may_list = !access::is_acting() && access::level(project)? == Some(Level::Admin);
+    let mut wanted = match may_list {
+        true => invited(project)?,
+        false => working(project)?,
+    };
     wanted.truncate(DIRECT_MEMBERS);
     let mut found = directory::lookup(&wanted)?;
     found.retain(|party| text.is_empty() || crate::input::contains(&party.name, text));

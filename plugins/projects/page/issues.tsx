@@ -94,11 +94,11 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
             {canEdit ? <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button> : null}
           </Empty>
         ) : group === 'none' ? (
-          <IssueTable {...rows} issues={page.issues} label={t('prj.tab.issues')} {...paging(found, goto)} />
+          <IssueTable {...rows} open={selected} issues={page.issues} label={t('prj.tab.issues')} {...paging(found, goto)} />
         ) : (
           groupsOf(group as GroupId, page.issues, config, t).map((entry) => (
             <Section key={entry.id} title={entry.title} hint={String(entry.issues.length)}>
-              <IssueTable {...rows} issues={entry.issues} label={entry.title} />
+              <IssueTable {...rows} open={selected} issues={entry.issues} label={entry.title} />
             </Section>
           ))
         )}
