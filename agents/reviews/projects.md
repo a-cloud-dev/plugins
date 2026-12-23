@@ -1,5 +1,11 @@
 # Review of projects, 70d22ed
 
+## Note, 2026-12-23, 12:35, of bf202ba (from the pictures and the score card)
+
+Summary, history, comments with answers and reactions: good, and fast work. Small things: "Reply" is plain text and "React" a box beside it, make them the same; reactions of others and "React" belong in one row; the reaction needs a hover text with names instead of the name beside it; comment text runs in another letter than the rest of the page.
+
+Count today: 4 better, 36 equal, 22 worse, 8 missing of 70. Go on by weight with the 22; for each that waits for us, say in one word for what (element, platform), so that I can order it. A release of the pair with cells edited in place and faces as filters is close.
+
 Tried in a browser on a fresh server: project, issues, backlog, sprint created and started, board, issue page, roadmap, reports, releases, settings, dashboard, 375 px dark. No errors, no overflow. It already feels like a real product. What a Jira user would complain about, worst first:
 
 1. **The backlog cannot be sorted or dragged.** The empty sprint says "Drag issues here", but rows of the list do not move; only the hidden second layout "Plan" can. Planning a sprint by dragging is the main gesture of the Jira backlog. Lists that drag within and between sections are being built in `@a-cloud/ui` now; until they arrive remove the promise and offer "Move to sprint" in the row menu and for checked rows.

@@ -1,5 +1,20 @@
 # Contacts, tried on 2026-12-23
 
+## Third note, 2026-12-23, 12:35, of 4f34c1c (from the pictures)
+
+The list is right. "Frequently contacted", "Other contacts" and the recent mails close the largest gaps. The page of a person needs one more round:
+
+1. Star, "Edit" and the menu hang at half height between name and job. They belong on the line of the name, at the right edge.
+2. "Email (Work)" and its value do not stand on one line, the value is about 10 px higher. Same in all rows.
+3. The ways to reach somebody are the first thing one wants here. Now a button "+ Label" stands above them and they are three underlined words. Order: name, job, ways to reach (large buttons in a row: message, mail, call, map), then labels. With the next pair a button may lead to `mailto:` and `tel:`; until then keep the links, but above the labels.
+4. Google puts details and "About" beside each other on a wide screen; ours leaves half the width empty and needs scrolling for a birthday. Two columns from 1024 px.
+5. Empty space between a heading and its first row is twice that between the rows. Half of it is enough.
+6. Labels of a contact shown as chips on the page, "+ Label" as the last chip.
+
+Labelling 100 contacts: 317 ms. One call for the batch and one statement for the mirror instead of reading each card before; with the next pair `collections::Version` saves the reading. Merge suggestions: keep the found pairs in a table and touch only the keys of changed cards.
+
+This page will be the first with slots for other apps (see GO.md, 12:00): note where a mail, calendar, chat and projects app may add their part.
+
 State: 141fa0f, real server, a.cloud 6496f3cd, SDK 1dc74ef. Five people created, opened, searched, wide and narrow, light and dark. No error in the browser. Median of nine requests on a busy machine: list 43 ms, form 48 ms. Good: the list, undo, several at once, the bin, the phone view.
 
 ## It did not build with the new pair

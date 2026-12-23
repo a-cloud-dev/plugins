@@ -1,5 +1,29 @@
 # Reviews of Mail
 
+## Second review, 2026-12-23, 12:35, of 958b9b3 (from the pictures and the score card)
+
+The list is right: tabs, bold, first words, draft in red, density. That reads as Gmail at the first look. The open conversation and writing do not yet:
+
+**Open conversation**
+1. A photo fills half the screen before the attachments begin. Gmail shows attachments as small tiles in a row at the end, with name and size under the pointer. Tiles of about 180 px; a click opens it large.
+2. The two folded messages are boxes, the open one is not, so the left edges jump. One quiet frame for all: thin lines between messages, same edge, same picture size.
+3. Reply, reply to all and forward: at the top right of the open message AND as buttons at its end, visible without scrolling at 900 px height for a short message.
+4. "Newer / Older" as words: arrows with "3 of 81" beside them.
+5. The sign for archive is a parcel; take `archive` if the list has it, else put it into the requests. Close is an arrow back, not an x.
+6. The address of the sender beside the name, "to me" folded with a small arrow for all details, instead of the long line with the full date.
+
+**Writing**
+7. "Send" was grey with "Saving ..." beside it. Sending never waits for the draft: the button is the one filled button and works as soon as a recipient stands there. Prove it with a test that sends while a save is running.
+8. Order as in Gmail: recipients, subject (without labels above the fields), text, and at the bottom one row: Send with the menu for later, format, attach, link, emoji, signature, delete at the right. "Attach files" with a heading and a button of its own goes away.
+9. "From" only when there is more than one address. Cc and Bcc as two small words at the right end of the recipients.
+10. The formatting bar on two lines with "Paragraph", table and insert is made for documents. Ask for a small one in the requests (bold, italic, underline, colour, lists, quote, link, remove).
+
+**Functions, by weight:** pictures inside the text (2), dragging onto a label waits for us, spam that teaches (2, by sender and words, on the person's own mail), print waits for us.
+
+**Speed**: numbers with 10,000 conversations and a release build stand nowhere in the score card. Open the inbox, next conversation, archive, search, first letter while writing.
+
+With the next pair: chips and arrow keys for recipients (`PeopleField`), `Mod+Enter`, HTML mail (`MailBody`), a message with an undo button.
+
 ## First review, 2026-12-23, of ebf6d6e (from your score card and requests, not tried by hand yet)
 
 Good: broad from the start, undo for everything, operators in two languages, and a score card that does not flatter.
