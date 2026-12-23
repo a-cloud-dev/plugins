@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 15 worse and 7 missing. The page has 134,581 bytes when compressed, of 250 KB, the built plugin 4,061,585. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 170 tests of the server and 62 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 16 worse and 6 missing. The page has 137,361 bytes when compressed, of 250 KB, the built plugin 4,166,109. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 173 tests of the server and 66 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -107,7 +107,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B: four, Jira has dozens; ours can bring an example |
-| Forms, requests from outside. *What are forms and what can they do?* | 2 | missing | stage 5 |
+| Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label; somebody without access hands in, sees how it is doing and nothing else; `17-forms`. No files, no sections that depend on an answer, nobody without an account |
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | missing | can be built |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
 | Webhooks, coding tools. *Integrate your work items and development tools* | 1 | missing | stage 5 |
@@ -125,7 +125,9 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
 | Automation, web requests (2) | platform: servers an administrator adds |
-| Forms (2), development panel (2) | us, stage 5 |
+| Forms, files and dependent questions (2) | us |
+| Forms without an account (2) | platform: pages without sign-in |
+| Development panel (2) | by hand: us; from the tools: platform |
 | Colour rows by a rule (1) | element: `Table` |
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
@@ -364,7 +366,7 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | At tablet width an open issue pushes the list away | true, waits for the core |
 | A query does not fit into its field | fixed: a written query has the whole line |
 | All pages of a project have the same title in the browser tab | fixed: "Backlog · Harbour website" |
-| No tool shows commits, no form takes requests from outside, no webhook | true, stage 5, needs the http client and secrets |
+| No tool shows commits, no webhook | true, stage 5, needs the http client and secrets |
 
 ## What each role can do, tried on the real server
 
@@ -382,5 +384,5 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 1. All files of an issue in one download.
 2. A list of commands by key.
-3. Stage 5: development links, forms. Web requests in rules and webhooks wait for the platform.
+3. Stage 5: development links by hand, files in forms. Web requests in rules and webhooks wait for the platform.
 4. Listen to a screen reader.

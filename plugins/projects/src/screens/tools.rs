@@ -3,6 +3,7 @@ use acloud::prelude::*;
 use super::{Frame, Panel};
 use crate::access::Level;
 use crate::dashboard::{DashboardView, GadgetData};
+use crate::forms::{self, FormView};
 use crate::issue::rows::IssueRow;
 use crate::personal::Work;
 use crate::planning::releases::ReleaseView;
@@ -108,6 +109,7 @@ pub struct ProjectSettings {
     pub boards: Vec<BoardRef>,
     pub rules: Vec<RuleView>,
     pub runs: Vec<RunView>,
+    pub forms: Vec<FormView>,
     pub people: Vec<Person>,
     pub days_off: DaysOff,
     pub drawing: Drawing,
@@ -159,6 +161,7 @@ pub fn settings(project: i64) -> Result<ProjectSettings> {
         boards: setup::list(project)?,
         rules: rules::list(project)?,
         runs: rules::runs(project)?,
+        forms: forms::list(project)?,
         people: members::people_who_may(project, "", Level::Member)?,
         days_off: DaysOff::of(&held),
         drawing: drawing::of(&held),

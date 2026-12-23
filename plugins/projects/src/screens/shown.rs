@@ -148,6 +148,7 @@ pub fn projects(query: &Listing) -> Result<Answer> {
     show(&Directory {
         frame: frame()?,
         found: directory::list(&query.q, archived)?,
+        forms: crate::forms::offered(&query.q)?,
         q: query.q.clone(),
         archived,
     })

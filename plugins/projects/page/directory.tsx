@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, Form, List, ListItem, Switch, TextField, useState, type Mark } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Form, List, ListItem, Section, Switch, TextField, useState, type Mark } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -6,16 +6,16 @@ import { get, put } from './generated.ts'
 import { usePlural, useText } from './model.ts'
 import { projectHome } from './nav.ts'
 import { Shell } from './shell.tsx'
-import type { Frame, ProjectView } from './types.ts'
+import type { Frame, OfferedForm, ProjectView } from './types.ts'
 
-type DirectoryProps = { frame: Frame; found: ProjectView[]; q: string; archived: boolean }
+type DirectoryProps = { frame: Frame; found: ProjectView[]; forms: OfferedForm[]; q: string; archived: boolean }
 
 function addressOf(q: string, archived: boolean): string {
   const query = [q === '' ? '' : `q=${encodeURIComponent(q)}`, archived ? 'archived=true' : ''].filter(Boolean).join('&')
   return query === '' ? '/directory' : `/directory?${query}`
 }
 
-export function Directory({ frame, found, q, archived }: DirectoryProps) {
+export function Directory({ frame, found, forms, q, archived }: DirectoryProps) {
   const t = useText()
   const plural = usePlural()
   const visit = useTurn()
@@ -55,6 +55,13 @@ export function Directory({ frame, found, q, archived }: DirectoryProps) {
           />
         ))}
       </List>
+      {forms.length === 0 || archived ? null : (
+        <Section title={t('prj.settings.forms')} hint={t('prj.form.listHint')}>
+          <List label={t('prj.settings.forms')}>
+            {forms.map((form) => <ListItem key={form.id} title={form.name} description={form.project} leading={[{ kind: 'avatar', name: form.project, colour: form.color, square: true }]} to={get(`/forms/${form.id}`)} />)}
+          </List>
+        </Section>
+      )}
       <CreateProject projects={frame.projects} open={adding} onClose={() => setAdding(false)} />
     </Shell>
   )

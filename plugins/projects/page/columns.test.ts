@@ -29,7 +29,7 @@ test('everyone stands among the people of a project with a name and a level that
   const project = { id: 1, key: 'WEB', name: 'Website', color: '#4f5bd5', kind: 'scrum', archived: false, role: 3, rights: { comment: 2, sprints: 3, archive: 3, remove: 3 }, leadId: null, description: '', starred: false }
   const members = [{ id: 4, userId: 'maya', groupId: null, everyone: false, name: 'Maya', role: 'admin' }, { id: 9, userId: null, groupId: null, everyone: true, name: '', role: 'viewer' }]
   const config = { boardColumns: [], types: [], statuses: [], components: [], versions: [], fields: [], transitions: [], members, sprints: [], security: [] }
-  const page = await openPage({ view: 'ProjectSettings', data: { frame: { me: 'maya', projects: [project], filters: [] }, project, config, boards: [], people: [], rules: [], runs: [], days_off: { weekdays: [], dates: [] }, drawing: {}, shared: { from: null, with: [], hidden: 0 } } })
+  const page = await openPage({ view: 'ProjectSettings', data: { frame: { me: 'maya', projects: [project], filters: [] }, project, config, boards: [], people: [], rules: [], runs: [], forms: [], days_off: { weekdays: [], dates: [] }, drawing: {}, shared: { from: null, with: [], hidden: 0 } } })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'members')
 
   await page.change(page.find('Select', 'Role: Everyone'), 'member')

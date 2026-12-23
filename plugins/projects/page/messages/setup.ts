@@ -221,6 +221,7 @@ export const setup: Texts = {
     fieldOptionsHint: ['Separated by commas', 'Durch Kommas getrennt'],
     fields: ['Custom fields', 'Eigene Felder'],
     fieldsNone: ['No custom fields yet.', 'Noch keine eigenen Felder.'],
+    forms: ['Forms', 'Formulare'],
     from: ['From', 'Von'],
     level: ['Level', 'Ebene'],
     look: ['Icon', 'Symbol'],

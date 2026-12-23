@@ -6,6 +6,7 @@ mod dates;
 pub mod exports;
 mod fail;
 mod forget;
+mod forms;
 mod goals;
 mod heard;
 mod http_api;

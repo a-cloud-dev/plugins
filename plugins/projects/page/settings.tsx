@@ -7,6 +7,7 @@ import { ProjectHeader } from './header.tsx'
 import { useText } from './model.ts'
 import { Boards } from './settings-boards.tsx'
 import { Automation } from './settings-automation.tsx'
+import { Forms } from './settings-forms.tsx'
 import { Components } from './settings-components.tsx'
 import { WorkingDays } from './settings-days.tsx'
 import { Fields } from './settings-lists.tsx'
@@ -16,13 +17,13 @@ import { Security } from './settings-security.tsx'
 import { Notice, Sharing, UsedBy } from './settings-shared.tsx'
 import { Workflow } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
-import type { BoardRef, Config, DaysOff, Drawing, Frame, Person, ProjectView, Rule, RuleLine, Shared } from './types.ts'
+import type { BoardRef, Config, DaysOff, Drawing, FormView, Frame, Person, ProjectView, Rule, RuleLine, Shared } from './types.ts'
 
 export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<boolean>
 
-export type SettingsProps = { project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; people: Person[]; projects: ProjectView[]; shared: Shared; daysOff: DaysOff; drawing: Drawing; change: (change: object) => Promise<boolean>; send: Send }
+export type SettingsProps = { project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; forms: FormView[]; people: Person[]; projects: ProjectView[]; shared: Shared; daysOff: DaysOff; drawing: Drawing; change: (change: object) => Promise<boolean>; send: Send }
 
-const PARTS = ['details', 'members', 'workflow', 'boards', 'types', 'fields', 'components', 'rules'] as const
+const PARTS = ['details', 'members', 'workflow', 'boards', 'types', 'fields', 'components', 'rules', 'forms'] as const
 type Part = (typeof PARTS)[number]
 const SHARED: Part[] = ['workflow', 'types', 'fields']
 
@@ -95,13 +96,14 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
   }
   if (part === 'boards') return <Boards {...props} />
   if (part === 'components') return <Components {...props} />
+  if (part === 'forms') return <Forms {...props} />
   if (part === 'rules') return <Automation {...props} />
   return <Details {...props} />
 }
 
-type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; people: Person[]; shared: Shared; days_off: DaysOff; drawing: Drawing }
+type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; forms: FormView[]; people: Person[]; shared: Shared; days_off: DaysOff; drawing: Drawing }
 
-export function ProjectSettings({ frame, project, config, boards, rules, runs, people, shared, days_off, drawing }: ProjectSettingsProps) {
+export function ProjectSettings({ frame, project, config, boards, rules, runs, forms, people, shared, days_off, drawing }: ProjectSettingsProps) {
   const t = useText()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -116,7 +118,7 @@ export function ProjectSettings({ frame, project, config, boards, rules, runs, p
       <Stack gap={4}>
         <Tabs label={t('prj.tab.settings')} active={part} onChange={setPart} items={PARTS.map((id) => ({ id, label: t(`prj.settings.${id}`) }))} />
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-        <Shown part={part} project={project} config={config} boards={boards} rules={rules} runs={runs} people={people} projects={frame.projects} shared={shared} daysOff={days_off} drawing={drawing} change={change} send={send} />
+        <Shown part={part} project={project} config={config} boards={boards} rules={rules} runs={runs} forms={forms} people={people} projects={frame.projects} shared={shared} daysOff={days_off} drawing={drawing} change={change} send={send} />
       </Stack>
     </Shell>
   )

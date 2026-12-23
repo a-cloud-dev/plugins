@@ -5,7 +5,7 @@ import { board, config, frame, issue, OWN, project } from './samples.ts'
 
 test('a security level is set up in place and chosen for a new issue', async () => {
   const people = [{ id: 'maya', name: 'Maya' }]
-  const settings = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people }, visit: () => ({}) })
+  const settings = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people }, visit: () => ({}) })
   await settings.fire(settings.find('Tabs', 'Settings'), 'change', 'members')
   await settings.press(settings.find('Button', 'Add security level'))
   await settings.change(settings.find('TextField', 'Level name'), 'Salaries')
@@ -27,7 +27,7 @@ test('a security level is set up in place and chosen for a new issue', async () 
 
 test('a type gets its own workflow and new steps belong to it', async () => {
   const ways = [{ id: 20, typeId: null, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }]
-  const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
+  const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
   const shared = await show(ways)
   await shared.fire(shared.find('Tabs', 'Settings'), 'change', 'workflow')
   await shared.change(shared.find('Select', 'Workflow of'), '1')
@@ -61,7 +61,7 @@ test('a type gets its own workflow and new steps belong to it', async () => {
 })
 
 test('settings from another project are shown as such and can be left', async () => {
-  const props = { project, config, boards: [], rules: [], runs: [], people: [] }
+  const props = { project, config, boards: [], rules: [], runs: [], forms: [], people: [] }
   const other = { ...project, id: 2, key: 'OPS', name: 'Operations' }
   const own = await openPage({ view: 'ProjectSettings', data: { ...props, frame: { ...frame, projects: [project, other] }, shared: OWN }, visit: () => ({}) })
   const pick = own.all('Select').find((select) => select.props.label === 'Settings from' && select.props.options.length === 2)
@@ -83,7 +83,7 @@ test('a rule holds for further projects, and one from elsewhere can only be left
   const viewed = { ...project, id: 3, key: 'LAW', name: 'Law', role: 1 }
   const rule = { id: 5, name: 'Sort', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], projects: [2], home: null }
   const foreign = { ...rule, id: 6, name: 'Tidy', projects: [], home: 'Harbour' }
-  const page = await openPage({ view: 'ProjectSettings', data: { frame: { ...frame, projects: [project, other, viewed] }, project, config, boards: [], rules: [rule, foreign], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
+  const page = await openPage({ view: 'ProjectSettings', data: { frame: { ...frame, projects: [project, other, viewed] }, project, config, boards: [], rules: [rule, foreign], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
   expect(page.find('ListItem', 'Sort').props.description).toContain('Also in 1 project')
   expect(page.find('ListItem', 'Tidy').props.description).toContain('From Harbour')

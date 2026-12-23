@@ -1,4 +1,4 @@
-#[acloud::pages(with = [issues, crate::screens::plan::pages, crate::screens::ahead::pages])]
+#[acloud::pages(with = [issues, crate::screens::plan::pages, crate::screens::ahead::pages, crate::screens::forms::pages])]
 mod pages {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;

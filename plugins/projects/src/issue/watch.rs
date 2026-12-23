@@ -44,9 +44,13 @@ pub fn set(issue: i64, person: Option<&str>, watching: bool) -> Result<()> {
     if watching {
         return add(issue, &person);
     }
+    drop(issue, &person)
+}
+
+pub fn drop(issue: i64, person: &str) -> Result<()> {
     acloud::db::statement(r#"DELETE FROM "watcher" WHERE "issue_id" = $1 AND "user_id" = $2"#)
         .bind(issue)
-        .bind(person)
+        .bind(person.to_owned())
         .execute()?;
     Ok(())
 }

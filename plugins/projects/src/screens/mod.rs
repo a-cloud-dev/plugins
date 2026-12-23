@@ -1,5 +1,6 @@
 mod ahead;
 mod bodies;
+mod forms;
 mod plan;
 mod planning;
 mod routes;
@@ -56,6 +57,7 @@ pub struct Panel {
 pub struct Directory {
     pub frame: Frame,
     pub found: Vec<ProjectView>,
+    pub forms: Vec<crate::forms::Offered>,
     pub q: String,
     pub archived: bool,
 }

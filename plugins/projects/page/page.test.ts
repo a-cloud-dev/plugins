@@ -26,7 +26,7 @@ test('the quick filter keeps only my issues', async () => {
 })
 
 test('the directory says so when there is no project', async () => {
-  const page = await openPage({ view: 'Directory', data: { frame: { ...frame, projects: [] }, found: [], q: '', archived: false } })
+  const page = await openPage({ view: 'Directory', data: { frame: { ...frame, projects: [] }, found: [], forms: [], q: '', archived: false } })
 
   expect(page.all('Empty').map((empty) => empty.props.title)).toEqual(['No projects yet'])
   page.close()

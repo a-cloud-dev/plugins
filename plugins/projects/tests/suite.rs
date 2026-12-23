@@ -17,6 +17,8 @@ mod dashboards;
 #[cfg(test)]
 mod domain;
 #[cfg(test)]
+mod forms;
+#[cfg(test)]
 mod gadgets;
 #[cfg(test)]
 mod gathered;
