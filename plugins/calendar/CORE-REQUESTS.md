@@ -6,8 +6,6 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
-| An address for the people of the directory | `directory::find` gives `id` and `name`. An `ATTENDEE` needs `mailto:<address>` or `principal:principals/users/<user name>`, and the server finds the person only by one of the two. So a plugin cannot invite anybody by picking them. | `Party { .., address }`, or an `ATTENDEE` of `principal:principals/ids/<id>` that the server understands |
-| Which address am I | To show "Going?" the page has to find its own person among the guests. `me()` has no address. | `Actor { .., addresses: Vec<String> }`, or `Object.my_answer: Option<Rsvp>` |
 | Requests to other servers | Subscribing to a calendar link. `acloud::fetch` is behind `drafts`, and its hosts are fixed in `plugin.toml`, while a person types the address of their calendar. | `collections::subscribe(url, details, every)`: the core fetches, with its guard against internal addresses, and shares one copy among all subscribers |
 
 ## Page elements
@@ -22,6 +20,7 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Time of day | The host has `ui/kit/TimeField`. | `TimeField` |
 | Message with a way back | "Event moved. Undo" is how a calendar forgives. `Toast` has no action. | `Toast action={{ label, onPress }}` |
 | `Hotkey` for `mod+z`, `delete` and the arrows | Keys work in the surface only while it has the focus. | the same names as today |
+| Links out of a surface | A video call or a place opens in a new tab; the frame may not open anything. | `surface.open(address)`, which the host asks about |
 | A surface as high as the room that is left | `height` takes pixels or the default `calc(100dvh - 12rem)`, so the page scrolls or leaves a gap. | `height="fill"` |
 
 ## Data
@@ -31,10 +30,14 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Which occurrence of a series | `Occurrence` has key, start and end. Changing "only this one" needs its recurrence id; the plugin expands the series a second time to know it. | `Occurrence.recurrence_id: Option<String>` |
 | Working hours and time zone of others | Suggestions for a common time should respect them. | in `scheduling::free_busy` |
 | Repeating events and time zones in the test stand-ins | `between` reads all times as UTC and shows a series once, so clock changes can only be tested in the plugin's own functions and on a real server. | the expansion of the server in the test kit |
-| Page routes in several files | All routes must stand in one module. | `pub(crate)` for the generated route |
+| Search in all of an event | `collections::entries` looks at titles only, so a place or a guest finds nothing. | `Filter { text, within: Title \| Everything }` |
+| Import without invitations | An imported event with guests would invite them again. The plugin marks them with `SCHEDULE-AGENT=CLIENT`, and later changes then reach nobody either. | `Batch::quietly()` |
+| Birthdays | Another app may not read the birthdays of the address book as a calendar. | a calendar `birthdays` the core fills, like the holidays of a region |
 
 ## Done or in work
 
 | Entry | State |
 | --- | --- |
-| A surface could not be packaged: the manifest never named `acloud:surface`, the script was left out | being built in the SDK, branch `sdk/surface-package` |
+| A surface could not be packaged | SDK, `sdk/surface-package` |
+| Addresses for organizer and guests, and which of them is me | `scheduling::addresses` and `my_addresses`, SDK `sdk/addresses`, core `platform2/scheduling-addresses` |
+| A plugin with `#[acloud::on_alarm]` could not be built | SDK `sdk/addresses` |

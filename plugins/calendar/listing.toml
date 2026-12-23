@@ -30,3 +30,11 @@ Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
 - Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
 - Einladungen mit Antworten, und eine Zeit, die allen passt
 """
+
+[[changelog]]
+version = "3.0.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Calendar is now an app of its own, with sharing, invitations, search and undo."]
+de = ["Kalender ist jetzt eine eigene App, mit Teilen, Einladungen, Suche und Rückgängig."]
