@@ -132,7 +132,7 @@ test('every main screen shows its tab and its data', async () => {
   const screens = {
     ProjectIssues: { frame, project, config, people: [], found, panel: null },
     ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }], children: [], links: [], milestones: [] }, panel: null },
-    ProjectReleases: { frame, project, releases: [] },
+    ProjectReleases: { frame, project, releases: [], people: [] },
     ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
     ProjectSettings: { frame, project, config, boards: board.boards, rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] },

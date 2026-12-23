@@ -29,3 +29,7 @@ de = "{rule}: {key} {summary}"
 [notifications.due]
 en = "{key} is due on {date}: {summary}"
 de = "{key} ist am {date} fällig: {summary}"
+
+[notifications.approval]
+en = "{actor} asks you to approve the release {release}"
+de = "{actor} bittet dich, das Release {release} freizugeben"

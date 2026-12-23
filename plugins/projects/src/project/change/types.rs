@@ -110,6 +110,8 @@ pub enum ConfigChange {
         release_date: Option<String>,
         #[serde(default)]
         description: String,
+        #[serde(default)]
+        team: Option<Team>,
     },
     ReleaseVersion {
         id: i64,
@@ -126,6 +128,8 @@ pub enum ConfigChange {
         #[serde(default)]
         release_date: Option<String>,
         description: String,
+        #[serde(default)]
+        team: Option<Team>,
     },
     ArchiveVersion {
         id: i64,
@@ -140,6 +144,14 @@ pub enum ConfigChange {
     DeleteField {
         id: i64,
     },
+}
+
+#[acloud::data]
+#[derive(Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Team {
+    pub driver_id: Option<String>,
+    pub approvers: Vec<String>,
 }
 
 impl ConfigChange {

@@ -19,10 +19,6 @@ pub struct Cell {
     pub person: String,
     pub name: Option<String>,
     pub count: i64,
-}
-
-#[acloud::data]
-pub struct Counts {
     pub completed: i64,
     pub updated: i64,
     pub created: i64,
@@ -30,9 +26,20 @@ pub struct Counts {
 }
 
 #[acloud::data]
+pub struct ComponentLine {
+    pub name: String,
+    pub lead: Option<String>,
+    pub open: i64,
+    pub total: i64,
+}
+
+#[acloud::data]
 pub struct Happened {
     pub key: String,
     pub summary: String,
+    pub kind: i64,
+    pub priority: i32,
+    pub person: String,
     pub change: ActivityView,
 }
 
@@ -46,23 +53,18 @@ pub struct EpicLine {
 
 #[acloud::data]
 pub struct Overview {
-    pub counts: Counts,
     pub cells: Vec<Cell>,
     pub epics: Vec<EpicLine>,
+    pub components: Vec<ComponentLine>,
     pub changes: Vec<Happened>,
 }
 
-const COUNTS: &str = concat!(
-    r#"SELECT count(*) FILTER (WHERE i."resolved_at" >= $3),
+const CELLS: &str = concat!(
+    r#"SELECT i."status_id", i."type_id", i."priority", coalesce(i."assignee_id", ''), count(*),
+      count(*) FILTER (WHERE i."resolved_at" >= $3),
       count(*) FILTER (WHERE i."updated_at" >= $3),
       count(*) FILTER (WHERE i."created_at" >= $3),
       count(*) FILTER (WHERE i."resolved_at" IS NULL AND i."due_date" >= $4 AND i."due_date" <= $5)
-    FROM "issue" i WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
-    seen!("i", "$2")
-);
-
-const CELLS: &str = concat!(
-    r#"SELECT i."status_id", i."type_id", i."priority", coalesce(i."assignee_id", ''), count(*)
     FROM "issue" i WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
     r#" GROUP BY i."status_id", i."type_id", i."priority", coalesce(i."assignee_id", '')"#
@@ -76,8 +78,18 @@ const EPICS: &str = concat!(
     r#" ORDER BY i."rank", i."id" LIMIT 8"#
 );
 
+const COMPONENTS: &str = concat!(
+    r#"SELECT c."name", coalesce(c."lead_id", ''), count(i."id") FILTER (WHERE i."resolved_at" IS NULL), count(i."id")
+    FROM "component" c LEFT JOIN "issue_component" h ON h."component_id" = c."id"
+    LEFT JOIN "issue" i ON i."id" = h."issue_id" AND i."archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#" WHERE c."project_id" = $1 GROUP BY c."id", c."name", c."lead_id"
+    ORDER BY 3 DESC, 1 LIMIT 50"#
+);
+
 const CHANGES: &str = concat!(
-    r#"SELECT a."id", concat(p."key", '-', i."number"), i."summary"
+    r#"SELECT a."id", concat(p."key", '-', i."number"), i."summary",
+      i."type_id", i."priority", coalesce(i."assignee_id", '')
     FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id" JOIN "project" p ON p."id" = i."project_id"
     WHERE a."issue_id" IN (SELECT i."id" FROM "issue" i
         WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
@@ -86,38 +98,49 @@ const CHANGES: &str = concat!(
     ORDER BY a."id" DESC LIMIT $3"#
 );
 
-fn counts(project: i64) -> Result<Counts> {
+type CellRow = (i64, i64, i32, String, i64, i64, i64, i64, i64);
+
+fn cells(project: i64) -> Result<Vec<Cell>> {
     let now = dates::now();
-    let found: Option<(i64, i64, i64, i64)> = acloud::db::statement(COUNTS)
+    let found: Vec<CellRow> = acloud::db::statement(CELLS)
         .bind(project)
         .bind(access::sight()?)
         .bind(now - LATELY * DAY)
         .bind(dates::date_text(now))
         .bind(dates::date_text(now + LATELY * DAY))
-        .one()?;
-    let (completed, updated, created, due) = found.unwrap_or_default();
-    Ok(Counts {
-        completed,
-        updated,
-        created,
-        due,
-    })
-}
-
-fn cells(project: i64) -> Result<Vec<Cell>> {
-    let found: Vec<(i64, i64, i32, String, i64)> = acloud::db::statement(CELLS)
-        .bind(project)
-        .bind(access::sight()?)
         .rows()?;
     let people = found.iter().map(|cell| cell.3.clone());
     let names = Names::load(people.filter(|person| !person.is_empty()))?;
-    let one = |(status, kind, priority, person, count): (i64, i64, i32, String, i64)| Cell {
-        status,
-        kind,
-        priority,
-        name: names.get(&person),
-        person,
-        count,
+    let one = |row: CellRow| {
+        let (status, kind, priority, person, count, completed, updated, created, due) = row;
+        Cell {
+            status,
+            kind,
+            priority,
+            name: names.get(&person),
+            person,
+            count,
+            completed,
+            updated,
+            created,
+            due,
+        }
+    };
+    Ok(found.into_iter().map(one).collect())
+}
+
+fn components(project: i64) -> Result<Vec<ComponentLine>> {
+    let found: Vec<(String, String, i64, i64)> = acloud::db::statement(COMPONENTS)
+        .bind(project)
+        .bind(access::sight()?)
+        .rows()?;
+    let leads = found.iter().map(|(_, lead, ..)| lead.clone());
+    let names = Names::load(leads.filter(|lead| !lead.is_empty()))?;
+    let one = |(name, lead, open, total): (String, String, i64, i64)| ComponentLine {
+        name,
+        lead: names.get(&lead),
+        open,
+        total,
     };
     Ok(found.into_iter().map(one).collect())
 }
@@ -143,8 +166,10 @@ fn epics(project: i64) -> Result<Vec<EpicLine>> {
     Ok(found.into_iter().filter_map(one).collect())
 }
 
+type ChangeRow = (i64, String, String, i64, i32, String);
+
 fn changes(project: i64) -> Result<Vec<Happened>> {
-    let found: Vec<(i64, String, String)> = acloud::db::statement(CHANGES)
+    let found: Vec<ChangeRow> = acloud::db::statement(CHANGES)
         .bind(project)
         .bind(access::sight()?)
         .bind(MOST_CHANGES as i64)
@@ -153,11 +178,14 @@ fn changes(project: i64) -> Result<Vec<Happened>> {
     let held = Activity::query().filter(Activity::ID.is_in(ids)).all()?;
     let held = secrecy::without_hidden_links(held)?;
     let names = Names::load(held.iter().map(|change| change.actor_id.clone()))?;
-    let one = |(id, key, summary): (i64, String, String)| {
+    let one = |(id, key, summary, kind, priority, person): ChangeRow| {
         let change = held.iter().find(|change| change.id.get() == id)?;
         Some(Happened {
             key,
             summary,
+            kind,
+            priority,
+            person,
             change: ActivityView::of(change, &names),
         })
     };
@@ -167,9 +195,9 @@ fn changes(project: i64) -> Result<Vec<Happened>> {
 pub fn of(project: i64) -> Result<Overview> {
     access::require(project, Level::Viewer)?;
     Ok(Overview {
-        counts: counts(project)?,
         cells: cells(project)?,
         epics: epics(project)?,
+        components: components(project)?,
         changes: changes(project)?,
     })
 }

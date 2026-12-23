@@ -95,6 +95,13 @@ export const planning: Texts = {
     label: ['New issue in {where}: type and press Enter', 'Neuer Vorgang in {where}: schreiben und Enter drücken'],
   },
   release: {
+    approvals: ['{done} of {total} approved', '{done} von {total} freigegeben'],
+    approved: ['Approve', 'Freigeben'],
+    approvers: ['Approvers', 'Freigabe durch'],
+    declined: ['Decline', 'Ablehnen'],
+    declinedBy: ['Declined by {names}', 'Abgelehnt von {names}'],
+    open: ['Take back the decision', 'Entscheidung zurücknehmen'],
+    driver: ['Driver', 'Verantwortlich'],
     archive: ['Archive', 'Archivieren'],
     archived: ['Archived', 'Archiviert'],
     date: ['Release date', 'Releasedatum'],

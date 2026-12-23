@@ -140,6 +140,21 @@ pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Resu
     Ok(())
 }
 
+pub fn ask_approval(project: i64, key: &str, release: &str, to: &[String]) -> Result<()> {
+    let actor = me()?;
+    let to: Vec<String> = to.iter().filter(|id| **id != actor.id).cloned().collect();
+    let to = quiet::listening("approval", project, &to)?;
+    if to.is_empty() {
+        return Ok(());
+    }
+    let address = format!("/{key}/releases");
+    Notification::new("approval", &Project::item(project), address)
+        .argument("actor", actor.name)
+        .argument("release", release)
+        .send(&to)?;
+    Ok(())
+}
+
 pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<()> {
     let to = quiet::listening("due", issue.project_id, &[to.to_owned()])?;
     if to.is_empty() {

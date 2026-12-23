@@ -7,6 +7,7 @@ import { together, told } from './issue-comments.tsx'
 import { dateTime, priorityMark, PRIORITIES, statusSignal, typeMark, usePlural, useText } from './model.ts'
 import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
+import { fits, isNarrowed, narrowedQuery, NONE, SummaryFilter } from './summary-filter.tsx'
 import type { Config, Frame, OverviewData, ProjectView } from './types.ts'
 
 const MOST_PEOPLE = 10
@@ -50,7 +51,9 @@ function Bars({ title, hint, lines, onOpen }: { title: string; hint?: string; li
 
 const HEIGHT = { phone: 420, wide: 210 }
 
-function Overview({ counts, statuses, onOpen }: { counts: OverviewData['counts']; statuses: Line[]; onOpen: (q: string) => void }) {
+type Counts = Record<(typeof COUNTS)[number]['id'], number>
+
+function Overview({ counts, statuses, onOpen }: { counts: Counts; statuses: Line[]; onOpen: (q: string) => void }) {
   const t = useText()
   const [height, setHeight] = useState(isPhone() ? HEIGHT.phone : HEIGHT.wide)
   const all = statuses.reduce((sum, line) => sum + line.count, 0)
@@ -117,26 +120,43 @@ function Epics({ projectKey, epics }: { projectKey: string; epics: OverviewData[
   )
 }
 
+function Components({ components, onOpen }: { components: OverviewData['components']; onOpen: (q: string) => void }) {
+  const t = useText()
+  if (components.length === 0) return null
+  return (
+    <Section title={t('prj.field.components')}>
+      <List label={t('prj.field.components')}>
+        {components.map(({ name, lead, open, total }) => <ListItem key={name} title={name} meta={t('prj.summary.open', { open, total })} trailing={lead === null ? [] : [{ kind: 'avatar', name: lead, label: `${t('prj.component.lead')}: ${lead}` }]} onPress={() => onOpen(`component = ${quoted(name)}`)} />)}
+      </List>
+    </Section>
+  )
+}
+
 export function ProjectSummary({ frame, project, config, overview }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData }) {
   const t = useText()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
+  const [chosen, setChosen] = useState(NONE)
   const back = `/${project.key}/summary` as const
-  const list = (q: string) => void visit('get', listAddress(`/${project.key}/issues`, { q }))
-  const { statuses, priorities, types, people } = linesOf(overview.cells, config, t)
+  const cells = overview.cells.filter((cell) => fits(chosen, cell))
+  const counts = Object.fromEntries(COUNTS.map(({ id }) => [id, cells.reduce((sum, cell) => sum + cell[id], 0)])) as Counts
+  const list = (q: string) => void visit('get', listAddress(`/${project.key}/issues`, { q: narrowedQuery(q, chosen, overview.cells, config.types) }))
+  const { statuses, priorities, types, people } = linesOf(cells, config, t)
   return (
     <Shell frame={frame} title={project.name} active="summary" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="summary" back={back} />
       <Stack gap={4}>
-        <Overview counts={overview.counts} statuses={statuses} onOpen={list} />
+        <SummaryFilter cells={overview.cells} types={config.types} chosen={chosen} onChange={setChosen} />
+        <Overview counts={counts} statuses={statuses} onOpen={list} />
         <Stack gap={4} columns={2}>
           <Stack gap={4}>
             <Shares title={t('prj.summary.people')} hint={t('prj.report.loads.hint')} lines={people} onOpen={list} />
             <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>
           <Stack gap={4}>
-            <Lately projectKey={project.key} changes={overview.changes} />
-            <Epics projectKey={project.key} epics={overview.epics} />
+            <Lately projectKey={project.key} changes={overview.changes.filter((change) => fits(chosen, change))} />
+            {isNarrowed(chosen) ? null : <Epics projectKey={project.key} epics={overview.epics} />}
+            {isNarrowed(chosen) ? null : <Components components={overview.components} onOpen={list} />}
             <Shares title={t('prj.summary.types')} lines={types} onOpen={list} />
           </Stack>
         </Stack>

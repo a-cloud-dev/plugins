@@ -241,6 +241,7 @@ export const general: Texts = {
     mentioned: ['Someone mentions me', 'Mich jemand erwähnt'],
     projects: ['Nothing from these projects', 'Nichts aus diesen Projekten'],
     rule: ['An automation rule tells me something', 'Eine Regel mir etwas mitteilt'],
+    approval: ['Someone asks me to approve a release', 'Jemand mich um eine Freigabe bittet'],
     title: ['Notifications', 'Benachrichtigungen'],
   },
   work: {

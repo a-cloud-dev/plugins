@@ -75,6 +75,7 @@ pub struct ProjectReleases {
     pub frame: Frame,
     pub project: ProjectView,
     pub releases: Vec<ReleaseView>,
+    pub people: Vec<Person>,
 }
 
 #[acloud::view]

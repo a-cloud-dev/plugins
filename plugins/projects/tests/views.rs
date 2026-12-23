@@ -64,6 +64,11 @@ fn the_calendar_shows_what_touches_its_days_and_counts_the_rest() {
     }
 }
 
+fn sum_of(overview: &Value, field: &str) -> i64 {
+    let cells = overview["cells"].as_array().unwrap().iter();
+    cells.map(|cell| cell[field].as_i64().unwrap()).sum()
+}
+
 #[test]
 fn the_summary_counts_the_week_and_every_status_type_and_person() {
     let mut w = World::new();
@@ -73,15 +78,23 @@ fn the_summary_counts_the_week_and_every_status_type_and_person() {
     let two = w.issue("WEB", "Two");
     let done = w.named("WEB", "statuses", "Done");
     w.send(&format!("/issue/{one}/move"), json!({"statusId": done}));
-    let response = w
-        .app
-        .patch(&format!("/issue/{two}"), &json!({"assigneeId": "ben"}));
-    w.ok(response);
+    let add = json!({"action": "addComponent", "name": "Pier"});
+    w.send("/WEB/config", add);
+    let pier = w.named("WEB", "components", "Pier");
+    for patch in [
+        json!({"componentIds": [pier]}),
+        json!({"assigneeId": "ben"}),
+    ] {
+        let response = w.app.patch(&format!("/issue/{two}"), &patch);
+        w.ok(response);
+    }
     let shown = page(&mut w, "/WEB/summary")["overview"].clone();
     assert_eq!(
-        shown["counts"],
-        json!({"completed": 1, "updated": 2, "created": 2, "due": 0})
+        shown["components"],
+        json!([{"name": "Pier", "lead": null, "open": 1, "total": 1}])
     );
+    let sums = ["completed", "updated", "created", "due"].map(|field| sum_of(&shown, field));
+    assert_eq!(sums, [1, 2, 2, 0]);
     let cells = shown["cells"].as_array().unwrap();
     let count = |fits: &dyn Fn(&Value) -> bool| -> i64 {
         let fitting = cells.iter().filter(|cell| fits(cell));
@@ -172,7 +185,7 @@ fn the_examples_tell_one_history_on_every_screen() {
     let body = json!({"key": "DEMO", "name": "Demo", "kind": "scrum", "examples": true});
     w.send("/", body);
     let summary = page(&mut w, "/DEMO/summary")["overview"].clone();
-    let created = summary["counts"]["created"].as_i64().unwrap();
+    let created = sum_of(&summary, "created");
     let since = 7 * 86_400;
     let told = |field: &str| {
         let changes = summary["changes"].as_array().unwrap().clone();

@@ -4,14 +4,15 @@ use acloud::prelude::*;
 use crate::access::{self, Level};
 use crate::project::workflow::{self, Step};
 use crate::project::{boards, directory, drawing, gate, layout, sharing, statuses};
-use crate::tables::IssueVersion;
-use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
+use crate::tables::{BoardColumn, Component, CustomField, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
-use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
+use crate::tables::{NewBoardColumn, NewComponent, NewCustomField};
 use crate::tables::{NewIssueType, Status};
-use crate::{dates, fail, input, rules, secrecy, signals};
+use crate::{fail, input, secrecy, signals};
+pub use release::decide;
 pub use types::{ColumnInput, ConfigChange};
 
+mod release;
 mod types;
 
 pub(super) fn taken<T>(result: Result<T>) -> Result<T> {
@@ -32,12 +33,8 @@ pub(super) fn category(text: &str) -> Result<String> {
     }
 }
 
-fn owned<T: Table>(found: Option<T>) -> Result<T> {
+pub(super) fn owned<T: Table>(found: Option<T>) -> Result<T> {
     found.ok_or_else(fail::not_found)
-}
-
-fn version_of(project: i64, id: i64) -> Result<FixVersion> {
-    owned(FixVersion::find(Id::from(id))?.filter(|v| v.project_id == project))
 }
 
 pub(super) fn is_used(project: i64, column: &str, id: i64) -> Result<bool> {
@@ -134,61 +131,6 @@ fn add_type(project: i64, name: &str, icon: &str, color: &str, level: i32) -> Re
     Ok(())
 }
 
-fn optional_date(text: Option<String>) -> Result<Option<String>> {
-    text.filter(|t| !t.is_empty())
-        .map(|t| dates::checked_date(&t))
-        .transpose()
-}
-
-fn add_version(
-    project: i64,
-    name: &str,
-    dates: (Option<String>, Option<String>),
-    description: &str,
-) -> Result<()> {
-    taken(FixVersion::insert(NewFixVersion {
-        project_id: project,
-        name: input::name(name, 60)?,
-        start_date: optional_date(dates.0)?,
-        release_date: optional_date(dates.1)?,
-        description: input::short(description, 2000)?,
-        released: false,
-        archived: false,
-    }))
-    .map(drop)
-}
-
-fn publish(mut version: FixVersion, released: bool) -> Result<()> {
-    let is_news = released && !version.released;
-    version.released = released;
-    let version = version.update()?;
-    if !is_news {
-        return Ok(());
-    }
-    rules::queue_many(version.project_id, "released", || {
-        let held = IssueVersion::query()
-            .filter(IssueVersion::VERSION_ID.eq(version.id.get()))
-            .all()?;
-        let ids = held.iter().map(|row| Id::from(row.issue_id));
-        Issue::query().filter(Issue::ID.is_in(ids)).all()
-    })
-}
-
-fn update_version(
-    project: i64,
-    id: i64,
-    name: &str,
-    dates: (Option<String>, Option<String>),
-    description: &str,
-) -> Result<()> {
-    let mut version = version_of(project, id)?;
-    version.name = input::name(name, 60)?;
-    version.start_date = optional_date(dates.0)?;
-    version.release_date = optional_date(dates.1)?;
-    version.description = input::short(description, 2000)?;
-    taken(version.update()).map(drop)
-}
-
 fn add_field(project: i64, name: &str, kind: &str, options: Vec<String>) -> Result<()> {
     let known = ["text", "number", "date", "select", "multiselect", "user"];
     if !known.contains(&kind) || options.len() > 50 {
@@ -283,7 +225,7 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
         ConfigChange::DeleteField { id } => CustomField::delete(
             owned(CustomField::find(Id::from(id))?.filter(|f| f.project_id == project))?.id,
         ),
-        other => release(project, other),
+        other => release::change(project, other),
     }
 }
 
@@ -308,34 +250,6 @@ fn edit_component(
     }
     component.assigns = Some(assigns && component.lead_id.is_some());
     taken(component.update()).map(drop)
-}
-
-fn release(project: i64, change: ConfigChange) -> Result<()> {
-    match change {
-        ConfigChange::AddVersion {
-            name,
-            start_date,
-            release_date,
-            description,
-        } => add_version(project, &name, (start_date, release_date), &description),
-        ConfigChange::UpdateVersion {
-            id,
-            name,
-            start_date,
-            release_date,
-            description,
-        } => update_version(project, id, &name, (start_date, release_date), &description),
-        ConfigChange::ReleaseVersion { id, released } => {
-            publish(version_of(project, id)?, released)
-        }
-        ConfigChange::ArchiveVersion { id, archived } => {
-            let mut version = version_of(project, id)?;
-            version.archived = archived;
-            version.update().map(drop)
-        }
-        ConfigChange::DeleteVersion { id } => FixVersion::delete(version_of(project, id)?.id),
-        _ => Err(fail::not_found()),
-    }
 }
 
 pub fn apply(project: i64, change: ConfigChange) -> Result<()> {

@@ -67,6 +67,12 @@ pub struct TimeBody {
 }
 
 #[acloud::data]
+pub struct Decision {
+    pub state: String,
+    pub back: String,
+}
+
+#[acloud::data]
 pub struct GoalsOpen {
     #[serde(default)]
     pub closed: bool,
@@ -148,9 +154,11 @@ pub mod pages {
     use acloud::pages::Answer;
     use acloud::prelude::*;
 
-    use super::{GoalBody, GoalsOpen, TimeBody, TimeOpen};
+    use super::{Decision, GoalBody, GoalsOpen, TimeBody, TimeOpen};
     use crate::issue::{self, worklogs};
     use crate::planning::calendar::CalendarOpen;
+    use crate::project::change;
+    use crate::project::directory::resolve;
     use crate::screens::return_to;
     use crate::search::words::{self, KnownOpen};
     use crate::{goals, once};
@@ -179,6 +187,12 @@ pub mod pages {
     #[get("/goals")]
     fn show_goals(query: Query<GoalsOpen>) -> Result<Answer> {
         once::during(|| super::show_all(&query))
+    }
+
+    #[put("/{project}/releases/{id}/approval")]
+    fn decide_release(project: String, id: i64, input: Json<Decision>) -> Result<Answer> {
+        change::decide(resolve(&project)?, id, &input.state)?;
+        return_to(&input.back)
     }
 
     #[get("/words", read_only)]

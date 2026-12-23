@@ -1,5 +1,5 @@
 {
-  "migration": 23,
+  "migration": 24,
   "floor": 5,
   "tables": [
     {
@@ -446,6 +446,22 @@
           "name": "archived",
           "type": "bool",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "driver_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "approvers",
+          "type": "json",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

@@ -30,6 +30,14 @@ pub struct Board {
 
 #[acloud::data]
 #[derive(Clone)]
+pub struct Approver {
+    pub person: String,
+    pub state: String,
+    pub at: Option<i64>,
+}
+
+#[acloud::data]
+#[derive(Clone)]
 pub struct NamedQuery {
     pub name: String,
     pub query: String,
@@ -124,6 +132,8 @@ pub struct FixVersion {
     pub description: String,
     pub released: bool,
     pub archived: bool,
+    pub driver_id: Option<String>,
+    pub approvers: Option<Json<Vec<Approver>>>,
 }
 
 #[derive(Table)]

@@ -96,6 +96,7 @@ pub fn show_releases(project: &str) -> Result<Answer> {
         frame: frame()?,
         project: directory::view(id)?,
         releases: releases::list(id)?,
+        people: members::people_who_may(id, "", Level::Member)?,
     })
 }
 

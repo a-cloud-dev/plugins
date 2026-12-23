@@ -3,7 +3,9 @@ use std::collections::HashMap;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::names::Names;
 use crate::project::config;
+use crate::tables::Approver;
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -25,6 +27,17 @@ pub struct ReleaseView {
     pub archived: bool,
     pub total: i64,
     pub done: i64,
+    pub driver_id: Option<String>,
+    pub driver: Option<String>,
+    pub approvers: Vec<ApproverView>,
+}
+
+#[acloud::data]
+pub struct ApproverView {
+    pub id: String,
+    pub name: Option<String>,
+    pub state: String,
+    pub at: Option<i64>,
 }
 
 pub fn epic_progress(projects: &[i64]) -> Result<Vec<EpicProgress>> {
@@ -67,7 +80,19 @@ pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
         .into_iter()
         .map(|(id, total, done)| (id, (total, done)))
         .collect();
-    Ok(config::versions(project)?
+    let versions = config::versions(project)?;
+    let names = Names::load(versions.iter().flat_map(|v| {
+        let approvers = v.approvers.iter().flat_map(|held| &held.0);
+        let approvers = approvers.map(|entry| entry.person.clone());
+        approvers.chain(v.driver_id.clone())
+    }))?;
+    let approver = |entry: Approver| ApproverView {
+        name: names.get(&entry.person),
+        id: entry.person,
+        state: entry.state,
+        at: entry.at,
+    };
+    Ok(versions
         .into_iter()
         .map(|v| {
             let (total, done) = counts.get(&v.id.get()).copied().unwrap_or_default();
@@ -81,6 +106,15 @@ pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
                 archived: v.archived,
                 total,
                 done,
+                driver: v.driver_id.as_deref().and_then(|id| names.get(id)),
+                driver_id: v.driver_id,
+                approvers: v
+                    .approvers
+                    .map(|held| held.0)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(approver)
+                    .collect(),
             }
         })
         .collect())

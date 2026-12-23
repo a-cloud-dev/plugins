@@ -157,7 +157,9 @@ export type Detail = {
 
 export type PanelData = { me: string; detail: Detail; project: ProjectView; config: Config; people: Person[] }
 
-export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number }
+export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number; driverId: string | null; driver: string | null; approvers: Approver[] }
+
+export type Approver = { id: string; name: string | null; state: string; at: number | null }
 
 export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved' | 'projectId'>
 
@@ -214,9 +216,11 @@ export type Candidates = { people: Person[]; groups: Person[] }
 
 export type CalendarData = { view: string; day: string; issues: IssueRow[]; cut: boolean; undated: IssueRow[]; undatedTotal: number; sprints: Sprint[]; releases: { id: number; name: string; date: string; released: boolean }[] }
 
+export type SummaryCell = { status: number; kind: number; priority: number; person: string; name: string | null; count: number; completed: number; updated: number; created: number; due: number }
+
 export type OverviewData = {
-  counts: { completed: number; updated: number; created: number; due: number }
-  cells: { status: number; kind: number; priority: number; person: string; name: string | null; count: number }[]
+  cells: SummaryCell[]
+  components: { name: string; lead: string | null; open: number; total: number }[]
   epics: { id: number; key: string; summary: string; progress: { total: number; done: number } }[]
-  changes: { key: string; summary: string; change: PanelData['detail']['activity'][number] }[]
+  changes: { key: string; summary: string; kind: number; priority: number; person: string; change: PanelData['detail']['activity'][number] }[]
 }

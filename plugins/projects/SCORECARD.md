@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 36 equal, 22 worse and 8 missing. The page has 129,134 bytes when compressed, of 250 KB, the built plugin 3,858,341. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 150 tests of the server and 56 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 41 equal, 18 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 154 tests of the server and 58 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -39,7 +39,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Summary. *What is the summary view*° | 2 | worse | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics. Every number and every bar opens its list. Missing: the filters above it and a ring for the status (core: `Chart` has none) |
+| Summary. *What is the summary view*° | 2 | worse | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics, components. Every number and every bar opens its list; filters by type, person and priority work at once and go along into the list. Missing: a ring for the status (core), a filter by label |
 | Calendar, week. *Schedule work in your calendar*°, *Manage work items in your calendar*° | 2 | equal | `tests/views.rs`, `page/calendar.test.ts`, B: dragged by mouse and by keys, created on a day, issues without a date beside it, sprints and releases, start of the week can be chosen. About five of seven days fit in 1440 px |
 | Calendar, month. *What is the calendar*° | 2 | worse | B: bars over days, overdue in red, a day with too many says how many more. Nothing can be dragged or created in the month, and at 768 px the weekend needs scrolling (core, `Calendar`) |
 | Backlog. *Use your scrum backlog* | 3 | equal | `tests/screens.rs`, `tests/planning.rs`, B: also with 1,500 rows; Jira stops at 5,000, ours at 1,500 (core) |
@@ -50,8 +50,8 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
 | Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, B: capacity, trying out before saving. No program board, no releases over projects, no calendar of a plan |
-| Releases. *Release a version*°, *Check the progress of a version*° | 2 | worse | `tests/workflow.rs`: open issues go to another release. No driver, no approvers, no related links |
-| Components. *Configure Jira components*°, *View a space's components*° | 1 | worse | `tests/upkeep.rs`, `page/upkeep.test.ts`, B: description, lead, and the lead gets new issues without an assignee; a click lists the issues. They stand in the settings, so only administrators see them; no number of issues beside them |
+| Releases. *Release a version*°, *Check the progress of a version*° | 2 | worse | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. No related links: links to the web come with the next SDK |
+| Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
 
 ### Boards
@@ -63,7 +63,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Filter by person, type, epic, label. *Filter work items* | 3 | worse | `page/choice.test.ts`, B: several at once, the address keeps them. First names instead of faces (core) |
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
 | Days in column. *Customize cards* | 1 | equal | B: dots, at most ten, with the days as their name |
-| Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B: by type, priority, person or own queries with ten colours. A dot instead of a strip |
+| Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B, `12-colours`: by type, priority, person or own queries with ten colours. A dot instead of a strip |
 | Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | 1,000 on a board, then a note asks to filter |
 
 ### Find and change many
@@ -334,8 +334,8 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | --- | --- |
 | I am a member, not an administrator, and the backlog says "No access" | fixed in this round, see the top |
 | I cannot drag anything in the month | true, the week can; the month waits for the core |
-| My burndown counts the weekend | fixed: working days in the settings of the project |
-| A component has no lead | fixed; the page for everyone is missing |
+| My burndown counts the weekend | fixed: working days in the settings of the project, for the cycle time too |
+| A component has no lead | fixed; everybody finds the components on the summary |
 | My subtasks stand twice, in the issue and as rows of the backlog | fixed in this round |
 | I cannot type into the cells of the time sheet | true, one click opens a line with the days; the cell waits for the core |
 | The empty description and the comment do not look like fields | true, waits for the core |
@@ -360,8 +360,8 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Working days in the cycle time.
-2. A page of the components for everyone; releases with a driver.
-3. Changing own fields of many issues; cloning with attachments and comments.
-4. Card colours, a file from Drive on an issue, then stage 5 (web requests, development links, forms, webhooks).
+1. A file from Drive on an issue, attachments as strip or list.
+2. A list of commands by key, and keys that can be switched off.
+3. More gadgets, rules over several projects.
+4. Stage 5: web requests in rules, development links, forms, webhooks.
 5. Listen to a screen reader.

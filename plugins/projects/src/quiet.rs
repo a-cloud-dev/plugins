@@ -4,13 +4,14 @@ use crate::access::{self, Level, Visible};
 use crate::fail;
 use crate::tables::{NewQuiet, Quiet};
 
-const KINDS: [&str; 6] = [
+const KINDS: [&str; 7] = [
     "assigned",
     "mentioned",
     "commented",
     "changed",
     "due",
     "rule",
+    "approval",
 ];
 const MOST_PROJECTS: usize = 200;
 

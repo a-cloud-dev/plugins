@@ -22,6 +22,7 @@ export const views = {
     due: ['due in the next 7 days', 'in den nächsten 7 Tagen fällig'],
     epics: ['Epic progress', 'Fortschritt der Epics'],
     nothing: ['Nothing here yet', 'Hier ist noch nichts'],
+    open: ['{open} open of {total}', '{open} offen von {total}'],
     openOnly: ['Open issues only.', 'Nur offene Vorgänge.'],
     people: ['Workload', 'Auslastung'],
     priorities: ['Priorities', 'Prioritäten'],

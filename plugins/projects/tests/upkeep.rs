@@ -189,3 +189,54 @@ fn a_workflow_is_drawn_and_keeps_its_places() {
     let cleaned = drawn(json!({"action": "placeStatus", "id": null, "at": [1, 2]}));
     assert_eq!(cleaned, json!({"any": [1.0, 2.0]}));
 }
+
+#[test]
+fn a_release_has_a_driver_and_people_who_approve_it() {
+    let mut w = World::new();
+    w.project("REL");
+    w.member("REL", BEN, "viewer");
+    let ben = "ben";
+    let add = |team: Value| json!({"action": "addVersion", "name": "Summer", "team": team});
+    let outsider = add(json!({"approvers": ["mia"]}));
+    assert_eq!(w.app.post("/REL/config", &outsider).status, 422);
+    let reader = add(json!({"driverId": ben}));
+    assert_eq!(w.app.post("/REL/config", &reader).status, 422);
+
+    let before = w.app.stand_ins().notifications.len();
+    let team = json!({"driverId": "anna", "approvers": [ben, "anna"]});
+    w.send("/REL/config", add(team));
+    let told: Vec<String> = {
+        let held = w.app.stand_ins();
+        let sent = held.notifications[before..].iter();
+        sent.flat_map(|(to, _)| to.clone()).collect()
+    };
+    assert_eq!(told, [ben], "whoever asks is not asked by a notice");
+    let release = w.read("/REL/releases")[0].clone();
+    assert_eq!(release["driverId"], "anna");
+
+    w.act(BEN);
+    let address = format!("/REL/releases/{}/approval", release["id"]);
+    let say = |state: &str| json!({"state": state, "back": "/REL/releases"});
+    w.app.visit(Method::Put, &address, &say("approved"));
+    let held = w.read("/REL/releases")[0]["approvers"].clone();
+    assert_eq!(
+        (&held[0]["state"], &held[1]["state"]),
+        (&json!("approved"), &json!("open"))
+    );
+
+    w.act(ANNA);
+    let change = json!({"action": "updateVersion", "id": release["id"], "name": "Autumn", "description": "", "team": {"approvers": [ben]}});
+    w.send("/REL/config", change);
+    let kept = w.read("/REL/releases")[0].clone();
+    assert_eq!(kept["approvers"].as_array().unwrap().len(), 1);
+    assert_eq!(
+        kept["approvers"][0]["state"], "approved",
+        "a decision stays"
+    );
+    assert_eq!(kept["driverId"], Value::Null);
+    let foreign = w.app.visit(Method::Put, &address, &say("approved"));
+    assert!(
+        !matches!(foreign, Answer::Redirect(_)),
+        "only those who are asked decide"
+    );
+}
