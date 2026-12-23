@@ -139,11 +139,14 @@ fn the_editor_offers_labels_and_pages_as_blocks() {
         &format!("/pages/{one}/labels"),
         json!({"labels": ["crane"]}),
     );
+    let three = wiki.page(space, None, "Three", "z");
     wiki.props(&format!("/pages/{one}"));
     let edit = wiki.props(&format!("/pages/{two}/edit"));
     let offers = edit["offers"].as_array().unwrap();
     assert!(offers.contains(&json!({"key": "label:crane", "name": "crane"})));
     assert!(offers.contains(&json!({"key": format!("include:{one}"), "name": "One"})));
+    let never_read = json!({"key": format!("include:{three}"), "name": "Three"});
+    assert_eq!(offers.iter().filter(|one| **one == never_read).count(), 1);
 }
 
 #[test]

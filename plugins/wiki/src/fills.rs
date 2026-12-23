@@ -19,6 +19,7 @@ const MOST_LINKS: i64 = 50;
 const MOST_RECENT: i64 = 10;
 const MOST_BYTES: usize = 150 * 1024;
 const MOST_OFFERED: usize = 10;
+const MOST_PAGES: usize = 20;
 
 #[data]
 pub struct FillLink {
@@ -264,11 +265,14 @@ pub fn offers(access: &Access, page: &WikiPage) -> Result<Vec<Offer>> {
     });
     let labels = labels.filter(|one| blocks::is_key(&one.key));
     let visited = home::visited(access, MOST_OFFERED as i64)?;
-    let pages = visited.into_iter().filter(|one| one.id != page.id);
-    let pages = pages.map(|one| Offer {
+    let changed = home::changed(access, page.space, page.id, MOST_PAGES as i64)?;
+    let mut seen = BTreeSet::from([page.id]);
+    let pages = visited.into_iter().chain(changed);
+    let pages = pages.filter(|one| seen.insert(one.id)).map(|one| Offer {
         key: format!("include:{}", one.id),
         name: one.title,
     });
+    let pages = pages.take(MOST_PAGES);
     Ok(labels.take(MOST_OFFERED).chain(pages).collect())
 }
 
