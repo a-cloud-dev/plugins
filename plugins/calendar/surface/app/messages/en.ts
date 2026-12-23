@@ -309,4 +309,10 @@ export const enCalendar = {
   'cal.print.none': 'No events',
   'cal.people.day': 'People side by side',
   'cal.people.unknown': 'Free times not shared',
+  'cal.due': 'Reminders',
+  'cal.due.in': 'in {n} min',
+  'cal.due.now': 'now',
+  'cal.due.dismiss': 'Dismiss',
+  'cal.due.atStart': 'When it starts',
+  'cal.due.later': 'In {n} minutes',
 }

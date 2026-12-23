@@ -312,4 +312,10 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.print.none': 'Keine Termine',
   'cal.people.day': 'Personen nebeneinander',
   'cal.people.unknown': 'Freie Zeiten nicht geteilt',
+  'cal.due': 'Erinnerungen',
+  'cal.due.in': 'in {n} Min.',
+  'cal.due.now': 'jetzt',
+  'cal.due.dismiss': 'Verwerfen',
+  'cal.due.atStart': 'Zu Beginn',
+  'cal.due.later': 'In {n} Minuten',
 }

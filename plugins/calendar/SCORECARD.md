@@ -69,7 +69,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
 | Several notifications per event, default for each calendar, also for all-day events (37242) | 3 | equal | **B** a calendar with its own, taken by a new event with a time and by one of a whole day; `surface/app/state/reminders.test.ts`, `tests/text.rs::an_all_day_event_reminds_in_the_morning_of_its_day` |
-| Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | The reminder only appears in the bell of a.cloud, up to a minute late; a click opens the event. **B**; `tests/around.rs::a_reminder_leads_to_its_event` |
+| Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | **B** a card on the open page that leads to the event, is put off for 5 minutes or until the start, or dismissed; `surface/app/state/due.test.ts`. The bell of a.cloud rings too, up to a minute late; `tests/around.rs::a_reminder_leads_to_its_event`. Nothing on the desktop while the page is closed |
 | Notification by mail, changes per calendar (37242) | 2 | missing | |
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
 | Import and export (37118) | 2 | worse | One `.ics` file per calendar: no CSV, no zip of all calendars. `tests/files.rs`; **B** |

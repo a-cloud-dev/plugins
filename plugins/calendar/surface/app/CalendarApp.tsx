@@ -16,6 +16,7 @@ import { calendarTranslator } from './messages'
 import { prefsOf } from './state/prefs'
 import { CalendarStore } from './state/store'
 import { workingHoursOf } from './state/work'
+import { DueReminders } from './ui/DueReminders'
 import { CalendarPage } from './views/CalendarPage'
 
 type Shared = { reloadKey: number; directory: Person[]; busy: ReadonlyMap<string, readonly BusyInterval[]> }
@@ -87,6 +88,7 @@ export function CalendarApp({ start }: { start: Start }) {
         path={start.path}
         onRange={show}
       />
+      <DueReminders zone={zone} myAddresses={me.addresses} calendars={start.calendars} />
       <Toaster position={phone ? 'top-center' : 'bottom-left'} />
     </>
   )

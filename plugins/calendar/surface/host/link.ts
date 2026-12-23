@@ -42,6 +42,10 @@ export function hear<T>(type: string, listener: (data: T) => void): () => void {
   return () => known.delete(listener as (data: unknown) => void)
 }
 
+export function follow(type: string, data: object): void {
+  listeners.get(type)?.forEach((listener) => listener(data))
+}
+
 export function tell(type: string, data: object = {}): void {
   area?.send(type, data as never)
 }
