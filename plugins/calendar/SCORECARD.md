@@ -74,10 +74,11 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | **B** a card on the open page that leads to the event, is put off for 5 minutes or until the start, or dismissed; `surface/app/state/due.test.ts`. The bell of a.cloud rings too, up to a minute late; `tests/around.rs::a_reminder_leads_to_its_event`. Nothing on the desktop while the page is closed |
 | Notification by mail, changes per calendar (37242) | 2 | missing | |
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
+| Loading and failing | 1 | unproven | A bar while loading, a notice with a way to try again when it fails, and never "no events" before the answer is there: **B** in three sizes; `surface/app/state/loading.test.ts`. What Google shows was not looked at |
 | Import and export (37118) | 2 | worse | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`. No zip of all calendars |
 | Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
-| Screen reader | 2 | unproven | Names and announcements are built, nobody has listened to them |
+| Screen reader | 2 | unproven | Names and announcements are built; the card is named when it opens and the focus returns to the event: **B**. Nobody has listened to it |
 
 ## Speed
 
@@ -100,7 +101,9 @@ In the browser on the same machine, so without the way through a network, with t
 | Opening the page until the events stand | 194 to 266 ms |
 | Next week until its events stand | 37 to 78 ms |
 
-Not measured: the very first visit without a cache, a slow network, and clicks or seconds per task against Google.
+Measured again on 2026-12-23 after look and functions came together, now with a debug build of the server, so slower than what people get: 10,000 events, answer of the server, median of 6 to 19 requests: week 179 ms, day 144 ms, month 159 ms, schedule 158 ms, year 43 ms (once 851 ms), search while typing 94 ms. This shows that nothing broke; the goal of 100 ms is proven only by the release build above, before the merge.
+
+Not measured: a release build after the merge, the very first visit without a cache, a slow network, and clicks or seconds per task against Google.
 
 ## The largest gaps
 

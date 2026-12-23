@@ -14,7 +14,7 @@ export function lookOf({ entry, isPast }: Pick<Item, 'entry' | 'isPast'>): strin
 
 export function chipClass(item: Item, selected: boolean, dragging = false): string {
   return cn(
-    'absolute box-border cursor-pointer overflow-hidden rounded-sm outline-none hover:z-9 hover:brightness-95 focus-visible:z-9 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
+    'absolute box-border cursor-pointer overflow-hidden rounded-sm ring-1 ring-background outline-none hover:z-9 hover:brightness-95 focus-visible:z-9 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background',
     lookOf(item),
     selected && 'z-3 shadow-md ring-2 ring-primary ring-offset-1 ring-offset-background',
     dragging && 'opacity-40',
