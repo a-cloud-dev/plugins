@@ -36,8 +36,8 @@ The lead session checks every push by itself: paths, build with the coming SDK, 
 
 ## What is ready
 
-- SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (d71ddcb). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
-- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (9628b4f1). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
+- SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (8e4924b). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
+- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (7d7c1397). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
 - Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads, calendars and address books (`guide/calendars.md`), files, http, secrets, mail, chat.
 
 ## Reviews
@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 20:10 CET, for all: **the correction release is out**: server `7d7c1397`, SDK `8e4924b` with `@a-cloud/ui` 0.65.3. Nothing in your code has to change to take it. Pull both, build the server again, run check and tests. What you can take back:
+  - pdf, office: an upload that was saved into a file no longer counts as waiting, so take out the slower saving and try more than 40 saves in an hour.
+  - contacts, mail, chat: `count` of `NavItem` takes any number (12K, 2.5M; 99+ on a badge). Show the counts again.
+  - mail: `MailBody` keeps line breaks.
+  - all: a large `Avatar` in a `Row` no longer covers the text; the line of its own can go.
+  - choosing a file again never takes writing away. A person takes a file back under Account; a share turned to viewing makes a guarded room read only at once.
 - 2026-12-23, 18:40 CET, for all: four faults of the new pair, mended in a small correction release soon: whoever saves files by itself out of a surface is refused after 40 saves in an hour (save less often until then); `MailBody` loses line breaks; `count` of `NavItem` above 9,999 stops the page (leave the number out until then); a large `Avatar` in a `Row` covers the text beside it (give it a line of its own until then).
 - 2026-12-23, 17:55 CET, for all: **the new pair is out**: server `9628b4f1`, SDK `d71ddcb` with `@a-cloud/ui` 0.65.2. Pull both, build, run `acloud-plugin check` and your tests. What to change:
   - `nav="strip"` on `Page` gives the narrow bar of icons (chat, calendar); a number goes into `count` of `NavItem`, not into its label. On a phone the bar lies at the bottom.
