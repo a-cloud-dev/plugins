@@ -64,6 +64,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
 | Whoever loses a calendar no longer sees it | 3 | equal | **B** gone from the open page without a reload. Server: `tests/people.rs::a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared`; open page: `tests/around.rs::whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page` |
 | Losing the right while editing | 2 | unproven | The words stay, a notice says so, and saving makes a new event at home; the shared event is untouched: **B** with two people; `surface/app/state/rescue.test.ts`, `store.test.ts`. What Google does was not looked at |
+| Invite by writing the name in the title | 2 | unproven | Found while typing, invited only when the card shows the person; with several of one name nobody is invited until the full name stands there: **B**; `surface/app/state/named.test.ts`, `surface/app/nlp/parse.test.ts` |
 | Public calendar, embedding, link to subscribe (37083, 41207, 37100) | 1 | missing | |
 | Give a calendar or an event to somebody else (78739) | 1 | missing | |
 
@@ -102,9 +103,35 @@ In the browser on the same machine, so without the way through a network, with t
 | Opening the page until the events stand | 194 to 266 ms |
 | Next week until its events stand | 37 to 78 ms |
 
-Measured again on 2026-12-23 after look and functions came together, now with a debug build of the server, so slower than what people get: 10,000 events, answer of the server, median of 6 to 19 requests: week 179 ms, day 144 ms, month 159 ms, schedule 158 ms, year 43 ms (once 851 ms), search while typing 94 ms. This shows that nothing broke; the goal of 100 ms is proven only by the release build above, before the merge.
+Measured again on 2026-12-23 after look and functions came together, on Linux with 4 processors without other load, server in release build without link-time optimisation, 10,000 events in one calendar. Answer of the server as the browser saw it:
 
-Not measured: a release build after the merge, the very first visit without a cache, a slow network, and clicks or seconds per task against Google.
+| Request | Median | Slowest |
+| --- | --- | --- |
+| Week, 12 requests | 46 ms | 67 ms |
+| Day, 6 requests | 50 ms | 56 ms |
+| Month, 19 requests | 57 ms | 65 ms |
+| Schedule, 12 requests | 57 ms | 74 ms |
+| Year, 6 requests | 29 ms | 42 ms |
+| Search while typing, 14 requests | 62 ms | 76 ms |
+
+Opening the page until the events stand: 476 to 671 ms, 5 times. Import of the 10,000 events: 46 s, much slower than the 2.4 s on the Mac; why is not looked into yet.
+
+### Clicks for the main tasks
+
+Ours were counted by a script in a real browser on 2026-12-23. The other column counts the clicks that the public help pages of Google Calendar tell people to do (72143, 37095, 37082, 37161, 37115); Google Calendar itself was not opened, so there may be shorter ways, and seconds could not be compared.
+
+| Task | Here | Google, by its help |
+| --- | --- | --- |
+| Create in the grid | 1, then the name and Enter | 2 |
+| Change the name of an event | 2, then Enter | 3 |
+| Every week | 0: `c`, "Choir every Monday 7pm", Enter | 4 |
+| Invite somebody to a new event | 1: "Lunch with Ben Sample", Enter | 2 |
+| New calendar | 2 | 3 |
+| Share a calendar | 3 | 4 before the name can be written |
+| Move, find, undo | 1 each | not looked up |
+| Delete | 2, or 1 and the key Delete | not looked up |
+
+Not measured: the very first visit without a cache, a slow network, and seconds per task against Google.
 
 ## The largest gaps
 

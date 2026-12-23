@@ -35,6 +35,11 @@ describe('quick creation parsing', () => {
     expect(range.title).toBe('Zahnarzt')
   })
 
+  test('full names stay together', () => {
+    expect(parseQuick('Lunch with Ben Sample and Mia tomorrow 1pm', now, 'en').participants).toEqual(['Ben Sample', 'Mia'])
+    expect(parseQuick('Mittag mit Ben Muster, Mia Sommer morgen 13 Uhr', now, 'de').participants).toEqual(['Ben Muster', 'Mia Sommer'])
+  })
+
   test('a date without a time becomes an all-day event', () => {
     const parsed = parseQuick('Workshop übermorgen ganztägig', now, 'de')
     expect(parsed.allDay).toBe(true)

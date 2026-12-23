@@ -8,6 +8,7 @@ import type { QuickParse } from '../nlp/parse'
 import { draftFromInterval, draftFromOccurrence } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { alignedPatch, choiceForRule } from '../state/repeat'
+import type { Named } from '../state/named'
 import { rescuedDraft } from '../state/rescue'
 import { remindersFor, withReminders } from '../state/reminders'
 import type { ViewAction, ViewState } from '../state/viewState'
@@ -28,6 +29,7 @@ type Props = {
   model: CalendarModel
   actions: ReturnType<typeof createActions>
   parsedQuick: QuickParse | null
+  named: Named
   quickInterval: Interval | null
   editing: Occurrence | undefined
   popover: Occurrence | null
@@ -73,13 +75,14 @@ function Scopes({ view, dispatch, model, actions }: Pick<Props, 'view' | 'dispat
   )
 }
 
-function Quick({ view, dispatch, model, actions, parsedQuick, quickInterval }: Omit<Props, 'editing' | 'popover'>) {
+function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterval }: Omit<Props, 'editing' | 'popover'>) {
   const env = useEnv()
   const { quick } = view
   if (!quick || !quickInterval) return null
   const change = (patch: Partial<typeof quick>) => dispatch({ type: 'quick', value: { ...quick, ...patch } })
+  const guests = guestsOf(quick, named.guests, env)
   const more = () => {
-    const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guestsOf(quick, parsedQuick, env))
+    const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guests)
     const alerts = remindersFor(env.prefs, quick.calendarId, quickInterval.allDay)
     const rule = parsedQuick?.recurrence ?? undefined
     dispatch({ type: 'editor', value: { ...draft, alerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', repeat: rule ? choiceForRule(rule, draft.startDate) : 'none', recurrenceRule: rule } })
@@ -89,6 +92,8 @@ function Quick({ view, dispatch, model, actions, parsedQuick, quickInterval }: O
       quick={quick}
       calendars={model.state.calendars}
       parsed={parsedQuick}
+      guests={guests}
+      unclear={named.unclear}
       summary={quickInterval}
       onTitle={(title) => change({ title })}
       onCalendar={(calendarId) => change({ calendarId })}
@@ -99,7 +104,7 @@ function Quick({ view, dispatch, model, actions, parsedQuick, quickInterval }: O
   )
 }
 
-export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quickInterval, editing, popover }: Props) {
+export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named, quickInterval, editing, popover }: Props) {
   const env = useEnv()
   useStoreNotices({ view, dispatch, model })
   const { editor, editorBase } = view
@@ -122,7 +127,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
         onColor={(color) => popover && actions.requestEdit('edited', popover, { color })}
         onRsvp={(status) => popover && actions.rsvp(popover, status)}
       />
-      <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} quickInterval={quickInterval} />
+      <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} />
       {editor ? (
         <EventEditor
           draft={rescued ?? editor}

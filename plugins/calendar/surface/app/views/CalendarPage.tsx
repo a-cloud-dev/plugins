@@ -9,6 +9,7 @@ import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { makeFormatter } from '@/ui/schedule/format'
 import { calendarsApi } from '../data/calendars'
+import { useNamedGuests } from '../data/useNamedGuests'
 import type { BusyInterval, Person } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { dayNumberOf, MS_DAY, MS_MINUTE, ymdOfDay, zoneTable } from '../engine/time'
@@ -97,9 +98,10 @@ export function CalendarPage(props: CalendarPageProps) {
     return { x: (rect?.left ?? 0) + Math.max(16, (rect?.width ?? 600) / 2 - 224), y: (rect?.top ?? 0) + 120 }
   }
   const parse = (text: string) => parser.parseQuick(text, nowLocal, env.locale)
-  const actions = createActions({ env, view, dispatch, occurrences: model.occurrenceMap, parse, nowLocal })
-  usePageKeys({ env, view, dispatch, model, actions, onCreate: () => create(), onAddCalendar: () => setAdding(true), onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true) })
   const parsedQuick = view.quick?.title ? parse(view.quick.title) : null
+  const named = useNamedGuests(parsedQuick?.participants ?? [])
+  const actions = createActions({ env, view, dispatch, occurrences: model.occurrenceMap, parse, nowLocal, named: named.guests })
+  usePageKeys({ env, view, dispatch, model, actions, onCreate: () => create(), onAddCalendar: () => setAdding(true), onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true) })
   const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
   const quickColor = signalFor(model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR)
   const create = (title = '') => {
@@ -208,7 +210,7 @@ export function CalendarPage(props: CalendarPageProps) {
             />
           ) : null}
         </div>
-        <PageDialogs view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} quickInterval={quickInterval} editing={editing} popover={popover} />
+        <PageDialogs view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} named={named} quickInterval={quickInterval} editing={editing} popover={popover} />
         <div className="sr-only" role="status" aria-live="polite">{view.announcement}</div>
       </div>
     </CalendarEnvContext.Provider>

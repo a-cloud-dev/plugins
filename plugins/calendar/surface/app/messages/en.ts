@@ -59,6 +59,7 @@ export const enCalendar = {
   'cal.location': 'Location',
   'cal.description': 'Description',
   'cal.guests': 'Guests',
+  'cal.guests.several': 'Several people have this name. Write the full name to invite one.',
   'cal.repeat': 'Repeat',
   'cal.repeat.none': 'Does not repeat',
   'cal.repeat.daily': 'Every day',

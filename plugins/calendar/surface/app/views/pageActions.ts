@@ -25,6 +25,7 @@ type Context = {
   occurrences: ReadonlyMap<string, Occurrence>
   parse: ((text: string) => QuickParse) | null
   nowLocal: number
+  named: readonly Guest[]
 }
 
 export function derivedInterval(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null): Interval {
@@ -119,7 +120,7 @@ export function createActions(ctx: Context) {
     const parsed = ctx.parse && quick.title ? ctx.parse(quick.title) : null
     const interval = derivedInterval(quick, parsed)
     const title = (parsed?.title || quick.title).trim()
-    const participants = participantsFor(guestsOf(quick, parsed, env), {}, meOf(env))
+    const participants = participantsFor(guestsOf(quick, ctx.named, env), {}, meOf(env))
     const event = newEventFromInterval(newId(), quick.calendarId, title, interval, zone, {
       location: parsed?.location ?? '',
       description: quick.description ?? '',

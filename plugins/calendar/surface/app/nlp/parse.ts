@@ -18,7 +18,7 @@ export type QuickParse = {
 
 const DAYPART_ONLY = /^(?:mittag|mittags|morgens|abends|nachmittags|vormittags|nachts|noon|morning|evening|afternoon|night|tonight)$/i
 const LOCATION = /\s+(?:im|in der|in dem|in|bei|at|@)\s+(\p{L}[^\n]*)$/iu
-const PARTICIPANTS = /\b(?:mit|with)\s+(\p{Lu}[\p{L}'-]*(?:\s*(?:,|und|and|&)\s*\p{Lu}[\p{L}'-]*)*)/u
+const PARTICIPANTS = /\b(?:mit|with)\s+(\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)*(?:\s*(?:,|und|and|&)\s*\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)*)*)/u
 const CONNECTORS = /^(?:um|am|at|on|von|ab|from|für|for|,|-)\s+|\s+(?:um|am|at|on|von|ab|from|für|for|,|-)$/i
 const DEFAULT_HOUR = 9
 const ALL_DAY_WORDS = /\b(?:ganztägig|ganztags|all[- ]day)\b/i

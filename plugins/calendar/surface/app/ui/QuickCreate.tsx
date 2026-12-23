@@ -8,6 +8,7 @@ import { formatLocalDate } from '../engine/time'
 import type { QuickParse } from '../nlp/parse'
 import { minutesToLabel } from './describe'
 import { ruleText } from '../state/repeatText'
+import type { Guest } from '../state/editorDraft'
 import type { ViewState } from '../state/viewState'
 import { onEnter } from './keys'
 import { signalFor } from './palette'
@@ -17,6 +18,8 @@ type Props = {
   quick: NonNullable<ViewState['quick']>
   calendars: readonly CalendarInfo[]
   parsed: QuickParse | null
+  guests: readonly Guest[]
+  unclear: readonly string[]
   summary: { start: number; end: number; allDay: boolean }
   onTitle: (title: string) => void
   onCalendar: (id: string) => void
@@ -25,15 +28,10 @@ type Props = {
   onClose: () => void
 }
 
-export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCalendar, onSave, onMore, onClose }: Props) {
-  const { t, fmt, locale, people } = useEnv()
+export function QuickCreate({ quick, calendars, parsed, guests, unclear, summary, onTitle, onCalendar, onSave, onMore, onClose }: Props) {
+  const { t, fmt, locale } = useEnv()
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const when = minutesToLabel(summary, fmt)
-  const guestNames = [
-    ...people.filter((person) => quick.people.includes(person.id)).map((person) => person.name),
-    ...(quick.extraGuests ?? []).map((guest) => guest.name || guest.email),
-    ...(parsed?.participants ?? []),
-  ].filter((name, index, list) => name !== '' && list.indexOf(name) === index)
   return (
     <Card at={quick} side={quick.side} width={416} label={t('cal.add.title')} onClose={onClose}>
         <div className="p-4" onKeyDown={onEnter(onSave)}>
@@ -48,7 +46,8 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
               <Property label={t('cal.time')}>{when}</Property>
               {parsed?.recurrence ? <Property label={t('cal.repeat')}>{ruleText(parsed.recurrence, formatLocalDate(Math.floor(summary.start / 1440)), { t, fmt, locale })}</Property> : null}
               {parsed?.location ? <Property label={t('cal.location')}>{parsed.location}</Property> : null}
-              {guestNames.length > 0 ? <Property label={t('cal.guests')}>{guestNames.join(', ')}</Property> : null}
+              {guests.length > 0 ? <Property label={t('cal.guests')}>{guests.map((guest) => guest.name || guest.email).join(', ')}</Property> : null}
+              {unclear.map((name) => <Property key={name} label={name}><span className="text-muted-foreground">{t('cal.guests.several')}</span></Property>)}
               {quick.description ? (
                 <Property label={t('cal.description')}>
                   <span className="line-clamp-2 break-all text-muted-foreground">{quick.description}</span>

@@ -61,6 +61,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.location': 'Ort',
   'cal.description': 'Beschreibung',
   'cal.guests': 'Gäste',
+  'cal.guests.several': 'So heißen mehrere. Mit dem vollen Namen lädst du jemanden ein.',
   'cal.repeat': 'Wiederholung',
   'cal.repeat.none': 'Einmalig',
   'cal.repeat.daily': 'Täglich',
