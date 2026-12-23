@@ -51,7 +51,7 @@ export function Search({ frame, query, people, hits, next, problem }: Data) {
   }
   const isFound = hits.length + people.length + chats.length > 0
   return (
-    <Frame title={t('nav.search')} frame={frame} at="chat" act={act}>
+    <Frame title={t('nav.search')} frame={frame} at="chat" act={act} listed>
       <Stack gap={2}>
         <SearchField label={t('search.label')} placeholder={t('search.example')} value={asked.words} onChange={(typed) => setAsked({ ...asked, words: typed })} onSubmit={(typed) => find({ ...asked, words: typed })} autoFocus wide />
         <Filters asked={asked} frame={frame} onChange={change} />

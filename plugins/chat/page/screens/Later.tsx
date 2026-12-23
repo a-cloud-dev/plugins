@@ -48,7 +48,7 @@ export function Later({ frame, state, saved }: Data) {
   }
   const aboutOf = (line: SavedLine) => [line.by, placeOf(line), line.remind_at ? `${t('remind.at')} ${whenOf(line.remind_at, t('locale'))}` : ''].filter((part) => part !== '').join(' · ')
   return (
-    <Frame title={t('nav.later')} frame={frame} at="activity" act={act} actions={<Button onPress={() => ask('new')}>{t('remind.new')}</Button>}>
+    <Frame title={t('nav.later')} frame={frame} at="chat" act={act} listed actions={<Button onPress={() => ask('new')}>{t('remind.new')}</Button>}>
       <Tabs label={t('nav.later')} active={state} items={STATES.map((id) => ({ id, label: t(`later.${id}`), to: id === 'open' ? '/later' : `/later?state=${id}` }))} />
       {saved.length === 0 ? (
         <Empty icon="bookmark" title={t(`later.none.${state === 'archived' || state === 'done' ? state : 'open'}`)} body={t('later.about')} />

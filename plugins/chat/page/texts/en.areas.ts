@@ -242,6 +242,7 @@ export const areas = {
   'search.people': 'People',
   'search.chats': 'Chats and channels',
   'search.messages': 'Messages',
+  'rail.all': 'Show all chats',
   'search.chat': 'Chat',
   'search.channel': 'Channel',
   'people.message': 'Message',

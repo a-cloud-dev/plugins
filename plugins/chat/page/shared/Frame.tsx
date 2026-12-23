@@ -7,12 +7,13 @@ import { Shortcuts } from '../dialogs/Shortcuts.tsx'
 import { StatusDialog } from '../dialogs/StatusDialog.tsx'
 import type { Frame as FrameData, RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
+import { Column } from './Column.tsx'
 import { PAGE_KEYS, useDoes, type Does, type Opened } from './keys.ts'
 import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
 export type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
 export type Pressed = { does: string; value?: string; count: number } | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; listed?: boolean; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
 
@@ -93,7 +94,7 @@ function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
   }
 }
 
-export function Frame({ title, tabTitle, frame, at, act, room, team, tools, actions, bare = false, filled = false, main, pressed = null, children }: Props) {
+export function Frame({ title, tabTitle, frame, at, act, room, team, tools, actions, listed = false, bare = false, filled = false, main, pressed = null, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const does = useDoes(frame, room, act, open, t('unreads.allRead'))
@@ -101,6 +102,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
   const named = tabTitle ?? title
   return (
     <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip">
+      {listed ? <Column frame={frame} act={act} /> : null}
       {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
       <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />
       <Areas frame={frame} at={at} />

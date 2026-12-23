@@ -2,7 +2,7 @@
 
 Each entry says what is missing, what a user notices today, and the interface the plugin would use. What costs users most comes first. Nothing here is worked around in the plugin.
 
-**Delivered and taken up:** with SDK d71ddcb 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14; with SDK caa4e90 20 the card above the page, 21 the window that stays, 22 the bar from 720 px, heads that fit, and `useNarrow`. 18 the list column is there; our list stays in the surface, because it folds groups, has a menu per line and changes with what is typed without asking the server. The numbers of the others stay.
+**Delivered and taken up:** with SDK d71ddcb 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14; with SDK caa4e90 20 the card above the page, 21 the window that stays, 22 the bar from 720 px, heads that fit, and `useNarrow`. 18 the list column is there; it stands beside search, saved and new messages. Beside a conversation our list stays in the surface, because it folds groups, has a menu per line and changes with what is typed without asking the server. The numbers of the others stay.
 
 ## 23. The card is covered on a page with a calendar
 

@@ -171,7 +171,7 @@ Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the 
 | A ringing call pushes the page or is missing | a card above every page, the calendar waits for CR 23 |
 | A call ends when one opens another app | goes on in a small window |
 | Files over 20 MB | open, CR 24 |
-| Search and saved messages stand without the list of chats beside them | open |
+| Search, saved messages and a new message stand without the list of chats beside them | the list stays, with the column of the kit; on a phone an arrow leads back (run) |
 | No presence that sets itself | open, CR 16 |
 | No picture and sound | open, CR 15 |
 
