@@ -130,7 +130,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const popover = view.popover ? model.occurrenceMap.get(view.popover.occurrenceId) ?? null : null
   const editing = view.editor?.occurrenceId ? model.occurrenceMap.get(view.editor.occurrenceId) : undefined
   const { anchorDay } = view
-  const title = view.view === 'year' ? String(ymdOfDay(anchorDay).year) : phone ? fmt.monthShort(anchorDay) : view.view === 'day' ? fmt.dayLong(anchorDay) : view.view === 'month' ? fmt.monthYear(anchorDay) : fmt.rangeTitle(fromDay, toDay - 1)
+  const title = view.view === 'year' ? String(ymdOfDay(anchorDay).year) : phone ? fmt.monthShort(anchorDay) : view.view === 'day' ? fmt.dayLong(anchorDay) : view.view === 'month' || view.view === 'agenda' ? fmt.monthYear(anchorDay) : fmt.rangeTitle(fromDay, toDay - 1)
   useEffect(() => tell('view', { view: view.view }), [view.view])
   const pickSuggestion = (index: number) => {
     dispatch({ type: 'findTime', value: { picked: index } })

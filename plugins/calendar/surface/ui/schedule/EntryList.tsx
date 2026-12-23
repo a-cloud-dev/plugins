@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect, useRef } from 'react'
 import { CheckIcon, XIcon } from 'lucide-react'
 import { IconButton } from '../Button'
 import { cn } from '../cn'
@@ -17,17 +17,31 @@ type Props = {
   emptyText: string
   onOpen: (key: string, at: ScheduleAnchor) => void
   onAction?: (key: string, action: string) => void
+  onEnd?: () => void
 }
 
-export function EntryList({ days, today, items, emptyText, onOpen, onAction }: Props) {
+function End({ days, onEnd }: { days: number; onEnd: () => void }) {
+  const mark = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = mark.current
+    if (!element) return
+    const watcher = new IntersectionObserver((seen) => seen.some((entry) => entry.isIntersecting) && onEnd(), { rootMargin: '200px' })
+    watcher.observe(element)
+    return () => watcher.disconnect()
+  }, [days])
+  return <div ref={mark} aria-hidden className="h-px" />
+}
+
+export function EntryList({ days, today, items, emptyText, onOpen, onAction, onEnd }: Props) {
   const { fmt, labels } = useScheduleText()
   const groups = days.map((day) => ({ day, items: items.filter((item) => item.startDay <= day && item.endDay > day).sort(compareItems) })).filter((group) => group.items.length > 0)
-  if (groups.length === 0) return <p className="p-6 text-sm text-muted-foreground">{emptyText}</p>
+  const end = onEnd ? <End days={days.length} onEnd={onEnd} /> : null
+  if (groups.length === 0) return <div className="p-6 text-sm text-muted-foreground"><p>{emptyText}</p>{end}</div>
   return (
     <ul className="scroll-thin h-full overflow-y-auto max-sm:pb-20" aria-label={labels.list}>
       {groups.map((group, at) => (
         <Fragment key={group.day}>
-          {fmt.monthYear(group.day) === fmt.monthYear(groups[at - 1]?.day ?? days[0] ?? group.day) ? null : <li className="border-b border-border bg-muted px-4 py-1 text-sm font-medium text-muted-foreground md:px-6">{fmt.monthYear(group.day)}</li>}
+          {fmt.monthYear(group.day) === fmt.monthYear(groups[at - 1]?.day ?? days[0] ?? group.day) ? null : <li className="sticky top-0 z-1 border-b border-border bg-muted px-4 py-1 text-sm font-medium text-muted-foreground md:px-6">{fmt.monthYear(group.day)}</li>}
           <li className="flex gap-4 border-b border-border px-4 py-2 md:px-6">
             <div className={cn('flex w-12 flex-none flex-col md:w-36 md:flex-row md:items-center md:gap-3', group.day === today ? 'text-primary' : 'text-foreground')}>
               <span className="text-lg font-semibold">{fmt.dayNumber(group.day)}</span>
@@ -61,6 +75,7 @@ export function EntryList({ days, today, items, emptyText, onOpen, onAction }: P
           </li>
         </Fragment>
       ))}
+      {end ? <li>{end}</li> : null}
     </ul>
   )
 }

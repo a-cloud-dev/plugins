@@ -56,7 +56,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
     const days = daysFrom(anchor, props.dayCount ?? LIST_DAYS)
     return (
       <ScheduleTextContext value={text}>
-        <EntryList days={days} today={today} items={items} emptyText={labels.empty} onOpen={openItem} onAction={props.onAction} />
+        <EntryList key={props.listKey} onEnd={props.onListEnd} days={days} today={today} items={items} emptyText={labels.empty} onOpen={openItem} onAction={props.onAction} />
       </ScheduleTextContext>
     )
   }

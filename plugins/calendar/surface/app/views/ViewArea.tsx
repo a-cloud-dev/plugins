@@ -6,6 +6,7 @@ import type { Interval } from '@/ui/schedule/machine'
 import type { Signal } from '@/ui/theme/signal'
 import { dayOfIso, formatLocalDate } from '../engine/time'
 import type { CalendarEnv } from '../state/env'
+import { isWholeList } from '../state/range'
 import { usualMinutes } from '../state/reminders'
 import { hourHeightOf, type ViewAction, type ViewState } from '../state/viewState'
 import { workingHoursOf } from '../state/work'
@@ -36,6 +37,9 @@ export function ViewArea({ env, isLoaded, view, dispatch, model, actions, draft,
   return (
     <ScheduleGrid
       {...scheduleView(view.view, env.weekStart, env.prefs)}
+      {...(view.view === 'agenda' ? { dayCount: view.listDays } : {})}
+      listKey={view.visit}
+      onListEnd={isLoaded && !isWholeList(view.listDays) ? () => dispatch({ type: 'longerList' }) : undefined}
       date={formatLocalDate(view.anchorDay)}
       entries={model.entries}
       timeZone={zone}

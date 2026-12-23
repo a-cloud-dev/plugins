@@ -31,7 +31,14 @@ export function gridDays(view: ViewKind, anchor: number, weekStart: number, show
   return timeGridDays('week', anchor, 7, view === 'workweek' ? 1 : weekStart, hidden)
 }
 
-export function visibleRange(view: ViewKind, anchor: number, weekStart: number): { fromDay: number; toDay: number } {
+export const LIST_DAYS = 14
+const MOST_LIST_DAYS = 366
+
+export const longerList = (days: number): number => Math.min(MOST_LIST_DAYS, days * 2 + LIST_DAYS)
+
+export const isWholeList = (days: number): boolean => days >= MOST_LIST_DAYS
+
+export function visibleRange(view: ViewKind, anchor: number, weekStart: number, listDays: number = LIST_DAYS): { fromDay: number; toDay: number } {
   if (view === 'month') {
     const weeks = monthWeekStarts(anchor, weekStart)
     const first = weeks[0] ?? anchor
@@ -41,7 +48,7 @@ export function visibleRange(view: ViewKind, anchor: number, weekStart: number):
     const year = ymdOfDay(anchor).year
     return { fromDay: dayOfYmd(year, 1, 1), toDay: dayOfYmd(year + 1, 1, 1) }
   }
-  if (view === 'agenda') return { fromDay: anchor, toDay: anchor + 14 }
+  if (view === 'agenda') return { fromDay: anchor, toDay: anchor + listDays }
   const days = gridDays(view, anchor, weekStart)
   return { fromDay: days[0] ?? anchor, toDay: (days[days.length - 1] ?? anchor) + 1 }
 }
@@ -56,7 +63,7 @@ export function stepAnchor(view: ViewKind, anchor: number, direction: 1 | -1): n
     case 'workweek':
       return anchor + 7 * direction
     case 'agenda':
-      return anchor + 14 * direction
+      return anchor + LIST_DAYS * direction
     case 'month':
       return addMonthsToDay(anchor, direction)
     case 'year':

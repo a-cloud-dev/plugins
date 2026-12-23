@@ -1,4 +1,4 @@
-import { useReducer, type ReactNode } from 'react'
+import { useReducer, useState, type ReactNode } from 'react'
 import { DownloadIcon, PlusIcon, XIcon } from 'lucide-react'
 import type { CalendarSettings } from '@/host/api'
 import { tell } from '@/host/link'
@@ -15,6 +15,7 @@ import { VIEW_ORDER } from '../state/range'
 import { reminderText, usualMinutes } from '../state/reminders'
 import { isWorkable } from '../state/work'
 import { zoneOptions } from '../state/zones'
+import { DiscardDialog } from './DiscardDialog'
 import { WorkHours } from './WorkHours'
 
 type Props = { settings: CalendarSettings; zones: readonly string[]; onSaved: (settings: CalendarSettings) => void; onClose: () => void }
@@ -122,6 +123,8 @@ function Zones({ draft, patch }: Part) {
 export function SettingsDialog({ settings, onSaved, onClose }: Props) {
   const { t } = useEnv()
   const [draft, patch] = useReducer(merge, settings)
+  const [isLeaving, setLeaving] = useState(false)
+  const leave = () => (JSON.stringify(draft) === JSON.stringify(settings) ? onClose() : setLeaving(true))
   const save = () => {
     settingsApi.save(draft).then((saved) => {
       onSaved(saved)
@@ -137,7 +140,7 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
     </>
   )
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('cal.settings.title')} width={600} fullOnPhone focusFirstField={false} actions={actions}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : leave())} title={t('cal.settings.title')} width={600} fullOnPhone focusFirstField={false} actions={actions}>
       <div className="flex flex-col gap-6">
         <Looks draft={draft} patch={patch} />
         <Events draft={draft} patch={patch} />
@@ -150,6 +153,7 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
           <Button variant="outlined" icon={DownloadIcon} onClick={exportAll}>{t('cal.export.start')}</Button>
         </Section>
       </div>
+      {isLeaving ? <DiscardDialog onStay={() => setLeaving(false)} onLeave={onClose} /> : null}
     </Dialog>
   )
 }

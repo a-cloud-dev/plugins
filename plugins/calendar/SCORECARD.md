@@ -10,7 +10,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts` |
+| Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts`; the schedule goes on by scrolling, the month stays at the top: `range.test.ts`, **B** at 1440 and 375 |
 | Work week, hiding weekends (6084644) | 2 | equal | **B** key `6`; settings |
 | Working hours in the grid (7638168) | 2 | worse | Every day has its own hours, up to three spans, shaded in the grid and used when a time is searched: **B**; `surface/app/state/work.test.ts`, `tests/text.rs`. Nothing declines meetings outside of them |
 | Previous, next, today, small month, go to a date (37034) | 3 | equal | **B** `n` `p` `t` `g` |
@@ -131,6 +131,8 @@ Measured a third time on 2026-12-23 with server `9628b4f1` and SDK `d71ddcb`, sa
 | Opening the page until the events stand, 6 times | 583 ms | 987 ms |
 | Import of 10,000 events, twice | 2.3 and 2.8 s | |
 | All own calendars in one `.zip`, once | 562 ms | |
+
+The schedule goes on while one scrolls, to a year in 4 steps, measured with the same events: each request 49 to 63 ms, the longest frame of the page 41 ms with 916 rows.
 
 The import is no longer slow. What made it 46 s before was not found; since then the server is newer and the import invites nobody.
 

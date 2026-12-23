@@ -37,7 +37,7 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
   const table = zoneTable(zone)
   const ctx = { displayZone: zone, myAddresses: env.myAddresses }
   const index = indexFor(state.events)
-  const range = visibleRange(view.view, view.anchorDay, env.weekStart)
+  const range = visibleRange(view.view, view.anchorDay, env.weekStart, view.listDays)
   const visible = new Set(state.calendars.filter((calendar) => calendar.isVisible).map((calendar) => calendar.id))
   const fromMs = table.localToInstant(range.fromDay * MS_DAY)
   const toMs = table.localToInstant(range.toDay * MS_DAY)

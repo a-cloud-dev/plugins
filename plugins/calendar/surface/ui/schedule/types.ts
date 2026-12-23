@@ -76,6 +76,8 @@ export type ScheduleGridProps = {
   onChange?: (key: string, span: ScheduleSpan, change: ScheduleChange) => void
   onDelete?: (key: string) => void
   onDate?: (date: string) => void
+  onListEnd?: () => void
+  listKey?: number
   onOpenDay?: (date: string) => void
   onAction?: (key: string, action: string) => void
 }

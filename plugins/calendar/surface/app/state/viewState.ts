@@ -1,7 +1,7 @@
 import type { Interval } from '@/ui/schedule/machine'
 import type { Scope } from '../engine/series'
 import type { EventPatch, RecurrenceRule } from '../engine/model'
-import type { ViewKind } from './range'
+import { LIST_DAYS, longerList, type ViewKind } from './range'
 import type { EditorDraft, Guest } from './editorDraft'
 
 export type Anchor = { x: number; y: number }
@@ -17,6 +17,8 @@ export type PendingEdit = {
 export type ViewState = {
   view: ViewKind
   anchorDay: number
+  listDays: number
+  visit: number
   selectedId: string | null
   popover: (Anchor & { occurrenceId: string; side?: 'left' | 'right' }) | null
   quick: (Anchor & { interval: Interval; minutes: number; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; side: 'left' | 'right' }) | null
@@ -36,6 +38,7 @@ export type ViewState = {
 export type ViewAction =
   | { type: 'view'; view: ViewKind }
   | { type: 'goto'; day: number }
+  | { type: 'longerList' }
   | { type: 'gotoView'; day: number; view: ViewKind }
   | { type: 'select'; id: string | null }
   | { type: 'popover'; value: ViewState['popover'] }
@@ -56,6 +59,8 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
   return {
     view,
     anchorDay: today,
+    listDays: LIST_DAYS,
+    visit: 0,
     selectedId: null,
     popover: null,
     quick: null,
@@ -76,11 +81,13 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
 export function reduceView(state: ViewState, action: ViewAction): ViewState {
   switch (action.type) {
     case 'view':
-      return { ...state, view: action.view, popover: null, quick: null }
+      return { ...state, view: action.view, listDays: LIST_DAYS, popover: null, quick: null }
+    case 'longerList':
+      return { ...state, listDays: longerList(state.listDays) }
     case 'goto':
-      return { ...state, anchorDay: action.day, popover: null, quick: null }
+      return { ...state, anchorDay: action.day, listDays: LIST_DAYS, visit: state.visit + 1, popover: null, quick: null }
     case 'gotoView':
-      return { ...state, anchorDay: action.day, view: action.view, popover: null, quick: null }
+      return { ...state, anchorDay: action.day, view: action.view, listDays: LIST_DAYS, popover: null, quick: null }
     case 'select':
       return { ...state, selectedId: action.id }
     case 'popover':
