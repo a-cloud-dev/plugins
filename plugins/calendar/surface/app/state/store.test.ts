@@ -186,6 +186,18 @@ describe('store', () => {
     expect(store.getState().pending).toBe(0)
   })
 
+  test('a change refused because somebody else changed the event is taken back and does not speak of an undo', async () => {
+    const refusing: CalendarPort = { apply: () => Promise.reject(new StaleChange()), undo: () => Promise.reject(new StaleChange()) }
+    const store = new CalendarStore(base, calendars, refusing)
+    const event = store.getState().events.get('single')
+    if (!event) throw new Error('missing')
+    const patch = { title: 'Mine' }
+    store.commit('edited', editOccurrence(event, null, patch, 'all', () => 'x'), { kind: 'update', event, recurrenceId: null, scope: 'all', patch })
+    await settle()
+    expect(store.getState().events.get('single')).toBe(event)
+    expect(store.getState().failure).toBe('changed')
+  })
+
   test('an undo refused because somebody else changed the event leaves the stack and says so', async () => {
     const port = memoryPort(base)
     const store = new CalendarStore(base, calendars, port)

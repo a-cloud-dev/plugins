@@ -8,7 +8,7 @@ export type EventMap = ReadonlyMap<string, CalendarEvent>
 
 export type HistoryEntry = { label: string; changes: EntityChange[]; changeId: string | null; undoneAs: string | null }
 
-export type FailureKind = 'failed' | 'stale'
+export type FailureKind = 'failed' | 'stale' | 'changed'
 
 export type StoreState = {
   events: EventMap
@@ -40,8 +40,8 @@ export function applyServer(events: EventMap, result: ServerResult): EventMap {
   return next
 }
 
-function failureOf(error: unknown): FailureKind {
-  return error instanceof StaleChange ? 'stale' : 'failed'
+function failureOf(error: unknown, whenStale: FailureKind): FailureKind {
+  return error instanceof StaleChange ? whenStale : 'failed'
 }
 
 export class CalendarStore {
@@ -120,6 +120,7 @@ export class CalendarStore {
       () => this.port.apply(intent),
       (result) => this.adoptCommit(entry, result),
       () => this.rollback(entry),
+      'changed',
     )
   }
 
@@ -204,7 +205,7 @@ export class CalendarStore {
     })
   }
 
-  private enqueue(run: () => Promise<ServerResult>, onDone: (result: ServerResult) => void, onFailure: (error: unknown) => void): void {
+  private enqueue(run: () => Promise<ServerResult>, onDone: (result: ServerResult) => void, onFailure: (error: unknown) => void, whenStale: FailureKind = 'stale'): void {
     this.set({ pending: this.state.pending + 1 })
     this.queue = this.queue.then(() =>
       run().then(
@@ -214,7 +215,7 @@ export class CalendarStore {
         },
         (error: unknown) => {
           onFailure(error)
-          this.set({ pending: this.state.pending - 1, failure: failureOf(error) })
+          this.set({ pending: this.state.pending - 1, failure: failureOf(error, whenStale) })
         },
       ),
     )

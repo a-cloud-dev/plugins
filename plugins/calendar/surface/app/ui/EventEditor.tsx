@@ -15,13 +15,14 @@ import { onEnter } from './keys'
 type Props = {
   draft: EditorDraft
   base: EditorDraft | null
+  isLost: boolean
   calendars: readonly CalendarInfo[]
   onChange: (draft: EditorDraft) => void
   onSave: () => void
   onClose: () => void
 }
 
-export function EventEditor({ draft, base, calendars, onChange, onSave, onClose }: Props) {
+export function EventEditor({ draft, base, isLost, calendars, onChange, onSave, onClose }: Props) {
   const { t } = useEnv()
   const [isLeaving, setLeaving] = useState(false)
   const [first] = useState(() => JSON.stringify(base ?? draft))
@@ -37,6 +38,7 @@ export function EventEditor({ draft, base, calendars, onChange, onSave, onClose 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : leave())} title={heading} hideTitle width={960} fullOnPhone phoneBar={phoneBar} actions={actions}>
       <div role="form" aria-label={heading} className="flex flex-col gap-4" onKeyDown={onEnter(onSave)}>
+        {isLost ? <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm">{t('cal.editor.lost')}</p> : null}
         <InlineInput autoFocus label={title} placeholder={title} variant="title" height={40} width="100%" value={draft.title} onChange={(event) => set({ title: event.target.value })} />
         <div className="grid gap-x-8 gap-y-4 min-[900px]:grid-cols-[minmax(0,1fr)_18rem] min-[900px]:grid-rows-[auto_1fr]">
           <Properties>

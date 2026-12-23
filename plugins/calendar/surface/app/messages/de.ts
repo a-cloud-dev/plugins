@@ -108,6 +108,8 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.toast.edited': 'Termin gespeichert',
   'cal.toast.undone': 'Rückgängig: {what}',
   'cal.toast.redone': 'Wiederholt: {what}',
+  'cal.toast.changed': 'Jemand hat diesen Termin inzwischen geändert oder entfernt. Deine Änderung wurde nicht gespeichert.',
+  'cal.editor.lost': 'Du kannst diesen Termin nicht mehr ändern. Deine Eingaben sind noch da: Speichern legt einen neuen Termin in deinem Kalender an.',
   'cal.toast.stale': 'Jemand hat diesen Termin inzwischen geändert. Rückgängig war nicht möglich.',
   'cal.toast.failed': 'Speichern nicht möglich. Die Änderung wurde zurückgenommen.',
   'cal.announce.moved': '{title} verschoben auf {when}',

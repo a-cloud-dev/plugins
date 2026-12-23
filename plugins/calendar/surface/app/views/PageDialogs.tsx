@@ -8,6 +8,7 @@ import type { QuickParse } from '../nlp/parse'
 import { draftFromInterval, draftFromOccurrence } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { alignedPatch, choiceForRule } from '../state/repeat'
+import { rescuedDraft } from '../state/rescue'
 import { remindersFor, withReminders } from '../state/reminders'
 import type { ViewAction, ViewState } from '../state/viewState'
 import { EventEditor } from '../ui/EventEditor'
@@ -43,7 +44,7 @@ function useStoreNotices({ view, dispatch, model }: Pick<Props, 'view' | 'dispat
     dispatch({ type: 'dismiss', value: done })
   })
   useNotice(model.state.failure, (failure) => {
-    notifyError(t(failure === 'stale' ? 'cal.toast.stale' : 'cal.toast.failed'))
+    notifyError(t(`cal.toast.${failure}`))
     store.clearFailure()
   })
 }
@@ -101,11 +102,12 @@ function Quick({ view, dispatch, model, actions, parsedQuick, quickInterval }: O
 export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quickInterval, editing, popover }: Props) {
   const env = useEnv()
   useStoreNotices({ view, dispatch, model })
+  const { editor, editorBase } = view
+  const rescued = editor ? rescuedDraft(editor, editing, model.state.calendars) : null
   const save = () => {
-    if (!view.editor) return
-    const { editor, editorBase } = view
+    if (!editor) return
     dispatch({ type: 'editor', value: null })
-    saveDraft(editor, editorBase, { env, dispatch, occurrences: model.occurrenceMap })
+    saveDraft(rescued ?? editor, editorBase, { env, dispatch, occurrences: model.occurrenceMap })
   }
   return (
     <>
@@ -121,12 +123,13 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
         onRsvp={(status) => popover && actions.rsvp(popover, status)}
       />
       <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} quickInterval={quickInterval} />
-      {view.editor ? (
+      {editor ? (
         <EventEditor
-          draft={view.editor}
+          draft={rescued ?? editor}
+          isLost={rescued !== null}
           calendars={model.state.calendars}
-          base={view.editorBase}
-          onChange={(draft) => dispatch({ type: 'editor', value: view.editor ? withReminders(draft, view.editor, env.prefs) : draft })}
+          base={editorBase}
+          onChange={(draft) => dispatch({ type: 'editor', value: { ...withReminders(draft, rescued ?? editor, env.prefs), occurrenceId: editor.occurrenceId } })}
           onSave={save}
           onClose={() => dispatch({ type: 'editor', value: null })}
         />

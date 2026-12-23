@@ -48,7 +48,7 @@ export function saveDraft(draft: EditorDraft, base: EditorDraft | null, context:
   const editing = draft.occurrenceId === null ? undefined : occurrences.get(draft.occurrenceId)
   if (!editing || !base) {
     if (draft.occurrenceId === null) add(draft, context)
-    else notifyError(env.t('cal.toast.stale'))
+    else notifyError(env.t('cal.toast.changed'))
     return
   }
   const previous = editing.fields.participants

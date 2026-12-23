@@ -63,6 +63,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |
 | Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
 | Whoever loses a calendar no longer sees it | 3 | equal | **B** gone from the open page without a reload. Server: `tests/people.rs::a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared`; open page: `tests/around.rs::whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page` |
+| Losing the right while editing | 2 | unproven | The words stay, a notice says so, and saving makes a new event at home; the shared event is untouched: **B** with two people; `surface/app/state/rescue.test.ts`, `store.test.ts`. What Google does was not looked at |
 | Public calendar, embedding, link to subscribe (37083, 41207, 37100) | 1 | missing | |
 | Give a calendar or an event to somebody else (78739) | 1 | missing | |
 
