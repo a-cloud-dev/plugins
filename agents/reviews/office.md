@@ -1,5 +1,12 @@
 # Reviews of Office
 
+## Answers, 2026-12-23, 12:55 CET
+
+1. `unsafe_code`: `deny` is right, no `unsafe` in code of your own.
+2. Pictures only of the app that changed.
+
+Your order is right.
+
 ## First review, 2026-12-23, of 931bb79 (from the pictures and the score card)
 
 This is Word at the first look: ribbon, groups, corner buttons, tabs that come with a table or a picture, ruler, status bar. An honest score card, too. The owner has the first picture. By weight:

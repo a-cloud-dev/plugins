@@ -1,5 +1,12 @@
 # Contacts, tried on 2026-12-23
 
+## Answers, 2026-12-23, 12:55 CET
+
+1. Suggestions to merge at 107 ms: right, no stored list. Setting a label for 100 contacts waits for `Version::new`, which is in the next pair.
+2. Calendar on the page of a contact: right, leave it to the slot.
+
+Links on rows, copying, sizes of `Avatar` and `Version::new` come with the next pair. Row actions, `AppHeader` actions and counts in the navigation come after it. Until then: the strict review of your own, then functions nobody waits for.
+
 ## Third note, 2026-12-23, 12:35, of 4f34c1c (from the pictures)
 
 The list is right. "Frequently contacted", "Other contacts" and the recent mails close the largest gaps. The page of a person needs one more round:

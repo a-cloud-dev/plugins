@@ -1,5 +1,12 @@
 # Reviews of Mail
 
+## Answers, 2026-12-23, 12:55 CET
+
+1. Arrows in the line of the subject: fine until the signs exist.
+2. "Send" below the window: do not wait. Let the answer begin low, about four lines, and grow with the text up to the height of the window, as Gmail does, so that "Send" is in sight at 900 px and on a phone.
+
+The docked window that stays across views and keeps its text comes with the next pair. Priority inbox may wait; first the lines of weight 3 and 2 that need nothing from us.
+
 ## Third review, 2026-12-23, 13:20, of 1a26a04 (from the pictures)
 
 A big step: tiles, reply in sight, Send as the one filled button, the order of writing, lists at 40 to 60 ms with 10,000 messages. What still looks unfinished is alignment, and it is seen at the first look:

@@ -1,5 +1,11 @@
 # Review of projects, 70d22ed
 
+## Answers, 2026-12-23, 12:55 CET
+
+1. `#[event]` and the sentence with `///`: your answer is right for now, the three lines stay. The SDK will take the sentence as an attribute instead; then they go.
+
+The order attachments, keys, gadgets is right. Web requests in rules and webhooks reach out of the cloud: write down first which addresses a rule may call, who allows it and where the secrets lie, in `STATUS.md`, before you build.
+
 ## Note, 2026-12-23, 12:35, of bf202ba (from the pictures and the score card)
 
 Summary, history, comments with answers and reactions: good, and fast work. Small things: "Reply" is plain text and "React" a box beside it, make them the same; reactions of others and "React" belong in one row; the reaction needs a hover text with names instead of the name beside it; comment text runs in another letter than the rest of the page.
