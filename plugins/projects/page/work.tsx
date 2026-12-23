@@ -2,7 +2,7 @@ import { AppHeader, Button, Empty, List, ListItem, Section, useState } from '@a-
 import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
-import { columnMarks, leading } from './list-columns.ts'
+import { columnMarks, leading, second } from './list-columns.ts'
 import { useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, IssueRow, Names } from './types.ts'
@@ -14,7 +14,7 @@ export function IssueLinks({ label, issues, names, empty, columns = SHOWN }: { l
   return (
     <List label={label} empty={empty}>
       {issues.map((issue) => (
-        <ListItem key={issue.id} title={issue.summary} struck={issue.resolved} leading={leading(issue, names, columns, t)} trailing={columnMarks(issue, names, columns, t)} to={issueAddress(issue.projectKey, issue.key)} />
+        <ListItem key={issue.id} title={issue.summary} struck={issue.resolved} leading={leading(issue, names, columns, t)} description={second(issue, names, columns, t)} trailing={columnMarks(issue, columns, t)} to={issueAddress(issue.projectKey, issue.key)} />
       ))}
     </List>
   )

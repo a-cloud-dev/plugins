@@ -7,7 +7,7 @@ import { Cursor } from './cursor.tsx'
 import { ProjectHeader } from './header.tsx'
 import { ImportDialog } from './import-dialog.tsx'
 import { groupsOf, GROUPS, type GroupId } from './list-groups.ts'
-import { columnMarks, COLUMNS, DEFAULT_COLUMNS, isColumn, leading } from './list-columns.ts'
+import { columnMarks, COLUMNS, DEFAULT_COLUMNS, isColumn, leading, second } from './list-columns.ts'
 import { ROLE, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { QueryBar } from './query-bar.tsx'
@@ -68,7 +68,8 @@ function IssueRows({ issues, config, columns, label, selected, checked, canEdit,
             key={issue.id}
             title={issue.summary}
             leading={[...picked, ...leading(issue, config, columns, t)]}
-            trailing={columnMarks(issue, config, columns, t)}
+            description={second(issue, config, columns, t) || undefined}
+            trailing={columnMarks(issue, columns, t)}
             struck={issue.resolved}
             selected={selected === issue.key}
             onPress={() => onOpen(issue.key)}

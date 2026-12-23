@@ -234,7 +234,7 @@ mod pages {
     }
 
     #[get("/{project}/backlog")]
-    fn backlog_of(project: String, query: Query<Open>) -> Result<Answer> {
+    fn backlog_of(project: String, query: Query<BacklogOpen>) -> Result<Answer> {
         once::during(|| shown::backlog_of(&project, &query))
     }
 

@@ -55,7 +55,7 @@ export function BulkBar({ ids, project, config, people, onDone, onAll, onNone }:
   }
   const menu = (field: string, entries: { id: string; label: string }[], change: (id: string) => Change) =>
     entries.length === 0 ? null : (
-      <Menu label={t(field)} items={entries} onChoose={(id) => setAsked({ change: change(id), what: `${t(field)} → ${entries.find((entry) => entry.id === id)?.label ?? ''}` })} />
+      <Menu label={t(field)} items={entries} onChoose={(id) => (field === 'prj.field.sprint' ? void run(change(id)) : setAsked({ change: change(id), what: `${t(field)} → ${entries.find((entry) => entry.id === id)?.label ?? ''}` }))} />
     )
   const named = (entries: { id: number; name: string }[]) => entries.slice(0, 49).map((entry) => ({ id: String(entry.id), label: entry.name }))
   const persons = people.slice(0, 49).map((person) => ({ id: person.id, label: person.name }))

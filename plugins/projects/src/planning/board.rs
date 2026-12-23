@@ -30,13 +30,6 @@ pub struct Board {
 }
 
 #[acloud::data]
-pub struct Backlog {
-    pub issues: Vec<IssueRow>,
-    pub epics: Vec<IssueRow>,
-    pub sprints: Vec<SprintView>,
-}
-
-#[acloud::data]
 pub struct Roadmap {
     pub epics: Vec<IssueRow>,
     pub progress: Vec<EpicProgress>,
@@ -102,34 +95,6 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
         columns,
         issues,
         sprint: sprint.map(SprintView::from),
-    })
-}
-
-pub fn backlog(project: i64) -> Result<Backlog> {
-    access::require(project, Level::Viewer)?;
-    let open = ids(acloud::db::statement(
-        r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-           LEFT JOIN "sprint" s ON s."id" = i."sprint_id"
-           WHERE i."project_id" = $1 AND t."level" > 0
-             AND (i."resolved_at" IS NULL OR s."state" = 'active')
-           ORDER BY i."rank", i."id" LIMIT 2000"#,
-    )
-    .bind(project))?;
-    let epics = ids(acloud::db::statement(
-        r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-           WHERE i."project_id" = $1 AND t."level" = 0
-           ORDER BY i."rank", i."id" LIMIT 500"#,
-    )
-    .bind(project))?;
-    let sprints = Sprint::query()
-        .filter(Sprint::PROJECT_ID.eq(project))
-        .filter(Sprint::STATE.ne("closed".to_owned()))
-        .order_by("id")
-        .all()?;
-    Ok(Backlog {
-        issues: rows::load(&open)?,
-        epics: rows::load(&epics)?,
-        sprints: sprints.into_iter().map(SprintView::from).collect(),
     })
 }
 

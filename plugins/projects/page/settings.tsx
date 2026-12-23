@@ -1,4 +1,4 @@
-import { Button, Dialog, Row, Select, Stack, Tabs, Text, TextField, useRemember, useState } from '@a-cloud/ui'
+import { Button, Dialog, Row, Section, Select, Stack, Tabs, Text, TextField, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post, put, remove } from './generated.ts'
@@ -19,6 +19,19 @@ export type SettingsProps = { project: ProjectView; config: Config; boards: Boar
 const PARTS = ['details', 'members', 'workflow', 'boards', 'types', 'fields', 'components', 'rules'] as const
 type Part = (typeof PARTS)[number]
 
+const COLOURS = [
+  ['#1a73e8', 'blue'],
+  ['#4f5bd5', 'indigo'],
+  ['#9334e6', 'violet'],
+  ['#d01884', 'pink'],
+  ['#d93025', 'red'],
+  ['#e8710a', 'orange'],
+  ['#b06000', 'amber'],
+  ['#188038', 'green'],
+  ['#12858d', 'teal'],
+  ['#5f6368', 'gray'],
+] as const
+
 function Details({ project, people, send }: SettingsProps) {
   const t = useText()
   const visit = useTurn()
@@ -28,19 +41,22 @@ function Details({ project, people, send }: SettingsProps) {
   const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })
   const path = put(`/projects/${project.key}`)
   const update = (changes: object) => void send('put', path, { project: changes })
+  const colours = COLOURS.some(([value]) => value === draft.color) ? COLOURS : [[draft.color, ''] as const, ...COLOURS]
   const lead = project.leadId ?? ''
   const leads = people.some((person) => person.id === lead) || lead === '' ? people : [{ id: lead, name: project.leadName ?? t('prj.deletedUser') }, ...people]
   return (
     <Stack gap={4}>
       <TextField label={t('prj.project.name')} required maxLength={80} value={draft.name} onChange={(name) => set({ name })} />
       <TextField label={t('prj.project.description')} multiline maxLength={4000} value={draft.description} onChange={(description) => set({ description })} />
-      <TextField label={t('prj.project.colour')} maxLength={7} hint="#1a73e8" value={draft.color} onChange={(color) => set({ color })} />
+      <Select label={t('prj.project.colour')} value={draft.color} options={colours.map(([value, name]) => ({ value, label: name === '' ? value : t(`prj.colour.${name}`), mark: { kind: 'avatar', colour: value, square: true } }))} onChange={(color) => set({ color })} />
       <Select label={t('prj.project.lead')} search value={lead} options={leads.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))} onChange={(leadId) => update({ leadId })} />
       <Row gap={2} wrap>
         <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => update(draft)}>{t('prj.save')}</Button>
         <Button variant="outlined" onPress={() => update({ archived: !project.archived })}>{t(project.archived ? 'prj.project.unarchive' : 'prj.project.archive')}</Button>
-        <Button variant="danger" onPress={() => setAsking(true)}>{t('prj.project.delete')}</Button>
       </Row>
+      <Section title={t('prj.project.delete')} hint={t('prj.project.deleteHint', { key: project.key })}>
+        <Row gap={2}><Button variant="danger" onPress={() => setAsking(true)}>{t('prj.project.delete')}</Button></Row>
+      </Section>
       <Dialog title={`${t('prj.project.delete')}: ${project.name}`} description={t('prj.project.deleteHint', { key: project.key })} open={asking} onClose={() => setAsking(false)}>
         <TextField label={t('prj.project.key')} value={typed} onChange={setTyped} />
         <Row gap={2} align="end">

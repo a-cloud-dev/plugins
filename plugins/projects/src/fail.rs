@@ -1,6 +1,6 @@
 use acloud::{Error, ErrorKind, Result, me};
 
-fn pick(en: &str, de: &str) -> String {
+pub fn pick(en: &str, de: &str) -> String {
     let is_german = me()
         .ok()
         .and_then(|actor| actor.language)

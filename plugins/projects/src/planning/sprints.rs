@@ -118,6 +118,12 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
             "Das Ende muss nach dem Beginn liegen.",
         ));
     }
+    if Issue::query().filter(Issue::SPRINT_ID.eq(id)).count()? == 0 {
+        return Err(fail::invalid(
+            "Put issues into the sprint before you start it.",
+            "Bitte zuerst Vorgänge in den Sprint legen.",
+        ));
+    }
     let active = Sprint::query()
         .filter(Sprint::PROJECT_ID.eq(sprint.project_id))
         .filter(Sprint::STATE.eq("active".to_owned()))

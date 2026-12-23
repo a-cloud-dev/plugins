@@ -17,7 +17,7 @@ export const main: Record<string, string> = {
   'prj.backlog.issues.one': '1 Vorgang',
   'prj.backlog.issues.other': '{n} Vorgänge',
   'prj.backlog.points': '{points} Punkte',
-  'prj.backlog.emptySection': 'Vorgänge hierher ziehen',
+  'prj.backlog.emptySection': 'Das Backlog ist leer',
   'prj.backlog.title': 'Backlog',
   'prj.board.group': 'Gruppieren nach',
   'prj.bulk.done': '{changed} geändert, {failed} fehlgeschlagen',

@@ -1,4 +1,5 @@
 import { get } from './generated.ts'
+import type { BacklogAsked } from './types.ts'
 
 type Asked = { q?: string; offset?: number; issue?: string; exported?: boolean }
 
@@ -15,4 +16,12 @@ export function boardAddress(projectKey: string, asked: { board?: number; quick?
   const quick = asked.quick ?? []
   const parts = [asked.board === undefined ? '' : `board=${asked.board}`, quick.length === 0 ? '' : `quick=${quick.join('.')}`, asked.issue === undefined ? '' : `issue=${asked.issue}`].filter(Boolean)
   return get((parts.length === 0 ? `/${projectKey}/board` : `/${projectKey}/board?${parts.join('&')}`) as `/${string}/board`)
+}
+
+const PORTION = 200
+
+export function backlogAddress(projectKey: string, asked: BacklogAsked, issue?: string) {
+  const text = asked.text.trim()
+  const parts = [text === '' ? '' : `text=${encodeURIComponent(text)}`, asked.mine ? 'mine=true' : '', asked.epic === '' ? '' : `epic=${asked.epic}`, asked.shown > PORTION ? `shown=${asked.shown}` : '', issue === undefined ? '' : `issue=${issue}`].filter(Boolean)
+  return get((parts.length === 0 ? `/${projectKey}/backlog` : `/${projectKey}/backlog?${parts.join('&')}`) as `/${string}/backlog`)
 }

@@ -5,7 +5,7 @@ use crate::access::Level;
 use crate::dashboard;
 use crate::issue::{self, attach};
 use crate::personal;
-use crate::planning::{board, releases, reports, setup};
+use crate::planning::{backlog, board, releases, reports, setup};
 use crate::project::boards;
 use crate::project::directory::{self, resolve};
 use crate::project::{config, members};
@@ -196,7 +196,7 @@ pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
     attach::with_files(screen, issue)
 }
 
-pub fn backlog_of(project: &str, query: &Open) -> Result<Answer> {
+pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {
     let id = resolve(project)?;
     let panel = beside(id, &query.issue)?;
     let issue = Panel::issue(panel.as_ref());
@@ -204,7 +204,7 @@ pub fn backlog_of(project: &str, query: &Open) -> Result<Answer> {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        backlog: board::backlog(id)?,
+        backlog: backlog::backlog(id, query.into())?,
         people: members::people_who_may(id, "", Level::Member)?,
         panel,
     })?;

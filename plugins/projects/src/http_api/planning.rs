@@ -1,7 +1,8 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-use crate::planning::board::{self, Asked, Backlog, Board, Roadmap};
+use crate::planning::backlog::{self, Backlog, BacklogAsked};
+use crate::planning::board::{self, Asked, Board, Roadmap};
 use crate::planning::releases::{self, ReleaseView};
 use crate::planning::reports::{self, Report};
 use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
@@ -82,8 +83,8 @@ fn remove_board(project: String, id: i64) -> Result<()> {
 }
 
 #[get("/{project}/backlog", read_only)]
-fn show_backlog(project: String) -> Result<Json<Backlog>> {
-    board::backlog(resolve(&project)?).map(Json)
+fn show_backlog(project: String, query: Query<BacklogAsked>) -> Result<Json<Backlog>> {
+    backlog::backlog(resolve(&project)?, query.0).map(Json)
 }
 
 #[get("/{project}/roadmap", read_only)]

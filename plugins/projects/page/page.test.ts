@@ -37,7 +37,7 @@ test('a dropped card moves to the status of its column, between its neighbours',
 
   await page.fire(page.find('Board', 'Website'), 'move', { card: '1', column: '101', index: 0 })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { columnId: 101, beforeId: 3 }, back: '/WEB/board' } }])
+  expect(page.visits.filter((entry) => entry.method === 'post')).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { columnId: 101, beforeId: 3 }, back: '/WEB/board' } }])
   page.close()
 })
 
@@ -76,7 +76,7 @@ test('a new issue can be an epic and is sent to its project', async () => {
 
 test('a planned sprint starts with the dates of the dialog', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
-  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [], sprints: [sprint], epics: [] }, people: [], panel: null }
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [{ ...issue(1, 10, null), sprintId: 7 }], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', shown: 200 }, total: 0, points: 0 }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
   await page.press(page.find('Button', 'Start sprint'))
@@ -115,6 +115,30 @@ test('subtasks stand in the lane of their story', async () => {
 
   expect(shown.lanes.map((lane) => lane.title)).toEqual(['WEB-1 Issue 1', 'Without subtasks'])
   expect(shown.cards.filter((card) => card.lane === 'i1').map((card) => card.id)).toEqual(['1', '4'])
+  page.close()
+})
+
+test('a long backlog shows its real size and loads the next portion', async () => {
+  const backlog = { issues: [issue(1, 10, null)], sprints: [], epics: [], asked: { text: '', mine: false, epic: '', shown: 200 }, total: 950, points: 1200 }
+  const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null } })
+
+  await page.press(page.find('Button', 'Show more'))
+
+  expect(page.visits).toMatchObject([{ method: 'get', path: '/WEB/backlog?shown=201' }])
+  page.close()
+})
+
+test('a sprint without issues cannot start and a row moves into it', async () => {
+  const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
+  const backlog = { issues: [issue(1, 10, null)], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', shown: 200 }, total: 1, points: 0 }
+  const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null } })
+
+  expect(page.find('Button', 'Start sprint').props.disabled).toBe(true)
+  const row = page.all('ListItem').find((item) => item.props.title === issue(1, 10, null).summary)!
+  await page.fire(row, 'action', 'move')
+  await page.fire(page.all('CommandPicker').at(-1)!, 'choose', '7')
+
+  expect(page.visits).toMatchObject([{ method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7 } } }])
   page.close()
 })
 
@@ -179,7 +203,7 @@ test('an epic keeps its length when its card moves to another month', async () =
 test('an issue dropped into a sprint is planned between its neighbours', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
   const issues = [issue(1, 10, null), { ...issue(2, 10, null), sprintId: 7 }]
-  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues, sprints: [sprint], epics: [] }, people: [], panel: null }
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues, sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', shown: 200 }, total: 0, points: 0 }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
   await page.change(page.find('Select', 'View'), 'plan')

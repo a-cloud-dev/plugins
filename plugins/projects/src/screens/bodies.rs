@@ -7,6 +7,7 @@ use crate::issue::create::Draft;
 use crate::issue::movement::MoveTo;
 use crate::issue::patch::Patch;
 use crate::issue::worklogs::WorklogInput;
+use crate::planning::backlog::BacklogAsked;
 use crate::planning::setup::BoardInput;
 use crate::project::UpdateProject;
 use crate::project::change::ConfigChange;
@@ -26,6 +27,31 @@ pub struct Listing {
 pub struct Open {
     #[serde(default)]
     pub issue: String,
+}
+
+#[acloud::data]
+pub struct BacklogOpen {
+    #[serde(default)]
+    pub issue: String,
+    #[serde(default)]
+    pub text: String,
+    #[serde(default)]
+    pub mine: bool,
+    #[serde(default)]
+    pub epic: String,
+    #[serde(default)]
+    pub shown: i64,
+}
+
+impl From<&BacklogOpen> for BacklogAsked {
+    fn from(open: &BacklogOpen) -> Self {
+        Self {
+            text: open.text.clone(),
+            mine: open.mine,
+            epic: open.epic.clone(),
+            shown: open.shown,
+        }
+    }
 }
 
 #[acloud::data]

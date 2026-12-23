@@ -1,10 +1,11 @@
-import { Board, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Board, Button, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
 import { boardCards, boardColumns, moveOf, nextKey, quickly, viewOf } from './board-model.ts'
 import { NewBoard } from './board-new.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
+import { QuickLine } from './quick-line.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
@@ -42,6 +43,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
   const [recent, setRecent] = useRemember(false, `recent:${project.key}`)
   const [group, setGroup] = useRemember('', `lanes:${setup.id}`)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
+  const [writing, setWriting] = useState<string | null>(null)
   const which = { board: boards[0]?.id === setup.id ? undefined : setup.id, quick }
   const base = boardAddress(project.key, which)
   const selected = panel?.detail.issue.key
@@ -60,6 +62,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
     if (wanted) void act('post', post(`/issues/${wanted.id}/move`), { to: wanted.to, back })
   }
   const narrow = (at: number, on: boolean) => void visit('get', boardAddress(project.key, { ...which, quick: on ? [...quick, at].sort((a, b) => a - b) : quick.filter((entry) => entry !== at) }))
+  const column = board.columns.find((entry) => String(entry.id) === writing)
   const groups = GROUPS.filter((value) => value !== 'query' || setup.settings.lanes.length > 0)
   return (
     <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
@@ -77,6 +80,12 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
         <BoardTools project={project} boards={boards} board={board} />
       </Row>
       {error ? <Text tone="danger">{error}</Text> : null}
+      {column ? <QuickLine key={column.id} project={project} config={config} where={column.name} place={{ statusId: column.statusIds[0], sprintId: board.sprint?.id }} back={back} onClose={() => setWriting(null)} /> : null}
+      {setup.kind === 'scrum' && board.issues.length === 0 && quick.length === 0 ? (
+        <Empty icon="board" title={t(board.sprint ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
+          <Button variant="filled" onPress={() => void visit('get', get(`/${project.key}/backlog`))}>{t('prj.board.toBacklog')}</Button>
+        </Empty>
+      ) : (
       <Board
         label={setup.name}
         columns={boardColumns(view)}
@@ -88,8 +97,9 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
           const issue = issues.find((entry) => String(entry.id) === card)
           if (issue) open(issue.key)
         }}
-        onAdd={(column) => setCreating({ status: board.columns.find((entry) => String(entry.id) === column)?.statusIds[0] })}
+        onAdd={setWriting}
       />
+      )}
       <Hotkey keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
       <Hotkey keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}

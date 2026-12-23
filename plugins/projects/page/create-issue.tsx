@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, Row, Select, Text, TextField, Toast, useCall, useEffect, useState } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, Form, Row, Select, TextField, Toast, useCall, useEffect, useRemember, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { get, post } from './generated.ts'
 import { PRIORITIES, ROLE, useText } from './model.ts'
@@ -22,15 +22,19 @@ const EMPTY = { project: '', type: '', priority: DEFAULT_PRIORITY, summary: '', 
 type Options = { types: IssueType[]; people: Person[] }
 
 const NOTHING: Options = { types: [], people: [] }
+const known = new Map<string, Options>()
 
-function useOptions(project: string): Options {
+function useOptions(project: string, isOpen: boolean): Options {
   const call = useCall()
-  const [loaded, setLoaded] = useState<Options & { project: string }>({ ...NOTHING, project: '' })
+  const [, setLoads] = useState(0)
   useEffect(() => {
-    if (project === '') return
-    void call('get', get(`/options/${project}`)).then(({ data }) => setLoaded({ ...((data as Options | undefined) ?? NOTHING), project }))
-  }, [project])
-  return loaded.project === project ? loaded : NOTHING
+    if (project === '' || (!isOpen && known.has(project))) return
+    void call('get', get(`/options/${project}`)).then(({ data }) => {
+      if (data !== undefined) known.set(project, data as Options)
+      setLoads((loads) => loads + 1)
+    })
+  }, [project, isOpen])
+  return known.get(project) ?? NOTHING
 }
 
 export function CreateIssue({ request, projects, current, back, onClose }: CreateIssueProps) {
@@ -38,13 +42,15 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const visit = useTurn()
   const call = useCall()
   const [made, setMade] = useState('')
+  const [round, setRound] = useState(0)
   const [draft, setDraft] = useState(EMPTY)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [another, setAnother] = useRemember(false, 'create-another')
   const writable = projects.filter((project) => project.role >= ROLE.member && !project.archived)
   const wanted = draft.project || request?.project || current?.key || ''
   const project = writable.find((entry) => entry.key === wanted) ?? writable[0]
-  const { types: all, people } = useOptions(request === null ? '' : (project?.key ?? ''))
+  const { types: all, people } = useOptions(project?.key ?? '', request !== null)
   const types = all.filter((type) => (request?.childLevel === undefined ? type.level < 2 : type.level === request.childLevel))
   const chosen = types.find((type) => String(type.id) === draft.type) ?? types.find((type) => type.name === 'Task') ?? types[0]
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
@@ -71,10 +77,14 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     const first = Object.values(errors)[0]
     if (first !== undefined) return setError(first)
     setMade((data as { key: string }).key)
-    close()
+    if (another) {
+      setError('')
+      setDraft({ ...draft, summary: '', description: null })
+      setRound(round + 1)
+    } else close()
     void visit('get', get(back as `/${string}/board`))
   }
-  const said = made === '' ? null : <Toast message={t('prj.issue.created', { key: made })} />
+  const said = made === '' ? null : <Toast key={made} message={t('prj.issue.created', { key: made })} />
   if (!project) {
     return (
       <Dialog title={t('prj.issue.noProject.title')} description={t('prj.issue.noProject.body')} open={request !== null} onClose={close}>
@@ -89,14 +99,14 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
       {said}
       <Dialog title={t('prj.issue.create')} open={request !== null} onClose={close}>
         <Form error={error} onSubmit={() => void submit()}>
+          <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
+          <Rich key={`text${round}`} label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={draft.description} projectKey={project.key} onChange={(description) => change({ description })} />
           <Select label={t('prj.field.project')} value={project.key} options={writable.map((entry) => ({ value: entry.key, label: `${entry.name} (${entry.key})` }))} onChange={(value) => change({ project: value, type: '', assignee: '' })} />
           <Select label={t('prj.field.type')} value={String(chosen?.id ?? '')} options={types.map((type) => ({ value: String(type.id), label: type.name }))} onChange={(value) => change({ type: value })} />
           <Select label={t('prj.field.priority')} value={draft.priority} options={PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))} onChange={(value) => change({ priority: value })} />
-          <TextField label={t('prj.field.summary')} required autoFocus maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
-          <Rich label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={draft.description} projectKey={project.key} onChange={(description) => change({ description })} />
           <Select label={t('prj.field.assignee')} search value={draft.assignee} options={[{ value: '', label: t('prj.unassigned') }, ...people.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } as const }))]} onChange={(assignee) => change({ assignee })} />
-          {types.length === 0 ? <Text tone="muted">…</Text> : null}
           <Row gap={2} align="end">
+            <Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} />
             <Button variant="text" onPress={close}>{t('prj.cancel')}</Button>
             <Button type="submit" variant="filled" disabled={busy || !chosen}>{t('prj.create')}</Button>
           </Row>

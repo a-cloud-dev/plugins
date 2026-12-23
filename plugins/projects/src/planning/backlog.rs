@@ -1,0 +1,107 @@
+use acloud::prelude::*;
+
+use super::ids;
+use super::sprints::SprintView;
+use crate::access::{self, Level};
+use crate::issue::rows::{self, IssueRow};
+use crate::tables::Sprint;
+
+const PORTION: i64 = 200;
+const MOST: i64 = 2000;
+
+#[acloud::data]
+#[derive(Clone, Default)]
+#[serde(default)]
+pub struct BacklogAsked {
+    pub text: String,
+    pub mine: bool,
+    pub epic: String,
+    pub shown: i64,
+}
+
+#[acloud::data]
+pub struct Backlog {
+    pub issues: Vec<IssueRow>,
+    pub epics: Vec<IssueRow>,
+    pub sprints: Vec<SprintView>,
+    pub asked: BacklogAsked,
+    pub total: i64,
+    pub points: f64,
+}
+
+const IN_SPRINTS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+    JOIN "sprint" s ON s."id" = i."sprint_id"
+    WHERE i."project_id" = $1 AND t."level" > 0
+      AND (i."resolved_at" IS NULL OR s."state" = 'active')
+    ORDER BY i."rank", i."id" LIMIT 1000"#;
+
+const EPICS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+    WHERE i."project_id" = $1 AND t."level" = 0
+    ORDER BY i."rank", i."id" LIMIT 500"#;
+
+const WAITING: &str = r#"SELECT i."id", count(*) OVER (),
+      cast(COALESCE(sum(i."points") OVER (), 0) AS double precision)
+    FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+    JOIN "project" p ON p."id" = i."project_id"
+    WHERE i."project_id" = $1 AND t."level" > 0 AND i."resolved_at" IS NULL
+      AND i."sprint_id" IS NULL
+      AND ($2 = '' OR lower(i."summary") LIKE $2 OR lower(concat(p."key", '-', i."number")) LIKE $2)
+      AND ($3 = '' OR i."assignee_id" = $3)
+      AND ($4 = 0 OR ($4 = -1 AND i."parent_id" IS NULL) OR i."parent_id" = $4)
+    ORDER BY i."rank", i."id" LIMIT $5"#;
+
+fn pattern(text: &str) -> String {
+    let words = text.trim().to_lowercase();
+    if words.is_empty() {
+        return words;
+    }
+    let plain = words
+        .replace('\\', "\\\\")
+        .replace('%', "\\%")
+        .replace('_', "\\_");
+    format!("%{plain}%")
+}
+
+fn waiting(project: i64, asked: &BacklogAsked) -> Result<Vec<(i64, i64, f64)>> {
+    let epic = match asked.epic.as_str() {
+        "none" => -1,
+        epic => epic.parse().unwrap_or(0),
+    };
+    let person = match asked.mine {
+        true => access::person(),
+        false => String::new(),
+    };
+    acloud::db::statement(WAITING)
+        .bind(project)
+        .bind(pattern(&asked.text))
+        .bind(person)
+        .bind(epic)
+        .bind(asked.shown)
+        .rows()
+}
+
+pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
+    access::require(project, Level::Viewer)?;
+    let asked = BacklogAsked {
+        shown: asked.shown.clamp(PORTION, MOST),
+        ..asked
+    };
+    let mut shown = ids(acloud::db::statement(IN_SPRINTS).bind(project))?;
+    let epics = ids(acloud::db::statement(EPICS).bind(project))?;
+    let waiting = waiting(project, &asked)?;
+    let (total, points) = waiting.first().map_or((0, 0.0), |row| (row.1, row.2));
+    shown.extend(waiting.iter().map(|row| row.0));
+    let sprints = Sprint::query()
+        .filter(Sprint::PROJECT_ID.eq(project))
+        .filter(Sprint::STATE.ne("closed".to_owned()))
+        .order_by("id")
+        .all()?;
+    Ok(Backlog {
+        issues: rows::load(&shown)?,
+        epics: rows::load(&epics)?,
+        sprints: sprints.into_iter().map(SprintView::from).collect(),
+        asked,
+        total,
+        points,
+    })
+}

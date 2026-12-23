@@ -201,3 +201,59 @@ fn removing_a_parent_a_sprint_or_columns_keeps_the_issues() {
     let response = w.app.delete("/WEB");
     w.ok(response);
 }
+
+#[test]
+fn a_long_backlog_comes_in_portions_and_filters_all_of_it() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.issue("WEB", "Seed");
+    let many = r#"INSERT INTO "issue" ("project_id", "number", "type_id", "summary",
+        "description_text", "status_id", "priority", "rank", "labels", "points", "created_at", "updated_at")
+        SELECT "project_id", 100 + n, "type_id", concat('Item ', cast(n AS text)), '', "status_id", 3,
+          concat('z', cast(10000 + n AS text)), '[]', 1, 0, 0
+        FROM "issue", (SELECT cast(jsonb_array_elements_text($1) AS bigint) AS n) x
+        WHERE "summary" = 'Seed'"#;
+    let numbers: Vec<i64> = (1..=450).collect();
+    w.app
+        .run(|| {
+            acloud::db::statement(many)
+                .bind(acloud::http::Json(json!(numbers)))
+                .execute()
+        })
+        .expect("rows");
+    let first = w.read("/WEB/backlog");
+    assert_eq!(first["issues"].as_array().unwrap().len(), 200);
+    assert_eq!(
+        (&first["total"], &first["points"]),
+        (&json!(451), &json!(450.0))
+    );
+    let more = w.read("/WEB/backlog?shown=400");
+    assert_eq!(more["issues"].as_array().unwrap().len(), 400);
+    let last = w.read("/WEB/backlog?text=item%20450");
+    assert_eq!(last["issues"][0]["summary"], "Item 450");
+    assert_eq!(w.read("/WEB/backlog?text=100%25")["total"], 0);
+    assert_eq!(w.read("/WEB/backlog?mine=true")["total"], 0);
+    assert_eq!(w.read("/WEB/backlog?epic=none")["total"], 451);
+}
+
+#[test]
+fn a_new_project_can_start_with_examples_that_fill_every_screen() {
+    let mut w = World::new();
+    let body = json!({"key": "DEMO", "name": "Demo", "kind": "scrum", "examples": true});
+    w.send("/", body);
+    let board = w.read("/DEMO/board");
+    assert_eq!(board["issues"].as_array().unwrap().len(), 4);
+    let backlog = w.read("/DEMO/backlog");
+    assert_eq!(backlog["sprints"].as_array().unwrap().len(), 2);
+    assert_eq!(backlog["total"], 3);
+    assert_eq!(
+        w.read("/DEMO/roadmap")["epics"].as_array().unwrap().len(),
+        2
+    );
+    let report = w.read("/DEMO/reports");
+    assert_eq!(report["velocity"][0]["completed"], 10.0);
+    assert!(!report["burndown"].as_array().unwrap().is_empty());
+    let body = json!({"key": "KAN", "name": "Demo", "kind": "kanban", "examples": true});
+    w.send("/", body);
+    assert!(w.read("/KAN/board")["issues"].as_array().unwrap().len() > 5);
+}

@@ -3,6 +3,7 @@ pub mod change;
 pub mod config;
 mod defaults;
 pub mod directory;
+mod examples;
 pub mod members;
 
 use acloud::prelude::*;
@@ -11,6 +12,10 @@ use acloud::sharing::Grantee;
 use crate::access::{self, ALL, Level};
 use crate::tables::{NewProject, Project, ProjectStar};
 use crate::{dates, fail, input, signals};
+
+const COLORS: [&str; 8] = [
+    "#1a73e8", "#188038", "#9334e6", "#e8710a", "#12858d", "#d01884", "#4f5bd5", "#b06000",
+];
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -24,6 +29,8 @@ pub struct CreateProject {
     pub lead_id: Option<String>,
     #[serde(default)]
     pub description: Option<String>,
+    #[serde(default)]
+    pub examples: bool,
 }
 
 #[acloud::data]
@@ -66,6 +73,11 @@ fn lead_of(lead: Option<String>, creator: &str) -> Result<String> {
     Ok(lead)
 }
 
+fn next_color() -> Result<String> {
+    let made = usize::try_from(Project::query().count()?).unwrap_or(0);
+    Ok(COLORS[made % COLORS.len()].to_owned())
+}
+
 fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
     if input.kind != "scrum" && input.kind != "kanban" {
         return Err(fail::invalid(
@@ -78,7 +90,10 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
         name: input::name(&input.name, 80)?,
         description: input::short(input.description.as_deref().unwrap_or(""), 4000)?,
         lead_id: Some(lead_of(input.lead_id, creator)?),
-        color: input::color(input.color.as_deref().unwrap_or("#1a73e8"))?,
+        color: match input.color.as_deref() {
+            Some(color) => input::color(color)?,
+            None => next_color()?,
+        },
         kind: input.kind,
         issue_counter: 0,
         created_by: creator.to_owned(),
@@ -89,6 +104,7 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
 
 pub fn create(input: CreateProject) -> Result<Project> {
     let creator = access::person();
+    let with_examples = input.examples;
     let new = checked(input, &creator)?;
     let lead = new.lead_id.clone().unwrap_or_else(|| creator.clone());
     let project = fail::named(
@@ -102,6 +118,9 @@ pub fn create(input: CreateProject) -> Result<Project> {
     }
     project.resource().register_shared(&members)?;
     defaults::seed(&project)?;
+    if with_examples {
+        examples::fill(&project)?;
+    }
     Ok(project)
 }
 

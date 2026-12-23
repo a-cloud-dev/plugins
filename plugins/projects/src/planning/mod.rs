@@ -1,3 +1,4 @@
+pub mod backlog;
 pub mod board;
 pub mod releases;
 pub mod reports;

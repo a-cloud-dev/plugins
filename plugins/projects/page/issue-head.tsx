@@ -1,7 +1,8 @@
-import { Button, Dialog, Icon, Menu, Row, Stack, Text, Toast, useState } from '@a-cloud/ui'
+import { Button, Dialog, Icon, Menu, Row, Stack, Tag, Text, Toast, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { get, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
+import { StatusChoice } from './issue-fields.tsx'
 import type { IssueProps } from './issue.tsx'
 import { ROLE, typeLook, useText } from './model.ts'
 
@@ -41,11 +42,14 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     <Stack gap={2}>
       <Row gap={2} align="between">
         <Row gap={2}>
+          {parent ? <Tag label={parent} to={get(`/${project.key}/issues/${parent}`)} /> : null}
           <Icon {...typeLook(type)} label={type?.name ?? ''} />
           <Text tone="muted">{detail.issue.key}</Text>
-          {parent ? <Text tone="muted">{`/ ${parent}`}</Text> : null}
         </Row>
-        <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+        <Row gap={2}>
+          <StatusChoice data={data} back={back} />
+          <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+        </Row>
       </Row>
       {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
       {error ? <Text tone="danger">{error}</Text> : null}

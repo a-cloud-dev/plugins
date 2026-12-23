@@ -8,7 +8,8 @@ use acloud::pages::{Answer, redirect};
 use acloud::prelude::*;
 
 use crate::issue::detail::Detail;
-use crate::planning::board::{Backlog, Board};
+use crate::planning::backlog::Backlog;
+use crate::planning::board::Board;
 use crate::planning::setup::{BoardRef, BoardView};
 use crate::project::config::{self, ConfigView, TypeView};
 use crate::project::directory::{self, ProjectView};

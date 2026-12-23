@@ -1,10 +1,12 @@
 import type { Mark } from '@a-cloud/ui'
-import { assigneeMark, dateOf, dayOf, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, dateOf, dayOf, priorityMark, priorityOf, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
 
 export const COLUMNS = ['priority', 'type', 'key', 'parent', 'labels', 'points', 'due', 'updated', 'status', 'assignee'] as const
+
+export const PLANNING: readonly string[] = ['priority', 'type', 'key', 'parent', 'points', 'status', 'assignee']
 
 export const DEFAULT_COLUMNS: readonly string[] = ['priority', 'type', 'key', 'due', 'status', 'assignee']
 
@@ -17,20 +19,24 @@ export function leading(issue: IssueRow, names: Names, columns: readonly string[
   return [
     ...(columns.includes('priority') ? [priorityMark(issue.priority, t(priorityOf(issue.priority).key))] : []),
     ...(columns.includes('type') ? [typeMark(type)] : []),
-    ...(columns.includes('key') ? [{ kind: 'text', text: issue.key, tone: 'muted' } as const] : []),
   ]
 }
 
-export function columnMarks(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
-  const status = names.statuses.find((entry) => entry.id === issue.statusId)
-  const statuses = names.statuses
+export function second(issue: IssueRow, names: Names, columns: readonly string[], t: Text): string {
+  const parts: Record<string, string | null | undefined> = {
+    key: issue.key,
+    status: names.statuses.find((entry) => entry.id === issue.statusId)?.name,
+    parent: issue.parentSummary ?? issue.parentKey,
+    updated: dateOf(dayOf(issue.updatedAt), t),
+  }
+  return ['key', 'status', 'parent', 'updated'].filter((column) => columns.includes(column) && parts[column]).map((column) => parts[column]).join(' · ')
+}
+
+export function columnMarks(issue: IssueRow, columns: readonly string[], t: Text): Mark[] {
   const shown: Record<string, Mark[]> = {
-    parent: issue.parentKey === null ? [] : [{ kind: 'tag', label: (issue.parentSummary ?? issue.parentKey).slice(0, 40), signal: 'violet' }],
     labels: issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
     points: issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }],
     due: issue.dueDate === null ? [] : [{ kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', signal: isLate(issue) ? 'red' : 'gray' }],
-    updated: [{ kind: 'text', text: dateOf(dayOf(issue.updatedAt), t), tone: 'muted' }],
-    status: status ? [{ kind: 'chip', label: status.name, signal: statusSignal(status, statuses) }] : [],
     assignee: [assigneeMark(issue, t('prj.unassigned'))],
   }
   return COLUMNS.filter((column) => columns.includes(column)).flatMap((column) => shown[column] ?? [])

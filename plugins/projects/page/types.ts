@@ -45,7 +45,9 @@ export type Config = {
 
 export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null }
 
-export type BacklogData = { issues: IssueRow[]; epics: IssueRow[]; sprints: Sprint[] }
+export type BacklogAsked = { text: string; mine: boolean; epic: string; shown: number }
+
+export type BacklogData = { issues: IssueRow[]; epics: IssueRow[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
 
 export type IssueRow = {
   id: number

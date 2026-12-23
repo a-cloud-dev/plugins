@@ -1,4 +1,4 @@
-import { Button, Dialog, Form, Row, Select, TextField, useForm } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, Form, Row, Select, TextField, useForm } from '@a-cloud/ui'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
 
@@ -10,7 +10,7 @@ function keyFrom(name: string): string {
 
 export function CreateProject({ open, onClose }: { open: boolean; onClose: () => void }) {
   const t = useText()
-  const form = useForm({ name: '', key: '', kind: 'scrum' })
+  const form = useForm({ name: '', key: '', kind: 'scrum', examples: false })
   const rename = (name: string) => form.setData(form.data.key === keyFrom(form.data.name) ? { name, key: keyFrom(name) } : { name })
   const submit = () => form.post(post('/projects'), { onSuccess: () => { form.reset(); onClose() } })
   return (
@@ -24,6 +24,7 @@ export function CreateProject({ open, onClose }: { open: boolean; onClose: () =>
           options={[{ value: 'scrum', label: t('prj.kind.scrum') }, { value: 'kanban', label: t('prj.kind.kanban') }]}
           onChange={(kind) => form.setData({ kind })}
         />
+        <Checkbox label={t('prj.project.examples')} checked={form.data.examples} onChange={(examples) => form.setData({ examples })} />
         <Row gap={2} align="end">
           <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
           <Button type="submit" variant="filled" disabled={form.processing}>{t('prj.create')}</Button>
