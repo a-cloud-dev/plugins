@@ -1,9 +1,9 @@
-use acloud::collections::{self, Details, Kind, Role};
 use acloud::directory::{self, PartyKind};
 use acloud::prelude::*;
 
 use crate::books::{Book, Books};
 use crate::language::refuse;
+use crate::shelf::{self, Face, Party, Right};
 use crate::tally;
 
 const MOST_NAME: usize = 100;
@@ -54,57 +54,61 @@ pub struct PartyRow {
     pub name: String,
 }
 
-pub fn role_name(role: Role) -> &'static str {
-    match role {
-        Role::Busy => "busy",
-        Role::View => "view",
-        Role::Edit => "edit",
-        Role::Manage => "manage",
-        Role::Owner => "owner",
+fn right_name(right: Right) -> &'static str {
+    match right {
+        Right::Unknown => "unknown",
+        Right::Busy => "busy",
+        Right::View => "view",
+        Right::Edit => "edit",
+        Right::Manage => "manage",
+        Right::Owner => "owner",
     }
 }
 
-fn role(name: &str) -> Result<Role> {
+fn right(name: &str) -> Result<Right> {
     match name {
-        "view" => Ok(Role::View),
-        "edit" => Ok(Role::Edit),
-        "manage" => Ok(Role::Manage),
+        "view" => Ok(Right::View),
+        "edit" => Ok(Right::Edit),
+        "manage" => Ok(Right::Manage),
         _ => Err(Error::invalid("the right is view, edit or manage")),
     }
 }
 
-fn grantee(kind: &str, id: &str) -> Result<Grantee> {
+fn party(kind: &str, id: &str) -> Result<Party> {
     match kind {
-        "user" => Ok(Grantee::User(id.to_owned())),
-        "group" => Ok(Grantee::Group(id.to_owned())),
+        "user" => Ok(Party::User(id.to_owned())),
+        "group" => Ok(Party::Group(id.to_owned())),
+        "everyone" => Ok(Party::Everyone),
         _ => Err(Error::invalid("share with a person or a group")),
     }
 }
 
 fn manager<'a>(books: &'a Books, id: &str) -> Result<&'a Book> {
     let book = books.by_id(id)?;
-    if book.held.role < Role::Manage {
+    if book.held.right < Right::Manage {
         return Err(Error::denied());
     }
     Ok(book)
 }
 
 fn shares(book: &Book) -> Result<Vec<ShareRow>> {
-    if book.held.role < Role::Manage {
+    if book.held.right < Right::Manage {
         return Ok(Vec::new());
     }
-    let rows = collections::shares(&book.held.id)?.into_iter();
+    let rows = shelf::shares(&book.held.id)?.into_iter();
     let shown = rows.map(|share| {
-        let (kind, party) = match &share.grantee {
-            Grantee::User(id) => ("user", id.clone()),
-            Grantee::Group(id) => ("group", id.clone()),
+        let (kind, party) = match share.party {
+            Party::User(id) => ("user", id),
+            Party::Group(id) => ("group", id),
+            Party::Everyone => ("everyone", String::new()),
+            Party::Unknown => ("unknown", String::new()),
         };
         ShareRow {
             id: share.id,
             kind: kind.to_owned(),
             party,
             name: share.name,
-            role: role_name(share.role).to_owned(),
+            role: right_name(share.right).to_owned(),
         }
     });
     Ok(shown.collect())
@@ -118,8 +122,8 @@ pub fn rows(books: &Books, with_shares: bool) -> Result<Vec<BookRow>> {
             id: book.held.id.clone(),
             name: book.held.name.clone(),
             description: book.held.description.clone(),
-            colour: book.held.color.clone(),
-            role: role_name(book.held.role).to_owned(),
+            colour: book.held.colour.clone(),
+            role: right_name(book.held.right).to_owned(),
             owner: book.held.owner_name.clone(),
             usual: book.held.is_default,
             count: held.map(|one| one.count).sum(),
@@ -133,7 +137,7 @@ pub fn rows(books: &Books, with_shares: bool) -> Result<Vec<BookRow>> {
     shown.collect()
 }
 
-fn details(input: &BookInput) -> Result<Details> {
+fn face(input: &BookInput) -> Result<Face> {
     let name = input.name.trim();
     if name.is_empty() || name.chars().count() > MOST_NAME {
         return Err(refuse(
@@ -141,31 +145,28 @@ fn details(input: &BookInput) -> Result<Details> {
             "Ein Adressbuch braucht einen Namen mit höchstens 100 Zeichen",
         ));
     }
-    Ok(Details {
+    Ok(Face {
         name: name.to_owned(),
         description: input.description.trim().to_owned(),
-        color: if input.colour.is_empty() {
+        colour: if input.colour.is_empty() {
             COLOUR.to_owned()
         } else {
             input.colour.clone()
         },
-        timezone: String::new(),
     })
 }
 
 pub fn create(input: &BookInput) -> Result<String> {
-    Ok(collections::create(Kind::AddressBook, &details(input)?)?.id)
+    shelf::create(face(input)?)
 }
 
 pub fn update(books: &Books, id: &str, input: &BookInput) -> Result<()> {
     let book = manager(books, id)?;
-    let mut details = details(input)?;
-    details.timezone.clone_from(&book.held.timezone);
-    if input.colour.is_empty() && !book.held.color.is_empty() {
-        details.color.clone_from(&book.held.color);
+    let mut face = face(input)?;
+    if input.colour.is_empty() && !book.held.colour.is_empty() {
+        face.colour.clone_from(&book.held.colour);
     }
-    collections::update(id, &details)?;
-    Ok(())
+    shelf::update(&book.held, face)
 }
 
 pub fn delete(books: &Books, id: &str, name: &str) -> Result<()> {
@@ -185,7 +186,7 @@ pub fn delete(books: &Books, id: &str, name: &str) -> Result<()> {
             "Schreib den Namen des Adressbuchs, um es zu löschen",
         ));
     }
-    collections::delete(id)?;
+    shelf::delete(id)?;
     acloud::db::statement("DELETE FROM mirror WHERE collection = $1")
         .bind(id.to_owned())
         .execute()?;
@@ -194,35 +195,36 @@ pub fn delete(books: &Books, id: &str, name: &str) -> Result<()> {
 
 pub fn grant(books: &Books, id: &str, input: &GrantInput) -> Result<()> {
     manager(books, id)?;
-    let grantee = grantee(&input.kind, &input.party)?;
-    collections::grant(id, &grantee, role(&input.role)?)?;
-    Ok(())
+    let party = party(&input.kind, &input.party)?;
+    shelf::grant(id, &party, right(&input.role)?)
 }
 
 pub fn revoke(books: &Books, id: &str, share: &str) -> Result<()> {
     manager(books, id)?;
-    collections::revoke(id, share)
+    shelf::revoke(id, share)
 }
 
 pub fn leave(books: &Books, id: &str) -> Result<()> {
     if books.by_id(id)?.is_own() {
         return Err(Error::denied());
     }
-    collections::leave(id)
+    shelf::leave(id)
 }
 
 pub fn parties(text: &str) -> Result<Vec<PartyRow>> {
     let mine = me()?.id;
     let found = directory::find(text.trim(), 12)?.into_iter();
-    let shown = found
-        .filter(|party| party.kind == PartyKind::Group || party.id != mine)
-        .map(|party| PartyRow {
-            kind: match party.kind {
-                PartyKind::User => "user".to_owned(),
-                PartyKind::Group => "group".to_owned(),
-            },
+    let shown = found.filter_map(|party| {
+        let kind = match party.kind {
+            PartyKind::User if party.id != mine => "user",
+            PartyKind::Group => "group",
+            _ => return None,
+        };
+        Some(PartyRow {
+            kind: kind.to_owned(),
             id: party.id,
             name: party.name,
-        });
+        })
+    });
     Ok(shown.collect())
 }

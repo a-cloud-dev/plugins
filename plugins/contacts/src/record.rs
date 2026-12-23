@@ -1,7 +1,7 @@
-use acloud::collections::Object;
 use acloud::prelude::*;
 
 use crate::dates::Yearly;
+use crate::shelf::Entry;
 use crate::tables::NewCard;
 use crate::text::{digits, fold, letter, sort_key};
 use crate::vcard::{self, Fields, Node};
@@ -87,11 +87,11 @@ fn first(list: &[vcard::Labeled]) -> String {
         .unwrap_or_default()
 }
 
-fn nameless(place: &Place, object: &Object) -> NewCard {
+fn nameless(place: &Place, object: &Entry) -> NewCard {
     let key = sort_key(&[]);
     NewCard {
         mirror: place.mirror,
-        uid: object.key.uid.clone(),
+        uid: object.uid.clone(),
         etag: object.etag.clone(),
         round: place.round,
         name: String::new(),
@@ -166,7 +166,7 @@ pub fn is_person(node: &Node) -> bool {
         .any(|name| vcard::first_text(node, name).eq_ignore_ascii_case("group"))
 }
 
-pub fn read(place: &Place, object: &Object) -> Result<Option<Record>> {
+pub fn read(place: &Place, object: &Entry) -> Result<Option<Record>> {
     let empty = nameless(place, object);
     let Ok(mut node) = vcard::parse(&object.data) else {
         return Ok(Some(Record {

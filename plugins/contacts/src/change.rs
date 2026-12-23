@@ -2,11 +2,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use acloud::ErrorKind;
-use acloud::collections::{Batch, Key, Object};
 use acloud::prelude::*;
 
 use crate::books::{Book, Books};
 use crate::mirror::{self, Cause};
+use crate::shelf::{Changes, Version};
 use crate::store::{self, Old};
 use crate::tables::Card;
 use crate::vcard::{self, Node};
@@ -29,10 +29,8 @@ pub struct Held {
 }
 
 pub struct Plan {
-    batch: Batch,
-    count: usize,
+    changes: Changes,
     touched: BTreeSet<Id>,
-    left: Vec<(String, String)>,
 }
 
 impl Step {
@@ -51,13 +49,11 @@ impl Held {
             .map_err(|_| Error::invalid("this contact is too large or damaged to change"))
     }
 
-    fn object(&self, book: &Book) -> Object {
-        Object {
-            key: Key::new(&book.held.id, &self.old.uid),
+    fn version(&self, book: &Book) -> Version {
+        Version {
+            shelf: book.held.id.clone(),
+            uid: self.old.uid.clone(),
             etag: self.old.etag.clone(),
-            component: "VCARD".to_owned(),
-            data: String::new(),
-            masked: false,
         }
     }
 }
@@ -75,31 +71,28 @@ pub fn whole(node: &Node, photo: Option<Id>) -> Result<String> {
 impl Plan {
     pub fn new() -> Self {
         Self {
-            batch: Batch::new(),
-            count: 0,
+            changes: Changes::default(),
             touched: BTreeSet::new(),
-            left: Vec::new(),
         }
     }
 
     pub fn has_room(&self, more: usize) -> bool {
-        self.count + more <= MOST_OPERATIONS
+        self.changes.len() + more <= MOST_OPERATIONS
     }
 
-    fn with(&mut self, book: &Book, add: impl FnOnce(Batch) -> Batch) -> Result<()> {
+    fn with(&mut self, book: &Book, add: impl FnOnce(&mut Changes)) -> Result<()> {
         book.require_write()?;
-        self.batch = add(std::mem::take(&mut self.batch));
-        self.count += 1;
+        add(&mut self.changes);
         self.touched.insert(book.mirror);
         Ok(())
     }
 
     pub fn add(&mut self, book: &Book, uid: &str, data: String) -> Result<()> {
-        self.with(book, |batch| batch.add(&book.held.id, uid, data))
+        self.with(book, |changes| changes.add(&book.held.id, uid, data))
     }
 
     pub fn replace(&mut self, book: &Book, held: &Held, data: String) -> Result<()> {
-        self.with(book, |batch| batch.replace(&held.object(book), data))
+        self.with(book, |changes| changes.replace(held.version(book), data))
     }
 
     pub fn save(&mut self, book: &Book, held: &Held, node: &Node) -> Result<()> {
@@ -107,26 +100,22 @@ impl Plan {
     }
 
     pub fn remove(&mut self, book: &Book, held: &Held) -> Result<()> {
-        self.with(book, |batch| batch.remove(&held.object(book)))
+        self.with(book, |changes| changes.remove(held.version(book)))
     }
 
     pub fn relocate(&mut self, from: &Book, held: &Held, to: &Book) -> Result<()> {
         to.require_write()?;
         self.touched.insert(to.mirror);
-        self.left.push((from.held.id.clone(), held.old.uid.clone()));
-        self.with(from, |batch| batch.move_to(&held.object(from), &to.held.id))
+        self.with(from, |changes| {
+            changes.relocate(held.version(from), &to.held.id);
+        })
     }
 
     pub fn apply(self, books: &Books, step: &Step) -> Result<()> {
-        if self.count == 0 {
+        if self.changes.len() == 0 {
             return Ok(());
         }
-        let applied = self.batch.apply()?;
-        let mut written = BTreeMap::new();
-        for one in applied.items {
-            written.insert((one.key.collection, one.key.uid), one.etag);
-        }
-        written.extend(self.left.into_iter().map(|key| (key, None)));
+        let written = self.changes.apply()?;
         let cause = Cause {
             step: step.id.clone(),
             action: step.action.clone(),
@@ -185,7 +174,7 @@ fn try_some(
     for held in held(books, ids)? {
         work(&mut plan, books.by_mirror(held.mirror)?, &held)?;
     }
-    let count = plan.count;
+    let count = plan.changes.len();
     plan.apply(books, step)?;
     Ok(count)
 }

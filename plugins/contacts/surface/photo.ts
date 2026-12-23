@@ -1,3 +1,9 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+type Words = Record<'choose' | 'drop' | 'zoom' | 'use' | 'move' | 'broken' | 'other', string>
+type Picture = { picture: ImageBitmap | null; scale: number; x: number; y: number }
+type View = { enlarge: (scale: number) => void; shift: (x: number, y: number) => void; show: (picture: ImageBitmap) => void; state: Picture }
+
 const SIZE = 480
 const VIEW = 260
 const MOST = 180_000
@@ -19,29 +25,30 @@ const STYLE = `
   [role=alert] { color: var(--destructive); text-align: center; }
 `
 
-const make = (tag, properties = {}, ...children) => {
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, properties: Partial<HTMLElementTagNameMap[K]> = {}, ...children: (Node | string)[]): HTMLElementTagNameMap[K] {
   const element = Object.assign(document.createElement(tag), properties)
   element.append(...children)
   return element
 }
 
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value))
+const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value))
 
-function crop(canvas, zoom) {
-  const state = { picture: null, scale: 1, x: 0, y: 0 }
+function crop(canvas: HTMLCanvasElement, zoom: HTMLInputElement): View {
+  const state: Picture = { picture: null, scale: 1, x: 0, y: 0 }
   const pen = canvas.getContext('2d')
-  const least = () => SIZE / Math.min(state.picture.width, state.picture.height)
+  const least = (picture: ImageBitmap) => SIZE / Math.min(picture.width, picture.height)
   const draw = () => {
-    if (!state.picture) return
-    const width = state.picture.width * least() * state.scale
-    const height = state.picture.height * least() * state.scale
+    const { picture } = state
+    if (!picture || !pen) return
+    const width = picture.width * least(picture) * state.scale
+    const height = picture.height * least(picture) * state.scale
     state.x = clamp(state.x, SIZE - width, 0)
     state.y = clamp(state.y, SIZE - height, 0)
     pen.fillStyle = '#ffffff'
     pen.fillRect(0, 0, SIZE, SIZE)
-    pen.drawImage(state.picture, state.x, state.y, width, height)
+    pen.drawImage(picture, state.x, state.y, width, height)
   }
-  const enlarge = (scale) => {
+  const enlarge = (scale: number) => {
     const grown = clamp(scale, 1, 5) / state.scale
     state.x = SIZE / 2 - (SIZE / 2 - state.x) * grown
     state.y = SIZE / 2 - (SIZE / 2 - state.y) * grown
@@ -49,36 +56,34 @@ function crop(canvas, zoom) {
     zoom.value = String(state.scale)
     draw()
   }
-  const shift = (x, y) => {
+  const shift = (x: number, y: number) => {
     state.x += x
     state.y += y
     draw()
   }
-  const show = (picture) => {
+  const show = (picture: ImageBitmap) => {
     Object.assign(state, { picture, scale: 1 })
-    state.x = (SIZE - picture.width * least()) / 2
-    state.y = (SIZE - picture.height * least()) / 2
+    state.x = (SIZE - picture.width * least(picture)) / 2
+    state.y = (SIZE - picture.height * least(picture)) / 2
     zoom.value = '1'
     draw()
   }
   return { enlarge, shift, show, state }
 }
 
-function written(canvas) {
-  const tries = [0.88, 0.75, 0.6, 0.45, 0.3]
-  const texts = tries.map((quality) => () => canvas.toDataURL('image/jpeg', quality))
+function written(canvas: HTMLCanvasElement): string {
   let text = ''
-  for (const next of texts) {
-    text = next()
+  for (const quality of [0.88, 0.75, 0.6, 0.45, 0.3]) {
+    text = canvas.toDataURL('image/jpeg', quality)
     if (text.length <= MOST) return text
   }
   return text
 }
 
-const ARROWS = { ArrowLeft: [STEP, 0], ArrowRight: [-STEP, 0], ArrowUp: [0, STEP], ArrowDown: [0, -STEP] }
+const ARROWS: Record<string, [number, number]> = { ArrowLeft: [STEP, 0], ArrowRight: [-STEP, 0], ArrowUp: [0, STEP], ArrowDown: [0, -STEP] }
 
-function steer(canvas, view, use) {
-  let held = null
+function steer(canvas: HTMLCanvasElement, view: View, use: () => void): void {
+  let held: { x: number; y: number } | null = null
   const ratio = SIZE / VIEW
   canvas.onpointerdown = (event) => {
     held = { x: event.clientX, y: event.clientY }
@@ -107,7 +112,7 @@ function steer(canvas, view, use) {
   }
 }
 
-function build(words) {
+function build(words: Words) {
   const file = make('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp,image/gif', hidden: true })
   const canvas = make('canvas', { width: SIZE, height: SIZE, tabIndex: 0 })
   canvas.setAttribute('role', 'application')
@@ -122,7 +127,7 @@ function build(words) {
   start.style.flexDirection = 'column'
   start.style.alignItems = 'center'
   const work = make('main', {}, problem, start)
-  const edit = [canvas, make('label', {}, words.zoom, zoom), make('div', { className: 'row' }, other, use)]
+  const edit: HTMLElement[] = [canvas, make('label', {}, words.zoom, zoom), make('div', { className: 'row' }, other, use)]
   edit.forEach((part) => {
     part.hidden = true
   })
@@ -130,12 +135,12 @@ function build(words) {
   return { file, canvas, zoom, use, other, choose, problem, start, work, edit }
 }
 
-export default async function photo(surface) {
-  const words = surface.data ?? {}
+export default function photo(surface: SurfaceArea<Words>): void {
+  const words = surface.data
   const parts = build(words)
   const view = crop(parts.canvas, parts.zoom)
   const use = () => surface.send('photo', written(parts.canvas))
-  const take = async (blob) => {
+  const take = async (blob: File | undefined) => {
     if (!blob) return
     try {
       const picture = await createImageBitmap(blob, { imageOrientation: 'from-image' })
@@ -155,10 +160,10 @@ export default async function photo(surface) {
   parts.choose.onclick = pick
   parts.other.onclick = pick
   parts.use.onclick = use
-  parts.file.onchange = () => void take(parts.file.files[0])
+  parts.file.onchange = () => void take(parts.file.files?.[0])
   parts.zoom.oninput = () => view.enlarge(Number(parts.zoom.value))
   steer(parts.canvas, view, use)
-  document.addEventListener('paste', (event) => void take([...event.clipboardData.files][0]))
+  document.addEventListener('paste', (event) => void take(event.clipboardData?.files[0]))
   document.addEventListener('dragover', (event) => {
     event.preventDefault()
     parts.work.classList.add('over')
@@ -167,7 +172,7 @@ export default async function photo(surface) {
   document.addEventListener('drop', (event) => {
     event.preventDefault()
     parts.work.classList.remove('over')
-    void take(event.dataTransfer.files[0])
+    void take(event.dataTransfer?.files[0])
   })
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') surface.send('cancel', null)

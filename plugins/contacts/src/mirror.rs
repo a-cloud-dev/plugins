@@ -1,13 +1,13 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use acloud::ErrorKind;
-use acloud::collections::{self, Delta};
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::books::Book;
 use crate::record::{self, Place, Record};
+use crate::shelf::{self, News, Written};
 use crate::{store, tally};
 
 const AT_ONCE: u32 = 500;
@@ -16,7 +16,7 @@ pub struct Cause {
     pub step: String,
     pub action: String,
     pub person: String,
-    pub written: BTreeMap<(String, String), Option<String>>,
+    pub written: Written,
 }
 
 pub struct Origin<'a> {
@@ -45,14 +45,14 @@ fn lock(mirror: Id) -> Result<Locked> {
     })
 }
 
-fn fetch(collection: &str, held: &mut Locked) -> Result<Delta> {
+fn fetch(collection: &str, held: &mut Locked) -> Result<News> {
     let token = Some(held.token.as_str()).filter(|token| !token.is_empty());
     let has_token = token.is_some();
-    match collections::changes(collection, token, AT_ONCE) {
+    match shelf::news(collection, token, AT_ONCE) {
         Err(error) if has_token && error.kind() == ErrorKind::Invalid => {
             held.round += 1;
             held.complete = false;
-            collections::changes(collection, None, AT_ONCE)
+            shelf::news(collection, None, AT_ONCE)
         }
         other => other,
     }
@@ -68,7 +68,7 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
             cause,
             at: Timestamp::now(),
         };
-        let changed = delta.changed.iter().map(|one| one.key.uid.as_str());
+        let changed = delta.changed.iter().map(|one| one.uid.as_str());
         let uids: Vec<&str> = changed
             .chain(delta.removed.iter().map(String::as_str))
             .collect();
@@ -114,14 +114,10 @@ fn name_others(origin: &Origin<'_>, mirror: Id) -> Result<()> {
     Ok(())
 }
 
-fn take(book: &Book, held: &Locked, delta: &Delta, origin: Option<&Origin<'_>>) -> Result<()> {
+fn take(book: &Book, held: &Locked, delta: &News, origin: Option<&Origin<'_>>) -> Result<()> {
     let mirror = book.mirror;
     store::remove(mirror, &delta.removed, origin)?;
-    let uids: Vec<&str> = delta
-        .changed
-        .iter()
-        .map(|one| one.key.uid.as_str())
-        .collect();
+    let uids: Vec<&str> = delta.changed.iter().map(|one| one.uid.as_str()).collect();
     let known = store::etags(mirror, &uids)?;
     let place = Place {
         mirror,
@@ -132,16 +128,16 @@ fn take(book: &Book, held: &Locked, delta: &Delta, origin: Option<&Origin<'_>>) 
     let (mut fresh, mut changed, mut same, mut hidden) = (vec![], vec![], vec![], vec![]);
     let mut seen = BTreeSet::new();
     for object in delta.changed.iter().rev() {
-        if !seen.insert(&object.key.uid) {
+        if !seen.insert(&object.uid) {
             continue;
         }
-        let before = known.get(&object.key.uid);
+        let before = known.get(&object.uid);
         if before.is_some_and(|(_, etag)| *etag == object.etag) {
-            same.push(object.key.uid.clone());
+            same.push(object.uid.clone());
             continue;
         }
         let Some(read) = record::read(&place, object)? else {
-            hidden.push(object.key.uid.clone());
+            hidden.push(object.uid.clone());
             continue;
         };
         match before {

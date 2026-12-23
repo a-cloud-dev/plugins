@@ -22,7 +22,7 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 | `src/sharing.rs`, `labels.rs`, `birthdays.rs`, `photos.rs` | address books and rights, labels, agenda, pictures |
 | `src/screens.rs`, `api.rs`, `views.rs` | pages and actions |
 | `page/` | the pages; `texts/` in English and German |
-| `assets/photo.js` | the surface that crops a photo |
+| `surface/` | what the plugin draws itself: `photo.ts` crops a photo, `portrait.ts` shows it |
 
 ## Work on it
 

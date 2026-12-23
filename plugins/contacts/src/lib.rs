@@ -21,6 +21,7 @@ mod prefs;
 mod record;
 mod screens;
 mod sharing;
+mod shelf;
 mod store;
 pub mod tables;
 mod tally;

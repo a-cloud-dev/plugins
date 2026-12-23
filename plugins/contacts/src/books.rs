@@ -1,19 +1,19 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use acloud::collections::{self, Collection, Kind, Role};
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::mirror;
+use crate::shelf::{self, Right, Shelf};
 
 const WORK_FOR: Duration = Duration::from_millis(1_800);
 const SEEN_AGAIN_AFTER: Duration = Duration::from_secs(86_400);
 
 #[derive(Clone)]
 pub struct Book {
-    pub held: Collection,
+    pub held: Shelf,
     pub mirror: Id,
     pub token: String,
     pub complete: bool,
@@ -25,19 +25,14 @@ pub struct Books {
 
 type Row = (Id, String, String, String, bool, Timestamp);
 
-fn view(held: &Collection) -> &'static str {
-    match held.role {
-        Role::Owner => "own",
+fn view(held: &Shelf) -> &'static str {
+    match held.right {
+        Right::Owner => "own",
         _ => "shared",
     }
 }
 
-fn visible() -> Result<Vec<Collection>> {
-    let all = collections::all(Kind::AddressBook)?.into_iter();
-    Ok(all.filter(|held| held.role >= Role::View).collect())
-}
-
-fn known(all: &[Collection]) -> Result<BTreeMap<(String, String), Row>> {
+fn known(all: &[Shelf]) -> Result<BTreeMap<(String, String), Row>> {
     let ids: Vec<&str> = all.iter().map(|held| held.id.as_str()).collect();
     let rows: Vec<Row> = statement(
         "SELECT id, collection, view, token, complete, seen_at FROM mirror
@@ -51,7 +46,7 @@ fn known(all: &[Collection]) -> Result<BTreeMap<(String, String), Row>> {
     Ok(pairs.collect())
 }
 
-fn make_missing(all: &[Collection], found: &BTreeMap<(String, String), Row>) -> Result<bool> {
+fn make_missing(all: &[Shelf], found: &BTreeMap<(String, String), Row>) -> Result<bool> {
     let missing: Vec<_> = all
         .iter()
         .filter(|held| !found.contains_key(&(held.id.clone(), view(held).to_owned())))
@@ -83,7 +78,7 @@ impl Books {
     }
 
     pub fn seen() -> Result<Self> {
-        let all = visible()?;
+        let all = shelf::readable()?;
         let mut rows = known(&all)?;
         let books = all.into_iter().filter_map(|held| {
             let (mirror, _, _, token, complete, _) =
@@ -101,7 +96,7 @@ impl Books {
     }
 
     fn found() -> Result<Self> {
-        let all = visible()?;
+        let all = shelf::readable()?;
         let mut rows = known(&all)?;
         if make_missing(&all, &rows)? {
             rows = known(&all)?;
@@ -152,7 +147,10 @@ impl Books {
     }
 
     pub fn default(&self) -> Result<&Book> {
-        let mut own = self.all.iter().filter(|book| book.held.role == Role::Owner);
+        let mut own = self
+            .all
+            .iter()
+            .filter(|book| book.held.right == Right::Owner);
         let first = own.clone().next();
         own.find(|book| book.held.is_default)
             .or(first)
@@ -172,11 +170,11 @@ impl Books {
 
 impl Book {
     pub fn can_write(&self) -> bool {
-        self.held.role.can_write()
+        self.held.right >= Right::Edit
     }
 
     pub fn is_own(&self) -> bool {
-        self.held.role == Role::Owner
+        self.held.right == Right::Owner
     }
 
     pub fn require_write(&self) -> Result<()> {
