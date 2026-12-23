@@ -1,6 +1,6 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 8e4924b, a.cloud a2f98fe7.
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK caa4e90, a.cloud 5aec211c.
 
 Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, because it is shown for 20 seconds and a message only for a moment.
 
