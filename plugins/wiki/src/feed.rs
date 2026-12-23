@@ -5,6 +5,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::access::Access;
+use crate::digest;
 use crate::frame::Frame;
 use crate::home::{self, Recent, Row, shown};
 use crate::language::refuse;
@@ -32,6 +33,7 @@ pub struct Home {
     pub show: String,
     pub feed: Vec<Recent>,
     pub followed: Vec<PersonRef>,
+    pub daily: bool,
     pub begun: bool,
     pub drafts: Vec<Recent>,
     pub me: String,
@@ -51,6 +53,7 @@ pub fn overview(access: &Access, show: &str) -> Result<Home> {
         show: show.to_owned(),
         feed,
         followed,
+        daily: digest::is_on(access.me())?,
         begun: home::is_begun(access)?,
         drafts: home::drafts(access, 8)?,
         me: access.me().to_owned(),

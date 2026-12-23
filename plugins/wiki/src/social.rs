@@ -236,6 +236,7 @@ pub fn forget_person(person: &str) -> Result<()> {
         "DELETE FROM comment_reaction WHERE person = $1",
         "DELETE FROM access_request WHERE person = $1",
         "DELETE FROM version_author WHERE person = $1",
+        "DELETE FROM daily WHERE person = $1",
         "DELETE FROM follow WHERE person = $1",
         "DELETE FROM follow WHERE other = $1",
         "UPDATE task SET person = NULL WHERE person = $1",

@@ -181,6 +181,13 @@ pub struct SpaceMark {
 }
 
 #[derive(Table)]
+pub struct Daily {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+}
+
+#[derive(Table)]
 #[table(unique(person, other))]
 pub struct Follow {
     pub id: Id,

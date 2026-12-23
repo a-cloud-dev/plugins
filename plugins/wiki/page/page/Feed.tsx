@@ -4,7 +4,7 @@ import type { Act } from '../shared/act.ts'
 import { fill, named, when } from '../shared/format.ts'
 import type { Party, Person, Recent } from '../shared/types.ts'
 
-type Props = { show: string; pages: Recent[]; followed: Person[]; me: string; act: Act }
+type Props = { show: string; pages: Recent[]; followed: Person[]; me: string; daily: boolean; act: Act }
 
 function Entry({ page, isNews }: { page: Recent; isNews: boolean }) {
   const t = useT()
@@ -39,7 +39,7 @@ function Followed({ people, me, act }: { people: Person[]; me: string; act: Act 
   )
 }
 
-export function Feed({ show, pages, followed, me, act }: Props) {
+export function Feed({ show, pages, followed, me, daily, act }: Props) {
   const t = useT()
   const visit = useVisit()
   const tabs = ['news', 'following', 'popular'].map((id) => ({ id, label: t(`feed.${id}`) }))
@@ -48,6 +48,11 @@ export function Feed({ show, pages, followed, me, act }: Props) {
     <Section title={t('feed')}>
       <Stack gap={3}>
         <Tabs label={t('feed')} items={tabs} active={show} onChange={choose} />
+        {show === 'news' ? (
+          <Row>
+            <ToggleChip label={t('daily')} pressed={daily} onChange={(on) => void act.run('put', '/daily', { on }, t(on ? 'daily.on' : 'daily.off'))} />
+          </Row>
+        ) : null}
         {show === 'following' ? <Followed people={followed} me={me} act={act} /> : null}
         {pages.length === 0 ? (
           <Empty title={t(`feed.empty.${show}`)} />

@@ -8,7 +8,7 @@ import { ShortRow } from '../shared/SpaceRow.tsx'
 import { TaskItem } from '../shared/TaskItem.tsx'
 import { hasPersonal, reaches, type FrameData, type Person, type Recent, type Space, type TaskRow } from '../shared/types.ts'
 
-export type HomeData = { frame: FrameData; tasks: TaskRow[]; visited: Recent[]; starred: Recent[]; show: string; feed: Recent[]; followed: Person[]; me: string; drafts: Recent[]; begun: boolean }
+export type HomeData = { frame: FrameData; tasks: TaskRow[]; visited: Recent[]; starred: Recent[]; show: string; feed: Recent[]; followed: Person[]; me: string; daily: boolean; drafts: Recent[]; begun: boolean }
 
 function NextSteps({ space, act }: { space: Space; act: Act }) {
   const t = useT()
@@ -79,7 +79,7 @@ function LeftOff({ pages }: { pages: Recent[] }) {
   )
 }
 
-export function Home({ frame, tasks, visited, starred, show, feed, followed, me, drafts, begun }: HomeData) {
+export function Home({ frame, tasks, visited, starred, show, feed, followed, me, daily, drafts, begun }: HomeData) {
   const t = useT()
   const act = useAct()
   const [creating, setCreating] = useState(false)
@@ -98,7 +98,7 @@ export function Home({ frame, tasks, visited, starred, show, feed, followed, me,
             {!begun && first ? <NextSteps space={first} act={act} /> : null}
             <LeftOff pages={visited} />
             <MyTasks tasks={tasks} act={act} />
-            <Feed show={show} pages={feed} followed={followed} me={me} act={act} />
+            <Feed show={show} pages={feed} followed={followed} me={me} daily={daily} act={act} />
             <Pages title={t('home.drafts')} pages={drafts} edit />
           </Stack>
           <Stack gap={6}>

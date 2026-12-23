@@ -10,6 +10,7 @@ mod content;
 mod covers;
 mod details;
 mod diff;
+mod digest;
 mod document;
 mod drafts;
 mod embed;

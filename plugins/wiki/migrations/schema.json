@@ -1,5 +1,5 @@
 {
-  "migration": 13,
+  "migration": 14,
   "floor": 5,
   "tables": [
     {
@@ -264,6 +264,19 @@
           "type": "text",
           "nullable": false,
           "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "daily",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
           "index": false,
           "references": null
         }

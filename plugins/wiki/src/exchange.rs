@@ -7,6 +7,7 @@ pub mod handlers {
     use crate::asking::{self, AskInput};
     use crate::blog;
     use crate::comments::{self, CommentInput};
+    use crate::digest;
     use crate::drafts;
     use crate::frame;
     use crate::inputs::{BodyInput, DayInput, LabelInput, On, ReactionInput};
@@ -20,6 +21,12 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?.id;
         data(&social::known_labels(&access, Some(space))?)
+    }
+
+    #[put("/daily")]
+    fn set_daily(input: Json<On>) -> Result<Answer> {
+        digest::set(&Access::load()?, input.on)?;
+        Ok(done())
     }
 
     #[put("/pages/{id}/posted")]

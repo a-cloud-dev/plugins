@@ -25,3 +25,7 @@ de = "{person} möchte „{title}“ sehen"
 [notifications.opened]
 en = "{person} let you see {title}"
 de = "{person} hat dir „{title}“ geöffnet"
+
+[notifications.daily]
+en = "Changed since yesterday: {titles}"
+de = "Seit gestern geändert: {titles}"

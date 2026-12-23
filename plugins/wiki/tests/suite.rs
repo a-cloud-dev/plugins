@@ -5,6 +5,7 @@ mod asking;
 mod blog;
 mod branches;
 mod content;
+mod digest;
 mod drafts;
 mod feed;
 mod kit;

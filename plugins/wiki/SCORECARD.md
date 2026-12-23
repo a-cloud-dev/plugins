@@ -66,7 +66,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Comments with replies, resolve, reopen, edit, delete | d | equal | run 5, `comments_form_threads_that_are_resolved_and_reopened` |
 | 3 | Comment on a passage, also on a picture | d | **worse** | a comment can quote words of the page; it does not start from the selection and the words are not marked: CR 3 |
 | 3 | Mention people | t | equal | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
-| 3 | Notifications of mentions, tasks and watched pages | j | equal | also for people who are in only because the space is open to everyone: `whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others`. A summary once a day is missing |
+| 3 | Notifications of mentions, tasks and watched pages | j | equal | also for people who are in only because the space is open to everyone: `whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others`. A summary once a day for whoever switches it on: `whoever_wants_it_hears_once_a_day_what_others_changed`, `the_summary_names_nothing_from_closed_spaces_and_restricted_pages` |
 | 3 | Changes of others appear by themselves | a | equal | run "live": comment, version, title in the tree and label after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Text appears when it is published, there while it is typed |
 | 2 | Watch a page or a space | j | equal | one key, `w`, as there |
 | 2 | Labels | l | equal | run 6 |

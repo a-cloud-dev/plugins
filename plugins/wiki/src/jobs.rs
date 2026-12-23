@@ -27,6 +27,11 @@ pub struct PlannedWork {
 }
 
 #[data]
+pub struct DigestWork {
+    pub after: Id,
+}
+
+#[data]
 pub struct TransferWork {
     pub transfer: Id,
 }
@@ -36,8 +41,8 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
-    use crate::{asking, drafts, index, planned, removal, transfer};
+    use super::{DigestWork, FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
+    use crate::{asking, digest, drafts, index, planned, removal, transfer};
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
@@ -90,6 +95,16 @@ pub mod work {
     #[job]
     fn transfer(input: TransferWork) -> Result<()> {
         transfer::step(input.transfer)
+    }
+
+    #[job]
+    fn digest(input: DigestWork) -> Result<()> {
+        digest::step(input.after)
+    }
+
+    #[job(daily = "05:40")]
+    fn daily_digest() -> Result<()> {
+        digest::step(Id::from(0))
     }
 
     #[job(daily = "03:50")]
