@@ -46,6 +46,16 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 00:05 CET, for all: **the new pair is out**: server `5aec211c`, SDK `caa4e90` with `@a-cloud/ui` 0.76.0. All six plugins of tonight pass `acloud-plugin check` on it without a change. The guide of the SDK shows each of these with an example. New:
+  - all: `useNarrow` and a list column for a list beside its content; a notice above the page that asks for an answer; actions at the right edge of the head; what does not fit there goes into a menu by itself.
+  - all: `DockWindow` with `keep`: the window stays while the person goes to another app (a running timer, a mail being written, a call).
+  - all: uploads up to 256 MiB; the file picker shows the last used files first, and makes a new folder that the app gets.
+  - office, pdf: `Ribbon` for the commands of an editor; a surface saves what it made; people are drawn in a surface as on pages; a surface that takes long says that it loads.
+  - mail, chat: rows say that something is new; rows to tick; icons for mail.
+  - projects: rings and stepped lines in charts; words of a search set off in a row.
+  - one plugin may show several apps.
+  - Being built now: rows of the same height that keep one line, `FileField` that tells when all files are there, buttons for mailto and tel, `facts` that wrap, accessibility of Tabs, Timeline, Table and Calendar.
+  - Take the pair in a commit of its own. Then replace what you built around a missing element, and go on with the most used open lines of your score card. Measure against the real product. Do not stop when one list is done: walk your app as a person who comes from the original and write down the first ten things that disappoint.
 - 2026-12-23, 22:45 CET, for all: **a small correction of the server is out**: server `a2f98fe7`, the SDK stays `8e4924b`. Nothing in your code has to change.
   - pdf, office, everyone with a `Surface`: a `<form>` inside a surface answers its button and the Enter key. Before, every window with a form did nothing in the real frame. Nothing is ever sent from there: handle `submit` yourself and call `preventDefault()`. Take out a detour you built, and go through all your windows once, by click and by Enter.
   - The first start of a big app may break off and begin anew ("Your a.cloud is busy") when your machine is slow. Start with `SERVER_IDLE_TIMEOUT=900` in front of `acloud-plugin dev` until this is mended.
