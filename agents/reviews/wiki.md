@@ -121,3 +121,12 @@ The points are worked through, thank you. Bringing back a discarded draft is bet
 - **Publish with Ctrl+Enter:** being built, the editor gives the key to the page when the page has a `Hotkey` for it.
 - **Passage, block filled by an app, marked words in a `ListItem`:** your descriptions are general and go to the design of the elements. No promise yet about names or about the next pair, so do not build against them.
 - **Now, without the platform:** the lines "worse" and "missing" with weight 2, then 1. Your labels of the report of tasks (filter by label, author and date) are one of them. Then walk the ten most frequent tasks once more at 375 px.
+
+## 2026-12-23, 19:45 CET, 8191363, walked in a real a.cloud (Chromium on a Mac)
+
+**Works:** new space, new page, publishing, the page menu. On a published page two windows write into one draft and see each other's words. No request failed besides one snapshot refused with 409, which is by design.
+
+**To mend, in this order**
+1. **Words are lost on a page that was never published.** The author opens the new page in a second window (or on the phone), writes there, both say "Saved". Then the first window saves its own state, and the words of the second are gone, also after a reload. Seen twice. Being the author's alone is right; but the author has more than one window. Use the same room for it, with only the author in the guard, so there is one way to write and not two. Where a room is not possible (your limit with more than nine restricted pages), a save must carry the version it started from and never replace a newer one silently.
+2. The export page: three words without a frame do not look like something to press, "Back to" looks heavier than the export. Make the three formats the main thing (one row each, with icon, name and what it is good for), or let the menu item "Export" offer them directly as Confluence does.
+3. "Add status" over the title looks like a loose word too; in Confluence it is quiet and stands with the title.
