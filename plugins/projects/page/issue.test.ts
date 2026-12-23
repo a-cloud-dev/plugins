@@ -42,7 +42,7 @@ test('parent, label, watcher and reporter change in place and one stream tells w
     { id: 9, actorId: 'maya', actorName: 'Maya', at: 1803891630, field: 'priority', oldValue: '3', newValue: '4' },
     { id: 8, actorId: 'maya', actorName: 'Maya', at: 1803891600, field: 'flag', oldValue: null, newValue: 'on' },
   ]
-  const comments = [{ id: 3, authorId: 'maya', authorName: 'Maya', body: null, bodyText: '', createdAt: 1803891700, editedAt: null, audience: null }]
+  const comments = [{ id: 3, authorId: 'maya', authorName: 'Maya', body: null, bodyText: '', createdAt: 1803891700, editedAt: null, audience: null, answersId: null, reactions: [] }]
   const people = [{ id: 'maya', name: 'Maya' }, { id: 'jonas', name: 'Jonas' }]
   const data = { frame, project, panel: { ...panel, people, detail: { ...panel.detail, activity, comments } } }
   const page = await openPage({ view: 'ProjectIssue', data, visit: (): Reply => ({ value: picks }) })
@@ -77,5 +77,25 @@ test('the title in the panel is changed in place', async () => {
 
   expect(page.visits.at(-1)).toMatchObject({ method: 'patch', path: '/issues/1', data: { patch: { summary: 'Paint the pier' } } })
   expect(page.all('NameField')).toEqual([])
+  page.close()
+})
+
+test('an answer stands below its comment, a reaction is given and taken back', async () => {
+  const comment = (id: number, answersId: number | null, reactions: { sign: string; people: string[]; count: number; mine: boolean }[] = []) => ({ id, authorId: 'jonas', authorName: `Person ${id}`, body: null, bodyText: '', createdAt: 1803891700 + id, editedAt: null, audience: null, answersId, reactions })
+  const comments = [comment(1, null, [{ sign: '👍', people: ['Maya'], count: 1, mine: true }]), comment(2, null), comment(3, 1)]
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, detail: { ...detail, comments } } } })
+
+  expect(page.all('Text').filter((text) => text.children?.join('') === '\u2003')).toHaveLength(1)
+  await page.change(page.find('ToggleChip', '👍 1'), false)
+  await page.fire(page.all('Menu').find((menu) => menu.props.label === 'React')!, 'choose', '🎉')
+  await page.press(page.all('Button').find((button) => button.children?.join('') === 'Reply')!)
+  const body = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'Yes' }] }] }
+  await page.fire(page.find('RichText', 'Reply'), 'save', body)
+
+  const sent = page.visits.filter((visit) => visit.method !== 'get')
+  expect(sent[0]).toMatchObject({ method: 'put', path: '/comments/1/reaction', data: { sign: '👍', given: false } })
+  expect(sent[1]).toMatchObject({ method: 'put', data: { sign: '🎉', given: true } })
+  expect(sent[2]).toMatchObject({ method: 'post', data: { body } })
+  expect(sent[2]!.path).toMatch(/answers$/)
   page.close()
 })

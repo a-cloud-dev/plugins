@@ -1,5 +1,5 @@
 {
-  "migration": 22,
+  "migration": 23,
   "floor": 5,
   "tables": [
     {
@@ -257,6 +257,14 @@
         {
           "name": "audience",
           "type": "i32",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "answers_id",
+          "type": "i64",
           "nullable": true,
           "unique": false,
           "index": false,
@@ -1308,6 +1316,43 @@
           "references": "project",
           "on_delete": "cascade"
         }
+      ]
+    },
+    {
+      "name": "reaction",
+      "columns": [
+        {
+          "name": "comment_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "comment",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sign",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "comment_id",
+          "user_id",
+          "sign"
+        ]
       ]
     },
     {

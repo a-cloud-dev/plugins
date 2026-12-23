@@ -213,3 +213,63 @@ fn parents_labels_reporter_and_watchers_are_chosen_on_the_issue() {
     w.act(MIA);
     assert_eq!(w.get(&format!("/issue/{id}/picks")).status, 404);
 }
+
+#[test]
+fn a_comment_is_answered_and_gets_reactions() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    w.member("WEB", MIA, "viewer");
+    let issue = w.issue("WEB", "Quay wall");
+    let made = w.send(
+        &format!("/issue/{issue}/comments"),
+        json!({"body": doc("For the crew"), "audience": 2}),
+    );
+    let first = made["comments"][0]["id"].as_i64().unwrap();
+    let answers = format!("/comment/{first}/answers");
+    let reaction = format!("/comment/{first}/reaction");
+    let thumb = |given: bool| json!({"sign": "👍", "given": given});
+
+    w.act(MIA);
+    assert_eq!(
+        w.app.post(&answers, &json!({"body": doc("Hm")})).status,
+        404
+    );
+    assert_eq!(w.app.put(&reaction, &thumb(true)).status, 404);
+
+    w.act(BEN);
+    let shown = w.send(&answers, json!({"body": doc("Agreed")}));
+    let answer = &shown["comments"][1];
+    assert_eq!(answer["answersId"], first);
+    assert_eq!(answer["audience"], 2, "an answer never reaches more people");
+    let second = answer["id"].as_i64().unwrap();
+    w.put(&reaction, thumb(true));
+    w.put(&reaction, thumb(true));
+    let odd = json!({"sign": "x", "given": true});
+    assert_eq!(w.app.put(&reaction, &odd).status, 422);
+
+    w.act(ANNA);
+    let deeper = w.send(
+        &format!("/comment/{second}/answers"),
+        json!({"body": doc("Then we start")}),
+    );
+    assert_eq!(deeper["comments"][2]["answersId"], first);
+    w.put(&reaction, thumb(true));
+    let given = w.read(&format!("/issue/{issue}"))["comments"][0]["reactions"].clone();
+    assert_eq!(given[0]["count"], 2);
+    assert_eq!(given[0]["mine"], true);
+    w.put(&reaction, thumb(false));
+    let given = w.read(&format!("/issue/{issue}"))["comments"][0]["reactions"].clone();
+    assert_eq!(given[0]["count"], 1);
+    assert_eq!(given[0]["mine"], false);
+
+    assert_eq!(w.app.delete(&format!("/comment/{first}")).status, 204);
+    let left = w.read(&format!("/issue/{issue}"))["comments"].clone();
+    assert_eq!(left.as_array().unwrap().len(), 2);
+    assert!(
+        left.as_array()
+            .unwrap()
+            .iter()
+            .all(|c| c["answersId"].is_null())
+    );
+}

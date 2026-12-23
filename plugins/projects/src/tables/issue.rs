@@ -92,6 +92,17 @@ pub struct Comment {
     pub created_at: i64,
     pub edited_at: Option<i64>,
     pub audience: Option<i32>,
+    pub answers_id: Option<i64>,
+}
+
+#[derive(Table)]
+#[table(unique(comment_id, user_id, sign))]
+pub struct Reaction {
+    pub id: Id,
+    #[references(Comment, on_delete = cascade)]
+    pub comment_id: i64,
+    pub user_id: String,
+    pub sign: String,
 }
 
 #[derive(Table)]

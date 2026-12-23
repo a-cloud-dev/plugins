@@ -1,4 +1,4 @@
-import { Avatar, Callout, IconButton, Row, Select, Stack, StatusChip, Tag, Text, useState } from '@a-cloud/ui'
+import { Avatar, Button, Callout, IconButton, Menu, Row, Select, Stack, StatusChip, Tag, Text, ToggleChip, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, put, remove } from './generated.ts'
 import { dateTime, may, priorityOf, ROLE, statusSignal, useText } from './model.ts'
@@ -9,7 +9,53 @@ import type { Comment, Doc, PanelData, Status } from './types.ts'
 const EVERYONE = '0'
 const TOGETHER_SECONDS = 60
 
-function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
+const SIGNS = [['👍', 'agree'], ['❤️', 'love'], ['🎉', 'party'], ['😄', 'laugh'], ['👀', 'look'], ['✅', 'done']] as const
+const MOST_NAMES = 3
+const INDENT = '\u2003'
+
+function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
+  const t = useText()
+  const { act, error } = useAct()
+  const [answering, setAnswering] = useState(false)
+  if (!may(data.project, 'comment') || data.detail.issue.archived || data.project.archived) return comment.reactions.length === 0 ? null : <Text tone="muted" size="small">{comment.reactions.map(({ sign, count }) => `${sign} ${count}`).join('  ')}</Text>
+  const names = [...new Set(comment.reactions.flatMap(({ people }) => people))]
+  const react = (sign: string) => {
+    const given = !comment.reactions.some((reaction) => reaction.sign === sign && reaction.mine)
+    void act('put', put(`/comments/${comment.id}/reaction`), { sign, given, back })
+  }
+  const answer = async (body: Doc | null) => {
+    if (body && (await act('post', post(`/comments/${comment.id}/answers`), { body, audience: 0, back }))) setAnswering(false)
+  }
+  return (
+    <Stack gap={1}>
+      <Row gap={1} wrap>
+        {comment.reactions.map(({ sign, count, mine }) => <ToggleChip key={sign} label={`${sign} ${count}`} pressed={mine} onChange={() => react(sign)} />)}
+        {names.length > 0 && names.length <= MOST_NAMES ? <Text tone="muted" size="small">{names.join(', ')}</Text> : null}
+        <Button variant="text" onPress={() => setAnswering(!answering)}>{t('prj.comment.answer')}</Button>
+        <Menu label={t('prj.comment.react')} items={SIGNS.map(([sign, name]) => ({ id: sign, label: `${sign} ${t(`prj.reaction.${name}`)}`, checked: comment.reactions.some((reaction) => reaction.sign === sign && reaction.mine) }))} onChoose={react} />
+      </Row>
+      {error ? <Callout tone="danger">{error}</Callout> : null}
+      {answering ? <Rich label={t('prj.comment.answer')} placeholder={t('prj.comment.answer')} autoFocus value={null} projectKey={data.project.key} onSave={(body) => void answer(body)} /> : null}
+    </Stack>
+  )
+}
+
+function Thread({ comment, answers, ...props }: IssueProps & { comment: Comment; answers: Comment[] }) {
+  return (
+    <Stack gap={2}>
+      <Entry comment={comment} {...props} />
+      {answers.map((answer) => (
+        <Row key={answer.id} gap={2}>
+          <Text>{INDENT}</Text>
+          <Entry comment={answer} {...props} />
+        </Row>
+      ))}
+    </Stack>
+  )
+}
+
+function Entry(props: IssueProps & { comment: Comment }) {
+  const { comment, data, back } = props
   const t = useText()
   const { act, error } = useAct()
   const own = comment.authorId === data.me
@@ -28,11 +74,12 @@ function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
       </Row>
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Rich label={own ? t('prj.comment.edit') : t('prj.comment.field')} value={comment.body} projectKey={data.project.key} onSave={own ? save : undefined} />
+      <Below {...props} />
     </Stack>
   )
 }
 
-function Write(props: IssueProps) {
+function Write(props: IssueProps & { writing: boolean }) {
   const t = useText()
   const { act, error } = useAct()
   const [written, setWritten] = useState(0)
@@ -53,7 +100,7 @@ function Write(props: IssueProps) {
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Row gap={2}>
         <Avatar {...(name ? { name } : {})} label={name || t('prj.comment.add')} />
-        <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
+        <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={props.writing} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
         {audiences.length > 1 ? <IconButton icon="lock" label={t('prj.comment.audience')} pressed={limiting} onPress={() => limit(!limiting)} /> : null}
       </Row>
       {limiting ? (
@@ -149,13 +196,19 @@ export function together(activity: Told[]): Told[][] {
   }, [])
 }
 
+export function threads(comments: Comment[]): { comment: Comment; answers: Comment[] }[] {
+  const shown = new Set(comments.map(({ id }) => id))
+  const first = comments.filter(({ answersId }) => answersId === null || !shown.has(answersId))
+  return first.map((comment) => ({ comment, answers: comments.filter(({ answersId }) => answersId === comment.id) }))
+}
+
 export type Shown = 'all' | 'comments' | 'history'
 
-export function Stream({ shown, oldest, ...props }: IssueProps & { shown: Shown; oldest: boolean }) {
+export function Stream({ shown, oldest, writing, ...props }: IssueProps & { shown: Shown; oldest: boolean; writing: boolean }) {
   const t = useText()
   const { detail, project } = props.data
   const canWrite = shown !== 'history' && may(project, 'comment') && !detail.issue.archived && !project.archived
-  const comments = shown === 'history' ? [] : detail.comments.map((comment) => ({ at: comment.createdAt, entry: <Entry key={`c${comment.id}`} comment={comment} {...props} /> }))
+  const comments = shown === 'history' ? [] : threads(detail.comments).map(({ comment, answers }) => ({ at: comment.createdAt, entry: <Thread key={`c${comment.id}`} comment={comment} answers={answers} {...props} /> }))
   const changes = shown === 'comments' ? [] : together(detail.activity).map((group) => {
     const { id, at } = group[0]!
     return { at, entry: <Changes key={`a${id}`} group={group} statuses={props.data.config.statuses} /> }
@@ -163,7 +216,7 @@ export function Stream({ shown, oldest, ...props }: IssueProps & { shown: Shown;
   const entries = [...comments, ...changes].sort((a, b) => (oldest ? a.at - b.at : b.at - a.at))
   return (
     <Stack gap={3}>
-      {canWrite ? <Write {...props} /> : null}
+      {canWrite ? <Write writing={writing} {...props} /> : null}
       {entries.length === 0 ? <Text tone="muted">{t(shown === 'history' ? 'prj.activity.nothing' : 'prj.comment.none')}</Text> : null}
       {entries.map(({ entry }) => entry)}
     </Stack>

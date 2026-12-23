@@ -13,6 +13,7 @@ pub mod links;
 pub mod movement;
 pub mod patch;
 pub mod picks;
+pub mod reactions;
 pub mod relocate;
 pub mod rows;
 pub mod votes;

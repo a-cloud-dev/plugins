@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 35 equal, 23 worse and 8 missing. The page has 129,134 bytes when compressed, of 250 KB, the built plugin 3,858,341. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 149 tests of the server and 55 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 36 equal, 22 worse and 8 missing. The page has 129,134 bytes when compressed, of 250 KB, the built plugin 3,858,341. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 150 tests of the server and 56 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -20,7 +20,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Create in a line of the backlog, a column, a day. *Create, edit, and delete work items on the board* | 3 | equal | `page/page.test.ts`, B: typed in the backlog, in a sprint, at the foot of a column, with the plus of a day. The card stood there after 246 ms and the line keeps the focus |
 | Edit every field in place. *Create, edit, and delete work items on the board* | 3 | equal | `tests/domain.rs`, B |
 | Change the status. *Transition an issue*° | 3 | equal | `tests/workflow.rs`, B: by drag, choice and key `s`; a step can ask for fields |
-| Comment, edit, delete, mention. *Watch, share and comment on a Jira work item*° | 3 | worse | `tests/collaboration.rs`, B. No reaction to a comment, no thread, no key `m` (core) |
+| Comment, edit, delete, mention. *Watch, share and comment on a Jira work item*° | 3 | equal | `tests/collaboration.rs`, `page/issue.test.ts`, B: answers below a comment, six reactions with the names of up to three people, key `m`. An answer never reaches more people than the comment it answers; `11-comments`. Jira offers every emoji |
 | Restrict a comment to a role | 2 | equal | `tests/collaboration.rs`: not found by the search and not told to others |
 | Watch, vote, share | 2 | equal | `tests/collaboration.rs`, B; sharing is copying the address, there too |
 | Activity: comments, history, work log. *What are the different types of activity on an issue*° | 2 | equal | `tests/domain.rs`, B; also all in one stream. Runs of rules are in the log of the project, not on the issue |
@@ -80,7 +80,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Watch many. *Watch multiple work items*° | 1 | equal | `tests/views.rs`, B |
 | Export. *Export search results*° | 1 | worse | `tests/surfaces.rs`: CSV only, no Excel, Word or XML |
 | Import. *Import data to Jira using a CSV file* | 1 | worse | `tests/surfaces.rs`: also reads an export of Jira. At most 1,000 rows per file, no importers for other products |
-| Keys. *Use keyboard shortcuts*° | 2 | worse | B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more. No `m`, no list of commands, cannot be switched off |
+| Keys. *Use keyboard shortcuts*° | 2 | worse | B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more. No list of commands, cannot be switched off |
 
 ### Reports and overview
 

@@ -9,10 +9,12 @@ const FORGET: [&str; 6] = [
     r#"DELETE FROM "issue_view" WHERE "user_id" = $1"#,
 ];
 
-const FORGET_MORE: [&str; 7] = [
+const FORGET_MORE: [&str; 9] = [
     r#"DELETE FROM "project_person" WHERE "user_id" = $1"#,
     r#"UPDATE "goal" SET "owner_id" = NULL WHERE "owner_id" = $1"#,
     r#"UPDATE "security_level" SET "people" = "people" - $1 WHERE "people" ? $1"#,
+    r#"DELETE FROM "vote" WHERE "user_id" = $1"#,
+    r#"DELETE FROM "reaction" WHERE "user_id" = $1"#,
     r#"DELETE FROM "quiet" WHERE "user_id" = $1"#,
     r#"DELETE FROM "reminder" WHERE "user_id" = $1"#,
     r#"DELETE FROM "gadget" WHERE "user_id" = $1"#,

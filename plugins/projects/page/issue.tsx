@@ -1,4 +1,4 @@
-import { Button, Callout, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Hotkey, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
@@ -67,8 +67,14 @@ export function Issue(props: IssueProps) {
   const t = useText()
   const [tab, setTab] = useRemember('comments', 'activity')
   const [oldest, setOldest] = useRemember(false, 'oldest-first')
+  const [writing, setWriting] = useState(false)
   const [part, setPart] = useState<Part | null>(null)
   const { detail } = props.data
+  const write = () => {
+    if (tab === 'history') setTab('comments')
+    setWriting(true)
+    setTimeout(() => setWriting(false), 500)
+  }
   const opened = (name: Part) => ({ adding: part === name, onAdding: (open: boolean) => setPart(open ? name : null) })
   const body = (
     <Stack gap={4}>
@@ -92,12 +98,13 @@ export function Issue(props: IssueProps) {
       />
         <Button variant="text" onPress={() => setOldest(!oldest)}>{t(oldest ? 'prj.activity.oldest' : 'prj.activity.newest')}</Button>
       </Row>
-      <Stream shown={tab as Shown} oldest={oldest} {...props} />
+      <Stream shown={tab as Shown} oldest={oldest} writing={writing} {...props} />
     </Stack>
   )
   return (
     <Stack gap={3}>
       <Head {...props} />
+      <Hotkey keys="m" label={t('prj.comment.add')} onPress={write} />
       <IssueKeys data={props.data} back={props.back} full={props.full} />
       {props.full ? (
         <Stack gap={6} aside>

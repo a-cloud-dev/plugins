@@ -135,6 +135,13 @@ pub fn created(made: &Loaded) -> Created {
 }
 
 #[acloud::data]
+pub struct Reacting {
+    pub sign: String,
+    pub given: bool,
+    pub back: String,
+}
+
+#[acloud::data]
 pub struct CommentBody {
     pub body: Value,
     #[serde(default)]

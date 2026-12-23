@@ -281,7 +281,7 @@ pub mod issues {
     use crate::issue::copy::{self, CopyInput};
     use crate::issue::relocate::{self, RelocateInput};
     use crate::issue::{
-        attach, bulk, comments, links, movement, patch, picks, votes, watch, worklogs,
+        attach, bulk, comments, links, movement, patch, picks, reactions, votes, watch, worklogs,
     };
     use crate::screens::bodies::*;
     use crate::screens::return_to;
@@ -324,6 +324,18 @@ pub mod issues {
     #[put("/comments/{id}")]
     fn edit_comment(id: i64, input: Json<CommentBody>) -> Result<Answer> {
         comments::edit(id, &input.body)?;
+        return_to(&input.back)
+    }
+
+    #[post("/comments/{id}/answers")]
+    fn answer_comment(id: i64, input: Json<CommentBody>) -> Result<Answer> {
+        comments::answer(id, &input.body, input.audience)?;
+        return_to(&input.back)
+    }
+
+    #[put("/comments/{id}/reaction")]
+    fn react_to_comment(id: i64, input: Json<Reacting>) -> Result<Answer> {
+        reactions::set(id, &input.sign, input.given)?;
         return_to(&input.back)
     }
 

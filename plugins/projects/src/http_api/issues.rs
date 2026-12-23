@@ -11,7 +11,7 @@ use crate::issue::movement::{self, MoveTo};
 use crate::issue::patch::{self, Patch};
 use crate::issue::relocate::{self, RelocateInput};
 use crate::issue::worklogs::{self, WorklogInput};
-use crate::issue::{self, attach, comments, links, picks, votes, watch};
+use crate::issue::{self, attach, comments, links, picks, reactions, votes, watch};
 use crate::project::directory::resolve;
 use crate::search::run::{self, IssuePage};
 
@@ -34,6 +34,12 @@ struct CommentBody {
     body: Value,
     #[serde(default)]
     audience: Option<i32>,
+}
+
+#[acloud::data]
+struct Reacting {
+    sign: String,
+    given: bool,
 }
 
 #[acloud::data]
@@ -128,6 +134,16 @@ fn add_comment(id: i64, input: Json<CommentBody>) -> Result<Json<Detail>> {
 #[put("/comment/{id}")]
 fn edit_comment(id: i64, input: Json<CommentBody>) -> Result<Json<Detail>> {
     again(comments::edit(id, &input.body)?)
+}
+
+#[post("/comment/{id}/answers")]
+fn answer_comment(id: i64, input: Json<CommentBody>) -> Result<Json<Detail>> {
+    again(comments::answer(id, &input.body, input.audience)?)
+}
+
+#[put("/comment/{id}/reaction")]
+fn react_to_comment(id: i64, input: Json<Reacting>) -> Result<Json<Detail>> {
+    again(reactions::set(id, &input.sign, input.given)?)
 }
 
 #[delete("/comment/{id}")]

@@ -127,7 +127,7 @@ export type BoardData = { since: { issue: number; at: number }[]; setup: BoardSe
 
 export type Doc = { type: string; text?: string; marks?: { type: string; attrs?: { href?: string } }[]; content?: Doc[] }
 
-export type Comment = { id: number; authorId: string; authorName: string | null; body: Doc; bodyText: string; createdAt: number; editedAt: number | null; audience: number | null }
+export type Comment = { id: number; authorId: string; authorName: string | null; body: Doc; bodyText: string; createdAt: number; editedAt: number | null; audience: number | null; answersId: number | null; reactions: { sign: string; people: string[]; count: number; mine: boolean }[] }
 
 export type Detail = {
   issue: IssueRow
