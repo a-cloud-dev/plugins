@@ -30,4 +30,10 @@ The engine is committed because a build takes its own toolchain. To build it aga
 acloud-plugin dev
 ```
 
+The windows of the editor are tried in a frame sealed like the one of a.cloud, by click and by Enter (Node 22 and Playwright with Chromium, after `acloud-plugin build`):
+
+```bash
+node --test tests/browser/windows.mjs
+```
+
 `SCORECARD.md` says what stands, `CORE-REQUESTS.md` what the platform lacks.

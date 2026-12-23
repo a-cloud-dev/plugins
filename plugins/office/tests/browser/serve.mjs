@@ -1,0 +1,52 @@
+import { readFile } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { fileURLToPath } from 'node:url'
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url))
+const TYPES = { js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', html: 'text/html' }
+const KINDS = { docx: 'document', xlsx: 'sheet', pptx: 'slides' }
+const TOKENS = ':root{--background:#fff;--foreground:#1f1f1e;--sidebar:#fbfbfa;--muted:#f4f4f2;--muted-foreground:#6f6e69;--border:#e9e9e7;--primary:#5e6ad2;--primary-foreground:#fff;--ring:#5e6ad2}'
+
+export const FRAME = 'allow-scripts allow-modals'
+
+const outside = (query) => `<!doctype html><style>body{margin:0}iframe{border:0;width:100vw;height:100vh;display:block}</style><iframe sandbox="${FRAME}" src="/inside?${query}"></iframe>`
+
+const inside = (file) => `<!doctype html><html lang="de"><meta charset="utf-8"><style>${TOKENS}</style><body><script type="module">
+const listeners = []
+window.uploads = []
+const surface = {
+  data: { file: '1', name: ${JSON.stringify(file)}, kind: ${JSON.stringify(KINDS[file.split('.').pop()])}, size: 1, writable: true, person: 'Ada Muster' },
+  theme: { dark: false, locale: 'de', tokens: {} },
+  files: ['content'],
+  assets: location.protocol + '//' + location.host + '/assets/',
+  onData: () => () => {}, onTheme: () => () => {}, onFiles: () => () => {}, onFocus: () => () => {},
+  onMessage: (heard) => (listeners.push(heard), () => {}),
+  send: (type) => type === 'save' && setTimeout(() => listeners.forEach((heard) => heard({ type: 'saved', data: 'saved' }))),
+  read: async () => (await fetch('/templates/${file}')).arrayBuffer(),
+  upload: async (name, blob) => String(uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
+  open: async () => {}, download: async () => {}, print: () => {},
+}
+;(await import(surface.assets + 'editor.js')).default(surface)
+</script>`
+
+async function answer({ pathname, searchParams }) {
+  if (pathname === '/') return ['html', outside(searchParams)]
+  if (pathname === '/inside') return ['html', inside(searchParams.get('file'))]
+  const places = pathname.startsWith('/assets/') ? ['target/acloud', 'surface'] : ['.']
+  for (const place of places) {
+    const found = await readFile(`${ROOT}${place}${pathname}`).catch(() => null)
+    if (found) return [pathname.split('.').pop(), found]
+  }
+  return null
+}
+
+export function serve() {
+  const server = createServer(async (request, response) => {
+    const found = await answer(new URL(request.url, 'http://here'))
+    response.setHeader('access-control-allow-origin', '*')
+    if (!found) return response.writeHead(404).end()
+    response.setHeader('content-type', TYPES[found[0]] ?? 'application/octet-stream')
+    response.end(found[1])
+  })
+  return new Promise((ready) => server.listen(0, '127.0.0.1', () => ready({ address: `http://127.0.0.1:${server.address().port}`, stop: () => server.close() })))
+}

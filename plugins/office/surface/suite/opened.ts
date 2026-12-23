@@ -26,10 +26,13 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
     return content
   }
   const lost = (session: S) => session.engine.call<Loss[]>('losses', file.name).catch((cause: unknown) => (cause instanceof EngineError && cause.crashed ? [] : null))
+  const begin = useCallback(() => {
+    const running = { crashed: () => undefined as void }
+    return { running, engine: Engine.start(start.engine, surface.assets, () => running.crashed()) }
+  }, [start, surface])
   const open = useCallback(
-    async (password?: string) => {
-      let ready = false
-      const engine = await Engine.start(start.engine, surface.assets, () => void (ready && open(password)))
+    async (password?: string, { running, engine: starting } = begin()) => {
+      const engine = await starting
       const session = new start.session(engine, (request) => requests.current(request))
       setHeld({ step: 'reading', reason: null, opened: null })
       try {
@@ -41,7 +44,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         return setHeld({ step: 'failed', reason, opened: null })
       }
       const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(session), settled: () => session.settled() }, file.writable)
-      ready = true
+      running.crashed = () => void open(password)
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
       let before = editsOf(session.store.get().view)
       session.onView((view) => {
@@ -54,14 +57,16 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       turn.current += 1
       setHeld({ step: 'reading', reason: null, opened: { session, saving, turn: turn.current } })
     },
-    [start, surface, file.name, file.writable, requests],
+    [start, surface, file.name, file.writable, requests, begin],
   )
   useEffect(() => {
+    const first = begin()
+    first.engine.catch(() => undefined)
     surface
       .read('content')
       .then((content) => {
         bytes.current = content
-        return open()
+        return open(undefined, first)
       })
       .catch((cause: unknown) => setHeld({ step: 'failed', reason: cause instanceof Error ? cause.message : String(cause), opened: null }))
   }, [])

@@ -180,15 +180,18 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 
 ## 4. Measured
 
-Headless Chromium in a container with 4 shared cores, own server on the same machine, generated document of 240 pages.
+Headless Chromium in a container with 4 shared cores, own server on the same machine, generated document of 240 pages. The line of 20 Mbit/s is a proxy that lets no more through, with 10 ms on the way.
 
 | | At most | Measured |
 | --- | --- | --- |
 | Key to drawn, begin and end of 240 pages | 30 ms | median 23 and 24 to 26 ms, 90 of 100 below 27 and 28 to 31 ms; **3 to 20 of 120 keys at the end lie above 30 ms**. 11 of them are the layout inside the engine, which stays unchanged |
 | Scrolling | 60 a second | median 16.7 ms, 95th 19.7 ms a frame |
 | The same document open, engine kept | | 1.4 s |
-| First page, engine not kept, 20 Mbit/s | 3 s | not measured |
-| First page, engine kept | 0.5 s | not measured |
+| First page of a document, engine not kept, 20 Mbit/s, opened directly | 3 s | **4.8 to 4.9 s**, of these 3.5 s are the 8.8 MB of the engine. 2.7 MB of them are its fonts, which could follow later if the engine may be changed |
+| The same for a workbook | 3 s | 3.0 to 3.1 s, 4.2 MB |
+| The same from the start page, after a few seconds there | 3 s | 0.6 to 0.8 s: the start page fetches the engine early, unless the device saves data |
+| First page, engine kept | 0.5 s | **0.52 to 0.70 s**, from the address to the page drawn, with the frame of a.cloud |
+| Start page with 10,000 recent files, answer of the server | 100 ms | median 45 to 47 ms, longest 65 ms |
 
 Spreadsheet of 20,000 rows and five columns with a sum over all of them, same machine:
 
@@ -201,7 +204,32 @@ Spreadsheet of 20,000 rows and five columns with a sum over all of them, same ma
 
 ## 5. Clicks and keys
 
-Not counted yet.
+Ours counted in the browser from an open document with the Home tab in front, run "count"; each result was read back, sorting only counted. The column of the original is counted from the public help, not tried.
+
+| Task | Ours | Original |
+| --- | --- | --- |
+| Bold on a chosen word | 1 key or 1 click | the same |
+| Heading 1 | 1 click, `Ctrl+Alt+1` | the same |
+| Table of three by four | 3 clicks | the same |
+| Picture from the device | 2 clicks and the file | 3 clicks and the file |
+| Search a word | `Ctrl+F` and the word | the same |
+| Run a command by its name | `Alt+Q`, a few letters, Enter | the same |
+| Letters to a list from a file: list, address, greeting, finish | 9 clicks and the file, the letters are saved | 10 clicks and the file, then saving the letters |
+| Sum under a column | `Alt+=`, Enter | the same |
+| Sort a table by a column | 2 clicks | the same |
+| Chart of an area | 3 clicks | the same |
+| New slide | 1 click | the same |
+| Start the show | `F5` | the same |
+| Save | 0, after every pause | 0 in OneDrive, `Ctrl+S` elsewhere |
+| Share from the open file | 4 clicks (CORE-REQUESTS 4) | 2 clicks, **better there** |
+
+## 5b. Better than the original
+
+1. A file that would lose something is held back before the first save, and the bar names what and how much, with a copy as the first choice: `what_a_save_drops_is_named_and_counted`.
+2. Letters, labels and envelopes are at once a saved file beside the document, with a name that says what they are.
+3. A new file from a template takes the name of the template instead of a number.
+
+These are small. Nothing here outweighs that two people cannot work in one file yet.
 
 ## 6. Worst lines, next
 
