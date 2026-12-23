@@ -17,7 +17,7 @@ Said by the owner on 2026-12-23: the original is the **real product**, not the f
 
 The former app in `originals/<id>` is only a source of code and of screens that were liked already. Having everything it had is the start, not the goal, and a comparison with it proves nothing. In `SCORECARD.md` every line names a function of the real product, from its public documentation, and says whether ours is worse, equal or better, with proof. Go through your score card now and replace every line that is measured against the former app.
 
-Plugins that may start: wiki, projects, calendar, contacts, mail, chat
+Plugins that may start: wiki, projects, calendar, contacts, mail, chat, office
 
 The calendar is being built by an agent of the lead session on `app/calendar`. A cloud session for the calendar reads this first and does not push there; it waits for word from the lead session.
 
@@ -45,6 +45,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 11:40, **office starts.** Read `agents/office.md` first, then `agents/office-engines.md`. Word, Excel and PowerPoint are the model, the engines come from `github.com/storytold`. PDF waits for word.
 - 2026-12-23, 10:10, **chat: decision of the owner. Chat and meetings are one app, and the original is Microsoft Teams, not Slack.** See `agents/chat.md`.
 - 2026-12-23, morning, for calendar, contacts, mail and chat: the interfaces of one field leave the platform. `acloud::collections`, `scheduling`, `mail`, `chat` and `calls` become crates and packages of their own, offered by a provider that is installed like a plugin. What they can do stays about the same, names and paths change. Go on building now, but **call them from one module of your plugin only** (for example `src/mailbox.rs`), with your own types outside of it. Then the change is one file for you. Everybody else: nothing to do.
 - For all: what only your app needs on the screen, draw it yourself in a `Surface` instead of waiting for an element. Ask for an element only when other apps would use it too.
