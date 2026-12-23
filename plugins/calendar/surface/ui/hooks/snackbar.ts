@@ -15,6 +15,6 @@ export function notify(message: string, options: Options = {}): void {
   shown = tone === 'error' ? toast.error(message, settings) : toast(message, settings)
 }
 
-export function notifyError(message: string): void {
-  notify(message, { tone: 'error', durationMs: 8000 })
+export function notifyError(message: string, action?: Options['action']): void {
+  notify(message, { tone: 'error', durationMs: action ? 60_000 : 8000, action })
 }

@@ -110,6 +110,8 @@ export const enCalendar = {
   'cal.toast.undone': 'Undone: {what}',
   'cal.toast.redone': 'Redone: {what}',
   'cal.toast.changed': 'Somebody changed or removed this event meanwhile. Your change was not saved.',
+  'cal.editor.again': 'Open again',
+  'cal.editor.changed': 'Somebody changed this event while you were writing. Saving replaces only what you changed yourself, the rest stays as they left it.',
   'cal.editor.lost': 'You can no longer change this event. What you wrote is still here: saving makes a new event in your calendar.',
   'cal.toast.stale': 'Somebody changed this event meanwhile. The undo was not possible.',
   'cal.toast.failed': 'Could not save. The change was taken back.',

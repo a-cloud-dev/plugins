@@ -18,6 +18,7 @@ import { QuickCreate } from '../ui/QuickCreate'
 import { ScopeDialog } from '../ui/ScopeDialog'
 import { ShortcutsDialog } from '../ui/ShortcutsDialog'
 import { guestsOf } from './guests'
+import { isChangedByOthers, useKeptWords, type KeptWords } from './keptWords'
 import { toastLabel, type createActions } from './pageActions'
 import { PrintSheet } from './PrintSheet'
 import { saveDraft } from './saveDraft'
@@ -35,7 +36,9 @@ type Props = {
   popover: Occurrence | null
 }
 
-function useStoreNotices({ view, dispatch, model }: Pick<Props, 'view' | 'dispatch' | 'model'>): void {
+type Noticed = Pick<Props, 'view' | 'dispatch' | 'model'> & { words: KeptWords }
+
+function useStoreNotices({ view, dispatch, model, words }: Noticed): void {
   const { store, t } = useEnv()
   const action = model.state.lastAction
   useNotice(action !== null && view.dismissedAction !== action ? action : null, (done) => {
@@ -46,12 +49,12 @@ function useStoreNotices({ view, dispatch, model }: Pick<Props, 'view' | 'dispat
     dispatch({ type: 'dismiss', value: done })
   })
   useNotice(model.state.failure, (failure) => {
-    notifyError(t(`cal.toast.${failure}`))
+    notifyError(t(`cal.toast.${failure}`), words.isRefused() ? { label: t('cal.editor.again'), run: () => words.reopen() } : undefined)
     store.clearFailure()
   })
 }
 
-function Scopes({ view, dispatch, model, actions }: Pick<Props, 'view' | 'dispatch' | 'model' | 'actions'>) {
+function Scopes({ view, dispatch, model, actions, words }: Noticed & Pick<Props, 'actions'>) {
   const { store, t } = useEnv()
   const change = (scope: Scope) => {
     const pending = view.scope
@@ -59,7 +62,9 @@ function Scopes({ view, dispatch, model, actions }: Pick<Props, 'view' | 'dispat
     dispatch({ type: 'scope', value: null })
     if (!pending || !event) return
     const { label, recurrenceId, patch, rules } = pending
-    actions.commitEdit(label, event, recurrenceId, rules ? alignedPatch(event, recurrenceId, patch, rules, scope) : patch, scope, rules)
+    const commit = () => actions.commitEdit(label, event, recurrenceId, rules ? alignedPatch(event, recurrenceId, patch, rules, scope) : patch, scope, rules)
+    if (pending.isWritten) words.sent(commit)
+    else commit()
   }
   const remove = (scope: Scope) => {
     const target = view.deleting
@@ -69,7 +74,7 @@ function Scopes({ view, dispatch, model, actions }: Pick<Props, 'view' | 'dispat
   }
   return (
     <>
-      {view.scope ? <ScopeDialog heading={t('cal.scope.title')} choices={view.scope.rules ? ['following', 'all'] : ['this', 'following', 'all']} onChoose={change} onCancel={() => dispatch({ type: 'scope', value: null })} /> : null}
+      {view.scope ? <ScopeDialog heading={t('cal.scope.title')} choices={view.scope.rules ? ['following', 'all'] : ['this', 'following', 'all']} onChoose={change} onCancel={() => (view.scope?.isWritten ? words.reopen() : dispatch({ type: 'scope', value: null }))} /> : null}
       {view.deleting ? <ScopeDialog heading={t('cal.scope.delete')} choices={['this', 'following', 'all']} onChoose={remove} onCancel={() => dispatch({ type: 'deleting', value: null })} /> : null}
     </>
   )
@@ -106,13 +111,14 @@ function Quick({ view, dispatch, model, actions, parsedQuick, named, quickInterv
 
 export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named, quickInterval, editing, popover }: Props) {
   const env = useEnv()
-  useStoreNotices({ view, dispatch, model })
+  const words = useKeptWords(env.store, dispatch)
+  useStoreNotices({ view, dispatch, model, words })
   const { editor, editorBase } = view
   const rescued = editor ? rescuedDraft(editor, editing, model.state.calendars) : null
   const save = () => {
     if (!editor) return
     dispatch({ type: 'editor', value: null })
-    saveDraft(rescued ?? editor, editorBase, { env, dispatch, occurrences: model.occurrenceMap })
+    words.hold({ draft: editor, base: editorBase, place: { view: view.view, anchorDay: view.anchorDay } }, () => saveDraft(rescued ?? editor, editorBase, { env, dispatch, occurrences: model.occurrenceMap }))
   }
   return (
     <>
@@ -132,6 +138,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
         <EventEditor
           draft={rescued ?? editor}
           isLost={rescued !== null}
+          isChanged={rescued === null && isChangedByOthers(editorBase, editing, env.displayZone)}
           calendars={model.state.calendars}
           base={editorBase}
           onChange={(draft) => dispatch({ type: 'editor', value: { ...withReminders(draft, rescued ?? editor, env.prefs), occurrenceId: editor.occurrenceId } })}
@@ -139,7 +146,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, named
           onClose={() => dispatch({ type: 'editor', value: null })}
         />
       ) : null}
-      <Scopes view={view} dispatch={dispatch} model={model} actions={actions} />
+      <Scopes view={view} dispatch={dispatch} model={model} actions={actions} words={words} />
       {view.printing ? <PrintSheet view={view} model={model} onDone={() => dispatch({ type: 'printing', value: false })} /> : null}
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
     </>

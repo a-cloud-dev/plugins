@@ -35,7 +35,7 @@ function relocate(occurrence: Occurrence, moveTo: string, wanted: EventPatch, ru
 function rename(occurrence: Occurrence, patch: EventPatch, rules: RecurrenceRule[] | undefined, { env, dispatch }: Context): void {
   if (Object.keys(patch).length === 0 && rules === undefined) return
   if (occurrence.recurring && occurrence.recurrenceId !== null) {
-    dispatch({ type: 'scope', value: { label: 'edited', eventId: occurrence.eventId, recurrenceId: occurrence.recurrenceId, patch, rules } })
+    dispatch({ type: 'scope', value: { label: 'edited', eventId: occurrence.eventId, recurrenceId: occurrence.recurrenceId, patch, rules, isWritten: true } })
     return
   }
   const { source } = occurrence

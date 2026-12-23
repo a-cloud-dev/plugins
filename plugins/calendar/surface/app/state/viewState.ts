@@ -12,6 +12,7 @@ export type PendingEdit = {
   recurrenceId: string | null
   patch: EventPatch
   rules?: RecurrenceRule[]
+  isWritten?: boolean
 }
 
 export type ViewState = {
@@ -35,6 +36,8 @@ export type ViewState = {
   dismissedAction: object | null
 }
 
+export type Place = Pick<ViewState, 'view' | 'anchorDay'>
+
 export type ViewAction =
   | { type: 'view'; view: ViewKind }
   | { type: 'goto'; day: number }
@@ -44,6 +47,7 @@ export type ViewAction =
   | { type: 'popover'; value: ViewState['popover'] }
   | { type: 'quick'; value: ViewState['quick'] }
   | { type: 'editor'; value: ViewState['editor'] }
+  | { type: 'reopen'; draft: EditorDraft; base: EditorDraft | null; place: Place }
   | { type: 'scope'; value: ViewState['scope'] }
   | { type: 'deleting'; value: ViewState['deleting'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
@@ -96,6 +100,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, quick: action.value, popover: null }
     case 'editor':
       return { ...state, editor: action.value, editorBase: action.value && state.editor ? state.editorBase : action.value, quick: null, popover: null }
+    case 'reopen':
+      return { ...state, ...action.place, editor: action.draft, editorBase: action.base, quick: null, popover: null, scope: null }
     case 'scope':
       return { ...state, scope: action.value }
     case 'deleting':

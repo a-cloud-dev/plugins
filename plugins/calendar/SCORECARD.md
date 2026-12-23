@@ -64,6 +64,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |
 | Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
 | Whoever loses a calendar no longer sees it | 3 | equal | **B** gone from the open page without a reload. Server: `tests/people.rs::a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared`; open page: `tests/around.rs::whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page` |
+| Two people change one event at once | 2 | unproven | Different fields both stay; where both changed the same one the later wins, and the editor says that somebody changed the event. When saving is refused, or the network is gone, "Open again" brings back everything that was written: **B** with two people and offline on a phone; `surface/app/views/keptWords.test.ts`. What Google does was not looked at |
 | Losing the right while editing | 2 | unproven | The words stay, a notice says so, and saving makes a new event at home; the shared event is untouched: **B** with two people; `surface/app/state/rescue.test.ts`, `store.test.ts`. What Google does was not looked at |
 | Invite by writing the name in the title | 2 | unproven | Found while typing, invited only when the card shows the person; with several of one name nobody is invited until the full name stands there: **B**; Google's help (72143) only tells of a field for guests, whether it reads the title was not seen; `surface/app/state/named.test.ts`, `surface/app/nlp/parse.test.ts` |
 | Public calendar, embedding, link to subscribe (37083, 41207, 37100) | 1 | missing | |
@@ -164,7 +165,9 @@ Ours were counted by a script in a real browser on 2026-12-23. The other column 
 | Move, find, undo | 1 each | not looked up |
 | Delete | 2, or 1 and the key Delete | not looked up |
 
-Not measured: the very first visit without a cache, a slow network, and seconds per task against Google.
+First visit without a cache, three times each, until the events stand: 0.7 s, with 9 Mbit/s and 40 ms 2.0 s, with 1.6 Mbit/s and 150 ms 8.0 s, for 1,148 KB. 246 KB of that are the grid and 153 KB the page, which the core sends uncompressed (`CORE-REQUESTS.md`).
+
+Not measured: seconds per task against Google.
 
 ## The largest gaps
 

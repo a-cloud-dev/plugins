@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK d71ddcb and a.cloud 9628b4f1, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 8e4924b and a.cloud 7d7c1397, by reading the source unless a line says otherwise.
 
 Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
 
@@ -30,6 +30,12 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | --- | --- | --- |
 | A notice of a plugin in the language of its reader | `text_of` in `crates/core/src/capabilities/notices.rs` always takes `en`; seen in a German account: "Soon: Dentist" between German notices. The German text is in `plugin.toml`. Every app with notices has this. | keep the kind and the arguments, choose the text when the feed is read |
 | A new notice shows itself on an open page | A reminder only puts a dot on the bell, up to a minute late, and up to ten minutes late in a tab in the background. Every app has this gap. | `features/shell/Overlays.tsx` already asks for `notifications` every minute. It remembers the ids it has seen, takes the first answer as known, and calls `notify` of `ui/hooks/snackbar.ts` with the text, "Open" and the id of the notice for each new unread one. Apps a person has silenced are not in the answer. `showNotification` of `ui/hooks/browserNotifications.ts` exists and is used nowhere: it can do the same for a tab in the background, once the person has allowed it, if the poll keeps running there |
+
+## Speed
+
+| Missing | Why | Could look like |
+| --- | --- | --- |
+| The bundle of a page compressed | `/apps/<app>/bundle/….js` is sent without `content-encoding`, 153 KB for Calendar, while the assets of plugins and the build are sent with brotli. A first visit over a slow mobile network, 1.6 Mbit/s, takes 8 s for 1,148 KB in all. Every app has this. | the same compression as `/plugin-assets/` |
 
 ## Data
 

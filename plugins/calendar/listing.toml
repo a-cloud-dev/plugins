@@ -13,24 +13,26 @@ de = "Tage und Wochen planen, Personen einladen und Kalender teilen."
 en = """
 The calendar your phone already syncs with, in the browser.
 
-- Day, week, month, year and agenda, with a second time zone
+- Day, week, month, year and schedule, with a second time zone
 - Type "Lunch with Ben tomorrow at 12:30" and Ben is invited
 - Move, stretch and undo with the mouse or the keyboard
 - Repeating events, changed once, from here on or all at once
 - Several calendars in their own colours, shared with people and groups
 - Invitations with answers, and a time that suits everybody
-- Bring your events along from an .ics or .csv file
+- See where your time goes, by calendar or colour
+- Bring your events along from an .ics or .csv file, and take them all with you
 """
 de = """
 Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
 
-- Tag, Woche, Monat, Jahr und Terminübersicht, mit zweiter Zeitzone
+- Tag, Woche, Monat, Jahr und Terminplan, mit zweiter Zeitzone
 - „Mittagessen mit Ben morgen um 12:30“ schreiben, und Ben ist eingeladen
 - Verschieben, verlängern und rückgängig machen mit Maus oder Tastatur
 - Wiederkehrende Termine einmal, ab hier oder alle zusammen ändern
 - Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
 - Einladungen mit Antworten, und eine Zeit, die allen passt
-- Termine aus einer .ics- oder .csv-Datei mitbringen
+- Sehen, wohin deine Zeit geht, nach Kalender oder Farbe
+- Termine aus einer .ics- oder .csv-Datei mitbringen und alle wieder mitnehmen
 """
 
 [[screenshots]]
