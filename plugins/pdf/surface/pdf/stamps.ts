@@ -1,3 +1,4 @@
+import type { KeptStamp } from '../core/file.ts'
 import type { Words } from '../core/words.ts'
 import type { Host } from './host.ts'
 import type { Bytes, Spot } from './model.ts'
@@ -10,6 +11,8 @@ const HEIGHT = 36
 const SIDE = 12
 const LONGEST = 40
 const LARGEST = 140
+const MOST = 8
+const MOST_BYTES = 85_000
 
 export const STAMPS: readonly { name: string; words: Words; color: string }[] = [
   { name: 'Approved', words: ['Approved', 'Genehmigt'], color: '#1f9d55' },
@@ -20,10 +23,11 @@ export const STAMPS: readonly { name: string; words: Words; color: string }[] = 
   { name: 'ForComment', words: ['For comment', 'Zur Stellungnahme'], color: '#1855ee' },
 ]
 
-const pngOf = async (canvas: HTMLCanvasElement): Promise<Bytes | null> => {
-  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'))
+const bytesOf = async (canvas: HTMLCanvasElement, kind: string): Promise<Bytes | null> => {
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, kind, 0.85))
   return blob && new Uint8Array(await blob.arrayBuffer())
 }
+const pngOf = (canvas: HTMLCanvasElement) => bytesOf(canvas, 'image/png')
 
 export async function drawnStamp(typed: string, color: string): Promise<OwnStamp | null> {
   const name = typed.trim().slice(0, LONGEST)
@@ -50,9 +54,30 @@ export async function pictureStamp(file: { name: string; bytes: Bytes }): Promis
   const picture = await createImageBitmap(new Blob([file.bytes])).catch(() => null)
   if (!picture) return null
   const by = Math.min(1, LARGEST / Math.max(picture.width, picture.height))
-  const stamp = { name: file.name.replace(/\.\w+$/, ''), bytes: file.bytes, width: picture.width * by, height: picture.height * by }
+  const [width, height] = [picture.width * by, picture.height * by].map((side) => Math.max(1, Math.round(side))) as [number, number]
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.min(picture.width, width * SHARP)
+  canvas.height = Math.min(picture.height, height * SHARP)
+  canvas.getContext('2d')?.drawImage(picture, 0, 0, canvas.width, canvas.height)
   picture.close()
-  return stamp
+  const small = await pngOf(canvas)
+  const bytes = small && small.length > MOST_BYTES ? await bytesOf(canvas, 'image/jpeg') : small
+  return bytes && { name: file.name.replace(/\.\w+$/, '').slice(0, LONGEST) || '1', bytes, width, height }
+}
+
+export const stampOf = ({ name, picture, width, height }: KeptStamp): OwnStamp => ({ name, width, height, bytes: Uint8Array.from(atob(picture), (letter) => letter.charCodeAt(0)) })
+
+export const keptOf = ({ name, bytes, width, height }: OwnStamp): KeptStamp => ({ name, width, height, picture: btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')) })
+
+export function keepStamp({ frame, surface }: Host, own: OwnStamp): void {
+  frame.set({ stamps: [own, ...frame.get().stamps.filter(({ name }) => name !== own.name)].slice(0, MOST) })
+  if (own.bytes.length <= MOST_BYTES) surface.send('stamp', keptOf(own))
+}
+
+export function forgetStamp({ frame, surface }: Host, name: string): void {
+  const { stamps, stamp } = frame.get()
+  frame.set({ stamps: stamps.filter((own) => own.name !== name), ...(stamp.own?.name === name ? { tool: 'select' as const } : {}) })
+  surface.send('stamp', { name, picture: null })
 }
 
 export async function stamped({ session, frame }: Host, { page, x, y }: Spot): Promise<void> {

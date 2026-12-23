@@ -13,7 +13,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Select and copy text | yes | yes, small bar at the chosen text | equal | tried |
 | Highlight, underline, strike | tool, then drag; key U only after a setting | tool or key U, then drag; or drag first, then one click | better | tried, saved, opened again |
 | Comments with answers, done, search | yes | yes; no mentions of people | worse | tried |
-| Draw, shapes, text, stamps | yes, own stamps too | yes, also a stamp with own words or a picture; not kept for next time | equal | tried |
+| Draw, shapes, text, stamps | yes, own stamps too | yes, also a stamp with own words or a picture, the last eight kept for their person | equal | tried: made, opened again, used, forgotten; `tests/suite/visits.rs` |
 | Fill in forms | yes | text, ticks, choices, lists | equal | tried; `editor/tests/suite/forms.rs` |
 | Drawn or typed signature | yes, kept for next time | yes, kept for next time if wanted, seen by its person only | equal | tried; `tests/suite/visits.rs` |
 | Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | tried; `sheets.rs` |

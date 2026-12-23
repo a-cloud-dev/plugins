@@ -28,6 +28,7 @@ export type Frame = {
   dialog: string | null
   search: Searching
   signature: Signature
+  stamps: readonly OwnStamp[]
   stamp: { name: string; color: string; own?: OwnStamp | undefined }
   sheets: ReadonlySet<number>
   field: string | null
@@ -65,6 +66,7 @@ const FIRST: Frame = {
   dialog: null,
   search: { open: false, words: '', exact: false, whole: false, hits: [], at: -1, done: 0, running: false },
   signature: null,
+  stamps: [],
   stamp: { name: 'Approved', color: '#1f9d55' },
   sheets: new Set(),
   field: null,
@@ -90,7 +92,7 @@ export type Host = {
 
 export const HostContext = createContext<Host | null>(null)
 
-export const newFrame = (signature: Signature): Store<Frame> => new Store<Frame>({ ...FIRST, signature, panel: innerWidth >= 1100 ? 'all' : null })
+export const newFrame = (signature: Signature, stamps: readonly OwnStamp[]): Store<Frame> => new Store<Frame>({ ...FIRST, signature, stamps, panel: innerWidth >= 1100 ? 'all' : null })
 
 export function useHost(): Host {
   const host = use(HostContext)

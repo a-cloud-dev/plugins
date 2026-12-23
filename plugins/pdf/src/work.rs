@@ -5,6 +5,7 @@ use acloud::pages::{self, Answer, Presentation, show};
 use acloud::prelude::*;
 use acloud::{ErrorKind, blobs::Blob};
 
+use crate::stamps::{self, OwnStamp};
 use crate::{model, names, start};
 
 const EXPORTS: &[&str] = &[
@@ -29,6 +30,7 @@ pub struct Editor {
     pub writable: bool,
     pub person: String,
     pub signature: Option<String>,
+    pub stamps: Vec<OwnStamp>,
     pub added: Option<Added>,
 }
 
@@ -81,6 +83,7 @@ pub fn screen(file: &str, other: Option<&str>) -> Result<Answer> {
         writable: entry.writable,
         person: me()?.name,
         signature: model::signature()?,
+        stamps: stamps::kept()?,
         added,
     })?;
     let answer = answer.drive_file("content", &entry.id, Presentation::Download);

@@ -28,6 +28,7 @@ import { RailButtons, RailPanel } from './Rail.tsx'
 import { Search } from './Search.tsx'
 import type { Session } from './session.ts'
 import { SignedDialog } from './SignedDialog.tsx'
+import { stampOf } from './stamps.ts'
 import { SignatureDialog } from './SignatureDialog.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
 import { Modes, Title } from './Title.tsx'
@@ -42,7 +43,7 @@ function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
     session,
     saving,
     file: surface.data,
-    frame: newFrame(drawnOf(surface.data.signature)),
+    frame: newFrame(drawnOf(surface.data.signature), surface.data.stamps.map(stampOf)),
     go: (to) => goer.current(to),
     follow: (to) => {
       if (reached(to)) return goer.current(to)

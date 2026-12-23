@@ -1,8 +1,8 @@
 # Status
 
-**Now:** on the new pair (server `9628b4f1`, SDK `d71ddcb`): the PDF takes the whole page, opens from Files with a double click, links and download work. All daily and weekly tools were driven in a real a.cloud, also what was "not tried"; the redacted copy was read byte by byte. Signed files are recognised and ask before the first change.
+**Now:** ready for a review. On the new pair (server `9628b4f1`, SDK `d71ddcb`). New: export to Excel, own stamps kept, pictures in the listing, names for screen readers. All daily and weekly tools were driven in a real a.cloud.
 
-**Next:** strict review of my own, function by function against Acrobat; then `download(name, blob)` for exports with the next pair.
+**Next:** `download(name, blob)` for exports with the next pair. Known gaps: reading text in scans, checking certificates, mentions in comments, accessibility check of a file.
 
 **Found in a.cloud, most urgent first** (`CORE-REQUESTS.md`)
 

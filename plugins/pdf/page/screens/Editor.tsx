@@ -1,5 +1,5 @@
 import { FilePicker, Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
-import { get, post, type Editor as Props } from '../generated.ts'
+import { get, post, type Editor as Props, type OwnStamp } from '../generated.ts'
 
 type Message = { type: string; data: unknown }
 type Kept = { uploads: string[]; names: string[] }
@@ -46,7 +46,7 @@ function useAdding(file: string, added: Added | null, surface: ReturnType<typeof
   }
 }
 
-export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '', signature = null, added = null }: Partial<Props>) {
+export function Editor({ file = '', name = '', version = '', size = 0, writable = false, person = '', signature = null, stamps = [], added = null }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -69,17 +69,22 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     setTold(data.length === 1 ? t('export.kept').replace('{name}', String(data[0])) : t('export.several').replace('{count}', String(data.length)))
   }
   const keep = (kept: Kept, folder: string | null) => void (kept.names.length > 0 ? send(kept, folder) : copy(kept, folder))
+  const keepStamp = (data: unknown) => {
+    const { name = '', picture = null, width = 0, height = 0 } = data as { [K in keyof OwnStamp]?: OwnStamp[K] | null }
+    return picture === null ? call('post', post('/stamps/forget'), { name }) : call('post', post('/stamps'), { name, picture, width, height })
+  }
   const hear = ({ type, data }: Message) => {
     if (type === 'home') void visit('get', get('/'))
     if (type === 'again') void visit('get', get(`/edit/${file}`)).then(() => setTurn((held) => held + 1))
     if (type === 'save') void save(keptOf(data).uploads)
     if (type === 'pick') adding.ask(data)
     if (type === 'signature') void call('post', post('/signature'), { drawing: typeof data === 'string' ? data : null })
+    if (type === 'stamp') void keepStamp(data)
     if (type === 'copy' || type === 'export') keep(keptOf(data), null)
   }
   return (
     <Page title={name} fill nav="none">
-      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
+      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature, stamps }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
         label={t('folder')}
         kind="folder"

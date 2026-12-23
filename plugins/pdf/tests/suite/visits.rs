@@ -268,6 +268,56 @@ fn a_signature_is_kept_for_its_person_only() -> acloud::Result<()> {
 }
 
 #[test]
+fn own_stamps_are_kept_for_their_person_the_newest_eight() -> acloud::Result<()> {
+    let mut app = started()?;
+    let file = opened(&mut app, "Trip.pdf", true);
+    let names = |app: &mut TestApp| -> Vec<String> {
+        let shown = props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})));
+        let stamps = shown["stamps"].as_array().cloned().unwrap_or_default();
+        let name = |stamp: &Value| stamp["name"].as_str().map(str::to_owned);
+        stamps.iter().filter_map(name).collect()
+    };
+    let stamp = |name: &str, picture: &str| json!({ "name": name, "picture": picture, "width": 120, "height": 36 });
+
+    for number in 1..=9 {
+        app.visit(
+            Method::Post,
+            "/stamps",
+            &stamp(&format!("Received {number}"), "iVBO"),
+        );
+    }
+    app.visit(Method::Post, "/stamps", &stamp("Received 2", "iVBOnew="));
+    let refused = [
+        stamp("", "iVBO"),
+        stamp("Large", &"x".repeat(120_001)),
+        stamp("Odd", "<svg>"),
+    ]
+    .map(|wrong| app.visit(Method::Post, "/stamps", &wrong));
+    app.visit(
+        Method::Post,
+        "/stamps/forget",
+        &json!({ "name": "Received 9" }),
+    );
+    let mine = names(&mut app);
+    app.stand_ins().give_file("2", &file, false);
+    app.stand_ins()
+        .share_file(&file, Grantee::User("2".to_owned()), false);
+    app.sign_in("2", "Ben Example");
+
+    assert!(
+        refused
+            .iter()
+            .all(|answer| matches!(answer, Answer::Invalid(_)))
+    );
+    assert_eq!(
+        mine,
+        [2, 8, 7, 6, 5, 4, 3].map(|number| format!("Received {number}"))
+    );
+    assert!(names(&mut app).is_empty());
+    Ok(())
+}
+
+#[test]
 fn ten_thousand_files_are_searched_within_a_tenth_of_a_second() -> acloud::Result<()> {
     const MOST: Duration = Duration::from_millis(100);
     let mut app = started()?;

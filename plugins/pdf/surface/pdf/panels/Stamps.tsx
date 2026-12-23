@@ -1,10 +1,12 @@
-import { ImagePlus, Stamp } from 'lucide-react'
+import { ImagePlus, Stamp, X } from 'lucide-react'
 import { useState } from 'react'
+import { IconButton } from '../../ui/Button.tsx'
 import { useWords } from '../../core/words.ts'
 import { takeTool, useFrame, useHost, useMay } from '../host.ts'
 import { Colors } from '../LookPicker.tsx'
 import { pickedFiles } from '../picked.ts'
-import { drawnStamp, pictureStamp, STAMPS, type OwnStamp } from '../stamps.ts'
+import { StampPicture } from '../StampPicture.tsx'
+import { drawnStamp, forgetStamp, keepStamp, pictureStamp, STAMPS, type OwnStamp } from '../stamps.ts'
 
 function Own({ off, onUse }: { off: boolean; onUse: (own: OwnStamp, color: string) => void }) {
   const { session } = useHost()
@@ -45,7 +47,7 @@ export function Stamps() {
   const host = useHost()
   const say = useWords()
   const may = useMay('comment')
-  const { stamp, tool } = useFrame((frame) => frame)
+  const { stamp, stamps, tool } = useFrame((frame) => frame)
   const use = (name: string, color: string, own?: OwnStamp) => {
     host.frame.set({ stamp: { name, color, own } })
     takeTool(host, 'stamp')
@@ -60,7 +62,15 @@ export function Stamps() {
           {say(words)}
         </button>
       ))}
-      <Own off={!may} onUse={(own, color) => use(own.name, color, own)} />
+      {stamps.map((own) => (
+        <div key={own.name} className="kept-stamp">
+          <button type="button" disabled={!may} aria-pressed={tool === 'stamp' && stamp.own?.name === own.name} aria-label={say([`Stamp: ${own.name}`, `Stempel: ${own.name}`])} onClick={() => use(own.name, stamp.color, own)}>
+            <StampPicture own={own} />
+          </button>
+          <IconButton words={[`Forget ${own.name}`, `${own.name} vergessen`]} icon={X} onPress={() => forgetStamp(host, own.name)} />
+        </div>
+      ))}
+      <Own off={!may} onUse={(own, color) => (keepStamp(host, own), use(own.name, color, own))} />
     </div>
   )
 }

@@ -1,9 +1,11 @@
 mod model;
 mod names;
+mod stamps;
 mod start;
 mod work;
 
 pub use model::{Opened, Place, Signature};
+pub use stamps::{OwnStamp, Stamp};
 pub use start::{Recent, Start};
 pub use work::{Added, Editor, Saved};
 
@@ -12,7 +14,8 @@ mod screens {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
-    use crate::{model, start, work};
+    use crate::stamps::OwnStamp;
+    use crate::{model, stamps, start, work};
 
     #[data]
     struct Wanted {
@@ -46,6 +49,11 @@ mod screens {
     }
 
     #[data]
+    struct Named {
+        name: String,
+    }
+
+    #[data]
     struct Pin {
         pinned: bool,
     }
@@ -75,6 +83,18 @@ mod screens {
     #[post("/signature")]
     fn signature(drawn: Json<Drawn>) -> Result<Answer> {
         work::keep_signature(drawn.drawing.as_deref())?;
+        Ok(done())
+    }
+
+    #[post("/stamps")]
+    fn keep_stamp(stamp: Json<OwnStamp>) -> Result<Answer> {
+        stamps::keep(stamp.0)?;
+        Ok(done())
+    }
+
+    #[post("/stamps/forget")]
+    fn forget_stamp(stamp: Json<Named>) -> Result<Answer> {
+        stamps::forget(&stamp.name)?;
         Ok(done())
     }
 
@@ -119,7 +139,7 @@ mod heard {
     use acloud::files::Node;
     use acloud::prelude::*;
 
-    use crate::model;
+    use crate::{model, stamps};
 
     #[on(platform::FILE_REMOVED)]
     fn removed(node: Node) -> Result<()> {
@@ -128,6 +148,7 @@ mod heard {
 
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
+        stamps::person_gone(&person)?;
         model::person_gone(&person)
     }
 }
