@@ -11,6 +11,7 @@ function entries(page: PageInfo, archived: boolean, wide: boolean, t: (key: stri
   const canEdit = reaches(page.role, 'edit') && page.state === 'current' && !archived
   const all = [
     { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/pages/${page.id}` },
+    { id: 'below', label: t('search.below'), icon: 'search' as const },
     { id: 'history', label: t('page.history'), icon: 'clock' as const },
     { id: 'export', label: t('page.export'), icon: 'download' as const },
     { id: 'watch', label: t('page.watch'), icon: 'bell' as const, checked: page.watching },
@@ -40,7 +41,8 @@ export function Header({ page, frame, act, wide, comments, onWide, onTool, onCom
     void act.run('put', `${path}/marks/${name}`, { on }, name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '')
   }
   const choose = (id: string) => {
-    if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)
+    if (id === 'below') void visit('get', `/search?under=${page.id}`)
+    else if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)
     else if (id === 'watch') mark('watch')
     else if (id === 'wide') onWide()
     else if (id === 'home') void act.run('put', `${path}/home`, {}, t('page.home.done'))

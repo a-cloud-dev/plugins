@@ -33,6 +33,33 @@ fn search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first() {
 }
 
 #[test]
+fn search_stays_below_a_page_and_knows_the_names_of_files() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let top = wiki.page(space, None, "Top", "harbour");
+    let middle = wiki.page(space, Some(top), "Middle", "harbour");
+    wiki.page(space, Some(middle), "Low", "harbour");
+    assert_eq!(wiki.found("q=harbour").len(), 3);
+    let below = wiki.found(&format!("q=harbour&under={top}"));
+    assert_eq!(below.len(), 2);
+    assert!(!below.contains(&"Top".to_owned()));
+    assert_eq!(wiki.found(&format!("under={middle}")), ["Low"]);
+    let props = wiki.props(&format!("/search?under={middle}"));
+    assert_eq!(props["place"]["title"], "Middle");
+    wiki.app
+        .stand_ins()
+        .attach("Tide-table.pdf", "application/pdf", b"%PDF-1.4");
+    wiki.post(&format!("/pages/{middle}/attachments"), json!({}));
+    assert_eq!(wiki.found("q=tide"), ["Middle"]);
+    assert_eq!(wiki.found("q=tide harbour"), ["Middle"]);
+    assert_eq!(
+        wiki.props("/search?q=tide")["hits"][0]["file"],
+        "Tide-table.pdf"
+    );
+    assert!(wiki.found("q=tide&titles=yes").is_empty());
+}
+
+#[test]
 fn search_filters_and_ignores_trash_and_drafts() {
     let mut wiki = Wiki::start();
     let one = wiki.space("one", json!({}));

@@ -304,3 +304,17 @@ fn pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown() {
         Answer::Done
     );
 }
+
+#[test]
+fn a_page_says_when_others_changed_it_since_the_last_visit() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let page = wiki.page(space, None, "Plan", "one");
+    let path = format!("/pages/{page}");
+    let news = |wiki: &mut Wiki| wiki.props(&path)["page"]["news_since"].clone();
+    assert_eq!(news(wiki.ben()), Value::Null);
+    wiki.ada().publish(page, "Plan", text("two"));
+    assert_eq!(news(wiki.ada()), Value::Null);
+    assert_eq!(news(wiki.ben()), 1);
+    assert_eq!(news(wiki.ben()), Value::Null);
+}

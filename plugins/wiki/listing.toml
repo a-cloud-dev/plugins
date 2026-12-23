@@ -25,6 +25,34 @@ Sieh Wort für Wort, was sich zwischen zwei Versionen geändert hat, und hole ei
 Lege für jeden Bereich fest, wer liest, kommentiert, bearbeitet oder verwaltet, und schränke einzelne Seiten auf wenige Personen ein. Die Suche findet nur, was du sehen darfst. Nimm Seiten oder ganze Bereiche als Markdown oder Webseite mit.
 """
 
+[[screenshots]]
+file = "assets/read.webp"
+
+[screenshots.alt]
+en = "A page with headings, a table and a warning, the page tree beside it and a comment on a passage"
+de = "Eine Seite mit Überschriften, Tabelle und Warnung, daneben der Seitenbaum und ein Kommentar zu einer Stelle"
+
+[[screenshots]]
+file = "assets/write.webp"
+
+[screenshots.alt]
+en = "The same page while writing, with the tool bar above the text"
+de = "Dieselbe Seite beim Schreiben, mit der Werkzeugleiste über dem Text"
+
+[[screenshots]]
+file = "assets/history.webp"
+
+[screenshots.alt]
+en = "Two versions of a page compared word by word, in the dark look"
+de = "Zwei Versionen einer Seite, Wort für Wort verglichen, in der dunklen Ansicht"
+
+[[screenshots]]
+file = "assets/search.webp"
+
+[screenshots.alt]
+en = "Search results with filters for space, label, time and person"
+de = "Suchtreffer mit Filtern für Bereich, Label, Zeit und Person"
+
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-23"

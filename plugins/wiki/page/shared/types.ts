@@ -42,6 +42,7 @@ export type PageInfo = {
   watching: boolean
   restricted: boolean
   draft: boolean
+  news_since: number | null
   readers: number
   home: boolean
 }

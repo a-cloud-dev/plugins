@@ -167,6 +167,18 @@ pub fn mark_space(access: &Access, space: Id, mark: Mark, on: bool) -> Result<()
     Ok(())
 }
 
+pub fn news_since(page: Id, me: &str) -> Result<Option<i32>> {
+    let found: Option<(Option<i32>, Option<bool>)> = statement(
+        "SELECT max(v.number) FILTER (WHERE v.created_at <= s.visited_at),
+                bool_or(v.created_at > s.visited_at AND v.author <> $2)
+         FROM page_version v JOIN visit s ON s.page = v.page AND s.person = $2 WHERE v.page = $1",
+    )
+    .bind(page)
+    .bind(me.to_owned())
+    .one()?;
+    Ok(found.and_then(|(seen, news)| seen.filter(|_| news == Some(true))))
+}
+
 pub fn record_visit(page: Id, me: &str) -> Result<i64> {
     let now = Timestamp::now();
     let seen = statement(

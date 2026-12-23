@@ -1,11 +1,13 @@
 use std::time::Duration;
 
+use acloud::db::Statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use crate::access::Access;
+use crate::access::{Access, Role};
 use crate::index;
 use crate::names::{Names, PersonRef};
+use crate::views::Backlink;
 
 const MOST_HITS: i64 = 50;
 const TERMS: usize = 6;
@@ -26,6 +28,8 @@ pub struct Filter {
     pub days: String,
     #[serde(default)]
     pub titles: String,
+    #[serde(default)]
+    pub under: String,
 }
 
 #[data]
@@ -34,6 +38,7 @@ pub struct Hit {
     pub title: String,
     pub emoji: String,
     pub space: String,
+    pub file: Option<String>,
     pub excerpt: String,
     pub editor: Option<String>,
     pub edited_at: Option<Timestamp>,
@@ -52,6 +57,7 @@ type Row = (
     String,
     String,
     String,
+    Option<String>,
     String,
     Option<String>,
     Option<Timestamp>,
@@ -78,9 +84,15 @@ fn present(text: &str) -> Option<String> {
 
 pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
     let words = terms(&filter.q);
-    let has_filter = [&filter.space, &filter.label, &filter.author, &filter.days]
-        .iter()
-        .any(|value| !value.trim().is_empty());
+    let has_filter = [
+        &filter.space,
+        &filter.label,
+        &filter.author,
+        &filter.days,
+        &filter.under,
+    ]
+    .iter()
+    .any(|value| !value.trim().is_empty());
     if words.is_empty() && !(has_filter && filter.q.trim().is_empty()) {
         return Ok(Vec::new());
     }
@@ -89,76 +101,106 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
     } else {
         by_words(access, filter, &words)?
     };
-    let names = Names::of(rows.iter().filter_map(|row| row.5.as_ref()))?;
+    let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
     let shown = rows.into_iter().map(|row| Hit {
         id: row.0,
         title: row.1,
         emoji: row.2,
         space: row.3,
-        excerpt: row.4,
-        editor: row.5.map(|person| names.name(&person)),
-        edited_at: row.6,
+        file: row.4,
+        excerpt: row.5,
+        editor: row.6.map(|person| names.name(&person)),
+        edited_at: row.7,
     });
     Ok(shown.collect())
 }
 
+macro_rules! below {
+    () => {
+        "below AS (
+             SELECT id FROM wiki_page WHERE parent = $5
+             UNION ALL SELECT p.id FROM wiki_page p JOIN below ON p.parent = below.id)"
+    };
+}
+
+macro_rules! wanted {
+    () => {
+        "p.state = 'current' AND p.published IS NOT NULL
+         AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
+         AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
+         AND ($7::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $7))
+         AND ($8::text IS NULL OR p.editor = $8)
+         AND ($9::timestamptz IS NULL OR p.edited_at >= $9) AND "
+    };
+}
+
 fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
-    access
-        .ask(crate::visible_with!(
-            "found AS MATERIALIZED (
-                 SELECT w.page, bool_or(w.titled) AS titled
-                 FROM jsonb_array_elements_text($5::jsonb) AS term
-                 JOIN page_words w ON w.letter = left(term.value, 1)
-                 WHERE strpos(w.words, ' ' || term.value) > 0 AND (w.titled OR NOT $6)
-                 GROUP BY w.page HAVING count(DISTINCT term.value) = jsonb_array_length($5::jsonb)),
-             hit AS MATERIALIZED (
-                 SELECT p.id, p.title, p.emoji, p.space, p.editor, p.edited_at,
-                     (CASE WHEN starts_with(lower(p.title), lower($11)) THEN 4 ELSE 0 END
-                      + CASE WHEN f.titled THEN 2 ELSE 0 END)::int AS rank
-                 FROM found f CROSS JOIN LATERAL (SELECT * FROM wiki_page WHERE id = f.page OFFSET 0) p
-                 WHERE p.state = 'current' AND p.published IS NOT NULL
-                   AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($7::text IS NULL OR key = $7))
-                   AND ($8::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $8))
-                   AND ($9::text IS NULL OR p.editor = $9)
-                   AND ($10::timestamptz IS NULL OR p.edited_at >= $10) AND ",
-            crate::may_see!(),
-            " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $12)
-             SELECT h.id, h.title, h.emoji, s.name,
-                 substr(t.body, greatest(strpos(lower(t.body), $5::jsonb ->> 0) - 60, 1), 220),
-                 h.editor, h.edited_at, h.rank
-             FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id
-             ORDER BY h.rank DESC, h.edited_at DESC, h.id"
-        ))
+    let query = access.ask(crate::visible_with!(
+        below!(),
+        ", term AS MATERIALIZED (SELECT value FROM jsonb_array_elements_text($11::jsonb)),
+         found AS MATERIALIZED (
+             SELECT one.page, bool_or(one.titled) AS titled FROM (
+                 SELECT w.page, w.titled, term.value
+                 FROM term JOIN page_words w ON w.letter = left(term.value, 1)
+                 WHERE strpos(w.words, ' ' || term.value) > 0 AND (w.titled OR NOT $12)
+                 UNION ALL
+                 SELECT a.page, FALSE, term.value
+                 FROM term JOIN attachment a ON strpos(lower(a.name), term.value) > 0 WHERE NOT $12) one
+             GROUP BY one.page HAVING count(DISTINCT one.value) = jsonb_array_length($11::jsonb)),
+         hit AS MATERIALIZED (
+             SELECT p.id, p.title, p.emoji, p.space, p.editor, p.edited_at,
+                 (CASE WHEN starts_with(lower(p.title), lower($13)) THEN 4 ELSE 0 END
+                  + CASE WHEN f.titled THEN 2 ELSE 0 END)::int AS rank
+             FROM found f CROSS JOIN LATERAL (SELECT * FROM wiki_page WHERE id = f.page OFFSET 0) p
+             WHERE ",
+        wanted!(),
+        crate::may_see!(),
+        " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $10)
+         SELECT h.id, h.title, h.emoji, s.name,
+             CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 0 OR h.rank > 0 THEN NULL
+                 ELSE (SELECT a.name FROM attachment a
+                       WHERE a.page = h.id AND strpos(lower(a.name), $11::jsonb ->> 0) > 0 LIMIT 1) END,
+             substr(t.body, greatest(strpos(lower(t.body), $11::jsonb ->> 0) - 60, 1), 220),
+             h.editor, h.edited_at, h.rank
+         FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id
+         ORDER BY h.rank DESC, h.edited_at DESC, h.id"
+    ));
+    narrowed(query, access, filter)
         .bind(Json(json!(words)))
         .bind(!filter.titles.is_empty())
-        .bind(present(&filter.space))
-        .bind(present(&filter.label))
-        .bind(author(access, filter))
-        .bind(since(&filter.days))
         .bind(filter.q.trim().to_owned())
-        .bind(MOST_HITS)
         .rows()
 }
 
 fn by_filter(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
-    access
-        .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name, p.excerpt, p.editor, p.edited_at, 0
-             FROM wiki_page p JOIN space s ON s.id = p.space
-             WHERE p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
-               AND ($5::text IS NULL OR s.key = $5)
-               AND ($6::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $6))
-               AND ($7::text IS NULL OR p.editor = $7)
-               AND ($8::timestamptz IS NULL OR p.edited_at >= $8) AND ",
-            crate::may_see!(),
-            " ORDER BY p.edited_at DESC, p.id LIMIT $9"
-        ))
+    let query = access.ask(crate::visible_with!(
+        below!(),
+        " SELECT p.id, p.title, p.emoji, s.name, NULL::text, p.excerpt, p.editor, p.edited_at, 0
+          FROM wiki_page p JOIN space s ON s.id = p.space WHERE ",
+        wanted!(),
+        crate::may_see!(),
+        " ORDER BY p.edited_at DESC, p.id LIMIT $10"
+    ));
+    narrowed(query, access, filter).rows()
+}
+
+fn narrowed(query: Statement, access: &Access, filter: &Filter) -> Statement {
+    query
+        .bind(filter.under.parse::<i64>().ok())
         .bind(present(&filter.space))
         .bind(present(&filter.label))
         .bind(author(access, filter))
         .bind(since(&filter.days))
         .bind(MOST_HITS)
-        .rows()
+}
+
+pub fn place(access: &Access, filter: &Filter) -> Option<Backlink> {
+    let id = filter.under.parse::<i64>().ok()?;
+    let page = access.page(id.into(), Role::View).ok()?.page;
+    Some(Backlink {
+        id: page.id,
+        title: page.title,
+    })
 }
 
 fn author(access: &Access, filter: &Filter) -> Option<String> {

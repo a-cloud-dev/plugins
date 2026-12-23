@@ -4,9 +4,9 @@ import { fill, named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
-type Filter = { q: string; space: string; label: string; author: string; days: string; titles: string }
-type Hit = { id: number; title: string; emoji: string; space: string; excerpt: string; editor: string | null; edited_at: string | null }
-export type SearchData = { frame: FrameData; filter: Filter; hits: Hit[]; labels: string[]; editors: { id: string; name: string }[] }
+type Filter = { q: string; space: string; label: string; author: string; days: string; titles: string; under: string }
+type Hit = { id: number; title: string; emoji: string; space: string; file: string | null; excerpt: string; editor: string | null; edited_at: string | null }
+export type SearchData = { frame: FrameData; filter: Filter; place: { id: number; title: string } | null; hits: Hit[]; labels: string[]; editors: { id: string; name: string }[] }
 
 const DAYS = ['1', '7', '30', '365']
 
@@ -15,7 +15,7 @@ const address = (filter: Filter): string => {
   return `/search?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`
 }
 
-export function Search({ frame, filter, hits, labels, editors }: SearchData) {
+export function Search({ frame, filter, place, hits, labels, editors }: SearchData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
@@ -42,6 +42,7 @@ export function Search({ frame, filter, hits, labels, editors }: SearchData) {
         <Select label={t('labels')} compact value={asked.label} onChange={(label) => change({ label })} options={[{ value: '', label: t('search.label.all') }, ...labels.map((value) => ({ value, label: value }))]} />
         <Select label={t('search.date')} compact value={asked.days} onChange={(days) => change({ days })} options={[{ value: '', label: t('search.date.all') }, ...DAYS.map((value) => ({ value, label: value === '1' ? t('search.today') : fill(t('search.lastDays'), { n: value }) }))]} />
         <Select label={t('search.editor')} compact value={asked.author} onChange={(author) => change({ author })} options={[{ value: '', label: t('search.editor.all') }, { value: 'me', label: t('search.mine') }, ...editors.map(({ id, name }) => ({ value: id, label: name }))]} />
+        {place && asked.under !== '' ? <ToggleChip label={fill(t('search.under'), { title: place.title || t('untitled') })} pressed onChange={() => change({ under: '' })} /> : null}
         <ToggleChip label={t('search.titles')} pressed={asked.titles !== ''} onChange={(on) => change({ titles: on ? 'yes' : '' })} />
       </Row>
       {blank ? (
@@ -54,7 +55,8 @@ export function Search({ frame, filter, hits, labels, editors }: SearchData) {
             <ListItem
               key={hit.id}
               title={named(hit.emoji, hit.title)}
-              description={hit.excerpt === '' ? hit.space : `${hit.space} · ${hit.excerpt}`}
+              description={[hit.space, hit.file ?? '', hit.excerpt].filter(Boolean).join(' · ')}
+              leading={hit.file === null ? undefined : [{ kind: 'icon', icon: 'paperclip', label: t('attach') }]}
               meta={hit.edited_at ? when(t, hit.edited_at) : undefined}
               trailing={hit.editor ? [{ kind: 'avatar', name: hit.editor }] : undefined}
               to={`/pages/${hit.id}`}

@@ -39,6 +39,7 @@ function Byline({ page, above }: { page: PageInfo; above: Crumb[] }) {
         {[edited, fill(t(page.readers === 1 ? 'page.views.one' : 'page.views.other'), { n: page.readers })].filter(Boolean).join(' · ')}
       </Text>
       {page.restricted ? <Icon icon="lock" label={t('page.restricted')} signal="amber" /> : null}
+      {page.news_since === null ? null : <StatusChip label={t('page.news')} signal="blue" to={`/pages/${page.id}/history?from=${page.news_since}&to=${page.version}`} />}
       {page.published ? null : <StatusChip label={t('page.unpublished')} signal="amber" />}
       {page.draft && page.published ? <StatusChip label={t('page.hasDraft')} signal="blue" to={`/pages/${page.id}/edit`} /> : null}
     </Row>

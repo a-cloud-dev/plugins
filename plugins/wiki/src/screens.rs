@@ -352,6 +352,7 @@ mod handlers {
         let access = Access::load()?;
         show(&views::Search {
             frame: Frame::plain(&access)?,
+            place: search::place(&access, &filter),
             hits: search::search(&access, &filter)?,
             labels: social::known_labels(&access, None)?,
             editors: search::editors(&access)?,

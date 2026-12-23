@@ -56,6 +56,7 @@ pub struct PageInfo {
     pub watching: bool,
     pub restricted: bool,
     pub draft: bool,
+    pub news_since: Option<i32>,
     pub readers: i64,
     pub home: bool,
 }
@@ -128,6 +129,7 @@ pub struct Comparison {
 pub struct Search {
     pub frame: Frame,
     pub filter: Filter,
+    pub place: Option<Backlink>,
     pub hits: Vec<Hit>,
     pub labels: Vec<String>,
     pub editors: Vec<PersonRef>,
@@ -232,6 +234,7 @@ fn info(
         watching: has(Mark::Watch),
         restricted: restrictions::is_restricted(page)?,
         draft: content::has_draft(page.id, access.me())?,
+        news_since: social::news_since(page.id, access.me())?,
         readers: social::record_visit(page.id, access.me())?,
         home: space.as_ref().and_then(|space| space.home) == Some(page.id),
     })
