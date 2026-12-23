@@ -7,7 +7,7 @@ use crate::once;
 use crate::planning::sprints::SprintView;
 use crate::project::boards;
 use crate::project::gate::Gate;
-use crate::tables::{Component, CustomField, FixVersion, IssueType};
+use crate::tables::{FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
 
 #[acloud::data]
@@ -156,19 +156,6 @@ pub fn columns_of(board: i64) -> Result<Vec<ColumnView>> {
         .collect())
 }
 
-fn components(project: i64) -> Result<Vec<ComponentView>> {
-    Ok(Component::query()
-        .filter(Component::PROJECT_ID.eq(project))
-        .order_by("name")
-        .all()?
-        .into_iter()
-        .map(|c| ComponentView {
-            id: c.id.get(),
-            name: c.name,
-        })
-        .collect())
-}
-
 pub fn versions(project: i64) -> Result<Vec<FixVersion>> {
     let mut found = FixVersion::query()
         .filter(FixVersion::PROJECT_ID.eq(project))
@@ -183,31 +170,41 @@ pub fn versions(project: i64) -> Result<Vec<FixVersion>> {
     Ok(found)
 }
 
-fn version_view(v: FixVersion) -> VersionView {
-    VersionView {
-        id: v.id.get(),
-        name: v.name,
-        start_date: v.start_date,
-        release_date: v.release_date,
-        description: v.description,
-        released: v.released,
-        archived: v.archived,
-    }
+const CATALOGUE: &str = r#"SELECT jsonb_build_object(
+  'types', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', t."id", 'name', t."name", 'icon', t."icon",
+      'color', t."color", 'level', t."level") ORDER BY t."position", t."id"), '[]'::jsonb)
+    FROM "issue_type" t WHERE t."project_id" = $1),
+  'statuses', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', s."id", 'projectId', s."project_id",
+      'name', s."name", 'category', s."category", 'position', s."position") ORDER BY s."position", s."id"), '[]'::jsonb)
+    FROM "status" s WHERE s."project_id" = $1),
+  'transitions', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', w."id", 'name', w."name",
+      'fromStatusId', w."from_status_id", 'toStatusId', w."to_status_id", 'gate', w."gate") ORDER BY w."id"), '[]'::jsonb)
+    FROM "transition" w WHERE w."project_id" = $1),
+  'components', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c."id", 'name', c."name") ORDER BY c."name"), '[]'::jsonb)
+    FROM "component" c WHERE c."project_id" = $1),
+  'versions', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', v."id", 'name', v."name",
+      'startDate', v."start_date", 'releaseDate', v."release_date", 'description', v."description",
+      'released', v."released", 'archived', v."archived")
+      ORDER BY v."archived", v."released", coalesce(v."release_date", '~'), v."id"), '[]'::jsonb)
+    FROM "fix_version" v WHERE v."project_id" = $1),
+  'fields', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', f."id", 'name', f."name", 'kind', f."kind",
+      'options', f."options") ORDER BY f."id"), '[]'::jsonb)
+    FROM "custom_field" f WHERE f."project_id" = $1))"#;
+
+#[acloud::data]
+struct Catalogue {
+    types: Vec<TypeView>,
+    statuses: Vec<StatusView>,
+    transitions: Vec<TransitionView>,
+    components: Vec<ComponentView>,
+    versions: Vec<VersionView>,
+    fields: Vec<FieldView>,
 }
 
-fn fields(project: i64) -> Result<Vec<FieldView>> {
-    Ok(CustomField::query()
-        .filter(CustomField::PROJECT_ID.eq(project))
-        .order_by("id")
-        .all()?
-        .into_iter()
-        .map(|f| FieldView {
-            id: f.id.get(),
-            name: f.name,
-            kind: f.kind,
-            options: Value::from(f.options.0),
-        })
-        .collect())
+fn catalogue(project: i64) -> Result<Catalogue> {
+    let found: Option<(Json<Catalogue>,)> = acloud::db::statement(CATALOGUE).bind(project).one()?;
+    let (Json(found),) = found.ok_or_else(crate::fail::not_found)?;
+    Ok(found)
 }
 
 pub fn open_sprints(project: i64) -> Result<Vec<SprintView>> {
@@ -265,14 +262,16 @@ fn read(project: i64) -> Result<ConfigView> {
         Level::Admin => members::list(project)?,
         _ => Vec::new(),
     };
+    let found = catalogue(project)?;
+    once::put(format!("transitions:{project}"), found.transitions.clone());
     Ok(ConfigView {
-        types: type_views(&[project])?,
-        transitions: transitions(project)?,
+        types: found.types,
+        transitions: found.transitions,
         columns: columns(project)?,
-        statuses: status_views(&[project])?,
-        components: components(project)?,
-        versions: versions(project)?.into_iter().map(version_view).collect(),
-        fields: fields(project)?,
+        statuses: found.statuses,
+        components: found.components,
+        versions: found.versions,
+        fields: found.fields,
         members,
         sprints: open_sprints(project)?,
     })

@@ -50,7 +50,7 @@ pub fn work() -> Result<Work> {
     Ok(Work {
         assigned: rows::load(&assigned)?,
         recent: rows::load(&recent)?,
-        projects: directory::list("", false)?,
+        projects: directory::open()?,
         filters: filters::list()?,
     })
 }

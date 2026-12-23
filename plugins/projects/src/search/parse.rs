@@ -291,6 +291,10 @@ impl Parser {
 }
 
 pub fn parse(source: &str) -> Result<Query, QueryError> {
+    read(source).map_err(|error| error.seen_in(source))
+}
+
+fn read(source: &str) -> Result<Query, QueryError> {
     let tokens = tokens(source)?;
     let mut parser = Parser {
         own: Vec::new(),

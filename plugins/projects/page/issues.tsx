@@ -8,7 +8,7 @@ import { ProjectHeader } from './header.tsx'
 import { ImportDialog } from './import-dialog.tsx'
 import { groupsOf, GROUPS, type GroupId } from './list-groups.ts'
 import { IssueTable } from './issue-table.tsx'
-import { COLUMNS, DEFAULT_COLUMNS, isColumn } from './list-columns.ts'
+import { COLUMNS, DEFAULT_COLUMNS, filled, isColumn } from './list-columns.ts'
 import { ROLE, useText } from './model.ts'
 import { Pager, paging } from './pager.tsx'
 import { Panel } from './panel.tsx'
@@ -67,7 +67,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
   const [by, way] = orderOf(q).split(' ')
   const rows = {
     names: config,
-    columns,
+    columns: filled(columns, page.issues),
     checked,
     onOpen: open,
     onCheck: canEdit ? setChecked : undefined,
@@ -89,8 +89,8 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
           onImport={canEdit ? () => setImporting(true) : undefined}
         />
         {checked.length > 0 ? <BulkBar ids={checked} project={project} config={config} people={people} onDone={done} onNone={() => setChecked([])} /> : null}
-        {page.issues.length === 0 ? (
-          <Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')}>
+        {found.error !== null ? null : page.issues.length === 0 ? (
+          <Empty icon={q === '' ? 'task' : 'search'} title={t(q === '' ? 'prj.list.none' : 'prj.list.empty')} body={t(q === '' ? 'prj.list.noneBody' : 'prj.list.emptyBody')}>
             {canEdit ? <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button> : null}
           </Empty>
         ) : group === 'none' ? (

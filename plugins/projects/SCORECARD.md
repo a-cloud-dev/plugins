@@ -72,25 +72,25 @@ Release build of a.cloud 2f877ebd without link-time optimisation, PostgreSQL 16 
 
 | Page | Median ms | Slowest ms | KB |
 | --- | --- | --- | --- |
-| work | 61 | 99 | 32 |
-| board | 52 | 57 | 32 |
-| backlog | 87 | 106 | 131 |
-| issues | 77 | 96 | 27 |
-| issues text | 112 | 120 | 27 |
-| issues query | 70 | 76 | 27 |
-| panel | 87 | 90 | 35 |
-| issue | 90 | 115 | 7 |
-| roadmap | 87 | 92 | 31 |
-| releases | 44 | 47 | 3 |
+| work | 60 | 107 | 34 |
+| board | 60 | 66 | 33 |
+| backlog | 85 | 99 | 136 |
+| issues | 73 | 80 | 28 |
+| issues text | 86 | 117 | 28 |
+| issues query | 58 | 60 | 28 |
+| panel | 75 | 78 | 37 |
+| issue | 58 | 60 | 7 |
+| roadmap | 49 | 51 | 32 |
+| releases | 23 | 24 | 3 |
 | reports, slowest of ten kinds over 180 days: sprint report | 61 | 62 | 36 |
 | reports, slowest single call: cumulative flow | 58 | 80 | 18 |
-| settings | 62 | 92 | 5 |
-| dashboard | 89 | 102 | 5 |
-| search | 60 | 72 | 27 |
-| directory | 30 | 33 | 4 |
-| small board | 50 | 53 | 10 |
+| settings | 40 | 43 | 5 |
+| dashboard | 65 | 65 | 5 |
+| search | 56 | 58 | 28 |
+| directory | 34 | 38 | 4 |
+| small board | 46 | 50 | 10 |
 
-The list with a search text is over the limit of 100 ms: 112 ms in this series, 79 ms on its own; its statement takes about 30 ms, 50 ms of the request are in the database.
+Every page is under 100 ms in the middle. The start page (107 ms) and the list with a search text (117 ms) were over it once in six calls. About 60 ms of a backlog request are spent in some 110 calls between plugin and platform, 40 ms in the database.
 
 Queries, measured the same way with 30,000 status changes added:
 
@@ -104,21 +104,37 @@ Queries, measured the same way with 30,000 status changes added:
 
 `was` with a time is over the limit.
 
-Not measured yet: actions, each on its own. In the browser an action with the new page behind it took 0.3 to 0.9 s by script, waits of the script included.
+Actions on the same project, 7 calls each, one rule switched on that hears the change of a priority:
+
+| Action | Median ms | Slowest ms |
+| --- | --- | --- |
+| create an issue | 40 | 64 |
+| edit the summary | 52 | 58 |
+| edit the priority, a rule is queued | 51 | 65 |
+| move to a status | 49 | 56 |
+| rank before another | 46 | 51 |
+| comment | 59 | 64 |
+| log work | 50 | 52 |
+| change 100 issues at once | 1965 | 2937 |
+
+A change of many issues is sent in portions of 25 with a progress bar, about half a second each.
 
 ## Screens looked at
 
-| Screen | 1440 light | 375 | Dark | Empty |
-| --- | --- | --- | --- | --- |
-| Backlog | yes | yes | yes | yes |
-| Issue list | yes | yes | yes | no |
-| Board | yes | no | no | text only by test |
-| Board settings | yes | no | no | no |
-| Issue | yes | yes | no | yes |
-| Project settings | yes | no | no | no |
-| Your work, roadmap, releases, reports, dashboard, search, directory | before the last changes | before the last changes | before the last changes | no |
+| Screen | 1440 light | 1440 dark | 768 light | 375 light | 375 dark | Empty | Error |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Your work | yes | yes | yes | before the last changes | before the last changes | no | - |
+| Dashboard | yes | yes | yes | before the last changes | before the last changes | by test | a gadget with a wrong query, by test |
+| Search, issue list | yes | yes | yes | yes | yes | yes | wrong query, yes |
+| Board | yes | yes | yes | no | empty only | yes | no |
+| Backlog | yes | yes | yes | yes | yes | yes | no |
+| Issue | yes | yes | yes | yes | not found only | yes | refused step, not found |
+| Roadmap, releases | yes | yes | yes | before the last changes | yes | yes | no |
+| Reports | yes | yes | yes | yes | yes | yes | - |
+| Settings, all eight parts | yes | details only | details only | workflow | yes | yes | no |
+| Board settings | yes | no | no | no | no | no | no |
 
-768 px, loading and error states still have to be looked at for every screen.
+Found this way and corrected: a wrong query named a position in a text nobody had typed; an empty project asked to change the filter; the button that deletes a status was cut off on the phone; the reason of a refused step was lost when it was taken with the key `s`; gadget buttons stood between title and content. Open: at 768 px the summary in tables is cut short, that needs the core. An unknown address leads to "Go to my files" of the platform. Loading states have not been looked at.
 
 ## Languages, keys, screen readers
 
@@ -141,6 +157,6 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 
 ## Next, worst first
 
-1. All screens in all sizes and states.
-2. Required fields and own fields per type.
+1. Required fields and own fields per type.
+2. The gaps in the table of screens.
 3. Then stages 3 to 5 of the plan.

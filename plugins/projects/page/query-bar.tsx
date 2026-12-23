@@ -74,7 +74,7 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
     <Stack gap={2}>
       <Row gap={2}>
         <SearchField label={t('prj.query.label')} placeholder={t('prj.query.placeholder')} value={text} onChange={(next) => setTyped({ base: found.q, text: next })} onSubmit={(next) => void load(next)} />
-        <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text>
+        {found.error === null ? <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text> : null}
         <Spacer />
         <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => void choose(id)} />
       </Row>

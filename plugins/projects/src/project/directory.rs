@@ -25,7 +25,7 @@ pub struct ProjectView {
     pub archived: bool,
     pub starred: bool,
     pub role: i32,
-    pub open_issues: i64,
+    pub open_issues: Option<i64>,
 }
 
 fn open_counts(visible: &Visible) -> Result<HashMap<i64, i64>> {
@@ -40,7 +40,11 @@ fn open_counts(visible: &Visible) -> Result<HashMap<i64, i64>> {
     Ok(rows.into_iter().collect())
 }
 
-pub fn views(projects: Vec<Project>, visible: &Visible) -> Result<Vec<ProjectView>> {
+fn views(
+    projects: Vec<Project>,
+    visible: &Visible,
+    counts: Option<&HashMap<i64, i64>>,
+) -> Result<Vec<ProjectView>> {
     let person = access::person();
     let stars: Vec<i64> = ProjectStar::query()
         .filter(ProjectStar::USER_ID.eq(person))
@@ -49,7 +53,6 @@ pub fn views(projects: Vec<Project>, visible: &Visible) -> Result<Vec<ProjectVie
         .map(|s| s.project_id)
         .collect();
     let names = Names::load(projects.iter().filter_map(|p| p.lead_id.clone()))?;
-    let counts = open_counts(visible)?;
     Ok(projects
         .into_iter()
         .map(|p| {
@@ -59,7 +62,7 @@ pub fn views(projects: Vec<Project>, visible: &Visible) -> Result<Vec<ProjectVie
                 lead_name: names.of(p.lead_id.as_deref()),
                 starred: stars.contains(&id),
                 role: visible.level(id).map_or(0, |l| l as i32),
-                open_issues: counts.get(&id).copied().unwrap_or(0),
+                open_issues: counts.map(|counts| counts.get(&id).copied().unwrap_or(0)),
                 archived: p.archived_at.is_some(),
                 key: p.key,
                 name: p.name,
@@ -80,13 +83,24 @@ pub fn all(visible: &Visible) -> Result<Vec<Project>> {
 }
 
 pub fn open() -> Result<Vec<ProjectView>> {
-    once::of("projects".to_owned(), || list("", false))
+    once::of("projects".to_owned(), || {
+        found("", false, &Visible::load()?, None)
+    })
 }
 
 pub fn list(text: &str, archived: bool) -> Result<Vec<ProjectView>> {
     let visible = Visible::load()?;
+    found(text, archived, &visible, Some(&open_counts(&visible)?))
+}
+
+fn found(
+    text: &str,
+    archived: bool,
+    visible: &Visible,
+    counts: Option<&HashMap<i64, i64>>,
+) -> Result<Vec<ProjectView>> {
     let text = text.trim();
-    let mut found: Vec<Project> = all(&visible)?
+    let mut found: Vec<Project> = all(visible)?
         .into_iter()
         .filter(|p| p.archived_at.is_some() == archived)
         .filter(|p| {
@@ -97,7 +111,7 @@ pub fn list(text: &str, archived: bool) -> Result<Vec<ProjectView>> {
         .collect();
     found.sort_by_key(|p| p.name.to_lowercase());
     found.truncate(DIRECTORY_LIMIT);
-    views(found, &visible)
+    views(found, visible, counts)
 }
 
 pub fn view(id: i64) -> Result<ProjectView> {
@@ -111,7 +125,8 @@ pub fn view(id: i64) -> Result<ProjectView> {
         ids: vec![id],
         levels: vec![(id, level)],
     };
-    views(vec![Project::get(Id::from(id))?], &visible)?
+    let counts = open_counts(&visible)?;
+    views(vec![Project::get(Id::from(id))?], &visible, Some(&counts))?
         .pop()
         .ok_or_else(crate::fail::not_found)
 }

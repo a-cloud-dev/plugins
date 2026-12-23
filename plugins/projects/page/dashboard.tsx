@@ -32,12 +32,12 @@ function Gadget({ data, names, onRemove }: { data: GadgetData; names: Names; onR
   const { gadget, total, error } = data
   return (
     <Section title={`${gadget.title} (${total})`}>
+      {error === null ? null : <Text tone="danger">{error}</Text>}
+      {gadget.kind === 'list' ? <IssueTable label={gadget.title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={['key', 'status']} /> : <Buckets data={data} />}
       <Row gap={1} align="end">
         <IconButton icon="open" label={`${t('prj.release.issues')}: ${gadget.title}`} onPress={() => void visit('get', listAddress('/search', { q: gadget.query }))} />
         <IconButton icon="close" label={`${t('prj.dashboard.remove')}: ${gadget.title}`} onPress={onRemove} />
       </Row>
-      {error === null ? null : <Text tone="danger">{error}</Text>}
-      {gadget.kind === 'list' ? <IssueTable label={gadget.title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={['priority', 'key', 'status']} /> : <Buckets data={data} />}
     </Section>
   )
 }

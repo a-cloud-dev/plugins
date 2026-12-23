@@ -46,7 +46,7 @@ export function Directory({ frame, found, q, archived }: DirectoryProps) {
             key={project.id}
             title={project.name}
             description={`${project.key} · ${kind(project)} · ${project.leadName ?? t('prj.unassigned')}`}
-            meta={plural('prj.directory.open', project.openIssues)}
+            meta={plural('prj.directory.open', project.openIssues ?? 0)}
             leading={[{ kind: 'avatar', name: project.name, colour: project.color, square: true }]}
             trailing={trailing(project)}
             to={projectHome(project)}

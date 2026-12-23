@@ -10,7 +10,7 @@ export type ProjectView = {
   archived: boolean
   starred: boolean
   role: number
-  openIssues: number
+  openIssues: number | null
 }
 
 export type FilterView = { id: number; name: string; query: string; ownerName: string; mine: boolean }

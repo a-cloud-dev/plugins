@@ -131,6 +131,8 @@ export const main: Record<string, string> = {
   'prj.link.remove': 'Remove link',
   'prj.links': 'Linked issues',
   'prj.list.columns': 'Columns',
+  'prj.list.none': 'No issues yet',
+  'prj.list.noneBody': 'Create the first one, or import a CSV file with the button above.',
   'prj.list.empty': 'No issues found',
   'prj.list.emptyBody': 'Change the filter or create a new issue.',
   'prj.list.next': 'Next',

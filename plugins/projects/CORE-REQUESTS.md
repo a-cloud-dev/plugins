@@ -20,6 +20,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Chart: lines, bars, areas | Burndown, velocity, cumulative flow and control chart are lists of numbers today. | `Chart kind series` with a table for screen readers |
 | Timeline with bars, dependencies and zoom | The roadmap is a board of months. | `Timeline rows bars links onMove` |
 | Graph editor | Drawing a workflow. | `Graph nodes edges onMove onConnect` |
+| Columns that give way by room, not by window | `hideOnNarrow` works below 768 px only and every column has the same fixed width. At 768 px seven columns stay and the growing one, the summary, is cut to about 15 letters; the same happens in a table inside a half-wide section. | `hideOnNarrow` by the width of the table, a least width for the `grow` column, `width: 'small' \| 'normal'` per column |
 | Actions in the header of a `Section` | "Start sprint" stands in its own line under the title. | `Section actions` |
 | A colour choice | The project colour is a list of colour names. | `ColourField` |
 | **Fault:** a `RichText` with `onSave` opens without focus | After a click on "Add a comment" or on a description the editor is open, but the first letters go to the page and run its keys: an `s` opens the status picker. Seen with a.cloud 2f877ebd: `document.activeElement` stays `BODY` for more than 3 s. People have to click twice. | `Editing` in `ui/RichText/field/RichField.tsx` calls `engine.focus()` when it opens |

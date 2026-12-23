@@ -76,7 +76,7 @@ fn create_issue(project: String, input: Json<Draft>) -> Result<Json<Created>> {
 fn list_issues(project: String, query: Query<Listing>) -> Result<Json<IssuePage>> {
     let id = resolve(&project)?;
     let key = crate::project::directory::view(id)?.key;
-    let scoped = crate::search::within(&key, &query.q);
+    let scoped = crate::search::within(&key, &query.q)?;
     run::search(&scoped, query.offset, 50).map(Json)
 }
 

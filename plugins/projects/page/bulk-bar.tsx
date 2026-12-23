@@ -10,7 +10,7 @@ type Asked = { change: Change; what: string }
 type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; onDone: (said: string) => void; onNone: () => void }
 
 const NONE = 'none'
-const AT_ONCE = 100
+const AT_ONCE = 25
 
 function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number; onYes: () => void; onClose: () => void }) {
   const t = useText()

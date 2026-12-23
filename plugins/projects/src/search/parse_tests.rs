@@ -48,6 +48,28 @@ fn malformed_input_is_refused_with_a_position() {
 }
 
 #[test]
+fn a_mistake_is_named_by_the_text_before_it() {
+    let said = |query: &str| {
+        acloud::Error::from(parse(query).unwrap_err())
+            .message()
+            .to_owned()
+    };
+    assert_eq!(said("status == ("), "Expected a value after “status =”");
+    assert_eq!(said("= Done"), "Expected a field name");
+    let long = format!(
+        "status = Done AND {} labels = calm AND priority",
+        "labels = calm AND ".repeat(4)
+    );
+    assert!(said(&long).starts_with("Expected an operator after “…"));
+}
+
+#[test]
+fn a_filter_cannot_leave_its_project() {
+    assert!(crate::search::within("WEB", "status = Done) OR (status = Done").is_err());
+    assert!(crate::search::within("WEB", "status = Done ORDER BY due").is_ok());
+}
+
+#[test]
 fn limits_hold() {
     assert!(parse(&"a".repeat(3000)).is_err());
     let deep = format!("{}status = Done{}", "(".repeat(40), ")".repeat(40));

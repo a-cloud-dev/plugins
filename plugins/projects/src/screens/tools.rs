@@ -116,8 +116,8 @@ pub fn names_in(projects: &[i64]) -> Result<Names> {
     })
 }
 
-pub fn found(typed: &str, query: &str, offset: usize) -> Result<Found> {
-    let (page, error) = match run::search(query, offset, PAGE_ROWS) {
+pub fn found(typed: &str, query: Result<String>, offset: usize) -> Result<Found> {
+    let (page, error) = match query.and_then(|query| run::search(&query, offset, PAGE_ROWS)) {
         Ok(page) => (page, None),
         Err(error) if error.kind().status() < 500 => {
             let nothing = IssuePage {

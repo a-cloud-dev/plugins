@@ -33,6 +33,17 @@ export function columnsOf(columns: readonly string[], t: Text, sorts: boolean): 
   ]
 }
 
+const HAS: Record<string, (issue: IssueRow) => boolean> = {
+  parent: (issue) => issue.parentKey !== null,
+  labels: (issue) => issue.labels.length > 0,
+  points: (issue) => issue.points !== null,
+  due: (issue) => issue.dueDate !== null,
+}
+
+export function filled(columns: readonly string[], issues: IssueRow[]): readonly string[] {
+  return columns.filter((column) => issues.some(HAS[column] ?? (() => true)))
+}
+
 function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
   return [
     ...flagMarks(issue, t('prj.issue.flagged')),

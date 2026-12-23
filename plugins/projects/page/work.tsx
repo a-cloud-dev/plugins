@@ -1,6 +1,7 @@
 import { AppHeader, Button, Empty, Section, useState } from '@a-cloud/ui'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
+import { filled } from './list-columns.ts'
 import { IssueTable } from './issue-table.tsx'
 import { useText } from './model.ts'
 import { Shell } from './shell.tsx'
@@ -22,11 +23,11 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: { assigne
       ) : (
         <>
           <Section title={t('prj.work.assigned')} hint={String(work.assigned.length)}>
-            <IssueTable label={t('prj.work.assigned')} issues={work.assigned} names={names} columns={SHOWN} empty={t('prj.work.noneAssigned')} />
+            <IssueTable label={t('prj.work.assigned')} issues={work.assigned} names={names} columns={filled(SHOWN, work.assigned)} empty={t('prj.work.noneAssigned')} />
           </Section>
           {work.recent.length > 0 ? (
             <Section title={t('prj.work.recent')}>
-              <IssueTable label={t('prj.work.recent')} issues={work.recent} names={names} columns={[...SHOWN, 'assignee']} />
+              <IssueTable label={t('prj.work.recent')} issues={work.recent} names={names} columns={filled([...SHOWN, 'assignee'], work.recent)} />
             </Section>
           ) : null}
         </>

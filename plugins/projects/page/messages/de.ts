@@ -132,6 +132,8 @@ export const main: Record<string, string> = {
   'prj.link.remove': 'Verknüpfung entfernen',
   'prj.links': 'Verknüpfte Vorgänge',
   'prj.list.columns': 'Spalten',
+  'prj.list.none': 'Noch keine Vorgänge',
+  'prj.list.noneBody': 'Den ersten erstellen oder oben eine CSV-Datei importieren.',
   'prj.list.empty': 'Keine Vorgänge gefunden',
   'prj.list.emptyBody': 'Ändere den Filter oder erstelle einen neuen Vorgang.',
   'prj.list.next': 'Weiter',

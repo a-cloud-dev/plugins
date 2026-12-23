@@ -1,4 +1,4 @@
-import { Button, IconButton, MultiSelectField, Properties, Property, Row, Section, Select, Stack, TextField, useState } from '@a-cloud/ui'
+import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, TextField, useState } from '@a-cloud/ui'
 import { statusSignal, useText } from './model.ts'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
@@ -10,20 +10,38 @@ const MOST_COLUMNS = 20
 export function Statuses({ config, change }: SettingsProps) {
   const t = useText()
   const [category, setCategory] = useState('todo')
+  const [opened, setOpened] = useState<number | null>(null)
+  const chosen = config.statuses.find((status) => status.id === opened)
+  const rename = (name: string, next: string) => void change({ action: 'renameStatus', id: opened, name, category: next })
   const categories = CATEGORIES.map((id) => ({ value: id, label: t(`prj.cat.${id}`) }))
   return (
     <Section title={t('prj.settings.statuses')} hint={t('prj.settings.statusesHint')}>
       <Stack gap={2}>
-        {config.statuses.map((status) => (
-          <Row key={status.id} gap={2}>
-            <TextField label={`${t('prj.field.status')}: ${status.name}`} maxLength={60} value={status.name} onCommit={(name) => { if (name.trim() !== '' && name !== status.name) void change({ action: 'renameStatus', id: status.id, name, category: status.category }) }} />
-            <Select compact label={`${t('prj.settings.category')}: ${status.name}`} value={status.category} options={categories} onChange={(next) => void change({ action: 'renameStatus', id: status.id, name: status.name, category: next })} />
-            <IconButton icon="trash" label={`${t('prj.delete')}: ${status.name}`} onPress={() => void change({ action: 'deleteStatus', id: status.id })} />
-          </Row>
-        ))}
-        <AddName label={t('prj.settings.statusName')} onAdd={(name) => change({ action: 'addStatus', name, category })}>
-          <Select label={t('prj.settings.category')} value={category} options={categories} onChange={setCategory} />
-        </AddName>
+        <List label={t('prj.settings.statuses')}>
+          {config.statuses.map((status) => (
+            <ListItem
+              key={status.id}
+              title={status.name}
+              meta={t(`prj.cat.${status.category}`)}
+              leading={[{ kind: 'icon', icon: 'check', label: t('prj.field.status'), signal: statusSignal(status, config.statuses) }]}
+              selected={status.id === opened}
+              actions={[{ id: 'delete', icon: 'trash', label: `${t('prj.delete')}: ${status.name}` }]}
+              onPress={() => setOpened(status.id === opened ? null : status.id)}
+              onAction={() => void change({ action: 'deleteStatus', id: status.id })}
+            />
+          ))}
+        </List>
+        {chosen ? (
+          <Stack gap={2}>
+            <TextField label={`${t('prj.field.status')}: ${chosen.name}`} autoFocus maxLength={60} value={chosen.name} onCommit={(name) => { if (name.trim() !== '' && name !== chosen.name) rename(name, chosen.category) }} />
+            <Select label={`${t('prj.settings.category')}: ${chosen.name}`} value={chosen.category} options={categories} onChange={(next) => rename(chosen.name, next)} />
+            <Row><Button variant="outlined" onPress={() => setOpened(null)}>{t('prj.close')}</Button></Row>
+          </Stack>
+        ) : (
+          <AddName label={t('prj.settings.statusName')} onAdd={(name) => change({ action: 'addStatus', name, category })}>
+            <Select label={t('prj.settings.category')} value={category} options={categories} onChange={setCategory} />
+          </AddName>
+        )}
       </Stack>
     </Section>
   )

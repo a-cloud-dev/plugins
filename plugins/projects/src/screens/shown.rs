@@ -31,7 +31,7 @@ pub fn home() -> Result<Answer> {
 
 pub fn search_issues(query: &Asked) -> Result<Answer> {
     let wanted = search::read(&query.q);
-    let mut found = tools::found(&query.q, &wanted, query.offset)?;
+    let mut found = tools::found(&query.q, Ok(wanted.clone()), query.offset)?;
     found.exported = !query.export.is_empty();
     let screen = show(&Search {
         frame: frame()?,
@@ -53,8 +53,9 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
     let panel = beside(id, &query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let project = directory::view(id)?;
-    let wanted = search::within(&project.key, &search::read(&query.q));
-    let mut found = tools::found(&query.q, &wanted, query.offset)?;
+    let key = project.key.clone();
+    let wanted = || search::within(&key, &search::read(&query.q));
+    let mut found = tools::found(&query.q, wanted(), query.offset)?;
     found.exported = !query.export.is_empty();
     let screen = show(&ProjectIssues {
         frame: frame()?,
@@ -69,7 +70,7 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
         "" => Ok(screen),
         _ => Ok(screen.file(
             "issues.csv",
-            &export::file(&wanted)?,
+            &export::file(&wanted()?)?,
             Presentation::Download,
         )),
     }
