@@ -78,9 +78,17 @@ fn group(wanted: Option<&str>) -> Result<Option<String>> {
 
 fn checked(input: &GadgetInput) -> Result<Checked> {
     let title = input::name(&input.title, 100)?;
-    search::check(&input.query)?;
+    if input.kind != "note" {
+        search::check(&input.query)?;
+    } else if input.query.chars().count() > 2000 {
+        return Err(fail::invalid(
+            "A text has at most 2,000 characters.",
+            "Ein Text hat höchstens 2.000 Zeichen.",
+        ));
+    }
     let (group_by, across) = match input.kind.as_str() {
-        "list" | "trend" | "sprint" | "burndown" => (None, None),
+        "list" | "trend" | "sprint" | "burndown" | "age" | "resolution" | "releases"
+        | "activity" | "note" => (None, None),
         "count" => (group(input.group_by.as_deref())?, None),
         "matrix" => (
             group(input.group_by.as_deref())?,

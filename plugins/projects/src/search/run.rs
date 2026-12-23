@@ -174,28 +174,42 @@ pub fn crossed(
 
 pub type SprintRow = (i64, String, String, Option<i64>, i64, i64, f64, f64);
 
-pub fn sprinting(query: &str, visible: &Visible) -> Result<Vec<SprintRow>> {
-    let compiled = compile::compile(&parse::parse(query)?, visible)?;
-    let Some(clause) = single(compiled.clauses, visible)? else {
-        return Ok(Vec::new());
+pub type AheadRow = (i64, String, String, String, Option<String>, i64, i64);
+
+macro_rules! asked {
+    ($name:ident, $text:expr, $row:ty) => {
+        pub fn $name(query: &str, visible: &Visible) -> Result<Vec<$row>> {
+            let compiled = compile::compile(&parse::parse(query)?, visible)?;
+            let Some(clause) = single(compiled.clauses, visible)? else {
+                return Ok(Vec::new());
+            };
+            acloud::db::statement($text)
+                .bind(visible.sight_of(clause.projects()))
+                .bind(Json(clause.parameter()))
+                .rows()
+        }
     };
-    acloud::db::statement(sql::SPRINTS)
-        .bind(visible.sight_of(clause.projects()))
-        .bind(Json(clause.parameter()))
-        .rows()
+    ($name:ident, $text:expr, $row:ty, since) => {
+        pub fn $name(query: &str, since: i64, visible: &Visible) -> Result<Vec<$row>> {
+            let compiled = compile::compile(&parse::parse(query)?, visible)?;
+            let Some(clause) = single(compiled.clauses, visible)? else {
+                return Ok(Vec::new());
+            };
+            acloud::db::statement($text)
+                .bind(visible.sight_of(clause.projects()))
+                .bind(Json(clause.parameter()))
+                .bind(since)
+                .rows()
+        }
+    };
 }
 
-pub fn flowing(query: &str, since: i64, visible: &Visible) -> Result<Vec<(i64, i64, i64)>> {
-    let compiled = compile::compile(&parse::parse(query)?, visible)?;
-    let Some(clause) = single(compiled.clauses, visible)? else {
-        return Ok(Vec::new());
-    };
-    acloud::db::statement(sql::FLOWING)
-        .bind(visible.sight_of(clause.projects()))
-        .bind(Json(clause.parameter()))
-        .bind(since)
-        .rows()
-}
+asked!(sprinting, sql::SPRINTS, SprintRow);
+asked!(ahead, sql::AHEAD, AheadRow);
+asked!(latest, sql::LATEST, (i64,));
+asked!(flowing, sql::FLOWING, (i64, i64, i64), since);
+asked!(ages, sql::AGES, (i64, i64, f64), since);
+asked!(solved, sql::SOLVED, (i64, i64, f64), since);
 
 pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {
     let visible = Visible::load()?;

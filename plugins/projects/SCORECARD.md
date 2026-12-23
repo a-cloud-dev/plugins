@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 43 equal, 16 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 164 tests of the server and 60 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 15 worse and 7 missing. The page has 134,112 bytes when compressed, of 250 KB, the built plugin 4,033,040. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 167 tests of the server and 61 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -92,7 +92,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Epic and version report. *View and understand the epic report* | 1 | equal | `tests/gathered.rs`, B: with the day it may be ready |
 | Epic and release burndown. *View and understand the epic burndown report*°, *What is the release burndown report*° | 1 | equal | `tests/upkeep.rs`, B: per sprint what was done and what was left, in the report of the epic and of the release; 68 ms with 10,000 issues, slowest 86; `8-epic-burndown` |
 | Working days. *Configure working days*° | 2 | equal | `tests/upkeep.rs`, `src/project/workdays.rs`, B: days of the week and single holidays; the ideal line stays level on them, cycle and lead time leave them out. Per project instead of per board |
-| Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | worse | `tests/dashboards.rs`, `page/ahead.test.ts`, B: shared, each sees only their own issues. Five kinds of gadget, Jira has many more |
+| Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | equal | `tests/dashboards.rs`, `tests/gadgets.rs`, `page/ahead.test.ts`, `page/choice.test.ts`, B: shared, each sees only their own issues. Eleven kinds of gadget: list, count, count by two fields, created and resolved, sprint progress, burndown, releases ahead, what happened last, age of open issues, time to resolve, text; `15-gadgets`. Of the gadgets of Jira Cloud missing: heat map of labels, time in status, calendar, bubble chart; the last two wait for elements |
 | Own work. *What is the For you page*° | 3 | equal | `tests/waiting.rs`, `page/upkeep.test.ts`, B as another person: comments waiting for an answer, overdue and due within 7 days, assigned, recently viewed; `8-your-work`. No approvals, there are none here |
 | Notices and quiet kinds. *Customize notifications in team-managed spaces* | 3 | equal | `tests/surfaces.rs`, `tests/quiet.rs`, B |
 
@@ -124,7 +124,6 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Summary, ring (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
-| Dashboards, more gadgets (2) | us |
 | Automation, web requests (2) | us |
 | Forms (2), development panel (2) | us, stage 5 |
 | Colour rows by a rule (1) | element: `Table` |
@@ -383,6 +382,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 1. All files of an issue in one download.
 2. A list of commands by key, and keys that can be switched off.
-3. More gadgets, rules over several projects.
+3. Rules over several projects.
 4. Stage 5: web requests in rules, development links, forms, webhooks.
 5. Listen to a screen reader.

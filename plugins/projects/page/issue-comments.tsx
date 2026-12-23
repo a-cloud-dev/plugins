@@ -124,8 +124,12 @@ function linkText(value: string, t: Translate): string {
   return `${t(`prj.link.${kind}`)} ${key}`
 }
 
+const spoken = (field: string, value: string | null, t: Translate): string | null => (field === 'priority' && value !== null && /^\d$/.test(value) ? t(priorityOf(Number(value)).key) : value)
+
 export function told(entry: PanelData['detail']['activity'][number], t: Translate): string {
-  const { field, oldValue: from, newValue: to } = entry
+  const { field } = entry
+  const from = spoken(field, entry.oldValue, t)
+  const to = spoken(field, entry.newValue, t)
   if (field === 'created') return t('prj.activity.created')
   if (field === 'attachment') return to ? t('prj.activity.attached', { file: to }) : t('prj.activity.detached', { file: from ?? '' })
   if (field === 'archive') return t(to ? 'prj.activity.archived' : 'prj.activity.restored')
@@ -144,7 +148,7 @@ const SENTENCES = new Set(['created', 'attachment', 'archive', 'flag', 'link'])
 function Side({ entry, value, statuses }: { entry: Told; value: string | null; statuses: Status[] }) {
   const t = useText()
   if (!value) return <Text tone="subtle">{t('prj.activity.empty')}</Text>
-  if (entry.field === 'priority') return <Text>{/^\d$/.test(value) ? t(priorityOf(Number(value)).key) : value}</Text>
+  if (entry.field === 'priority') return <Text>{spoken(entry.field, value, t) ?? value}</Text>
   if (entry.field !== 'status') return <Text>{value}</Text>
   const status = statuses.find(({ name }) => name === value)
   return <StatusChip label={value} signal={status ? statusSignal(status, statuses) : 'gray'} />

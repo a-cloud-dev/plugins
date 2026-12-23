@@ -3,15 +3,14 @@ import { useTurn } from './act.ts'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { ProjectHeader } from './header.tsx'
-import { together, told } from './issue-comments.tsx'
-import { dateTime, priorityMark, PRIORITIES, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { Changes } from './changes.tsx'
+import { priorityMark, PRIORITIES, statusSignal, typeMark, usePlural, useText } from './model.ts'
 import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { fits, isNarrowed, narrowedQuery, NONE, SummaryFilter } from './summary-filter.tsx'
 import type { Config, Frame, OverviewData, ProjectView } from './types.ts'
 
 const MOST_PEOPLE = 10
-const MOST_CHANGES = 8
 const COUNTS = [
   { id: 'completed', sign: 'done', signal: 'green', q: 'resolved >= -7d' },
   { id: 'updated', sign: 'edit', signal: 'blue', q: 'updated >= -7d' },
@@ -85,28 +84,6 @@ function linesOf(cells: OverviewData['cells'], config: Config, t: ReturnType<typ
   }
 }
 
-function Lately({ projectKey, changes }: { projectKey: string; changes: OverviewData['changes'] }) {
-  const t = useText()
-  const keys = [...new Set(changes.map(({ key }) => key))]
-  const groups = keys.flatMap((key) => {
-    const own = changes.filter((entry) => entry.key === key)
-    return together(own.map(({ change }) => change)).map((group) => ({ key, summary: own[0]!.summary, group }))
-  })
-  const latest = groups.sort((a, b) => b.group[0]!.id - a.group[0]!.id).slice(0, MOST_CHANGES)
-  return (
-    <Section title={t('prj.summary.changes')}>
-      <List label={t('prj.summary.changes')} empty={t('prj.summary.nothing')}>
-        {latest.map(({ key, summary, group }) => {
-          const { id, actorName, at } = group[0]!
-          const name = actorName ?? t('prj.deletedUser')
-          const lines = group.map((change) => told(change, t)).reverse()
-          return <ListItem key={id} title={`${key} ${summary}`.slice(0, 500)} leading={[{ kind: 'avatar', name }]} description={`${name} ${lines.join(', ')}`.slice(0, 500)} meta={dateTime(at, t)} to={issueAddress(projectKey, key)} />
-        })}
-      </List>
-    </Section>
-  )
-}
-
 function Epics({ projectKey, epics }: { projectKey: string; epics: OverviewData['epics'] }) {
   const t = useText()
   const plural = usePlural()
@@ -154,7 +131,9 @@ export function ProjectSummary({ frame, project, config, overview }: { frame: Fr
             <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>
           <Stack gap={4}>
-            <Lately projectKey={project.key} changes={overview.changes.filter((change) => fits(chosen, change))} />
+            <Section title={t('prj.summary.changes')}>
+              <Changes label={t('prj.summary.changes')} changes={overview.changes.filter((change) => fits(chosen, change))} />
+            </Section>
             {isNarrowed(chosen) ? null : <Epics projectKey={project.key} epics={overview.epics} />}
             {isNarrowed(chosen) ? null : <Components components={overview.components} onOpen={list} />}
             <Shares title={t('prj.summary.types')} lines={types} onOpen={list} />

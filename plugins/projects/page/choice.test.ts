@@ -147,3 +147,32 @@ test('a card takes its colour from the chosen rule', () => {
   expect(by('assignee', 3)).toBeUndefined()
   expect(by('type', 0)).not.toBe(by('type', 1))
 })
+
+test('gadgets show ages, releases, changes and a text', async () => {
+  const names = { projects: [], statuses: [], types: [], people: {} }
+  const blank = { total: 3, issues: [], buckets: [], columns: [], lines: [], weeks: [], sprints: [], burndown: [], days: [], ahead: [], changes: [], error: null }
+  const gadget = (id: number, kind: string, more: object, query = '') => ({ ...blank, gadget: { id, title: kind, kind, query, groupBy: null, across: null }, ...more })
+  const change = { id: 4, actorName: 'Maya', field: 'priority', oldValue: '3', newValue: '4', at: 5 }
+  const gadgets = [
+    gadget(1, 'age', { days: [{ at: 1_800_000_000, issues: 3, days: 4.5 }, { at: 1_800_604_800, issues: 0, days: null }] }),
+    gadget(2, 'releases', { ahead: [{ id: 7, name: 'Summer', project: 'Harbour', projectKey: 'WEB', date: '2027-02-01', issues: 4, done: 1 }] }),
+    gadget(3, 'activity', { changes: [{ key: 'WEB-3', summary: 'Sail', kind: 1, priority: 3, person: '', change }] }),
+    gadget(4, 'note', {}, 'Stand-up at nine\n\nQuay 4'),
+  ]
+  const page = await openPage({ view: 'Dashboard', data: { frame, names, gadgets, dashboards: [], chosen: null, wall: false } })
+  expect(page.find('Chart', 'age').props.series[0]?.values).toEqual([4.5, null])
+  expect(page.find('ListItem', 'Summer').props).toMatchObject({ to: '/WEB/releases', trailing: [{ value: 0.25 }] })
+  expect(page.find('ListItem', 'WEB-3 Sail').props.to).toBe('/WEB/issues/WEB-3')
+  expect(page.find('ListItem', 'WEB-3 Sail').props.description).toBe('Maya changed the priority from Medium to High')
+  expect(page.all('Text').map((text) => text.children.join(''))).toEqual(expect.arrayContaining(['Stand-up at nine', 'Quay 4']))
+
+  await page.press(page.find('Button', 'Add gadget'))
+  await page.change(page.find('TextField', 'Title'), 'Where')
+  await page.change(page.find('Select', 'Gadget'), 'age')
+  expect(page.find('TextField', 'Query').props.value).toBe('statusCategory != Done')
+  await page.change(page.find('Select', 'Gadget'), 'note')
+  await page.change(page.find('TextField', 'Text'), 'Quay 5')
+  await page.fire(page.all('Form').at(-1)!, 'submit', null)
+  expect(page.visits.at(-1)?.data).toMatchObject({ change: { gadget: { title: 'Where', kind: 'note', query: 'Quay 5' } } })
+  page.close()
+})

@@ -1,9 +1,11 @@
 import { Chart, List, ListItem, Section, Stack, Text, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
+import { Changes } from './changes.tsx'
+import { get } from './generated.ts'
 import { listAddress } from './address.ts'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
-import { dayOf, priorityOf, shortDate, useText } from './model.ts'
+import { dateOf, dayOf, priorityOf, shortDate, usePlural, useText } from './model.ts'
 import { burndownOf } from './report-charts.ts'
 import type { GadgetData, Names } from './types.ts'
 
@@ -79,6 +81,35 @@ function Burndown({ data }: { data: GadgetData }) {
   )
 }
 
+function Days({ data }: { data: GadgetData }) {
+  const t = useText()
+  const plural = usePlural()
+  if (data.days.every(({ days }) => days === null)) return <Text tone="muted">{t('prj.dashboard.none')}</Text>
+  const notes = data.days.map(({ issues }) => plural('prj.plan.issues', issues))
+  const series = [{ id: 'days', label: t(`prj.dashboard.${data.gadget.kind}Days`), signal: 'violet' as const, values: data.days.map(({ days }) => days) }]
+  return <Chart label={data.gadget.title} kind="bar" x={{ kind: 'days', label: t('prj.report.week'), values: data.days.map(({ at }) => dayOf(at)), notes }} series={series} />
+}
+
+function Releases({ data }: { data: GadgetData }) {
+  const t = useText()
+  return (
+    <List label={data.gadget.title} empty={t('prj.dashboard.noRelease')}>
+      {data.ahead.map(({ id, name, project, projectKey, date, issues, done }) => {
+        const progress = t('prj.release.progress', { done, total: issues })
+        return <ListItem key={id} title={name} description={[project, progress, ...(date === null ? [] : [t('prj.release.due', { date: dateOf(date, t) })])].join(' · ')} trailing={[{ kind: 'progress', value: done / Math.max(1, issues), label: progress }]} to={get(`/${projectKey}/releases`)} />
+      })}
+    </List>
+  )
+}
+
+function Note({ text }: { text: string }) {
+  return (
+    <Stack gap={1}>
+      {text.split('\n').filter((line) => line.trim() !== '').map((line, at) => <Text key={at}>{line}</Text>)}
+    </Stack>
+  )
+}
+
 function Content({ data, names }: { data: GadgetData; names: Names }) {
   const t = useText()
   const { kind, title } = data.gadget
@@ -87,6 +118,10 @@ function Content({ data, names }: { data: GadgetData; names: Names }) {
   if (kind === 'sprint') return <Sprints data={data} />
   if (kind === 'burndown') return <Burndown data={data} />
   if (kind === 'trend') return <Trend data={data} />
+  if (kind === 'age' || kind === 'resolution') return <Days data={data} />
+  if (kind === 'releases') return <Releases data={data} />
+  if (kind === 'activity') return <Changes label={title} changes={data.changes} />
+  if (kind === 'note') return <Note text={data.gadget.query} />
   return <IssueTable label={title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={filled(['key', 'status'], data.issues)} />
 }
 
@@ -96,10 +131,11 @@ export function Gadget({ data, names, onEdit }: GadgetProps) {
   const t = useText()
   const visit = useTurn()
   const { gadget, total, error } = data
-  const actions = [{ id: 'open', label: t('prj.release.issues') }, ...(onEdit ? [{ id: 'edit', label: t('prj.edit') }] : [])]
+  const isNote = gadget.kind === 'note'
+  const actions = [...(isNote ? [] : [{ id: 'open', label: t('prj.release.issues') }]), ...(onEdit ? [{ id: 'edit', label: t('prj.edit') }] : [])]
   const act = (id: string) => (id === 'edit' ? onEdit?.() : void visit('get', listAddress('/search', { q: gadget.query })))
   return (
-    <Section title={`${gadget.title} (${total})`} actions={actions} onAction={act}>
+    <Section title={isNote || gadget.kind === 'activity' ? gadget.title : `${gadget.title} (${total})`} actions={actions} onAction={act}>
       {error === null ? <Content data={data} names={names} /> : <Text tone="danger">{error}</Text>}
     </Section>
   )

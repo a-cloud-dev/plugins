@@ -69,7 +69,7 @@ test('a new issue shows the start values of its type and a person can take them 
 })
 
 test('a wallboard turns its pages of four gadgets and is left with a key', async () => {
-  const gadget = (id: number, title: string) => ({ gadget: { id, title, kind: 'list', query: '', groupBy: null, across: null }, total: 0, issues: [], buckets: [], columns: [], lines: [], weeks: [], sprints: [], burndown: [], error: null })
+  const gadget = (id: number, title: string) => ({ gadget: { id, title, kind: 'list', query: '', groupBy: null, across: null }, total: 0, issues: [], buckets: [], columns: [], lines: [], weeks: [], sprints: [], burndown: [], days: [], ahead: [], changes: [], error: null })
   const page = await openPage({ view: 'Dashboard', data: { frame, names: { projects: [], statuses: [], types: [], people: {} }, gadgets: ['One', 'Two', 'Three', 'Four', 'Five'].map((title, at) => gadget(at, title)), dashboards: [{ id: 5, name: 'Team', mine: true, ownerName: 'Maya' }], chosen: 5, wall: true } })
   const titles = () => page.all('Section').map((section) => section.props.title).sort()
 

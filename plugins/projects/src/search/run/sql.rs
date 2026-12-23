@@ -162,3 +162,40 @@ pub const GROUPED: &str = concat!(
     matching!("$2"),
     " GROUP BY 1 ORDER BY 2 DESC, 1"
 );
+
+pub const AGES: &str = concat!(
+    r#"WITH "hit" AS (SELECT i."created_at" AS "made", i."resolved_at" AS "closed" FROM "issue" i"#,
+    scope!(),
+    matching!("$2"),
+    r#") SELECT "week", count(*), cast(avg("end" - "made") / 86400.0 AS double precision)
+  FROM (SELECT cast("n" AS bigint) AS "week", $3 + (cast("n" AS bigint) + 1) * 604800 AS "end"
+    FROM jsonb_array_elements_text('[0,1,2,3,4,5,6,7]'::jsonb) "n") w
+  JOIN "hit" ON "made" < "end" AND ("closed" IS NULL OR "closed" >= "end")
+  GROUP BY "week""#
+);
+
+pub const SOLVED: &str = concat!(
+    r#"SELECT (i."resolved_at" - $3) / 604800 AS "week", count(*),
+  cast(avg(i."resolved_at" - i."created_at") / 86400.0 AS double precision) FROM "issue" i"#,
+    scope!(),
+    matching!("$2"),
+    r#" AND i."resolved_at" >= $3 GROUP BY 1"#
+);
+
+pub const AHEAD: &str = concat!(
+    r#"SELECT f."id", f."name", p."name", p."key", f."release_date", count(*), count(i."resolved_at")
+  FROM "issue" i JOIN "issue_version" h ON h."issue_id" = i."id"
+  JOIN "fix_version" f ON f."id" = h."version_id" AND NOT f."released" AND NOT f."archived"
+  JOIN "project" p ON p."id" = f."project_id""#,
+    scope!(),
+    matching!("$2"),
+    r#" GROUP BY f."id", f."name", p."name", p."key", f."release_date"
+  ORDER BY f."release_date" NULLS LAST, f."id" LIMIT 20"#
+);
+
+pub const LATEST: &str = concat!(
+    r#"SELECT i."id" FROM "issue" i"#,
+    scope!(),
+    matching!("$2"),
+    r#" ORDER BY i."updated_at" DESC, i."id" DESC LIMIT 20"#
+);

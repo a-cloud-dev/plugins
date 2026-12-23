@@ -1,6 +1,6 @@
 # Status of Projects, 2026-12-23
 
-**Now:** more gadgets on the dashboard. Done today: rules of a.cloud with one test program, files from the Drive, files as tiles or list, keys switched off per person.
+**Now:** rules over several projects. Done today: rules of a.cloud with one test program, files from the Drive, files as tiles or list, keys switched off per person, five more gadgets.
 
 **Next:** stage 5 without the network (development links, forms).
 

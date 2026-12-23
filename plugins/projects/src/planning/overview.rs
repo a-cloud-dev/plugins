@@ -98,6 +98,12 @@ const CHANGES: &str = concat!(
     ORDER BY a."id" DESC LIMIT $3"#
 );
 
+const CHANGES_OF: &str = r#"SELECT a."id", concat(p."key", '-', i."number"), i."summary",
+      i."type_id", i."priority", coalesce(i."assignee_id", '')
+    FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id" JOIN "project" p ON p."id" = i."project_id"
+    WHERE a."issue_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+    ORDER BY a."id" DESC LIMIT $2"#;
+
 type CellRow = (i64, i64, i32, String, i64, i64, i64, i64, i64);
 
 fn cells(project: i64) -> Result<Vec<Cell>> {
@@ -174,6 +180,18 @@ fn changes(project: i64) -> Result<Vec<Happened>> {
         .bind(access::sight()?)
         .bind(MOST_CHANGES as i64)
         .rows()?;
+    happened(found)
+}
+
+pub fn changes_of(issues: Vec<i64>) -> Result<Vec<Happened>> {
+    let found = acloud::db::statement(CHANGES_OF)
+        .bind(Json(issues))
+        .bind(MOST_CHANGES as i64)
+        .rows()?;
+    happened(found)
+}
+
+fn happened(found: Vec<ChangeRow>) -> Result<Vec<Happened>> {
     let ids: Vec<i64> = found.iter().map(|(id, ..)| *id).collect();
     let held = Activity::query().filter(Activity::ID.is_in(ids)).all()?;
     let held = secrecy::without_hidden_links(held)?;

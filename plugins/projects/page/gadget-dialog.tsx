@@ -3,7 +3,8 @@ import { Buttons } from './ask.tsx'
 import { useText } from './model.ts'
 import type { Frame, Gadget } from './types.ts'
 
-const KINDS = ['list', 'count', 'matrix', 'trend', 'sprint', 'burndown']
+const KINDS = ['list', 'count', 'matrix', 'trend', 'sprint', 'burndown', 'releases', 'activity', 'age', 'resolution', 'note']
+const START: Record<string, string> = { sprint: '', burndown: '', releases: '', activity: '', age: 'statusCategory != Done', resolution: '', note: '' }
 const GROUPS = ['status', 'priority', 'assignee', 'type', 'project']
 const FIRST_QUERY = 'assignee = currentUser() AND statusCategory != Done'
 
@@ -22,6 +23,10 @@ export function GadgetDialog({ gadget, place, onAct, filters, error, onSave, onC
     const { groupBy, across, ...rest } = draft
     if (await onSave({ ...rest, groupBy: isGrouped ? groupBy : null, across: draft.kind === 'matrix' ? across : null })) onClose()
   }
+  const choose = (kind: string) => {
+    const isUntouched = draft.query === (START[draft.kind] ?? FIRST_QUERY)
+    set({ kind, ...(kind === 'matrix' ? { groupBy: 'assignee', across: 'status' } : {}), ...(isUntouched || kind === 'note' || draft.kind === 'note' ? { query: START[kind] ?? FIRST_QUERY } : {}) })
+  }
   const pick = (id: string) => {
     const filter = filters.find((entry) => String(entry.id) === id)
     if (filter) set({ query: filter.query, title: draft.title || filter.name })
@@ -36,11 +41,11 @@ export function GadgetDialog({ gadget, place, onAct, filters, error, onSave, onC
     <Dialog title={gadget?.title ?? t('prj.dashboard.add')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
         <TextField label={t('prj.dashboard.title')} required autoFocus maxLength={100} value={draft.title} onChange={(title) => set({ title })} />
-        <Select label={t('prj.dashboard.kind')} value={draft.kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.dashboard.${id}`) }))} onChange={(kind) => set(kind === 'matrix' ? { kind, groupBy: 'assignee', across: 'status' } : (kind === 'sprint' || kind === 'burndown') && draft.query === FIRST_QUERY ? { kind, query: '' } : { kind })} />
+        <Select label={t('prj.dashboard.kind')} value={draft.kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.dashboard.${id}`) }))} onChange={choose} />
         {isGrouped ? <Select label={t('prj.dashboard.groupBy')} value={draft.groupBy} options={groups} onChange={(groupBy) => set({ groupBy })} /> : null}
         {draft.kind === 'matrix' ? <Select label={t('prj.dashboard.across')} value={draft.across} options={groups} onChange={(across) => set({ across })} /> : null}
-        {filters.length > 0 ? <Select label={t('prj.dashboard.filter')} value={String(filters.find((filter) => filter.query === draft.query)?.id ?? '')} options={[{ value: '', label: '—' }, ...filters.map((filter) => ({ value: String(filter.id), label: filter.name }))]} onChange={pick} /> : null}
-        <TextField label={t('prj.dashboard.query')} maxLength={2000} value={draft.query} onChange={(query) => set({ query })} />
+        {draft.kind !== 'note' && filters.length > 0 ? <Select label={t('prj.dashboard.filter')} value={String(filters.find((filter) => filter.query === draft.query)?.id ?? '')} options={[{ value: '', label: '—' }, ...filters.map((filter) => ({ value: String(filter.id), label: filter.name }))]} onChange={pick} /> : null}
+        {draft.kind === 'note' ? <TextField label={t('prj.dashboard.text')} multiline maxLength={2000} value={draft.query} onChange={(query) => set({ query })} /> : <TextField label={t('prj.dashboard.query')} maxLength={2000} value={draft.query} onChange={(query) => set({ query })} />}
         <Buttons label={t(gadget ? 'prj.save' : 'prj.create')} disabled={draft.title.trim() === ''} onClose={onClose}>
           {gadget ? <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => { onClose(); onAct(id as GadgetAction) }} /> : null}
         </Buttons>

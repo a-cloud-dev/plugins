@@ -1,4 +1,5 @@
 pub mod change;
+mod measured;
 
 use std::collections::HashMap;
 
@@ -10,6 +11,7 @@ use crate::dates::{self, DAY};
 use crate::fail;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
+use crate::planning::overview::Happened;
 use crate::planning::reports::{self, BurndownPoint, ThroughputPoint};
 use crate::search::run;
 use crate::tables::{Dashboard, Gadget};
@@ -77,6 +79,9 @@ pub struct Found {
     pub weeks: Vec<ThroughputPoint>,
     pub sprints: Vec<Running>,
     pub burndown: Vec<BurndownPoint>,
+    pub days: Vec<measured::Days>,
+    pub ahead: Vec<measured::Ahead>,
+    pub changes: Vec<Happened>,
 }
 
 #[acloud::data]
@@ -169,16 +174,19 @@ fn matrix(query: &str, (group, across): (&str, &str), visible: &Visible) -> Resu
     })
 }
 
+fn since() -> i64 {
+    (dates::now().div_euclid(DAY) - WEEKS * 7 + 1) * DAY
+}
+
 fn trend(query: &str, visible: &Visible) -> Result<Found> {
-    let first = dates::now().div_euclid(DAY) - WEEKS * 7 + 1;
-    let found = run::flowing(query, first * DAY, visible)?;
+    let found = run::flowing(query, since(), visible)?;
     let weeks = (0..WEEKS).map(|week| {
         let (created, resolved) = found
             .iter()
             .find(|(at, _, _)| *at == week)
             .map_or((0, 0), |(_, created, resolved)| (*created, *resolved));
         ThroughputPoint {
-            at: (first + week * 7) * DAY,
+            at: since() + week * 7 * DAY,
             created,
             resolved,
         }
@@ -231,6 +239,11 @@ fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<Found> {
         ("trend", _, _) => trend(query, visible),
         ("sprint", _, _) => running(query, visible),
         ("burndown", _, _) => burning(query, visible),
+        ("age", _, _) => measured::ages(query, visible),
+        ("resolution", _, _) => measured::solved(query, visible),
+        ("releases", _, _) => measured::releases(query, visible),
+        ("activity", _, _) => measured::activity(query, visible),
+        ("note", _, _) => Ok(Found::default()),
         _ => {
             let wanted = run::Wanted {
                 query,
