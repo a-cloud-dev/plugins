@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 161,757 bytes when compressed, of 250 KB, the built plugin 4,644,973. Checked with SDK caa4e90 and a.cloud 5aec211c: `acloud-plugin check` and `build` are green, 213 tests of the server and 110 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 162,049 bytes when compressed, of 250 KB, the built plugin 4,644,973. Checked with SDK caa4e90 and a.cloud 5aec211c: `acloud-plugin check` and `build` are green, 213 tests of the server and 111 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -349,7 +349,7 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | Key `m` to comment, `[` to fold | `m` yes, in the panel and on the page of an issue, B; `[` no |
 | A new label typed into the field | yes, in its own line; not inside the choice (core) |
 | Change the status of a subtask in the list | yes, `page/page.test.ts`, B |
-| Previous and next on the full page | no; with `j` and `k` beside a list |
+| Previous and next on the full page | yes, by arrow or `j` and `k`, in the order of the list, board or search the issue was opened from, B, `33-next-in-the-list`; gone after the page is loaded anew |
 | Development, automation runs on the issue, pinned fields | no |
 
 ## What a strict reviewer who prefers Jira would say
@@ -401,6 +401,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Previous and next on the page of an issue.
+1. A second walk, as the lead of a project.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

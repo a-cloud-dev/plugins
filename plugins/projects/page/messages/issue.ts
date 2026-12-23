@@ -146,6 +146,8 @@ export const issue: Texts = {
     create: ['Create issue', 'Vorgang erstellen'],
     created: ['{key} created', '{key} erstellt'],
     view: ['Open', 'Öffnen'],
+    previous: ['Previous issue in the list', 'Voriger Vorgang der Liste'],
+    next: ['Next issue in the list', 'Nächster Vorgang der Liste'],
     dates: ['Created {created}, updated {updated}', 'Erstellt {created}, geändert {updated}'],
     editSummary: ['Edit summary', 'Zusammenfassung bearbeiten'],
     fewerFields: ['Fewer fields', 'Weniger Felder'],

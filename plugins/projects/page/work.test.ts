@@ -1,7 +1,8 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { board, frame, issue, panel, project } from './samples.ts'
+import { neighboursOf } from './walk.ts'
+import { board, config, frame, issue, panel, project } from './samples.ts'
 
 test('the keys can be turned off, sending and closing by key stay', async () => {
   const work = { assigned: [], recent: [], due: [], waiting: [] }
@@ -71,4 +72,12 @@ test('the command menu offers what can be done with the open issue', async () =>
   await page.fire(page.find('CommandPicker', 'Change priority'), 'choose', '4')
   expect(page.visits.at(-1)?.data).toMatchObject({ patch: { priority: 4 } })
   page.close()
+})
+
+test('the page of an issue leads to the one before and the one after in the list it was opened from', async () => {
+  const issues = [issue(1, 10, null), issue(2, 10, null), issue(3, 11, null)]
+  const list = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found: { q: '', offset: 0, error: null, exported: '', page: { issues, total: 3 } }, panel: null } })
+  list.close()
+  expect(neighboursOf('WEB-9')).toBeNull()
+  expect(neighboursOf('WEB-1')).toEqual({ at: 1, total: 3, before: undefined, after: 'WEB-2' })
 })

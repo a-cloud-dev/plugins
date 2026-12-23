@@ -8,6 +8,7 @@ import { IssueTable } from './issue-table.tsx'
 import { dateTime, isWritable, useText } from './model.ts'
 import { Notices } from './notices.tsx'
 import { Shell } from './shell.tsx'
+import { useWalk } from './walk.ts'
 import type { Frame, IssueRow, Names } from './types.ts'
 
 type Waiting = { id: number; key: string; project: string; summary: string; author: string | null; text: string; at: number; mentioned: boolean }
@@ -40,6 +41,7 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
   const first = !frame.projects.some(isWritable)
   const dueIds = work.due.map((issue) => issue.id)
   const later = work.assigned.filter((issue) => !dueIds.includes(issue.id))
+  useWalk([...new Set([...work.due, ...later, ...work.recent].map((issue) => issue.key))])
   return (
     <Shell frame={frame} title={t('prj.nav.work')} active="work" back={get('/')} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.work')}>

@@ -3,6 +3,7 @@ import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
+import { Steps } from './issue-steps.tsx'
 import { useOffers } from './offers.ts'
 import type { IssueProps } from './issue.tsx'
 import { may, typeLook, useText } from './model.ts'
@@ -75,6 +76,8 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
       {full ? (
         <Row gap={2}>
           <Crumbs label={t('prj.issue.path')} items={[...(parent ? [{ label: (detail.issue.parentSummary ?? parent).slice(0, 200), to: get(`/${project.key}/issues/${parent}`) }] : []), { label: detail.issue.key }]} />
+          <Spacer />
+          <Steps issue={detail.issue.key} />
           {menu}
         </Row>
       ) : null}

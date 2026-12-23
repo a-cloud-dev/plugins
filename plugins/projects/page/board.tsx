@@ -1,8 +1,9 @@
 import { Board, Button, Callout, Empty, Row, SearchField, Spacer, Text, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Cursor } from './cursor.tsx'
 import { Key } from './key.tsx'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
-import { besideKey, boardCards, boardColumns, moveOf, nextKey, viewOf } from './board-model.ts'
+import { besideKey, boardCards, boardColumns, moveOf, orderedKeys, viewOf } from './board-model.ts'
 import { optionsOf, quickly, type Choice } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
 import { ALL, BoardTools } from './board-tools.tsx'
@@ -48,10 +49,6 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
   const grouping = GROUPS.find((entry) => entry === (group === '' ? setup.settings.swimlane : group)) ?? 'none'
   const view = viewOf(board, config, { issues, grouping, t, canEdit })
   const open = (key: string) => void visit('get', boardAddress(project.key, { ...which, issue: key }))
-  const step = (by: number) => {
-    const key = nextKey(view, selected, by)
-    if (key) open(key)
-  }
   const beside = (by: number) => {
     const key = besideKey(view, selected, by)
     if (key) open(key)
@@ -96,8 +93,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
         onQuickadd={canEdit ? (entry) => void add(entry) : undefined}
       />
       )}
-      <Key keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
-      <Key keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
+      <Cursor keys={orderedKeys(view)} selected={selected} onOpen={open} />
       <Key keys="n" label={t('prj.board.nextColumn')} onPress={() => beside(1)} />
       <Key keys="p" label={t('prj.board.previousColumn')} onPress={() => beside(-1)} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}

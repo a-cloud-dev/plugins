@@ -130,8 +130,6 @@ export function besideKey(view: View, selected: string | undefined, step: number
   return next?.[Math.min(Math.max(row, 0), next.length - 1)]?.key
 }
 
-export function nextKey(view: View, selected: string | undefined, step: number): string | undefined {
-  const ordered = view.columns.flatMap((column) => view.issues.filter((issue) => columnOf(view, issue) === String(column.id)))
-  const at = ordered.findIndex((issue) => issue.key === selected)
-  return ordered[at === -1 ? 0 : Math.min(ordered.length - 1, Math.max(0, at + step))]?.key
+export function orderedKeys(view: View): string[] {
+  return view.columns.flatMap((column) => view.issues.filter((issue) => columnOf(view, issue) === String(column.id)).map((issue) => issue.key))
 }
