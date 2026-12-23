@@ -92,7 +92,7 @@ export function RichField({ field, value, label, placeholder, offered, autoFocus
       onInput={(event) => read((event.nativeEvent as InputEvent).data ?? null)}
       onKeyDown={pressed}
       onPaste={(event) => take(event, event.clipboardData)}
-      onDrop={(event) => take(event, event.dataTransfer)}
+      onDrop={(event) => event.dataTransfer.files.length === 0 && take(event, event.dataTransfer)}
     />
   )
 }

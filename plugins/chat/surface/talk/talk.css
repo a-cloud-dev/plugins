@@ -138,6 +138,8 @@ kbd{font:12px Inter,sans-serif;color:var(--muted-foreground)}
 .everywhere{display:flex;align-items:center;gap:6px;padding:6px 4px 0;font-size:13px;color:var(--muted-foreground)}
 .files{list-style:none;display:flex;flex-wrap:wrap;gap:6px;padding:0 10px 6px}
 .files li{display:flex;align-items:center;gap:6px;max-width:260px;padding:2px 2px 2px 8px;border:1px solid var(--border);border-radius:8px;font-size:13px}
+[data-drop]{position:relative}
+[data-drop]::after{content:attr(data-drop);position:absolute;z-index:20;inset:8px;display:grid;place-items:center;border:2px dashed var(--primary);border-radius:8px;font-weight:600;color:var(--primary);background:color-mix(in srgb,var(--background) 88%,transparent);pointer-events:none}
 .offered{position:absolute;z-index:5;left:20px;right:20px;bottom:100%;padding:4px;border:1px solid var(--border);border-radius:8px;background:var(--popover);box-shadow:0 -4px 20px rgb(0 0 0/.12)}
 .offered button{display:flex;gap:10px;width:100%;padding:6px 10px;border-radius:6px;font-size:14px;text-align:left}
 .offered button[aria-selected=true]{color:var(--selected-foreground);background:var(--selected)}

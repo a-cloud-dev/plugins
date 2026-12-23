@@ -28,7 +28,7 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
 | Meetings: the next one with its people, Join and a link to copy beside the list of two weeks | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`. The week view waits for the calendar element |
-| Calls: people with buttons for video and audio beside the history, a call button in each row | done, without picture and sound: CR 15 |
+| Calls: people with buttons for video and audio beside the history, a call button in each row | done, picture and sound wait for the service |
 | Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
 | Drafts in the list, saved messages in the menu of the person | done |
 
@@ -47,7 +47,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | 3 | Answer with the message quoted | equal | run | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Mention a person or everybody | equal | run, `a_mention_counts_and_is_listed_under_activity` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
 | 3 | Format, seen while writing | equal | run with 12 cases: keys, buttons, lists, quote, code, a part of a word, signs `*so*`, lists by `- ` and `1. `; `what is formatted in the field is sent with signs`. No tables, colours or headings | [page](https://support.microsoft.com/en-us/teams/chat/format-a-message-in-microsoft-teams) |
-| 3 | Send files and pictures | worse | run for choosing. Up to 20 MB. The conversation stays at its end while pictures load (four pages at once, three times). Dropping and pasting not tried. Opening takes a dialog: CR 5 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Send files and pictures | worse | run for choosing. Up to 20 MB. The conversation stays at its end while pictures load (four pages at once, three times). Dropping anywhere in the conversation and pasting tried with made events in a browser, not by hand from a desktop. Opening takes a dialog: CR 5 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Pin, mute, mark unread | equal | `conversations_are_starred_and_sorted_into_own_sections`, `commands_do_what_they_say`. A chat cannot be hidden | [page](https://support.microsoft.com/en-us/teams/chat/hide-unhide-mute-add-a-chat-to-favorites-or-mark-a-chat-as-unread-in-microsoft-teams) |
 | 3 | Seen marks | equal | seen in a picture. All names, not only the first 20 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 2 | Group chat with a name | equal | `people_are_invited_removed_and_written_to` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
@@ -82,7 +82,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 
 | Weight | Function in Teams | State | Proof or gap | Help |
 | --- | --- | --- | --- | --- |
-| 3 | Picture and sound | missing | waits for `CallRoom`: CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/use-meeting-controls-in-microsoft-teams) |
+| 3 | Picture and sound | missing | waits for the service: CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/use-meeting-controls-in-microsoft-teams) |
 | 3 | Join from the list or with a link or code | worse | run. The link is copied from the next meeting. No link in the calendar entry: CR 17 | [page](https://support.microsoft.com/en-us/teams/meetings/join-a-meeting-in-microsoft-teams) |
 | 3 | Meet now | worse | run, `meeting_now_opens_a_call_page`. Without picture and sound | [page](https://support.microsoft.com/en-us/teams/meetings/start-an-instant-meeting-in-microsoft-teams) |
 | 3 | Plan with people, repeat, in the calendar | equal | run, `a_meeting_is_refused_with_a_wrong_time_or_place`. No look at when people are free | [page](https://support.microsoft.com/en-us/teams/meetings/schedule-a-meeting-in-microsoft-teams) |
@@ -113,7 +113,18 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 ## 4. Speed
 
-Not measured yet with 10,000 messages and a release build. In the runs, with a debug build, an own message stood on the own screen after 40 to 55 ms and on the other one after 0.2 to 0.9 s.
+Measured on 2026-12-23 with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other. Not measured: many people at once, hundreds of chats, a slow line.
+
+| What | Median | Slowest |
+| --- | --- | --- |
+| Open the chat with 10,000 messages, answer of the server (20 times) | 63 ms | 75 ms |
+| Jump to message 500 (20 times) | 51 ms | 66 ms |
+| Search one word (20 times) | 55 ms | 65 ms |
+| Search `from:` and a word (20 times) | 72 ms | 87 ms |
+| Activity, Teams, Meetings, Calls (20 times each) | 34 to 52 ms | 62 ms |
+| Chat opened in a new tab until the messages stand there (6 times) | 508 ms | 555 ms |
+| Own message on the own screen (8 times) | 24 ms | 35 ms |
+| Message on the screen of the other person (8 times) | 306 ms | 342 ms |
 
 ## 5. Better than Teams
 
@@ -125,4 +136,4 @@ These three were compared with the help pages only.
 
 ## 6. Open
 
-Most costly first: picture and sound (CR 15), one navigation instead of two (CR 1), the focus (CR 3), the speed measurements, dropping and pasting files, a run with a screen reader, pictures of loading and error states.
+Most costly first: picture and sound (wait for the service, CR 15), one navigation instead of two (CR 1), the focus (CR 3), a run with a screen reader, pictures of loading and error states.

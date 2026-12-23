@@ -6,6 +6,7 @@ import { Icon, Tool, type IconName } from './icons.tsx'
 import type { Pending, Quote } from './link.ts'
 import { beforeCaret, format, formatsHere, newLine, replaceBefore, type as typeIn, type Format } from './editor.ts'
 import { RichField } from './RichField.tsx'
+import { useDropping } from './useDropping.ts'
 import { useWriting } from './useWriting.ts'
 
 type Props = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void; onEditLast: () => void; placeholder: string; asPost?: boolean }
@@ -130,9 +131,14 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
   const field = useRef<HTMLDivElement>(null)
   const [on, setOn] = useState<Format[]>([])
   const hints = useOffered(writing, field)
+  const [isOpen, setOpen] = useState(!asPost || draft !== '')
+  const whole = useRef<HTMLDivElement>(null)
+  useDropping(whole, t('write.drop'), (files) => {
+    setOpen(true)
+    writing.chosen.add(files)
+  })
   const [formats, setFormats] = useState(false)
   const [large, setLarge] = useState(asPost)
-  const [isOpen, setOpen] = useState(!asPost || draft !== '')
   const [subject, setSubject] = useState('')
   useEffect(() => {
     if (!asPost && (quote || thread || matchMedia('(pointer: fine)').matches)) field.current?.focus({ preventScroll: true })
@@ -144,12 +150,12 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
     if (!asPost) setLarge(false)
   }
   const onKey = useTyping({ writing, field, large, onSend, onLarge: () => setLarge(!large), onEditLast })
-  if (!isOpen && !quote) return <div className="composer"><button type="button" className="start" onClick={() => setOpen(true)}><Icon name="edit" /> {placeholder}</button></div>
+  if (!isOpen && !quote) return <div ref={whole} className="composer"><button type="button" className="start" onClick={() => setOpen(true)}><Icon name="edit" /> {placeholder}</button></div>
   const onKeyDown = (event: KeyboardEvent) => {
     if (!hints.onKey(event)) onKey(event)
   }
   return (
-    <div className={`composer${large ? ' large' : ''}`}>
+    <div ref={whole} className={`composer${large ? ' large' : ''}`}>
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
         {asPost ? <div className="subject-line"><input autoFocus value={subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => setSubject(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}

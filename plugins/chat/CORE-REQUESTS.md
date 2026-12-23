@@ -79,10 +79,10 @@ Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in t
 - Shortcuts with `mod` and a letter, and `escape`, while typing.
 - Do not disturb for all plugins at once.
 
-## 15. What `CallRoom` needs for meetings
+## 15. What the service for calls needs for meetings
 
 Most costly first. **Daily:** raise a hand; blur the background; see and choose camera, microphone and speaker before joining; share a screen; a list of who is in with mute for all. **Weekly:** a waiting room with letting in; recording into the files; live captions; reactions during a call. **Rarely:** breakout rooms; dialling in by phone.
-Until `CallRoom` arrives (SDK 0.52), `/call/{room}` shows who is in, rings, counts missed calls and keeps the history, without picture and sound. `acloud::calls` tickets are not used.
+Calls with picture and sound come as a service outside the core, and our own surface draws them. Until then `/call/{room}` shows who is in, rings, counts missed calls and keeps the history, without picture and sound. `acloud::calls` tickets are not used.
 
 ## 16. Presence
 

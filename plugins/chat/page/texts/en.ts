@@ -240,6 +240,7 @@ export const en = {
   'write.quote': 'Quote',
   'write.uploading': 'Uploading …',
   'write.uploadFailed': 'Upload failed',
+  'write.drop': 'Drop files to attach them',
   'write.dropFile': 'Remove',
   'write.tooLarge': 'A file may have up to 20 MB.',
   'thread.close': 'Close conversation',

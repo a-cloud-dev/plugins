@@ -242,6 +242,7 @@ export const de: Record<keyof typeof en, string> = {
   'write.quote': 'Zitat',
   'write.uploading': 'Wird hochgeladen …',
   'write.uploadFailed': 'Hochladen fehlgeschlagen',
+  'write.drop': 'Dateien hier ablegen',
   'write.dropFile': 'Entfernen:',
   'write.tooLarge': 'Eine Datei darf bis zu 20 MB haben.',
   'thread.close': 'Unterhaltung schließen',

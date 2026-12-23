@@ -122,7 +122,7 @@ export const areas = {
   'call.declined': 'declined',
   'call.gone': 'left',
   'call.nobody': 'Nobody is here yet',
-  'call.soon': 'Picture and sound come with the next version',
+  'call.soon': 'Picture and sound come later',
   'call.soonAbout': 'You can already ring people, see who is there and use the chat. Camera, microphone and sharing the screen are not built in yet.',
   'call.in': 'You are in the call',
   'call.others': '{count} in the call',
