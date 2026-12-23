@@ -17,6 +17,12 @@ pub struct FileWork {
 }
 
 #[data]
+pub struct LeafWork {
+    pub blob: String,
+    pub from: usize,
+}
+
+#[data]
 pub struct PlannedWork {
     pub page: Id,
     pub person: String,
@@ -48,7 +54,9 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{AskedWork, DigestWork, FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
+    use super::{
+        AskedWork, DigestWork, FileWork, LeafWork, PageWork, PlannedWork, SpaceWork, TransferWork,
+    };
     use crate::{asking, comments, digest, drafts, filed, index, planned, removal, transfer};
 
     #[job]
@@ -107,6 +115,11 @@ pub mod work {
     #[job]
     fn read_files(input: FileWork) -> Result<()> {
         filed::read(&input.files)
+    }
+
+    #[job]
+    fn read_leaves(input: LeafWork) -> Result<()> {
+        filed::read_leaves(&input)
     }
 
     #[job(daily = "03:15")]

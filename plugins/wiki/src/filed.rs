@@ -3,11 +3,11 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
-use crate::jobs::FileWork;
-use crate::jobs::work::READ_FILES;
-use crate::{document, import, index, office};
+use crate::jobs::work::{READ_FILES, READ_LEAVES};
+use crate::jobs::{FileWork, LeafWork};
+use crate::{document, import, index, office, portable};
 
-const READABLE: [&str; 12] = [
+const READABLE: [&str; 13] = [
     ".docx",
     ".md",
     ".markdown",
@@ -20,8 +20,9 @@ const READABLE: [&str; 12] = [
     ".odt",
     ".ods",
     ".odp",
+    ".pdf",
 ];
-const ENDINGS: &str = r"\.(docx|xlsx|pptx|od[tsp]|md|markdown|txt|csv|html?)$";
+const ENDINGS: &str = r"\.(docx|xlsx|pptx|od[tsp]|pdf|md|markdown|txt|csv|html?)$";
 const MOST_BODY: usize = 200_000;
 const AT_ONCE: i64 = 20;
 
@@ -55,43 +56,79 @@ pub fn expect(name: &str, blob: &str) -> Result<()> {
 
 fn body_of(file: &Blob) -> Result<String> {
     if let Some(text) = office::text(file, MOST_BODY)? {
-        return Ok(text.chars().take(MOST_BODY).collect());
+        return Ok(text);
     }
     let Ok(found) = import::read(file) else {
         return Ok(String::new());
     };
     let doc = json!({"type": "doc", "content": found.blocks});
-    let text = document::text_of(&doc);
-    Ok(text.chars().take(MOST_BODY).collect())
+    Ok(document::text_of(&doc))
+}
+
+fn hold(blob: &str, body: &str) -> Result<()> {
+    let body: String = body.chars().take(MOST_BODY).collect();
+    let lines: Vec<Value> = index::by_letters(&body);
+    let held = statement("UPDATE file_text SET body = $2 WHERE blob = $1")
+        .bind(blob.to_owned())
+        .bind(body)
+        .execute()?;
+    if held == 0 {
+        return Ok(());
+    }
+    statement("DELETE FROM file_words WHERE blob = $1")
+        .bind(blob.to_owned())
+        .execute()?;
+    statement(
+        "INSERT INTO file_words (blob, letter, words)
+         SELECT $1, row.value ->> 'letter', row.value ->> 'words' FROM jsonb_array_elements($2) AS row",
+    )
+    .bind(blob.to_owned())
+    .bind(Json(json!(lines)))
+    .execute()?;
+    Ok(())
+}
+
+fn held(blob: &str) -> Result<Option<String>> {
+    let found = FileText::query()
+        .filter(FileText::BLOB.eq(blob.to_owned()))
+        .first()?;
+    Ok(found.map(|one| one.body))
 }
 
 fn learn(file: &Blob) -> Result<()> {
-    let is_known = FileText::query()
-        .filter(FileText::BLOB.eq(file.id.clone()))
-        .count()?
-        > 0;
-    if is_known {
+    if held(&file.id)?.is_some() {
         return Ok(());
     }
     FileText::insert(NewFileText {
         blob: file.id.clone(),
         body: String::new(),
     })?;
+    if portable::is_one(file) {
+        return READ_LEAVES.enqueue(&LeafWork {
+            blob: file.id.clone(),
+            from: 0,
+        });
+    }
     acloud::db::save()?;
-    let body = body_of(file)?;
-    let lines: Vec<Value> = index::by_letters(&body);
-    statement("UPDATE file_text SET body = $2 WHERE blob = $1")
-        .bind(file.id.clone())
-        .bind(body)
-        .execute()?;
-    statement(
-        "INSERT INTO file_words (blob, letter, words)
-         SELECT $1, row.value ->> 'letter', row.value ->> 'words' FROM jsonb_array_elements($2) AS row",
-    )
-    .bind(file.id.clone())
-    .bind(Json(json!(lines)))
-    .execute()?;
-    Ok(())
+    hold(&file.id, &body_of(file)?)
+}
+
+pub fn read_leaves(work: &LeafWork) -> Result<()> {
+    let (Some(mut body), Ok(file)) = (held(&work.blob)?, blobs::get(&work.blob)) else {
+        return Ok(());
+    };
+    let Some(text) = portable::text(&file, work.from)? else {
+        return Ok(());
+    };
+    body.push_str(&text);
+    hold(&work.blob, &body)?;
+    if body.len() >= MOST_BODY {
+        return Ok(());
+    }
+    READ_LEAVES.enqueue(&LeafWork {
+        blob: work.blob.clone(),
+        from: work.from + portable::AT_ONCE,
+    })
 }
 
 pub fn read(files: &[String]) -> Result<()> {
@@ -113,8 +150,11 @@ pub fn read_missing(after: i64) -> Result<Option<i64>> {
     .bind(ENDINGS.to_owned())
     .bind(AT_ONCE)
     .rows()?;
-    let files: Vec<String> = rows.iter().map(|(_, blob)| blob.clone()).collect();
-    read(&files)?;
+    for (_, blob) in &rows {
+        READ_FILES.enqueue(&FileWork {
+            files: vec![blob.clone()],
+        })?;
+    }
     Ok(rows.last().map(|(id, _)| id.get()))
 }
 

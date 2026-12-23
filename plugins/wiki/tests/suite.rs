@@ -12,6 +12,7 @@ mod feed;
 mod fills;
 mod kit;
 mod pages;
+mod papers;
 mod publishing;
 mod remarks;
 mod search;

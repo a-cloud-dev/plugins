@@ -87,7 +87,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Home: go on where one stopped, news, drafts, starred | p, e | equal | visited pages with space and time, own tasks, then what others changed, drafts, starred pages. `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else`. Below that, three tabs like there: new for me, people I follow, popular (where most people reacted or commented in two weeks; who only read a page is never counted). Following is one entry in the menu of a page or one word on the overview, and tells of new pages. `following_somebody_shows_their_pages_and_tells_of_new_ones`, `popular_pages_come_by_reactions_and_comments_and_never_by_who_read_them`. There the feed can also be edited as a page of the company |
 | 3 | Home page of a space | q | **better** | cover, description, pages, recently changed and who looks after it stand there at once; there one builds it from macros. `the_home_page_shows_the_space_its_changes_and_who_looks_after_it`. There it is freer |
 | 2 | Search over the whole site | e | equal | run "global search", also for those who are in through everyone |
-| 1 | Search inside files | e | **worse** | Word, Excel, PowerPoint, OpenDocument (text, sheet, slides), Markdown, web pages, text and CSV, read a moment after they are attached; the result shows the passage: `words_inside_files_are_found_by_those_who_may_see_the_page`, `words_in_workbooks_slides_and_open_documents_are_found`, run "papers". Files written by LibreOffice were tried, too. The first 200,000 letters of a file count; a workbook with 780,000 cells is read that far, and a file that takes more than the server allows stays without words and holds nothing up. With 10,000 files of 1,040 words each 60 to 90 ms, the middle of 15. PDF is not read: CR 8 |
+| 1 | Search inside files | e | equal | PDF, Word, Excel, PowerPoint, OpenDocument (text, sheet, slides), Markdown, web pages, text and CSV, read a moment after they are attached; the result shows the passage: `words_inside_files_are_found_by_those_who_may_see_the_page`, `words_in_workbooks_slides_and_open_documents_are_found`, `words_on_every_page_of_a_pdf_are_found`, run "papers". A PDF is read eight pages at a time, so a long one does not end at the limits of the server: one of 43 pages whole, one of 126 pages up to the limit below, a scan has no words, as there. Files written by LibreOffice were tried, too. The first 200,000 letters of a file count; a workbook with 780,000 cells is read that far, and a file that takes more than the server allows stays without words and holds nothing up. With 10,000 files of 1,040 words each 60 to 90 ms, the middle of 15. |
 
 ### Spaces and rights
 
@@ -272,10 +272,11 @@ The reviews of the lead session, what is open:
 | Sixth, of 554f8b8 | the search counts as worse until words can be marked, with the next version. The pictures of the store were taken again after writing together was built |
 | Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved arrive when the connection is back. The rights of a session are in use, section 8 |
 | Eighth, of 8191363 | nothing. A new page with two windows of its author lost words; it has a room now, section 8. The export page has one row for each format, the status stands under the title as a quiet sign |
+| Ninth, of 09d08c7 | nothing to mend, ready for the store; the open lines of this card go on |
 
 ## 7. Verdict
 
-Not finished. Of the 55 functions above, counted without weight: 9 better, 37 equal, 5 worse, 4 missing. Worse with weight 3 is one: marked words in the search, which come with the next version of `@a-cloud/ui`.
+Not finished. Of the 55 functions above, counted without weight: 9 better, 38 equal, 4 worse, 4 missing. Worse with weight 3 is one: marked words in the search, which come with the next version of `@a-cloud/ui`.
 
 ## 8. Writing together
 

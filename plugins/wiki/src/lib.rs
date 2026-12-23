@@ -46,6 +46,7 @@ mod pages;
 mod paper;
 mod pixels;
 mod planned;
+mod portable;
 mod reader;
 mod removal;
 mod restrictions;
