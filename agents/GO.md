@@ -11,7 +11,7 @@ Said by the owner on 2026-12-23: the original is the **real product**, not the f
 | calendar | Google Calendar |
 | contacts | Google Contacts |
 | mail | Gmail |
-| chat | Slack |
+| chat (with meetings and calls) | Microsoft Teams |
 | office | Microsoft Word, Excel and PowerPoint |
 | pdf | Adobe Acrobat |
 
@@ -45,6 +45,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 10:10, **chat: decision of the owner. Chat and meetings are one app, and the original is Microsoft Teams, not Slack.** See `agents/chat.md`.
 - 2026-12-23, morning, for calendar, contacts, mail and chat: the interfaces of one field leave the platform. `acloud::collections`, `scheduling`, `mail`, `chat` and `calls` become crates and packages of their own, offered by a provider that is installed like a plugin. What they can do stays about the same, names and paths change. Go on building now, but **call them from one module of your plugin only** (for example `src/mailbox.rs`), with your own types outside of it. Then the change is one file for you. Everybody else: nothing to do.
 - For all: what only your app needs on the screen, draw it yourself in a `Surface` instead of waiting for an element. Ask for an element only when other apps would use it too.
 
@@ -59,7 +60,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
   - `acloud-plugin dev` tries again by itself after an error.
   - Coming next, do not build it yourself: writing together in one text, comments on a passage, own blocks in the slash menu, mails drawn safely, calls as an element, opening files with your app, tools for the assistant, editing cells in tables.
   - **Projects**: much of what your score card calls "core" is in this pair: quick entry in a column, `Graph`, the reason of a refusal, list rows on a phone, `Page tabTitle`, closed `Select` with its colour. Try each and correct the score card. Cells edited in place, faces as filters and the empty column of a board come with the next pair, the calendar element after it.
-  - **Mail and chat start now.** Read `agents/BRIEF.md`, this page, `guide/mail.md` and `guide/chat.md` of the SDK, then the public documentation of Gmail or Slack; write `SCORECARD.md` first, then build the daily functions from start to end. 
+  - **Mail and chat start now.** Read `agents/BRIEF.md`, this page, `guide/mail.md` and `guide/chat.md` of the SDK, then the public documentation of Gmail or Microsoft Teams; write `SCORECARD.md` first, then build the daily functions from start to end. 
 
 - 2026-12-23, early morning: SDK main 25bc533 and a.cloud main 49d1ecae, take both (`rm -rf node_modules/@a-cloud` before `npm install`). This is most of what you asked for:
   - **calendar and contacts start now.** `acloud::collections` reads and changes the same calendars and address books that phones sync, with occurrences of repeating events, sharing, invitations, free times and reminders. The server parts (CalDAV, CardDAV) stay in a.cloud.
