@@ -15,6 +15,23 @@ Tried in a browser on a fresh server: project, issues, backlog, sprint created a
 
 SCORECARD.md and CORE-REQUESTS.md are missing in the branch; the wiki's `CORE-REQUESTS.md` is a good example of how to write them. Then the scope of `agents/projects.md`.
 
+## Round 5, tried at 7430597
+
+Run in the real app, light, dark and at 375 px: no error, no failed request. Board 74 ms, backlog 92 ms, backlog with an open issue 85 ms (median of 11, debug build, busy machine). Dragging a card to another column works and stays after a reload. Plan, burndown and backlog look and work like a finished product now. Very good.
+
+What still separates it from Jira, most important first:
+
+1. **Details are closed when an issue opens.** Priority, sprint, labels and points are what people open an issue for. Open by default on a wide screen, remember per person when somebody closes them; closed on a phone is fine.
+2. **Time sheet.** Without entries there is only a box with a sentence. Show the week as a grid at once (rows: issues worked on lately, columns: days, totals), type a time directly into a cell. "Log work" has today filled in as the date.
+3. **Board filters.** One click on the face of a member filters (several together), plus type, epic and label in one filter menu; the choice stays in the address so it can be shared.
+4. **Issue on its own page**, from a link or notification: two columns, text and activity left, details right, as in the original.
+5. **Issues list.** The text field says "enter a query": offer names of fields and values while typing, and let a filter be saved from there. Without that few people find the query language.
+6. **Creating.** The description takes the most room and is rarely used first: make it one line that grows when focused. Sprint, epic and labels behind "More fields".
+7. **Dashboard and goals** start empty. Offer a ready dashboard (my open issues, sprint progress, recently changed, workload) with one click, and link an epic while creating a goal.
+8. **Small things.** "Delete project" stands twice in the settings; `#example` wraps alone to a new line on a card: at most two labels, the rest as a number.
+
+I had one member only, so say in the score card if a point exists already and shows only with more people. Then hold it against the original with 5,000 issues in one project: board, backlog, search and plan, with times in the score card.
+
 ## Round 4: tried at 8821b98 on a.cloud 49d1ecae, 2026-12-23
 
 No error in the browser. The board, the issue beside the backlog, the burndown and above all the plan over several projects are at a level where one can work with them. What someone from Jira would complain about, worst first:
