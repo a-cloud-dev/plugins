@@ -8,15 +8,15 @@ type CoverProps = { page: PageInfo; attachments: Attachment[]; drawn: boolean; h
 export function Cover({ page, attachments, drawn, home, canEdit, act }: CoverProps) {
   const t = useT()
   const own = attachments.find((one) => page.cover === `attachment:${one.id}`)
+  if (own === undefined) return drawn ? <Banner file="banner" /> : null
   const tools = canEdit
     ? {
         onChoose: (file: { id: string }) => void act.run('post', `/pages/${page.id}/cover`, {}, '', { files: [file.id] }),
+        onMove: (at: number) => void act.run('put', `/pages/${page.id}/cover`, { at }),
         onRemove: () => void act.run('put', `/pages/${page.id}/look`, { emoji: page.emoji, cover: home ? 'none' : '' }),
       }
     : {}
-  if (own === undefined) return drawn ? <Banner file="banner" {...tools} /> : null
-  const move = canEdit ? { onMove: (at: number) => void act.run('put', `/pages/${page.id}/cover`, { at }) } : {}
-  return <Banner file={`picture-${own.id}`} alt={t('look.cover')} position={page.cover_at ?? 50} {...tools} {...move} />
+  return <Banner file={`picture-${own.id}`} alt={t('look.cover')} position={page.cover_at ?? 50} {...tools} />
 }
 
 export function AboutSpace({ home }: { home: SpaceHome }) {
