@@ -17,9 +17,10 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
   const t = useT()
   const visit = useVisit()
   const ids = idsOf(group)
+  const title = `${t(`merge.by.${group.reason}`)}: ${group.members[0]?.name || t('nameless')}`.slice(0, 300)
   return (
-    <Section title={t(`merge.by.${group.reason}`)}>
-      <List label={t(`merge.by.${group.reason}`)}>
+    <Section title={title}>
+      <List label={title}>
         {group.members.map((member) => (
           <ListItem
             key={member.id}

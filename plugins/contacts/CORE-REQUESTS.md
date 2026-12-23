@@ -49,6 +49,10 @@ Delivered with this pair and in use here: links to mail addresses, numbers and w
 
 ## 8. Small ones
 
+- For people who do not see the page: the title of `AppHeader` is not a live region, so the number of hits ("Contacts (12)") is never said (`live` exists in the element and is not set). A `Text` that is said when it changes (`live`) would do for "1 selected" and "Deleted Ida Lund" as well.
+- `Toast` goes away with its element. Today one with an `action` stays for 8 seconds on the next page, where its button does nothing. That is why undo stands in a line here, which is not said aloud.
+- When the row with the focus is deleted, the focus falls to the start of the page. Wanted: the next row of the `Table` takes it.
+- Found by axe-core: the head of the column with the actions of a `Table` is empty, and the chosen one of `Tabs` names a panel that does not exist (`aria-controls`).
 - `IconButton` and `Button` with a `to` that leads outside (`mailto:`, `tel:`, `https:`), as marks have it, so that Email, Call and Chat are the round buttons of an address book. Today they are `Tag` marks in the `facts` of a `Section`, 22 pixels high, which is small for a finger. `Tag` as an element refuses such an address, and the page falls over with "link leaves the plugin", where the guide says such an address is drawn as text.
 - `facts` of a `Section` do not wrap: with a fourth one the last was cut off at 375 pixels.
 - Two `index(…)` in one `#[table(…)]` that share a column make clippy warn about a "duplicated attribute". It is a false alarm, and with `allow_attributes` denied a plugin cannot answer it.
