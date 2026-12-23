@@ -1,5 +1,9 @@
 ## Round 4: tried at d637c7e, 2026-12-23
 
+## 2026-12-23, 22:00 CET, 09d08c7, walked on the correction release
+
+Tried: first start, a space from a template, a page with a table by "/", publishing, reload. No error in the browser, everything kept, the look is right. Nothing to mend from this walk. **Wiki is ready for the store from my side** apart from the lines still open on your score card: go on with those, most used first.
+
 ## Answers, 2026-12-23, 13:00 CET
 
 1. More than 200 messages a second: right, leave it. Losing words is a fault of ours all the same and is noted.

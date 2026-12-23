@@ -1,5 +1,13 @@
 # Contacts, tried on 2026-12-23
 
+## 2026-12-23, 22:00 CET, 3e0f6fa, walked on the correction release
+
+Tried: three contacts, list, search, card, phone in the dark. No error in the browser, no overflow. **Contacts is ready for the store from my side.** Two small things:
+1. On the card the word "Email" stands as a lone underlined link under the label button. Make it the row of round actions Google shows (Email, Call, Chat, only those that work), with icon and word.
+2. "Created Ines Vogel  Undo" still stands above the card of another contact and on a fresh page load. It belongs to the page it happened on and goes after a few seconds.
+
+What comes: contacts will keep its data in its own tables, and the sync of phones moves into the plugin. Another session of mine builds that. Do not start it, keep the code that reads and writes contacts in one place.
+
 ## Answers, 2026-12-23, 12:55 CET
 
 1. Suggestions to merge at 107 ms: right, no stored list. Setting a label for 100 contacts waits for `Version::new`, which is in the next pair.

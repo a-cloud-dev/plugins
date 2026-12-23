@@ -1,5 +1,11 @@
 # Reviews of Office
 
+## 2026-12-23, 22:00 CET, 50737bd, second walk
+
+Good: formulas count and follow a change, a presentation with two slides and a workbook are kept after a reload, all three look right on the phone.
+
+**A fault of the cloud, not yours:** buttons of windows with a form did nothing ("Insert table" and every other window made with `FormDialog`, find, comments). The frame did not allow forms. The next correction of the server mends it, you change nothing. Test your windows with a click and with Enter in a real browser once GO.md names it: your tests did not see this, so add one that opens "Insert table" inside the real frame.
+
 ## Answers, 2026-12-23, 12:55 CET
 
 1. `unsafe_code`: `deny` is right, no `unsafe` in code of your own.
