@@ -158,6 +158,8 @@ export const en = {
   'draft.saving': 'Saving …',
   'draft.saved': 'Saved',
   'draft.kept': 'Saved in Drafts',
+  'draft.split': 'This draft was changed or sent in another window. What you write here is now a draft of its own.',
+  'draft.split.without': 'This draft was changed or sent in another window. What you write here is now a draft of its own, without {names}: attach it again.',
   'draft.kept.without': 'Draft saved, without “{address}”: that is not an email address.',
   'draft.discard': 'Discard draft',
   'draft.gone': 'Draft moved to the trash',

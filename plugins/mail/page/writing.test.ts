@@ -27,7 +27,7 @@ test('an answer whose place was never in sight opens in a window', async () => {
 })
 
 test('writing without a subject or a forgotten file asks first', async () => {
-  const page = await mail({ compose: 'lena@example.com' }, (visit): Reply => (visit.path === '/send' ? { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } } : visit.path === '/drafts' ? { value: { draft: '3', files: [] } } : {}))
+  const page = await mail({ compose: 'lena@example.com' }, (visit): Reply => (visit.path === '/send' ? { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } } : visit.path === '/drafts' ? { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } } : {}))
   await page.fire(page.find('RichText', 'Message'), 'change', doc('The list is attached.'))
   await page.press(page.find('Button', 'Send'))
   expect(page.find('Dialog', 'Did you forget the attachment?')).toBeTruthy()
@@ -46,7 +46,7 @@ test('sending works while a save is running, and takes the saved draft along', a
     if (visit.path !== '/drafts') return {}
     const send = page.find('Button', 'Send')
     pressed ??= page.press(send)
-    return { value: { draft: '3', files: [] } }
+    return { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }
   })
   await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
   await page.fire(page.find('RichText', 'Message'), 'change', doc('At six?'))
@@ -58,7 +58,7 @@ test('sending works while a save is running, and takes the saved draft along', a
 })
 
 test('a message that could not be sent is back in the window', async () => {
-  const page = await compose((visit) => (visit.path === '/send' ? { errors: { call: 'No way out' } } : { value: { draft: '3', files: [] } }))
+  const page = await compose((visit) => (visit.path === '/send' ? { errors: { call: 'No way out' } } : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
   await page.press(page.find('Button', 'Send'))
   expect(page.find('TextField', 'Subject').props.value).toBe('Rowing')
@@ -87,7 +87,7 @@ test('a draft that could not be discarded is back in the window', async () => {
 })
 
 test('people are suggested, and what is no address is said before sending', async () => {
-  const page = await mail({ compose: 'new' }, (visit) => (visit.path.startsWith('/suggest') ? { value: [lena] } : { value: { draft: '3', files: [] } }))
+  const page = await mail({ compose: 'new' }, (visit) => (visit.path.startsWith('/suggest') ? { value: [lena] } : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.press(page.find('Button', 'Send'))
   expect(page.find('PeopleField', 'To').props.error).toBe('Add at least one recipient.')
   await page.fire(page.find('PeopleField', 'To'), 'search', 'len')
@@ -107,7 +107,7 @@ test('an answer that failed while the next one is written is kept, and said', as
   let isNext = false
   const answer = { type: 'answer', data: '' }
   const page = await mail({ open }, (visit) => {
-    if (visit.path === '/drafts') return { value: { draft: '3', files: [] } }
+    if (visit.path === '/drafts') return { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }
     if (visit.path !== '/send') return {}
     if (!isNext) void page.fire(page.find('Surface', 'Lena Park'), 'message', answer)
     isNext = true
@@ -123,7 +123,7 @@ test('an answer that failed while the next one is written is kept, and said', as
 })
 
 test('two messages are written side by side, and one key never sends the wrong one', async () => {
-  const page = await compose((visit) => (visit.path === '/send' ? gone : { value: { draft: '3', files: [] } }))
+  const page = await compose((visit) => (visit.path === '/send' ? gone : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'c' })
   expect(page.all('DockWindow').map((one) => one.props.title).sort()).toEqual(['New message', 'Rowing'])
@@ -139,7 +139,7 @@ test('two messages are written side by side, and one key never sends the wrong o
 
 test('what is being written stays while the person walks on', async () => {
   const setup = { view: 'Mail', data: { frame, place: 'sent', query: '', unread: false, tabs: [], list, open: null, gone: false, compose: '' } }
-  const page = await mail({ open }, (visit) => (visit.path === '/?in=sent' ? (setup as Reply) : { value: { draft: '3', files: [] } }))
+  const page = await mail({ open }, (visit) => (visit.path === '/?in=sent' ? (setup as Reply) : { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('WhenVisible'), 'visible', null)
   await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })
   await page.fire(page.find('RichText', 'Message'), 'change', doc('At six.'))
@@ -163,7 +163,7 @@ test('letters beside the text do nothing to the mails while a window is open', a
 
 test('an answer goes to the last message that arrived, not to one that is still leaving', async () => {
   const leaving = { ...message, id: 'm6', from: ada, mine: true, leaving: true }
-  const page = await mail({ open: { ...open, messages: [message, leaving] } }, () => ({ value: { draft: '3', files: [] } }))
+  const page = await mail({ open: { ...open, messages: [message, leaving] } }, () => ({ value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.press(page.find('Hotkey', 'Forward'))
   await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'tom@example.net', title: 'Tom Fischer', description: 'tom@example.net' }])
   await page.press(page.find('Button', 'Send'))
@@ -186,7 +186,7 @@ test('a draft that is already open comes to the front instead of opening twice',
 })
 
 test('what is typed without a pause is saved while typing goes on', async () => {
-  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   const until = Date.now() + 2600
   while (Date.now() < until) {
     await page.fire(page.find('RichText', 'Message'), 'change', doc(`At six ${Date.now()}`))
@@ -197,7 +197,7 @@ test('what is typed without a pause is saved while typing goes on', async () => 
 })
 
 test('a half written recipient never keeps the rest from being saved', async () => {
-  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   const half = { id: 'halfname', title: 'halfname', typed: true }
   await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'lena@example.com', title: 'Lena Park', description: 'lena@example.com' }, half])
   await page.fire(page.find('RichText', 'Message'), 'change', doc('At six.'))
@@ -208,7 +208,7 @@ test('a half written recipient never keeps the rest from being saved', async () 
 })
 
 test('closing names the half written recipient when the draft saved itself before', async () => {
-  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'halfname', title: 'halfname', typed: true }])
   await page.fire(page.find('RichText', 'Message'), 'change', doc('At six.'))
   await vi.waitFor(() => expect(page.find('DockWindow').props.unsaved).toBe(false), 3000)
@@ -217,9 +217,17 @@ test('closing names the half written recipient when the draft saved itself befor
 })
 
 test('a draft with nothing but a hidden copy is kept', async () => {
-  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', line: 'l', files: [], split: false, lost: [] } }))
   await page.press(page.find('Button', 'Bcc'))
   await page.fire(page.find('PeopleField', 'Bcc'), 'change', [{ id: 'lena@example.com', title: 'Lena Park', description: 'lena@example.com' }])
   await page.fire(page.find('DockWindow'), 'close', null)
   expect(found(page.visits, '/drafts')).toHaveLength(1)
+})
+
+test('a draft written on in two windows is told to be two drafts now', async () => {
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', line: 'l', files: [], split: true, lost: ['plan.pdf'] } }))
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('At six.'))
+  await vi.waitFor(() => expect(page.find('Toast').props.message).toContain('a draft of its own, without plan.pdf'), 3000)
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('At seven.'))
+  await vi.waitFor(() => expect(found(page.visits, '/drafts').at(-1)).toMatchObject({ data: { draft: '3', line: 'l' } }), 3000)
 })

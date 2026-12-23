@@ -7,6 +7,7 @@ type Whole = { type: 'doc'; content: Node[] }
 
 export type Writing = {
   draft: string
+  line: string
   from: string
   to: Contact[]
   cc: Contact[]
@@ -53,7 +54,7 @@ const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.def
 
 function start(frame: Frame, title: Writing['title']): Writing {
   const signature = frame.signatures.find((one) => (title === 'new' ? one.for_new : one.for_replies))
-  return { draft: '', from: mainOf(frame), to: [], cc: [], bcc: [], subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, renamed: false, below: NOWHERE, title }
+  return { draft: '', line: '', from: mainOf(frame), to: [], cc: [], bcc: [], subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, renamed: false, below: NOWHERE, title }
 }
 
 export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? [] : [{ name: '', address: to }] })
@@ -98,6 +99,7 @@ export function resumed(frame: Frame, draft: Draft): Writing {
   const tail = (one: SignatureRow) => JSON.stringify(nodes(draft.body).slice(-nodes(one.body).length)) === JSON.stringify(nodes(one.body))
   return {
     draft: draft.draft,
+    line: draft.line,
     from: draft.from,
     to: draft.to,
     cc: draft.cc,

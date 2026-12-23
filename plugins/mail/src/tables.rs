@@ -81,6 +81,8 @@ pub struct Writing {
     pub quote: Json<Value>,
     #[index]
     pub gone_at: Option<Timestamp>,
+    #[index]
+    pub line: String,
 }
 
 #[derive(Table)]

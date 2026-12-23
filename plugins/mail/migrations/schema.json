@@ -1,5 +1,5 @@
 {
-  "migration": 6,
+  "migration": 7,
   "floor": 0,
   "tables": [
     {
@@ -782,6 +782,14 @@
           "name": "gone_at",
           "type": "timestamp",
           "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "line",
+          "type": "text",
+          "nullable": false,
           "unique": false,
           "index": true,
           "references": null

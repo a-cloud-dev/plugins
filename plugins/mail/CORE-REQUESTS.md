@@ -44,6 +44,11 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **What Mail does until then:** saves 0.7 seconds after the last letter and at the latest every 2 seconds, so at most the last words are lost.
 - **Wished:** `unsaved` on `Page`, with the same guard. General: every form.
 
+## 15. Files of a draft in the mail stand-in
+
+- **What:** `mail::messages` of the stand-in lists no `parts` for a message saved or sent with files, neither attached nor taken from another one; the server does. A test that opens a draft with a file has to add it by hand with `add_mail_attachment`.
+- **Wished:** the stand-in lists them as the server does.
+
 ## 2. The text of a mail
 
 - **Lost on the way:** `Draft::document` drops the font, the size and `code`, which `RichText` offers. A person sees them while writing, the receiver does not.

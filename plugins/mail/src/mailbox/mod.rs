@@ -100,6 +100,13 @@ pub fn letter(id: &str) -> Result<Letter> {
     found.pop().map(Letter::from).ok_or_else(Error::not_found)
 }
 
+pub fn still(id: &str) -> Result<Option<Letter>> {
+    match letter(id) {
+        Err(error) if error.kind() == acloud::ErrorKind::NotFound => Ok(None),
+        found => found.map(Some),
+    }
+}
+
 pub fn part(message: &str, index: u32) -> Result<Blob> {
     mail::attachment(message, index)
 }

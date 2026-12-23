@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from '@a-cloud/ui'
+import { useEffect, useRef, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { isAddress } from '../shared/people.ts'
+import { fill } from '../shared/format.ts'
 import type { Contact, Kept } from '../shared/types.ts'
 import type { Begun } from './windows.ts'
 import type { Writing } from './writing.ts'
@@ -9,7 +10,7 @@ import type { Writing } from './writing.ts'
 const PAUSE = 700
 const LONGEST = 2000
 
-type Stored = { draft: string; files: Kept[] }
+type Stored = { draft: string; line: string; files: Kept[]; split: boolean; lost: string[] }
 export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved'
 export type Held = ReturnType<typeof useHeld>
 
@@ -20,6 +21,7 @@ const isReached = ({ address }: Contact) => isAddress(address)
 const written = (held: Writing, drive: string[]) => ({
   key: newKey(),
   draft: held.draft,
+  line: held.line,
   from: held.from,
   to: held.to.filter(isReached),
   cc: held.cc.filter(isReached),
@@ -68,9 +70,10 @@ function useHeld(begun: Begun | null) {
 }
 
 function useSaving(held: Held, teller: Teller) {
+  const t = useT()
   const running = useRef<Promise<boolean> | null>(null)
   const { latest, files, drive, changed, dropped, stored, put, setState, setUploads } = held
-  const merged = (typed: Writing, answer: Stored): Writing => ({ ...typed, draft: answer.draft, kept: answer.files.filter((file) => !dropped.current.includes(file.name)) })
+  const merged = (typed: Writing, answer: Stored): Writing => ({ ...typed, draft: answer.draft, line: answer.line, kept: answer.files.filter((file) => !dropped.current.includes(file.name)) })
 
   const saveNow = async (): Promise<boolean> => {
     if (!latest.current) return true
@@ -89,6 +92,7 @@ function useSaving(held: Held, teller: Teller) {
     stored.current = answer
     if (latest.current) put(merged(latest.current, answer))
     dropped.current = []
+    if (answer.split) teller.say(answer.lost.length > 0 ? fill(t('draft.split.without'), { names: answer.lost.join(', ') }) : t('draft.split'))
     setState(changed.current === mark ? 'saved' : 'dirty')
     return true
   }

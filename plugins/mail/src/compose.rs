@@ -4,12 +4,13 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::doc;
+use crate::held;
 use crate::language::{refuse, say};
 use crate::mailbox::{self, Contact, Folders, Kind, Outbound, Post, Taken};
 use crate::outbox;
 use crate::people::{Me, is_address};
 use crate::prefs;
-use crate::tables::{NewWriting, Writing};
+use crate::tables::Writing;
 
 const MOST_PEOPLE: usize = 100;
 const MOST_FILES: usize = 20;
@@ -39,6 +40,8 @@ pub struct Written {
     pub key: String,
     #[serde(default)]
     pub draft: String,
+    #[serde(default)]
+    pub line: String,
     pub from: String,
     #[serde(default)]
     pub to: Vec<Contact>,
@@ -63,7 +66,10 @@ pub struct Written {
 #[data]
 pub struct Saved {
     pub draft: String,
+    pub line: String,
     pub files: Vec<Kept>,
+    pub split: bool,
+    pub lost: Vec<String>,
 }
 
 #[data]
@@ -77,6 +83,7 @@ pub struct Sent {
 #[data]
 pub struct Draft {
     pub draft: String,
+    pub line: String,
     pub from: String,
     pub to: Vec<Contact>,
     pub cc: Vec<Contact>,
@@ -149,38 +156,8 @@ fn outbound(written: &Written) -> Result<(Outbound, Vec<Kept>)> {
     Ok((outbound, listed))
 }
 
-fn held(person: &str, message: &str) -> Result<Option<Writing>> {
-    Writing::query()
-        .filter(Writing::PERSON.eq(person.to_owned()))
-        .filter(Writing::MESSAGE.eq(message.to_owned()))
-        .first()
-}
-
-fn remember(
-    person: &str,
-    written: Written,
-    message: &str,
-    gone_at: Option<Timestamp>,
-) -> Result<()> {
-    if message != written.draft
-        && let Some(old) = held(person, &written.draft)?
-    {
-        Writing::delete(old.id)?;
-    }
-    if let Some(same) = held(person, message)? {
-        Writing::delete(same.id)?;
-    }
-    Writing::insert(NewWriting {
-        person: person.to_owned(),
-        message: message.to_owned(),
-        body: Json(written.body),
-        quote: Json(acloud::serde_json::to_value(written.quote)?),
-        gone_at,
-    })?;
-    Ok(())
-}
-
-pub fn save(person: &str, written: Written) -> Result<Saved> {
+pub fn save(person: &str, mut written: Written) -> Result<Saved> {
+    let reached = held::reach(person, &mut written)?;
     let (outbound, mut listed) = outbound(&written)?;
     let replaces = (!written.draft.is_empty()).then_some(written.draft.as_str());
     let draft = mailbox::save(&outbound, &written.key, replaces)?;
@@ -188,10 +165,14 @@ pub fn save(person: &str, written: Written) -> Result<Saved> {
         file.message.clone_from(&draft);
         file.index = u32::try_from(index).unwrap_or(0);
     }
-    remember(person, written, &draft, None)?;
+    let line = written.line.clone();
+    held::remember(person, written, &draft, None)?;
     Ok(Saved {
         draft,
+        line,
         files: listed,
+        split: reached.split,
+        lost: reached.lost,
     })
 }
 
@@ -220,8 +201,15 @@ fn check(written: &Written) -> Result<()> {
     }
 }
 
-pub fn send(person: &str, written: Written) -> Result<Sent> {
+pub fn send(person: &str, mut written: Written) -> Result<Sent> {
     check(&written)?;
+    let reached = held::reach(person, &mut written)?;
+    if let Some(name) = reached.lost.first() {
+        return Err(Error::invalid(match crate::language::german() {
+            true => format!("„{name}“ ist nicht mehr da. Hänge die Datei neu an."),
+            false => format!("“{name}” is no longer there. Attach it again."),
+        }));
+    }
     let undo_seconds = prefs::load(person)?.undo_seconds;
     let (outbound, _) = outbound(&written)?;
     let scheduled = written.send_at.is_some();
@@ -234,7 +222,7 @@ pub fn send(person: &str, written: Written) -> Result<Sent> {
     let handed = mailbox::send(&outbound, post)?;
     outbox::record(person, &handed, scheduled)?;
     if let Some(draft) = &handed.draft {
-        remember(
+        held::remember(
             person,
             written,
             draft,
@@ -251,7 +239,8 @@ pub fn send(person: &str, written: Written) -> Result<Sent> {
 
 pub fn open(me: &Me, id: &str) -> Result<Draft> {
     let letter = mailbox::letter(id)?;
-    let held = held(&me.id, id)?;
+    let held = held::of(&me.id, id)?;
+    let line = held.as_ref().map(|held| held.line.clone());
     let (body, quote) = match held {
         Some(held) => {
             let quote = acloud::serde_json::from_value(held.quote.0).unwrap_or_default();
@@ -267,6 +256,7 @@ pub fn open(me: &Me, id: &str) -> Result<Draft> {
     });
     Ok(Draft {
         draft: id.to_owned(),
+        line: line.unwrap_or_default(),
         from: letter.from.address,
         to: letter.to,
         cc: letter.cc,
@@ -280,11 +270,13 @@ pub fn open(me: &Me, id: &str) -> Result<Draft> {
 }
 
 pub fn discard(me: &Me, folders: &Folders, id: &str) -> Result<()> {
-    let letter = mailbox::letter(id)?;
+    let Some(letter) = mailbox::still(id)? else {
+        return Ok(());
+    };
     if !letter.head.draft {
         return Err(Error::not_found());
     }
-    if let Some(held) = held(&me.id, id)? {
+    if let Some(held) = held::of(&me.id, id)? {
         Writing {
             gone_at: Some(outbox::gone_at(Timestamp::now())),
             ..held

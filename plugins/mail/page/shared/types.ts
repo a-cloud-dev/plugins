@@ -26,6 +26,6 @@ export type Act =
   | 'label' | 'unlabel' | 'category' | 'move' | 'mute' | 'unmute' | 'snooze' | 'unsnooze' | 'important' | 'unimportant'
 export type Quote = { message: string; forward: boolean; answers: string }
 export type Kept = { message: string; index: number; name: string; size: number }
-export type Draft = { draft: string; from: string; to: Contact[]; cc: Contact[]; bcc: Contact[]; subject: string; body: Doc; quote: Quote; files: Kept[]; talk: string }
+export type Draft = { draft: string; line: string; from: string; to: Contact[]; cc: Contact[]; bcc: Contact[]; subject: string; body: Doc; quote: Quote; files: Kept[]; talk: string }
 export type Sent = { submission: string; undo_seconds: number; send_at: string; scheduled: boolean }
 export type Peek = { text: string; cut: boolean }

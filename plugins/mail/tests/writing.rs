@@ -64,6 +64,56 @@ fn a_draft_keeps_its_formatting_and_attachments() {
 }
 
 #[test]
+fn a_draft_open_in_two_windows_becomes_two_drafts_with_their_files() {
+    let mut post = Post::start();
+    post.app
+        .stand_ins()
+        .attach("plan.pdf", "application/pdf", b"plan");
+    let first = post.ask("/drafts", letter("a", "lena@example.com", "Boat", "Hi"));
+    assert_eq!(first["split"], false);
+    let next = |key: &str, words: &str| {
+        let mut written = letter(key, "lena@example.com", "Boat", words);
+        for (name, from) in [("draft", "draft"), ("line", "line"), ("kept", "files")] {
+            written[name] = first[from].clone();
+        }
+        written
+    };
+    let theirs = post.ask("/drafts", next("b", "Theirs"));
+    let id = theirs["draft"].as_str().unwrap();
+    post.app
+        .stand_ins()
+        .add_mail_attachment("1", id, "plan.pdf", "application/pdf", b"plan");
+    let mine = post.ask("/drafts", next("c", "Mine"));
+
+    assert_eq!(
+        (&theirs["split"], &mine["split"]),
+        (&json!(false), &json!(true))
+    );
+    assert_ne!(mine["draft"], theirs["draft"]);
+    assert_eq!(mine["files"][0]["name"], "plan.pdf");
+    assert_eq!(post.subjects("/?in=drafts"), ["Boat", "Boat"]);
+    let gone = first["draft"].as_str().unwrap();
+    assert_eq!(post.delete(&format!("/drafts/{gone}")), Answer::Done);
+    assert_eq!(post.subjects("/?in=drafts"), ["Boat", "Boat"]);
+}
+
+#[test]
+fn a_file_that_is_gone_is_named_and_never_silently_left_out() {
+    let mut post = Post::start();
+    let mut written = letter("a", "lena@example.com", "Boat", "Hi");
+    written["draft"] = json!("999");
+    written["line"] = json!("l");
+    written["kept"] = json!([{"message": "999", "index": 0, "name": "plan.pdf", "size": 4}]);
+
+    let refusal = refused(post.post("/send", written.clone()));
+    let saved = post.ask("/drafts", written);
+
+    assert_eq!(refusal, "“plan.pdf” is no longer there. Attach it again.");
+    assert_eq!(saved["lost"], json!(["plan.pdf"]));
+    assert_eq!(saved["files"], json!([]));
+}
+
+#[test]
 fn a_discarded_draft_can_be_brought_back() {
     let mut post = Post::start();
     let saved = post.ask("/drafts", letter("a", "lena@example.com", "Boat", "Hi"));
