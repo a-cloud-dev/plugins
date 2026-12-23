@@ -1,3 +1,22 @@
+## Round 4: tried at d637c7e, 2026-12-23
+
+No error. Create a space, a page, write, publish, comment: all as quick as in Confluence, and quieter. Page 94 ms (was 148), overview 60, search 52. The tree shows where I am, the path is short, the comment line looks right. Good work.
+
+The remaining gaps to the original are mostly elements that are finished now and arrive with the next two SDK versions. Prepare them, so that they only have to be switched on:
+
+1. **Comments at a passage.** `RichText readOnly passages={[{id, quote, block, active}]} onComment={({quote, block}) => …} onPassage={(id) => …}`: words selected, small button, mark stays, a click opens the thread. "Quote words from the page" goes then.
+2. **Ticking while reading**: `onCheck`. Store it as a small own change, not as a new version with a notification to everybody.
+3. **Link to a page while typing**: `[[` with `pages={{query, hits}}` and `onPagesearch`.
+4. **Writing together**: `RichText` gets a `session` for one of your resources; the draft of a page is then shared by all who edit it. Plan what that means: one draft per page instead of one per person, "Publish" by anyone who may edit, versions name everyone who wrote. Write the plan into the score card before building.
+5. **Sharing with everyone, own search in the texts, `db::attempt`** come with the coming version, `authorization.my-actions` with the one after.
+
+Yours, now:
+
+6. **Overview.** "Next steps" is good on the first day and in the way afterwards: hide it once there are pages. Put "what others changed since you were here" at the top, with the person and the page, from there directly to the comparison.
+7. **Templates**: the original lives from them. At least ten good ones in both languages (meeting, decision, how-to, project plan, retrospective, requirements, incident, one-to-one, weekly report, onboarding), with a picture or a preview while choosing.
+8. **Import and export**: Markdown and HTML of a page and a space (zip), and an import of a Confluence space export. People only change when their pages come along.
+9. **Large**: 2,000 pages in a space, tree 6 deep: opening a page, tree, search, with times in the score card.
+
 ## Round 3: tried at 6b701ca on a.cloud 49d1ecae, 2026-12-23
 
 No error in the browser; writing and reading look the same now, the page is centred, saving is quiet. Good. What someone from Confluence would complain about, worst first:
