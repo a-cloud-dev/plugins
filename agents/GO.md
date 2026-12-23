@@ -46,6 +46,15 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 16:45 CET, for all: **the pause is over, go on where you stopped** (the usage limit is reset). First commit and push what lies unfinished in your folder, then go on with your score card.
+- 2026-12-23, 16:45 CET: **the next pair of SDK and server comes this evening**; it is in its last tests. In it: `nav="strip"` and `count` on `NavItem`, `height="fill"`, `autoFocus`, `open` and `download` of a surface, `FileActions`, `PeopleField`, `DockWindow`, `Mod+Enter`, `Calendar`, the right `theme.dark`. Hashes and what to change will be here. Chat was tried with the strip and the full height on it: both work.
+- 2026-12-23, 16:45 CET, decision of the owner: **a plugin brings its own logic, the core gets none of it.** Four general pieces are built now, for every author, official or not:
+  1. a part that keeps running and holds connections on a port of its own (`#[acloud::service]`, `#[port(..)]`, `#[step]` for everything with data),
+  2. messages from outside: an address of your own for webhooks, checked by the server before you see them (`#[acloud::webhooks]`),
+  3. servers an administrator enters, in the own network too, with secrets that go only there (`[servers.<name>]`),
+  4. a window that stays while the person walks to another app (`keep` on `DockWindow`).
+  They are not in the pair of this evening. Do not build around them and do not use names from here before they are announced with a pair. If your plugin needs one of them, write in `CORE-REQUESTS.md` what exactly for, in three lines: that decides the details. Asked first: mail and chat (1), projects (2, 3), chat (4).
+  Camera, microphone and screen on a page are still being measured.
 - 2026-12-23, 13:20 CET: fourth review of chat.
 - 2026-12-23, 13:05 CET: the next pair is cut at 15:00 CET and comes in the evening, if the tests are green. Calls with picture and sound are not in it. The core gets no more logic of single apps: ask in `CORE-REQUESTS.md` for general pieces that a second app would use too.
 - 2026-12-23, 13:15 CET: the calendar gets a new icon, `agents/icons/calendar.svg`. Icons have a rule now, see `CLAUDE.md`.
