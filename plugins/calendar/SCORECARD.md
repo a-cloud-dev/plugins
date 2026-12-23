@@ -12,7 +12,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | --- | --- | --- | --- |
 | Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts` |
 | Work week, hiding weekends (6084644) | 2 | equal | **B** key `6`; settings |
-| Working hours in the grid (7638168) | 2 | worse | Every day has its own hours, up to three spans, used when a time is searched: **B** settings; `surface/app/state/work.test.ts`, `tests/text.rs`. The grid still shades one span for all days, and nothing declines meetings outside of them |
+| Working hours in the grid (7638168) | 2 | worse | Every day has its own hours, up to three spans, shaded in the grid and used when a time is searched: **B**; `surface/app/state/work.test.ts`, `tests/text.rs`. Nothing declines meetings outside of them |
 | Previous, next, today, small month, go to a date (37034) | 3 | equal | **B** `n` `p` `t` `g` |
 | Week numbers (6084644) | 1 | equal | **B** in the grid and the small month |
 | Second time zone (37064) | 2 | equal | **B** settings; `surface/app/engine/time.test.ts` |
@@ -23,7 +23,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Print (41067) | 1 | equal | **B** `Ctrl` `P`: month as weeks, week as columns, day and schedule as a list, the year as months without events; a month printed to PDF was looked at. `surface/app/views/printing.test.ts` |
 | Events filled with the colour of their calendar, open, declined and past ones look different | 3 | equal | Text on every colour has at least 4.5:1 in both themes: `surface/ui/theme/entryFill.test.ts`, `surface/ui/schedule/chip.test.ts`; **B** |
 | 12 or 24 hours | 2 | worse | One clock everywhere, but it follows the language; Google has a setting. `surface/ui/kit/dateText.test.ts` |
-| Dark theme, density (15240542, 15619910) | 2 | worse | Dark: **B**. No choice of density |
+| Dark theme, density (15240542, 15619910) | 2 | equal | **B** both; compact shows a third more hours |
 | Without a connection (1340696) | 1 | missing | |
 | Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
 | How the time was spent (10738043) | 1 | worse | **B** the week by calendar, with others, beside the working hours, overlapping events counted once; `surface/app/state/spent.test.ts`. Not by colour, and not over a month |
@@ -38,13 +38,13 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Move and change the length by dragging (72143) | 3 | equal | **B**, taken back with `z` |
 | Move and change the length with the keyboard | 1 | equal | **B** `shift` and arrows by 15 minutes or a day, `alt` `shift` and arrows for the length |
 | Undo (37034) | 3 | better | Every change can be undone and redone, also of a series; an undo never overwrites what somebody else changed since. `tests/events.rs`, `surface/app/state/store.test.ts`; **B** |
-| Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | worse | All there. The text keeps bold, lists and links and shows them (`tests/text.rs`, `surface/app/text/rich.test.ts`), but the editor on the page still writes plain text |
+| Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | equal | **B**: bold text, notification and guests saved and read again after a reload, a question before changes are thrown away. `tests/text.rs`, `surface/app/text/rich.test.ts` |
 | Repeating with interval, days, end (37115) | 3 | equal | **B** every week on two days, ending after three, changed to every day later; `tests/events.rs::a_series_gets_another_rule_with_an_end`, `surface/app/state/repeat.test.ts` |
 | This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; days that were changed or removed move along with their series: `tests/series.rs`; **B** |
-| Length of new events, quick meetings (19029742) | 2 | worse | **B** with the key `c` and from a sentence; `surface/app/state/reminders.test.ts`. A click in the grid still makes one hour |
-| Duplicate, copy to another calendar | 2 | equal | From the menu of the event, opened for changes before it is saved. `surface/app/state/editorDraft.test.ts`; **B** duplicating; copying to a second calendar unproven in a browser |
+| Length of new events, quick meetings (19029742) | 2 | equal | **B** with the key `c`, from a sentence and with a click in the grid; `surface/app/state/reminders.test.ts` |
+| Duplicate, copy to another calendar | 2 | equal | **B** both, from the menu of the event, opened for changes before it is saved. `surface/app/state/editorDraft.test.ts` |
 | Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
-| Other time zone for one event (37064) | 2 | missing | |
+| Other time zone for one event (37064) | 2 | worse | **B** 9:00 in Tokyo saved, shown with both clocks. One zone for start and end; Google allows two |
 | Trash, restoring for 30 days (37113) | 2 | worse | Undo only. `tests/events.rs::a_deleted_event_comes_back_with_undo` |
 | Files at an event, video call, rooms (72143) | 2 | missing | |
 | Tasks (9901136), focus time, out of office, working location (18616218) | 2 | missing | |
@@ -55,7 +55,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
 | Invite people and see their answers (37161) | 3 | worse | People of this a.cloud only: nobody outside gets an invitation, and no groups. `tests/people.rs::a_guest_is_found_invited_and_answers` |
-| Optional guests, what guests may do, mail to all guests (37161) | 2 | missing | |
+| Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests and a mail to all are missing; their addresses can be copied |
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
 | Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; `surface/app/engine/availability.test.ts`. Rooms are missing |
@@ -107,5 +107,5 @@ Not measured: the very first visit without a cache, a slow network, and clicks o
 1. Guests outside of this a.cloud get no invitation.
 2. A notification is easy to miss.
 3. The search only finds titles.
-4. Guests cannot propose another time or add a note, and nobody is optional.
+4. Guests cannot propose another time or add a note.
 5. No holidays, birthdays or subscribed calendars.

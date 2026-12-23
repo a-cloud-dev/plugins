@@ -7,6 +7,13 @@ import { reminderText } from '../state/reminders'
 import { richOf } from '../text/rich'
 import { Linked, RichView } from '../text/RichView'
 
+const REPLIES = [
+  ['accepted', 'cal.replies.accepted'],
+  ['tentative', 'cal.replies.tentative'],
+  ['declined', 'cal.replies.declined'],
+  ['needs-action', 'cal.replies.pending'],
+] as const
+
 function Guest({ participant }: { participant: Participant }) {
   const { t } = useEnv()
   const notes = [participant.roles.includes('owner') ? t('cal.organizer') : '', participant.roles.includes('optional') ? t('cal.guests.optional') : ''].filter(Boolean)
@@ -29,7 +36,7 @@ function Guests({ guests }: { guests: readonly Participant[] }) {
   return (
     <Property label={t('cal.guests')}>
       <div className="w-full py-1">
-        {isMine && guests.length > 1 ? <p className="mb-1 text-xs text-muted-foreground">{t('cal.replies', { accepted: count('accepted'), tentative: count('tentative'), declined: count('declined'), pending: count('needs-action') })}</p> : null}
+        {isMine && guests.length > 1 ? <p className="mb-1 text-xs text-muted-foreground">{REPLIES.filter(([status]) => count(status) > 0).map(([status, key]) => t(key, { n: count(status) })).join(', ')}</p> : null}
         <ul className="flex max-h-40 flex-col overflow-y-auto">{guests.map((guest) => <Guest key={guest.email} participant={guest} />)}</ul>
       </div>
     </Property>

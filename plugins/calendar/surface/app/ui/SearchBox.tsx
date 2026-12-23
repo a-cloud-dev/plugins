@@ -18,13 +18,15 @@ const PAUSE_MS = 200
 const SHORTEST = 2
 const MOST_HITS = 50
 
-function useFound(text: string): Occurrence[] | null {
+type Found = { text: string; hits: Occurrence[] }
+
+function useFound(text: string): Found | null {
   const { now, displayZone, myAddresses } = useEnv()
-  const [found, setFound] = useState<Occurrence[] | null>(null)
+  const [found, setFound] = useState<Found | null>(null)
   useEffect(() => {
     if (text.trim().length < SHORTEST) return setFound(null)
     let isLatest = true
-    const show = (events: CalendarEvent[]) => isLatest && setFound(byNearness(events, now, { displayZone, myAddresses }).slice(0, MOST_HITS))
+    const show = (events: CalendarEvent[]) => isLatest && setFound({ text, hits: byNearness(events, now, { displayZone, myAddresses }).slice(0, MOST_HITS) })
     const timer = setTimeout(() => void call<CalendarEvent[]>('get', `/search?${new URLSearchParams({ q: text }).toString()}`).then(show, () => show([])), PAUSE_MS)
     return () => {
       isLatest = false
@@ -54,6 +56,7 @@ export function SearchBox({ onPick }: { onPick: Pick }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
   const input = useRef<HTMLInputElement>(null)
+  const [isEntered, setEntered] = useState(false)
   const found = useFound(text)
   useHotkeys((event) => {
     if (event.key !== '/' || event.metaKey || event.ctrlKey) return
@@ -64,12 +67,22 @@ export function SearchBox({ onPick }: { onPick: Pick }) {
     setOpen(false)
     onPick(hit)
   }
+  const write = (typed: string) => {
+    setEntered(false)
+    setText(typed)
+  }
+  const first = found?.text === text ? found.hits[0] : undefined
+  useEffect(() => {
+    if (!isEntered || !first) return
+    setEntered(false)
+    pick(first)
+  }, [isEntered, first])
   return (
     <Popover open={open} onOpenChange={setOpen} align="end" size="wide" label={t('cal.search')} trigger={<IconButton small icon={SearchIcon} label={`${t('cal.search')} (/)`} />}>
-      <SearchField inputRef={input} label={t('cal.search')} placeholder={t('cal.search')} value={text} onChange={setText} onClear={() => setText('')} clearLabel={t('cal.close')} />
+      <SearchField inputRef={input} label={t('cal.search')} placeholder={t('cal.search')} value={text} onChange={write} onKeyDown={(event) => event.key === 'Enter' && setEntered(true)} onClear={() => write('')} clearLabel={t('cal.close')} />
       <ul className="scroll-thin mt-1 max-h-96 overflow-y-auto">
-        {found?.length === 0 ? <li className="p-3 text-sm text-muted-foreground">{t('cal.search.none')}</li> : null}
-        {found?.map((hit) => <li key={hit.id}><Hit hit={hit} onPick={pick} /></li>)}
+        {found?.hits.length === 0 ? <li className="p-3 text-sm text-muted-foreground">{t('cal.search.none')}</li> : null}
+        {found?.hits.map((hit) => <li key={hit.id}><Hit hit={hit} onPick={pick} /></li>)}
       </ul>
     </Popover>
   )

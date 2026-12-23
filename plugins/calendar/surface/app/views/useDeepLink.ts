@@ -1,5 +1,6 @@
 import { useEffect, useState, type Dispatch } from 'react'
 import { hear } from '@/host/link'
+import { besideEntry } from '@/ui/schedule/beside'
 import type { Occurrence } from '../engine/occurrence'
 import { dayNumberOf, zoneTable } from '../engine/time'
 import type { ViewAction } from '../state/viewState'
@@ -44,7 +45,11 @@ export function useDeepLink({ path, zone, occurrences, dispatch, centre, create,
     if (!found) return
     setWanted(null)
     dispatch({ type: 'select', id: found.id })
-    dispatch({ type: 'popover', value: { occurrenceId: found.id, ...centre() } })
+    requestAnimationFrame(() => {
+      const block = document.querySelector(`[data-occ="${CSS.escape(found.id)}"]`)
+      block?.scrollIntoView({ block: 'center' })
+      dispatch({ type: 'popover', value: { occurrenceId: found.id, ...besideEntry(block, centre(), window.innerWidth) } })
+    })
   }, [wanted, occurrences])
   return open
 }
