@@ -9,7 +9,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Conversations: answers under one subject (5900) | = | `reading::an_answer_joins_the_conversation`, walk |
 | 3 | Inbox with sender, subject, first words, date, unread in bold | = | `reading::the_inbox_lists_the_newest_first_with_counts`, `page: the list shows…`, walk |
 | 3 | Earlier quoted text is folded | = | `reading::a_conversation_shows_its_text_and_trims_what_was_quoted`, walk |
-| 3 | HTML mail as it was sent, pictures after asking | ⬇ colours, lists, tables and pictures after asking are there; **line breaks are lost**, urgent core request | `pictures/newsletter-1440-light.png`, `pictures/lines-1440-light.png`, walk |
+| 3 | HTML mail as it was sent, pictures after asking | = colours, lists, tables, line breaks, pictures after asking | `pictures/newsletter-1440-light.png`, `pictures/lines-1440-light.png`, walk |
 | 3 | Attachments as tiles, open large, download (7280128) | = pictures, texts and tables as plain text (first 20,000 bytes); ⬇ PDF and office files have no look inside, only download and saving to Files; that needs opening files with their app | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `page: a text attachment shows what is inside`, `reading::a_text_attachment_can_be_looked_into`, `pictures/attachment-1440-light.png`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
@@ -100,23 +100,23 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 
 ## With 10,000 messages
 
-One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 9628b4f1 (inbox sorted by importance, unread or stars: 6496f3cd) and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
+One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 7d7c1397 (inbox sorted by importance, unread or stars: 6496f3cd; the browser: 9628b4f1) and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
 
 | Page | Median ms | Worst ms |
 | --- | --- | --- |
-| Inbox, first tab | 63 | 71 |
+| Inbox, first tab | 49 | 53 |
 | Inbox, important first | 73 | **108** (one of nine) |
 | Inbox, unread first | 69 | 76 |
 | Inbox, starred first | 63 | 80 |
-| Promotions | 77, second run 75 | **129** (one of nine), second run 91 |
-| Social, empty | 64 | 72 |
-| All mail | 47 | 52 |
+| Promotions | 61 | 74 |
+| Social, empty | 60 | 74 |
+| All mail | 47 | 54 |
 | Starred | 42 | 45 |
-| Unread only | 50 | 54 |
-| Conversation | 56 | 62 |
-| Settings, filters | 41 | 50 |
-| Search with an operator (`from:lena`) | 78 | 84 |
-| **Search for a word** | **229** | **485** |
+| Unread only | 44 | 52 |
+| Conversation | 44 | 49 |
+| Settings, filters | 37 | 43 |
+| Search with an operator (`from:lena`) | 67 | 86 |
+| **Search for a word** | **218** | **499** |
 
 First view in the browser, until the first message can be seen: 338 to 371 ms (6 times).
 

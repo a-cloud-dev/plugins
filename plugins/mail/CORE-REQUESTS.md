@@ -1,17 +1,12 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 8e4924b, a.cloud 7d7c1397. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts).
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 8e4924b, a.cloud 7d7c1397. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
 
 **After the rule of 2026-12-23, 13:30** (only general pieces that a second app would use too):
 
 - General: 1, 6 (reminders of any app), 9, 10, 12, 13, and the speed in 7, which every app with search has.
 - About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
 - Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
-
-## Urgent: line breaks of mails are lost (confirmed 18:40, comes with the correction release)
-
-- **What:** `MailBody` draws `<br>` and the lines of a plain text mail as a space. An address on three lines becomes one line (`pictures/lines-1440-light.png`). It concerns nearly every mail.
-- **Where:** `mail::display` delivers `\n` inside `spans`, but the paragraph in `server/resources/js/ui/richDocument/BlockList.tsx` has no `whitespace-pre-line`; only `preformatted` keeps lines.
 
 ## 0. What mail needs of the four general pieces
 
