@@ -31,6 +31,7 @@ export function connect(surface: Area): void {
   area = surface
   surface.onMessage(({ type, data }) => {
     if (type === 'answer') answer(data as Reply)
+    else if (type === 'save') void surface.download('export').then(() => tell('saved'), () => tell('heldBack'))
     else listeners.get(type)?.forEach((listener) => listener(data))
   })
 }

@@ -19,6 +19,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   const call = useCall()
   const visit = useVisit()
   const grid = useSurface()
+  const [isHeldBack, setHeldBack] = useState(false)
   const [start] = useState({ me, calendars, settings, path: pathOf(asked) })
   const path = pathOf(asked)
   const followed = useRef(path)
@@ -33,9 +34,16 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     last.current = seen
     grid.send('changed', {})
   }, [seen])
+  const exportFile = async (wanted: { id: string | null }) => {
+    setHeldBack(false)
+    await visit('get', exportOf(wanted))
+    grid.send('save', {})
+  }
   const hear = (type: string, data: unknown) => {
     if (type === 'ask' && isAsk(data)) void relay(call, data).then((reply) => grid.send('answer', reply))
-    if (type === 'export') void visit('get', exportOf(data as { id: string | null }))
+    if (type === 'export') void exportFile(data as { id: string | null })
+    if (type === 'saved') void visit('get', '/')
+    if (type === 'heldBack') setHeldBack(true)
   }
   const create = () => {
     grid.focus()
@@ -44,8 +52,8 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   return (
     <Page title={t('cal.title')} fill nav="none">
       <NavAction label={t('cal.create')} icon="plus" onPress={create} />
-      <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
-      <Dialog title={t('cal.export.ready')} open={exported} onClose={() => void visit('get', '/')}>
+      <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} files={exported ? { export: 'export' } : undefined} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
+      <Dialog title={t('cal.export.ready')} open={exported && isHeldBack} onClose={() => void visit('get', '/')}>
         <FileLink label={t('cal.export.save')} file="export" />
         <Row>
           <Button onPress={() => void visit('get', '/')}>{t('cal.close')}</Button>
