@@ -1,6 +1,6 @@
 # Status of Projects, 2026-12-23
 
-**On the new pair:** SDK d71ddcb, server 9628b4f1. It showed that rules could not write a comment on a real server; fixed.
+**On the new pair:** SDK 8e4924b, server 7d7c1397, all tests green. The pair before showed that rules could not write a comment on a real server; fixed.
 
 **Now:** scenarios of a plan. Done with the new pair: sprints of all projects of a plan side by side with their dependencies, shares of the types in a planned sprint, titles of 255 letters in any script (they were refused above 300 bytes), advice on points for the next sprint, a faster backlog, seven tools for the assistant, all called through `/mcp` of a real server, releases and calendar of a plan over projects, links to the web on issues and releases, shortcuts of a project, faces as filters, cells edited in place, the month as `Calendar`, the time sheet filled in its cells. Done today: rules of a.cloud with one test program, files from the Drive, files as tiles or list, keys switched off per person, five more gadgets, rules over several projects, forms with files and dependent questions, export to Excel, import of 5,000 rows, all files of an issue in one download.
 
