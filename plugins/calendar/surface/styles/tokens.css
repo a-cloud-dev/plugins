@@ -1,0 +1,146 @@
+@theme inline {
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-selected: var(--selected);
+  --color-selected-foreground: var(--selected-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-hover: var(--destructive-hover);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-signal-gray: var(--signal-gray);
+  --color-signal-amber: var(--signal-amber);
+  --color-signal-indigo: var(--signal-indigo);
+  --color-signal-green: var(--signal-green);
+  --color-signal-blue: var(--signal-blue);
+  --color-signal-red: var(--signal-red);
+  --color-signal-violet: var(--signal-violet);
+  --color-signal-orange: var(--signal-orange);
+  --color-signal-teal: var(--signal-teal);
+  --color-signal-pink: var(--signal-pink);
+}
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-*: initial;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.25rem;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.5rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2.25rem;
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --shadow-*: initial;
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-raised: inset 0 1px 0 0 rgb(255 255 255 / 0.18), 0 1px 2px 0 rgb(0 0 0 / 0.16);
+  --shadow-md: 0 8px 24px -4px rgb(0 0 0 / 0.1), 0 2px 6px -2px rgb(0 0 0 / 0.05), 0 0 0 1px rgb(0 0 0 / 0.04);
+  --shadow-lg: 0 12px 32px -6px rgb(0 0 0 / 0.12), 0 2px 8px -2px rgb(0 0 0 / 0.06), 0 0 0 1px rgb(0 0 0 / 0.04);
+  --spacing-control: 2rem;
+  --spacing-dense: 1.75rem;
+  --spacing-row: 2.25rem;
+  --spacing-toolbar: 2.75rem;
+  --spacing-sidebar: 14rem;
+  --spacing-panel: 30rem;
+  --spacing-column: 17.5rem;
+  --spacing-safe-bottom: env(safe-area-inset-bottom);
+  --animate-in: fade-in 120ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-out: fade-out 80ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-progress: progress 1.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-march: march 500ms linear infinite;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes march {
+  to {
+    stroke-dashoffset: -8;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@layer base {
+  :where([data-slot]),
+  :where([data-slot]) *,
+  :where([data-slot])::before,
+  :where([data-slot])::after {
+    border: 0 solid;
+  }
+
+  :where(button[data-slot], [data-slot] button, a[data-slot]) {
+    background-color: transparent;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    text-decoration: none;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  :where(input[data-slot], textarea[data-slot], [data-slot] input) {
+    background-color: transparent;
+    font: inherit;
+    color: inherit;
+    outline: none;
+  }
+
+  :where([data-slot] ul, [data-slot] ol) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  :where([data-tw]) * {
+    border: 0 solid;
+  }
+}

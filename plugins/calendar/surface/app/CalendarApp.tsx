@@ -1,0 +1,74 @@
+import { useEffect, useReducer, useState } from 'react'
+import type { CalendarSettings, Start } from '@/host/api'
+import { useLocale } from '@/host/i18n'
+import { hear } from '@/host/link'
+import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
+import { useIsPhone } from '@/ui/hooks/useMediaQuery'
+import { notifyError } from '@/ui/hooks/snackbar'
+import { Toaster } from '@/ui/shadcn/sonner'
+import { calendarsApi } from './data/calendars'
+import { loadRange } from './data/loadRange'
+import { loadBusy, loadDirectory, workingHoursOf } from './data/people'
+import { serverPort } from './data/port'
+import type { BusyInterval, Person } from './engine/model'
+import { calendarTranslator } from './messages'
+import { prefsOf } from './state/prefs'
+import { CalendarStore } from './state/store'
+import { CalendarPage } from './views/CalendarPage'
+
+type Shared = { reloadKey: number; directory: Person[]; busy: ReadonlyMap<string, readonly BusyInterval[]> }
+type SharedChange = Partial<Shared> | { addPeople: Person[] }
+
+function mergeShared(state: Shared, change: SharedChange): Shared {
+  if (!('addPeople' in change)) return { ...state, ...change }
+  const known = new Set(state.directory.map((person) => person.id))
+  return { ...state, directory: [...state.directory, ...change.addPeople.filter((person) => !known.has(person.id))] }
+}
+
+function storeOf(start: Start): CalendarStore {
+  const store = new CalendarStore([], [], serverPort)
+  store.setCalendars(start.calendars)
+  return store
+}
+
+export function CalendarApp({ start }: { start: Start }) {
+  const phone = useIsPhone()
+  const t = calendarTranslator(useLocale())
+  const [shared, patch] = useReducer(mergeShared, { reloadKey: 0, directory: [], busy: new Map() })
+  const [settings, setSettings] = useState<CalendarSettings>(start.settings)
+  const [store] = useState(() => storeOf(start))
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
+  const search = useDebouncedCallback((query: string) => void loadDirectory(zone, query).then((addPeople) => patch({ addPeople }), () => undefined), 250)
+  const { me } = start
+  const mine: Person = { id: 'me', name: me.name, email: me.addresses[0] ?? me.id, timeZone: zone, workingHours: workingHoursOf(settings.workDays, settings.workStart, settings.workEnd), hue: 0 }
+  const reload = () => {
+    store.forget()
+    patch({ reloadKey: shared.reloadKey + 1 })
+  }
+  useEffect(() => hear('changed', () => {
+    void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
+    patch({ reloadKey: Date.now() })
+  }), [store])
+  return (
+    <>
+      <CalendarPage
+        store={store}
+        displayZone={zone}
+        myAddresses={me.addresses}
+        people={[mine, ...shared.directory]}
+        busy={shared.busy}
+        onSearchPeople={search}
+        onBusy={(ids, fromMs, toMs) => void loadBusy(ids, fromMs, toMs).then((busy) => patch({ busy }), () => patch({ busy: new Map() }))}
+        settings={settings}
+        prefs={prefsOf(settings)}
+        reloadKey={shared.reloadKey}
+        onReload={reload}
+        onSettings={setSettings}
+        initialView={phone ? 'day' : settings.defaultView}
+        path={start.path}
+        onRange={({ fromMs, toMs }) => loadRange(fromMs, toMs, (events) => store.mergeEvents(events)).catch(() => notifyError(t('cal.load.failed')))}
+      />
+      <Toaster position={phone ? 'top-center' : 'bottom-left'} />
+    </>
+  )
+}

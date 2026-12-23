@@ -1,0 +1,3 @@
+[notifications.reminder]
+en = "Soon: {title}"
+de = "Gleich: {title}"

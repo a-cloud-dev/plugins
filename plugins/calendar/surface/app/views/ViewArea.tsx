@@ -1,0 +1,63 @@
+import type { Dispatch } from 'react'
+import { ScheduleGrid } from '@/ui/ScheduleGrid'
+import { spanOfInterval } from '@/ui/schedule/items'
+import type { Interval } from '@/ui/schedule/machine'
+import type { Signal } from '@/ui/theme/signal'
+import { dayOfIso, formatLocalDate } from '../engine/time'
+import type { CalendarEnv } from '../state/env'
+import type { ViewAction, ViewState } from '../state/viewState'
+import type { createActions } from './pageActions'
+import { scheduleLabels, scheduleView } from './schedule'
+import type { CalendarModel } from './useCalendarModel'
+import { YearView } from './YearView'
+
+type Props = {
+  env: CalendarEnv
+  view: ViewState
+  dispatch: Dispatch<ViewAction>
+  model: CalendarModel
+  actions: ReturnType<typeof createActions>
+  draft: Interval | null
+  draftTitle: string
+  draftColor: Signal
+}
+
+export function ViewArea({ env, view, dispatch, model, actions, draft, draftTitle, draftColor }: Props) {
+  const zone = env.displayZone
+  if (view.view === 'year') {
+    return <YearView anchorDay={view.anchorDay} today={model.today} occurrences={model.occurrences} onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })} onGotoMonth={(day) => dispatch({ type: 'gotoView', day, view: 'month' })} />
+  }
+  return (
+    <ScheduleGrid
+      {...scheduleView(view.view, env.weekStart, env.prefs)}
+      date={formatLocalDate(view.anchorDay)}
+      entries={model.entries}
+      timeZone={zone}
+      secondTimeZone={view.secondZone}
+      locale={env.locale}
+      labels={scheduleLabels(env.t)}
+      selectedKey={view.selectedId}
+      draft={draft ? { ...spanOfInterval(draft, zone), title: draftTitle, color: draftColor } : null}
+      suggestion={model.suggestionInterval ? spanOfInterval(model.suggestionInterval, zone) : null}
+      newColor={draftColor}
+      lanes={model.lanes}
+      workHours={{ startMinute: model.workStart, endMinute: model.workEnd, weekdays: env.prefs.workDays }}
+      weekNumbers={env.prefs.showWeekNumbers}
+      hourHeight={view.hourHeight}
+      onSelect={(id) => dispatch({ type: 'select', id })}
+      onOpen={actions.open}
+      onCreate={actions.createAt}
+      onChange={actions.change}
+      onDelete={(id) => {
+        const occurrence = model.occurrenceMap.get(id)
+        if (occurrence && model.editableCalendars.has(occurrence.calendarId)) actions.requestDelete(occurrence)
+      }}
+      onDate={(date) => dispatch({ type: 'goto', day: dayOfIso(date) })}
+      onOpenDay={(date) => dispatch({ type: 'gotoView', day: dayOfIso(date), view: 'day' })}
+      onAction={(id, action) => {
+        const occurrence = model.occurrenceMap.get(id)
+        if (occurrence) actions.rsvp(occurrence, action === 'accepted' ? 'accepted' : 'declined')
+      }}
+    />
+  )
+}

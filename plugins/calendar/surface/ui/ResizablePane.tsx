@@ -1,0 +1,79 @@
+import type { KeyboardEventHandler, ReactNode } from 'react'
+import { usePaneResize, usePaneWidth } from './hooks/usePaneResize'
+import { cn } from './shadcn/utils'
+
+type ElementTag = 'aside' | 'nav' | 'section'
+
+export type ResizablePaneProps = {
+  as?: ElementTag
+  storageKey: string
+  side: 'left' | 'right'
+  defaultWidth: number
+  minWidth: number
+  maxWidth: number
+  disabled?: boolean
+  className?: string
+  'aria-label'?: string
+  'data-testid'?: string
+  'data-tw'?: boolean
+  onKeyDown?: KeyboardEventHandler<HTMLElement>
+  children: ReactNode
+}
+
+export { usePaneWidth }
+
+export function ResizablePane({
+  as = 'aside',
+  storageKey,
+  side,
+  defaultWidth,
+  minWidth,
+  maxWidth,
+  disabled = false,
+  className,
+  'aria-label': ariaLabel,
+  'data-testid': testId,
+  'data-tw': dataTw,
+  onKeyDown,
+  children,
+}: ResizablePaneProps) {
+  const { width, dragging, handleProps } = usePaneResize({ storageKey, side, defaultWidth, minWidth, maxWidth, disabled })
+  const Tag = as
+  return (
+    <Tag
+      aria-label={ariaLabel}
+      data-testid={testId}
+      data-tw={dataTw ? '' : undefined}
+      className={cn('relative flex shrink-0 flex-col', className)}
+      style={disabled ? undefined : { width }}
+      onKeyDown={onKeyDown}
+    >
+      {children}
+      {disabled ? null : (
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-valuenow={width}
+          aria-valuemin={minWidth}
+          aria-valuemax={maxWidth}
+          aria-valuetext={`${width}px`}
+          tabIndex={0}
+          data-testid={`resize-${storageKey}`}
+          {...handleProps}
+          className={cn(
+            'group/resize absolute inset-y-0 z-20 w-2 cursor-col-resize touch-none select-none outline-none',
+            side === 'left' ? '-right-1' : '-left-1',
+          )}
+        >
+          <span
+            aria-hidden
+            className={cn(
+              'pointer-events-none mx-auto block h-full w-px transition-colors duration-150',
+              dragging ? 'bg-primary/60' : 'bg-transparent group-hover/resize:bg-primary/40 group-focus-visible/resize:bg-primary/50',
+            )}
+          />
+        </div>
+      )}
+    </Tag>
+  )
+}

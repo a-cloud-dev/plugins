@@ -1,0 +1,48 @@
+import { useEffect, useState, type Dispatch } from 'react'
+import { hear } from '@/host/link'
+import type { Occurrence } from '../engine/occurrence'
+import { dayNumberOf, zoneTable } from '../engine/time'
+import type { ViewAction } from '../state/viewState'
+
+type Wanted = { uid: string; day: number | null }
+type Params = {
+  path: string
+  zone: string
+  occurrences: readonly Occurrence[]
+  dispatch: Dispatch<ViewAction>
+  centre: () => { x: number; y: number }
+  create: (title: string) => void
+}
+
+function dayOf(seconds: string | null, zone: string): number | null {
+  const instant = Number(seconds)
+  return seconds === null || !Number.isFinite(instant) ? null : dayNumberOf(zoneTable(zone).instantToLocal(instant * 1000))
+}
+
+export function useDeepLink({ path, zone, occurrences, dispatch, centre, create }: Params): (uid: string, day: number | null) => void {
+  const [wanted, setWanted] = useState<Wanted | null>(null)
+  const open = (uid: string, day: number | null) => {
+    if (day !== null) dispatch({ type: 'goto', day })
+    setWanted({ uid, day })
+  }
+  const follow = (address: string) => {
+    const params = new URL(address, 'http://local').searchParams
+    const uid = params.get('event')
+    const day = dayOf(params.get('at'), zone)
+    if (params.get('new') === '1') create(params.get('title') ?? '')
+    if (uid) open(uid, day)
+    else if (day !== null) dispatch({ type: 'goto', day })
+  }
+  useEffect(() => follow(path), [])
+  useEffect(() => hear<{ path: string }>('open', (link) => follow(link.path)))
+  useEffect(() => {
+    if (!wanted) return
+    const same = occurrences.filter((occurrence) => occurrence.source.uid === wanted.uid)
+    const found = same.find((occurrence) => wanted.day === null || (occurrence.startDay <= wanted.day && occurrence.endDay >= wanted.day)) ?? (wanted.day === null ? same[0] : undefined)
+    if (!found) return
+    setWanted(null)
+    dispatch({ type: 'select', id: found.id })
+    dispatch({ type: 'popover', value: { occurrenceId: found.id, ...centre() } })
+  }, [wanted, occurrences])
+  return open
+}

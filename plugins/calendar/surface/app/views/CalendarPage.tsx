@@ -1,0 +1,200 @@
+import { useEffect, useReducer, useRef, useState } from 'react'
+import { PlusIcon } from 'lucide-react'
+import type { CalendarSettings } from '@/host/api'
+import { useLocale } from '@/host/i18n'
+import { hear, tell } from '@/host/link'
+import { Button } from '@/ui/Button'
+import { notifyError } from '@/ui/hooks/snackbar'
+import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
+import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
+import { makeFormatter } from '@/ui/schedule/format'
+import { calendarsApi } from '../data/calendars'
+import type { BusyInterval, Person } from '../engine/model'
+import type { Occurrence } from '../engine/occurrence'
+import { dayNumberOf, MS_DAY, MS_MINUTE, ymdOfDay, zoneTable } from '../engine/time'
+import { calendarTranslator } from '../messages'
+import * as parser from '../nlp/parse'
+import { CalendarEnvContext, type CalendarEnv } from '../state/env'
+import type { CalendarPrefs } from '../state/prefs'
+import { isGridView, stepAnchor, type ViewKind } from '../state/range'
+import type { CalendarStore } from '../state/store'
+import { initialViewState, reduceView } from '../state/viewState'
+import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
+import { Header } from '../ui/Header'
+import { DEFAULT_COLOR, signalFor } from '../ui/palette'
+import { SettingsDialog } from '../ui/SettingsDialog'
+import { Sidebar } from '../ui/Sidebar'
+import { createActions, derivedInterval } from './pageActions'
+import { PageDialogs } from './PageDialogs'
+import { SideColumn } from './SideColumn'
+import { useCalendarModel } from './useCalendarModel'
+import { useDeepLink } from './useDeepLink'
+import { usePageKeys } from './usePageKeys'
+import { ViewArea } from './ViewArea'
+
+export type CalendarPageProps = {
+  store: CalendarStore
+  displayZone: string
+  myAddresses: readonly string[]
+  people: readonly Person[]
+  busy: ReadonlyMap<string, readonly BusyInterval[]>
+  onSearchPeople: (query: string) => void
+  onBusy: (ids: string[], fromMs: number, toMs: number) => void
+  onRange: (range: { fromMs: number; toMs: number }) => void
+  initialView: ViewKind
+  path: string
+  settings: CalendarSettings
+  prefs: CalendarPrefs
+  reloadKey: number
+  onReload: () => void
+  onSettings: (settings: CalendarSettings) => void
+}
+
+const HALF_HOUR_MS = 30 * MS_MINUTE
+const MARGIN_DAYS = 7
+const ZONES = Intl.supportedValuesOf('timeZone')
+
+function useEnvOf(props: CalendarPageProps): CalendarEnv {
+  const locale = useLocale()
+  const now = useMinuteClock()
+  const { store, displayZone, myAddresses, people, busy, prefs } = props
+  return { store, displayZone, myAddresses, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(locale, displayZone), now, reload: props.onReload }
+}
+
+export function CalendarPage(props: CalendarPageProps) {
+  const env = useEnvOf(props)
+  const { store, displayZone, onRange, onBusy } = props
+  const { fmt, now, t } = env
+  const phone = useIsPhone()
+  const compact = useIsTablet()
+  const table = zoneTable(displayZone)
+  const nowLocal = table.instantToLocal(now)
+  const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(dayNumberOf(nowLocal), props.initialView, props.settings.secondZone))
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [sideOpen, setSideOpen] = useState(!compact)
+  const model = useCalendarModel(env, view)
+  const { fromDay, toDay } = model.range
+  useEffect(() => {
+    onRange({ fromMs: table.localToInstant((fromDay - MARGIN_DAYS) * MS_DAY), toMs: table.localToInstant((toDay + MARGIN_DAYS) * MS_DAY) })
+  }, [fromDay, toDay, displayZone, props.reloadKey])
+  const asked = view.findTime.people.join(',')
+  useEffect(() => {
+    const from = Math.floor(now / MS_DAY) * MS_DAY
+    if (view.findTime.open) onBusy(view.findTime.people, from, from + FIND_WINDOW_MS + MS_DAY)
+  }, [view.findTime.open, asked])
+  const mainRef = useRef<HTMLDivElement>(null)
+  const centre = () => {
+    const rect = mainRef.current?.getBoundingClientRect()
+    return { x: (rect?.left ?? 0) + Math.max(16, (rect?.width ?? 600) / 2 - 224), y: (rect?.top ?? 0) + 120 }
+  }
+  const parse = (text: string) => parser.parseQuick(text, nowLocal, env.locale)
+  const actions = createActions({ env, view, dispatch, occurrences: model.occurrenceMap, parse, nowLocal })
+  usePageKeys({ env, view, dispatch, model, actions, centre })
+  const parsedQuick = view.quick?.title ? parse(view.quick.title) : null
+  const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
+  const quickColor = signalFor(model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR)
+  const create = (title = '') => {
+    const start = Math.ceil((now + MS_MINUTE) / HALF_HOUR_MS) * HALF_HOUR_MS
+    const isTodayShown = model.days.includes(model.today) || !isGridView(view.view)
+    const minute = isTodayShown ? Math.round(table.instantToLocal(start) / MS_MINUTE) : (model.days[0] ?? model.today) * 1440 + 9 * 60
+    actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre(), [], title)
+  }
+  useEffect(() => hear('create', () => create()))
+  useEffect(() => hear('settings', () => setSettingsOpen(true)), [])
+  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, dispatch, centre, create })
+  const find = (found: Occurrence) => openLink(found.source.uid, found.startDay)
+  const toggle = (id: string, visible: boolean) => {
+    store.setCalendarVisible(id, visible)
+    calendarsApi.show(id, visible).catch(() => notifyError(t('cal.toast.failed')))
+  }
+  const goto = (day: number) => {
+    if (compact) setSideOpen(false)
+    dispatch({ type: 'goto', day })
+  }
+  const popover = view.popover ? model.occurrenceMap.get(view.popover.occurrenceId) ?? null : null
+  const editing = view.editor?.occurrenceId ? model.occurrenceMap.get(view.editor.occurrenceId) : undefined
+  const { anchorDay } = view
+  const title = view.view === 'year' ? String(ymdOfDay(anchorDay).year) : phone ? fmt.monthShort(anchorDay) : view.view === 'day' ? fmt.dayLong(anchorDay) : view.view === 'month' ? fmt.monthYear(anchorDay) : fmt.rangeTitle(fromDay, toDay - 1)
+  useEffect(() => tell('view', { view: view.view }), [view.view])
+  const pickSuggestion = (index: number) => {
+    dispatch({ type: 'findTime', value: { picked: index } })
+    const suggestion = model.suggestions[index]
+    if (!suggestion) return
+    const day = dayNumberOf(table.instantToLocal(suggestion.startMs))
+    if (!model.days.includes(day)) dispatch({ type: 'goto', day })
+  }
+  return (
+    <CalendarEnvContext.Provider value={env}>
+      <div data-slot="calendar" className="flex h-full flex-col overflow-hidden bg-background text-foreground">
+        <Header
+          title={title}
+          view={view.view}
+          canUndo={model.state.undoStack.length > 0}
+          canRedo={model.state.redoStack.length > 0}
+          onView={(next) => dispatch({ type: 'view', view: next })}
+          onStep={(direction) => dispatch({ type: 'goto', day: stepAnchor(view.view, anchorDay, direction) })}
+          onToday={() => dispatch({ type: 'goto', day: model.today })}
+          onShortcuts={() => dispatch({ type: 'shortcuts', value: true })}
+          onSettings={() => setSettingsOpen(true)}
+          onMenu={() => setSideOpen(!sideOpen)}
+          onFound={find}
+        />
+        {settingsOpen ? (
+          <SettingsDialog
+            settings={props.settings}
+            zones={ZONES}
+            onSaved={(saved) => {
+              props.onSettings(saved)
+              dispatch({ type: 'secondZone', value: saved.secondZone })
+            }}
+            onClose={() => setSettingsOpen(false)}
+          />
+        ) : null}
+        <div className="flex min-h-0 flex-1">
+          <SideColumn open={sideOpen} floating={compact} label={t('cal.menu')} onClose={() => setSideOpen(false)}>
+            <Sidebar
+              calendars={model.state.calendars}
+              anchorDay={anchorDay}
+              today={model.today}
+              findTimeOpen={view.findTime.open}
+              onFindTime={() => {
+                if (compact) setSideOpen(false)
+                dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })
+              }}
+              onPick={goto}
+              onMonth={(day) => dispatch({ type: 'goto', day })}
+              onToggle={toggle}
+            />
+          </SideColumn>
+          <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
+            <ViewArea env={env} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
+            {phone && !view.quick ? (
+              <div className="absolute right-4 bottom-4 z-10">
+                <Button variant="filled" large icon={PlusIcon} onClick={() => create()}>{t('cal.create')}</Button>
+              </div>
+            ) : null}
+          </main>
+          {view.findTime.open ? (
+            <FindTimePanel
+              directory={props.people}
+              onSearch={props.onSearchPeople}
+              selected={view.findTime.people}
+              duration={view.findTime.duration}
+              relax={view.findTime.relax}
+              suggestions={model.suggestions}
+              picked={view.findTime.picked}
+              onPeople={(people) => dispatch({ type: 'findTime', value: { people, picked: null } })}
+              onDuration={(duration) => dispatch({ type: 'findTime', value: { duration, picked: null } })}
+              onRelax={(relax) => dispatch({ type: 'findTime', value: { relax, picked: null } })}
+              onPick={pickSuggestion}
+              onCreate={() => model.suggestionInterval && actions.openQuick(model.suggestionInterval, centre(), view.findTime.people)}
+              onClose={() => dispatch({ type: 'findTime', value: { open: false, picked: null } })}
+            />
+          ) : null}
+        </div>
+        <PageDialogs view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} quickInterval={quickInterval} editing={editing} popover={popover} />
+        <div className="sr-only" role="status" aria-live="polite">{view.announcement}</div>
+      </div>
+    </CalendarEnvContext.Provider>
+  )
+}

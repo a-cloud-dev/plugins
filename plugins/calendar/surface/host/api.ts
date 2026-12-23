@@ -1,0 +1,29 @@
+import type { CalendarEvent, CalendarInfo, EventFields, EventPatch, RecurrenceRule } from '@/app/engine/model'
+import type { Scope } from '@/app/engine/series'
+import type { ViewKind } from '@/app/state/range'
+
+export type CalendarSettings = {
+  weekStart: number
+  showWeekends: boolean
+  showWeekNumbers: boolean
+  workStart: number
+  workEnd: number
+  workDays: number[]
+  secondZone: string | null
+  defaultReminder: number | null
+  defaultView: ViewKind
+}
+
+export type CalendarView = CalendarInfo
+export type Me = { id: string; name: string; addresses: string[] }
+export type EventRange = { events: CalendarEvent[]; next: string | null }
+export type EventChanges = { status: 'done' | 'stale'; changeId: string | null; changes: Array<{ id: string; after: CalendarEvent | null }>; notNotified: string[] }
+export type CreateEventRequest = { calendarId: string; fields: EventFields; recurrenceRules: RecurrenceRule[] }
+export type UpdateEventRequest = { calendarId: string; uid: string; scope: Scope; recurrenceId: string | null; patch: EventPatch; recurrenceRules: RecurrenceRule[] | null; moveTo: string | null; expectedSequence: number }
+export type CalendarRequest = { name: string; color: string }
+export type ImportResult = { added: number; updated: number; skipped: number }
+export type ShareRole = 'busy' | 'view' | 'edit' | 'manage'
+export type Party = { kind: 'user' | 'group'; id: string; name: string; address: string }
+export type CalendarShare = { id: string; party: string; kind: 'user' | 'group'; name: string; role: ShareRole }
+export type BusyPerson = { id: string; visible: boolean; intervals: Array<{ startMs: number; endMs: number; status: 'busy' | 'tentative' }> }
+export type Start = { me: Me; calendars: CalendarView[]; settings: CalendarSettings; path: string }

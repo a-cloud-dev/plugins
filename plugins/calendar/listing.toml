@@ -1,0 +1,32 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Calendar"
+de = "Kalender"
+
+[summaries]
+en = "Plan days and weeks, invite people and share calendars."
+de = "Tage und Wochen planen, Personen einladen und Kalender teilen."
+
+[descriptions]
+en = """
+The calendar your phone already syncs with, in the browser.
+
+- Day, week, month, year and agenda, with a second time zone
+- Type "Lunch tomorrow at 12:30" and the event is there
+- Move, stretch and undo with the mouse or the keyboard
+- Repeating events, changed once, from here on or all at once
+- Several calendars in their own colours, shared with people and groups
+- Invitations with answers, and a time that suits everybody
+"""
+de = """
+Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
+
+- Tag, Woche, Monat, Jahr und Terminübersicht, mit zweiter Zeitzone
+- „Mittagessen morgen um 12:30“ schreiben, und der Termin steht
+- Verschieben, verlängern und rückgängig machen mit Maus oder Tastatur
+- Wiederkehrende Termine einmal, ab hier oder alle zusammen ändern
+- Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
+- Einladungen mit Antworten, und eine Zeit, die allen passt
+"""

@@ -1,0 +1,11 @@
+@layer theme, base, components, utilities;
+
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@import './global.css' layer(base);
+@import './tokens.css';
+@import 'sonner/dist/styles.css' layer(components);
+@source '..';
+
+@custom-variant dark (&:where(.dark, .dark *));
+@custom-variant can-hover (@media (hover: hover));

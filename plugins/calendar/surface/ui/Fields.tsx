@@ -1,0 +1,191 @@
+import { Children, isValidElement, use, useId, useState, type ChangeEventHandler, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react'
+import { IconButton } from './Button'
+import { FieldLabels } from './fieldLabels'
+import { Icon } from './Icon'
+import { Menu } from './Menu'
+import { Input as PlainInput, Textarea as PlainTextarea, inputClass } from './shadcn/input'
+import { Switch as SwitchBase } from './shadcn/switch'
+import { cn } from './shadcn/utils'
+import { CheckIcon, ChevronDownIcon, EyeIcon, EyeOffIcon } from 'lucide-react'
+
+type AnyChange = ChangeEventHandler<HTMLInputElement | HTMLTextAreaElement>
+
+type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'placeholder' | 'size' | 'color' | 'onChange'> & {
+  onChange?: AnyChange
+  label: string
+  error?: string | null
+  helper?: string
+  trailing?: ReactNode
+  filled?: boolean
+}
+
+export { FieldLabels }
+
+const labelClass = 'text-xs font-medium text-muted-foreground'
+
+export function TextField({ label, error, helper, trailing, filled, className, id, type: wanted, ...rest }: TextFieldProps) {
+  const generated = useId()
+  const inputId = id ?? generated
+  const note = `${inputId}-note`
+  const [shown, setShown] = useState(false)
+  const reveal = use(FieldLabels)
+  const type = wanted === 'password' && shown ? 'text' : wanted
+  const eye = wanted === 'password' ? <IconButton small icon={shown ? EyeOffIcon : EyeIcon} label={shown ? reveal.hide : reveal.show} onClick={() => setShown(!shown)} /> : null
+  const message = error ?? helper
+  return (
+    <div data-slot="field" className={cn('flex w-full flex-col gap-1', className)}>
+      <label htmlFor={inputId} className={filled ? 'sr-only' : labelClass}>
+        {label}
+      </label>
+      <div className={cn(inputClass, 'items-center gap-1 px-0 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25 has-[input:disabled]:bg-muted has-[input:disabled]:text-muted-foreground', error && 'border-destructive')}>
+        <input
+          id={inputId}
+          type={type}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={message ? note : undefined}
+          className="h-full min-w-0 flex-1 bg-transparent px-3 outline-none placeholder:text-subtle"
+          {...rest}
+        />
+        {trailing || eye ? (
+          <span className="flex shrink-0 items-center gap-1 pr-1 text-muted-foreground">
+            {trailing}
+            {eye}
+          </span>
+        ) : null}
+      </div>
+      {message ? (
+        <p id={note} role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
+          {message}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+type SelectChange = (event: { target: { value: string } }) => void
+
+type SelectFieldProps = {
+  label: string
+  children: ReactNode
+  value?: string | number
+  defaultValue?: string | number
+  name?: string
+  disabled?: boolean
+  hideLabel?: boolean
+  onChange?: SelectChange
+}
+
+type Choice = { value: string; label: ReactNode; disabled: boolean }
+
+function choicesOf(children: ReactNode): Choice[] {
+  return Children.toArray(children).flatMap((child) => {
+    if (!isValidElement<{ value?: string | number; disabled?: boolean; children?: ReactNode }>(child)) return []
+    const value = child.props.value === undefined ? '' : String(child.props.value)
+    return [{ value, label: child.props.children, disabled: child.props.disabled === true }]
+  })
+}
+
+export function SelectField({ label, children, value, defaultValue, name, disabled, hideLabel, onChange }: SelectFieldProps) {
+  const choices = choicesOf(children)
+  const [picked, setOwn] = useState<string | null>(null)
+  const own = picked ?? (defaultValue === undefined ? (choices[0]?.value ?? '') : String(defaultValue))
+  const current = value === undefined ? own : String(value)
+  const labelId = useId()
+  const valueId = useId()
+  const shown = choices.find((choice) => choice.value === current)
+  return (
+    <div data-slot="field" className="flex w-full flex-col gap-1">
+      <span id={labelId} className={hideLabel ? 'sr-only' : labelClass}>
+        {label}
+      </span>
+      {name ? <input type="hidden" name={name} value={current} /> : null}
+      <Menu
+        restoreFocus={false}
+        trigger={
+          <button type="button" disabled={disabled} aria-labelledby={`${labelId} ${valueId}`} className={cn(inputClass, 'cursor-pointer items-center justify-between gap-2 text-left hover:bg-sidebar')}>
+            <span id={valueId} className="min-w-0 truncate">{shown?.label ?? ' '}</span>
+            <Icon icon={ChevronDownIcon} size={14} className="text-subtle" />
+          </button>
+        }
+        entries={choices.map((choice) => ({
+          id: choice.value,
+          label: choice.label,
+          disabled: choice.disabled,
+          selected: choice.value === current,
+          onSelect: () => {
+            setOwn(choice.value)
+            onChange?.({ target: { value: choice.value } })
+          },
+        }))}
+      />
+    </div>
+  )
+}
+
+type SwitchProps = {
+  checked: boolean
+  onChange: (checked: boolean) => void
+  label: string
+  disabled?: boolean
+}
+
+export function Switch({ checked, onChange, label, disabled }: SwitchProps) {
+  return <SwitchBase checked={checked} disabled={disabled} onCheckedChange={onChange} aria-label={label} />
+}
+
+type CheckboxProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }
+
+export function Checkbox({ label, className, checked, defaultChecked, onChange, disabled, name }: CheckboxProps) {
+  return (
+    <label data-slot="checkbox-field" className={cn('inline-flex min-h-control cursor-pointer items-center gap-2 text-base has-disabled:cursor-default has-disabled:opacity-50', className)}>
+      <span className="relative inline-flex size-4 shrink-0">
+        <input
+          type="checkbox"
+          name={name}
+          checked={checked}
+          defaultChecked={defaultChecked}
+          onChange={onChange}
+          disabled={disabled}
+          className="peer m-0 size-4 shrink-0 cursor-pointer appearance-none rounded-sm border border-subtle enabled:hover:border-primary bg-background outline-none checked:border-primary checked:bg-primary focus-visible:ring-2 focus-visible:ring-ring/40 disabled:cursor-default"
+        />
+        <CheckIcon className="pointer-events-none absolute inset-0.5 size-3 text-primary-foreground opacity-0 peer-checked:opacity-100" strokeWidth={3} />
+      </span>
+      {label}
+    </label>
+  )
+}
+
+type TextareaFieldProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'size'> & {
+  label: string
+  error?: string | null
+  helper?: string
+}
+
+export function TextareaField({ label, error, helper, className, id, ...rest }: TextareaFieldProps) {
+  const generated = useId()
+  const areaId = id ?? generated
+  const note = `${areaId}-note`
+  const message = error ?? helper
+  return (
+    <div data-slot="field" className={cn('flex w-full flex-col gap-1', className)}>
+      <label htmlFor={areaId} className={labelClass}>
+        {label}
+      </label>
+      <PlainTextarea
+        id={areaId}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={message ? note : undefined}
+        className={cn(error && 'border-destructive')}
+        {...rest}
+      />
+      {message ? (
+        <p id={note} role={error ? 'alert' : undefined} className={cn('text-xs', error ? 'text-destructive' : 'text-muted-foreground')}>
+          {message}
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+export { PlainInput, PlainTextarea }
+

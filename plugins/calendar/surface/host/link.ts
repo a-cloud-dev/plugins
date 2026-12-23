@@ -1,0 +1,56 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+
+type Area = SurfaceArea<never>
+type Waiting = { resolve: (value: unknown) => void; reject: (reason: Refusal) => void }
+type Reply = { id: number; data?: unknown; refused?: string }
+
+export type Method = 'get' | 'post' | 'put' | 'delete'
+
+export class Refusal extends Error {
+  readonly reason: string
+
+  constructor(reason: string) {
+    super(reason)
+    this.reason = reason
+  }
+}
+
+let area: Area | null = null
+let asked = 0
+const waiting = new Map<number, Waiting>()
+const listeners = new Map<string, Set<(data: unknown) => void>>()
+
+function answer(reply: Reply): void {
+  const held = waiting.get(reply.id)
+  waiting.delete(reply.id)
+  if (reply.refused === undefined) held?.resolve(reply.data)
+  else held?.reject(new Refusal(reply.refused))
+}
+
+export function connect(surface: Area): void {
+  area = surface
+  surface.onMessage(({ type, data }) => {
+    if (type === 'answer') answer(data as Reply)
+    else listeners.get(type)?.forEach((listener) => listener(data))
+  })
+}
+
+export function hear<T>(type: string, listener: (data: T) => void): () => void {
+  const known = listeners.get(type) ?? new Set()
+  known.add(listener as (data: unknown) => void)
+  listeners.set(type, known)
+  return () => known.delete(listener as (data: unknown) => void)
+}
+
+export function tell(type: string, data: object = {}): void {
+  area?.send(type, data as never)
+}
+
+export function call<T>(method: Method, path: string, body: object = {}): Promise<T> {
+  asked += 1
+  const id = asked
+  return new Promise<T>((resolve, reject) => {
+    waiting.set(id, { resolve: (value) => resolve(value as T), reject })
+    tell('ask', { id, method, path, body })
+  })
+}

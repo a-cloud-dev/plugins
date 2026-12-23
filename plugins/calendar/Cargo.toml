@@ -1,0 +1,37 @@
+[package]
+name = "calendar"
+version = "3.0.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+acloud = { workspace = true }
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
+chrono-tz = { version = "0.10.4", default-features = false }
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+acloud = { workspace = true, features = ["testing"] }
+calcard = { version = "0.3.14", default-features = false }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"
+
+[workspace]
+
+[workspace.dependencies]
+acloud = { path = "../../../sdk/crates/acloud" }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
