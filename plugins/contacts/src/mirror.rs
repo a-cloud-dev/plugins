@@ -74,6 +74,7 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
             .collect();
         let before = tally::traits(book.mirror, &uids)?;
         take(book, &held, &delta, (!is_first).then_some(&origin))?;
+        name_others(&origin, book.mirror)?;
         let is_done = !delta.more;
         if is_done && !held.complete && held.round > 0 {
             let gone = store::left_over(book.mirror, held.round)?;
@@ -96,6 +97,21 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
             return Ok(held.complete);
         }
     }
+}
+
+fn name_others(origin: &Origin<'_>, mirror: Id) -> Result<()> {
+    statement(
+        "UPDATE change c SET step = o.step, action = o.action, person = o.person
+         FROM change o JOIN mirror m ON m.id = o.mirror
+         WHERE c.mirror = $1 AND c.at = $2 AND c.step = '' AND o.step <> ''
+           AND m.collection = $3 AND o.mirror <> $1 AND o.uid = c.uid AND o.kind = c.kind
+           AND o.etag = c.etag AND (c.kind <> 'removed' OR o.before_etag = c.before_etag)",
+    )
+    .bind(mirror)
+    .bind(origin.at)
+    .bind(origin.collection.to_owned())
+    .execute()?;
+    Ok(())
 }
 
 fn take(book: &Book, held: &Locked, delta: &Delta, origin: Option<&Origin<'_>>) -> Result<()> {

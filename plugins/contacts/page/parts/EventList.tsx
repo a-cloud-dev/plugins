@@ -6,12 +6,12 @@ const ICONS: Record<Event['kind'], IconName> = { created: 'plus', changed: 'edit
 
 export function didText(t: Texts, deed: { action: string; count: number; name: string; kind?: string }): string {
   const what = deed.count === 1 ? deed.name || t('nameless') : fill(t('people.many'), { n: count(t, deed.count) })
-  return fill(deed.action === 'elsewhere' ? t(`elsewhere.${deed.kind}`) : t(`did.${deed.action}`), { what })
+  return fill(deed.action === '' ? t(`elsewhere.${deed.kind}`) : t(`did.${deed.action}`), { what })
 }
 
 export function EventList({ events, label, onRestore }: { events: Event[]; label: string; onRestore: (event: Event) => void }) {
   const t = useT()
-  const text = (event: Event): string => (event.action === 'elsewhere' ? t(`event.${event.kind}`) : t(`event.${event.action}`))
+  const text = (event: Event): string => (event.action === '' ? t(`event.${event.kind}`) : t(`event.${event.action}`))
   return (
     <List label={label} empty={t('history.empty')}>
       {events.map((event) => (

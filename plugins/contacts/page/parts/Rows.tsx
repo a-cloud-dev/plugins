@@ -15,14 +15,12 @@ export function KindField({ group, label, onChange }: Kind) {
   if (group === 'custom' || writing)
     return <TextField label={t('field.kind')} value={isKnown(label) && writing ? '' : label} maxLength={100} onChange={onChange} />
   return (
-    <Row>
-      <Select
-        label={t('field.kind')}
-        value={label}
-        options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: labelName(t, value) })), { value: OWN, label: t('kind.own') }]}
-        onChange={(value) => (value === OWN ? write(true) : onChange(value))}
-      />
-    </Row>
+    <Select
+      label={t('field.kind')}
+      value={label}
+      options={[{ value: '', label: t('kind.none') }, ...all.map((value) => ({ value, label: labelName(t, value) })), { value: OWN, label: t('kind.own') }]}
+      onChange={(value) => (value === OWN ? write(true) : onChange(value))}
+    />
   )
 }
 

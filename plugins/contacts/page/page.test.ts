@@ -1,6 +1,8 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { didText } from './parts/EventList.tsx'
+import { en } from './texts/en.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 2, shares: [] }
@@ -72,4 +74,9 @@ test('an undo asks the server and stays on the page', async () => {
   expect(words(page)).toContain('Deleted Ida Lund')
   await page.press(page.find('Button', 'Undo'))
   expect(page.visits.map((visit) => visit.path)).toEqual(['/undo', '/'])
+})
+
+test('changes of a device are named in the history, never by a raw key', () => {
+  const t = (key: string) => en[key] ?? `raw ${key}`
+  for (const kind of ['created', 'changed', 'removed']) expect(didText(t, { action: '', kind, count: 1, name: 'Ida Lund' })).toMatch(/^(Added|Changed|Deleted) Ida Lund$/)
 })

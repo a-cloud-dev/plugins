@@ -23,7 +23,7 @@ export function PeoplePicker({ act, without, onPick }: { act: Act; without: stri
   }
   return (
     <Stack gap={2}>
-      <SearchField label={t('share.find')} placeholder={t('share.find')} value={query} onChange={setQuery} />
+      <SearchField autoFocus label={t('share.find')} placeholder={t('share.find')} value={query} onChange={setQuery} />
       {found === null ? null : (
         <List label={t('share.found')} empty={t('share.nobody')}>
           {found

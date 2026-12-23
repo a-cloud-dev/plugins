@@ -73,9 +73,12 @@ fn an_editor_changes_and_a_revoked_right_ends_at_once() {
     kit.ada();
     let event = kit.props("/history")["deeds"]["rows"][0].clone();
     assert_eq!(
-        (&event["who"], &event["mine"]),
-        (&json!(null), &json!(false))
+        (&event["who"], &event["mine"], &event["action"]),
+        (&json!("Ben Cole"), &json!(false), &json!("changed"))
     );
+    let own = kit.id("Ida Lund");
+    let first = kit.data(&format!("/c/{own}/history"));
+    assert_eq!(first["rows"][0]["who"], "Ben Cole");
     kit.delete(&format!("/books/{book}/shares/{share}"), json!({}));
     kit.ben();
     assert_eq!(kit.get(&path), Answer::NotFound);
