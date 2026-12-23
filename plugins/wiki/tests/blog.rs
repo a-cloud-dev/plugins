@@ -154,3 +154,24 @@ fn blog_posts_of_confluence_keep_their_day() {
     assert!(day.starts_with("2024-03-01T10:11:12"), "{day}");
     assert!(outline(&mut wiki, "TEAM").contains(&"Harbour".to_owned()));
 }
+
+#[test]
+fn the_day_of_a_post_is_set_by_hand_but_never_ahead() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "view");
+    let old = post(&mut wiki, space, "Old crane");
+    post(&mut wiki, space, "Crane");
+    let at = format!("/pages/{old}/posted");
+    let day = json!({"at": "2024-03-01T10:00:00Z"});
+    assert_eq!(wiki.ben().put(&at, day.clone()), Answer::Denied);
+    assert_eq!(wiki.ada().put(&at, day.clone()), Answer::Done);
+    let shown = blog(&mut wiki, "TEAM");
+    assert_eq!(titles(&shown["posts"]), ["Crane", "Old crane"]);
+    assert_eq!(shown["posts"][1]["posted_at"], "2024-03-01T10:00:00Z");
+    let ahead = json!({"at": "2999-01-01T10:00:00Z"});
+    assert!(is_refused(&wiki.put(&at, ahead)));
+    let page = wiki.page(space, None, "Plan", "one");
+    let answer = wiki.put(&format!("/pages/{page}/posted"), day);
+    assert_eq!(answer, Answer::NotFound);
+}

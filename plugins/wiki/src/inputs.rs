@@ -29,6 +29,11 @@ pub struct On {
 }
 
 #[data]
+pub struct DayInput {
+    pub at: Timestamp,
+}
+
+#[data]
 pub struct ReactionInput {
     pub emoji: String,
     pub on: bool,

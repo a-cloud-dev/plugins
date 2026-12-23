@@ -1,12 +1,16 @@
+use std::time::Duration;
+
 use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::access::Access;
+use crate::language::refuse;
 use crate::names::Names;
 use crate::tables::WikiPage;
 
 const AT_ONCE: i64 = 20;
 const MOST_DRAFTS: i64 = 50;
+const A_DAY: Duration = Duration::from_secs(86_400);
 
 #[data]
 pub struct Post {
@@ -90,4 +94,23 @@ pub fn make(page: &WikiPage, at: Option<Timestamp>) -> Result<bool> {
         .bind(at)
         .execute()?;
     Ok(true)
+}
+
+pub fn set_day(access: &Access, id: Id, at: Timestamp) -> Result<()> {
+    let page = access.editable(id)?.page;
+    if page.posted_at.is_none() {
+        return Err(Error::not_found());
+    }
+    let now = Timestamp::now();
+    if at.minus(A_DAY) > now {
+        return Err(refuse(
+            "Choose a day that is not in the future",
+            "Wähle einen Tag, der nicht in der Zukunft liegt",
+        ));
+    }
+    statement("UPDATE wiki_page SET posted_at = $2 WHERE id = $1")
+        .bind(page.id)
+        .bind(at.min(now))
+        .execute()?;
+    crate::live::text_changed(id)
 }

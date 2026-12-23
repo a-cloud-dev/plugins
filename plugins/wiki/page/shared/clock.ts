@@ -9,3 +9,8 @@ export function instant(day: string, time: string): string | null {
   const date = new Date(`${day}T${time}:00`)
   return day === '' || Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
+
+export function withDay(before: string, day: string): string | null {
+  const date = new Date(before)
+  return instant(day, `${two(date.getHours())}:${two(date.getMinutes())}`)
+}

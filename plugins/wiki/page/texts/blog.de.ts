@@ -5,6 +5,7 @@ export const blog = {
   'blog.comments': "{n} Kommentare",
   'blog.copy': "Wähle einen anderen Blog. Unter einer Seite wird die Kopie zur Seite.",
   'blog.copy.title': "Beitrag kopieren",
+  'blog.day': "Tag ändern",
   'blog.drafts': "Deine Entwürfe",
   'blog.empty': "Noch keine Beiträge",
   'blog.empty.body': "Beiträge erzählen dem Team, was es Neues gibt. Sie stehen hier nach Tagen, nicht im Seitenbaum.",

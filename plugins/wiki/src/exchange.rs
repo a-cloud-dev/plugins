@@ -5,10 +5,11 @@ pub mod handlers {
 
     use crate::access::Access;
     use crate::asking::{self, AskInput};
+    use crate::blog;
     use crate::comments::{self, CommentInput};
     use crate::drafts;
     use crate::frame;
-    use crate::inputs::{BodyInput, LabelInput, On, ReactionInput};
+    use crate::inputs::{BodyInput, DayInput, LabelInput, On, ReactionInput};
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
@@ -19,6 +20,12 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?.id;
         data(&social::known_labels(&access, Some(space))?)
+    }
+
+    #[put("/pages/{id}/posted")]
+    fn set_day(id: Id, input: Json<DayInput>) -> Result<Answer> {
+        blog::set_day(&Access::load()?, id, input.at)?;
+        Ok(done())
     }
 
     #[put("/pages/{id}/labels")]

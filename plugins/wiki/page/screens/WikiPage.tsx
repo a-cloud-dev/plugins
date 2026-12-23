@@ -10,6 +10,7 @@ import { Comments } from '../page/Comments.tsx'
 import { Content } from '../page/Content.tsx'
 import { Attachments, Backlinks, Labels } from '../page/Extras.tsx'
 import { Gone, Header, type Tool } from '../page/Header.tsx'
+import { PostDay } from '../page/PostDay.tsx'
 import { StatusLine } from '../page/StatusLine.tsx'
 import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
@@ -93,6 +94,7 @@ export function WikiPage(data: WikiPageData) {
       <TitleField label={t('page.title')} value={page.title || t('untitled')} mark={page.emoji || undefined} readOnly />
       {data.home && data.home.description !== '' ? <Text size="large">{data.home.description}</Text> : null}
       <Byline page={page} doc={doc} onStatus={canEdit && data.home === null ? () => setTool('status') : undefined} />
+      {tool === 'day' && page.posted_at !== null ? <PostDay page={page.id} posted={page.posted_at} act={act} onClose={close} /> : null}
       <Stack gap={6} aside={data.home !== null}>
         <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} onTick={canEdit && page.version > 0 ? tick : undefined} />
         {data.home ? <AboutSpace home={data.home} /> : null}

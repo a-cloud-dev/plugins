@@ -5,6 +5,7 @@ export const blog = {
   'blog.comments': "{n} comments",
   'blog.copy': "Choose another blog. Under a page, the copy becomes a page.",
   'blog.copy.title': "Copy post",
+  'blog.day': "Change day",
   'blog.drafts': "Your drafts",
   'blog.empty': "No posts yet",
   'blog.empty.body': "Posts tell the team what is new. They stand here by day, not in the page tree.",
