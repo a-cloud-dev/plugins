@@ -1,0 +1,24 @@
+#[cfg(test)]
+#[path = "suite/comments.rs"]
+mod comments;
+#[cfg(test)]
+#[path = "suite/content.rs"]
+mod content;
+#[cfg(test)]
+#[path = "suite/files.rs"]
+mod files;
+#[cfg(test)]
+#[path = "suite/forms.rs"]
+mod forms;
+#[cfg(test)]
+#[path = "suite/made.rs"]
+mod made;
+#[cfg(test)]
+#[path = "suite/redaction.rs"]
+mod redaction;
+#[cfg(test)]
+#[path = "suite/scripts.rs"]
+mod scripts;
+#[cfg(test)]
+#[path = "suite/sheets.rs"]
+mod sheets;

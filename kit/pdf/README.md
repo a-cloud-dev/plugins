@@ -1,0 +1,25 @@
+# The PDF engine for the browser
+
+Two modules with the same interface, built from the engine crates of [pdfcraft](https://github.com/storytold/pdfcraft) (AGPL-3.0) and [craft-libs](https://github.com/storytold/craft-libs), at fixed commits:
+
+| Folder | What |
+| --- | --- |
+| `view` | reading, drawing, searching; loads first |
+| `editor` | everything else; loads with the first change |
+| `pages` | what both share: the shape of the answers |
+| `signatures` | in place of `pdfcraft-sign`: finds signatures, has no keys |
+| `scripts` | in place of `pdfcraft-js`: scripts are never run |
+| `recognition` | in place of `pdfcraft-ocr`: no recogniser, no models |
+| `worker` | the worker around a module |
+
+The three replacements come in through `[patch]` in `Cargo.toml`; the engine itself is unchanged. With them `rsa`, the script machine and the recogniser are not part of what ships. When the engine moves to a newer commit, change it in `Cargo.toml` and in `recognition/Cargo.toml`.
+
+```bash
+cargo test
+```
+
+```bash
+./build.sh
+```
+
+`build.sh` needs `wasm-bindgen` 0.2.130 and `wasm-opt`, takes about 17 minutes and writes to `plugins/pdf/surface/assets`, with the licence texts of everything inside.

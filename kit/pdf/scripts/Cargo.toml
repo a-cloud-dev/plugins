@@ -1,0 +1,11 @@
+[package]
+name = "pdfcraft-js"
+description = "Stands in for the pdfcraft-js crate of PdfCraft: its types and signatures, without the JavaScript and FormCalc interpreters, so no script in a document can ever run"
+version = "0.23.1"
+edition.workspace = true
+rust-version.workspace = true
+license = "MIT OR Apache-2.0"
+publish.workspace = true
+
+[lints]
+workspace = true

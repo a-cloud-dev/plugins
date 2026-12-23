@@ -1,0 +1,153 @@
+[workspace]
+resolver = "3"
+members = ["pages", "recognition", "scripts", "signatures", "view", "editor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[workspace.dependencies]
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+getrandom = { version = "0.4", features = ["wasm_js"] }
+pdfcraft-engine = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+pdfcraft-forms = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+
+[workspace.lints.rust]
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+opt-level = 1
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.release.package.pdfcraft-engine]
+opt-level = 3
+
+[profile.release.package.pdfcraft-render]
+opt-level = 3
+
+[profile.release.package.hayro]
+opt-level = 3
+
+[profile.release.package.hayro-interpret]
+opt-level = 3
+
+[profile.release.package.hayro-syntax]
+opt-level = 3
+
+[profile.release.package.vello_cpu]
+opt-level = 3
+
+[profile.release.package.vello_common]
+opt-level = 3
+
+[profile.release.package.fearless_simd]
+opt-level = 3
+
+[profile.release.package.kurbo]
+opt-level = 3
+
+[profile.release.package.peniko]
+opt-level = 3
+
+[profile.release.package.skrifa]
+opt-level = 3
+
+[profile.release.package.read-fonts]
+opt-level = 3
+
+[profile.release.package.harfrust]
+opt-level = 3
+
+[profile.release.package.miniz_oxide]
+opt-level = 3
+
+[profile.release.package.zlib-rs]
+opt-level = 3
+
+[profile.release.package.zune-jpeg]
+opt-level = 3
+
+[patch."https://github.com/storytold/pdfcraft"]
+pdfcraft-js = { path = "scripts" }
+pdfcraft-ocr = { path = "recognition" }
+pdfcraft-sign = { path = "signatures" }
+
+[patch."https://github.com/storytold/craft-libs"]
+craft-cfb = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-cms = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-codepage = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-csv = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-dds = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-docpath = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-docx = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-drawingml = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-flow = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-font-catalog = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-fonts-build = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-host = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-html = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-i18n = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-image-codecs = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-jpeg = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-markdown = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-math = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-metadata = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-metafile = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-mime = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-offcrypto = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-opc = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-pdf = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-pptx = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-print = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-rtf = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-stream-codecs = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-tiff = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-wordmodel = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-xfa = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-xfdf = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-xml = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+craft-zip = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+hayro-jbig2 = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+
+[patch.crates-io]
+lopdf = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+hayro = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+hayro-interpret = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+hayro-syntax = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+hayro-jbig2 = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+hayro-cmap = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+hayro-postscript = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+vello_common = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+vello_cpu = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
+kurbo = { git = "https://www.github.com/storytold/craft-libs", rev = "c7f3ca30aba60683533097983e3a3a18eace6348" }
