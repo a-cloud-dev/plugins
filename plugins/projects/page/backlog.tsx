@@ -7,7 +7,7 @@ import { BacklogBoard } from './backlog-board.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { IssueTable } from './issue-table.tsx'
-import { PLANNING } from './list-columns.ts'
+import { filled, PLANNING } from './list-columns.ts'
 import { MoveTo } from './move-to.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { post } from './generated.ts'
@@ -24,6 +24,7 @@ const PORTION = 100
 type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: BacklogData; people: Person[]; panel?: PanelData | null }
 
 type SectionProps = {
+  columns: readonly string[]
   sprint: Sprint | null
   issues: IssueRow[]
   config: Config
@@ -62,7 +63,7 @@ function Actions({ sprint, isEmpty, canManage, onAsk, onCreateSprint }: Pick<Sec
 function Stretch(props: SectionProps) {
   const t = useText()
   const plural = usePlural()
-  const { sprint, issues, config } = props
+  const { sprint, issues, config, columns } = props
   const { more } = props
   const points = more ? more.points : issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)
   const title = sprint?.name ?? t('prj.backlog.title')
@@ -77,7 +78,7 @@ function Stretch(props: SectionProps) {
       ) : null}
       {sprint?.capacity && points > sprint.capacity ? <Callout tone="warning">{t('prj.sprint.tooMuch', { over: points - sprint.capacity })}</Callout> : null}
       {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
-      <IssueTable label={title} issues={issues} names={config} columns={PLANNING} empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')} onOpen={props.onOpen} {...(props.canEdit ? { checked: props.checked, onCheck: props.onCheck, onMove: props.onMove } : {})} />
+      <IssueTable label={title} issues={issues} names={config} columns={columns} empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')} onOpen={props.onOpen} {...(props.canEdit ? { checked: props.checked, onCheck: props.onCheck, onMove: props.onMove } : {})} />
       {more ? (
         <Row gap={2}>
           <Text tone="muted">{t('prj.backlog.shown', { shown: issues.length, total: more.total })}</Text>
@@ -114,7 +115,7 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   const path = `/${project.key}/sprints` as const
   const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
-  const shared = { config, canEdit, canManage: canEdit && project.role >= ROLE.admin, onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const shared = { config, columns: filled(PLANNING, issues), canEdit, canManage: canEdit && project.role >= ROLE.admin, onOpen: open, onAsk: setAsked, checked, onCheck: check }
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + PORTION }, selected))
@@ -128,7 +129,7 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   return (
     <Shell frame={frame} title={project.name} active="backlog" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="backlog" back={back} />
-      <Filters epics={backlog.epics} layout={layout} onLayout={setLayout} {...filters} />
+      <Filters epics={backlog.epics} versions={config.versions.filter((version) => !version.archived)} layout={layout} onLayout={setLayout} {...filters} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
       {checked.length > 0 ? <BulkBar ids={checked} project={project} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
       {layout === 'plan' ? (

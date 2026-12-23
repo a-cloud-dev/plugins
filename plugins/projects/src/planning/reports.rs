@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use acloud::prelude::*;
 
+use super::gathered::{self, Gathered};
 use super::insight::{self, Cycle, Load, Outcome, Stay, Tracked};
 use super::sprints::SprintView;
 use crate::access::{self, Level};
@@ -59,6 +60,7 @@ pub struct Report {
     pub stays: Vec<Stay>,
     pub loads: Vec<Load>,
     pub tracked: Vec<Tracked>,
+    pub gathered: Option<Gathered>,
 }
 
 #[derive(Default)]
@@ -266,6 +268,10 @@ pub fn report(project: i64, asked: &ReportAsked) -> Result<Report> {
         },
         "cycle" => Report {
             cycle: Some(insight::cycle(project, since)?),
+            ..nothing
+        },
+        kind @ ("epic" | "version") => Report {
+            gathered: Some(gathered::of(project, kind == "epic", asked.sprint)?),
             ..nothing
         },
         "stays" => Report {

@@ -80,7 +80,7 @@ test('a new issue can be an epic and is sent to its project', async () => {
 
 test('a planned sprint starts with the dates of the dialog', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
-  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [{ ...issue(1, 10, null), sprintId: 7 }], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [{ ...issue(1, 10, null), sprintId: 7 }], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
   await page.press(page.find('Button', 'Start sprint'))
@@ -123,7 +123,7 @@ test('subtasks stand in the lane of their story', async () => {
 })
 
 test('a long backlog shows its real size and loads the next portion', async () => {
-  const backlog = { issues: [issue(1, 10, null)], sprints: [], epics: [], asked: { text: '', mine: false, epic: '', shown: 100 }, total: 950, points: 1200 }
+  const backlog = { issues: [issue(1, 10, null)], sprints: [], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 950, points: 1200 }
   const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null } })
 
   await page.press(page.find('Button', 'Show more'))
@@ -134,7 +134,7 @@ test('a long backlog shows its real size and loads the next portion', async () =
 
 test('a sprint without issues cannot start and a row moves into it', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
-  const backlog = { issues: [issue(1, 10, null)], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', shown: 100 }, total: 1, points: 0 }
+  const backlog = { issues: [issue(1, 10, null)], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 1, points: 0 }
   const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null } })
 
   expect(page.find('Button', 'Start sprint').props.disabled).toBe(true)
@@ -175,7 +175,7 @@ test('every main screen shows its tab and its data', async () => {
     ProjectIssues: { frame, project, config, people: [], found, panel: null },
     ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }] }, panel: null },
     ProjectReleases: { frame, project, releases: [] },
-    ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
+    ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
     ProjectSettings: { frame, project, config, boards: board.boards, rules: [], runs: [], people: [] },
   }
@@ -220,7 +220,7 @@ test('an epic keeps its length when its card moves to another month', async () =
 test('an issue dropped into a sprint is planned between its neighbours', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
   const issues = [issue(1, 10, null), { ...issue(2, 10, null), sprintId: 7 }]
-  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues, sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
+  const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues, sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
   await page.change(page.find('Select', 'View'), 'plan')

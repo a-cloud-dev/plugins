@@ -1,10 +1,11 @@
-import { Empty, Row, Section, Select, Stack, StatusChip, Table, Text, useState } from '@a-cloud/ui'
+import { Empty, ProgressBar, Row, Section, Select, Stack, StatusChip, Table, Text, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { IssueTable } from './issue-table.tsx'
-import { useText } from './model.ts'
+import { filled } from './list-columns.ts'
+import { dateOf, dayOf, useText } from './model.ts'
 import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, Names, ProjectView, Report, Sprint } from './types.ts'
@@ -27,6 +28,29 @@ function Outcome({ report, names }: { report: Report; names: Names }) {
       {parts.filter(([, issues]) => issues.length > 0).map(([part, issues]) => (
         <Section key={part} title={`${t(`prj.report.outcome.${part}`)} (${issues.length})`} hint={t('prj.backlog.points', { points: rounded(issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)) })}>
           <IssueTable label={t(`prj.report.outcome.${part}`)} issues={issues} names={names} columns={['type', 'key', 'points', 'status', 'assignee']} />
+        </Section>
+      ))}
+    </Stack>
+  )
+}
+
+function Gathered({ gathered, names }: { gathered: NonNullable<Report['gathered']>; names: Names }) {
+  const t = useText()
+  const { totals, ready } = gathered
+  const { issues: all, done, unestimated, recent } = totals
+  if (all === 0) return <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} />
+  const parts = [['open', gathered.open, all - done], ['done', gathered.done, done]] as const
+  return (
+    <Stack gap={4}>
+      <Stack gap={1}>
+        <ProgressBar label={t('prj.report.gathered', { done, all, points: rounded(totals.points), pointsDone: rounded(totals.pointsDone) })} value={done / all} />
+        <Text>{t('prj.report.gathered', { done, all, points: rounded(totals.points), pointsDone: rounded(totals.pointsDone) })}</Text>
+        {ready === null ? null : <Text>{t('prj.report.ready', { n: recent, date: dateOf(dayOf(ready), t) })}</Text>}
+        {unestimated > 0 ? <Text tone="muted">{t('prj.report.unestimated', { n: unestimated })}</Text> : null}
+      </Stack>
+      {parts.filter(([, issues]) => issues.length > 0).map(([part, issues, count]) => (
+        <Section key={part} title={`${t(`prj.report.outcome.${part}`)} (${count})`}>
+          <IssueTable label={t(`prj.report.outcome.${part}`)} issues={issues} names={names} columns={filled(['type', 'key', 'points', 'status', 'assignee'], issues)} />
         </Section>
       ))}
     </Stack>
@@ -63,7 +87,8 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
   const kind = kinds.find((entry) => entry === asked) ?? kinds[0]!
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const base = `/${project.key}/reports`
-  const chosen = String(report.sprint?.id ?? '')
+  const { gathered } = report
+  const chosen = String(gathered?.chosen ?? report.sprint?.id ?? '')
   const load = (wanted: { kind?: string; sprint?: string; days?: string }) => {
     const { sprint, ...rest } = { kind, sprint: chosen, days: String(days), ...wanted }
     void visit('get', get(`${base}?kind=${rest.kind}&days=${rest.days}${sprint === '' ? '' : `&sprint=${sprint}`}` as `/${string}/reports`))
@@ -77,14 +102,15 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
       <ProjectHeader project={project} active="reports" back={base} />
       <Stack gap={3}>
         <Row gap={2} wrap>
-          <Select compact label={t('prj.tab.reports')} value={kind} options={kinds.map((id) => ({ value: id, label: t(`prj.report.${id}`) }))} onChange={(next) => load({ kind: next })} />
+          <Select compact label={t('prj.tab.reports')} value={kind} options={kinds.map((id) => ({ value: id, label: t(`prj.report.${id}`) }))} onChange={(next) => load({ kind: next, sprint: '' })} />
           {ofSprint && sprints.length > 0 ? <Select compact label={t('prj.field.sprint')} value={chosen} options={sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))} onChange={(next) => load({ sprint: next })} /> : null}
+          {gathered && gathered.choices.length > 0 ? <Select compact search={gathered.choices.length > 12} label={t(`prj.report.${kind}`)} value={chosen} options={gathered.choices.map((choice) => ({ value: String(choice.id), label: choice.name }))} onChange={(next) => load({ sprint: next })} /> : null}
           {SPANNED.includes(kind) ? <Select compact label={t('prj.report.span')} value={String(days)} options={spans.map((span) => ({ value: span, label: t('prj.report.days', { n: span }) }))} onChange={(next) => load({ days: next })} /> : null}
         </Row>
         <Text tone="muted">{t(`prj.report.${kind}.hint`)}</Text>
         {ofSprint ? <SprintSummary report={report} /> : null}
         {kind === 'cycle' ? <CycleSummary report={report} /> : null}
-        {isEmpty ? <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : <Table label={t(`prj.report.${kind}`)} {...table} />}
+        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : <Table label={t(`prj.report.${kind}`)} {...table} />}
       </Stack>
     </Shell>
   )

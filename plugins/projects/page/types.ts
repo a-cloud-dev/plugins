@@ -51,7 +51,7 @@ export type Config = {
 
 export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null; capacity?: number | null }
 
-export type BacklogAsked = { text: string; mine: boolean; epic: string; shown: number }
+export type BacklogAsked = { text: string; mine: boolean; epic: string; version: number; shown: number }
 
 export type BacklogData = { issues: IssueRow[]; epics: { id: number; summary: string }[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
 
@@ -139,6 +139,16 @@ export type Report = {
   stays: { status: string; category: string; issues: number; average: number }[]
   loads: { name: string; issues: number; points: number; minutes: number }[]
   tracked: { id: number; key: string; summary: string; estimate: number | null; spent: number; remaining: number | null }[]
+  gathered: Gathered | null
+}
+
+export type Gathered = {
+  choices: { id: number; name: string }[]
+  chosen: number | null
+  totals: { issues: number; done: number; points: number; pointsDone: number; unestimated: number; recent: number }
+  done: IssueRow[]
+  open: IssueRow[]
+  ready: number | null
 }
 
 export type Gadget = { id: number; title: string; kind: string; query: string; groupBy: string | null }

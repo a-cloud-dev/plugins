@@ -10,7 +10,7 @@ export const COLUMNS = ['type', 'key', 'parent', 'labels', 'points', 'due', 'upd
 
 export const DEFAULT_COLUMNS: readonly string[] = ['priority', 'type', 'key', 'due', 'status', 'assignee']
 
-export const PLANNING: readonly string[] = ['priority', 'type', 'key', 'parent', 'points', 'status', 'assignee']
+export const PLANNING: readonly string[] = ['urgency', 'type', 'key', 'parent', 'points', 'status', 'assignee']
 
 const LEADING: readonly string[] = ['type', 'key']
 const SORTABLE: readonly string[] = ['priority', 'points', 'due', 'updated', 'status', 'assignee']
@@ -48,6 +48,7 @@ function first(issue: IssueRow, names: Names, columns: readonly string[], t: Tex
   return [
     ...flagMarks(issue, t('prj.issue.flagged')),
     ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
+    ...(columns.includes('urgency') ? [priorityMark(issue.priority, t(priorityOf(issue.priority).key))] : []),
     { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary },
   ]
 }

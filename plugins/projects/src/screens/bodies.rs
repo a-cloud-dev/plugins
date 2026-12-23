@@ -40,6 +40,8 @@ pub struct BacklogOpen {
     #[serde(default)]
     pub epic: String,
     #[serde(default)]
+    pub version: i64,
+    #[serde(default)]
     pub shown: i64,
 }
 
@@ -49,6 +51,7 @@ impl From<&BacklogOpen> for BacklogAsked {
             text: open.text.clone(),
             mine: open.mine,
             epic: open.epic.clone(),
+            version: open.version,
             shown: open.shown,
         }
     }

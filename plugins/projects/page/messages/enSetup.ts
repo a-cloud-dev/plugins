@@ -39,4 +39,12 @@ export const setup: Record<string, string> = {
   'prj.layout.fixVersions': 'Fix versions',
   'prj.layout.first': 'Needed first: {list}.',
   'prj.refused': 'This was refused. Please check what you entered.',
+  'prj.backlog.allVersions': 'All versions',
+  'prj.report.epic': 'Epic report',
+  'prj.report.epic.hint': 'What is done in an epic, what is left and when it may be ready.',
+  'prj.report.version': 'Version report',
+  'prj.report.version.hint': 'What is done in a version, what is left and when it may be ready.',
+  'prj.report.gathered': '{done} of {all} issues done, {pointsDone} of {points} points.',
+  'prj.report.unestimated': '{n} open issues have no estimate.',
+  'prj.report.ready': 'At the pace of the last 30 days ({n} issues) it is ready around {date}.',
 }

@@ -8,10 +8,10 @@ type Text = (key: string, values?: Record<string, string | number>) => string
 type Part = { key: string; value: number; shown?: string }
 type Line = { id: string; title: string; to?: string; parts: Part[] }
 
-export type Kind = 'burndown' | 'burnup' | 'sprint' | 'velocity' | 'flow' | 'throughput' | 'cycle' | 'stays' | 'loads' | 'tracked'
+export type Kind = 'burndown' | 'burnup' | 'sprint' | 'velocity' | 'flow' | 'throughput' | 'cycle' | 'stays' | 'loads' | 'tracked' | 'epic' | 'version'
 
 export const SCRUM_KINDS: readonly Kind[] = ['burndown', 'burnup', 'sprint', 'velocity']
-export const KINDS: readonly Kind[] = ['flow', 'throughput', 'cycle', 'stays', 'loads', 'tracked']
+export const KINDS: readonly Kind[] = ['flow', 'throughput', 'cycle', 'stays', 'loads', 'tracked', 'epic', 'version']
 export const SPANNED: readonly Kind[] = ['flow', 'throughput', 'cycle', 'stays']
 
 const MOST_LINES = 31
