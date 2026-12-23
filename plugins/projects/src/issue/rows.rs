@@ -41,6 +41,8 @@ pub struct IssueRow {
     pub created_at: i64,
     pub updated_at: i64,
     pub security_id: Option<i64>,
+    pub team_id: Option<i64>,
+    pub team_name: Option<String>,
 }
 
 const SELECT: &str = concat!(
@@ -55,7 +57,8 @@ const SELECT: &str = concat!(
     'parentSummary', par."summary", 'sprintId', i."sprint_id", 'rank', i."rank",
     'labels', i."labels", 'resolved', i."resolved_at" IS NOT NULL, 'flagged', i."flagged_at" IS NOT NULL,
     'archived', i."archived_at" IS NOT NULL,
-    'createdAt', i."created_at", 'updatedAt', i."updated_at", 'securityId', i."security_id")
+    'createdAt', i."created_at", 'updatedAt', i."updated_at", 'securityId', i."security_id",
+    'teamId', i."team_id", 'teamName', (SELECT m."name" FROM "team" m WHERE m."id" = i."team_id"))
   FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
   LEFT JOIN "issue" par ON par."id" = i."parent_id""#,
     seen!("par", "$2"),

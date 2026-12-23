@@ -102,6 +102,8 @@ export type IssueRow = {
   labels: string[]
   sprintId: number | null
   securityId: number | null
+  teamId: number | null
+  teamName: string | null
   resolved: boolean; flagged: boolean; archived: boolean
   createdAt: number
   updatedAt: number
@@ -166,17 +168,18 @@ export type WebLink = { id: number; title: string; url: string }
 
 export type Approver = { id: string; name: string | null; state: string; at: number | null }
 
-export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved' | 'projectId'> & { points?: number | null; started?: boolean }
+export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved' | 'projectId'> & { teamId?: number | null; points?: number | null; started?: boolean }
 
 export type RoadmapData = { epics: Bar[]; progress: { epicId: number; total: number; done: number }[]; children: Bar[]; links: { source: number; target: number }[]; milestones: { projectId: number; date: string; name: string }[] }
 
 export type SprintLoad = { id: number; projectId: number; name: string; state: string; startsAt: number | null; endsAt: number | null; points: number; unsizedIssues: number; capacity: number | null; usual: number | null }
 
+export type Team = { id: number; name: string; people: Person[]; pace: number | null; mine: boolean }
 export type Pace = { projectId: number; pointsADay: number | null; daysOff: { weekdays: number[]; dates: string[] } }
 export type ProgramData = { sprints: SprintLoad[]; issues: IssueRow[]; cut: boolean; blockers: { issue: number; by: number; key: string; sprintId: number | null }[] }
 export type SavedPlan = { id: number; name: string; mine: boolean; ownerName: string; partial: boolean }
 export type Scenario = { id: number; name: string; mine: boolean; author: string; shifts: { id: number; start: string; end: string }[] }
-export type PlanData = { projects: number[]; roadmap: RoadmapData; sprints: SprintLoad[]; people: { id: string; name: string; points: number; issues: number; late: number }[]; scenarios: Scenario[]; paces: Pace[] }
+export type PlanData = { projects: number[]; roadmap: RoadmapData; sprints: SprintLoad[]; people: { id: string; name: string; points: number; issues: number; late: number }[]; scenarios: Scenario[]; paces: Pace[]; teams: Team[] }
 
 export type Closed = { id: number; key: string; summary: string; at: number; cycle: number; lead: number }
 

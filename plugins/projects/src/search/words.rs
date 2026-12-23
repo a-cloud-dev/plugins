@@ -15,6 +15,7 @@ pub struct Known {
     pub sprint: Vec<String>,
     pub labels: Vec<String>,
     pub people: Vec<String>,
+    pub team: Vec<String>,
 }
 
 #[acloud::data]
@@ -35,6 +36,7 @@ const NAMES: &str = concat!(
     UNION ALL SELECT 'status', s."name", count(*) FROM "status" s JOIN p ON p."id" = s."project_id" GROUP BY s."name"
     UNION ALL SELECT 'type', t."name", count(*) FROM "issue_type" t JOIN p ON p."id" = t."project_id" GROUP BY t."name"
     UNION ALL SELECT 'sprint', n."name", max(n."id") FROM "sprint" n JOIN p ON p."id" = n."project_id" GROUP BY n."name"
+    UNION ALL SELECT 'team', m."name", cast(0 AS bigint) FROM "team" m
     UNION ALL SELECT 'person', i."assignee_id", count(*) FROM i WHERE i."assignee_id" IS NOT NULL GROUP BY i."assignee_id"
     UNION ALL SELECT 'label', l."label", count(*)
       FROM (SELECT jsonb_array_elements_text(i."labels") AS "label" FROM i) l GROUP BY l."label"
@@ -58,6 +60,7 @@ pub fn known(open: &KnownOpen) -> Result<Known> {
             "status" => &mut held.status,
             "type" => &mut held.kind,
             "sprint" => &mut held.sprint,
+            "team" => &mut held.team,
             "label" => &mut held.labels,
             _ => &mut people,
         };

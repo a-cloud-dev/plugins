@@ -1,5 +1,5 @@
 {
-  "migration": 31,
+  "migration": 32,
   "floor": 5,
   "tables": [
     {
@@ -1060,6 +1060,14 @@
           "unique": false,
           "index": true,
           "references": "security_level"
+        },
+        {
+          "name": "team_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "team"
         }
       ]
     },
@@ -2074,6 +2082,51 @@
         },
         {
           "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "team",
+      "columns": [
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "people",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "pace",
+          "type": "f64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "owner_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
           "type": "i64",
           "nullable": false,
           "unique": false,

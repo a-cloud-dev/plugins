@@ -18,6 +18,7 @@ pub enum Named {
     SprintState,
     Released,
     Security,
+    Team,
 }
 
 impl Named {
@@ -63,6 +64,10 @@ impl Named {
                 r#"SELECT cast("id" AS text) FROM "security_level"
                 WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
+            Self::Team => {
+                r#"SELECT cast("id" AS text) FROM "team"
+                WHERE $1 IS NOT NULL AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Released => {
                 r#"SELECT cast("id" AS text) FROM "fix_version"

@@ -10,7 +10,7 @@ use crate::input::nullable;
 use crate::project::{layout, workflow};
 use crate::tables::{CustomField, Issue, IssueComponent, IssueVersion, NewIssue, Project};
 use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
-use crate::{dates, fail, rank, rich, rules, secrecy, signals};
+use crate::{dates, fail, rank, rich, rules, secrecy, signals, teams};
 
 #[acloud::data]
 #[derive(Default, Clone)]
@@ -35,6 +35,7 @@ pub struct Draft {
     pub values: BTreeMap<String, Option<Value>>,
     #[serde(deserialize_with = "nullable")]
     pub security_id: Option<Option<i64>>,
+    pub team_id: Option<i64>,
 }
 
 pub fn start_status(project: i64, kind: Option<i64>, wanted: Option<i64>) -> Result<Status> {
@@ -145,6 +146,7 @@ fn assembled(
             (draft.type_id, draft.parent_id),
             draft.security_id,
         )?,
+        team_id: teams::known(draft.team_id)?,
     };
     Ok(new)
 }

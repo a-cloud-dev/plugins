@@ -17,6 +17,7 @@ pub struct Bar {
     pub resolved: bool,
     pub started: bool,
     pub points: Option<f64>,
+    pub team_id: Option<i64>,
 }
 
 #[acloud::data]
@@ -47,7 +48,7 @@ const EPICS: &str = concat!(
       'projectId', i."project_id",
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
       'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL,
-      'started', w."category" = 'progress', 'points', i."points")
+      'started', w."category" = 'progress', 'points', i."points", 'teamId', i."team_id")
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "status" w ON w."id" = i."status_id"
     WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL"#,
@@ -61,7 +62,7 @@ const CHILDREN: &str = concat!(
       'projectId', i."project_id",
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
       'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL,
-      'started', w."category" = 'progress', 'points', i."points")
+      'started', w."category" = 'progress', 'points', i."points", 'teamId', i."team_id")
     FROM (SELECT i.* FROM "issue" i
       WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL
         AND i."parent_id" = ANY(ARRAY(SELECT e."id" FROM "issue" e JOIN "issue_type" t ON t."id" = e."type_id"

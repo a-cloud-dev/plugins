@@ -2,6 +2,7 @@ use acloud::prelude::*;
 
 use super::load;
 use crate::access::{self, Level, Visible};
+use crate::teams::{self, TeamName};
 
 #[acloud::data]
 pub struct ParentChoice {
@@ -14,6 +15,7 @@ pub struct ParentChoice {
 pub struct Picks {
     pub labels: Vec<String>,
     pub parents: Vec<ParentChoice>,
+    pub teams: Vec<TeamName>,
 }
 
 const LABELS: &str = concat!(
@@ -76,5 +78,6 @@ pub fn of(id: i64) -> Result<Picks> {
     Ok(Picks {
         labels: labels(project)?,
         parents: choices(parents),
+        teams: teams::names()?,
     })
 }

@@ -4,9 +4,11 @@ import type { Known } from './suggest.ts'
 
 export type Epic = { id: number; key: string; summary: string }
 
-export type Picks = { labels: string[]; parents: Epic[] }
+export type Named = { id: number; name: string }
 
-const NONE: Picks = { labels: [], parents: [] }
+export type Picks = { labels: string[]; parents: Epic[]; teams: Named[] }
+
+const NONE: Picks = { labels: [], parents: [], teams: [] }
 
 export function usePicks(issue: number, wanted: boolean): Picks {
   const call = useCall()
@@ -24,6 +26,15 @@ export function useEpics(wanted: boolean): Epic[] {
     if (wanted) void call('get', get('/epics')).then(({ data }) => { if (data !== undefined) setEpics(data as Epic[]) })
   }, [wanted])
   return epics
+}
+
+export function useTeams(): Named[] {
+  const call = useCall()
+  const [teams, setTeams] = useState<Named[]>([])
+  useEffect(() => {
+    void call('get', get('/teams')).then(({ data }) => { if (Array.isArray(data)) setTeams(data as Named[]) })
+  }, [])
+  return teams
 }
 
 export function useKnown(project: string, wanted: boolean): Known | undefined {

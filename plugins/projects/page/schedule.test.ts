@@ -52,7 +52,7 @@ test('a very long plan is suggested in parts and quickly', () => {
 })
 
 test('suggested dates are tried first and saved only when applied', async () => {
-  const plan = { projects: [1], roadmap: { epics: [epic], children: [bar(1)], progress: [], links: [], milestones: [] }, sprints: [], people: [], scenarios: [], paces }
+  const plan = { projects: [1], roadmap: { epics: [epic], children: [bar(1)], progress: [], links: [], milestones: [] }, sprints: [], people: [], scenarios: [], teams: [], paces }
   const page = await openPage({ view: 'Plans', data: { frame, plan, asked: '', plans: [], panel: null }, visit: () => ({}) })
   await page.press(page.find('Button', 'Suggest dates'))
   expect(page.all('ListItem').map((item) => item.props.description)).toContain('2 points a day in the last sprints')

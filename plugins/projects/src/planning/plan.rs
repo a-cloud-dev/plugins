@@ -8,6 +8,7 @@ use super::saved;
 use super::scenarios::{self, ScenarioView};
 use crate::issue::patch::{self, Patch};
 use crate::project::directory::{self, ProjectView};
+use crate::teams::{self, TeamView};
 use crate::{access, dates, fail};
 
 const MOST_PROJECTS: usize = 20;
@@ -46,6 +47,7 @@ pub struct Plan {
     pub people: Vec<PersonLoad>,
     pub scenarios: Vec<ScenarioView>,
     pub paces: Vec<Pace>,
+    pub teams: Vec<TeamView>,
 }
 
 #[acloud::data]
@@ -139,6 +141,7 @@ pub fn of(keys: &str) -> Result<Plan> {
         sprints: sprints(&projects)?,
         people: people(&projects)?,
         paces: pace::of(&projects)?,
+        teams: teams::list()?,
         projects,
     })
 }

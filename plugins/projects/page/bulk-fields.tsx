@@ -3,6 +3,7 @@ import { Buttons } from './ask.tsx'
 import { numberOf, PRIORITIES, useText } from './model.ts'
 import type { Change } from './moving.ts'
 import { OwnInput, type OwnValue } from './own-field.tsx'
+import { useTeams } from './picks.ts'
 import type { Config, Person } from './types.ts'
 
 const MANY = 12
@@ -26,6 +27,7 @@ export function changeOf(chosen: readonly string[], draft: Draft, config: Pick<C
     type: () => (idOf('type') === null ? {} : { typeId: Number(text('type')) }),
     priority: () => (idOf('priority') === null ? {} : { priority: Number(text('priority')) }),
     assignee: () => ({ assigneeId: text('assignee') || null }),
+    team: () => ({ teamId: idOf('team') }),
     dueDate: () => ({ dueDate: text('dueDate') || null }),
     startDate: () => ({ startDate: text('startDate') || null }),
     points: () => ({ points: numberOf(text('points')) }),
@@ -46,11 +48,13 @@ export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsPr
   const [draft, setDraft] = useState<Draft>({})
   const set = (id: string, value: OwnValue) => setDraft({ ...draft, [id]: value })
   const named = (entries: { id: number; name: string }[]): Choice[] => entries.map((entry) => ({ value: String(entry.id), label: entry.name }))
+  const teams = useTeams()
   const lists: Record<string, Choice[]> = {
     status: named(config.statuses),
     type: named(config.types.filter((type) => type.level === 1)),
     priority: PRIORITIES.map(({ value, key }) => ({ value: String(value), label: t(key) })),
     assignee: [{ value: '', label: t('prj.unassigned') }, ...people.map((person): Choice => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))],
+    ...(teams.length > 0 ? { team: [{ value: '', label: t('prj.team.none') }, ...named(teams)] } : {}),
     ...(scrum ? { sprint: [{ value: '', label: t('prj.backlog.title') }, ...named(config.sprints)] } : {}),
   }
   const plain = [...Object.keys(lists), 'dueDate', 'startDate', 'points']

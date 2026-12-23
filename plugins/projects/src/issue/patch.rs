@@ -11,7 +11,7 @@ use crate::input::nullable;
 use crate::names::Names;
 use crate::project::{gate, layout};
 use crate::tables::{Issue, IssueType};
-use crate::{dates, fail, rich, rules, secrecy, signals};
+use crate::{dates, fail, rich, rules, secrecy, signals, teams};
 
 #[acloud::data]
 #[derive(Default, Clone)]
@@ -45,6 +45,8 @@ pub struct Patch {
     pub values: Option<BTreeMap<String, Option<Value>>>,
     #[serde(deserialize_with = "nullable")]
     pub security_id: Option<Option<i64>>,
+    #[serde(deserialize_with = "nullable")]
+    pub team_id: Option<Option<i64>>,
 }
 
 fn text<T: ToString>(value: Option<T>) -> Option<String> {
@@ -211,6 +213,20 @@ fn reporter(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<(
     Ok(())
 }
 
+fn team(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
+    let Some(wanted) = patch.team_id.filter(|wanted| *wanted != issue.team_id) else {
+        return Ok(());
+    };
+    let team = teams::known(wanted)?;
+    changes.note(
+        "team",
+        teams::name_of(issue.team_id)?,
+        teams::name_of(team)?,
+    );
+    issue.team_id = team;
+    Ok(())
+}
+
 fn tell(issue: &Issue, key: &str, reassigned: bool) -> Result<()> {
     if reassigned {
         let Some(person) = &issue.assignee_id else {
@@ -238,6 +254,7 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     hierarchy(&mut issue, patch, &mut changes)?;
     let reassigned = assignment(&mut issue, patch, &mut changes)?;
     reporter(&mut issue, patch, &mut changes)?;
+    team(&mut issue, patch, &mut changes)?;
     secrecy::change(&mut issue, patch.security_id, &mut changes)?;
     secrecy::still_seen(&issue)?;
     super::catalogue::apply(&issue, patch, &mut changes)?;

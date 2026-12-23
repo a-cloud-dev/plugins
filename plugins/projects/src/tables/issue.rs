@@ -34,6 +34,9 @@ pub struct Issue {
     #[index]
     #[references(SecurityLevel)]
     pub security_id: Option<i64>,
+    #[index]
+    #[references(Team)]
+    pub team_id: Option<i64>,
 }
 
 #[derive(Table)]

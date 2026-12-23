@@ -51,7 +51,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Points per person. *Understand backlog insights in company-managed spaces* | 1 | equal | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`; a planned sprint tells the shares of its types; `21-types` |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
-| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, `page/program.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`); sprints of all projects side by side, a card moves between them and tells what it waits for (`22-program`), without lines between the cards; scenarios are kept by name and compared by their end and by what starts too early (`23-scenarios`, `page/scenario.test.ts`, `tests/scenarios.rs`); a plan has a name and is shared with people and groups, who see only what is open to them (`24-plans`). "Suggest dates" plans by the order of the backlog, by what blocks an issue, by working days and by the pace of the last sprints, for the gaps or for everything, 10,000 issues in about 0.1 s, and only as a try (`page/schedule.test.ts`, `26-suggest`). Missing: teams as a unit of planning, lines between the cards of the sprints (core) |
+| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, `page/program.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`); sprints of all projects side by side, a card moves between them and tells what it waits for (`22-program`), without lines between the cards; scenarios are kept by name and compared by their end and by what starts too early (`23-scenarios`, `page/scenario.test.ts`, `tests/scenarios.rs`); a plan has a name and is shared with people and groups, who see only what is open to them (`24-plans`). "Suggest dates" plans by the order of the backlog, by what blocks an issue, by working days and by the pace of the last sprints, for the gaps or for everything, 10,000 issues in about 0.1 s, and only as a try (`page/schedule.test.ts`, `26-suggest`). Teams plan as a unit: people and a pace, a field on each issue, `team = ...` in the search, weeks measured by the pace, the work of each team on the time line, and "Suggest dates" lets teams work side by side, each at its own pace (`tests/teams.rs`, `page/teams.test.ts`, `28-teams`, `28-teams-phone`). Missing: lines between the cards of the sprints (core) |
 | Releases. *Release a version*°, *Check the progress of a version*° | 2 | equal | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. Related pages stand as links on the release (`tests/web_links.rs`) |
 | Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
@@ -129,7 +129,8 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
 | 5,000 on a board (1) | platform: longer messages |
-| Points per person, plan, export, import, templates (1) | us |
+| Plan, lines between the cards of the sprints (1) | element: `Board` |
+| Points per person, export, import, templates (1) | us |
 
 ## Effort of the main tasks
 
@@ -181,6 +182,7 @@ Release build of a.cloud a2f98fe7, PostgreSQL 16 on the same machine (4 cores), 
 | summary | 51 | 54 | 57 | 62 | 18 |
 | plan with one project of 10,000 | 68 | 70 | 77 | 78 | 212 |
 | plan over four projects | 72 | 78 | 78 | 81 | 214 |
+| teams of a plan with 10,000 issues⁴ | 72 | 76 | - | - | 227 |
 | plan over four projects, calendar | 43 | 46 | 48 | 50 | 203 |
 | sprints of a plan, one project of 10,000 | 42 | 43 | 47 | 48 | 97 |
 | releases | 18 | 22 | 19 | 21 | 6 |
@@ -192,6 +194,8 @@ Release build of a.cloud a2f98fe7, PostgreSQL 16 on the same machine (4 cores), 
 | time sheet | 29 | 30 | 31 | 33 | 6 |
 | goals | 18 | 19 | 20 | 22 | 5 |
 | small board | 23 | 24 | 23 | 24 | 15 |
+
+⁴ Measured after teams were added, in one run of 20 calls. The same run had every other page between 14 and 77 ms, the slowest 90th percentile was 81 ms.
 
 **Two were over 100 ms before, on a.cloud 6496f3cd.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.
 

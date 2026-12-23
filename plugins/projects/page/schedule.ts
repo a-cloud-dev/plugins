@@ -1,6 +1,7 @@
 import type { Shift } from './plan-lines.ts'
 import { spanOf, type Dated } from './roadmap-lines.ts'
-import type { Bar, Pace, RoadmapData } from './types.ts'
+import { paceOfTeam, teamOf } from './team-load.ts'
+import type { Bar, Pace, RoadmapData, Team } from './types.ts'
 
 const DAY_MS = 86_400_000
 const FARTHEST = 1100
@@ -11,10 +12,10 @@ export const USUAL_PACE = 1
 
 type Span = { start: number; end: number }
 type Item = { bar: Bar; held: Span | null; bySprint: boolean }
-export type Asked = { roadmap: RoadmapData; paces: Pace[]; sprints: Dated[]; today: string; everything: boolean }
+export type Asked = { roadmap: RoadmapData; paces: Pace[]; sprints: Dated[]; today: string; everything: boolean; teams?: Team[] }
 
-const numberOf = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / DAY_MS)
-const dayFrom = (number: number) => new Date(number * DAY_MS).toISOString().slice(0, 10)
+export const numberOf = (day: string) => Math.round(Date.parse(`${day}T00:00:00Z`) / DAY_MS)
+export const dayFrom = (number: number) => new Date(number * DAY_MS).toISOString().slice(0, 10)
 
 function grouped<Entry, Key>(entries: readonly Entry[], keyOf: (entry: Entry) => Key): Map<Key, Entry[]> {
   const found = new Map<Key, Entry[]>()
@@ -26,12 +27,12 @@ function grouped<Entry, Key>(entries: readonly Entry[], keyOf: (entry: Entry) =>
   return found
 }
 
-function middleOf(values: number[]): number {
+export function middleOf(values: number[]): number {
   const sorted = values.filter((value) => value > 0).sort((a, b) => a - b)
   return sorted[Math.floor(sorted.length / 2)] ?? USUAL_POINTS
 }
 
-class Calendar {
+export class Calendar {
   readonly #used = new Map<number, number>()
   readonly #pace: number
   readonly #weekdays: Set<number>
@@ -47,18 +48,18 @@ class Calendar {
     return !this.#weekdays.has((day + 3) % 7) && !this.#dates.has(day)
   }
 
-  #daysOf({ start, end }: Span): number[] {
+  daysOf({ start, end }: Span): number[] {
     return Array.from({ length: Math.min(FARTHEST, end - start + 1) }, (_, n) => start + n).filter((day) => this.#works(day))
   }
 
   hold(span: Span, points: number): void {
-    const days = this.#daysOf(span)
+    const days = this.daysOf(span)
     for (const day of days) this.#used.set(day, (this.#used.get(day) ?? 0) + points / days.length)
   }
 
   move({ start, end }: Span, from: number): Span {
-    const length = Math.max(1, this.#daysOf({ start, end }).length)
-    const days = this.#daysOf({ start: from, end: from + FARTHEST }).slice(0, length)
+    const length = Math.max(1, this.daysOf({ start, end }).length)
+    const days = this.daysOf({ start: from, end: from + FARTHEST }).slice(0, length)
     return { start: days[0] ?? from, end: days.at(-1) ?? from }
   }
 
@@ -78,7 +79,7 @@ class Calendar {
   }
 }
 
-function itemsOf({ roadmap, sprints }: Asked): Item[] {
+export function itemsOf({ roadmap, sprints }: Asked): Item[] {
   const filled = new Set([...roadmap.progress.filter(({ total }) => total > 0).map(({ epicId }) => epicId), ...roadmap.children.map((child) => child.parentId)])
   const bars = [...roadmap.children, ...roadmap.epics.filter((epic) => !filled.has(epic.id))].filter((bar) => !bar.resolved)
   const items = bars.map((bar): Item => {
@@ -99,14 +100,26 @@ function blockersOf({ roadmap }: Asked, items: Item[]): (bar: Bar) => number[] {
   }
 }
 
+function calendarsOf({ roadmap, paces, teams = [] }: Asked): (item: Item) => Calendar {
+  const held = new Map<string, Calendar>()
+  const team = teamOf(roadmap)
+  return ({ bar }) => {
+    const pace = paces.find((entry) => entry.projectId === bar.projectId)
+    const own = paceOfTeam(teams.find((entry) => entry.id === team(bar)), pace)
+    const lane = own ? `team ${team(bar)}` : `project ${bar.projectId}`
+    const calendar = held.get(lane) ?? new Calendar(own ?? pace)
+    held.set(lane, calendar)
+    return calendar
+  }
+}
+
 function placed(asked: Asked): Map<number, Span> {
   const today = numberOf(asked.today)
   const items = itemsOf(asked)
   const blockers = blockersOf(asked, items)
   const usual = middleOf(items.map((item) => item.bar.points ?? 0))
   const pointsOf = (item: Item) => item.bar.points ?? usual
-  const calendars = new Map(asked.paces.map((pace) => [pace.projectId, new Calendar(pace)]))
-  const calendarOf = (item: Item) => calendars.get(item.bar.projectId) ?? new Calendar(undefined)
+  const calendarOf = calendarsOf(asked)
   const spans = new Map<number, Span>()
   const isKept = ({ bar, held, bySprint }: Item) => held !== null && held.end >= today && (bySprint || bar.started || !asked.everything)
   const earliest = (item: Item) => Math.max(today, ...blockers(item.bar).map((id) => (spans.get(id)?.end ?? today - 1) + 1))

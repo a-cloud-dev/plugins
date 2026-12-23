@@ -10,6 +10,8 @@ macro_rules! matching {
             numbered!($clause, "parent", "i.\"parent_id\""),
             numbered!($clause, "security", "i.\"security_id\""),
             absent!($clause, "security", "i.\"security_id\" IS NULL"),
+            numbered!($clause, "team", "i.\"team_id\""),
+            absent!($clause, "team", "i.\"team_id\" IS NULL"),
             numbered!($clause, "priority", "i.\"priority\""),
             listed!($clause, "assignee", "i.\"assignee_id\""),
             listed!($clause, "reporter", "i.\"reporter_id\""),

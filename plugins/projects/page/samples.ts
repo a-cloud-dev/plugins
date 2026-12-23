@@ -20,7 +20,7 @@ export const config = {
 }
 export const issue = (id: number, statusId: number, assigneeId: string | null) => ({
   id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', createdAt: 0, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
-  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, securityId: null, resolved: false, flagged: false, archived: false, updatedAt: 0,
+  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, securityId: null, teamId: null, teamName: null, resolved: false, flagged: false, archived: false, updatedAt: 0,
 })
 export const OWN = { from: null, key: null, with: [], hidden: 0 }
 export const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['priority', 'points'], quickFilters: [{ name: 'Urgent', query: 'priority = Highest' }], lanes: [], colourBy: 'none', colours: [] } }
@@ -30,5 +30,5 @@ export const detail = {
   issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, goals: [], sprintName: null, worklogs: [], componentIds: [], versionIds: [], values: {},
   links: [], webLinks: [], watchers: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
 }
-export const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }] }
+export const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }], teams: [] }
 export const panel = { me: 'maya', detail, project, config, people: [] }

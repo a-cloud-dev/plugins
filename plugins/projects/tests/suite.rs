@@ -53,6 +53,8 @@ mod shared_settings;
 #[cfg(test)]
 mod surfaces;
 #[cfg(test)]
+mod teams;
+#[cfg(test)]
 mod templates;
 #[cfg(test)]
 mod upkeep;

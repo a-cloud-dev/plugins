@@ -5,6 +5,7 @@ mod plan;
 mod planning;
 mod routes;
 mod shown;
+mod teams;
 mod tools;
 
 use acloud::pages::{Answer, redirect};

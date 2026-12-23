@@ -63,7 +63,7 @@ pub struct PlanOpen {
 }
 
 impl PlanOpen {
-    fn asked(&self) -> &str {
+    pub fn asked(&self) -> &str {
         match self.plan.is_empty() {
             true => &self.projects,
             false => &self.plan,

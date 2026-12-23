@@ -1,7 +1,7 @@
 import { Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { Labels } from './issue-labels.tsx'
-import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TypeRow, WatcherRow } from './issue-people.tsx'
+import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
 import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
@@ -160,6 +160,7 @@ export function Fields({ data, back, full = false }: IssueProps) {
     ...(detail.timeSpent > 0 ? [{ id: 'tracked', empty: false, row: <Tracked key="tracked" detail={detail} /> }] : []),
     ...catalogue({ data, change }, t),
     ...(config.security.length === 0 ? [] : [{ id: 'security', empty: issue.securityId === null, row: <SecurityRow key="security" data={data} change={change} /> }]),
+    ...(picks.teams.length === 0 && issue.teamId === null ? [] : [{ id: 'team', empty: issue.teamId === null, row: <TeamRow key="team" data={data} picks={picks} change={change} /> }]),
     { id: 'watchers', empty: detail.watchers.every((person) => person.id === me), row: <WatcherRow key="watchers" data={data} back={back} act={act} /> },
     { id: 'type', empty: true, row: <TypeRow key="type" data={data} change={change} /> },
   ].filter((entry) => !entry.empty || !isHidden(entry.id))

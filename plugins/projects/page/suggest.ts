@@ -1,6 +1,6 @@
 import type { Config } from './types.ts'
 
-export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level']
+export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team']
 const WORDS = ['AND', 'OR', 'ORDER BY']
 const PEOPLE = ['currentUser()']
 const DATES = ['startOfDay()', 'endOfDay()', 'startOfWeek()', 'endOfWeek()', 'startOfMonth()', 'endOfMonth()', 'startOfYear()', 'endOfYear()', 'now()']
@@ -14,7 +14,7 @@ const quoted = (value: string): string => (/\s/.test(value) && !value.endsWith('
 
 const starts = (candidate: string, typed: string): boolean => candidate.toLowerCase().startsWith(typed.toLowerCase()) && candidate.toLowerCase() !== typed.toLowerCase()
 
-export type Known = { project: string[]; status: string[]; kind: string[]; sprint: string[]; labels: string[]; people: string[] }
+export type Known = { project: string[]; status: string[]; kind: string[]; sprint: string[]; labels: string[]; people: string[]; team?: string[] }
 
 export type Source = { config?: Config; known?: Known }
 
@@ -36,6 +36,7 @@ function valuesOf(field: string, { config, known: seen }: Source): string[] {
     reporter: [...PEOPLE, ...(seen?.people ?? [])],
     watcher: PEOPLE,
     voter: PEOPLE,
+    team: seen?.team ?? [],
     key: ISSUES,
     created: DATES,
     updated: DATES,

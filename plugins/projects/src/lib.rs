@@ -34,6 +34,7 @@ mod shares;
 pub mod signals;
 mod source;
 pub mod tables;
+mod teams;
 mod transfer;
 mod waiting;
 mod web_links;

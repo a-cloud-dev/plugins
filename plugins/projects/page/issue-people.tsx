@@ -88,6 +88,18 @@ export function SecurityRow({ data, change }: RowProps) {
   )
 }
 
+export function TeamRow({ data, picks, change }: RowProps & { picks: Picks }) {
+  const t = useText()
+  const { issue, mayEdit } = data.detail
+  const own = issue.teamId === null || picks.teams.some((team) => team.id === issue.teamId) ? [] : [{ id: issue.teamId, name: issue.teamName ?? '' }]
+  const options = [{ value: '', label: t('prj.team.none') }, ...[...own, ...picks.teams].map((team) => ({ value: String(team.id), label: team.name }))]
+  return (
+    <Property label={t('prj.field.team')}>
+      <Select label={t('prj.field.team')} search={options.length > MANY} disabled={!mayEdit} value={issue.teamId === null ? '' : String(issue.teamId)} options={options} onChange={(value) => change({ teamId: value === '' ? null : Number(value) })} />
+    </Property>
+  )
+}
+
 export function WatcherRow({ data, back, act }: { data: IssueProps['data']; back: string; act: ReturnType<typeof useAct>['act'] }) {
   const t = useText()
   const { detail, people } = data

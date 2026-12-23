@@ -52,6 +52,7 @@ fn one(project: &Project, wanted: Wanted<'_>) -> Result<Issue> {
         due_date: from.due_date.clone(),
         points: from.points,
         security_id: Some(from.security_id),
+        team_id: from.team_id,
         component_ids: catalogue::components_of(id)?,
         version_ids: catalogue::versions_of(id)?,
         ..Draft::default()
