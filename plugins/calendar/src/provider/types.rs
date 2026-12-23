@@ -129,28 +129,24 @@ pub struct Stored {
     pub data: String,
     pub is_event: bool,
     pub masked: bool,
+    handle: platform::Object,
 }
 
 impl Stored {
     pub(super) fn sent(&self) -> platform::Object {
-        platform::Object {
-            key: self.key.sent(),
-            etag: self.etag.clone(),
-            component: String::new(),
-            data: String::new(),
-            masked: self.masked,
-        }
+        self.handle.clone()
     }
 }
 
 impl From<platform::Object> for Stored {
-    fn from(object: platform::Object) -> Self {
+    fn from(mut object: platform::Object) -> Self {
         Self {
-            key: object.key.into(),
-            etag: object.etag,
+            key: object.key.clone().into(),
+            etag: object.etag.clone(),
             is_event: object.component == EVENT,
-            data: object.data,
+            data: std::mem::take(&mut object.data),
             masked: object.masked,
+            handle: object,
         }
     }
 }

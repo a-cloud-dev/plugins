@@ -45,7 +45,7 @@ fn put(batch: Batch, calendar: &str, entry: &Entry, old: Option<&Stored>) -> Bat
 fn one_by_one(calendar: &str, entries: &[Entry], old: &HashMap<String, Stored>) -> Imported {
     entries.iter().fold(Imported::default(), |done, entry| {
         let known = old.get(&entry.uid);
-        match put(Batch::new(), calendar, entry, known).quietly().apply() {
+        match put(Batch::new(), calendar, entry, known).apply() {
             Ok(_) if known.is_some() => Imported {
                 updated: done.updated + 1,
                 ..done
@@ -81,7 +81,7 @@ fn save(calendar: &str, entries: &[Entry], old: &HashMap<String, Stored>) -> Imp
         .iter()
         .filter(|entry| old.contains_key(&entry.uid))
         .count();
-    match batch.quietly().apply() {
+    match batch.apply() {
         Ok(_) => Imported {
             added: entries.len() - updated,
             updated,

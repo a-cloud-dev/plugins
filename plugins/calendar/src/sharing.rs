@@ -31,7 +31,7 @@ fn name_of(role: Role) -> &'static str {
     ROLES
         .iter()
         .find(|(known, _)| *known == role)
-        .map_or("view", |(_, name)| name)
+        .map_or("other", |(_, name)| name)
 }
 
 fn view(share: Share) -> ShareView {
@@ -39,6 +39,7 @@ fn view(share: Share) -> ShareView {
         Grantee::User(id) => ("user", id),
         Grantee::Group(id) => ("group", id),
         Grantee::Everyone => ("everyone", String::new()),
+        _ => ("other", String::new()),
     };
     ShareView {
         id: share.id,
