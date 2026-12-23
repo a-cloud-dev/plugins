@@ -69,7 +69,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
         items={[
           { id: 'history', label: t('nav.history'), icon: 'clock' },
           { id: 'export', label: t('export.vcard'), icon: 'download' },
-          { id: 'link', label: t('link.copy'), icon: 'link', copy: `/c/${person.id}` },
+          { id: 'link', label: t('link.copy'), icon: 'link', copy: person.reference },
           ...moves,
           { id: 'hide', label: t(person.hidden ? 'list.show' : 'list.hide') },
           ...(person.can_write ? [{ id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true }] : []),

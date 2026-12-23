@@ -190,3 +190,22 @@ fn people_and_groups_are_found_without_oneself() {
         .collect();
     assert!(names.contains(&json!("Ben Cole")) && !names.contains(&json!("Ada Berg")));
 }
+
+#[test]
+fn a_link_outlives_a_move_and_an_undone_deletion() {
+    let mut kit = Kit::start();
+    let id = kit.create(json!({"name": "Ida Lund"}));
+    let link = kit.person(id)["reference"].clone();
+    let link = link.as_str().expect("a link");
+    kit.post("/delete", json!({"ids": [id]}));
+    assert_eq!(kit.get(link), Answer::NotFound);
+    let step = kit.props("/")["frame"]["undo"]["step"].clone();
+    kit.post("/undo", json!({"step": step}));
+    let back = kit.id("Ida Lund");
+    assert_eq!(kit.get(link), Answer::Redirect(format!("/c/{back}")));
+    kit.post("/books", json!({"name": "Harbour"}));
+    let books = kit.props("/books")["frame"]["books"].clone();
+    kit.post("/move", json!({"ids": [back], "book": books[1]["id"]}));
+    let moved = kit.id("Ida Lund");
+    assert_eq!(kit.get(link), Answer::Redirect(format!("/c/{moved}")));
+}

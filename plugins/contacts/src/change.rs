@@ -303,11 +303,15 @@ pub fn new_uid() -> String {
 }
 
 pub fn by_uid(books: &Books, collection: &str, uid: &str) -> Result<Id> {
-    let book = books.by_id(collection)?;
-    let row: Option<(Id,)> =
-        acloud::db::statement("SELECT id FROM card WHERE mirror = $1 AND uid = $2")
-            .bind(book.mirror)
-            .bind(text::cut(uid, 1000).to_owned())
-            .one()?;
+    let near = books.by_id(collection).ok().map(|book| book.mirror);
+    let row: Option<(Id,)> = acloud::db::statement(
+        "SELECT id FROM card WHERE uid = $1
+           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))
+         ORDER BY mirror IS NOT DISTINCT FROM $3 DESC, id LIMIT 1",
+    )
+    .bind(text::cut(uid, 1000).to_owned())
+    .bind(mirror::ids_json(&books.mirrors()))
+    .bind(near)
+    .one()?;
     row.map(|(id,)| id).ok_or_else(Error::not_found)
 }

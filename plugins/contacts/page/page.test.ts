@@ -14,7 +14,7 @@ const row = (id: number, name: string): Row => ({ id, name, company: '', job: ''
 const query = { q: '', label: '', book: '', view: '', page: 0 }
 const found = { rows: [row(1, 'Ida Lund'), row(2, 'Tom Berg')], total: 2, page: 0, pages: 1, letters: [] }
 const fields = { ...NOTHING, name: 'Ida Lund', given: 'Ida', family: 'Lund', emails: [{ label: 'work', value: 'ida@example.com' }] }
-const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: 'r', damaged: false, hidden: false }
+const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: '/person?book=b1&uid=u1', damaged: false, hidden: false }
 
 const words = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').flatMap((node) => node.children).join(' ')
 
