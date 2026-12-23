@@ -5,6 +5,8 @@ mod ahead;
 #[cfg(test)]
 mod archive;
 #[cfg(test)]
+mod assistant;
+#[cfg(test)]
 mod automation;
 #[cfg(test)]
 mod boards;

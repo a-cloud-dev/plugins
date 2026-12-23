@@ -95,7 +95,13 @@ pub fn search(text: &str, cursor: Option<&str>, limit: u32) -> Result<Page> {
     paged(ids, offset, limit)
 }
 
-fn document(text: &str) -> acloud::serde_json::Value {
+pub fn document(text: &str) -> Result<acloud::serde_json::Value> {
+    if text.len() > TEXT_BYTES {
+        return Err(fail::invalid(
+            "This text is too large.",
+            "Dieser Text ist zu groß.",
+        ));
+    }
     let paragraphs: Vec<_> = text
         .lines()
         .map(|line| {
@@ -106,7 +112,7 @@ fn document(text: &str) -> acloud::serde_json::Value {
             json!({"type": "paragraph", "content": content})
         })
         .collect();
-    json!({"type": "doc", "content": paragraphs})
+    Ok(json!({"type": "doc", "content": paragraphs}))
 }
 
 pub fn create(wanted: NewIssue) -> Result<Issue> {
@@ -118,16 +124,14 @@ pub fn create(wanted: NewIssue) -> Result<Issue> {
         .or_else(|| types.iter().find(|t| t.level > 0))
         .ok_or_else(fail::not_found)?;
     let text = wanted.text.unwrap_or_default();
-    if text.len() > TEXT_BYTES {
-        return Err(fail::invalid(
-            "This text is too large.",
-            "Dieser Text ist zu groß.",
-        ));
-    }
+    let description = match text.is_empty() {
+        true => None,
+        false => Some(document(&text)?),
+    };
     let draft = Draft {
         type_id: kind.id.get(),
         summary: input::name(&wanted.title, 255)?,
-        description: (!text.is_empty()).then(|| document(&text)),
+        description,
         ..Draft::default()
     };
     let made = create::create(project, &draft)?;

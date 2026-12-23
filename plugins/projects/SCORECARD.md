@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 142,667 bytes when compressed, of 250 KB, the built plugin 4,274,679. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 183 tests of the server and 80 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 142,667 bytes when compressed, of 250 KB, the built plugin 4,324,955. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 185 tests of the server and 80 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -345,7 +345,7 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | Watch, vote, share, clone, move, convert, archive, delete, flag | yes; sharing is copying the address |
 | Comments, history, work log, all as one stream | yes, newest or oldest first, remembered; changes of one minute stand in one sentence in their order |
 | Restrict the issue or a comment | yes |
-| Key `m` to comment, `[` to fold | no, the page cannot open a `RichText` (core) |
+| Key `m` to comment, `[` to fold | `m` yes, in the panel and on the page of an issue, B; `[` no |
 | A new label typed into the field | yes, in its own line; not inside the choice (core) |
 | Change the status of a subtask in the list | yes, `page/page.test.ts`, B |
 | Previous and next on the full page | no; with `j` and `k` beside a list |

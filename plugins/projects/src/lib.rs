@@ -1,6 +1,7 @@
 #[macro_use]
 mod access;
 mod agenda;
+mod assistant;
 mod dashboard;
 mod dates;
 pub mod exports;

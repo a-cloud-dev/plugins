@@ -37,7 +37,6 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Is this a narrow screen? | Details are open on a wide screen and closed on a phone. The page runs in a worker without `screen`, so it asks `navigator.userAgent` for a phone; a narrow window is not noticed. | `useNarrow()` |
 | Columns that give way by room, not by window | `hideOnNarrow` works below 768 px only and every column has the same fixed width. At 768 px seven columns stay and the growing one, the summary, is cut to about 15 letters; the same happens in a table inside a half-wide section. | `hideOnNarrow` by the width of the table, a least width for the `grow` column, `width: 'small' \| 'normal'` per column |
 | An empty `MultiSelectField` in a form | In a dialog it is 32 px wide while nothing is chosen, the other fields fill the line. In a section it fills the line too. | same width as `Select` |
-| Focus for a `RichText` from the page | Key `m` to comment, as in the yardstick. | `autoFocus` or `open` |
 | Sign that a tab bar goes on, on a phone | The tabs are cut without a hint. | in the host |
 | Pages somebody opens without an account | A form for customers and a booking page need them; the SDK has `visitor()` and `is_anonymous`, but the server of our pair always hands over none (`page_wire.rs`). Forms work for everybody signed in until then. | a route marked as open, with a limit of calls per address |
 | Hover text on a `ToggleChip` | Who gave a reaction; asked for in the review of bf202ba. Until then the names stand in the menu "React". | `hint` on `ToggleChip` |
@@ -52,7 +51,6 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Cheaper host calls | A page with 25 calls spends about half of its time on the platform's own statements. | keep caller, grants and plugin for one request |
 | Savepoints | A bulk change stops at the first refused statement. | `acloud::db::savepoint(|| …)` |
 | Limits of one call | An import of 2,500 rows ends in "budget exhausted: calls to the platform", 500 rows already in "too much at once", though the test kit lets both pass. Ours goes in pieces of 200 now. Wanted: the limits written down in the guide, the same limits in the test kit, `publish_all` for events. |
-| Tools for the assistant | "Create an issue", "my open issues" from chat. | `#[acloud::tool]` |
 | Mail in | Issues from mail. | event `mail.received` with an address per project |
 
 ## What for: the general pieces of 16:45
