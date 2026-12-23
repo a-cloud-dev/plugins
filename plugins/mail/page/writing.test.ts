@@ -195,3 +195,31 @@ test('what is typed without a pause is saved while typing goes on', async () => 
   expect(found(page.visits, '/drafts').length).toBeGreaterThan(0)
   await vi.waitFor(() => expect(page.find('DockWindow').props.unsaved).toBe(false), 2000)
 })
+
+test('a half written recipient never keeps the rest from being saved', async () => {
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  const half = { id: 'halfname', title: 'halfname', typed: true }
+  await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'lena@example.com', title: 'Lena Park', description: 'lena@example.com' }, half])
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('At six.'))
+  await page.fire(page.find('DockWindow'), 'close', null)
+  expect(found(page.visits, '/drafts')[0]).toMatchObject({ data: { to: [{ address: 'lena@example.com' }] } })
+  expect((found(page.visits, '/drafts')[0]?.data as { to: object[] }).to).toHaveLength(1)
+  expect(page.find('Toast').props.message).toContain('without “halfname”')
+})
+
+test('closing names the half written recipient when the draft saved itself before', async () => {
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'halfname', title: 'halfname', typed: true }])
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('At six.'))
+  await vi.waitFor(() => expect(page.find('DockWindow').props.unsaved).toBe(false), 3000)
+  await page.fire(page.find('DockWindow'), 'close', null)
+  expect(page.find('Toast').props.message).toContain('without “halfname”')
+})
+
+test('a draft with nothing but a hidden copy is kept', async () => {
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  await page.press(page.find('Button', 'Bcc'))
+  await page.fire(page.find('PeopleField', 'Bcc'), 'change', [{ id: 'lena@example.com', title: 'Lena Park', description: 'lena@example.com' }])
+  await page.fire(page.find('DockWindow'), 'close', null)
+  expect(found(page.visits, '/drafts')).toHaveLength(1)
+})

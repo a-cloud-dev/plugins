@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import type { Kept } from '../shared/types.ts'
+import { isAddress } from '../shared/people.ts'
+import type { Contact, Kept } from '../shared/types.ts'
 import type { Begun } from './windows.ts'
 import type { Writing } from './writing.ts'
 
@@ -14,13 +15,15 @@ export type Held = ReturnType<typeof useHeld>
 
 const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
 
+const isReached = ({ address }: Contact) => isAddress(address)
+
 const written = (held: Writing, drive: string[]) => ({
   key: newKey(),
   draft: held.draft,
   from: held.from,
-  to: held.to,
-  cc: held.cc,
-  bcc: held.bcc,
+  to: held.to.filter(isReached),
+  cc: held.cc.filter(isReached),
+  bcc: held.bcc.filter(isReached),
   subject: held.subject,
   body: held.body,
   quote: held.quote,

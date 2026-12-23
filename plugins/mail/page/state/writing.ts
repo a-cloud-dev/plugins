@@ -1,5 +1,5 @@
 import type { Doc } from '@a-cloud/ui'
-import { once, same } from '../shared/people.ts'
+import { isAddress, once, same } from '../shared/people.ts'
 import type { Contact, Conversation, Draft, Frame, Kept, Message, Quote, SignatureRow, TemplateRow } from '../shared/types.ts'
 
 type Node = { type: string; text?: string; content?: Node[] }
@@ -123,5 +123,5 @@ export const forgotFile = (writing: Writing, files: number): boolean => files ==
 
 export function isBlank(writing: Writing, signature: SignatureRow | undefined, files: number): boolean {
   const own = plain(signed(writing.body, signature, undefined))
-  return own === '' && files === 0 && writing.subject.trim() === '' && writing.to.length === 0 && writing.cc.length === 0
+  return own === '' && files === 0 && writing.subject.trim() === '' && ![...writing.to, ...writing.cc, ...writing.bcc].some((one) => isAddress(one.address))
 }

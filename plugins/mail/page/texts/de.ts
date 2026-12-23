@@ -158,6 +158,7 @@ export const de = {
   'draft.saving': 'Speichert …',
   'draft.saved': 'Gespeichert',
   'draft.kept': 'In Entwürfen gespeichert',
+  'draft.kept.without': 'Entwurf gespeichert, ohne „{address}“: Das ist keine E-Mail-Adresse.',
   'draft.discard': 'Entwurf verwerfen',
   'draft.gone': 'Entwurf in den Papierkorb gelegt',
   'ask.subject': 'Ohne Betreff senden?',

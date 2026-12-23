@@ -1,6 +1,8 @@
 import { useT, type Doc } from '@a-cloud/ui'
 import { remove } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
+import { fill } from '../shared/format.ts'
+import { isAddress } from '../shared/people.ts'
 import type { Conversation, Frame, Message, Sent } from '../shared/types.ts'
 import { useDraft, type SaveState } from './useDraft.ts'
 import { useSending } from './useSending.ts'
@@ -60,14 +62,20 @@ export function useCompose({ frame, teller, refresh, begun, onSent }: Uses): Com
 
   const settle = async (): Promise<boolean> => {
     const held = latest.current
-    if (!held || state === 'clean' || state === 'saved') return true
+    if (!held || state === 'clean') return true
+    const wrong = [...held.to, ...held.cc, ...held.bcc].find((one) => !isAddress(one.address))
+    const told = wrong ? fill(t('draft.kept.without'), { address: wrong.address }) : t('draft.kept')
+    if (state === 'saved') {
+      if (wrong) teller.say(told)
+      return true
+    }
     const signature = frame.signatures.find((one) => one.id === held.signature)
     if (isBlank(held, signature, box.count())) {
       if (held.draft !== '') await teller.ask('delete', remove(`/drafts/${held.draft}`))
       return true
     }
     if (!(await box.save())) return false
-    teller.say(t('draft.kept'))
+    teller.say(told)
     return true
   }
   const replace = async (next: Writing) => {

@@ -158,6 +158,7 @@ export const en = {
   'draft.saving': 'Saving …',
   'draft.saved': 'Saved',
   'draft.kept': 'Saved in Drafts',
+  'draft.kept.without': 'Draft saved, without “{address}”: that is not an email address.',
   'draft.discard': 'Discard draft',
   'draft.gone': 'Draft moved to the trash',
   'ask.subject': 'Send without a subject?',

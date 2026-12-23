@@ -51,7 +51,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | --- | --- | --- | --- |
 | 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply stands below…`, `pictures/answer-1440-light.png`, walk |
 | 3 | Suggested recipients | = as chips, with arrow keys, Enter and comma | `writing::people_are_suggested_from_earlier_mail`, `pictures/writing-1440-light.png`, walk |
-| 3 | Drafts save themselves | = 0.7 seconds after the last letter, at the latest every 2 seconds; a window asks before it is lost, an answer below its message cannot, core request 14 | `writing::a_draft_keeps_its_formatting_and_attachments`, `page: what is typed without a pause…`, walk: typed, then another app, reload, settings, back, minimise, close |
+| 3 | Drafts save themselves | = 0.7 seconds after the last letter, at the latest every 2 seconds; a window asks before it is lost, an answer below its message cannot, core request 14 | `writing::a_draft_keeps_its_formatting_and_attachments`, `page: what is typed without a pause…`, `a half written recipient never keeps…`, `a draft with nothing but a hidden copy…`, walk: typed, then another app, reload, settings, back, minimise, close |
 | 3 | Bold, lists, links | = | `doc::formatting_becomes_plain_mail_html` |
 | 3 | Attach files | = 20 MiB, Gmail 25 MB | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 3 | Undo send, 5 to 30 seconds (2819488) | = up to 30 seconds | `writing::it_is_too_late_once_it_left`, walk |
