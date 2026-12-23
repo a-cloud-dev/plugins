@@ -204,6 +204,8 @@ export const people: Record<string, string> = {
   'nav.hidden': 'Ausgeblendete Kontakte',
   'list.hide': 'Aus der Liste ausblenden',
   'list.show': 'Wieder in der Liste zeigen',
+  hidden: 'Ausgeblendet',
+  'going.on': 'Es läuft noch, bitte lass die Seite offen',
   'hidden.done': 'Für dich ausgeblendet. Die Suche findet sie weiterhin.',
   'shown.done': 'Wieder in der Liste.',
   'empty.hidden': 'Niemand ist ausgeblendet',

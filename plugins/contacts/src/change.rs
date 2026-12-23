@@ -5,6 +5,7 @@ use acloud::ErrorKind;
 use acloud::prelude::*;
 
 use crate::books::{Book, Books};
+use crate::budget::Budget;
 use crate::mirror::{self, Cause};
 use crate::shelf::{Changes, Version};
 use crate::store::{self, Old};
@@ -15,6 +16,10 @@ use crate::{photos, text};
 const AT_ONCE: usize = 100;
 const MOST_OPERATIONS: usize = 200;
 const PULL_FOR: Duration = Duration::from_secs(10);
+const CARDS_A_CHANGE: usize = 1_000;
+const WORK_FOR: Duration = Duration::from_secs(8);
+const CARDS_A_CALL: usize = 700;
+const HEAVY: usize = 600 * 1024;
 pub const MOST_SELECTED: usize = 1000;
 
 pub struct Step {
@@ -30,6 +35,7 @@ pub struct Held {
 
 pub struct Plan {
     changes: Changes,
+    weight: usize,
     touched: BTreeSet<Id>,
 }
 
@@ -40,6 +46,22 @@ impl Step {
             action: action.to_owned(),
             person: me()?.id,
         })
+    }
+
+    pub fn again(action: &str, given: &str) -> Result<Self> {
+        let mut step = Self::new(action)?;
+        let known: Option<(String,)> = acloud::db::statement(
+            "SELECT step FROM change WHERE step = $1 AND person = $2 AND action = $3
+               AND at > now() - interval '1 hour' LIMIT 1",
+        )
+        .bind(text::cut(given, 100).to_owned())
+        .bind(step.person.clone())
+        .bind(action.to_owned())
+        .one()?;
+        if let Some((id,)) = known.filter(|_| !given.is_empty()) {
+            step.id = id;
+        }
+        Ok(step)
     }
 }
 
@@ -72,8 +94,21 @@ impl Plan {
     pub fn new() -> Self {
         Self {
             changes: Changes::default(),
+            weight: 0,
             touched: BTreeSet::new(),
         }
+    }
+
+    pub fn weigh(&mut self, bytes: usize) {
+        self.weight += bytes;
+    }
+
+    pub fn is_heavy(&self) -> bool {
+        self.weight > HEAVY
+    }
+
+    pub fn weight(&self) -> usize {
+        self.weight
     }
 
     pub fn has_room(&self, more: usize) -> bool {
@@ -88,10 +123,12 @@ impl Plan {
     }
 
     pub fn add(&mut self, book: &Book, uid: &str, data: String) -> Result<()> {
+        self.weigh(data.len());
         self.with(book, |changes| changes.add(&book.held.id, uid, data))
     }
 
     pub fn replace(&mut self, book: &Book, held: &Held, data: String) -> Result<()> {
+        self.weigh(data.len());
         self.with(book, |changes| changes.replace(held.version(book), data))
     }
 
@@ -105,6 +142,9 @@ impl Plan {
 
     pub fn relocate(&mut self, from: &Book, held: &Held, to: &Book) -> Result<()> {
         to.require_write()?;
+        if let Some(photo) = held.old.photo {
+            self.weigh(photos::size(photo)?);
+        }
         self.touched.insert(to.mirror);
         self.with(from, |changes| {
             changes.relocate(held.version(from), &to.held.id);
@@ -127,9 +167,9 @@ impl Plan {
 }
 
 fn pull(books: &Books, touched: &BTreeSet<Id>, cause: Option<&Cause>) -> Result<()> {
-    let until = Timestamp::now().plus(PULL_FOR);
+    let mut budget = Budget::new(PULL_FOR, CARDS_A_CHANGE);
     for mirror in touched {
-        mirror::pull(books.by_mirror(*mirror)?, cause, until)?;
+        mirror::pull(books.by_mirror(*mirror)?, cause, &mut budget)?;
     }
     Ok(())
 }
@@ -164,19 +204,49 @@ pub fn card(books: &Books, id: Id) -> Result<Card> {
     Ok(card)
 }
 
+pub struct Reached {
+    pub count: usize,
+    pub left: Vec<Id>,
+}
+
+struct Taken {
+    changed: usize,
+    ids: usize,
+    weight: usize,
+}
+
+pub fn call_budget() -> Budget {
+    Budget::new(WORK_FOR, CARDS_A_CALL)
+}
+
 fn try_some(
     books: &Books,
     step: &Step,
     ids: &[Id],
     work: &mut impl FnMut(&mut Plan, &Book, &Held) -> Result<()>,
-) -> Result<usize> {
+) -> Result<Taken> {
     let mut plan = Plan::new();
-    for held in held(books, ids)? {
-        work(&mut plan, books.by_mirror(held.mirror)?, &held)?;
+    let mut found: BTreeMap<Id, Held> = held(books, ids)?
+        .into_iter()
+        .map(|held| (held.old.id, held))
+        .collect();
+    let mut taken = 0;
+    for id in ids {
+        if plan.is_heavy() {
+            break;
+        }
+        taken += 1;
+        if let Some(held) = found.remove(id) {
+            work(&mut plan, books.by_mirror(held.mirror)?, &held)?;
+        }
     }
-    let count = plan.changes.len();
+    let done = Taken {
+        changed: plan.changes.len(),
+        ids: taken,
+        weight: plan.weight,
+    };
     plan.apply(books, step)?;
-    Ok(count)
+    Ok(done)
 }
 
 pub fn each(
@@ -184,7 +254,7 @@ pub fn each(
     step: &Step,
     ids: &[Id],
     mut work: impl FnMut(&mut Plan, &Book, &Held) -> Result<()>,
-) -> Result<usize> {
+) -> Result<Reached> {
     if ids.len() > MOST_SELECTED {
         return Err(Error::invalid("choose at most 1000 contacts at once"));
     }
@@ -194,17 +264,25 @@ pub fn each(
             return Err(Error::denied());
         }
     }
-    let mut count = 0;
-    for some in ids.chunks(AT_ONCE) {
-        count += match try_some(books, step, some, &mut work) {
+    let (mut count, mut left, mut budget) = (0, ids, call_budget());
+    while !left.is_empty() && !budget.is_spent() {
+        let some = &left[..left.len().min(AT_ONCE)];
+        let taken = match try_some(books, step, some, &mut work) {
             Err(error) if error.kind() == ErrorKind::Conflict => {
                 pull(books, &books.mirrors().into_iter().collect(), None)?;
                 try_some(books, step, some, &mut work)?
             }
             other => other?,
         };
+        acloud::db::save()?;
+        count += taken.changed;
+        left = &left[taken.ids..];
+        budget.spend(taken.ids, taken.weight);
     }
-    Ok(count)
+    Ok(Reached {
+        count,
+        left: left.to_vec(),
+    })
 }
 
 fn writable_only(books: &Books, ids: &[Id]) -> Result<bool> {

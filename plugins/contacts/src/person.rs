@@ -6,7 +6,7 @@ use acloud::serde_json::{Map, Value, to_value};
 use serde::{Deserialize, Serialize};
 
 use crate::books::Books;
-use crate::change::{self, Held, Plan, Step, new_uid};
+use crate::change::{self, Held, Plan, Reached, Step, new_uid};
 use crate::hidden;
 use crate::history;
 use crate::language::refuse;
@@ -255,10 +255,9 @@ pub fn create_many(books: &Books, book: &str, text: &str, labels: &[String]) -> 
     Ok(count)
 }
 
-pub fn star(books: &Books, ids: &[Id], on: bool) -> Result<usize> {
-    let step = Step::new(if on { "starred" } else { "unstarred" })?;
+pub fn star(books: &Books, step: &Step, ids: &[Id], on: bool) -> Result<Reached> {
     let now = Timestamp::now();
-    change::each(books, &step, ids, |plan, book, held| {
+    change::each(books, step, ids, |plan, book, held| {
         let mut node = held.node()?;
         if vcard::fields(&node).starred == on {
             return Ok(());
@@ -272,17 +271,19 @@ pub fn star(books: &Books, ids: &[Id], on: bool) -> Result<usize> {
     })
 }
 
-pub fn delete(books: &Books, ids: &[Id]) -> Result<usize> {
-    let step = Step::new("deleted")?;
-    change::each(books, &step, ids, |plan, book, held| {
-        plan.remove(book, held)
-    })
+pub fn delete(books: &Books, step: &Step, ids: &[Id]) -> Result<Reached> {
+    change::each(books, step, ids, |plan, book, held| plan.remove(book, held))
 }
 
-pub fn relocate(books: &Books, ids: &[Id], target: &str, copy: bool) -> Result<usize> {
+pub fn relocate(
+    books: &Books,
+    step: &Step,
+    ids: &[Id],
+    target: &str,
+    copy: bool,
+) -> Result<Reached> {
     let to = books.writable(Some(target))?;
-    let step = Step::new(if copy { "copied" } else { "moved" })?;
-    change::each(books, &step, ids, |plan, book, held| {
+    change::each(books, step, ids, |plan, book, held| {
         if copy {
             let mut node = held.node()?;
             let uid = new_uid();

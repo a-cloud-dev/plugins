@@ -1,3 +1,4 @@
+use super::survey::{CardSurvey, Survey, TableSurvey};
 use super::{decode, sheet, table};
 use crate::vcard::{Address, Fields, Labeled};
 
@@ -85,4 +86,42 @@ fn old_encodings_are_read() {
 #[test]
 fn a_table_without_any_known_column_is_refused() {
     assert!(table::read("a,b\n1,2\n", 10).is_none());
+}
+
+fn counted(mut survey: impl Survey, text: &str, at_once: usize) -> (Vec<(usize, usize)>, usize) {
+    text.as_bytes()
+        .chunks(at_once)
+        .for_each(|some| survey.feed(some));
+    let (cuts, count) = survey.finish();
+    let cuts = cuts.iter().map(|cut| (cut.place, cut.offset));
+    (cuts.collect(), count)
+}
+
+#[test]
+fn a_table_is_counted_as_it_is_read() {
+    let strange = "Name,Notes\r\n\"Berg, Ada\",\"two\nlines, \"\"quoted\"\"\"\r\n\r\nBen,5\" pipe\nCleo,\"\"\n";
+    for at_once in [1, 7, 1000] {
+        let (cuts, count) = counted(TableSurvey::new(b','), strange, at_once);
+        assert_eq!((cuts, count), (vec![(0, 12)], 3));
+    }
+    assert_eq!(read(strange).len(), 3);
+    let rows: String = (0..250).map(|at| format!("Person {at},x\n")).collect();
+    let (cuts, count) = counted(TableSurvey::new(b','), &format!("Name,Notes\n{rows}"), 64);
+    assert_eq!(count, 250);
+    assert_eq!(
+        cuts.iter().map(|cut| cut.0).collect::<Vec<_>>(),
+        [0, 100, 200]
+    );
+    assert!(rows[cuts[1].1 - 11..].starts_with("Person 100,"));
+}
+
+#[test]
+fn cards_are_counted_with_their_places() {
+    let one = "BEGIN:VCARD\r\nFN:Ada\r\nEND:VCARD\r\n";
+    let text = format!("left over\r\n{}", one.repeat(150));
+    for at_once in [1, 13, 1000] {
+        let (cuts, count) = counted(CardSurvey::default(), &text, at_once);
+        assert_eq!(count, 150);
+        assert_eq!(cuts, [(0, 11), (100, 11 + 100 * one.len())]);
+    }
 }

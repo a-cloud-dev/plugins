@@ -1,5 +1,7 @@
 import { useCall, useRef, useState, useT, useVisit, type Json, type VisitOptions } from '@a-cloud/ui'
 
+type Rest = { rest?: object } | null | undefined
+
 type Method = Parameters<ReturnType<typeof useVisit>>[0]
 
 export type Act = {
@@ -27,10 +29,23 @@ export function reasonOf(t: (key: string) => string, errors: Record<string, stri
 export function useAct(): Act {
   const t = useT()
   const visit = useVisit()
-  const call = useCall()
+  const once = useCall()
   const [message, say] = useState('')
   const [busy, setBusy] = useState(false)
   const place = useRef('/')
+  const call: typeof once = async (method, path, data) => {
+    let answer = await once(method, path, data)
+    const sums: Record<string, number> = {}
+    for (;;) {
+      const found = answer.data as Rest
+      const isTold = found !== null && typeof found === 'object' && !Array.isArray(found)
+      if (!isTold) return answer
+      for (const [name, value] of Object.entries(found as object)) if (typeof value === 'number') sums[name] = (sums[name] ?? 0) + value
+      if (!found.rest) return { ...answer, data: { ...found, ...sums } as Json }
+      say(t('going.on'))
+      answer = await once(method, path, found.rest)
+    }
+  }
   const run: Act['run'] = async (method, path, data, done = '', options) => {
     setBusy(true)
     say('')

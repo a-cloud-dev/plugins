@@ -5,7 +5,7 @@ mod handlers {
     use acloud::prelude::*;
 
     use crate::books::Books;
-    use crate::change;
+    use crate::change::{self, Step};
     use crate::contacted;
     use crate::details;
     use crate::hidden;
@@ -16,6 +16,7 @@ mod handlers {
     use crate::list::{self, ListQuery};
     use crate::person::{self, Draft, Edit, Saved};
     use crate::prefs::{self, Prefs};
+    use crate::rest::reached;
     use crate::views::{self, Frame};
 
     #[get("/")]
@@ -158,8 +159,13 @@ mod handlers {
 
     #[put("/star")]
     fn star(input: Json<StarInput>) -> Result<Answer> {
-        person::star(&Books::load()?, &input.ids, input.on)?;
-        Ok(done())
+        let step = Step::again(if input.on { "starred" } else { "unstarred" }, &input.step)?;
+        let left = person::star(&Books::load()?, &step, &input.ids, input.on)?.left;
+        reached((!left.is_empty()).then_some(StarInput {
+            ids: left,
+            step: step.id,
+            on: input.on,
+        }))
     }
 
     #[put("/hidden")]
@@ -182,22 +188,36 @@ mod handlers {
 
     #[post("/delete")]
     fn remove(input: Json<IdsInput>) -> Result<Answer> {
-        person::delete(&Books::load()?, &input.ids)?;
-        Ok(done())
+        let step = Step::again("deleted", &input.step)?;
+        let left = person::delete(&Books::load()?, &step, &input.ids)?.left;
+        reached((!left.is_empty()).then_some(IdsInput {
+            ids: left,
+            step: step.id,
+        }))
     }
 
     #[post("/move")]
     fn relocate(input: Json<MoveInput>) -> Result<Answer> {
-        person::relocate(&Books::load()?, &input.ids, &input.book, input.copy)?;
-        Ok(done())
+        let step = Step::again(if input.copy { "copied" } else { "moved" }, &input.step)?;
+        let books = Books::load()?;
+        let left = person::relocate(&books, &step, &input.ids, &input.book, input.copy)?.left;
+        reached((!left.is_empty()).then(|| MoveInput {
+            ids: left,
+            step: step.id,
+            ..input.0.clone()
+        }))
     }
 
     #[put("/labels/apply")]
     fn apply_labels(input: Json<LabelsInput>) -> Result<Answer> {
-        let step = change::Step::new("labelled")?;
+        let step = Step::again("labelled", &input.step)?;
         let books = Books::load()?;
-        labels::put(&books, &step, &input.ids, &input.add, &input.remove)?;
-        Ok(done())
+        let left = labels::put(&books, &step, &input.ids, &input.add, &input.remove)?.left;
+        reached((!left.is_empty()).then(|| LabelsInput {
+            ids: left,
+            step: step.id,
+            ..input.0.clone()
+        }))
     }
 
     #[post("/labels")]
@@ -208,14 +228,27 @@ mod handlers {
 
     #[put("/labels")]
     fn rename_label(input: Json<RenameInput>) -> Result<Answer> {
-        labels::rename(&Books::load()?, &me()?.id, &input.from, &input.name)?;
-        Ok(done())
+        let step = Step::again("label_renamed", &input.step)?;
+        let is_done = labels::rename(&Books::load()?, &step, &input.from, &input.name)?;
+        reached((!is_done).then(|| RenameInput {
+            step: step.id,
+            ..input.0.clone()
+        }))
     }
 
     #[delete("/labels")]
     fn delete_label(input: Json<LabelGone>) -> Result<Answer> {
-        labels::delete(&Books::load()?, &me()?.id, &input.name, input.contacts)?;
-        Ok(done())
+        let action = if input.contacts {
+            "deleted"
+        } else {
+            "label_deleted"
+        };
+        let step = Step::again(action, &input.step)?;
+        let is_done = labels::delete(&Books::load()?, &step, &input.name, input.contacts)?;
+        reached((!is_done).then(|| LabelGone {
+            step: step.id,
+            ..input.0.clone()
+        }))
     }
 
     #[put("/prefs")]

@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::books::Books;
-use crate::change::{self, Step};
+use crate::change::{self, MOST_SELECTED, Reached, Step};
 use crate::list::{self, ListQuery};
 use crate::mirror::ids_json;
 use crate::vcard::{self, Patch};
@@ -56,7 +56,7 @@ pub fn put(
     ids: &[Id],
     add: &[String],
     remove: &[String],
-) -> Result<usize> {
+) -> Result<Reached> {
     add.iter().try_for_each(|name| vcard::check_label(name))?;
     let now = Timestamp::now();
     change::each(books, step, ids, |plan, book, held| {
@@ -100,48 +100,37 @@ fn writable_with(books: &Books, name: &str) -> Result<Vec<Id>> {
     )
 }
 
-pub fn rename(books: &Books, person: &str, from: &str, to: &str) -> Result<()> {
-    vcard::check_label(to)?;
-    let step = Step::new("label_renamed")?;
-    let to = to.trim().to_owned();
-    if from == to {
-        return Ok(());
-    }
-    loop {
-        let ids = writable_with(books, from)?;
-        if ids.is_empty() {
-            break;
-        }
-        put(
-            books,
-            &step,
-            &ids,
-            std::slice::from_ref(&to),
-            &[from.to_owned()],
-        )?;
-    }
-    forget(person, from)?;
-    create(person, &to)
+fn goes_on(ids: &[Id], done: &Reached) -> bool {
+    done.count > 0 && (!done.left.is_empty() || ids.len() >= MOST_SELECTED)
 }
 
-pub fn delete(books: &Books, person: &str, name: &str, with_contacts: bool) -> Result<()> {
-    let step = Step::new(if with_contacts {
-        "deleted"
-    } else {
-        "label_deleted"
-    })?;
-    loop {
-        let ids = writable_with(books, name)?;
-        if ids.is_empty() {
-            break;
-        }
-        if with_contacts {
-            change::each(books, &step, &ids, |plan, book, held| {
-                plan.remove(book, held)
-            })?;
-        } else {
-            put(books, &step, &ids, &[], &[name.to_owned()])?;
-        }
+pub fn rename(books: &Books, step: &Step, from: &str, to: &str) -> Result<bool> {
+    vcard::check_label(to)?;
+    let to = to.trim().to_owned();
+    if from == to {
+        return Ok(true);
     }
-    forget(person, name)
+    let ids = writable_with(books, from)?;
+    let gone = [from.to_owned()];
+    let done = put(books, step, &ids, std::slice::from_ref(&to), &gone)?;
+    if goes_on(&ids, &done) {
+        return Ok(false);
+    }
+    forget(&step.person, from)?;
+    create(&step.person, &to)?;
+    Ok(true)
+}
+
+pub fn delete(books: &Books, step: &Step, name: &str, with_contacts: bool) -> Result<bool> {
+    let ids = writable_with(books, name)?;
+    let done = if with_contacts {
+        crate::person::delete(books, step, &ids)?
+    } else {
+        put(books, step, &ids, &[], &[name.to_owned()])?
+    };
+    if goes_on(&ids, &done) {
+        return Ok(false);
+    }
+    forget(&step.person, name)?;
+    Ok(true)
 }

@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::books::Book;
+use crate::budget::Budget;
 use crate::record::{self, Place, Record};
 use crate::shelf::{self, News, Written};
 use crate::{store, tally};
@@ -58,7 +59,7 @@ fn fetch(collection: &str, held: &mut Locked) -> Result<News> {
     }
 }
 
-pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool> {
+pub fn pull(book: &Book, cause: Option<&Cause>, budget: &mut Budget) -> Result<bool> {
     loop {
         let mut held = lock(book.mirror)?;
         let delta = fetch(&book.held.id, &mut held)?;
@@ -75,6 +76,8 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
         let before = tally::traits(book.mirror, &uids)?;
         take(book, &held, &delta, (!is_first).then_some(&origin))?;
         name_others(&origin, book.mirror)?;
+        let bytes = delta.changed.iter().map(|one| one.data.len()).sum();
+        budget.spend(delta.changed.len() + delta.removed.len(), bytes);
         let is_done = !delta.more;
         if is_done && !held.complete && held.round > 0 {
             let gone = store::left_over(book.mirror, held.round)?;
@@ -93,7 +96,7 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
         if is_done {
             return Ok(true);
         }
-        if Timestamp::now() >= until {
+        if budget.is_spent() {
             return Ok(held.complete);
         }
     }

@@ -2,8 +2,11 @@
 pub mod handlers {
     use acloud::pages::{Answer, Presentation, data, done, files, invalid, redirect, show};
     use acloud::prelude::*;
+    use acloud::serde_json::json;
 
+    use crate::apart;
     use crate::books::Books;
+    use crate::change::Step;
     use crate::deeds;
     use crate::exchange::export::{self, Wanted};
     use crate::exchange::import;
@@ -11,6 +14,7 @@ pub mod handlers {
     use crate::inputs::*;
     use crate::language::refuse;
     use crate::merge::{self, Choice};
+    use crate::rest::{reached, restored};
     use crate::sharing::{self, BookInput, GrantInput};
     use crate::views::{self, Frame};
 
@@ -48,20 +52,21 @@ pub mod handlers {
     }
 
     #[post("/merge/all")]
-    fn merge_every() -> Result<Answer> {
-        merge::merge_all(&Books::load()?, &me()?.id)?;
-        Ok(done())
+    fn merge_every(input: Json<AgainInput>) -> Result<Answer> {
+        let step = Step::again("merged", &input.step)?;
+        let is_done = merge::merge_all(&Books::load()?, &step)?;
+        reached((!is_done).then_some(AgainInput { step: step.id }))
     }
 
     #[post("/merge/dismiss")]
     fn dismiss(input: Json<IdsInput>) -> Result<Answer> {
-        merge::dismiss(&Books::seen()?, &me()?.id, &input.ids)?;
+        apart::dismiss(&Books::seen()?, &me()?.id, &input.ids)?;
         Ok(done())
     }
 
     #[delete("/merge/dismiss")]
     fn dismiss_again() -> Result<Answer> {
-        merge::dismiss_again(&me()?.id)?;
+        apart::dismiss_again(&me()?.id)?;
         Ok(done())
     }
 
@@ -165,17 +170,29 @@ pub mod handlers {
 
     #[post("/undo")]
     fn undo(input: Json<StepInput>) -> Result<Answer> {
-        data(&history::undo(&Books::load()?, &input.step)?)
+        let step = Step::again("undone", &input.again)?;
+        let found = history::undo(&Books::load()?, &step, &input.step, input.ids.as_deref())?;
+        restored(
+            &found,
+            |left| json!({"step": input.step, "again": step.id, "ids": left}),
+        )
     }
 
     #[post("/restore")]
     fn restore(input: Json<IdsInput>) -> Result<Answer> {
-        data(&history::restore(&Books::load()?, &input.ids)?)
+        let step = Step::again("restored", &input.step)?;
+        let found = history::restore(&Books::load()?, &step, &input.ids)?;
+        restored(&found, |left| json!({"ids": left, "step": step.id}))
     }
 
     #[post("/restore/time")]
     fn restore_to(input: Json<TimeInput>) -> Result<Answer> {
-        data(&history::restore_to(&Books::load()?, input.at)?)
+        let step = Step::again("rolled_back", &input.step)?;
+        let found = history::restore_to(&Books::load()?, &step, input.at, input.ids.as_deref())?;
+        restored(
+            &found,
+            |left| json!({"at": input.at, "step": step.id, "ids": left}),
+        )
     }
 
     #[get("/books")]

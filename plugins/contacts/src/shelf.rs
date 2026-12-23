@@ -73,6 +73,8 @@ enum Change {
     Move(Version, String),
 }
 
+const MOST_BYTES: usize = 700 * 1024;
+
 #[derive(Default)]
 pub struct Changes(Vec<Change>);
 
@@ -200,6 +202,13 @@ impl Version {
 }
 
 impl Change {
+    fn size(&self) -> usize {
+        match self {
+            Self::Add(_, _, data) | Self::Replace(_, data) => data.len(),
+            Self::Remove(_) | Self::Move(..) => 0,
+        }
+    }
+
     fn version(&self) -> Option<&Version> {
         match self {
             Self::Add(..) => None,
@@ -254,24 +263,40 @@ impl Changes {
     }
 
     pub fn apply(self) -> Result<Written> {
-        let versions: Vec<&Version> = self.0.iter().filter_map(Change::version).collect();
-        let held = read(&versions)?;
-        let object = |version: &Version| held.get(&version.key()).ok_or_else(Error::not_found);
-        let mut batch = Batch::new();
         let mut written = Written::new();
-        for change in &self.0 {
-            batch = match change {
-                Change::Add(shelf, uid, data) => batch.add(shelf, uid, data.as_str()),
-                Change::Replace(version, data) => batch.replace(object(version)?, data.as_str()),
-                Change::Remove(version) => batch.remove(object(version)?),
-                Change::Move(version, to) => {
-                    written.insert((version.shelf.clone(), version.uid.clone()), None);
-                    batch.move_to(object(version)?, to)
-                }
-            };
+        let (mut portion, mut bytes) = (Vec::new(), 0);
+        for change in self.0 {
+            let size = change.size();
+            if bytes + size > MOST_BYTES && !portion.is_empty() {
+                written.extend(write(&std::mem::take(&mut portion))?);
+                bytes = 0;
+            }
+            bytes += size;
+            portion.push(change);
         }
-        let applied = batch.apply()?.items.into_iter();
-        written.extend(applied.map(|one| ((one.key.collection, one.key.uid), one.etag)));
+        written.extend(write(&portion)?);
         Ok(written)
     }
+}
+
+fn write(changes: &[Change]) -> Result<Written> {
+    let versions: Vec<&Version> = changes.iter().filter_map(Change::version).collect();
+    let held = read(&versions)?;
+    let object = |version: &Version| held.get(&version.key()).ok_or_else(Error::not_found);
+    let mut batch = Batch::new();
+    let mut written = Written::new();
+    for change in changes {
+        batch = match change {
+            Change::Add(shelf, uid, data) => batch.add(shelf, uid, data.as_str()),
+            Change::Replace(version, data) => batch.replace(object(version)?, data.as_str()),
+            Change::Remove(version) => batch.remove(object(version)?),
+            Change::Move(version, to) => {
+                written.insert((version.shelf.clone(), version.uid.clone()), None);
+                batch.move_to(object(version)?, to)
+            }
+        };
+    }
+    let applied = batch.apply()?.items.into_iter();
+    written.extend(applied.map(|one| ((one.key.collection, one.key.uid), one.etag)));
+    Ok(written)
 }

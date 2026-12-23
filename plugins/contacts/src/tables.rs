@@ -150,6 +150,13 @@ pub struct Preference {
     pub columns: Json<Vec<String>>,
 }
 
+#[acloud::data]
+#[derive(Clone)]
+pub struct Cut {
+    pub place: usize,
+    pub offset: usize,
+}
+
 #[derive(Table)]
 pub struct Import {
     pub id: Id,
@@ -159,6 +166,7 @@ pub struct Import {
     pub blob: String,
     pub collection: String,
     pub label: String,
+    pub cuts: Json<Vec<Cut>>,
     pub place: i64,
     pub total: i64,
     pub created: i64,

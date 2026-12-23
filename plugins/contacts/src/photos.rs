@@ -42,6 +42,10 @@ pub fn read(id: Id) -> Result<Option<Picture>> {
     Ok(Picture::new(blobs::get(&photo.blob)?.bytes()?))
 }
 
+pub fn size(id: Id) -> Result<usize> {
+    Ok(usize::try_from(blob(id)?.size)?)
+}
+
 pub fn blob(id: Id) -> Result<blobs::Blob> {
     blobs::get(&Photo::get(id)?.blob)
 }

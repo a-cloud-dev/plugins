@@ -59,6 +59,21 @@ impl Kit {
     }
 
     #[track_caller]
+    pub fn whole(&mut self, method: Method, path: &str, input: Value) -> usize {
+        let mut next = input;
+        for calls in 1..100 {
+            match self.app.visit(method, path, &next) {
+                Answer::Done => return calls,
+                answer => next = value(answer)["rest"].clone(),
+            }
+            if next.is_null() {
+                return calls;
+            }
+        }
+        panic!("{path} never ends")
+    }
+
+    #[track_caller]
     pub fn props(&mut self, path: &str) -> Value {
         match self.get(path) {
             Answer::Page(screen) => from_str(&screen.props).expect("properties are JSON"),

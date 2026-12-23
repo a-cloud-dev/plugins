@@ -204,6 +204,8 @@ export const people: Record<string, string> = {
   'nav.hidden': 'Hidden contacts',
   'list.hide': 'Hide from the list',
   'list.show': 'Show in the list again',
+  hidden: 'Hidden',
+  'going.on': 'Still working, please keep this page open',
   'hidden.done': 'Hidden for you. Search still finds them.',
   'shown.done': 'Back in the list.',
   'empty.hidden': 'Nobody is hidden',

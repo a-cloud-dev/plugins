@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::{Value, json, to_value};
 use serde::{Deserialize, Serialize};
 
+use crate::apart::{dismissed, pair};
 use crate::books::Books;
 use crate::change::{self, Held, Plan, Step};
 use crate::language::refuse;
@@ -12,7 +13,7 @@ use crate::mirror::ids_json;
 use crate::union::{choose, union};
 use crate::vcard::{self, Fields, Labeled, Node};
 
-const MOST_MERGED: usize = 20;
+pub const MOST_MERGED: usize = 20;
 const MOST_WITH_KEY: usize = 6;
 
 const PER_PAGE: usize = 10;
@@ -72,17 +73,6 @@ fn root(parents: &mut BTreeMap<Id, Id>, id: Id) -> Id {
 fn writable(books: &Books) -> Vec<Id> {
     let own = books.all.iter().filter(|book| book.can_write());
     own.map(|book| book.mirror).collect()
-}
-
-pub fn dismissed(person: &str) -> Result<BTreeSet<String>> {
-    let rows: Vec<(String,)> = statement("SELECT pair FROM dismissed WHERE person = $1 LIMIT 5000")
-        .bind(person.to_owned())
-        .rows()?;
-    Ok(rows.into_iter().map(|(pair,)| pair).collect())
-}
-
-fn pair(a: Id, b: Id) -> String {
-    format!("{}-{}", a.min(b), a.max(b))
 }
 
 fn numbers(joined: &str) -> Vec<Vec<Id>> {
@@ -340,59 +330,39 @@ pub fn merge(books: &Books, choice: &Choice) -> Result<Id> {
     Ok(kept)
 }
 
-pub fn merge_all(books: &Books, person: &str) -> Result<usize> {
-    let found = find(books, person)?;
-    let step = Step::new("merged")?;
-    let mut merged = 0;
-    for some in found.chunks(AT_ONCE).take(10) {
-        let ids: Vec<Id> = some.concat();
-        let mut held: BTreeMap<Id, Held> = change::held(books, &ids)?
+pub fn merge_all(books: &Books, step: &Step) -> Result<bool> {
+    let found = find(books, &step.person)?;
+    let (mut merged, mut seen, mut budget) = (0, 0, change::call_budget());
+    for some in found.chunks(AT_ONCE) {
+        if budget.is_spent() {
+            break;
+        }
+        let mut held: BTreeMap<Id, Held> = change::held(books, &some.concat())?
             .into_iter()
             .map(|one| (one.old.id, one))
             .collect();
         let mut plan = Plan::new();
         for one in some {
+            if plan.is_heavy() || !plan.has_room(MOST_MERGED) {
+                budget.spend(0, plan.weight());
+                std::mem::replace(&mut plan, Plan::new()).apply(books, step)?;
+                acloud::db::save()?;
+            }
+            if budget.is_spent() {
+                break;
+            }
+            seen += 1;
+            budget.spend(one.len(), 0);
             let members: Vec<Held> = one.iter().filter_map(|id| held.remove(id)).collect();
             if members.len() < 2 || members.iter().any(|one| one.node().is_err()) {
                 continue;
             }
-            if !plan.has_room(members.len()) {
-                std::mem::replace(&mut plan, Plan::new()).apply(books, &step)?;
-            }
             plan_one(books, &mut plan, members, &Choice::default())?;
             merged += 1;
         }
-        plan.apply(books, &step)?;
+        budget.spend(0, plan.weight());
+        plan.apply(books, step)?;
+        acloud::db::save()?;
     }
-    Ok(merged)
-}
-
-pub fn dismiss(books: &Books, person: &str, ids: &[Id]) -> Result<()> {
-    if ids.len() > MOST_MERGED {
-        return Err(Error::invalid("at most 20 contacts"));
-    }
-    change::held(books, ids)?;
-    let mut pairs = Vec::new();
-    for (at, a) in ids.iter().enumerate() {
-        pairs.extend(ids[at + 1..].iter().map(|b| pair(*a, *b)));
-    }
-    keep_apart(person, &pairs)
-}
-
-pub fn keep_apart(person: &str, pairs: &[String]) -> Result<()> {
-    statement(
-        "INSERT INTO dismissed (person, pair)
-         SELECT $1, value FROM jsonb_array_elements_text($2) ON CONFLICT DO NOTHING",
-    )
-    .bind(person.to_owned())
-    .bind(Json(json!(pairs)))
-    .execute()?;
-    Ok(())
-}
-
-pub fn dismiss_again(person: &str) -> Result<()> {
-    statement("DELETE FROM dismissed WHERE person = $1")
-        .bind(person.to_owned())
-        .execute()?;
-    Ok(())
+    Ok(seen == found.len() || merged == 0)
 }

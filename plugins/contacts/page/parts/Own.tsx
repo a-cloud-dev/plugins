@@ -1,4 +1,4 @@
-import { Button, MultiSelectField, Popover, Row, Section, Stack, StatusChip, Tag, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, MultiSelectField, NameField, Popover, Row, Section, Stack, StatusChip, Tag, Text, TextField, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import type { Fields, FrameData, Person } from '../shared/types.ts'
 
@@ -10,19 +10,27 @@ export function Labels({ frame, person, act }: Props) {
   const t = useT()
   const { labels } = person.fields
   const names = [...new Set([...frame.labels.map((label) => label.name), ...labels])]
-  const canChange = person.can_write && names.length > 0
-  if (labels.length === 0 && !canChange && person.can_write) return null
+  const save = (next: string[]) => void saving(person, act)({ labels: next })
+  const create = (name: string) => {
+    const wanted = name.trim()
+    const known = names.find((one) => one.toLowerCase() === wanted.toLowerCase()) ?? wanted
+    if (wanted !== '' && !labels.includes(known)) save([...labels, known])
+  }
   return (
     <Row gap={1} wrap>
       {labels.map((label) => (
         <Tag key={label} label={label.slice(0, 100)} />
       ))}
-      {canChange ? (
+      {person.can_write ? (
         <Popover label={t(labels.length === 0 ? 'label.add' : 'nav.labels')}>
-          <MultiSelectField label={t('nav.labels')} values={labels.slice(0, 100)} options={names.slice(0, 500).map((name) => ({ value: name, label: name }))} onChange={(next) => void saving(person, act)({ labels: next })} />
+          <Stack gap={2}>
+            <NameField key={names.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={() => undefined} />
+            {names.length > 0 ? <MultiSelectField label={t('nav.labels')} values={labels.slice(0, 100)} options={names.slice(0, 500).map((name) => ({ value: name, label: name }))} onChange={save} /> : null}
+          </Stack>
         </Popover>
       ) : null}
       {person.can_write ? null : <StatusChip label={t('readonly')} />}
+      {person.hidden ? <StatusChip label={t('hidden')} /> : null}
     </Row>
   )
 }

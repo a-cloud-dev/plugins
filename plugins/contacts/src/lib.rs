@@ -1,6 +1,8 @@
+mod apart;
 pub mod api;
 mod birthdays;
 mod books;
+mod budget;
 mod change;
 mod contacted;
 mod dates;
@@ -23,6 +25,7 @@ mod person;
 mod photos;
 mod prefs;
 mod record;
+mod rest;
 mod screens;
 mod sharing;
 mod shelf;

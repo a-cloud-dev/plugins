@@ -125,27 +125,40 @@ Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HT
 
 | Page | Middle | Slow | Action | Middle | Slow |
 | --- | --- | --- | --- | --- | --- |
-| List, first page | 70 | 75 | Create | 64 | 70 |
-| List, page 60 | 68 | 70 | Change | 65 | 67 |
+| List, first page | 80 | 86 | Create | 64 | 70 |
+| List, page 60 | 75 | 80 | Change | 65 | 67 |
 | Search one letter | 63 | 66 | Star | 76 | 82 |
 | Search a name | 46 | 50 | Label one | 76 | 79 |
 | Search a number | 40 | 48 | Delete one | 61 | 67 |
 | A label | 55 | 58 | New label | 16 | 17 |
-| Open a contact | 39 | 41 | Merge two | 77 | 85 |
+| Open a contact | 42 | 44 | Merge two | 77 | 85 |
 | Form | 44 | 45 | **Label 100 at once** | **317** | **332** |
 | Frequently contacted | 65 | 72 | | | |
-| Other contacts | 61 | 64 | | | |
-| **Merge suggestions** | **107** | **110** | | | |
+| Other contacts | 61 | 69 | | | |
+| **Merge suggestions** | 99 | **106** | | | |
 | History | 63 | 67 | | | |
 | Bin | 40 | 45 | | | |
 
-Two are above 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards and reads each before (core request 7). Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
+Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards and reads each before (core request 7). Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (70 tests against PostgreSQL 17) and `build` are green, 24 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (77 tests against PostgreSQL 17) and `build` are green, 26 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
-Still open: pictures of the loading state and a run with a screen reader.
+Still open: a run with a screen reader.
+
+**Large amounts.** One call has a budget of work, and pictures use it up. Until this check the first visit with 10,000 contacts answered with an error page, an import with 150 pictures of 47 KB stopped, and a label for 100 contacts with pictures failed. Now the first visit, import, export and every action on many contacts do what fits and go on by themselves under the same step, so one undo takes all of it back (`a_large_selection_goes_on_until_all_is_done_and_is_undone_at_once`, `a_file_is_read_in_pieces_and_large_pictures_are_no_obstacle`, `a_long_table_is_read_in_pieces`). B, on a real server:
+
+| What | Time | Calls |
+| --- | --- | --- |
+| First visit with 10,000 contacts, first page | 0.9 s | reads on in 7 |
+| Label for 390 contacts with pictures | 11.3 s | 8 |
+| Label for 1,000 contacts without | 3.6 s | 2 |
+| Undo of a label on 1,000 contacts | 4.6 s, before 13.7 s | 2 |
+| Import of 390 pictures, 24 MB | about 15 s | 10 |
+| Export of 9,507 contacts with 530 pictures, 37 MB | 17.9 s | 16 |
+
+A table of 24,000 rows was read at 1,000 rows in 5 s; the run was watched up to row 5,000. The loading state was looked at in 1440 light, 768 dark and 375 light.
 
 **Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
 

@@ -1,4 +1,5 @@
 use crate::kit::{Kit, card, is_refused};
+use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
@@ -252,4 +253,85 @@ fn a_large_export_is_made_in_steps_and_loses_nothing() {
     );
     let cards = exported(&mut kit, json!({}));
     assert_eq!(cards.matches("BEGIN:VCARD").count(), 2100);
+}
+
+fn pictured(at: usize) -> String {
+    format!(
+        "BEGIN:VCARD\r\nVERSION:3.0\r\nUID:pic-{at}\r\nFN:Pic Person{at}\r\nPHOTO;ENCODING=b;TYPE=JPEG:{}\r\nEND:VCARD\r\n",
+        format!("/9j/4AAQ{}{at:04}", "Qk3a".repeat(30_000))
+    )
+}
+
+#[test]
+fn a_file_is_read_in_pieces_and_large_pictures_are_no_obstacle() {
+    let mut kit = Kit::start();
+    let file: String = (0..30).map(pictured).collect();
+    let report = import(&mut kit, "pictures.vcf", &file, "Pictures");
+    assert_eq!(report["created"], 30);
+    let many: String = (0..260)
+        .map(|at| format!("begin:vcard\nVERSION:3.0\nFN:Small Person{at}\nend:vcard\nleft over\n"))
+        .collect();
+    let report = import(&mut kit, "small.vcf", &many, "");
+    assert_eq!(
+        (&report["created"], &report["skipped"]),
+        (&json!(260), &json!(0))
+    );
+    let again = import(&mut kit, "small.vcf", &many, "");
+    assert_eq!(
+        (&again["created"], &again["skipped"]),
+        (&json!(0), &json!(260))
+    );
+}
+
+#[test]
+fn a_large_selection_goes_on_until_all_is_done_and_is_undone_at_once() {
+    let mut kit = Kit::start();
+    let file: String = (0..60).map(pictured).collect();
+    assert_eq!(import(&mut kit, "all.vcf", &file, "Crew")["created"], 60);
+    let ids = kit.data("/ids");
+    let labels = json!({"ids": ids, "add": ["Choir"]});
+    assert!(kit.whole(Method::Put, "/labels/apply", labels) > 1);
+    let total = |kit: &mut Kit, path: &str| kit.props(path)["found"]["total"].clone();
+    assert_eq!(total(&mut kit, "/?label=Choir"), 60);
+    let deeds = kit.props("/history")["deeds"]["rows"].clone();
+    assert_eq!(
+        (&deeds[0]["action"], &deeds[0]["count"]),
+        (&json!("labelled"), &json!(60))
+    );
+    let undo = json!({"step": deeds[0]["step"]});
+    assert!(kit.whole(Method::Post, "/undo", undo) > 1);
+    assert_eq!(total(&mut kit, "/?label=Choir"), 0);
+    assert_eq!(total(&mut kit, "/?label=Crew"), 60);
+    let name = json!({"from": "Crew", "name": "Sailors"});
+    assert!(kit.whole(Method::Put, "/labels", name) > 1);
+    assert_eq!(total(&mut kit, "/?label=Sailors"), 60);
+    kit.whole(Method::Delete, "/labels", json!({"name": "Sailors"}));
+    assert_eq!(total(&mut kit, "/?label=Sailors"), 0);
+    kit.whole(Method::Post, "/delete", json!({"ids": ids}));
+    assert_eq!(total(&mut kit, "/"), 0);
+}
+
+#[test]
+fn a_step_of_somebody_else_is_never_continued() {
+    let mut kit = Kit::start();
+    let id = kit.create(json!({"given": "Tilda"}));
+    kit.put("/star", json!({"ids": [id], "on": true}));
+    let step = kit.props("/history")["deeds"]["rows"][0]["step"].clone();
+    let mine = kit.ben().create(json!({"given": "Olaf"}));
+    kit.put("/star", json!({"ids": [mine], "on": true, "step": step}));
+    let own = kit.props("/history")["deeds"]["rows"][0]["step"].clone();
+    assert_ne!(own, step);
+}
+
+#[test]
+fn a_long_table_is_read_in_pieces() {
+    let mut kit = Kit::start();
+    let rows: String = (0..230)
+        .map(|at| format!("Table,Person{at},\"First line\nsecond line, {at}\"\n"))
+        .collect();
+    let file = format!("First Name,Last Name,Notes\n{rows}");
+    assert_eq!(import(&mut kit, "long.csv", &file, "")["created"], 230);
+    let last = kit.props("/?q=Person229")["found"]["rows"][0]["id"].as_i64();
+    let notes = kit.person(last.expect("a contact"))["fields"]["notes"].clone();
+    assert_eq!(notes, "First line\nsecond line, 229");
 }

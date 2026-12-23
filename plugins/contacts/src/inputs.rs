@@ -3,12 +3,16 @@ use acloud::prelude::*;
 #[data]
 pub struct IdsInput {
     pub ids: Vec<Id>,
+    #[serde(default)]
+    pub step: String,
 }
 
 #[data]
 pub struct StarInput {
     pub ids: Vec<Id>,
     pub on: bool,
+    #[serde(default)]
+    pub step: String,
 }
 
 #[data]
@@ -18,20 +22,26 @@ pub struct DetailInput {
 }
 
 #[data]
+#[derive(Clone)]
 pub struct LabelsInput {
     pub ids: Vec<Id>,
     #[serde(default)]
     pub add: Vec<String>,
     #[serde(default)]
     pub remove: Vec<String>,
+    #[serde(default)]
+    pub step: String,
 }
 
 #[data]
+#[derive(Clone)]
 pub struct MoveInput {
     pub ids: Vec<Id>,
     pub book: String,
     #[serde(default)]
     pub copy: bool,
+    #[serde(default)]
+    pub step: String,
 }
 
 #[data]
@@ -49,16 +59,22 @@ pub struct NameInput {
 }
 
 #[data]
+#[derive(Clone)]
 pub struct RenameInput {
     pub from: String,
     pub name: String,
+    #[serde(default)]
+    pub step: String,
 }
 
 #[data]
+#[derive(Clone)]
 pub struct LabelGone {
     pub name: String,
     #[serde(default)]
     pub contacts: bool,
+    #[serde(default)]
+    pub step: String,
 }
 
 #[data]
@@ -72,11 +88,19 @@ pub struct ImportInput {
 #[data]
 pub struct StepInput {
     pub step: String,
+    #[serde(default)]
+    pub again: String,
+    #[serde(default)]
+    pub ids: Option<Vec<Id>>,
 }
 
 #[data]
 pub struct TimeInput {
     pub at: Timestamp,
+    #[serde(default)]
+    pub step: String,
+    #[serde(default)]
+    pub ids: Option<Vec<Id>>,
 }
 
 #[data]
@@ -143,4 +167,11 @@ pub struct ExchangeQuery {
     pub label: String,
     #[serde(default)]
     pub book: String,
+}
+
+#[data]
+#[derive(Default)]
+pub struct AgainInput {
+    #[serde(default)]
+    pub step: String,
 }

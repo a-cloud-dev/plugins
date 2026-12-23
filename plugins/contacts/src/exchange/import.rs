@@ -3,22 +3,20 @@ use std::time::Duration;
 
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
-use sha2::{Digest, Sha256};
 
-use super::{decode, table};
+use super::source::{self, AT_ONCE, MOST_PEOPLE, Piece, Surveyed};
 use crate::books::{Book, Books};
+use crate::budget::Budget;
 use crate::change::{Plan, Step};
 use crate::language::refuse;
 use crate::store;
 use crate::tables::{Import, NewImport};
-use crate::vcard::{self, Fields, Node};
+use crate::vcard::{self, Node};
 
-const MOST_BYTES: u64 = 25 * 1024 * 1024;
-const MOST_PEOPLE: usize = 25_000;
 const MOST_FAILURES: usize = 50;
-const AT_ONCE: usize = 100;
 const AT_ONCE_BYTES: usize = 3 * 1024 * 1024;
 const WORK_FOR: Duration = Duration::from_secs(6);
+const CARDS_A_STEP: usize = 1_000;
 
 #[acloud::data]
 pub struct Report {
@@ -35,114 +33,12 @@ pub struct Report {
     pub done: bool,
 }
 
-enum Source {
-    Cards(Vec<String>),
-    Table(table::Rows),
-}
-
-fn cards(text: &str) -> Vec<String> {
-    let mut found = Vec::new();
-    let mut current: Option<String> = None;
-    for line in text.lines() {
-        let word = line.trim();
-        if word.eq_ignore_ascii_case("BEGIN:VCARD") {
-            current = Some(String::new());
-        }
-        if let Some(card) = current.as_mut() {
-            card.push_str(line.trim_end_matches('\r'));
-            card.push_str("\r\n");
-        }
-        if word.eq_ignore_ascii_case("END:VCARD") {
-            found.extend(current.take());
-        }
-    }
-    found
-}
-
-fn source(text: &str) -> Result<Source> {
-    let head: String = text.chars().take(2000).collect();
-    let is_cards = head.to_ascii_uppercase().contains("BEGIN:VCARD");
-    if is_cards {
-        return Ok(Source::Cards(cards(text)));
-    }
-    table::read(text, MOST_PEOPLE + 1)
-        .map(Source::Table)
-        .ok_or_else(|| {
-            refuse(
-                "This is neither a vCard file nor a table with names, addresses or numbers",
-                "Das ist weder eine vCard-Datei noch eine Tabelle mit Namen, Adressen oder Nummern",
-            )
-        })
-}
-
-impl Source {
-    fn len(&self) -> usize {
-        match self {
-            Self::Cards(all) => all.len(),
-            Self::Table(all) => all.rows.len(),
-        }
-    }
-
-    fn node(&self, at: usize) -> std::result::Result<(String, Node), &'static str> {
-        match self {
-            Self::Cards(all) => card(&all[at]),
-            Self::Table(all) => row(&table::person(&all.columns, &all.rows[at])),
-        }
-    }
-}
-
-fn mark(text: &str) -> String {
-    let digest = Sha256::digest(text.as_bytes());
-    let digits = digest.iter().take(16).map(|byte| format!("{byte:02x}"));
-    format!("import-{}", digits.collect::<String>())
-}
-
-fn card(text: &str) -> std::result::Result<(String, Node), &'static str> {
-    let mut node = vcard::parse(text).map_err(|_| "unreadable")?;
-    if !crate::record::is_person(&node) {
-        return Err("group");
-    }
-    vcard::complete(&mut node).map_err(|_| "nameless")?;
-    let given = vcard::first_text(&node, "UID");
-    let is_usable = !given.trim().is_empty() && given.len() <= 200;
-    let uid = if is_usable { given } else { mark(text) };
-    if !is_usable {
-        vcard::set_uid(&mut node, &uid);
-    }
-    Ok((uid, node))
-}
-
-fn row(fields: &Fields) -> std::result::Result<(String, Node), &'static str> {
-    if *fields == Fields::default() {
-        return Err("empty");
-    }
-    let uid = mark(&acloud::serde_json::to_string(fields).unwrap_or_default());
-    let node = vcard::new_card(&uid, fields.clone(), Timestamp::now()).map_err(|error| {
-        if error.message().contains("name") {
-            "nameless"
-        } else {
-            "invalid"
-        }
-    })?;
-    Ok((uid, node))
-}
-
-fn text_of(blob: &Blob) -> Result<String> {
-    if blob.size > MOST_BYTES {
-        return Err(refuse(
-            "The file can have at most 25 MB",
-            "Die Datei darf höchstens 25 MB haben",
-        ));
-    }
-    Ok(decode::text(blob.bytes()?))
-}
-
 pub fn begin(books: &Books, blob: &Blob, book: &str, label: &str) -> Result<Id> {
     let book = books.writable(Some(book))?;
     if !label.trim().is_empty() {
         vcard::check_label(label)?;
     }
-    let count = source(&text_of(blob)?)?.len();
+    let Surveyed { blob, cuts, count } = source::survey(blob)?;
     if count == 0 || count > MOST_PEOPLE {
         return Err(refuse(
             "A file can have 1 to 25,000 contacts",
@@ -156,6 +52,7 @@ pub fn begin(books: &Books, blob: &Blob, book: &str, label: &str) -> Result<Id> 
         blob: blob.id.clone(),
         collection: book.held.id.clone(),
         label: label.trim().to_owned(),
+        cuts: Json(cuts),
         place: 0,
         total: i64::try_from(count)?,
         created: 0,
@@ -199,14 +96,17 @@ struct Portion {
     plan: Plan,
     count: i64,
     end: usize,
+    bytes: usize,
     skipped: i64,
     failed: Vec<String>,
 }
 
-fn portion(source: &Source, book: &Book, state: &Import) -> Result<Portion> {
+fn portion(piece: &Piece, book: &Book, state: &Import) -> Result<Portion> {
     let start = usize::try_from(state.place)?;
-    let end = source.len().min(start + AT_ONCE);
-    let read: Vec<_> = (start..end).map(|at| (at, source.node(at))).collect();
+    let end = piece.end().min(start + AT_ONCE);
+    let read: Vec<_> = (start..end)
+        .map(|at| (at, piece.source.node(at - piece.first)))
+        .collect();
     let uids: Vec<&str> = read
         .iter()
         .filter_map(|(_, one)| one.as_ref().ok().map(|(uid, _)| uid.as_str()))
@@ -216,12 +116,13 @@ fn portion(source: &Source, book: &Book, state: &Import) -> Result<Portion> {
         plan: Plan::new(),
         count: 0,
         end: start,
+        bytes: 0,
         skipped: 0,
         failed: Vec::new(),
     };
-    let (mut seen, mut bytes) = (BTreeSet::new(), 0);
+    let mut seen = BTreeSet::new();
     for (at, one) in read {
-        if bytes > AT_ONCE_BYTES {
+        if out.bytes > AT_ONCE_BYTES {
             break;
         }
         out.end = at + 1;
@@ -232,7 +133,7 @@ fn portion(source: &Source, book: &Book, state: &Import) -> Result<Portion> {
             }
             Ok((uid, node)) => {
                 let data = labeled(node, &state.label)?.render();
-                bytes += data.len();
+                out.bytes += data.len();
                 out.plan.add(book, &uid, data)?;
                 out.count += 1;
             }
@@ -268,15 +169,27 @@ pub fn proceed(books: &Books, id: Id) -> Result<()> {
         return Ok(());
     }
     let book = books.writable(Some(&state.collection))?;
-    let source = source(&text_of(&blobs::get(&state.blob)?)?)?;
+    let blob = blobs::get(&state.blob)?;
     let step = Step {
         id: state.step.clone(),
         action: "imported".to_owned(),
         person: state.person.clone(),
     };
-    let until = Timestamp::now().plus(WORK_FOR);
-    while state.place < state.total && Timestamp::now() < until {
-        let next = portion(&source, book, &state)?;
+    let cuts = state.cuts.0.clone();
+    let total = usize::try_from(state.total)?;
+    let read = |place: i64| source::piece(&blob, &cuts, total, usize::try_from(place)?);
+    let mut piece = read(state.place)?;
+    let mut budget = Budget::new(WORK_FOR, CARDS_A_STEP);
+    while state.place < state.total && !budget.is_spent() {
+        if usize::try_from(state.place)? >= piece.end() {
+            state.place = i64::try_from(piece.until)?;
+            if state.place < state.total {
+                piece = read(state.place)?;
+            }
+            continue;
+        }
+        let next = portion(&piece, book, &state)?;
+        budget.spend(AT_ONCE, next.bytes);
         apply(books, &step, next, &mut state)?;
         state = state.update()?;
         acloud::db::save()?;

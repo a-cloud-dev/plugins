@@ -1,4 +1,5 @@
 use std::io::{BufReader, Read};
+use std::time::Duration;
 
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
@@ -6,13 +7,16 @@ use acloud::prelude::*;
 
 use super::sheet;
 use crate::books::Books;
+use crate::budget::Budget;
 use crate::change;
 use crate::language::refuse;
 use crate::list::{self, ListQuery};
 use crate::tables::{Export, NewExport, Part};
 use crate::vcard::{self, Fields};
 
-const READ_AT_ONCE: usize = 100;
+const READ_AT_ONCE: usize = 20;
+const WORK_FOR: Duration = Duration::from_secs(6);
+const CARDS_A_STEP: usize = 1_000;
 const PER_STEP: usize = 1000;
 const MOST_HELD: usize = 200_000;
 
@@ -154,12 +158,12 @@ fn advance(books: &Books, mut state: Export) -> Result<()> {
     let total = state.cards.0.len();
     if start < total {
         let end = total.min(start + PER_STEP);
-        let (part, count) = portion(books, &state.format, &state.cards.0[start..end])?;
+        let (part, count, taken) = portion(books, &state.format, &state.cards.0[start..end])?;
         state.parts.0.push(part);
-        state.place = i64::try_from(end)?;
+        state.place = i64::try_from(start + taken)?;
         state.count += count;
     }
-    if state.place == i64::try_from(total)? && total <= PER_STEP || start == total {
+    if start == total || start == 0 && state.place == i64::try_from(total)? {
         state.blob = joined(&state)?.id;
         for part in std::mem::take(&mut state.parts.0) {
             blobs::release(&part.blob)?;
@@ -169,18 +173,25 @@ fn advance(books: &Books, mut state: Export) -> Result<()> {
     Ok(())
 }
 
-fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64)> {
+fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64, usize)> {
     let mut writer = Writer::new("part", "application/octet-stream")?;
     let mut all: Vec<Fields> = Vec::new();
-    let mut count = 0;
+    let (mut count, mut taken) = (0, 0);
+    let mut budget = Budget::new(WORK_FOR, CARDS_A_STEP);
     for some in cards.chunks(READ_AT_ONCE) {
+        if budget.is_spent() {
+            break;
+        }
+        taken += some.len();
         for held in change::held(books, some)? {
             let Ok(node) = held.node() else {
                 continue;
             };
             count += 1;
             if format == "vcard" {
-                writer.write(change::whole(&node, held.old.photo)?.as_bytes())?;
+                let text = change::whole(&node, held.old.photo)?;
+                budget.spend(0, text.len());
+                writer.write(text.as_bytes())?;
             } else {
                 all.push(vcard::fields(&node));
             }
@@ -193,7 +204,7 @@ fn portion(books: &Books, format: &str, cards: &[Id]) -> Result<(Part, i64)> {
     };
     writer.write(text.as_bytes())?;
     let blob = writer.finish()?.id;
-    Ok((Part { blob, widths }, count))
+    Ok((Part { blob, widths }, count, taken))
 }
 
 fn joined(state: &Export) -> Result<Blob> {

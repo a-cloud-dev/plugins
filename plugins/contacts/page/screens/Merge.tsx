@@ -54,7 +54,7 @@ export function Merge({ frame, suggestions }: MergeData) {
     <Frame title={t('nav.merge')} frame={frame} at="merge" act={act} here={here} readable>
       {total > 1 ? (
         <Bar hint={t('merge.hint')}>
-          <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all')}>
+          <Button disabled={act.busy} onPress={() => void act.run('post', '/merge/all', {})}>
             {fill(t('merge.all'), { n: count(t, total) })}
           </Button>
         </Bar>

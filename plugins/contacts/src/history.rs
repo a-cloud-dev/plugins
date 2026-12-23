@@ -1,11 +1,11 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::books::{Book, Books};
-use crate::change::{self, Plan, Step};
+use crate::change::{self, Held, Plan, Step};
 use crate::language::refuse;
 use crate::mirror::ids_json;
 use crate::tables::Change;
@@ -51,6 +51,7 @@ pub struct Events {
 pub struct Outcome {
     pub restored: usize,
     pub skipped: usize,
+    pub left: Vec<Id>,
 }
 
 pub fn version(mirror: Id, uid: &str, etag: &str) -> Result<Option<Node>> {
@@ -206,12 +207,11 @@ fn past(ids: &[Id]) -> Result<Vec<Past>> {
 
 fn back(
     plan: &mut Plan,
-    books: &Books,
     book: &Book,
     past: &Past,
+    now: Option<&Held>,
     only_unchanged: bool,
 ) -> Result<bool> {
-    let now = store::etags(book.mirror, &[&past.uid])?.remove(&past.uid);
     let node = past
         .before
         .as_deref()
@@ -220,10 +220,10 @@ fn back(
         .map(|node| change::whole(&node, past.photo))
         .transpose()?;
     match (now, data) {
-        (Some((_, etag)), _) if only_unchanged && etag != past.etag => return Ok(false),
-        (Some((id, _)), Some(data)) => plan.replace(book, &change::one(books, id)?, data)?,
-        (Some((id, _)), None) if past.kind == "created" => {
-            plan.remove(book, &change::one(books, id)?)?;
+        (Some(held), _) if only_unchanged && held.old.etag != past.etag => return Ok(false),
+        (Some(held), Some(data)) => plan.replace(book, held, data)?,
+        (Some(held), None) if past.kind == "created" => {
+            plan.remove(book, held)?;
         }
         (None, Some(data)) => plan.add(book, &past.uid, data)?,
         _ => return Ok(false),
@@ -231,22 +231,45 @@ fn back(
     Ok(true)
 }
 
+fn present(books: &Books, found: &[Past]) -> Result<BTreeMap<(Id, String), Held>> {
+    let mut uids: BTreeMap<Id, Vec<&str>> = BTreeMap::new();
+    for one in found {
+        uids.entry(one.mirror).or_default().push(&one.uid);
+    }
+    let mut ids = Vec::new();
+    for (mirror, uids) in uids {
+        ids.extend(store::etags(mirror, &uids)?.into_values().map(|(id, _)| id));
+    }
+    let held = change::held(books, &ids)?.into_iter();
+    Ok(held
+        .map(|one| ((one.mirror, one.old.uid.clone()), one))
+        .collect())
+}
+
 fn go_back(books: &Books, step: &Step, ids: &[Id], only_unchanged: bool) -> Result<Outcome> {
-    let (mut restored, mut skipped) = (0, 0);
-    for some in ids.chunks(usize::try_from(AT_ONCE)?) {
-        let mut plan = Plan::new();
-        let mut done = Vec::new();
-        let mut found = past(some)?;
+    let (mut restored, mut skipped, mut budget) = (0, 0, change::call_budget());
+    let mut left = ids.to_vec();
+    while !left.is_empty() && !budget.is_spent() {
+        let later = left.split_off(left.len().min(usize::try_from(AT_ONCE)?));
+        let mut found = past(&left)?;
         found.sort_by_key(|one| one.kind != "created");
-        for one in found {
+        let present = present(books, &found)?;
+        let (mut plan, mut done, mut seen) = (Plan::new(), Vec::new(), 0);
+        for one in &found {
+            if plan.is_heavy() {
+                break;
+            }
+            seen += 1;
             let book = books.by_mirror(one.mirror)?;
-            if book.can_write() && back(&mut plan, books, book, &one, only_unchanged)? {
+            let now = present.get(&(one.mirror, one.uid.clone()));
+            if book.can_write() && back(&mut plan, book, one, now, only_unchanged)? {
                 done.push(one.id);
             } else {
                 skipped += 1;
             }
         }
         restored += done.len();
+        budget.spend(seen, plan.weight());
         plan.apply(books, step)?;
         statement(
             "UPDATE change SET undone = true
@@ -254,23 +277,37 @@ fn go_back(books: &Books, step: &Step, ids: &[Id], only_unchanged: bool) -> Resu
         )
         .bind(ids_json(&done))
         .execute()?;
+        acloud::db::save()?;
+        left = found[seen..].iter().map(|one| one.id).collect();
+        left.extend(later);
     }
-    Ok(Outcome { restored, skipped })
+    Ok(Outcome {
+        restored,
+        skipped,
+        left,
+    })
 }
 
 fn only_ids(rows: Vec<(Id,)>) -> Vec<Id> {
     rows.into_iter().map(|(id,)| id).collect()
 }
 
-pub fn undo(books: &Books, step: &str) -> Result<Outcome> {
-    let person = me()?.id;
+fn within(ids: Vec<Id>, only: Option<&[Id]>) -> Vec<Id> {
+    let Some(only) = only else {
+        return ids;
+    };
+    let only: BTreeSet<Id> = only.iter().copied().collect();
+    ids.into_iter().filter(|id| only.contains(id)).collect()
+}
+
+pub fn undo(books: &Books, by: &Step, step: &str, only: Option<&[Id]>) -> Result<Outcome> {
     let rows: Vec<(Id,)> = statement(
         "SELECT id FROM change WHERE step = $1 AND person = $2 AND NOT undone
            AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($3)))
          ORDER BY id DESC LIMIT 5000",
     )
     .bind(step.to_owned())
-    .bind(person)
+    .bind(by.person.clone())
     .bind(ids_json(&books.mirrors()))
     .rows()?;
     if step.is_empty() || rows.is_empty() {
@@ -279,18 +316,22 @@ pub fn undo(books: &Books, step: &str) -> Result<Outcome> {
             "Das wurde schon rückgängig gemacht",
         ));
     }
-    go_back(books, &Step::new("undone")?, &only_ids(rows), true)
+    go_back(books, by, &within(only_ids(rows), only), true)
 }
 
-pub fn restore(books: &Books, ids: &[Id]) -> Result<Outcome> {
-    let step = Step::new("restored")?;
+pub fn restore(books: &Books, step: &Step, ids: &[Id]) -> Result<Outcome> {
     for one in past(ids)? {
         books.by_mirror(one.mirror)?.require_write()?;
     }
-    go_back(books, &step, ids, false)
+    go_back(books, step, ids, false)
 }
 
-pub fn restore_to(books: &Books, at: Timestamp) -> Result<Outcome> {
+pub fn restore_to(
+    books: &Books,
+    step: &Step,
+    at: Timestamp,
+    only: Option<&[Id]>,
+) -> Result<Outcome> {
     if at < Timestamp::now().minus(KEPT) {
         return Err(refuse(
             "Choose a time within the last 30 days",
@@ -314,7 +355,7 @@ pub fn restore_to(books: &Books, at: Timestamp) -> Result<Outcome> {
     let mut ids: BTreeMap<Id, ()> = BTreeMap::new();
     ids.extend(only_ids(rows).into_iter().map(|id| (id, ())));
     let ids: Vec<Id> = ids.into_keys().collect();
-    go_back(books, &Step::new("rolled_back")?, &ids, false)
+    go_back(books, step, &within(ids, only), false)
 }
 
 pub fn forget(books: &Books, ids: Option<&[Id]>) -> Result<()> {

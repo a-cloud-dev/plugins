@@ -182,3 +182,18 @@ test('an address that suits a saved contact is added there with one click', asyn
   await page.fire(page.find('ListItem', 'Tom Berg'), 'action', 'add')
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: 'tom@example.com' } })
 })
+
+test('a contact gets a new label on its own page, even as the first one', async () => {
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, labels: [] }, person: { ...person, hidden: true } })) })
+  expect(page.find('StatusChip', 'Hidden')).toBeTruthy()
+  await page.fire(page.find('NameField', 'New label'), 'save', 'Rowing')
+  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { labels: ['Rowing'] } } })
+})
+
+test('a long action goes on by itself and adds up what was done', async () => {
+  const answers: Reply['value'][] = [{ restored: 40, skipped: 1, rest: { step: 's', again: 'a', ids: [7, 8] } }, { restored: 2, skipped: 0 }]
+  const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo: { step: 's', action: 'deleted', count: 42, name: '' } }, query, found })), visit: (visit) => (visit.path === '/undo' ? { value: answers.shift() } : {}) })
+  await page.press(page.find('Button', 'Undo'))
+  expect(written(page).map((visit) => visit.data)).toEqual([{ step: 's' }, { step: 's', again: 'a', ids: [7, 8] }])
+  expect(told(page)).toContain('42')
+})

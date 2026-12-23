@@ -4,10 +4,10 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
+use crate::apart;
 use crate::books::Books;
 use crate::change::{self, Step};
 use crate::contacted::Mailed;
-use crate::merge;
 use crate::mirror::ids_json;
 use crate::record;
 use crate::text::fold;
@@ -20,7 +20,7 @@ pub struct Suits {
     pub name: String,
 }
 
-fn apart(id: Id, address: &str) -> String {
+fn key_of(id: Id, address: &str) -> String {
     format!("{id} {}", fold(address))
 }
 
@@ -51,11 +51,11 @@ pub fn suggest(books: &Books, person: &str, people: &mut [Mailed]) -> Result<()>
         return Ok(());
     }
     let known = namesakes(books, &keys)?;
-    let dismissed = merge::dismissed(person)?;
+    let dismissed = apart::dismissed(person)?;
     for one in people {
         let suits = record::name_key(&one.name).and_then(|key| known.get(&key));
         one.suits = suits
-            .filter(|suits| !dismissed.contains(&apart(suits.id, &one.address)))
+            .filter(|suits| !dismissed.contains(&key_of(suits.id, &one.address)))
             .cloned();
     }
     Ok(())
@@ -89,5 +89,5 @@ pub fn add(books: &Books, id: Id, address: &str) -> Result<()> {
 
 pub fn dismiss(books: &Books, person: &str, id: Id, address: &str) -> Result<()> {
     change::card(books, id)?;
-    merge::keep_apart(person, &[apart(id, address)])
+    apart::keep_apart(person, &[key_of(id, address)])
 }

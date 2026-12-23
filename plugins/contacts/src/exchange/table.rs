@@ -12,19 +12,19 @@ pub struct Rows {
     pub rows: Vec<Vec<String>>,
 }
 
-fn separator(text: &str) -> u8 {
-    let first = text.lines().next().unwrap_or_default();
-    let count = |sign: char| first.matches(sign).count();
-    let found = [(',', b','), (';', b';'), ('\t', b'\t')];
-    found
+pub fn separator(bytes: &[u8]) -> u8 {
+    let mut lines = bytes.split(|byte| matches!(byte, b'\n' | b'\r'));
+    let first = lines.find(|line| !line.is_empty()).unwrap_or_default();
+    let count = |sign: u8| first.iter().filter(|byte| **byte == sign).count();
+    [b',', b';', b'\t']
         .into_iter()
-        .max_by_key(|(sign, byte)| (count(*sign), *byte == b','))
-        .map_or(b',', |(_, byte)| byte)
+        .max_by_key(|sign| (count(*sign), *sign == b','))
+        .unwrap_or(b',')
 }
 
 pub fn read(text: &str, most: usize) -> Option<Rows> {
     let mut reader = csv::ReaderBuilder::new()
-        .delimiter(separator(text))
+        .delimiter(separator(text.as_bytes()))
         .flexible(true)
         .has_headers(false)
         .from_reader(text.as_bytes());
