@@ -1,16 +1,15 @@
 use std::collections::BTreeMap;
 use std::io::Read;
 
-use acloud::blobs;
 use acloud::db::statement;
 use acloud::prelude::*;
-use acloud::serde_json::{Value, from_slice, from_value, to_string, to_vec};
+use acloud::serde_json::{Value, from_value, to_string};
 
 use super::archive::{self, Archive};
-use super::entities::{Facts, body_text};
+use super::entities::body_text;
 use super::settle::{Asked, FileHint, settle};
-use super::survey::{self, Form};
-use super::{Problem, insert_items};
+use super::unpack::blobs_of;
+use super::{Problem, reading};
 use crate::access::Access;
 use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
@@ -18,14 +17,10 @@ use crate::tables::{Transfer, WikiPage};
 use crate::webpage::Read as WebRead;
 use crate::{compose, document as doc, import, index, language, reader, shape, social, versions};
 
-const MOST_PAGES: usize = 10_000;
 const MAKE_AT_ONCE: i64 = 60;
 const FILL_AT_ONCE: i64 = 10;
 const ONE_STEP: usize = 400 * 1024;
 const MOST_TEXT: u64 = 4 * 1024 * 1024;
-const MOST_XML: u64 = 200 * 1024 * 1024;
-const SCAN_AT_ONCE: u64 = 6 * 1024 * 1024;
-const PART: usize = 256 * 1024;
 const MOST_DOC: usize = 180 * 1024;
 const PARTS_AT_ONCE: usize = 25;
 
@@ -38,108 +33,11 @@ struct Item {
 
 pub fn step(access: &Access, transfer: &mut Transfer) -> Result<()> {
     match transfer.state.as_str() {
-        "reading" => read(transfer),
-        "scanning" => scan(transfer),
+        "reading" => reading::read(transfer),
+        "scanning" => reading::scan(transfer),
         "making" => make(transfer),
         _ => fill(access, transfer),
     }
-}
-
-fn read(transfer: &mut Transfer) -> Result<()> {
-    let source = transfer.work.0.source.clone().unwrap_or_default();
-    let Some(mut archive) = archive::open(&source)? else {
-        transfer.fail("unreadable");
-        return Ok(());
-    };
-    let Some(form) = survey::form_of(&archive.names()) else {
-        transfer.fail("unknown");
-        return Ok(());
-    };
-    form.name().clone_into(&mut transfer.form);
-    if form == Form::Xml {
-        return unpack(transfer, &mut archive);
-    }
-    let found = survey::pages(&mut archive, form);
-    plan(transfer, &found)
-}
-
-fn plan(transfer: &mut Transfer, found: &[survey::Found]) -> Result<()> {
-    if found.is_empty() || found.len() > MOST_PAGES {
-        transfer.fail(if found.is_empty() {
-            "unknown"
-        } else {
-            "too_many"
-        });
-        return Ok(());
-    }
-    insert_items(transfer.id, found, &[])?;
-    transfer.total = i32::try_from(found.len())?;
-    transfer.enter("making");
-    Ok(())
-}
-
-fn unpack(transfer: &mut Transfer, archive: &mut Archive) -> Result<()> {
-    let names = archive.names();
-    let name = names.iter().find(|name| name.ends_with("entities.xml"));
-    let Some(from) = name.and_then(|name| archive.stream(name)) else {
-        transfer.fail("unreadable");
-        return Ok(());
-    };
-    let mut from = from.take(MOST_XML + 1);
-    let mut upload = blobs::create("entities.xml", "application/xml")?;
-    let mut part = vec![0; PART];
-    loop {
-        match from.read(&mut part) {
-            Ok(0) => break,
-            Ok(length) => upload.write(&part[..length])?,
-            Err(_) => {
-                transfer.fail("unreadable");
-                return Ok(());
-            }
-        }
-    }
-    if from.limit() == 0 {
-        transfer.fail("too_large");
-        return Ok(());
-    }
-    let blob = upload.finish()?;
-    blob.keep()?;
-    transfer.work.0.xml = Some(blob.id);
-    transfer.enter("scanning");
-    Ok(())
-}
-
-fn scan(transfer: &mut Transfer) -> Result<()> {
-    let xml = blobs::get(transfer.work.0.xml.as_deref().unwrap_or_default())?;
-    let old = transfer.work.0.facts.take();
-    let mut facts: Facts = match &old {
-        Some(blob) => from_slice(&blobs::get(blob)?.bytes()?)?,
-        None => Facts::default(),
-    };
-    let from = acloud_reader(&xml, facts.at);
-    let finished = facts.scan(from, SCAN_AT_ONCE);
-    if let Some(old) = old {
-        blobs::release(&old)?;
-    }
-    match finished {
-        None => {
-            transfer.fail("unreadable");
-            Ok(())
-        }
-        Some(true) => plan(transfer, &facts.pages()),
-        Some(false) => {
-            let held = blobs::store("facts", "application/json", &to_vec(&facts)?)?;
-            held.keep()?;
-            transfer.work.0.facts = Some(held.id);
-            Ok(())
-        }
-    }
-}
-
-fn acloud_reader(blob: &blobs::Blob, at: u64) -> impl std::io::BufRead {
-    let mut from = archive::Disk::of(blob.clone());
-    from.move_to(at);
-    std::io::BufReader::with_capacity(PART, from)
 }
 
 fn make(transfer: &mut Transfer) -> Result<()> {
@@ -240,15 +138,11 @@ fn raw_text(
     if length > MOST_TEXT {
         return Ok(None);
     }
-    let blob = blobs::get(xml)?;
+    let mut from = archive::Disk::over(blobs_of(&xml.parts)?);
+    from.move_to(at);
     let mut bytes: Vec<u8> = Vec::new();
-    while (bytes.len() as u64) < length {
-        let left = u32::try_from((length - bytes.len() as u64).min(1024 * 1024))?;
-        let part = blob.read(at + bytes.len() as u64, left)?;
-        if part.is_empty() {
-            break;
-        }
-        bytes.extend(part);
+    if from.take(length).read_to_end(&mut bytes).is_err() {
+        return Ok(None);
     }
     Ok(Some(body_text(&String::from_utf8_lossy(&bytes))))
 }
@@ -299,6 +193,29 @@ fn read_text(form: &str, text: &str) -> WebRead {
     }
 }
 
+fn settle_one(
+    access: &Access,
+    transfer: &mut Transfer,
+    item: &Item,
+    (title, read): (&str, &mut WebRead),
+    archive: Option<&mut Archive>,
+) -> Result<()> {
+    let hints: Vec<FileHint> = from_value(item.more["files"].clone()).unwrap_or_default();
+    let asked = Asked {
+        transfer: transfer.id,
+        page: item.page,
+        person: access.me(),
+        source: &item.source,
+        hints: &hints,
+        files: &read.files,
+    };
+    let missing = settle(&asked, &mut read.blocks, archive)?;
+    for name in missing {
+        transfer.note(Problem::new("file", title, &name).on(item.page));
+    }
+    Ok(())
+}
+
 fn fill_one(
     access: &Access,
     transfer: &mut Transfer,
@@ -310,7 +227,7 @@ fn fill_one(
         _ => raw_text(transfer, item, archive.as_deref_mut())?,
     };
     if raw.is_none() && !item.source.is_empty() {
-        transfer.note(Problem::new("too_long", &item.title, ""));
+        transfer.note(Problem::new("too_long", &item.title, "").on(item.page));
     }
     let size = raw.as_ref().map_or(0, String::len);
     let mut read = raw.map_or_else(WebRead::default, |text| read_text(&transfer.form, &text));
@@ -319,23 +236,11 @@ fn fill_one(
         _ => item.title.clone(),
     };
     for name in &read.left_out {
-        transfer.note(Problem::new("left_out", &title, name));
+        transfer.note(Problem::new("left_out", &title, name).on(item.page));
     }
-    let hints: Vec<FileHint> = from_value(item.more["files"].clone()).unwrap_or_default();
     let labels: Vec<String> = from_value(item.more["labels"].clone()).unwrap_or_default();
     read.labels.extend(labels);
-    let asked = Asked {
-        transfer: transfer.id,
-        page: item.page,
-        person: access.me(),
-        source: &item.source,
-        hints: &hints,
-        files: &read.files,
-    };
-    let missing = settle(&asked, &mut read.blocks, archive)?;
-    for name in missing {
-        transfer.note(Problem::new("file", &title, &name));
-    }
+    settle_one(access, transfer, item, (&title, &mut read), archive)?;
     if compose::is_empty(&read.blocks) && item.source.is_empty() {
         let label = language::pick(access.german(), "Unterseiten", "Child pages");
         read.blocks = vec![child_pages(label)];
@@ -377,12 +282,13 @@ fn parts(blocks: Vec<Value>) -> (Vec<Vec<Value>>, bool) {
 }
 
 fn write(transfer: &mut Transfer, page: WikiPage, title: &str, blocks: Vec<Value>) -> Result<()> {
+    let id = page.id;
     let (parts, is_cut) = parts(blocks);
     if is_cut {
-        transfer.note(Problem::new("cut", title, ""));
+        transfer.note(Problem::new("cut", title, "").on(id));
     }
     if parts.len() > 1 {
-        transfer.note(Problem::new("split", title, &parts.len().to_string()));
+        transfer.note(Problem::new("split", title, &parts.len().to_string()).on(id));
     }
     let mut written = vec![page.id];
     let place = Place {

@@ -1211,6 +1211,7 @@ dependencies = [
  "acloud",
  "base64",
  "flate2",
+ "miniz_oxide",
  "pulldown-cmark",
  "quick-xml",
  "zip",

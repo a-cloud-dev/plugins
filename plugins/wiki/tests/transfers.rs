@@ -370,3 +370,40 @@ fn what_is_no_archive_or_holds_no_pages_is_named() {
     wiki.app.stand_ins().attach("b.md", "text/markdown", b"# B");
     assert!(is_refused(&wiki.post("/spaces/TEAM/import", json!({}))));
 }
+
+#[test]
+fn a_very_large_export_is_unpacked_in_steps() {
+    let mut wiki = Wiki::start();
+    wiki.space("team", json!({}));
+    let mut filler = String::new();
+    while filler.len() < 18 * 1024 * 1024 {
+        filler.push_str(&format!(
+            "<p>{} knots at pier {}</p>\n",
+            filler.len() * 7919 % 1009,
+            filler.len() % 97
+        ));
+    }
+    let old = format!(
+        "<object class=\"BodyContent\"><id name=\"id\">900</id><property name=\"body\"><![CDATA[{filler}]]></property></object>\n<object class=\"Page\"><id name=\"id\">11</id>"
+    );
+    let xml = ENTITIES.replacen(
+        "<object class=\"Page\" package=\"com.atlassian.confluence.pages\"><id name=\"id\">11</id>",
+        &old,
+        1,
+    );
+    let bytes = zipped(&[
+        ("entities.xml", xml.as_bytes()),
+        ("attachments/12/55/3", PNG),
+    ]);
+    let (_, shown) = bring(&mut wiki, "TEAM", "export.zip", &bytes);
+    assert_eq!(
+        (&shown["state"], &shown["done"]),
+        (&json!("done"), &json!(2)),
+        "{shown}"
+    );
+    let night = id_of(&mut wiki, "Night duty");
+    assert_eq!(
+        wiki.props(&format!("/pages/{night}"))["attachments"][0]["name"],
+        "pier.png"
+    );
+}

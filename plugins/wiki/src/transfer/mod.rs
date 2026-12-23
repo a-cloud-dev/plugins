@@ -4,10 +4,13 @@ mod incoming;
 mod outgoing;
 mod pack;
 mod paths;
+mod reading;
 pub mod routes;
 mod settle;
 pub mod shown;
 mod survey;
+mod unpack;
+mod written;
 
 use std::time::Duration;
 
@@ -25,6 +28,7 @@ use crate::tables::{NewTransfer, NewTransferItem, Transfer, TransferItem};
 use pack::Piece;
 pub use settle::alone;
 use survey::Found;
+use unpack::Unpacked;
 
 const SUBJECT: &str = "transfer";
 const MOST_TRIES: i32 = 3;
@@ -44,7 +48,7 @@ pub struct ResultFile {
 #[derive(Clone, Default)]
 pub struct Work {
     pub source: Option<String>,
-    pub xml: Option<String>,
+    pub xml: Option<Unpacked>,
     pub facts: Option<String>,
     pub parent: Option<Id>,
     pub page: Option<Id>,
@@ -59,6 +63,8 @@ pub struct Problem {
     pub kind: String,
     pub title: String,
     pub detail: String,
+    #[serde(default)]
+    pub page: Option<Id>,
 }
 
 impl Problem {
@@ -67,6 +73,14 @@ impl Problem {
             kind: kind.to_owned(),
             title: title.to_owned(),
             detail: detail.chars().take(200).collect(),
+            page: None,
+        }
+    }
+
+    pub fn on(self, page: Id) -> Self {
+        Self {
+            page: Some(page),
+            ..self
         }
     }
 }
@@ -95,7 +109,7 @@ impl Transfer {
         let work = &mut self.work.0;
         let mut blobs: Vec<String> = Vec::new();
         blobs.extend(work.source.take());
-        blobs.extend(work.xml.take());
+        blobs.extend(work.xml.take().into_iter().flat_map(|xml| xml.parts));
         blobs.extend(work.facts.take());
         blobs.extend(work.pieces.drain(..).map(|piece| piece.blob));
         blobs.iter().try_for_each(|blob| blobs::release(blob))

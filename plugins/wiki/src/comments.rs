@@ -13,6 +13,7 @@ use crate::tables::{Comment, NewComment};
 
 const MOST_CHARACTERS: usize = 10_000;
 const MOST_QUOTE: usize = 400;
+const MOST_BLOCK: usize = 100;
 const MOST_BYTES: usize = 48 * 1024;
 const MOST_LISTED: i64 = 400 * 1024;
 const MOST_ROWS: i64 = 600;
@@ -24,6 +25,8 @@ pub struct CommentInput {
     pub body: Value,
     #[serde(default)]
     pub quote: Option<String>,
+    #[serde(default)]
+    pub block: Option<String>,
 }
 
 #[data]
@@ -33,6 +36,7 @@ pub struct CommentRow {
     pub author: PersonRef,
     pub body: Value,
     pub quote: Option<String>,
+    pub block: Option<String>,
     pub resolved_by: Option<String>,
     pub resolved_at: Option<Timestamp>,
     pub created_at: Timestamp,
@@ -51,6 +55,7 @@ type Row = (
     Timestamp,
     Option<Timestamp>,
     i64,
+    Option<String>,
 );
 
 pub struct Remarks {
@@ -61,7 +66,7 @@ pub struct Remarks {
 impl Remarks {
     pub fn on(page: Id) -> Result<Self> {
         let mut rows: Vec<Row> = statement(
-            "SELECT c.id, c.parent, c.author, c.body, c.quote, c.resolved_at, c.resolved_by, c.created_at, c.edited_at, one.total
+            "SELECT c.id, c.parent, c.author, c.body, c.quote, c.resolved_at, c.resolved_by, c.created_at, c.edited_at, one.total, c.block
              FROM comment c JOIN (
                  SELECT id, coalesce(parent, id) AS thread, count(*) OVER () AS total,
                         sum(octet_length(body::text) + 600) OVER (ORDER BY coalesce(parent, id) DESC, id) AS size
@@ -93,6 +98,7 @@ impl Remarks {
             author: names.person(&row.2),
             body: row.3.0,
             quote: row.4,
+            block: row.10,
             resolved_at: row.5,
             resolved_by: row.6.map(|person| names.name(&person)),
             created_at: row.7,
@@ -130,12 +136,17 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
     let quote = input
         .quote
         .map(|quote| quote.trim().chars().take(MOST_QUOTE).collect::<String>());
+    let quote = quote.filter(|quote| !quote.is_empty() && input.parent.is_none());
+    let block = input
+        .block
+        .filter(|block| quote.is_some() && block.len() <= MOST_BLOCK);
     let made = Comment::insert(NewComment {
         page,
         parent: input.parent,
         author: access.me().to_owned(),
         body: Json(input.body),
-        quote: quote.filter(|quote| !quote.is_empty() && input.parent.is_none()),
+        quote,
+        block,
         resolved_at: None,
         resolved_by: None,
         created_at: Timestamp::now(),

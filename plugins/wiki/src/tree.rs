@@ -7,7 +7,6 @@ use acloud::serde_json::to_string;
 use crate::access::{Access, Role};
 
 const MOST_CHILDREN: i64 = 1000;
-const MOST_OPEN: i64 = 200;
 pub const MOST_ROWS: usize = 2000;
 
 #[data]
@@ -86,24 +85,28 @@ pub fn open(access: &Access, page: Id) -> Result<Vec<Node>> {
 fn levels(access: &Access, space: Id, path: &[Id]) -> Result<BTreeMap<Option<Id>, Vec<Node>>> {
     access.require_space(space, Role::View)?;
     let rows: Vec<Row> = access
-        .ask(crate::visible!(
-            "SELECT p.id, p.parent, p.title, p.emoji, p.published IS NOT NULL,
+        .ask(crate::visible_with!(
+            "way AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($6::jsonb)),
+             opened AS MATERIALIZED (
+                 SELECT id FROM way UNION
+                 SELECT m.page FROM page_mark m JOIN wiki_page o ON o.id = m.page
+                 WHERE m.person = $1 AND m.kind = 'open' AND o.space = $5),
+             shown AS (
+                 SELECT id, 0 AS depth FROM wiki_page WHERE space = $5 AND parent IS NULL AND state = 'current'
+                 UNION ALL
+                 SELECT c.id, shown.depth + 1 FROM shown JOIN opened ON opened.id = shown.id
+                 JOIN wiki_page c ON c.parent = shown.id AND c.state = 'current')
+             SELECT p.id, p.parent, p.title, p.emoji, p.published IS NOT NULL,
                     EXISTS (SELECT 1 FROM wiki_page c WHERE c.space = p.space AND c.parent = p.id AND c.state = 'current' AND ",
             crate::sees!("c"),
             ")
-             FROM wiki_page p
-             WHERE p.space = $5 AND p.state = 'current'
-               AND (p.parent IS NULL OR p.parent IN (SELECT value::bigint FROM jsonb_array_elements_text($6::jsonb))
-                    OR p.parent IN (SELECT m.page FROM page_mark m JOIN wiki_page o ON o.id = m.page
-                                    WHERE m.person = $1 AND m.kind = 'open' AND o.space = $5 AND o.state = 'current'
-                                    ORDER BY m.created_at DESC LIMIT $8)) AND ",
+             FROM shown JOIN wiki_page p ON p.id = shown.id WHERE ",
             crate::may_see!(),
-            " ORDER BY p.parent IS NOT NULL, p.position, p.id LIMIT $7"
+            " ORDER BY p.parent IS NOT NULL, p.parent NOT IN (SELECT id FROM way), shown.depth, p.position, p.id LIMIT $7"
         ))
         .bind(space)
         .bind(to_string(path)?)
         .bind(MOST_ROWS as i64)
-        .bind(MOST_OPEN)
         .rows()?;
     let mut levels: BTreeMap<Option<Id>, Vec<Node>> = BTreeMap::new();
     for found in rows.into_iter().map(node) {

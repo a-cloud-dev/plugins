@@ -56,6 +56,7 @@ export type Remark = {
   author: Person
   body: Doc
   quote: string | null
+  block: string | null
   resolved_by: string | null
   resolved_at: string | null
   created_at: string

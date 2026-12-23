@@ -1,5 +1,5 @@
 {
-  "migration": 2,
+  "migration": 3,
   "floor": 0,
   "tables": [
     {
@@ -103,6 +103,14 @@
         },
         {
           "name": "quote",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "block",
           "type": "text",
           "nullable": true,
           "unique": false,
@@ -777,6 +785,60 @@
         {
           "name": "doc",
           "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "tick",
+      "columns": [
+        {
+          "name": "page",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "wiki_page",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "version",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_done",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,

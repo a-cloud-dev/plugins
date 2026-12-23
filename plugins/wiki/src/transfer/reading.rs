@@ -1,0 +1,103 @@
+use std::io::BufReader;
+
+use acloud::blobs;
+use acloud::prelude::*;
+use acloud::serde_json::{from_slice, to_vec};
+
+use super::archive::{self, Archive};
+use super::entities::Facts;
+use super::insert_items;
+use super::survey::{self, Form};
+use super::unpack::{Outcome, Unpacked, blobs_of};
+use crate::tables::Transfer;
+
+const MOST_PAGES: usize = 10_000;
+const MOST_XML: u64 = 1024 * 1024 * 1024;
+const SCAN_AT_ONCE: u64 = 6 * 1024 * 1024;
+const PART: usize = 256 * 1024;
+
+pub fn read(transfer: &mut Transfer) -> Result<()> {
+    let source = transfer.work.0.source.clone().unwrap_or_default();
+    let Some(mut archive) = archive::open(&source)? else {
+        transfer.fail("unreadable");
+        return Ok(());
+    };
+    let Some(form) = survey::form_of(&archive.names()) else {
+        transfer.fail("unknown");
+        return Ok(());
+    };
+    form.name().clone_into(&mut transfer.form);
+    if form == Form::Xml {
+        return unpack(transfer, &archive);
+    }
+    let found = survey::pages(&mut archive, form);
+    plan(transfer, &found)
+}
+
+fn plan(transfer: &mut Transfer, found: &[survey::Found]) -> Result<()> {
+    if found.is_empty() || found.len() > MOST_PAGES {
+        transfer.fail(if found.is_empty() {
+            "unknown"
+        } else {
+            "too_many"
+        });
+        return Ok(());
+    }
+    insert_items(transfer.id, found, &[])?;
+    transfer.total = i32::try_from(found.len())?;
+    transfer.enter("making");
+    Ok(())
+}
+
+pub fn unpack(transfer: &mut Transfer, archive: &Archive) -> Result<()> {
+    let names = archive.names();
+    let name = names.iter().find(|name| name.ends_with("entities.xml"));
+    let Some((entry, start)) = name.and_then(|name| archive.find(name)) else {
+        transfer.fail("unreadable");
+        return Ok(());
+    };
+    let mut xml = transfer.work.0.xml.take().unwrap_or_default();
+    let outcome = xml.go_on(&archive.blob, entry, start)?;
+    let is_too_large = xml.size > MOST_XML;
+    transfer.work.0.xml = Some(xml);
+    match outcome {
+        _ if is_too_large => transfer.fail("too_large"),
+        Outcome::Broken => transfer.fail("unreadable"),
+        Outcome::Whole => transfer.enter("scanning"),
+        Outcome::Paused => {}
+    }
+    Ok(())
+}
+
+pub fn scan(transfer: &mut Transfer) -> Result<()> {
+    let xml = transfer.work.0.xml.clone().unwrap_or_default();
+    let old = transfer.work.0.facts.take();
+    let mut facts: Facts = match &old {
+        Some(blob) => from_slice(&blobs::get(blob)?.bytes()?)?,
+        None => Facts::default(),
+    };
+    let from = reader_at(&xml, facts.at)?;
+    let finished = facts.scan(from, SCAN_AT_ONCE);
+    if let Some(old) = old {
+        blobs::release(&old)?;
+    }
+    match finished {
+        None => {
+            transfer.fail("unreadable");
+            Ok(())
+        }
+        Some(true) => plan(transfer, &facts.pages()),
+        Some(false) => {
+            let held = blobs::store("facts", "application/json", &to_vec(&facts)?)?;
+            held.keep()?;
+            transfer.work.0.facts = Some(held.id);
+            Ok(())
+        }
+    }
+}
+
+fn reader_at(xml: &Unpacked, at: u64) -> Result<impl std::io::BufRead> {
+    let mut from = archive::Disk::over(blobs_of(&xml.parts)?);
+    from.move_to(at);
+    Ok(BufReader::with_capacity(PART, from))
+}

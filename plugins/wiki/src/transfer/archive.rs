@@ -14,32 +14,48 @@ const ENTRY: &[u8] = b"PK\x01\x02";
 const END: &[u8] = b"PK\x05\x06";
 
 pub struct Disk {
-    blob: Blob,
+    blobs: Vec<Blob>,
     at: u64,
     start: u64,
     held: Vec<u8>,
 }
 
-struct Entry {
+#[derive(Clone)]
+pub struct Entry {
     name: String,
     at: u64,
-    packed: u64,
-    is_packed: bool,
+    pub packed: u64,
+    pub is_packed: bool,
 }
 
 pub struct Archive {
-    blob: Blob,
+    pub blob: Blob,
     entries: Vec<Entry>,
 }
 
 impl Disk {
     pub fn of(blob: Blob) -> Self {
+        Self::over(vec![blob])
+    }
+
+    pub fn over(blobs: Vec<Blob>) -> Self {
         Self {
-            blob,
+            blobs,
             at: 0,
             start: 0,
             held: Vec::new(),
         }
+    }
+
+    fn fetch(&self) -> Result<Vec<u8>> {
+        let mut at = self.at;
+        for blob in &self.blobs {
+            if at < blob.size {
+                return blob.read(at, WINDOW);
+            }
+            at -= blob.size;
+        }
+        Ok(Vec::new())
     }
 
     pub fn move_to(&mut self, at: u64) {
@@ -49,15 +65,10 @@ impl Disk {
 
 impl Read for Disk {
     fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
-        if self.at >= self.blob.size || buffer.is_empty() {
-            return Ok(0);
-        }
         let end = self.start + self.held.len() as u64;
         if self.at < self.start || self.at >= end {
-            self.held = self
-                .blob
-                .read(self.at, WINDOW)
-                .map_err(|_| io::Error::other("unreadable"))?;
+            let held = self.fetch();
+            self.held = held.map_err(|_| io::Error::other("unreadable"))?;
             self.start = self.at;
         }
         let from = usize::try_from(self.at - self.start).map_err(io::Error::other)?;
@@ -142,14 +153,20 @@ impl Archive {
         self.entries.iter().any(|one| one.name == name)
     }
 
-    pub fn stream(&self, name: &str) -> Option<Box<dyn Read>> {
+    pub fn find(&self, name: &str) -> Option<(&Entry, u64)> {
         let one = self.entries.iter().find(|one| one.name == name)?;
         let head = self.blob.read(one.at, 30).ok()?;
         if !head.starts_with(LOCAL) {
             return None;
         }
+        let start = one.at + 30 + number(&head, 26, 2)? + number(&head, 28, 2)?;
+        Some((one, start))
+    }
+
+    pub fn stream(&self, name: &str) -> Option<Box<dyn Read>> {
+        let (one, start) = self.find(name)?;
         let mut disk = Disk::of(self.blob.clone());
-        disk.move_to(one.at + 30 + number(&head, 26, 2)? + number(&head, 28, 2)?);
+        disk.move_to(start);
         let packed = disk.take(one.packed);
         Some(if one.is_packed {
             Box::new(DeflateDecoder::new(packed))

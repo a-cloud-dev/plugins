@@ -8,6 +8,7 @@ pub mod handlers {
     use crate::frame;
     use crate::inputs::{BodyInput, LabelInput, On, ReactionInput};
     use crate::social::{self, Mark};
+    use crate::ticks::{self, TickInput};
 
     #[get("/spaces/{key}/labels", read_only)]
     fn known_labels(key: String) -> Result<Answer> {
@@ -37,6 +38,12 @@ pub mod handlers {
     #[post("/pages/{id}/comments")]
     fn comment(id: Id, input: Json<CommentInput>) -> Result<Answer> {
         comments::add(&Access::load()?, id, input.0)?;
+        Ok(done())
+    }
+
+    #[put("/pages/{id}/tick")]
+    fn tick(id: Id, input: Json<TickInput>) -> Result<Answer> {
+        ticks::tick(&Access::load()?, id, &input)?;
         Ok(done())
     }
 

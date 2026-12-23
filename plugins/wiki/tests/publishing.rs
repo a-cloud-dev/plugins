@@ -129,3 +129,33 @@ fn others_with_the_page_open_hear_of_every_change() {
     let gone = json!({"state": "trashed"});
     assert_eq!(told(Put, &at("state"), gone), both);
 }
+
+#[test]
+fn a_tick_changes_the_page_but_makes_no_version_and_tells_nobody() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    wiki.grant("TEAM", "user", "3", "comment");
+    let item = |mark: &str, text: &str| {
+        let mut one = kit::paragraph(text);
+        one["attrs"] = json!({"list": {"numId": null, "level": 0, "kind": "bullet", "format": "bullet", "text": mark}});
+        one
+    };
+    let doc = json!({"type": "doc", "content": [item("☐", "Ropes"), {"type": "panel", "attrs": {"kind": "info"}, "content": [item("☐", "Lights")]}]});
+    let page = wiki.draft(space, None, "Checks");
+    wiki.publish(page, "Checks", doc);
+    wiki.put(&format!("/pages/{page}/marks/watch"), json!({"on": true}));
+    wiki.notified();
+    let path = format!("/pages/{page}/tick");
+    let tick = |item: usize, version: i32| json!({"version": version, "item": item, "done": true});
+    assert_eq!(wiki.cleo().put(&path, tick(1, 1)), Answer::Denied);
+    assert_eq!(wiki.ben().put(&path, tick(1, 1)), Answer::Done);
+    assert_eq!(wiki.put(&path, tick(2, 1)), Answer::NotFound);
+    assert_ne!(wiki.put(&path, tick(0, 9)), Answer::Done);
+    assert!(wiki.notified().is_empty());
+    let seen = wiki.ada().props(&format!("/pages/{page}"));
+    assert_eq!(seen["page"]["version"], 1);
+    let content = &seen["doc"]["content"];
+    assert_eq!(content[0]["attrs"]["list"]["text"], "☐");
+    assert_eq!(content[1]["content"][0]["attrs"]["list"]["text"], "☑");
+}

@@ -42,6 +42,7 @@ mod standing;
 mod starters;
 pub mod tables;
 mod templates;
+mod ticks;
 mod transfer;
 mod tree;
 mod versions;

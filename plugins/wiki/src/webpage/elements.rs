@@ -130,6 +130,12 @@ impl Page {
                 End::Nothing
             }
             "img" => self.image(tag),
+            _ => self.block(tag),
+        }
+    }
+
+    fn block(&mut self, tag: &Tag) -> End {
+        match tag.name.as_str() {
             "ul" | "ol" => {
                 self.to.list_starts(list_kind(tag));
                 End::List

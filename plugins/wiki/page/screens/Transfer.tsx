@@ -5,7 +5,7 @@ import { count, fill, size } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
-type Problem = { kind: string; title: string; detail: string }
+type Problem = { kind: string; title: string; detail: string; page: number | null }
 export type TransferData = {
   frame: FrameData
   id: number
@@ -40,14 +40,14 @@ function Notes({ problems }: { problems: Problem[] }) {
     <Section title={t('transfer.notes')}>
       <List>
         {problems.map((one, at) => (
-          <ListItem key={at} title={one.title} description={fill(t(`problem.${one.kind}`), { detail: one.detail })} />
+          <ListItem key={at} title={one.title} description={fill(t(`problem.${one.kind}`), { detail: one.detail })} to={one.page === null ? undefined : `/pages/${one.page}`} />
         ))}
       </List>
     </Section>
   )
 }
 
-function Brought({ data, onUndo }: { data: TransferData; onUndo: () => void }) {
+function Brought({ data, onUndo }: { data: TransferData; onUndo?: () => void }) {
   const t = useT()
   const { made, done } = data
   if (made.length === 0) return null
@@ -58,9 +58,11 @@ function Brought({ data, onUndo }: { data: TransferData; onUndo: () => void }) {
           <ListItem key={page.id} title={page.title || t('untitled')} to={`/pages/${page.id}`} leading={[{ kind: 'icon', icon: 'note', label: t('page') }]} />
         ))}
       </List>
-      <Row>
-        <Button onPress={onUndo}>{t('transfer.undo')}</Button>
-      </Row>
+      {onUndo ? (
+        <Row>
+          <Button onPress={onUndo}>{t('transfer.undo')}</Button>
+        </Row>
+      ) : null}
     </Section>
   )
 }
@@ -87,7 +89,7 @@ export function Transfer(data: TransferData) {
         </Section>
       )}
       {undoing ? <Confirm question={t('transfer.undo.sure')} action={t('transfer.undo')} busy={act.busy} onConfirm={undo} onCancel={() => setUndoing(false)} /> : null}
-      <Brought data={data} onUndo={() => setUndoing(true)} />
+      <Brought data={data} onUndo={undoing ? undefined : () => setUndoing(true)} />
       {(failed ? rest : data.problems).length === 0 ? null : <Notes problems={failed ? rest : data.problems} />}
       {frame.space ? (
         <List>

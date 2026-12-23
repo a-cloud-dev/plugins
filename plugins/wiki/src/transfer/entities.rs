@@ -63,15 +63,24 @@ impl Object {
     }
 
     fn says(&mut self, text: &str) {
-        let is_told = self.depth > 0 && !self.field.is_empty() && self.body_range().is_none();
+        let is_told = self.depth > 0 && !self.field.is_empty() && !self.is_body();
         if is_told {
             let held = self.fields.entry(self.field.clone()).or_default();
             held.push_str(text);
         }
     }
 
-    fn body_range(&self) -> Option<()> {
-        (self.class == "BodyContent" && self.field == "body").then_some(())
+    fn is_body(&self) -> bool {
+        self.class == "BodyContent" && self.field == "body"
+    }
+
+    fn quotes(&mut self, text: &str, (before, after): (u64, u64)) {
+        if self.is_body() {
+            let first = self.body.map_or(before, |(first, _)| first);
+            self.body = Some((first, after - first));
+        } else {
+            self.says(text);
+        }
     }
 
     fn get(&self, name: &str) -> String {
@@ -163,14 +172,7 @@ impl Facts {
                 (Event::GeneralRef(name), Some(object)) => {
                     object.says(&decode(&format!("&{};", &*name)));
                 }
-                (Event::CData(text), Some(object)) => {
-                    if object.body_range().is_some() {
-                        let first = object.body.map_or(before, |(first, _)| first);
-                        object.body = Some((first, after - first));
-                    } else {
-                        object.says(&text);
-                    }
-                }
+                (Event::CData(text), Some(object)) => object.quotes(&text, (before, after)),
                 (Event::End(_), Some(object)) if object.depth > 0 => {
                     object.depth -= 1;
                     if object.depth == 0 {

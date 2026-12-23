@@ -8,12 +8,12 @@ use acloud::serde_json::{Value, json};
 use super::pack::{Pack, Piece, join};
 use super::paths::{encoded, free_name, name_for};
 use super::survey::Found;
+use super::written::{Writer, end_of};
 use super::{ResultFile, insert_items};
 use crate::access::{Access, Role};
-use crate::document::{UPLOAD, page_id_of};
 use crate::markup::escape;
-use crate::tables::{Attachment, Transfer, WikiPage};
-use crate::{attachments, content, html, markdown};
+use crate::tables::{Attachment, Transfer};
+use crate::{attachments, content, html};
 
 const ROWS: i64 = 5000;
 const PACK_AT_ONCE: i64 = 25;
@@ -36,10 +36,6 @@ pub fn step(access: &Access, transfer: &mut Transfer) -> Result<()> {
         "packing" => pack(access, transfer),
         _ => finish(transfer),
     }
-}
-
-fn end_of(form: &str) -> &'static str {
-    if form == "html" { "html" } else { "md" }
 }
 
 fn rows(access: &Access, transfer: &Transfer) -> Result<Vec<Row>> {
@@ -147,92 +143,6 @@ fn gather(access: &Access, transfer: &mut Transfer) -> Result<()> {
     }
     transfer.enter("packing");
     Ok(())
-}
-
-fn beside(from: &str, to: &str) -> String {
-    let up = from.matches('/').count();
-    let start = if up == 0 {
-        "./".to_owned()
-    } else {
-        "../".repeat(up)
-    };
-    start + &encoded(to)
-}
-
-struct Writer<'a> {
-    form: &'a str,
-    place: &'a str,
-    pages: BTreeMap<i64, String>,
-    files: BTreeMap<String, String>,
-}
-
-impl Writer<'_> {
-    fn relink(&self, node: &mut Value) {
-        if node["type"] == "image" {
-            let source = node["attrs"]["src"].as_str().unwrap_or_default();
-            let path = source
-                .strip_prefix(UPLOAD)
-                .and_then(|blob| self.files.get(blob));
-            if let Some(path) = path {
-                node["attrs"]["src"] = json!(beside(self.place, path));
-            }
-        }
-        let marks = node.get_mut("marks").and_then(Value::as_array_mut);
-        for mark in marks.into_iter().flatten() {
-            let page = mark["attrs"]["href"].as_str().and_then(page_id_of);
-            if let Some(place) = page.and_then(|page| self.pages.get(&page)) {
-                let path = format!("{place}.{}", end_of(self.form));
-                mark["attrs"]["href"] = json!(beside(self.place, &path));
-            }
-        }
-        if let Some(children) = node.get_mut("content").and_then(Value::as_array_mut) {
-            children.iter_mut().for_each(|child| self.relink(child));
-        }
-    }
-
-    fn write(&self, page: &WikiPage, doc: &Value, labels: &[String], language: &str) -> String {
-        let files = self.files.values();
-        let files: Vec<String> = files.map(|path| beside(self.place, path)).collect();
-        if self.form == "markdown" {
-            let mut head = String::new();
-            let emoji = json!(page.emoji);
-            for (name, value, is_empty) in [
-                ("emoji", emoji, page.emoji.is_empty()),
-                ("labels", json!(labels), labels.is_empty()),
-                ("files", json!(files), files.is_empty()),
-            ] {
-                if !is_empty {
-                    head.push_str(&format!("{name}: {value}\n"));
-                }
-            }
-            if !head.is_empty() {
-                head = format!("---\n{head}---\n\n");
-            }
-            return format!("{head}# {}\n\n{}", page.title, markdown::write(doc));
-        }
-        let named = self.files.values().zip(&files);
-        let listed: String = named
-            .map(|(path, address)| {
-                let name = path.rsplit('/').next().unwrap_or_default();
-                format!("<li><a href=\"{address}\">{}</a></li>", escape(name))
-            })
-            .collect();
-        let footer = if listed.is_empty() {
-            String::new()
-        } else {
-            format!("<footer><ul>{listed}</ul></footer>")
-        };
-        let body = format!(
-            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\">{}</main>{footer}",
-            beside(self.place, "index.html"),
-            escape(&page.emoji),
-            escape(&page.title),
-            escape(&page.emoji),
-            escape(&labels.join(",")),
-            html::write(doc),
-        );
-        html::page(&page.title, language, &body)
-    }
 }
 
 fn places_of(transfer: Id, doc: &Value) -> Result<BTreeMap<i64, String>> {
@@ -378,6 +288,7 @@ fn finish(transfer: &mut Transfer) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use super::super::written::beside;
     use super::*;
 
     #[test]

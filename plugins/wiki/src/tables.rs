@@ -175,6 +175,7 @@ pub struct Comment {
     pub author: String,
     pub body: Json<Value>,
     pub quote: Option<String>,
+    pub block: Option<String>,
     pub resolved_at: Option<Timestamp>,
     pub resolved_by: Option<String>,
     pub created_at: Timestamp,
@@ -239,6 +240,19 @@ pub struct Attachment {
     pub size: i64,
     #[index]
     pub blob: String,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Tick {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[index]
+    pub page: Id,
+    pub version: i32,
+    pub text: String,
+    pub is_done: bool,
+    pub person: String,
     pub created_at: Timestamp,
 }
 
