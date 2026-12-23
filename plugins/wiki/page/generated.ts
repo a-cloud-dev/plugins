@@ -100,8 +100,9 @@ export type CommentRow = { id: number; parent: number | null; author: PersonRef;
 export type SpaceHome = { description: string; changed: Array<Recent>; keepers: Array<string> }
 export type AskRow = { id: number; person: string; words: string; asked_at: string; space: string | null; pages: Array<string> }
 export type Crumb = { label: string; path: string }
-export type DiffLine = { kind: string; parts: Array<DiffPart> }
+export type DiffLine = { kind: string; parts: Array<DiffPart>; looks: Array<LookChange> }
 export type DiffPart = { kind: string; text: string }
+export type LookChange = { change: string; what: string; text: string }
 
 export type GetPath = '/' | '/find/pages' | '/find/people' | `/pages/${string}` | `/pages/${string}/edit` | `/pages/${string}/export` | `/pages/${string}/history` | `/pages/${string}/restrictions` | '/search' | '/spaces' | `/spaces/${string}` | `/spaces/${string}/blog` | `/spaces/${string}/export` | `/spaces/${string}/export/${string}` | `/spaces/${string}/labels` | `/spaces/${string}/pages` | `/spaces/${string}/settings` | `/spaces/${string}/statuses` | `/spaces/${string}/templates` | `/spaces/${string}/templates/${string}` | `/spaces/${string}/trash` | '/tasks' | `/transfers/${string}`
 export type PostPath = '/pages' | `/pages/${string}/ask` | `/pages/${string}/attachments` | `/pages/${string}/comments` | `/pages/${string}/copy` | `/pages/${string}/draft/back` | `/pages/${string}/export` | `/pages/${string}/move` | `/pages/${string}/publish` | `/pages/${string}/start` | `/pages/${string}/template` | `/pages/${string}/versions/${string}/restore` | '/personal' | '/spaces' | `/spaces/${string}/export` | `/spaces/${string}/import`

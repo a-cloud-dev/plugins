@@ -11,8 +11,8 @@ fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
     let old = versions::near(page, from)?;
     let new = versions::near(page, to)?;
     let mut lines = diff::compare(
-        std::slice::from_ref(&old.title),
-        std::slice::from_ref(&new.title),
+        &[diff::Line::plain(&old.title)],
+        &[diff::Line::plain(&new.title)],
     );
     lines.extend(diff::compare(
         &diff::lines(&old.doc),

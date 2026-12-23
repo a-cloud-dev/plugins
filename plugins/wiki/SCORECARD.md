@@ -55,7 +55,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
 | --- | --- | --- | --- | --- |
 | 2 | List of versions, look at one | a | equal | run 9. An administrator of the space can delete an old version: `an_old_version_is_deleted_by_an_admin_and_the_rest_still_compares` |
-| 2 | Compare two versions | a | equal | word by word, `a_changed_paragraph_shows_its_changed_words`, `page/changes.test.ts`. Formatting and pictures are not compared |
+| 2 | Compare two versions | a | equal | word by word, `a_changed_paragraph_shows_its_changed_words`, `page/changes.test.ts`. Below a paragraph stands what changed in its look: bold and the like, links, headings, lists, boxes, pictures: `a_changed_look_is_told_although_the_words_stay` |
 | 2 | Restore a version as a new one | a | equal | run 9, `restoring_a_version_publishes_it_again` |
 | 2 | See what changed since the last visit | – | **better** | a mark on the page and on the overview leads straight to the comparison. No page of the help that was read has it. `a_page_says_when_others_changed_it_since_the_last_visit` |
 

@@ -17,6 +17,8 @@ const FAMILIES: Record<string, string[]> = {
   'page.': ['move', 'copy'],
   'page.is.': ['trashed', 'archived'],
   'page.watch.': ['on', 'off'],
+  'history.look.': ['gained', 'lost', 'other'],
+  'history.what.': ['bold', 'italic', 'underline', 'strike', 'superscript', 'subscript', 'link', 'image', 'heading', 'list', 'box'],
   'follow.': ['on', 'off'],
   'feed.': ['news', 'following', 'popular'],
   'feed.empty.': ['news', 'following', 'popular'],

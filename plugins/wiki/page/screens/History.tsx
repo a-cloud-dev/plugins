@@ -5,7 +5,7 @@ import { useAct } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { reaches, type DiffLine, type FrameData, type Picture, type Role, type Version } from '../shared/types.ts'
+import { reaches, type DiffLine, type LookChange, type FrameData, type Picture, type Role, type Version } from '../shared/types.ts'
 
 export type HistoryData = {
   frame: FrameData
@@ -19,6 +19,17 @@ export type HistoryData = {
   compared: { from: number; to: number; lines: DiffLine[] } | null
 }
 
+function Looks({ looks }: { looks: LookChange[] }) {
+  const t = useT()
+  if (looks.length === 0) return null
+  const told = looks.map((look) => `${t(`history.look.${look.change}`)}: ${t(`history.what.${look.what}`)}${look.text === '' ? '' : ` ${fill(t('history.quoted'), { text: look.text })}`}`)
+  return (
+    <Text size="small" tone="muted">
+      {told.join(' · ')}
+    </Text>
+  )
+}
+
 function Compared({ compared }: { compared: NonNullable<HistoryData['compared']> }) {
   const t = useT()
   const title = fill(t('history.compared'), { from: compared.from, to: compared.to })
@@ -27,7 +38,20 @@ function Compared({ compared }: { compared: NonNullable<HistoryData['compared']>
       {compared.lines.length === 0 ? <Empty title={t('history.same')} /> : null}
       <Stack gap={2}>
         {changes(compared.lines).map((line, at) => {
-          if (line.kind === 'changed') return <Diff key={at} label={t('history.changed')} before={line.before} after={line.after} />
+          if (line.kind === 'changed')
+            return (
+              <Stack key={at} gap={1}>
+                <Diff label={t('history.changed')} before={line.before} after={line.after} />
+                <Looks looks={line.looks} />
+              </Stack>
+            )
+          if (line.looks.length > 0)
+            return (
+              <Stack key={at} gap={1}>
+                {line.after === '' ? null : <Text>{line.after}</Text>}
+                <Looks looks={line.looks} />
+              </Stack>
+            )
           return (
             <Text key={at} size="small" tone="muted">
               {line.kind === 'skipped' ? fill(t('history.skipped'), { count: line.after }) : line.after}

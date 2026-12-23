@@ -1,6 +1,6 @@
-import type { DiffLine } from './types.ts'
+import type { DiffLine, LookChange } from './types.ts'
 
-export type Change = { kind: 'same' | 'changed' | 'skipped'; before: string; after: string }
+export type Change = { kind: 'same' | 'changed' | 'skipped'; before: string; after: string; looks: LookChange[] }
 
 const joined = (line: DiffLine, without: string): string =>
   line.parts
@@ -13,6 +13,6 @@ export function changes(lines: DiffLine[]): Change[] {
     const before = joined(line, 'added')
     const after = joined(line, 'removed')
     const skipped = line.parts.some((part) => part.kind === 'skipped')
-    return { kind: skipped ? 'skipped' : before === after ? 'same' : 'changed', before, after }
+    return { kind: skipped ? 'skipped' : before === after ? 'same' : 'changed', before, after, looks: line.looks }
   })
 }
