@@ -83,9 +83,28 @@ macro_rules! visible_with {
 }
 
 #[macro_export]
+macro_rules! sees {
+    ($page:literal) => {
+        concat!(
+            "(",
+            $page,
+            ".space IN (SELECT id FROM my_space) AND (",
+            $page,
+            ".owner = $1 OR (",
+            $page,
+            ".published IS NOT NULL AND (",
+            $page,
+            ".space IN (SELECT id FROM my_admin) OR ",
+            $page,
+            ".id NOT IN (SELECT page FROM locked)))))"
+        )
+    };
+}
+
+#[macro_export]
 macro_rules! may_see {
     () => {
-        "(p.space IN (SELECT id FROM my_space) AND (p.owner = $1 OR (p.published IS NOT NULL AND (p.space IN (SELECT id FROM my_admin) OR p.id NOT IN (SELECT page FROM locked)))))"
+        $crate::sees!("p")
     };
 }
 

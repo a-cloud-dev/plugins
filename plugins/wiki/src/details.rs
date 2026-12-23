@@ -55,12 +55,20 @@ pub fn history(
     Ok(views::with_files(answer, &held, false))
 }
 
-fn answer(frame: Frame, title: String, back: String, made: &Export) -> Result<Answer> {
+fn answer(
+    frame: Frame,
+    title: String,
+    back: String,
+    made: &Export,
+    (part, parts): (i64, i64),
+) -> Result<Answer> {
     let answer = show(&ExportFiles {
         frame,
         title,
         back,
         pages: i64::try_from(made.pages)?,
+        part,
+        parts,
         markdown: "markdown".to_owned(),
         html: "html".to_owned(),
     })?;
@@ -74,13 +82,20 @@ pub fn page_export(id: Id) -> Result<Answer> {
     let page = access.page(id, Role::View)?.page;
     let made = export::page(&access, &page)?;
     let frame = Frame::on_page(&access, &page)?;
-    answer(frame, page.title, format!("/pages/{id}"), &made)
+    answer(frame, page.title, format!("/pages/{id}"), &made, (1, 1))
 }
 
-pub fn space_export(key: &str) -> Result<Answer> {
+pub fn space_export(key: &str, part: i64) -> Result<Answer> {
     let access = Access::load()?;
     let space = frame::by_key(&access, key)?;
-    let made = export::space(&access, &space)?;
+    let part = part.clamp(1, 1000);
+    let (made, parts) = export::space(&access, &space, part)?;
     let frame = Frame::in_space(&access, &space)?;
-    answer(frame, space.name, format!("/spaces/{key}"), &made)
+    answer(
+        frame,
+        space.name,
+        format!("/spaces/{key}"),
+        &made,
+        (part, parts),
+    )
 }

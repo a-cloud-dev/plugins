@@ -113,6 +113,7 @@ fn clean(input: &TemplateInput) -> Result<(String, String)> {
 
 pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
     let page = access.page(page, Role::Edit)?.page;
+    access.require_open_space(page.space, Role::Edit)?;
     let (title, description) = clean(input)?;
     let made = Template::insert(NewTemplate {
         space: page.space,
@@ -127,7 +128,7 @@ pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
 }
 
 pub fn rename(access: &Access, space: Id, id: Id, input: &TemplateInput) -> Result<()> {
-    access.require_space(space, Role::Edit)?;
+    access.require_open_space(space, Role::Edit)?;
     let (title, description) = clean(input)?;
     let found = in_space(space, id)?;
     Template {
@@ -140,7 +141,7 @@ pub fn rename(access: &Access, space: Id, id: Id, input: &TemplateInput) -> Resu
 }
 
 pub fn delete(access: &Access, space: Id, id: Id) -> Result<()> {
-    access.require_space(space, Role::Edit)?;
+    access.require_open_space(space, Role::Edit)?;
     in_space(space, id)?;
     Template::delete(id)
 }

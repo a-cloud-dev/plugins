@@ -22,7 +22,8 @@ export function PageTree({ frame, act, typed, onAdd }: Props) {
   const writable = reaches(space.role, 'edit') && !space.archived
   const load = async (key: string) => {
     const { data } = await call('put', `/pages/${key}/open`)
-    if (data !== undefined) setLoaded((held) => joined(held, data as Node[]))
+    if (data === undefined) act.say(t('load.failed'))
+    else setLoaded((held) => joined(held, data as Node[]))
   }
   const move = (to: { key: string; parent: string | null; before: string | null }) =>
     void act.run('post', `/pages/${to.key}/move`, { space: space.id, parent: to.parent === null ? null : Number(to.parent), before: to.before === null ? null : Number(to.before) })

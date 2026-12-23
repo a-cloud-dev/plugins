@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::access::{Access, Role};
+use crate::guards::{Drafts, require_branch};
 use crate::language::refuse;
 use crate::tables::{Restriction, Space};
 use crate::{attachments, guards, index};
@@ -24,6 +25,7 @@ pub struct Removed {
 
 pub fn set_state(access: &Access, id: Id, target: &str) -> Result<()> {
     let page = access.page(id, Role::Edit)?.page;
+    access.require_open_space(page.space, Role::Edit)?;
     match (target, page.state.as_str()) {
         ("current", "current") => Ok(()),
         ("current", _) => restore(id),
@@ -35,11 +37,12 @@ pub fn set_state(access: &Access, id: Id, target: &str) -> Result<()> {
                     "Die Startseite eines Bereichs kann nicht entfernt werden",
                 ));
             }
-            remove(id, target)
+            require_branch(access, id, Drafts::Allowed)?;
+            change(id, target)
         }
         ("trashed", "archived") => {
-            restore(id)?;
-            remove(id, target)
+            require_branch(access, id, Drafts::Allowed)?;
+            change(id, target)
         }
         _ => Err(refuse(
             "The page is already in the trash",
@@ -50,39 +53,45 @@ pub fn set_state(access: &Access, id: Id, target: &str) -> Result<()> {
     acloud::live::changed(Subject::new("space", page.space))
 }
 
-fn remove(id: Id, target: &str) -> Result<()> {
+fn change(id: Id, target: &str) -> Result<()> {
+    let since = (target != "current").then(Timestamp::now);
     statement(
         "WITH RECURSIVE sub AS (
-             SELECT id FROM wiki_page WHERE id = $1
-             UNION ALL SELECT p.id FROM wiki_page p JOIN sub ON p.parent = sub.id)
+             SELECT id, state, state_at FROM wiki_page WHERE id = $1
+             UNION ALL SELECT p.id, p.state, p.state_at FROM wiki_page p JOIN sub ON p.parent = sub.id
+             WHERE sub.state = 'current' OR (p.state = sub.state AND p.state_at = sub.state_at)),
+         top AS (SELECT state, state_at FROM wiki_page WHERE id = $1)
          UPDATE wiki_page SET state = $2, state_at = $3
-         WHERE id IN (SELECT id FROM sub) AND state = 'current'",
+         WHERE id IN (SELECT sub.id FROM sub JOIN top ON top.state = sub.state
+                      AND top.state_at IS NOT DISTINCT FROM sub.state_at)",
     )
     .bind(id)
     .bind(target.to_owned())
-    .bind(Timestamp::now())
+    .bind(since)
     .execute()?;
     Ok(())
 }
 
 fn restore(id: Id) -> Result<()> {
-    statement(
-        "WITH RECURSIVE sub AS (
-             SELECT id, state, state_at FROM wiki_page WHERE id = $1
-             UNION ALL SELECT p.id, p.state, p.state_at FROM wiki_page p JOIN sub ON p.parent = sub.id
-             WHERE p.state = sub.state AND p.state_at IS NOT DISTINCT FROM sub.state_at)
-         UPDATE wiki_page SET state = 'current', state_at = NULL WHERE id IN (SELECT id FROM sub)",
+    let above: Option<(bool, bool)> = statement(
+        "SELECT q.state <> 'current',
+                EXISTS (SELECT 1 FROM guard g JOIN restriction r ON r.id = g.restriction
+                        WHERE g.page = p.id AND r.page <> p.id)
+         FROM wiki_page p JOIN wiki_page q ON q.id = p.parent WHERE p.id = $1",
     )
     .bind(id)
-    .execute()?;
-    let moved = statement(
-        "UPDATE wiki_page SET parent = NULL
-         WHERE id = $1 AND parent IN (SELECT id FROM wiki_page WHERE state <> 'current')",
-    )
-    .bind(id)
-    .execute()?;
-    if moved > 0 {
-        guards::rebuild(id)?;
+    .one()?;
+    if above == Some((true, true)) {
+        return Err(refuse(
+            "The restriction of this page comes from the page above. Restore that one first",
+            "Die Einschränkung dieser Seite kommt von der Seite darüber. Stelle zuerst diese wieder her",
+        ));
+    }
+    change(id, "current")?;
+    if above == Some((true, false)) {
+        statement("UPDATE wiki_page SET parent = NULL WHERE id = $1")
+            .bind(id)
+            .execute()?;
     }
     Ok(())
 }
@@ -92,7 +101,9 @@ pub fn list(access: &Access, space: Id, state: &str) -> Result<Vec<Removed>> {
     let rows: Vec<(Id, String, String, String, Timestamp, i64)> = access
         .ask(crate::visible!(
             "SELECT p.id, p.title, p.emoji, p.state, p.state_at,
-                    (SELECT count(*) FROM wiki_page c WHERE c.parent = p.id AND c.state_at = p.state_at)
+                    (SELECT count(*) FROM wiki_page c WHERE c.parent = p.id AND c.state_at = p.state_at AND ",
+            crate::sees!("c"),
+            ")
              FROM wiki_page p
              WHERE p.space = $5 AND p.state = $6 AND ",
             crate::may_see!(),
@@ -123,6 +134,22 @@ pub fn purge(access: &Access, id: Id) -> Result<Id> {
             "Nur Seiten im Papierkorb können endgültig gelöscht werden",
         ));
     }
+    access.require_open_space(page.space, Role::Edit)?;
+    require_branch(access, id, Drafts::Refused)?;
+    let kept: Option<(bool,)> = statement(
+        "WITH RECURSIVE sub AS (
+             SELECT id, state FROM wiki_page WHERE id = $1
+             UNION ALL SELECT p.id, p.state FROM wiki_page p JOIN sub ON p.parent = sub.id)
+         SELECT EXISTS (SELECT 1 FROM sub WHERE state <> 'trashed')",
+    )
+    .bind(id)
+    .one()?;
+    if kept == Some((true,)) {
+        return Err(refuse(
+            "Archived pages lie below this one. Restore them or move them to the trash first",
+            "Darunter liegen archivierte Seiten. Stelle sie zuerst wieder her oder lege sie in den Papierkorb",
+        ));
+    }
     let all = guards::subtree(id)?;
     if all.len() > MOST_AT_ONCE {
         return Err(refuse(
@@ -139,7 +166,6 @@ pub fn erase(pages: &[Id]) -> Result<()> {
         return Ok(());
     }
     attachments::release_of(pages)?;
-    index::forget(pages)?;
     let restrictions: Vec<(Id,)> = statement(
         "SELECT id FROM restriction WHERE page IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
     )
@@ -150,6 +176,10 @@ pub fn erase(pages: &[Id]) -> Result<()> {
     )
     .bind(Json(json!(pages)))
     .execute()?;
+    index::refresh(pages)?;
+    if me()?.is_service {
+        return Ok(());
+    }
     for (id,) in restrictions {
         let item = Restriction::item(id);
         if item.can("delete")? && item.can("share")? {

@@ -132,14 +132,6 @@ pub fn refresh(ids: &[Id]) -> Result<()> {
     })
 }
 
-pub fn forget(ids: &[Id]) -> Result<()> {
-    let ids: Vec<String> = ids.iter().map(Id::to_string).collect();
-    for some in ids.chunks(1000) {
-        acloud::search::remove(some)?;
-    }
-    Ok(())
-}
-
 pub fn everything(after: Option<String>, limit: u32) -> Result<Batch> {
     let after: i64 = after.and_then(|id| id.parse().ok()).unwrap_or(0);
     let limit = limit.min(u32::try_from(AT_ONCE)?);

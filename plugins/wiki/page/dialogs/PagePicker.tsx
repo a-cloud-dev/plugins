@@ -6,7 +6,7 @@ type Props = { label: string; without?: number; selected?: number | null; onPick
 
 export function PagePicker({ label, without, selected, onPick }: Props) {
   const t = useT()
-  const ask = useAsk()
+  const { ask, failed } = useAsk()
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<FoundPage[]>([])
   const asked = useRef('')
@@ -21,7 +21,7 @@ export function PagePicker({ label, without, selected, onPick }: Props) {
   return (
     <Stack gap={2}>
       <SearchField label={label} placeholder={label} value={query} onChange={setQuery} autoFocus />
-      <List label={t('move.results')} empty={t('search.empty')}>
+      <List label={t('move.results')} empty={t(failed ? 'load.failed' : 'search.empty')}>
         {found
           .filter((page) => page.id !== without)
           .slice(0, 8)

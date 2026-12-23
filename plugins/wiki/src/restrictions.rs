@@ -46,7 +46,7 @@ pub struct Restrictions {
 #[data]
 pub struct InheritedFrom {
     pub page: Id,
-    pub title: String,
+    pub title: Option<String>,
     pub kind: String,
 }
 
@@ -117,12 +117,20 @@ pub fn list(access: &Access, page: Id) -> Result<Restrictions> {
     )
     .bind(page)
     .rows()?;
+    let named = |id: Id, title: String| match access.page(id, Role::View) {
+        Ok(_) => Some(title),
+        Err(_) => None,
+    };
     Ok(Restrictions {
         view: members(page, "view")?,
         edit: members(page, "edit")?,
         inherited: inherited
             .into_iter()
-            .map(|(page, title, kind)| InheritedFrom { page, title, kind })
+            .map(|(page, title, kind)| InheritedFrom {
+                page,
+                title: named(page, title),
+                kind,
+            })
             .collect(),
     })
 }

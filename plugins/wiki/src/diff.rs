@@ -112,9 +112,29 @@ fn whole(step: Step, text: &str) -> DiffLine {
     }
 }
 
+fn tokens(text: &str) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut start = 0;
+    let mut last: Option<char> = None;
+    for (at, letter) in text.char_indices() {
+        let goes_on = last.is_none_or(|last| {
+            last.is_whitespace() || (last.is_alphanumeric() && letter.is_alphanumeric())
+        });
+        if !goes_on {
+            out.push(&text[start..at]);
+            start = at;
+        }
+        last = Some(letter);
+    }
+    if start < text.len() {
+        out.push(&text[start..]);
+    }
+    out
+}
+
 fn within(old: &str, new: &str) -> Option<DiffLine> {
-    let before: Vec<&str> = old.split_inclusive(' ').collect();
-    let after: Vec<&str> = new.split_inclusive(' ').collect();
+    let before = tokens(old);
+    let after = tokens(new);
     if before.len().max(after.len()) > MOST_WORDS {
         return None;
     }
@@ -235,7 +255,12 @@ mod tests {
     #[test]
     fn a_changed_paragraph_shows_its_changed_words() {
         let found = told(&["Call on channel 12 today"], &["Call on channel 14 today"]);
-        assert_eq!(found, ["Call on channel [-12 ][+14 ]today"]);
+        assert_eq!(found, ["Call on channel[- 12][+ 14] today"]);
+        let found = told(
+            &["Write down length and cargo"],
+            &["Write down length, cargo"],
+        );
+        assert_eq!(found, ["Write down length[- and][+,] cargo"]);
     }
 
     #[test]

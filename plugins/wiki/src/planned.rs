@@ -5,7 +5,8 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::access::Access;
-use crate::content::{self, Publication};
+use crate::content;
+use crate::inputs::PublishInput;
 use crate::jobs::PlannedWork;
 use crate::language::refuse;
 use crate::notify;
@@ -92,7 +93,7 @@ pub fn run(work: &PlannedWork) -> Result<()> {
         let author = BTreeSet::from([work.person.clone()]);
         return notify::tell(&access, "waiting", &page, &draft.title, &author);
     }
-    let publication = Publication {
+    let publication = PublishInput {
         expected: Some(draft.base_number),
         title: draft.title,
         doc: draft.doc.0,

@@ -6,7 +6,7 @@ mod handlers {
 
     use crate::access::Access;
     use crate::comments::{self, CommentInput};
-    use crate::content::{self, Publication};
+    use crate::content;
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
     use crate::inputs::*;
@@ -18,7 +18,8 @@ mod handlers {
     use crate::spaces::{self, SpaceInput};
     use crate::templates::{self, TemplateInput};
     use crate::{
-        attachments, details, home, moves, pages, planned, removal, search, tree, versions, views,
+        attachments, details, home, import, moves, pages, planned, removal, search, tree, versions,
+        views,
     };
 
     fn to_page(id: Id) -> Result<Answer> {
@@ -52,6 +53,14 @@ mod handlers {
     fn create_space(input: Json<SpaceInput>) -> Result<Answer> {
         let space = spaces::create(&me()?, &input)?;
         Ok(redirect(format!("/spaces/{}", space.key)))
+    }
+
+    #[post("/spaces/{key}/import")]
+    fn import_pages(key: String) -> Result<Answer> {
+        let access = Access::load()?;
+        let space = frame::by_key(&access, &key)?.id;
+        import::markdown(&access, space, &files())?;
+        Ok(redirect(format!("/spaces/{key}/pages")))
     }
 
     #[post("/personal")]
@@ -159,8 +168,8 @@ mod handlers {
     }
 
     #[get("/spaces/{key}/export")]
-    fn exported_space(key: String) -> Result<Answer> {
-        details::space_export(&key)
+    fn exported_space(key: String, query: Query<PartQuery>) -> Result<Answer> {
+        details::space_export(&key, query.part.parse().unwrap_or(1))
     }
 
     #[post("/pages")]
@@ -194,7 +203,7 @@ mod handlers {
     fn save_draft(id: Id, input: Json<DraftInput>) -> Result<Answer> {
         let input = input.0;
         let access = Access::load()?;
-        let saved_at = content::save_draft(&access, id, &input.title, input.doc, &files())?;
+        let saved_at = content::save_draft(&access, id, input, &files())?;
         data(&Saved { saved_at })
     }
 
@@ -230,14 +239,7 @@ mod handlers {
         let access = Access::load()?;
         access.editable(id)?;
         attachments::adopt(&access, id, &input.doc, &files())?;
-        let publication = Publication {
-            title: input.title,
-            doc: input.doc,
-            expected: input.expected,
-            summary: input.summary,
-            quiet: input.quiet,
-        };
-        match content::publish(&access, id, publication) {
+        match content::publish(&access, id, input) {
             Ok(_) => to_page(id),
             Err(error) if error.kind() == acloud::ErrorKind::Conflict => {
                 Ok(invalid("version", error.message()))

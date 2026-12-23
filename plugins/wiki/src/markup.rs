@@ -31,7 +31,7 @@ fn has(node: &Value, mark: &str) -> bool {
     marks.into_iter().any(|found| found["type"] == mark)
 }
 
-fn is_web_address(href: &str) -> bool {
+pub fn is_web_address(href: &str) -> bool {
     ["https://", "http://", "mailto:", "/"]
         .iter()
         .any(|start| href.starts_with(start))

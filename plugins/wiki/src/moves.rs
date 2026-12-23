@@ -41,6 +41,24 @@ fn is_inside(candidate: Id, ancestor: Id) -> Result<bool> {
     Ok(found.is_some_and(|(inside,)| inside))
 }
 
+fn hold(page: &WikiPage, to: Id) -> Result<()> {
+    let spaces = json!([page.space, to]);
+    let _held: Vec<(Id,)> = statement(
+        "SELECT id FROM space WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+         ORDER BY id FOR UPDATE",
+    )
+    .bind(Json(spaces))
+    .rows()?;
+    let now = WikiPage::get(page.id)?;
+    if now.space == page.space && now.parent == page.parent {
+        return Ok(());
+    }
+    Err(refuse(
+        "Someone moved this page just now. Try again",
+        "Jemand hat diese Seite gerade verschoben. Versuche es noch einmal",
+    ))
+}
+
 fn change_space(page: &WikiPage, to: Id) -> Result<()> {
     if page.space == to {
         return Ok(());
@@ -96,6 +114,7 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         parent: input.parent,
     };
     require_place(access, place)?;
+    hold(&page, input.space)?;
     if let Some(parent) = input.parent
         && is_inside(parent, id)?
     {
@@ -105,6 +124,9 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         ));
     }
     let is_same_place = page.space == input.space && page.parent == input.parent;
+    if page.space != input.space {
+        guards::require_branch(access, id, guards::Drafts::Refused)?;
+    }
     if !is_same_place {
         statement("UPDATE wiki_page SET parent = $2 WHERE id = $1")
             .bind(id)

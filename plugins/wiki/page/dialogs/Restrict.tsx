@@ -6,7 +6,7 @@ import { Loading } from '../shared/Frame.tsx'
 import type { Party } from '../shared/types.ts'
 import { PeoplePicker, same } from './PeoplePicker.tsx'
 
-type Held = { view: Party[]; edit: Party[]; inherited: { page: number; title: string; kind: string }[] }
+type Held = { view: Party[]; edit: Party[]; inherited: { page: number; title: string | null; kind: string }[] }
 
 function Group({ kind, parties, onChange }: { kind: 'view' | 'edit'; parties: Party[]; onChange: (next: Party[]) => void }) {
   const t = useT()
@@ -30,7 +30,7 @@ function Group({ kind, parties, onChange }: { kind: 'view' | 'edit'; parties: Pa
 
 export function Restrict({ page, act, onClose }: { page: number; act: Act; onClose: () => void }) {
   const t = useT()
-  const ask = useAsk()
+  const { ask, failed } = useAsk()
   const [held, setHeld] = useState<Held | null>(null)
   useEffect(() => {
     void ask<Held | null>(`/pages/${page}/restrictions`, null).then(setHeld)
@@ -44,7 +44,7 @@ export function Restrict({ page, act, onClose }: { page: number; act: Act; onClo
         <Stack gap={4}>
           {held.inherited.map((from) => (
             <Text key={`${from.page}:${from.kind}`} tone="muted">
-              {fill(t(`restrict.inherited.${from.kind}`), { title: from.title })}
+              {fill(t(`restrict.inherited.${from.kind}`), { title: from.title ?? t('restrict.hidden') })}
             </Text>
           ))}
           <Group kind="view" parties={held.view} onChange={(view) => setHeld({ ...held, view })} />
@@ -56,6 +56,8 @@ export function Restrict({ page, act, onClose }: { page: number; act: Act; onClo
             </Button>
           </Row>
         </Stack>
+      ) : failed ? (
+        <Text tone="danger">{t('load.failed')}</Text>
       ) : (
         <Loading />
       )}

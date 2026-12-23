@@ -175,3 +175,10 @@ pub fn titles(list: &Value) -> Vec<String> {
 pub fn is_refused(answer: &Answer) -> bool {
     matches!(answer, Answer::Invalid(_))
 }
+
+pub fn save(wiki: &mut Wiki, page: i64, title: &str, doc: Value) -> Answer {
+    wiki.put(
+        &format!("/pages/{page}/draft"),
+        json!({"title": title, "doc": doc}),
+    )
+}

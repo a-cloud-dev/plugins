@@ -1,3 +1,5 @@
+use std::collections::BTreeSet;
+
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -5,12 +7,15 @@ use acloud::serde_json::{Value, json};
 
 use crate::access::{Access, Role};
 use crate::document;
+use crate::jobs::FileWork;
+use crate::jobs::work::RELEASE_FILES;
 use crate::language::refuse;
 use crate::names::Names;
 use crate::tables::{Attachment, NewAttachment};
 
 const MOST_BYTES: u64 = 25 * 1024 * 1024;
 const MOST_PER_PAGE: i64 = 200;
+const MOST_RELEASED: usize = 500;
 pub const COVER_PREFIX: &str = "attachment:";
 const PICTURES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
@@ -178,7 +183,7 @@ pub fn delete(access: &Access, id: Id) -> Result<Id> {
     let found = Attachment::get(id)?;
     let page = access.editable(found.page)?.page;
     Attachment::delete(id)?;
-    release_if_unused(&[found.blob])?;
+    release_if_unused(vec![found.blob])?;
     statement("UPDATE wiki_page SET cover = '' WHERE id = $1 AND cover = $2")
         .bind(page.id)
         .bind(format!("{COVER_PREFIX}{id}"))
@@ -186,33 +191,44 @@ pub fn delete(access: &Access, id: Id) -> Result<Id> {
     Ok(page.id)
 }
 
-fn release_if_unused(blobs: &[String]) -> Result<()> {
-    if blobs.is_empty() {
-        return Ok(());
-    }
+fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {
     let used: Vec<(String,)> = statement(
         "SELECT DISTINCT blob FROM attachment WHERE blob IN (SELECT jsonb_array_elements_text($1))",
     )
     .bind(Json(json!(blobs)))
     .rows()?;
-    for blob in blobs {
-        if used.iter().all(|(found,)| found != blob) {
-            blobs::release(blob)?;
-        }
+    blobs.retain(|blob| used.iter().all(|(found,)| found != blob));
+    if blobs.len() <= MOST_RELEASED {
+        return blobs.iter().try_for_each(|blob| blobs::release(blob));
+    }
+    for some in blobs.chunks(MOST_RELEASED) {
+        RELEASE_FILES.enqueue(&FileWork {
+            files: some.to_vec(),
+        })?;
     }
     Ok(())
 }
 
 pub fn release_of(pages: &[Id]) -> Result<()> {
-    let rows: Vec<(String,)> = statement(
-        "DELETE FROM attachment WHERE page IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) RETURNING blob",
-    )
-    .bind(Json(json!(pages)))
-    .rows()?;
-    let mut blobs: Vec<String> = rows.into_iter().map(|(blob,)| blob).collect();
-    blobs.sort();
-    blobs.dedup();
-    release_if_unused(&blobs)
+    let mut blobs = BTreeSet::new();
+    loop {
+        let rows: Vec<(String,)> = statement(
+            "DELETE FROM attachment WHERE id IN (
+                 SELECT a.id FROM attachment a
+                 WHERE a.page IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) LIMIT 4000)
+             RETURNING blob",
+        )
+        .bind(Json(json!(pages)))
+        .rows()?;
+        if rows.is_empty() {
+            break;
+        }
+        blobs.extend(rows.into_iter().map(|(blob,)| blob));
+    }
+    let blobs: Vec<String> = blobs.into_iter().collect();
+    blobs
+        .chunks(2000)
+        .try_for_each(|some| release_if_unused(some.to_vec()))
 }
 
 pub fn is_picture_of(page: Id, cover: &str) -> Result<bool> {

@@ -8,7 +8,7 @@ export const same = (one: Party, other: Party): boolean => one.kind === other.ki
 
 export function PeoplePicker({ label, without, onPick }: Props) {
   const t = useT()
-  const ask = useAsk()
+  const { ask, failed } = useAsk()
   const [query, setQuery] = useState('')
   const [found, setFound] = useState<Party[]>([])
   const asked = useRef('')
@@ -26,7 +26,7 @@ export function PeoplePicker({ label, without, onPick }: Props) {
     <Stack gap={2}>
       <SearchField label={label} placeholder={label} value={query} onChange={setQuery} />
       {query.trim() === '' ? null : (
-        <List label={t('people.results')} empty={t('people.none')}>
+        <List label={t('people.results')} empty={t(failed ? 'load.failed' : 'people.none')}>
           {shown.map((party) => (
             <ListItem
               key={`${party.kind}:${party.id}`}

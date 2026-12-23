@@ -108,13 +108,13 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
     if (!(await text.flush())) return
     if (await act.run('put', `/pages/${id}/plan`, { at, summary, quiet: !notify })) setAsking(null)
   }
-  const discard = () => {
+  const discard = async () => {
     text.stop()
-    void act.run('delete', `/pages/${id}/draft`)
+    if (!(await act.run('delete', `/pages/${id}/draft`))) text.resume()
   }
   const empty = !published && text.title === '' && isBlank(text.doc)
   const close = async () => {
-    if (empty) discard()
+    if (empty) await discard()
     else if (await text.flush()) void visit('get', `/pages/${id}`)
   }
   const link = (page: FoundPage) => {
@@ -137,7 +137,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
         </Button>
         <Menu label={t('page.more')} icon="more" items={entries(t, published, text.title.trim() !== '')} onChoose={choose} />
       </AppHeader>
-      {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={discard} onCancel={() => setAsking(null)} /> : null}
+      {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void discard()} onCancel={() => setAsking(null)} /> : null}
       {conflict ? <Conflict busy={act.busy} onPublish={() => void publish(draft.version)} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
       {draft.publish_at === null ? null : (
         <Callout tone="info" title={fill(t('plan.set'), { when: moment(t, draft.publish_at) })}>

@@ -75,19 +75,36 @@ fn view(access: &Access, row: Row) -> Option<SpaceView> {
     })
 }
 
-pub fn spaces(access: &Access, query: &str, archived: bool) -> Result<Vec<SpaceView>> {
-    let rows: Vec<Row> = acloud::db::statement(
-        "SELECT s.id, s.key, s.name, s.description, s.emoji, s.colour, s.kind, s.archived_at IS NOT NULL,
+macro_rules! space_row {
+    ($description:literal) => {
+        concat!("SELECT s.id, s.key, s.name, ", $description, ", s.emoji, s.colour, s.kind, s.archived_at IS NOT NULL,
                 s.home_page, s.default_role,
                 EXISTS (SELECT 1 FROM space_mark m WHERE m.space = s.id AND m.person = $1 AND m.kind = 'star') AS starred,
                 EXISTS (SELECT 1 FROM space_mark m WHERE m.space = s.id AND m.person = $1 AND m.kind = 'watch'),
                 0::bigint
-         FROM space s
+         FROM space s ")
+    };
+}
+
+fn one(access: &Access, id: Id) -> Result<SpaceView> {
+    let row: Option<Row> =
+        acloud::db::statement(concat!(space_row!("s.description"), "WHERE s.id = $2"))
+            .bind(access.me().to_owned())
+            .bind(id)
+            .one()?;
+    row.and_then(|row| view(access, row))
+        .ok_or_else(Error::not_found)
+}
+
+pub fn spaces(access: &Access, query: &str, archived: bool) -> Result<Vec<SpaceView>> {
+    let rows: Vec<Row> = acloud::db::statement(concat!(
+        space_row!("left(s.description, 200)"),
+        "
          WHERE s.id IN (SELECT value::bigint FROM jsonb_array_elements_text($2::jsonb))
            AND (s.archived_at IS NOT NULL) = $3
            AND (strpos(lower(s.name), $4) > 0 OR strpos(lower(s.key), $4) > 0 OR strpos(lower(s.description), $4) > 0)
-         ORDER BY starred DESC, (s.kind = 'personal') DESC, lower(s.name), s.id LIMIT $5",
-    )
+         ORDER BY starred DESC, (s.kind = 'personal') DESC, lower(s.name), s.id LIMIT $5"
+    ))
     .bind(access.me().to_owned())
     .bind(access.space_ids().to_owned())
     .bind(archived)
@@ -136,16 +153,14 @@ impl Frame {
 
     pub fn in_space(access: &Access, space: &Space) -> Result<Self> {
         let mut frame = Self::plain(access)?;
-        frame.enter(access, space.id, space.archived_at.is_some())?;
+        frame.enter(access, space.id)?;
         frame.tree = open_tree(access, space.id, &[])?;
         Ok(frame)
     }
 
     pub fn on_page(access: &Access, page: &WikiPage) -> Result<Self> {
         let mut frame = Self::plain(access)?;
-        if frame.enter(access, page.space, false).is_err() {
-            frame.enter(access, page.space, true)?;
-        }
+        frame.enter(access, page.space)?;
         frame.page = Some(page.id);
         let above = ancestors(access, page.id)?;
         frame.crumbs.extend(above.iter().map(|node| Crumb {
@@ -160,15 +175,8 @@ impl Frame {
         Ok(frame)
     }
 
-    fn enter(&mut self, access: &Access, id: Id, archived: bool) -> Result<()> {
-        let held = self.spaces.iter().find(|space| space.id == id).cloned();
-        let space = match held {
-            Some(space) => Some(space),
-            None => spaces(access, "", archived)?
-                .into_iter()
-                .find(|space| space.id == id),
-        };
-        let space = space.ok_or_else(Error::not_found)?;
+    fn enter(&mut self, access: &Access, id: Id) -> Result<()> {
+        let space = one(access, id)?;
         self.crumbs.push(Crumb {
             label: space.name.clone(),
             path: path_of(&space),

@@ -35,7 +35,7 @@ export type NewVisit = { page: number; person: string; visited_at: string; visit
 export type WikiPage = { id: number; space: number; parent: number | null; position: number; title: string; emoji: string; cover: string; owner: string; state: string; state_at: string | null; published: number | null; excerpt: string; editor: string | null; edited_at: string | null; created_at: string }
 export type NewWikiPage = { space: number; parent?: number | null; position: number; title: string; emoji: string; cover: string; owner: string; state: string; state_at?: string | null; published?: number | null; excerpt: string; editor?: string | null; edited_at?: string | null; created_at: string }
 export type EditPage = { frame: Frame; id: number; draft: DraftView; published: boolean; images: Array<unknown>; others: Array<OtherDraft> }
-export type ExportFiles = { frame: Frame; title: string; back: string; pages: number; markdown: string; html: string }
+export type ExportFiles = { frame: Frame; title: string; back: string; pages: number; part: number; parts: number; markdown: string; html: string }
 export type History = { frame: Frame; id: number; title: string; role: unknown; current: number; versions: Array<VersionRow>; shown: ShownVersion | null; compared: Comparison | null }
 export type Home = { frame: Frame; visited: Array<Recent>; starred: Array<Recent>; updated: Array<Recent>; drafts: Array<Recent> }
 export type Search = { frame: Frame; filter: unknown; place: Backlink | null; hits: Array<Hit>; labels: Array<string>; editors: Array<PersonRef> }
@@ -43,7 +43,7 @@ export type Settings = { frame: Frame; grants: Array<GrantRow>; templates: Array
 export type SpacePages = { frame: Frame }
 export type Spaces = { frame: Frame; query: string; archived: boolean; found: Array<SpaceView> }
 export type Trash = { frame: Frame; trashed: Array<Removed>; archived: Array<Removed> }
-export type WikiPageView = { frame: Frame; page: PageInfo; doc: unknown; images: Array<unknown>; children: Array<Node>; labels: Array<string>; known_labels: Array<string>; reactions: Array<ReactionRow>; backlinks: Array<Backlink>; attachments: Array<AttachmentRow>; comments: Array<CommentRow> }
+export type WikiPageView = { frame: Frame; page: PageInfo; doc: unknown; images: Array<unknown>; children: Array<Node>; labels: Array<string>; known_labels: Array<string>; reactions: Array<ReactionRow>; backlinks: Array<Backlink>; attachments: Array<AttachmentRow>; comments: Array<CommentRow>; comments_cut: boolean }
 export type Frame = { spaces: Array<SpaceView>; space: SpaceView | null; page: number | null; tree: Array<Node>; crumbs: Array<Crumb> }
 export type DraftView = { title: string; doc: unknown; base: number; version: number; saved_at: string | null; publish_at: string | null }
 export type OtherDraft = { person: string; updated_at: string }
@@ -69,7 +69,7 @@ export type DiffLine = { kind: string; parts: Array<DiffPart> }
 export type DiffPart = { kind: string; text: string }
 
 export type GetPath = '/' | '/find/pages' | '/find/people' | `/pages/${string}` | `/pages/${string}/edit` | `/pages/${string}/export` | `/pages/${string}/history` | `/pages/${string}/restrictions` | '/search' | '/spaces' | `/spaces/${string}` | `/spaces/${string}/export` | `/spaces/${string}/pages` | `/spaces/${string}/settings` | `/spaces/${string}/templates` | `/spaces/${string}/trash`
-export type PostPath = '/pages' | `/pages/${string}/attachments` | `/pages/${string}/comments` | `/pages/${string}/copy` | `/pages/${string}/move` | `/pages/${string}/publish` | `/pages/${string}/start` | `/pages/${string}/template` | `/pages/${string}/versions/${string}/restore` | '/personal' | '/spaces'
+export type PostPath = '/pages' | `/pages/${string}/attachments` | `/pages/${string}/comments` | `/pages/${string}/copy` | `/pages/${string}/move` | `/pages/${string}/publish` | `/pages/${string}/start` | `/pages/${string}/template` | `/pages/${string}/versions/${string}/restore` | '/personal' | '/spaces' | `/spaces/${string}/import`
 export type PutPath = `/comments/${string}` | `/comments/${string}/resolved` | `/pages/${string}/draft` | `/pages/${string}/home` | `/pages/${string}/labels` | `/pages/${string}/look` | `/pages/${string}/marks/${string}` | `/pages/${string}/open` | `/pages/${string}/plan` | `/pages/${string}/reaction` | `/pages/${string}/restrictions` | `/pages/${string}/state` | `/spaces/${string}` | `/spaces/${string}/archived` | `/spaces/${string}/grants` | `/spaces/${string}/marks/${string}` | `/spaces/${string}/templates/${string}`
 export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/pages/${string}` | `/pages/${string}/draft` | `/pages/${string}/plan` | `/spaces/${string}` | `/spaces/${string}/templates/${string}`
 

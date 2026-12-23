@@ -80,6 +80,7 @@ pub struct WikiPageView {
     pub backlinks: Vec<Backlink>,
     pub attachments: Vec<AttachmentRow>,
     pub comments: Vec<CommentRow>,
+    pub comments_cut: bool,
 }
 
 #[acloud::view]
@@ -160,6 +161,8 @@ pub struct ExportFiles {
     pub title: String,
     pub back: String,
     pub pages: i64,
+    pub part: i64,
+    pub parts: i64,
     pub markdown: String,
     pub html: String,
 }
@@ -264,6 +267,7 @@ pub fn page(access: &Access, id: Id) -> Result<Answer> {
     } else {
         Vec::new()
     };
+    let (comments, comments_cut) = comments::list(id, access.me())?;
     let answer = show(&WikiPageView {
         page: info(access, &page, found.role, &frame.space)?,
         doc: content::shown_doc(access, &page)?,
@@ -274,10 +278,11 @@ pub fn page(access: &Access, id: Id) -> Result<Answer> {
         reactions: social::reactions(id, access.me())?,
         backlinks: backlinks(access, id)?,
         attachments: attachments::rows(&held)?,
-        comments: comments::list(id, access.me())?,
+        comments,
+        comments_cut,
         frame,
     })?;
-    let live = ["comments", "page", "frame", "doc", "images"];
+    let live = ["comments", "comments_cut", "page", "frame", "doc", "images"];
     Ok(with_files(answer, &held, true).watch(Subject::new("space", page.space), &live))
 }
 

@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use acloud::db::statement;
 use acloud::prelude::*;
-use acloud::serde_json::Value;
+use acloud::serde_json::{Value, to_string};
 
 use crate::access::{Access, PageAccess, Role};
 use crate::document;
@@ -13,6 +13,8 @@ use crate::tables::{Comment, NewComment};
 
 const MOST_CHARACTERS: usize = 10_000;
 const MOST_QUOTE: usize = 400;
+const MOST_BYTES: usize = 48 * 1024;
+const MOST_LISTED: i64 = 400 * 1024;
 
 #[data]
 pub struct CommentInput {
@@ -37,14 +39,27 @@ pub struct CommentRow {
     pub mine: bool,
 }
 
-pub fn list(page: Id, me: &str) -> Result<Vec<CommentRow>> {
+pub fn list(page: Id, me: &str) -> Result<(Vec<CommentRow>, bool)> {
+    let kept: Vec<(Id, bool)> = statement(
+        "SELECT id, size > $2 FROM (
+             SELECT id, coalesce(parent, id) AS thread, sum(octet_length(body::text) + 600)
+                 OVER (ORDER BY coalesce(parent, id) DESC, id) AS size
+             FROM comment WHERE page = $1) one
+         ORDER BY thread DESC, id LIMIT 600",
+    )
+    .bind(page)
+    .bind(MOST_LISTED)
+    .rows()?;
+    let is_cut = kept.iter().any(|(_, over)| *over);
+    let ids: Vec<Id> = kept
+        .into_iter()
+        .filter(|(_, over)| !over)
+        .map(|(id, _)| id)
+        .collect();
     let found = Comment::query()
         .filter(Comment::PAGE.eq(page))
+        .filter(Comment::ID.is_in(ids))
         .order_by(Comment::ID)
-        .page(Page {
-            offset: 0,
-            limit: 500,
-        })
         .all()?;
     let names = Names::of(
         found
@@ -64,14 +79,15 @@ pub fn list(page: Id, me: &str) -> Result<Vec<CommentRow>> {
         created_at: one.created_at,
         edited: one.edited_at.is_some(),
     });
-    Ok(shown.collect())
+    Ok((shown.collect(), is_cut))
 }
 
 fn check_body(body: &Value) -> Result<String> {
     document::check(body)?;
     let text = document::text_of(body);
     let length = text.chars().count();
-    if length > 0 && length <= MOST_CHARACTERS {
+    let is_light = to_string(body)?.len() <= MOST_BYTES;
+    if is_light && length > 0 && length <= MOST_CHARACTERS {
         return Ok(text);
     }
     Err(refuse(
@@ -83,6 +99,7 @@ fn check_body(body: &Value) -> Result<String> {
 pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
     let found = access.page(page, Role::Comment)?;
     found.require_current()?;
+    access.require_open_space(found.page.space, Role::Comment)?;
     check_body(&input.body)?;
     if let Some(parent) = input.parent {
         let thread = Comment::get(parent)?;
@@ -111,6 +128,9 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
 
 fn tell(access: &Access, found: &PageAccess, made: &Comment) -> Result<()> {
     let page = &found.page;
+    if page.published.is_none() {
+        return Ok(());
+    }
     let mentioned: BTreeSet<String> = document::extract(&made.body)
         .mentions
         .iter()
@@ -133,6 +153,7 @@ fn tell(access: &Access, found: &PageAccess, made: &Comment) -> Result<()> {
 fn load(access: &Access, id: Id) -> Result<(Comment, PageAccess)> {
     let one = Comment::get(id)?;
     let found = access.page(one.page, Role::View)?;
+    access.require_open_space(found.page.space, Role::View)?;
     Ok((one, found))
 }
 

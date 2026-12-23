@@ -92,9 +92,9 @@ pub fn page(access: &Access, page: &WikiPage) -> Result<Export> {
     store(access, &page.title, &[part])
 }
 
-pub fn space(access: &Access, space: &Space) -> Result<Export> {
+pub fn space(access: &Access, space: &Space, part: i64) -> Result<(Export, i64)> {
     access.require_space(space.id, Role::View)?;
-    let rows: Vec<(Id, String, i32)> = access
+    let rows: Vec<(Id, String, i32, i64)> = access
         .ask(crate::visible_with!(
             "tree AS (
                  SELECT id, 0 AS depth, ARRAY[position, id] AS path FROM wiki_page
@@ -102,16 +102,18 @@ pub fn space(access: &Access, space: &Space) -> Result<Export> {
                  UNION ALL
                  SELECT c.id, tree.depth + 1, tree.path || ARRAY[c.position, c.id]
                  FROM wiki_page c JOIN tree ON c.parent = tree.id WHERE c.state = 'current')
-             SELECT p.id, p.title, tree.depth FROM tree JOIN wiki_page p ON p.id = tree.id
+             SELECT p.id, p.title, tree.depth, count(*) OVER () FROM tree JOIN wiki_page p ON p.id = tree.id
              WHERE p.published IS NOT NULL AND ",
             crate::may_see!(),
-            " ORDER BY tree.path LIMIT $6"
+            " ORDER BY tree.path LIMIT $6 OFFSET $7"
         ))
         .bind(space.id)
         .bind(MOST_PAGES)
+        .bind((part - 1) * MOST_PAGES)
         .rows()?;
+    let total = rows.first().map_or(0, |row| row.3);
     let mut parts = Vec::with_capacity(rows.len());
-    for (id, title, depth) in rows {
+    for (id, title, depth, _) in rows {
         let doc = content::published_doc(&WikiPage::get(id)?)?;
         parts.push(Part {
             page: id,
@@ -120,5 +122,11 @@ pub fn space(access: &Access, space: &Space) -> Result<Export> {
             doc: doc.unwrap_or_default(),
         });
     }
-    store(access, &space.name, &parts)
+    let count = ((total + MOST_PAGES - 1) / MOST_PAGES).max(1);
+    let name = if count > 1 {
+        format!("{} {part}", space.name)
+    } else {
+        space.name.clone()
+    };
+    Ok((store(access, &name, &parts)?, count))
 }

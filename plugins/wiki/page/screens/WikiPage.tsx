@@ -24,6 +24,7 @@ export type WikiPageData = {
   backlinks: { id: number; title: string }[]
   attachments: Attachment[]
   comments: Remark[]
+  comments_cut: boolean
 }
 
 function Byline({ page, above }: { page: PageInfo; above: Crumb[] }) {
@@ -71,7 +72,7 @@ export function WikiPage(data: WikiPageData) {
       <Labels page={page} labels={data.labels} known={data.known_labels} reactions={data.reactions} canEdit={canEdit} act={act} />
       <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
-      {panel ? <Comments page={page} doc={doc} comments={comments} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
+      {panel ? <Comments page={page} doc={doc} comments={comments} cut={data.comments_cut} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}

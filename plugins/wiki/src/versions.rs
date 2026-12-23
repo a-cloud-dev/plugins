@@ -111,12 +111,12 @@ pub fn list(page: Id) -> Result<Vec<VersionRow>> {
 pub fn restore(access: &Access, page: Id, number: i32) -> Result<i32> {
     access.editable(page)?;
     let old = find(page, number)?;
-    let input = content::Publication {
+    let input = crate::inputs::PublishInput {
         title: old.title,
         doc: old.doc.0,
         expected: None,
         summary: format!("restored:{number}"),
         quiet: false,
     };
-    content::publish(access, page, input)
+    content::bring_out(access, page, input)
 }

@@ -219,6 +219,8 @@ pub fn set_home(access: &Access, page: Id) -> Result<Id> {
     Ok(found.page.space)
 }
 
+const MOST_DELETED: usize = 2000;
+
 pub fn delete(access: &Access, id: Id, key: &str) -> Result<()> {
     access.require_space(id, Role::Admin)?;
     let space = Space::get(id)?;
@@ -237,16 +239,16 @@ pub fn delete(access: &Access, id: Id, key: &str) -> Result<()> {
     let pages: Vec<(Id,)> = statement("SELECT id FROM wiki_page WHERE space = $1 LIMIT 5000")
         .bind(id)
         .rows()?;
-    if pages.len() > 900 {
+    if pages.len() > MOST_DELETED {
         return Err(refuse(
-            "This space has more than 900 pages. Delete some pages for good first",
-            "Dieser Bereich hat mehr als 900 Seiten. Lösche zuerst einige endgültig",
+            "This space has more than 2,000 pages. Delete some pages for good first",
+            "Dieser Bereich hat mehr als 2.000 Seiten. Lösche zuerst einige endgültig",
         ));
     }
     let ids: Vec<Id> = pages.into_iter().map(|(page,)| page).collect();
     crate::attachments::release_of(&ids)?;
-    index::forget(&ids)?;
     Space::delete(id)?;
+    index::refresh(&ids)?;
     Space::item(id).unregister()
 }
 

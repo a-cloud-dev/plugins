@@ -1,14 +1,15 @@
-import { AppHeader, FileLink, List, ListItem, Row, Section, Text, useT } from '@a-cloud/ui'
+import { AppHeader, Callout, FileLink, List, ListItem, Row, Section, Text, ToggleChip, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
-export type ExportData = { frame: FrameData; title: string; back: string; pages: number; markdown: string; html: string }
+export type ExportData = { frame: FrameData; title: string; back: string; pages: number; part: number; parts: number; markdown: string; html: string }
 
-export function ExportFiles({ frame, title, back, pages, markdown, html }: ExportData) {
+export function ExportFiles({ frame, title, back, pages, part, parts, markdown, html }: ExportData) {
   const t = useT()
   const act = useAct()
+  const visit = useVisit()
   return (
     <Frame title={fill(t('export.title'), { title })} frame={frame} at="page" act={act}>
       <AppHeader title={fill(t('export.title'), { title })} />
@@ -18,6 +19,15 @@ export function ExportFiles({ frame, title, back, pages, markdown, html }: Expor
           <FileLink label={t('export.html')} file={html} />
           <FileLink label={t('export.markdown')} file={markdown} />
         </Row>
+        {parts > 1 ? (
+          <Callout tone="warning" title={fill(t('export.parts'), { part, parts })}>
+            <Row gap={2} wrap>
+              {Array.from({ length: Math.min(parts, 50) }, (_, at) => at + 1).map((one) => (
+                <ToggleChip key={one} label={fill(t('export.part'), { n: one })} pressed={one === part} onChange={() => void visit('get', `${back}/export?part=${one}`)} />
+              ))}
+            </Row>
+          </Callout>
+        ) : null}
       </Section>
       <List>
         <ListItem title={fill(t('export.back'), { title })} to={back} leading={[{ kind: 'icon', icon: 'note', label: t('page') }]} />

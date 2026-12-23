@@ -7,7 +7,7 @@ import { useMentions, withMentions, withoutMentions } from '../shared/people.ts'
 import { type PageInfo, type Remark } from '../shared/types.ts'
 import { Reader } from './Reader.tsx'
 
-type Panel = { page: PageInfo; doc: Doc | null; comments: Remark[]; canComment: boolean; act: Act; onClose: () => void }
+type Panel = { page: PageInfo; doc: Doc | null; comments: Remark[]; cut: boolean; canComment: boolean; act: Act; onClose: () => void }
 type NoteProps = { label: string; value?: Doc; onSend: (body: Doc) => Promise<boolean> }
 
 function Note({ label, value, onSend }: NoteProps) {
@@ -62,7 +62,7 @@ function Thread({ first, replies, page, act, canComment }: { first: Remark; repl
   )
 }
 
-export function Comments({ page, doc, comments, canComment, act, onClose }: Panel) {
+export function Comments({ page, doc, comments, cut, canComment, act, onClose }: Panel) {
   const t = useT()
   const [showResolved, setShowResolved] = useState(false)
   const [quoting, setQuoting] = useState(false)
@@ -91,6 +91,7 @@ export function Comments({ page, doc, comments, canComment, act, onClose }: Pane
           <Thread key={first.id} first={first} replies={comments.filter((one) => one.parent === first.id)} page={page} act={act} canComment={canComment} />
         ))}
       </Stack>
+      {cut ? <Text tone="muted">{t('comments.cut')}</Text> : null}
       {canComment ? (
         <Stack gap={2}>
           <Note label={t('comments.add')} onSend={post} />

@@ -1,6 +1,9 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use crate::access::Access;
+use crate::language::refuse;
+
 pub fn rebuild(page: Id) -> Result<()> {
     statement(
         "WITH RECURSIVE sub AS (
@@ -35,4 +38,35 @@ pub fn subtree(page: Id) -> Result<Vec<Id>> {
     .bind(page)
     .rows()?;
     Ok(rows.into_iter().map(|(id,)| id).collect())
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Drafts {
+    Allowed,
+    Refused,
+}
+
+pub fn require_branch(access: &Access, page: Id, drafts: Drafts) -> Result<()> {
+    let found: Option<(bool,)> = access
+        .ask(crate::visible_with!(
+            "sub AS (
+                 SELECT id FROM wiki_page WHERE id = $5
+                 UNION ALL SELECT c.id FROM wiki_page c JOIN sub ON c.parent = sub.id)
+             SELECT EXISTS (
+                 SELECT 1 FROM wiki_page p JOIN sub ON sub.id = p.id
+                 WHERE p.owner <> $1 AND p.space NOT IN (SELECT id FROM my_admin)
+                   AND ((p.published IS NULL AND $6)
+                        OR EXISTS (SELECT 1 FROM guard g WHERE g.page = p.id
+                                   AND g.restriction NOT IN (SELECT id FROM my_key))))"
+        ))
+        .bind(page)
+        .bind(drafts == Drafts::Refused)
+        .one()?;
+    if found == Some((false,)) {
+        return Ok(());
+    }
+    Err(refuse(
+        "There are pages below this one that you may not change",
+        "Unter dieser Seite liegen Seiten, die du nicht ändern darfst",
+    ))
 }

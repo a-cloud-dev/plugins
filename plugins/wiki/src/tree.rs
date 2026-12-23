@@ -39,7 +39,9 @@ pub fn children(access: &Access, space: Id, parent: Option<Id>) -> Result<Vec<No
     let rows: Vec<Row> = access
         .ask(crate::visible!(
             "SELECT p.id, p.parent, p.title, p.emoji, p.published IS NOT NULL,
-                    EXISTS (SELECT 1 FROM wiki_page c WHERE c.space = p.space AND c.parent = p.id AND c.state = 'current')
+                    EXISTS (SELECT 1 FROM wiki_page c WHERE c.space = p.space AND c.parent = p.id AND c.state = 'current' AND ",
+            crate::sees!("c"),
+            ")
              FROM wiki_page p
              WHERE p.space = $5 AND (p.parent = $6 OR ($6::bigint IS NULL AND p.parent IS NULL)) AND p.state = 'current' AND ",
             crate::may_see!(),
@@ -103,7 +105,9 @@ fn levels(
     let rows: Vec<Row> = access
         .ask(crate::visible!(
             "SELECT p.id, p.parent, p.title, p.emoji, p.published IS NOT NULL,
-                    EXISTS (SELECT 1 FROM wiki_page c WHERE c.space = p.space AND c.parent = p.id AND c.state = 'current')
+                    EXISTS (SELECT 1 FROM wiki_page c WHERE c.space = p.space AND c.parent = p.id AND c.state = 'current' AND ",
+            crate::sees!("c"),
+            ")
              FROM wiki_page p
              WHERE p.space = $5 AND p.state = 'current'
                AND (p.parent IS NULL OR p.parent IN (SELECT value::bigint FROM jsonb_array_elements_text($6::jsonb))) AND ",

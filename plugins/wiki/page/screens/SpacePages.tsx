@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, IconButton, Menu, Section, Spacer, Text, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, FileField, IconButton, Menu, Row, Section, Spacer, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct, type Act } from '../shared/act.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -7,16 +7,45 @@ import { reaches, type FrameData, type Space } from '../shared/types.ts'
 
 export type SpacePagesData = { frame: FrameData }
 
-function Header({ space, act }: { space: Space; act: Act }) {
+function Import({ space, onDone }: { space: Space; onDone: () => void }) {
+  const t = useT()
+  const visit = useVisit()
+  const [error, setError] = useState<string | undefined>()
+  const send = async (files: readonly { id: string }[]) => {
+    if (files.length === 0) return
+    const [failure] = Object.values(await visit('post', `/spaces/${space.key}/import`, {}, { files: files.map((file) => file.id) }))
+    setError(failure)
+    if (failure === undefined) onDone()
+  }
+  return (
+    <Section title={t('import')} hint={t('import.help')}>
+      <FileField label={t('import.files')} accept=".md,.markdown,.txt" multiple error={error} onChange={(files) => void send(files)} />
+      <Row>
+        <Button onPress={onDone}>{t('cancel')}</Button>
+      </Row>
+    </Section>
+  )
+}
+
+function Header({ space, act, onImport }: { space: Space; act: Act; onImport?: () => void }) {
   const t = useT()
   const visit = useVisit()
   const mark = (name: string, on: boolean) => void act.run('put', `/spaces/${space.key}/marks/${name}`, { on })
+  const items = [
+    { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/spaces/${space.key}` },
+    { id: 'export', label: t('space.export'), icon: 'download' as const },
+    ...(onImport ? [{ id: 'import', label: t('import'), icon: 'plus' as const }] : []),
+  ]
+  const choose = (id: string) => {
+    if (id === 'export') void visit('get', `/spaces/${space.key}/export`)
+    if (id === 'import') onImport?.()
+  }
   return (
     <AppHeader title={named(space.emoji, space.name)} colour={space.emoji === '' ? space.colour : undefined}>
       <Spacer />
       <IconButton icon="star" label={t(space.starred ? 'space.unstar' : 'space.star')} pressed={space.starred} onPress={() => mark('star', !space.starred)} />
       <IconButton icon="bell" label={t(space.watching ? 'space.unwatch' : 'space.watch')} pressed={space.watching} onPress={() => mark('watch', !space.watching)} />
-      <Menu label={t('space.menu')} icon="more" items={[{ id: 'link', label: t('page.link'), icon: 'link', copy: `/spaces/${space.key}` }, { id: 'export', label: t('space.export'), icon: 'download' }]} onChoose={(id) => (id === 'export' ? void visit('get', `/spaces/${space.key}/export`) : undefined)} />
+      <Menu label={t('space.menu')} icon="more" items={items} onChoose={choose} />
     </AppHeader>
   )
 }
@@ -24,13 +53,15 @@ function Header({ space, act }: { space: Space; act: Act }) {
 export function SpacePages({ frame }: SpacePagesData) {
   const t = useT()
   const act = useAct()
+  const [importing, setImporting] = useState(false)
   const { space } = frame
   if (!space) return null
   const writable = reaches(space.role, 'edit') && !space.archived
   const add = (parent: number | null) => void act.run('post', '/pages', { space: space.id, parent, title: '', template: '' })
   return (
     <Frame title={space.name} frame={frame} at="pages" act={act} readable>
-      <Header space={space} act={act} />
+      <Header space={space} act={act} onImport={writable ? () => setImporting(true) : undefined} />
+      {importing ? <Import space={space} onDone={() => setImporting(false)} /> : null}
       {space.description === '' ? null : <Text tone="muted">{space.description}</Text>}
       {frame.tree.length === 0 ? (
         <Empty icon="note" title={t('pages.empty')} body={writable ? t('pages.empty.body') : undefined}>

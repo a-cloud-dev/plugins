@@ -52,6 +52,8 @@ pub struct LabelInput {
 pub struct DraftInput {
     pub title: String,
     pub doc: acloud::serde_json::Value,
+    #[serde(default)]
+    pub base: Option<i32>,
 }
 
 #[data]
@@ -100,4 +102,10 @@ pub struct PlanInput {
     pub summary: String,
     #[serde(default)]
     pub quiet: bool,
+}
+
+#[data]
+pub struct PartQuery {
+    #[serde(default)]
+    pub part: String,
 }

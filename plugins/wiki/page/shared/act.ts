@@ -25,10 +25,13 @@ export function useAct(): Act {
   return { run, message, busy, say }
 }
 
-export function useAsk(): <T extends Json>(path: string, otherwise: T) => Promise<T> {
+export function useAsk(): { ask: <T extends Json>(path: string, otherwise: T) => Promise<T>; failed: boolean } {
   const call = useCall()
-  return async <T extends Json>(path: string, otherwise: T) => {
+  const [failed, setFailed] = useState(false)
+  const ask = async <T extends Json>(path: string, otherwise: T) => {
     const { data } = await call('get', path)
+    setFailed(data === undefined)
     return data === undefined ? otherwise : (data as T)
   }
+  return { ask, failed }
 }

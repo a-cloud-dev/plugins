@@ -6,7 +6,7 @@ type Kind = 'mention' | 'issue'
 type Found = { kind: Kind; query: string; hits: { id: number; label: string; text: string }[] }
 
 export function useMentions() {
-  const ask = useAsk()
+  const { ask } = useAsk()
   const known = useRef(new Map<string, number>())
   const [found, setFound] = useState<Found>({ kind: 'mention', query: '', hits: [] })
   const search = async ({ kind, query }: { kind: Kind; query: string }) => {

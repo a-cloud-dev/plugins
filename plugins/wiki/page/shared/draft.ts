@@ -21,7 +21,7 @@ function useTimer() {
   return { start, stop }
 }
 
-function useSender(id: number, start: Text) {
+function useSender(id: number, base: number, start: Text) {
   const call = useCall()
   const latest = useRef(start)
   const saved = useRef(start)
@@ -29,7 +29,7 @@ function useSender(id: number, start: Text) {
   const send = async () => {
     const sent = latest.current
     const sending = files.current
-    const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY }, { files: sending })
+    const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY, base }, { files: sending })
     const failure = Object.values(errors)[0] ?? (data === undefined ? '' : undefined)
     if (failure !== undefined) return { failure: told(failure) }
     saved.current = sent
@@ -40,8 +40,8 @@ function useSender(id: number, start: Text) {
   return { latest, files, add, send, isSaved: () => latest.current === saved.current }
 }
 
-export function useDraft(id: number, start: Text & { saved_at: string | null }) {
-  const { latest, files, add, send, isSaved } = useSender(id, { title: start.title, doc: start.doc })
+export function useDraft(id: number, start: Text & { base: number; saved_at: string | null }) {
+  const { latest, files, add, send, isSaved } = useSender(id, start.base, { title: start.title, doc: start.doc })
   const [text, setText] = useState<Text>(latest.current)
   const [state, setState] = useState<State>({ status: start.saved_at === null ? 'fresh' : 'saved', savedAt: start.saved_at, reason: '' })
   const stopped = useRef(false)
