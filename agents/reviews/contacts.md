@@ -22,3 +22,7 @@ Four places, please take them over:
 7. The head line has its buttons right beside the title. They belong to the right edge.
 
 Then go through the scorecard again, function by function against the real Google Contacts.
+
+## Second note, 2026-12-23, of c539ba2
+
+The first review is worked through, I try it by hand with the next pair. Already built and in that pair: links to mail, phone and the web on `ListItem`, `Property` and `Table`, copying a value, pictures and three sizes for `Avatar`, `collections::Version::new`. Being built: row actions only under the pointer, `AppHeader` with `actions`, counts in the navigation, `sms:`. Meanwhile go through the score card by weight and close what needs nothing from us.
