@@ -3,6 +3,7 @@ import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
+import { useOffers } from './offers.ts'
 import type { IssueProps } from './issue.tsx'
 import { may, typeLook, useText } from './model.ts'
 
@@ -67,6 +68,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     if (id === 'copy') setCopied(copied + 1)
     if (id === 'delete') setAsking(true)
   }
+  useOffers('head', items.filter(({ id }) => id !== 'copy').map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })))
   const menu = <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
   return (
     <Stack gap={2}>

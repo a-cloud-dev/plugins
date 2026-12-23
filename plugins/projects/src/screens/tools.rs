@@ -60,6 +60,7 @@ pub struct Search {
     pub frame: Frame,
     pub names: Names,
     pub found: Found,
+    pub panel: Option<Panel>,
 }
 
 #[acloud::view]

@@ -9,7 +9,7 @@ type BulkBarProps = { ids: number[]; project: ProjectView; projects: ProjectView
 
 const NONE = 'none'
 
-function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number; onYes: () => void; onClose: () => void }) {
+export function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number; onYes: () => void; onClose: () => void }) {
   const t = useText()
   const plural = usePlural()
   return (

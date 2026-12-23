@@ -1,7 +1,7 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { board, frame } from './samples.ts'
+import { board, frame, issue, panel, project } from './samples.ts'
 
 test('the keys can be turned off, sending and closing by key stay', async () => {
   const work = { assigned: [], recent: [], due: [], waiting: [] }
@@ -32,5 +32,43 @@ test('without a project the first button makes one, with example issues if wante
   await page.press(page.find('Button', 'Start with example issues'))
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/projects', data: { name: 'Example project', key: 'EXAM', examples: true } })
+  page.close()
+})
+
+test('the search over all projects opens an issue beside and changes the status by name in every project', async () => {
+  const at = (id: number, projectId: number, statusId: number) => ({ ...issue(id, statusId, null), id, projectId, projectKey: `P${projectId}`, key: `P${projectId}-${id}` })
+  const names = { types: [], statuses: [{ id: 1, projectId: 1, name: 'To Do', category: 'todo', position: 0 }, { id: 2, projectId: 1, name: 'Done', category: 'done', position: 1 }, { id: 3, projectId: 2, name: 'Done', category: 'done', position: 1 }, { id: 4, projectId: 3, name: 'Paid', category: 'done', position: 1 }] }
+  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [at(1, 1, 1), at(2, 2, 3), at(3, 3, 4)], total: 3 } }
+  const sent: unknown[] = []
+  const visit = ({ path, data }: { path: string; data?: unknown }) => {
+    if (path !== '/bulk') return {}
+    sent.push(data)
+    return { value: { changed: (data as { bulk: { ids: number[] } }).bulk.ids.length, failed: 0 } }
+  }
+  const page = await openPage({ view: 'Search', data: { frame, names, found, panel: null }, visit })
+  await page.fire(page.find('Table', 'Search issues'), 'press', '2')
+  expect(page.visits.at(-1)?.path).toBe('/search?issue=P2-2')
+  await page.fire(page.find('Table', 'Search issues'), 'select', ['1', '2', '3'])
+  const status = page.find('Menu', 'Status')
+  expect(status.props.items).toEqual([{ id: 'To Do', label: 'To Do' }, { id: 'Done', label: 'Done' }, { id: 'Paid', label: 'Paid' }])
+  await page.fire(status, 'choose', 'Done')
+  await page.press(page.find('Button', 'Apply'))
+  expect(sent).toEqual([{ bulk: { ids: [1], statusId: 2 } }, { bulk: { ids: [2], statusId: 3 } }])
+  expect(page.find('Toast').props.message).toBe('2 changed, 1 failed')
+  await page.change(page.find('Select', 'Group by'), 'project')
+  expect(page.all('Section').map((section) => section.props.title).sort()).toEqual(['P1', 'P2', 'P3'])
+  page.close()
+})
+
+test('the command menu offers what can be done with the open issue', async () => {
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel }, visit: () => ({}) })
+  await page.press(page.all('Hotkey').find((key) => key.props.keys === '.')!)
+  const options = page.find('CommandPicker').props.options as { id: string; label: string }[]
+  const key = panel.detail.issue.key
+  expect(options[0]).toEqual({ id: 'here:mine', label: `${key}: Assign to me` })
+  expect(options.map(({ id }) => id)).toEqual(expect.arrayContaining(['here:labels', 'here:files', 'here:watch', 'create']))
+  await page.fire(page.find('CommandPicker'), 'choose', 'here:priority')
+  await page.fire(page.find('CommandPicker', 'Change priority'), 'choose', '4')
+  expect(page.visits.at(-1)?.data).toMatchObject({ patch: { priority: 4 } })
   page.close()
 })

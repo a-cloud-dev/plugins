@@ -1,29 +1,35 @@
-import { AppHeader, Empty, Stack, useState } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { AppHeader, Empty, useRef, useState } from '@a-cloud/ui'
 import { listAddress } from './address.ts'
+import { BulkAcross } from './bulk-across.tsx'
 import type { IssueRequest } from './create-issue.tsx'
-import { IssueTable } from './issue-table.tsx'
-import { DEFAULT_COLUMNS, filled } from './list-columns.ts'
-import { useText } from './model.ts'
-import { paging } from './pager.tsx'
-import { QueryBar } from './query-bar.tsx'
+import { IssueList } from './issue-list.tsx'
+import { isWritable, useText } from './model.ts'
+import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
-import type { Found, Frame, Names } from './types.ts'
+import type { Found, Frame, IssueRow, Names, PanelData } from './types.ts'
 
-export function Search({ frame, names, found }: { frame: Frame; names: Names; found: Found }) {
+export function Search({ frame, names, found, panel }: { frame: Frame; names: Names; found: Found; panel?: PanelData | null }) {
   const t = useText()
-  const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
-  const back = listAddress('/search', { q: found.q, offset: found.offset })
-  const saved = frame.filters.find((filter) => filter.query === found.q)
+  const { q, offset } = found
+  const seen = useRef(new Map<number, IssueRow>())
+  for (const issue of found.page.issues) seen.current.set(issue.id, issue)
+  const selected = panel?.detail.issue.key
+  const back = listAddress('/search', { q, offset, issue: selected })
+  const saved = frame.filters.find((filter) => filter.query === q)
   return (
     <Shell frame={frame} title={saved?.name ?? t('prj.nav.search')} active={saved ? `filter${saved.id}` : 'search'} back={back} creating={creating} onCreating={setCreating}>
       <AppHeader title={saved?.name ?? t('prj.nav.search')} />
-      <Stack gap={3}>
-        <QueryBar path="/search" found={found} filters={frame.filters} />
-        {found.page.issues.length === 0 && found.error === null ? <Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} /> : null}
-        {found.page.issues.length > 0 ? <IssueTable label={t('prj.nav.search')} issues={found.page.issues} names={names} columns={filled(DEFAULT_COLUMNS, found.page.issues)} {...paging(found, (offset) => void visit('get', listAddress('/search', { q: found.q, offset })))} /> : null}
-      </Stack>
+      <IssueList
+        {...{ found, names, selected }}
+        path="/search"
+        label={t('prj.nav.search')}
+        filters={frame.filters}
+        canEdit={frame.projects.some(isWritable)}
+        bulk={(chosen) => <BulkAcross {...chosen} frame={frame} names={names} issues={[...seen.current.values()]} />}
+        empty={<Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')} />}
+      />
+      {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={listAddress('/search', { q, offset })} onSubtask={setCreating} /> : null}
     </Shell>
   )
 }

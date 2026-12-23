@@ -31,13 +31,17 @@ pub fn home() -> Result<Answer> {
 
 pub fn search_issues(query: &Asked) -> Result<Answer> {
     let wanted = search::read(&query.q);
+    let panel = beside_any(&query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
     let mut found = tools::found(&query.q, Ok(wanted.clone()), query.offset)?;
     found.exported = export::name(&query.export).to_owned();
     let screen = show(&Search {
         frame: frame()?,
         names: tools::names_of(&found.page.issues)?,
         found,
+        panel,
     })?;
+    let screen = with_files(screen, issue)?;
     match query.export.as_str() {
         "" => Ok(screen),
         _ => Ok(screen.file(

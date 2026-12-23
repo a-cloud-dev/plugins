@@ -99,6 +99,7 @@ pub struct NewIssueBody {
 
 #[acloud::data]
 pub struct Created {
+    pub id: i64,
     pub key: String,
 }
 
@@ -130,6 +131,7 @@ pub struct Voting {
 
 pub fn created(made: &Loaded) -> Created {
     Created {
+        id: made.issue.id.get(),
         key: format!("{}-{}", made.project.key, made.issue.number),
     }
 }

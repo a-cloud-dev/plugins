@@ -100,7 +100,9 @@ function Write(props: IssueProps & { writing: boolean }) {
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Row gap={2}>
         <Avatar {...(name ? { name } : {})} label={name || t('prj.comment.add')} />
-        <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={props.writing} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
+        <Stack gap={0}>
+          <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} autoFocus={props.writing} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
+        </Stack>
         {audiences.length > 1 ? <IconButton icon="lock" label={t('prj.comment.audience')} pressed={limiting} onPress={() => limit(!limiting)} /> : null}
       </Row>
       {limiting ? (

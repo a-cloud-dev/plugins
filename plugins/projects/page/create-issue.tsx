@@ -1,9 +1,10 @@
 import { Button, Checkbox, Dialog, Form, Hotkey, Row, Select, TextField, Toast, useCall, useEffect, useRemember, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
+import { issueAddress } from './address.ts'
 import { securityOptions } from './issue-people.tsx'
 import { get, post } from './generated.ts'
-import { isWritable, PRIORITIES, useText, usualType } from './model.ts'
+import { isWritable, numberOf, PRIORITIES, useText, usualType } from './model.ts'
 import { Rich } from './rich.tsx'
 import { CreateMore, NO_MORE } from './create-more.tsx'
 import type { Epic } from './picks.ts'
@@ -47,8 +48,9 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const visit = useTurn()
   const call = useCall()
   const refusal = useRefusal()
-  const [made, setMade] = useState('')
+  const [made, setMade] = useState<{ key: string; project: string } | null>(null)
   const [writing, setWriting] = useState(false)
+  const [lost, setLost] = useState('')
   const [round, setRound] = useState(0)
   const [draft, setDraft] = useState(EMPTY)
   const [error, setError] = useState('')
@@ -70,10 +72,11 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const priority = draft.priority || String(start?.priority ?? DEFAULT_PRIORITY)
   const isIssue = (chosen?.level ?? 1) === 1
   const sprint = draft.more.sprint ?? String(request?.sprint ?? '')
-  const needsLabels = chosen?.layout?.needs.includes('labels') ?? false
+  const needs = chosen?.layout?.needs ?? []
+  const needsLabels = needs.includes('labels')
   const template = chosen?.layout?.template ?? null
   const description = draft.description ?? template
-  const isWriting = writing || description !== null || (chosen?.layout?.needs.includes('description') ?? false)
+  const isWriting = writing || description !== null || needs.includes('description')
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
   const close = () => {
     setDraft(EMPTY)
@@ -83,10 +86,13 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   }
   const submit = async () => {
     if (!chosen || !project || busy) return
+    const given = sentWith(extra, options.fields)
     const issue = {
       typeId: chosen.id,
       summary: draft.summary.trim(),
-      ...sentWith(extra, options.fields),
+      ...given,
+      dueDate: given.dueDate ?? (draft.more.dueDate || null),
+      points: given.points ?? numberOf(draft.more.points),
       ...(needsLabels ? {} : { labels: draft.more.labels }),
       description,
       assigneeId: assignee || null,
@@ -96,25 +102,31 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
       statusId: request?.status,
       ...(draft.security === null ? {} : { securityId: draft.security === '' ? null : Number(draft.security) }),
     }
-    const missing = missingIn(chosen.layout?.needs ?? [], { ...issue, labels: [...issue.labels, ...(start?.labels ?? [])] })
+    const missing = missingIn(needs, { ...issue, labels: [...issue.labels, ...(start?.labels ?? [])] })
     if (missing.length > 0) {
       const names = missing.map((need) => options.fields.find((field) => `field:${field.id}` === need)?.name ?? t(`prj.layout.${need}`))
       return setError(t('prj.layout.first', { list: names.join(', ') }))
     }
     setBusy(true)
+    setLost('')
     const { data, errors } = await call('post', post(`/${project.key}/issues`), { issue })
     setBusy(false)
     const first = refusal(errors)
     if (first !== undefined) return setError(first)
-    setMade((data as { key: string }).key)
+    const { id, key } = data as { id: number; key: string }
+    const { files } = draft.more
+    setMade({ key, project: project.key })
     if (another) {
       setError('')
-      setDraft({ ...draft, summary: '', description: null, extra: NO_EXTRA })
+      setDraft({ ...draft, summary: '', description: null, extra: NO_EXTRA, more: { ...draft.more, files: [] } })
       setRound(round + 1)
     } else close()
-    void visit('get', get(back as `/${string}/board`))
+    if (files.length === 0) return void visit('get', get(back as `/${string}/board`))
+    const [refused = ''] = Object.values(await visit('post', post(`/issues/${id}/attachments`), { back }, { files }))
+    setLost(refused)
+    if (refused !== '') void visit('get', get(back as `/${string}/board`))
   }
-  const said = made === '' ? null : <Toast key={made} message={t('prj.issue.created', { key: made })} />
+  const said = made === null ? null : <Toast key={made.key} message={[t('prj.issue.created', { key: made.key }), lost].filter(Boolean).join('. ')} action={t('prj.issue.view')} onAction={() => void visit('get', issueAddress(made.project, made.key))} />
   if (!project) return null
   return (
     <>
@@ -130,7 +142,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
           <Select label={t('prj.field.assignee')} search value={assignee} options={[{ value: '', label: t('prj.unassigned') }, ...people.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } as const }))]} onChange={(assignee) => change({ assignee })} />
           {options.security.length > 0 && (chosen?.level ?? 1) < 2 ? <Select label={t('prj.field.security')} value={draft.security ?? standard} options={securityOptions(options.security, t)} onChange={(security) => change({ security })} /> : null}
           {chosen?.layout ? <Needed layout={chosen.layout} catalogue={options} people={people} extra={extra} onChange={(extra) => change({ extra })} /> : null}
-          <CreateMore key={round} more={draft.more} sprint={sprint} sprints={isIssue && project.kind === 'scrum' ? options.sprints : null} epics={isIssue && request?.parent === undefined ? options.epics : null} labels={needsLabels ? null : options.labels} onChange={(more) => change({ more })} />
+          <CreateMore key={round} more={draft.more} sprint={sprint} sprints={isIssue && project.kind === 'scrum' ? options.sprints : null} epics={isIssue && request?.parent === undefined ? options.epics : null} labels={needsLabels ? null : options.labels} needs={needs} onChange={(more) => change({ more })} />
           <Buttons label={t('prj.create')} disabled={busy || !chosen} onClose={close}><Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} /></Buttons>
         </Form>
       </Dialog>

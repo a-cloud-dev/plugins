@@ -9,7 +9,7 @@ export type Asked = { change: Change; what: string }
 
 type MoreProps = { config: Config; people: Person[]; project: ProjectView; projects: ProjectView[]; canPlace: boolean; onRun: (change: Change) => void; onAsk: (asked: Asked) => void }
 
-function Relocate({ projects, onChoose, onClose }: { projects: ProjectView[]; onChoose: (key: string) => void; onClose: () => void }) {
+export function Relocate({ projects, onChoose, onClose }: { projects: ProjectView[]; onChoose: (key: string) => void; onClose: () => void }) {
   const t = useText()
   const [key, setKey] = useState(projects[0]?.key ?? '')
   return (

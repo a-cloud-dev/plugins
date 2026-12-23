@@ -23,6 +23,7 @@ export const general: Texts = {
     deleteWarning: ['Comments, files and history go too. This cannot be undone.', 'Kommentare, Dateien und Verlauf verschwinden mit. Das lässt sich nicht rückgängig machen.'],
     done: ['{changed} changed, {failed} failed', '{changed} geändert, {failed} fehlgeschlagen'],
     label: ['Label', 'Label'],
+    me: ['Me', 'Ich'],
     'place.bottom': ['To the bottom', 'Ganz nach unten'],
     'place.top': ['To the top', 'Ganz nach oben'],
     'preview.one': ['This affects 1 issue.', 'Das betrifft 1 Vorgang.'],

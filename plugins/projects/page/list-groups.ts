@@ -3,7 +3,7 @@ import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
 
-export const GROUPS = ['none', 'status', 'assignee', 'type', 'priority', 'epic'] as const
+export const GROUPS = ['none', 'status', 'assignee', 'type', 'priority', 'epic', 'project'] as const
 export type GroupId = (typeof GROUPS)[number]
 
 export type Group = { id: string; title: string; issues: IssueRow[] }
@@ -21,6 +21,7 @@ function placeOf(group: GroupId, issue: IssueRow, names: Names, t: Text): { id: 
     const at = PRIORITIES.findIndex((priority) => priority.value === issue.priority)
     return { id: String(issue.priority), title: t(PRIORITIES[at]?.key ?? 'prj.field.priority'), order: at }
   }
+  if (group === 'project') return { id: issue.projectKey, title: issue.projectKey, order: 0 }
   if (group === 'epic') return { id: String(issue.parentId), title: issue.parentSummary ?? t('prj.group.noEpic'), order: issue.parentId === null ? 1 : 0 }
   return { id: String(issue.assigneeId), title: issue.assigneeName ?? t('prj.unassigned'), order: issue.assigneeId === null ? 1 : 0 }
 }

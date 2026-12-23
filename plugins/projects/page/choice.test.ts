@@ -176,3 +176,21 @@ test('gadgets show ages, releases, changes and a text', async () => {
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { gadget: { title: 'Where', kind: 'note', query: 'Quay 5' } } })
   page.close()
 })
+
+test('an issue is created with files, a day and points, and can be opened from the message', async () => {
+  const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => (visit.path === '/WEB/issues' ? { value: { id: 9, key: 'WEB-9' } } : { value: visit.method === 'get' ? { types } : null }) })
+  await page.press(page.find('NavAction', 'Create issue'))
+  await page.press(page.find('Button', 'More fields'))
+  await page.change(page.find('DateField', 'Due date'), '2027-01-08')
+  await page.change(page.find('TextField', 'Story points'), '5')
+  await page.fire(page.all('FileField')[0]!, 'change', [{ id: 'f1', name: 'deck.txt', size: 4, type: 'text/plain' }])
+  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.press(page.find('Hotkey', 'Create'))
+
+  const posts = page.visits.filter((visit) => visit.method === 'post')
+  expect(posts[0]).toMatchObject({ path: '/WEB/issues', data: { issue: { dueDate: '2027-01-08', points: 5 } } })
+  expect(posts[1]).toMatchObject({ path: '/issues/9/attachments', data: { back: '/goals' } })
+  await page.fire(page.find('Toast'), 'action', null)
+  expect(page.visits.at(-1)?.path).toBe('/WEB/issues/WEB-9')
+  page.close()
+})

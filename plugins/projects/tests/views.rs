@@ -223,3 +223,21 @@ fn the_summary_counts_only_issues_with_a_chosen_label() {
         assert_eq!(changed.is_empty(), count == 0);
     }
 }
+
+#[test]
+fn the_search_over_all_projects_shows_an_issue_beside_and_creating_tells_the_id() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("OPS");
+    let kind = w.named("OPS", "types", "Task");
+    let sent = json!({"issue": {"typeId": kind, "summary": "Oil the crane"}});
+    let Answer::Data(made) = w.app.visit(Method::Post, "/OPS/issues", &sent) else {
+        panic!("no data");
+    };
+    let made: Value = acloud::serde_json::from_str(&made).unwrap();
+    assert_eq!(made["key"], "OPS-1");
+    let shown = page(&mut w, "/search?issue=OPS-1");
+    assert_eq!(shown["panel"]["detail"]["issue"]["id"], made["id"]);
+    assert_eq!(shown["panel"]["project"]["key"], "OPS");
+    assert!(page(&mut w, "/search")["panel"].is_null());
+}

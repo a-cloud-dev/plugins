@@ -11,6 +11,7 @@ import { IssueKeys } from './issue-keys.tsx'
 import { Worklog } from './issue-worklog.tsx'
 import type { Child } from './create-issue.tsx'
 import { useText } from './model.ts'
+import { useOffers } from './offers.ts'
 import { Rich } from './rich.tsx'
 import type { Doc, PanelData, ProjectView } from './types.ts'
 
@@ -24,7 +25,6 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
   const t = useText()
   const { detail, config } = data
   const level = (config.types.find((type) => type.id === detail.issue.typeId)?.level ?? 1) + 1
-  if (!detail.mayEdit) return null
   const items = [
     { id: 'files', label: t('prj.add.file') },
     ...(config.types.some((type) => type.level === level) ? [{ id: 'subtask', label: t('prj.add.subtask') }] : []),
@@ -32,6 +32,8 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
     { id: 'worklog', label: t('prj.add.time') },
   ]
   const choose = (id: string) => (id === 'subtask' ? onSubtask({ parent: detail.issue.id, childLevel: level }) : onAdd(id as Part))
+  useOffers('add', detail.mayEdit ? items.map(({ id, label }) => ({ id, label: `${detail.issue.key}: ${label}`, run: () => choose(id) })) : [])
+  if (!detail.mayEdit) return null
   return (
     <Row gap={2} wrap>
       {items.map(({ id, label }) => <Button key={id} variant="outlined" onPress={() => choose(id)}>{label}</Button>)}
@@ -107,7 +109,7 @@ export function Issue(props: IssueProps) {
     <Stack gap={3}>
       <Head {...props} />
       <Key keys="m" label={t('prj.comment.add')} onPress={write} />
-      <IssueKeys data={props.data} back={props.back} full={props.full} />
+      <IssueKeys onWrite={write} data={props.data} back={props.back} full={props.full} />
       {props.full ? (
         <Stack gap={6} aside>
           {body}

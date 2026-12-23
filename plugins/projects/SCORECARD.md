@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 159,606 bytes when compressed, of 250 KB, the built plugin 4,644,325. Checked with SDK caa4e90 and a.cloud 5aec211c: `acloud-plugin check` and `build` are green, 212 tests of the server and 107 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 161,757 bytes when compressed, of 250 KB, the built plugin 4,644,973. Checked with SDK caa4e90 and a.cloud 5aec211c: `acloud-plugin check` and `build` are green, 213 tests of the server and 110 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -18,7 +18,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Create in a dialog, also several in a row. *Create a work item and a subtask* | 3 | equal | B, `page/page.test.ts` |
+| Create in a dialog, also several in a row. *Create a work item and a subtask* | 3 | equal | B, `page/page.test.ts`, `page/choice.test.ts`: also with files, a due date and points; the message afterwards opens the issue |
 | Create in a line of the backlog, a column, a day. *Create, edit, and delete work items on the board* | 3 | equal | `page/page.test.ts`, B: typed in the backlog, in a sprint, at the foot of a column, with the plus of a day. The card stood there after 246 ms and the line keeps the focus |
 | Edit every field in place. *Create, edit, and delete work items on the board* | 3 | equal | `tests/domain.rs`, B |
 | Change the status. *Transition an issue*° | 3 | equal | `tests/workflow.rs`, B: by drag, choice and key `s`; a step can ask for fields |
@@ -72,7 +72,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Search in words. *Search and find your issues*° | 3 | equal | `tests/queries.rs`, B |
+| Search in words. *Search and find your issues*° | 3 | equal | `tests/queries.rs`, `tests/views.rs`, `page/work.test.ts`, B: over all projects with groups, columns, order, cells edited in place, an issue beside the list and many changed at once; a status is changed by its name in every project; `32-search-across` |
 | Query language, `was`, `changed`. *JQL fields*, *What is advanced search in Jira Cloud?* | 3 | worse | `tests/queries.rs`, `tests/queries.rs`, `page/choice.test.ts`, B: menus for status, type, assignee, priority and labels write the query, whoever wants to writes it; suggests fields and values. No `membersOf`: the directory does not name the members of a group |
 | Saved and shared filters. *Save your search as a filter* | 2 | equal | `tests/surfaces.rs`, B |
 | List with columns, sorting, groups. *What is the list?* | 3 | worse | `page/page.test.ts`, `page/calendar.test.ts`, B: "Edit in place" makes fields of summary, points, due date and labels; `19-list`. Status, assignee and priority are changed in the bar of the checked issues or beside the list, not in the cell: a cell has no choices (core) |
@@ -370,6 +370,23 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | All pages of a project have the same title in the browser tab | fixed: "Backlog · Harbour website" |
 | No tool shows commits, no webhook | true, stage 5, needs the http client and secrets |
 
+## Ten things that disappoint a person who comes from Jira
+
+Walked on 2026-12-23 on server 5aec211c, with the tasks of a working day.
+
+| Seen | State |
+| --- | --- |
+| The search over all projects is a list to read: no groups, no columns, nothing to change, and a click leaves it | fixed: the same list as in a project, with an issue beside it and changes over several projects, `32-search-across` |
+| The command menu (`.`) does not know the open issue | fixed: it begins with what can be done with it, from the status to a new file, `32-commands-of-an-issue` |
+| No key for labels | fixed: `l` |
+| The field for a comment shrinks to half its width when one begins to write | fixed |
+| A new issue cannot take files, a due date or points along | fixed, under "More fields" |
+| "HARB-36 created" says so and leads nowhere | fixed: "Open" |
+| In a narrow window lists of issues are cut at the status | fixed: rows of two lines, `31-narrow-window` |
+| A card on the board has no menu, nor a right click | true, `Board` has no actions for a card (core) |
+| The menu of a row in the backlog only moves it | true, further actions would stand as signs beside it, five at most (core) |
+| The bar for chosen issues pushes the list down | true, needs a bar that floats (core) |
+
 ## What each role can do, tried on the real server
 
 Every main action was sent as a member and as a viewer, not only the pages opened.
@@ -384,6 +401,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Teams as a unit of planning.
+1. Previous and next on the page of an issue.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.
