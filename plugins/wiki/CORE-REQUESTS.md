@@ -23,71 +23,23 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 - **The text at once.** `RichText readOnly` appears after the rest of the page, up to 0.3 s later. What stands below jumps. Wanted: loaded with the page, or its height kept free.
 - **Mentions stay mentions in the compact field.** They become plain text; the plugin finds the people again by name.
-- **`mod+enter` in the text and in the title.** Both keep every form of Enter for themselves (the text makes a page break of it), so `<Hotkey keys="mod+enter">` never fires where people write. Wanted: publish with it, as in Confluence.
 - **The compact field does not look like a field.** Before the first click, `RichText onSave` is grey text without an edge (`Reading` in `RichField.tsx`). Wanted: the edge of a `TextField` around it when it is empty. The picture of the person stands beside it already and `mod+enter` sends. A `TextField multiline` has the edge, but no mentions and no formatting.
-- **Comments on a passage:** see below, *What a passage needs*.
-- **A block that a plugin fills,** see below, *What a list inside a page needs*.
-- **Search for a page while typing a link**, `searchLinks(query) => Promise<Link[]>`, like `searchPeople`.
-- **Own blocks in the slash menu**, `blocks={[{ key, label, icon, render }]}`, for the list of child pages, pages with a label and an included page.
 - **Very fast typing stops the page.** More than 200 messages in one second end the realm with "This app page stopped" (`flooding` in `remote/realm/realm.ts`). 318 keys at 4 ms each in a `RichText` are enough, at 8 ms they are not. People do not type like that, but programs that fill in text, dictation and tests do. The words are gone, because the plugin has no moment to keep them. Wanted: changes of one field are put together before they are sent, or the realm slows down and does not end.
 - **Words that were not saved** are kept with `useRemember` now. It lives in the tab only and has one place per view. Wanted: a place that survives closing the tab, is emptied at sign-out and belongs to one person.
 - **Ticking with the keyboard.** `RichText readOnly onCheck` works with the mouse only (`editorClick`). The box is no `checkbox` for a screen reader and Tab does not reach it. In the wiki the list of tasks has a button instead; on the page there is no way.
 - **More blocks:** columns, an excerpt that other pages can show.
+- **A comment on a picture.** `onComment` starts from words only. Wanted: the same button on a selected picture, with its `block` and an empty quote.
+- **Pictures in an included page.** The `doc` of a block shows pictures only from `data:` addresses, so the wiki puts the name of the picture there. Wanted: the `images` of the text hold for the blocks in it, too.
+- **More than 50 blocks to choose from.** `blocks` ends at 50 and has no search. The wiki offers the pages seen or changed last; any other page can only be linked. Wanted: `onBlocksearch`, like `onPagesearch`.
+- **Settings of a block.** The report of tasks cannot be narrowed to a person or a day inside the text. Wanted: a button on the block that tells the app its key, so the app can change it.
+- **Arrived and in use:** `mod+enter`, passages with `onComment`, app blocks, `onPagesearch`.
+
 - **Internal links open in the same tab**, and headings have an address (`#heading`).
-
-### What a passage needs
-
-One interface for every app that ties something to a piece of text (comments, tasks from a selection, suggestions, footnotes). It works in `readOnly` and while writing.
-
-```ts
-type Anchor = { block: string; start: number; end: number; quote: string; before: string; after: string }
-type Passage = { id: string; anchor: Anchor; tone?: 'comment' | 'active' }
-
-<RichText
-  passages={Passage[]}
-  passageAction={{ label: string, icon: IconName }}
-  onPassage={(anchor: Anchor) => void}
-  onOpenPassage={(ids: string[]) => void}
-  onPassagesMoved={(moved: { id: string; anchor: Anchor | null }[]) => void}
-/>
-```
-
-- `passageAction` is the button in the small bar over a selection, with a key (Confluence has one, too). It hands over an `Anchor`.
-- `block` is an id the editor gives a block once and keeps when the text around it changes, is split, moved or published. It is an attribute in the document, so the server can read it. `start` and `end` count characters inside the block. A selection over several blocks gives one anchor for the first block up to its end; that is enough.
-- `quote` is the selected text, `before` and `after` up to 32 characters around it. **They let the passage survive an edit** made elsewhere, by an import or in another version: the editor looks in the block first, then for the quote with its surroundings in the whole text. If it finds nothing, the passage is gone.
-- `onPassagesMoved` tells after loading and after a change where a passage is now, or `null`. The app then shows the comment without a mark, with its quote.
-- Several passages may overlap; a click gives all ids. Tab reaches a marked passage, Enter opens it, and a screen reader hears that there is a comment.
-- A picture is a block with `start` and `end` 0 and an empty quote.
-
-The wiki keeps `quote` and `block` with every comment already and gives both back to the page. It would add the rest of the anchor and take "Quote words from the page" out.
-
-### What a list inside a page needs
-
-Confluence puts a report of tasks, the child pages, or pages with a label into the text. All are one thing: a block whose content the app draws and whose settings stand in the document.
-
-```ts
-<RichText blocks={[{
-  kind: 'tasks',
-  label: string, icon: IconName, words: string[],
-  start: Json,
-  render: (settings: Json, change?: (next: Json) => void) => ReactNode,
-  plain: (settings: Json) => string,
-}]} />
-```
-
-- The document holds `{"type": "appBlock", "attrs": {"app": "wiki", "kind": "tasks", "settings": {"who": "", "space": "HAR", "done": ""}}}` and nothing of the result. So **everyone sees only what they may see**, and it is up to date.
-- `render` gets elements of `@a-cloud/ui`, no drawing surface, because the list needs links and boxes to tick. `change` is only there while writing.
-- `label`, `icon` and `words` put it into the slash menu, `start` are the first settings.
-- An unknown kind keeps its place and shows `plain`, so a text survives in an app that does not know the block. `plain` also serves search and export.
-- At most 20 of them in a text, each at most 4 KB of settings.
-
-On the side of the wiki the rest exists: `/tasks` filters by person, space and state for the one who asks, and ticks. The child pages stand in the text as a link with a special address today and would move into such a block.
 
 ## 4. The tree
 
-`Tree` arrived and does nearly everything: levels, emoji, dragging, keys, loading on demand. Left:
+`Tree` arrived and does nearly everything: levels, emoji, dragging, keys, loading on demand, and it opens the way to the current page. Left:
 
-- **Show the current page.** Open branches come from the memory of the browser only (`plugin:<id>:tree:<label>`). Whoever opens a page from the search or from a link does not see it in the tree, although the plugin sends the whole way to it. Wanted: the way to `current` is open whenever `current` changes, and the row is scrolled into view. This is point 1 of the third review and the most noticeable gap. What the plugin does itself: the pages below the home page stand on the first level, so they always show; pages deeper down still wait for this.
 - **Moving on a touch screen.** Dragging needs a mouse.
 
 ## 5. Page layout
@@ -100,12 +52,6 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 - **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.
 - **Found words marked in a `ListItem`:** `marked={string[]}`, words that are set off in `title` and `description` wherever they begin a word. Every list of search results needs it. Today the result shows the right passage, but not where the word stands in it.
 - **A box to tick in a `ListItem`**, `checked` and `onCheck`. The list of tasks has a button that shows only under the mouse on a desktop.
-
-## 6. Dropping files
-
-**Missing:** `FileField` takes files from the file dialog only; a page cannot take dropped files.
-**A user notices:** attachments are chosen in a dialog. Pictures can be pasted and dropped into the text already.
-**Interface:** `FileField` accepts a drop, and `<DropArea onFiles>` around a page.
 
 ## 7. Full text search in the plugin's own tables
 
@@ -135,17 +81,12 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 
 ## 11. The assistant
 
-- **Tools for the assistant:** "list the wiki spaces" and "export a wiki page" would be the first two. A plugin has no way to offer a tool.
 - **Search by meaning** ("berth" finds "mooring").
 
 ## 12. Smaller things
 
 - **The language of the browser:** `me().language` is empty for people who never chose one, although the page is shown in the language of their browser. Templates and errors from the server came in English then. The plugin sends the language along where it writes texts; the errors still come in English.
-- **Language:** `useLocale()` for dates and names of languages in the page; the plugin reads it from a text key today.
-- **Names in the menu of the plugin** come from `page.json` in one language only.
-- **`Toast` with an action** ("Undo" after moving to the trash).
 - **`acloud-plugin dev`** says "this a.cloud offers wiki from another source" when the server answers "migration 1 differs from what was applied". The reason of the server would have shown the mistake at once.
-- **A field for a time of day,** or `DateField` with a time. The plugin uses `DateField` and a `Select` with half hours.
 - **Jobs cannot unregister a shared thing.** `Item::can` and `Item::unregister` ask for a person, so the nightly job that empties the trash leaves the restrictions of erased pages registered. `TestApp` allows it.
 - **`#[table(index(a, b), index(a, c))]`** makes clippy warn about a "duplicated attribute" for every column named twice. The rules forbid `#[allow]`, so three warnings stay in the wiki. Wanted: a spelling clippy does not mistake for attributes.
 - **`jit = off` for the queries of plugins.** PostgreSQL translates a query into machine code once it guesses a cost above 100,000. The guess is far too high for queries with `WITH RECURSIVE`: one that needs 5 ms took 500 ms on 13,000 pages. The wiki wrote its tree so that the guess is right, but every plugin can fall into it, and a plugin cannot change the setting.
@@ -207,4 +148,4 @@ A page is the one others will use most. Its rights come from several things at o
 | `space.home` | space | on the home page of a space, beside the pages changed last | half the width, at most 320 high |
 | `home` | the person | on the overview, below the own tasks | full width, at most 240 high |
 
-`page.block` is the same as *What a list inside a page needs* in entry 3, seen from the other side: the wiki would fill it with its own lists and leave it open to others. An empty slot takes no room. On a phone all of them stand one below the other. What a slot shows is not part of the text, so export and search get a line of plain text from the app that fills it.
+`page.block` is an app block, seen from the other side: the wiki fills it with its own lists today and would leave it open to others. An empty slot takes no room. On a phone all of them stand one below the other. What a slot shows is not part of the text, so export and search get a line of plain text from the app that fills it.
