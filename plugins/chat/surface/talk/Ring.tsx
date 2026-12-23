@@ -9,7 +9,7 @@ export function Ring() {
   const { name, title, room, video } = ringing
   const told = t(video ? 'call.ringsVideo' : 'call.rings').replace('{name}', name)
   return (
-    <aside className="ring" role="alert">
+    <div className="ring" role="alert">
       <Face name={name} />
       <div className="ring-who">
         <b>{told}</b>
@@ -19,6 +19,6 @@ export function Ring() {
         <button type="button" className="button strong" onClick={() => void start(room, !video)}><Icon name={video ? 'video' : 'phone'} /> {t('call.accept')}</button>
         <button type="button" className="button" onClick={() => tell('key', 'decline')}>{t('call.decline')}</button>
       </div>
-    </aside>
+    </div>
   )
 }

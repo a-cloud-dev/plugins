@@ -125,6 +125,8 @@ fn a_hidden_chat_comes_back_with_the_next_message() {
         (&json!(true), &json!(0))
     );
     assert_eq!(line(office.be("ben"))["hidden"], false);
+    let strange = office.be("cleo").act("place", json!({"hidden": true}));
+    assert_eq!(refused(&strange), 404);
 
     office.heard("ben", "One more thing");
     let back = line(office.be("ada"));
