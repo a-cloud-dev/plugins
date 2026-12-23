@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use crate::planning::backlog::{self, Backlog, BacklogAsked};
 use crate::planning::board::{self, Asked, Board, Roadmap};
 use crate::planning::releases::{self, ReleaseView};
-use crate::planning::reports::{self, Report};
+use crate::planning::reports::{self, Report, ReportAsked};
 use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
 use crate::planning::sprints::{self, Renaming, SprintStart, SprintView};
 use crate::project::directory::resolve;
@@ -13,6 +13,8 @@ use crate::transfer::import::{self, ImportResult};
 
 #[acloud::data]
 struct Range {
+    #[serde(default)]
+    kind: String,
     #[serde(default)]
     sprint: Option<i64>,
     #[serde(default)]
@@ -92,8 +94,12 @@ fn show_releases(project: String) -> Result<Json<Vec<ReleaseView>>> {
 
 #[get("/{project}/reports", read_only)]
 fn show_reports(project: String, query: Query<Range>) -> Result<Json<Report>> {
-    let days = query.days.unwrap_or(30);
-    reports::report(resolve(&project)?, query.sprint, days).map(Json)
+    let asked = ReportAsked {
+        kind: query.kind.clone(),
+        sprint: query.sprint,
+        days: query.days.unwrap_or(30),
+    };
+    reports::report(resolve(&project)?, &asked).map(Json)
 }
 
 #[post("/{project}/sprints")]

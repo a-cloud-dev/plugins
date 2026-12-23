@@ -32,8 +32,9 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Bulk change: status, sprint, assignee, priority, version, label, delete | 2 | done | `tests/workflow.rs`, B; 1000 at a time in the backlog, 200 per page of the list, as many as Jira |
 | Roadmap with dates | 2 | partly | months as a board; bars and dependencies need the core |
 | Releases with progress | 2 | done | `tests/workflow.rs` |
-| Burndown, velocity, flow, throughput | 2 | partly | right numbers, `tests/workflow.rs`; shown as lists, no chart |
-| Burnup, control chart, cycle time, sprint report, created and resolved | 2 | missing | stage 4 |
+| Burndown, velocity, flow, throughput | 2 | partly | right numbers, `tests/workflow.rs`; shown as tables with bars, a chart needs the core |
+| Burnup, sprint report, cycle time, time in status, workload, time tracking | 2 | partly | right numbers, `tests/workflow.rs`, B; shown as tables with bars, no control chart. The bars in a sprint count changes after the start by the name of the sprint, so renaming a running sprint loses them |
+| Epic report and version report as reports | 1 | missing | their progress is on the roadmap and in the releases |
 | Dashboard with gadgets | 2 | partly | `tests/surfaces.rs`; no sharing, few gadgets |
 | Notifications, reminders | 3 | done | `tests/surfaces.rs`, `agenda` |
 | Rules (automation) | 2 | partly | `tests/surfaces.rs`; two triggers, no branches, no log |
@@ -81,7 +82,8 @@ Release build of a.cloud 2f877ebd without link-time optimisation, PostgreSQL 16 
 | issue | 90 | 115 | 7 |
 | roadmap | 87 | 92 | 31 |
 | releases | 44 | 47 | 3 |
-| reports | 89 | 92 | 11 |
+| reports, slowest of ten kinds over 180 days: sprint report | 61 | 62 | 36 |
+| reports, slowest single call: cumulative flow | 58 | 80 | 18 |
 | settings | 62 | 92 | 5 |
 | dashboard | 89 | 102 | 5 |
 | search | 60 | 72 | 27 |

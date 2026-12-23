@@ -5,6 +5,7 @@ use crate::access::Level;
 use crate::dashboard;
 use crate::issue::{self, attach};
 use crate::personal;
+use crate::planning::reports::ReportAsked;
 use crate::planning::{backlog, board, releases, reports, setup};
 use crate::project::boards;
 use crate::project::directory::{self, resolve};
@@ -100,10 +101,23 @@ pub fn show_releases(project: &str) -> Result<Answer> {
 pub fn show_reports(project: &str, query: &Range) -> Result<Answer> {
     let id = resolve(project)?;
     let days = query.days.unwrap_or(30).clamp(7, 180);
+    let project = directory::view(id)?;
+    let kind = match query.kind.as_str() {
+        "" if project.kind == "scrum" => "burndown",
+        "" => "flow",
+        kind => kind,
+    };
+    let asked = ReportAsked {
+        kind: kind.to_owned(),
+        sprint: query.sprint,
+        days,
+    };
     show(&ProjectReports {
         frame: frame()?,
-        project: directory::view(id)?,
-        report: reports::report(id, query.sprint, days)?,
+        project,
+        report: reports::report(id, &asked)?,
+        names: tools::names_in(&[id])?,
+        kind: asked.kind,
         sprints: reports::begun(id)?,
         days,
     })

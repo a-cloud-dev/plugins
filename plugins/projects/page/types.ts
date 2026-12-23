@@ -19,7 +19,7 @@ export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[]
 
 export type IssueType = { id: number; name: string; icon: string; color: string; level: number }
 
-export type Status = { id: number; name: string; category: string; position: number }
+export type Status = { id: number; projectId?: number; name: string; category: string; position: number }
 
 export type Column = { id: number; name: string; position: number; wipLimit: number | null; statusIds: number[] }
 
@@ -118,14 +118,21 @@ export type Release = { id: number; name: string; startDate: string | null; rele
 
 export type RoadmapData = { epics: IssueRow[]; progress: { epicId: number; total: number; done: number }[] }
 
+export type Closed = { id: number; key: string; summary: string; at: number; cycle: number; lead: number }
+
 export type Report = {
   sprint: Sprint | null
   sprintDone: number
   sprintOpen: number
-  burndown: { at: number; remaining: number; ideal: number }[]
+  burndown: { at: number; remaining: number; ideal: number; scope: number; done: number }[]
   flow: { at: number; todo: number; progress: number; done: number }[]
   velocity: { sprint: string; committed: number; completed: number }[]
   throughput: { at: number; created: number; resolved: number }[]
+  outcome: { done: IssueRow[]; open: IssueRow[]; removed: IssueRow[]; added: number[] } | null
+  cycle: { count: number; average: number; median: number; most: number; issues: Closed[] } | null
+  stays: { status: string; category: string; issues: number; average: number }[]
+  loads: { name: string; issues: number; points: number; minutes: number }[]
+  tracked: { id: number; key: string; summary: string; estimate: number | null; spent: number; remaining: number | null }[]
 }
 
 export type Gadget = { id: number; title: string; kind: string; query: string; groupBy: string | null }

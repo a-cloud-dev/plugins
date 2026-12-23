@@ -48,7 +48,7 @@ function Details({ project, people, send }: SettingsProps) {
     <Stack gap={4}>
       <TextField label={t('prj.project.name')} required maxLength={80} value={draft.name} onChange={(name) => set({ name })} />
       <TextField label={t('prj.project.description')} multiline maxLength={4000} value={draft.description} onChange={(description) => set({ description })} />
-      <Select label={t('prj.project.colour')} value={draft.color} options={colours.map(([value, name]) => ({ value, label: name === '' ? value : t(`prj.colour.${name}`), mark: { kind: 'avatar', colour: value, square: true } }))} onChange={(color) => set({ color })} />
+      <Select label={t('prj.project.colour')} value={draft.color} options={colours.map(([value, name]) => ({ value, label: name === '' ? value : t(`prj.colour.${name}`) }))} onChange={(color) => set({ color })} />
       <Select label={t('prj.project.lead')} search value={lead} options={leads.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))} onChange={(leadId) => update({ leadId })} />
       <Row gap={2} wrap>
         <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => update(draft)}>{t('prj.save')}</Button>

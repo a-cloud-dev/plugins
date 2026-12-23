@@ -78,6 +78,8 @@ pub struct ProjectReports {
     pub frame: Frame,
     pub project: ProjectView,
     pub report: Report,
+    pub names: Names,
+    pub kind: String,
     pub sprints: Vec<SprintView>,
     pub days: i64,
 }
@@ -103,9 +105,13 @@ pub fn names_of<'a>(rows: impl IntoIterator<Item = &'a IssueRow>) -> Result<Name
     let mut projects: Vec<i64> = rows.into_iter().map(|row| row.project_id).collect();
     projects.sort_unstable();
     projects.dedup();
+    names_in(&projects)
+}
+
+pub fn names_in(projects: &[i64]) -> Result<Names> {
     Ok(Names {
-        types: config::type_views(&projects)?,
-        statuses: config::status_views(&projects)?,
+        types: config::type_views(projects)?,
+        statuses: config::status_views(projects)?,
     })
 }
 

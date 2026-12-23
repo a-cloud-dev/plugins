@@ -172,7 +172,7 @@ test('every main screen shows its tab and its data', async () => {
     ProjectIssues: { frame, project, config, people: [], found, panel: null },
     ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }] }, panel: null },
     ProjectReleases: { frame, project, releases: [] },
-    ProjectReports: { frame, project, sprints: [], days: 30, report: { sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
+    ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
     ProjectSettings: { frame, project, config, boards: board.boards, rules: [], people: [] },
   }

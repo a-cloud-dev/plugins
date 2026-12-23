@@ -39,7 +39,7 @@ export function typeLook(type: IssueType | undefined): { icon: IconName; signal:
 export function statusSignal(status: Status | undefined, all: readonly Status[]): Signal {
   if (!status || status.category === 'todo') return 'gray'
   if (status.category === 'done') return 'green'
-  const first = all.filter((entry) => entry.category === 'progress').sort((a, b) => a.position - b.position)[0]
+  const first = all.filter((entry) => entry.category === 'progress' && entry.projectId === status.projectId).sort((a, b) => a.position - b.position)[0]
   return first === undefined || first.id === status.id ? 'amber' : 'indigo'
 }
 
@@ -107,7 +107,7 @@ export function useText(): (key: string, values?: Record<string, string | number
 
 export function usePlural(): (key: string, count: number) => string {
   const text = useText()
-  return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: count })
+  return (key, count) => text(`${key}.${count === 1 ? 'one' : 'other'}`, { n: new Intl.NumberFormat(text('prj.locale')).format(count) })
 }
 
 export function dayOf(seconds: number): string {

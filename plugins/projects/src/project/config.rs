@@ -24,6 +24,8 @@ pub struct TypeView {
 #[derive(Clone)]
 pub struct StatusView {
     pub id: i64,
+    #[serde(rename = "projectId")]
+    pub project_id: i64,
     pub name: String,
     pub category: String,
     pub position: i32,
@@ -241,6 +243,7 @@ pub fn status_views(projects: &[i64]) -> Result<Vec<StatusView>> {
         .all()?
         .into_iter()
         .map(|s| StatusView {
+            project_id: s.project_id,
             id: s.id.get(),
             name: s.name,
             category: s.category,

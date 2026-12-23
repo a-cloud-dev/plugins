@@ -2,6 +2,7 @@ use std::collections::HashMap;
 
 use acloud::prelude::*;
 
+use super::insight::{self, Cycle, Load, Outcome, Stay, Tracked};
 use super::sprints::SprintView;
 use crate::access::{self, Level};
 use crate::dates::{self, DAY};
@@ -16,6 +17,8 @@ pub struct BurndownPoint {
     pub at: i64,
     pub remaining: f64,
     pub ideal: f64,
+    pub scope: f64,
+    pub done: f64,
 }
 
 #[acloud::data]
@@ -41,6 +44,7 @@ pub struct ThroughputPoint {
 }
 
 #[acloud::data]
+#[derive(Default)]
 #[serde(rename_all = "camelCase")]
 pub struct Report {
     pub sprint: Option<SprintView>,
@@ -50,6 +54,18 @@ pub struct Report {
     pub flow: Vec<FlowPoint>,
     pub velocity: Vec<VelocityBar>,
     pub throughput: Vec<ThroughputPoint>,
+    pub outcome: Option<Outcome>,
+    pub cycle: Option<Cycle>,
+    pub stays: Vec<Stay>,
+    pub loads: Vec<Load>,
+    pub tracked: Vec<Tracked>,
+}
+
+#[derive(Default)]
+pub struct ReportAsked {
+    pub kind: String,
+    pub sprint: Option<i64>,
+    pub days: i64,
 }
 
 fn sprint_of(project: i64, wanted: Option<i64>) -> Result<Option<Sprint>> {
@@ -77,10 +93,11 @@ pub fn begun(project: i64) -> Result<Vec<SprintView>> {
     Ok(found.into_iter().map(SprintView::from).collect())
 }
 
-fn burndown(sprint: &Sprint, issues: &[Issue]) -> Vec<BurndownPoint> {
+fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
     let (Some(start), Some(end)) = (sprint.starts_at, sprint.ends_at) else {
-        return Vec::new();
+        return Ok(Vec::new());
     };
+    let joined = insight::joined(sprint)?;
     let scope: f64 = issues.iter().filter_map(|i| i.points).sum();
     let committed = sprint.committed_points.unwrap_or(0.0).max(scope);
     let last = end
@@ -88,7 +105,7 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Vec<BurndownPoint> {
         .min(dates::now());
     let span = (end - start).max(1) as f64;
     let first_day = start.div_euclid(DAY) * DAY;
-    (0..MAX_POINTS)
+    Ok((0..MAX_POINTS)
         .map(|n| first_day + n * DAY)
         .take_while(|day| *day <= last)
         .map(|day| {
@@ -102,9 +119,15 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Vec<BurndownPoint> {
                 at: day,
                 remaining: scope - done,
                 ideal: committed * (1.0 - elapsed),
+                scope: issues
+                    .iter()
+                    .filter(|i| joined.get(&i.id.get()).is_none_or(|at| *at < day + DAY))
+                    .filter_map(|i| i.points)
+                    .sum(),
+                done,
             }
         })
-        .collect()
+        .collect())
 }
 
 fn first_day(count: i64) -> i64 {
@@ -196,10 +219,8 @@ fn velocity(project: i64) -> Result<Vec<VelocityBar>> {
         .collect())
 }
 
-pub fn report(project: i64, sprint: Option<i64>, count: i64) -> Result<Report> {
-    access::require(project, Level::Viewer)?;
-    let count = count.clamp(7, 180);
-    let sprint = sprint_of(project, sprint)?;
+fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
+    let sprint = sprint_of(project, asked.sprint)?;
     let issues = match &sprint {
         Some(sprint) => Issue::query()
             .filter(Issue::SPRINT_ID.eq(sprint.id.get()))
@@ -207,16 +228,63 @@ pub fn report(project: i64, sprint: Option<i64>, count: i64) -> Result<Report> {
         None => Vec::new(),
     };
     let done = issues.iter().filter(|i| i.resolved_at.is_some()).count();
+    let outcome = match (&sprint, asked.kind.as_str()) {
+        (Some(sprint), "sprint") => Some(insight::outcome(sprint, &issues)?),
+        _ => None,
+    };
     Ok(Report {
         sprint_done: done as i64,
         sprint_open: (issues.len() - done) as i64,
-        burndown: sprint
-            .as_ref()
-            .map(|s| burndown(s, &issues))
-            .unwrap_or_default(),
+        burndown: match &sprint {
+            Some(sprint) => burndown(sprint, &issues)?,
+            None => Vec::new(),
+        },
         sprint: sprint.map(SprintView::from),
-        flow: flow(project, count)?,
-        velocity: velocity(project)?,
-        throughput: throughput(project, count)?,
+        outcome,
+        ..Report::default()
+    })
+}
+
+pub fn report(project: i64, asked: &ReportAsked) -> Result<Report> {
+    access::require(project, Level::Viewer)?;
+    let days = asked.days.clamp(7, 180);
+    let since = first_day(days) * DAY;
+    let nothing = Report::default();
+    Ok(match asked.kind.as_str() {
+        "burndown" | "burnup" | "sprint" => of_sprint(project, asked)?,
+        "velocity" => Report {
+            velocity: velocity(project)?,
+            ..nothing
+        },
+        "flow" => Report {
+            flow: flow(project, days)?,
+            ..nothing
+        },
+        "throughput" => Report {
+            throughput: throughput(project, days)?,
+            ..nothing
+        },
+        "cycle" => Report {
+            cycle: Some(insight::cycle(project, since)?),
+            ..nothing
+        },
+        "stays" => Report {
+            stays: insight::stays(project, since, dates::now())?,
+            ..nothing
+        },
+        "loads" => Report {
+            loads: insight::loads(project)?,
+            ..nothing
+        },
+        "tracked" => Report {
+            tracked: insight::tracked(project)?,
+            ..nothing
+        },
+        _ => Report {
+            flow: flow(project, days)?,
+            velocity: velocity(project)?,
+            throughput: throughput(project, days)?,
+            ..of_sprint(project, asked)?
+        },
     })
 }

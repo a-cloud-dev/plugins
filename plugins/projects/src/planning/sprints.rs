@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
-use crate::issue::fields;
+use crate::issue::{fields, history};
 use crate::project::boards;
 use crate::tables::{Issue, NewSprint, Sprint};
 use crate::{dates, fail, input, signals};
@@ -153,6 +153,8 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
 }
 
 fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
+    let name = |id: i64| Sprint::get(Id::from(id)).map(|sprint| sprint.name);
+    let (old, new) = (name(sprint)?, to.map(name).transpose()?);
     let open = Issue::query()
         .filter(Issue::SPRINT_ID.eq(sprint))
         .filter(Issue::RESOLVED_AT.is_null())
@@ -160,6 +162,7 @@ fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
     for mut issue in open {
         issue.sprint_id = to;
         issue.updated_at = dates::now();
+        history::activity(issue.id.get(), "sprint", Some(old.clone()), new.clone())?;
         issue.update()?;
     }
     Ok(())

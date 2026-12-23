@@ -1,55 +1,43 @@
-import { Empty, List, ListItem, Row, Select, Spacer, Stack, StatusChip, Tabs, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
+import { Empty, Row, Section, Select, Stack, StatusChip, Table, Text, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
-import { dateOf, dayOf, useText } from './model.ts'
+import { IssueTable } from './issue-table.tsx'
+import { useText } from './model.ts'
+import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
 import { Shell } from './shell.tsx'
-import type { Frame, ProjectView, Report, Sprint } from './types.ts'
-
-type Kind = 'burndown' | 'velocity' | 'flow' | 'throughput'
-type Part = { name: string; signal: Signal; value: number }
-type Line = { id: string; title: string; parts: Part[] }
+import type { Frame, Names, ProjectView, Report, Sprint } from './types.ts'
 
 const SPANS = ['14', '30', '90', '180']
-const MOST_LINES = 31
 
-const rounded = (value: number): number => Math.round(value * 10) / 10
-
-function thinned<T>(points: T[]): T[] {
-  const every = Math.ceil(points.length / MOST_LINES)
-  return points.filter((_, index) => (points.length - 1 - index) % every === 0)
-}
-
-function linesOf(kind: Kind, report: Report, t: (key: string) => string): Line[] {
-  const day = (at: number) => ({ id: String(at), title: dateOf(dayOf(at), t) })
-  if (kind === 'burndown') {
-    return thinned(report.burndown).map((point) => ({ ...day(point.at), parts: [{ name: t('prj.report.remaining'), signal: 'indigo', value: point.remaining }, { name: t('prj.report.ideal'), signal: 'gray', value: point.ideal }] }))
-  }
-  if (kind === 'velocity') {
-    return report.velocity.map((bar, index) => ({ id: String(index), title: bar.sprint, parts: [{ name: t('prj.report.committed'), signal: 'gray', value: bar.committed }, { name: t('prj.report.completed'), signal: 'green', value: bar.completed }] }))
-  }
-  if (kind === 'flow') {
-    return thinned(report.flow).map((point) => ({ ...day(point.at), parts: [{ name: t('prj.cat.todo'), signal: 'gray', value: point.todo }, { name: t('prj.cat.progress'), signal: 'blue', value: point.progress }, { name: t('prj.cat.done'), signal: 'green', value: point.done }] }))
-  }
-  return report.throughput
-    .filter((point) => point.created + point.resolved > 0)
-    .slice(-MOST_LINES)
-    .map((point) => ({ ...day(point.at), parts: [{ name: t('prj.report.created'), signal: 'red', value: point.created }, { name: t('prj.report.resolved'), signal: 'green', value: point.resolved }] }))
-}
-
-function Lines({ label, lines }: { label: string; lines: Line[] }) {
-  const peak = Math.max(1, ...lines.flatMap((line) => line.parts.map((part) => part.value)))
-  const marks = (line: Line): Mark[] =>
-    line.parts.flatMap((part): Mark[] => [
-      { kind: 'tag', label: `${part.name}: ${rounded(part.value)}`, signal: part.signal },
-      { kind: 'progress', value: Math.min(1, Math.max(0, part.value / peak)), label: `${part.name}: ${rounded(part.value)}` },
-    ])
+function Outcome({ report, names }: { report: Report; names: Names }) {
+  const t = useText()
+  const { outcome } = report
+  if (outcome === null) return null
+  const added = new Set(outcome.added)
+  const parts = [
+    ['done', outcome.done],
+    ['open', outcome.open],
+    ['added', [...outcome.done, ...outcome.open].filter((issue) => added.has(issue.id))],
+    ['removed', outcome.removed],
+  ] as const
   return (
-    <List label={label}>
-      {lines.map((line) => <ListItem key={line.id} title={line.title} trailing={marks(line)} />)}
-    </List>
+    <Stack gap={4}>
+      {parts.filter(([, issues]) => issues.length > 0).map(([part, issues]) => (
+        <Section key={part} title={`${t(`prj.report.outcome.${part}`)} (${issues.length})`} hint={t('prj.backlog.points', { points: rounded(issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)) })}>
+          <IssueTable label={t(`prj.report.outcome.${part}`)} issues={issues} names={names} columns={['type', 'key', 'points', 'status', 'assignee']} />
+        </Section>
+      ))}
+    </Stack>
   )
+}
+
+function CycleSummary({ report }: { report: Report }) {
+  const t = useText()
+  const { cycle } = report
+  if (cycle === null || cycle.count === 0) return null
+  return <Text>{t('prj.report.cycleSummary', { n: cycle.count, average: lasting(cycle.average, t), median: lasting(cycle.median, t), most: lasting(cycle.most, t) })}</Text>
 }
 
 function SprintSummary({ report }: { report: Report }) {
@@ -66,33 +54,37 @@ function SprintSummary({ report }: { report: Report }) {
   )
 }
 
-type ProjectReportsProps = { frame: Frame; project: ProjectView; report: Report; sprints: Sprint[]; days: number }
+type ProjectReportsProps = { frame: Frame; project: ProjectView; report: Report; names: Names; kind: string; sprints: Sprint[]; days: number }
 
-export function ProjectReports({ frame, project, report, sprints, days }: ProjectReportsProps) {
+export function ProjectReports({ frame, project, report, names, kind: asked, sprints, days }: ProjectReportsProps) {
   const t = useText()
   const visit = useTurn()
-  const isScrum = project.kind === 'scrum'
-  const kinds: Kind[] = isScrum ? ['burndown', 'velocity', 'flow', 'throughput'] : ['flow', 'throughput']
-  const [kind, setKind] = useState<Kind>(kinds[0]!)
+  const kinds = project.kind === 'scrum' ? [...SCRUM_KINDS, ...KINDS] : KINDS
+  const kind = kinds.find((entry) => entry === asked) ?? kinds[0]!
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const base = `/${project.key}/reports`
-  const load = (sprint: string, span: string) => void visit('get', get(`${base}?days=${span}${sprint === '' ? '' : `&sprint=${sprint}`}` as `/${string}/reports`))
   const chosen = String(report.sprint?.id ?? '')
-  const lines = linesOf(kind, report, t)
+  const load = (wanted: { kind?: string; sprint?: string; days?: string }) => {
+    const { sprint, ...rest } = { kind, sprint: chosen, days: String(days), ...wanted }
+    void visit('get', get(`${base}?kind=${rest.kind}&days=${rest.days}${sprint === '' ? '' : `&sprint=${sprint}`}` as `/${string}/reports`))
+  }
+  const ofSprint = kind === 'burndown' || kind === 'burnup' || kind === 'sprint'
+  const table = tableOf(kind, report, project.key, t)
   const spans = SPANS.includes(String(days)) ? SPANS : [...SPANS, String(days)]
+  const isEmpty = kind === 'sprint' ? report.outcome === null : table.rows.length === 0
   return (
     <Shell frame={frame} title={project.name} active="reports" back={base} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="reports" back={base} />
       <Stack gap={3}>
         <Row gap={2} wrap>
-          <Tabs label={t('prj.tab.reports')} active={kind} onChange={(id) => setKind(id as Kind)} items={kinds.map((id) => ({ id, label: t(`prj.report.${id}`) }))} />
-          <Spacer />
-          {kind === 'burndown' && sprints.length > 0 ? <Select compact label={t('prj.field.sprint')} value={chosen} options={sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))} onChange={(next) => load(next, String(days))} /> : null}
-          {kind === 'flow' || kind === 'throughput' ? <Select compact label={t('prj.report.span')} value={String(days)} options={spans.map((span) => ({ value: span, label: t('prj.report.days', { n: span }) }))} onChange={(next) => load(chosen, next)} /> : null}
+          <Select compact label={t('prj.tab.reports')} value={kind} options={kinds.map((id) => ({ value: id, label: t(`prj.report.${id}`) }))} onChange={(next) => load({ kind: next })} />
+          {ofSprint && sprints.length > 0 ? <Select compact label={t('prj.field.sprint')} value={chosen} options={sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))} onChange={(next) => load({ sprint: next })} /> : null}
+          {SPANNED.includes(kind) ? <Select compact label={t('prj.report.span')} value={String(days)} options={spans.map((span) => ({ value: span, label: t('prj.report.days', { n: span }) }))} onChange={(next) => load({ days: next })} /> : null}
         </Row>
-        {kind === 'burndown' ? <SprintSummary report={report} /> : null}
-        {lines.length === 0 ? <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} /> : <Lines label={t(`prj.report.${kind}`)} lines={lines} />}
-        <Text tone="muted" size="small">{t(`prj.report.${kind}.hint`)}</Text>
+        <Text tone="muted">{t(`prj.report.${kind}.hint`)}</Text>
+        {ofSprint ? <SprintSummary report={report} /> : null}
+        {kind === 'cycle' ? <CycleSummary report={report} /> : null}
+        {isEmpty ? <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : <Table label={t(`prj.report.${kind}`)} {...table} />}
       </Stack>
     </Shell>
   )

@@ -1,5 +1,6 @@
 pub mod backlog;
 pub mod board;
+pub mod insight;
 pub mod releases;
 pub mod reports;
 pub mod scope;

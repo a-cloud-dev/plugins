@@ -203,6 +203,8 @@ pub struct Words {
 #[acloud::data]
 pub struct Range {
     #[serde(default)]
+    pub kind: String,
+    #[serde(default)]
     pub sprint: Option<i64>,
     #[serde(default)]
     pub days: Option<i64>,

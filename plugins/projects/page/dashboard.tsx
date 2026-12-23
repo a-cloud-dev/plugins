@@ -31,7 +31,7 @@ function Gadget({ data, names, onRemove }: { data: GadgetData; names: Names; onR
   const visit = useTurn()
   const { gadget, total, error } = data
   return (
-    <Section title={`${gadget.title} (${total})`} hint={gadget.query || undefined}>
+    <Section title={`${gadget.title} (${total})`}>
       <Row gap={1} align="end">
         <IconButton icon="open" label={`${t('prj.release.issues')}: ${gadget.title}`} onPress={() => void visit('get', listAddress('/search', { q: gadget.query }))} />
         <IconButton icon="close" label={`${t('prj.dashboard.remove')}: ${gadget.title}`} onPress={onRemove} />

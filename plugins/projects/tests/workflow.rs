@@ -211,3 +211,75 @@ fn a_flag_is_set_found_and_taken_away() {
     patch(&mut w, issue, json!({"flagged": false}));
     assert!(w.found("flagged is not empty").is_empty());
 }
+
+#[test]
+fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
+    let mut w = World::new();
+    w.send("/", json!({"key": "REP", "name": "Pier", "kind": "scrum"}));
+    let sprint = w.send("/REP/sprints", json!({}))["id"].as_i64().unwrap();
+    let ids: Vec<i64> = ["done", "open", "late", "gone"]
+        .iter()
+        .map(|name| w.issue("REP", name))
+        .collect();
+    let put = |w: &mut World, id: i64, to: Value| w.send(&format!("/issue/{id}/move"), to);
+    for id in [ids[0], ids[1], ids[3]] {
+        patch(&mut w, id, json!({"points": 2, "originalEstimate": 60}));
+        put(&mut w, id, json!({"sprintId": sprint}));
+    }
+    let start = json!({"goal": "", "startsAt": 1_000_000, "endsAt": 4_000_000_000_i64});
+    w.send(&format!("/sprint/{sprint}/start"), start);
+    put(&mut w, ids[2], json!({"sprintId": sprint}));
+    put(&mut w, ids[3], json!({"sprintId": null}));
+    for name in ["In Progress", "Done"] {
+        let status = w.named("REP", "statuses", name);
+        put(&mut w, ids[0], json!({"statusId": status}));
+    }
+    let entry = json!({"minutes": 30, "workedOn": "2026-12-01", "note": ""});
+    w.send(&format!("/issue/{}/worklogs", ids[0]), entry);
+    let keys = |list: &Value| -> Vec<String> {
+        let rows = list.as_array().unwrap().iter();
+        rows.map(|row| row["key"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    let outcome = w.read(&format!("/REP/reports?kind=sprint&sprint={sprint}"))["outcome"].clone();
+    assert_eq!(keys(&outcome["done"]), ["REP-1"]);
+    assert_eq!(keys(&outcome["open"]), ["REP-2", "REP-3"]);
+    assert_eq!(keys(&outcome["removed"]), ["REP-4"]);
+    assert!(
+        outcome["added"]
+            .as_array()
+            .unwrap()
+            .contains(&json!(ids[2]))
+    );
+    w.send(&format!("/sprint/{sprint}/complete"), json!({}));
+    let outcome = w.read(&format!("/REP/reports?kind=sprint&sprint={sprint}"))["outcome"].clone();
+    let open = keys(&outcome["open"]);
+    assert!(
+        ["REP-2", "REP-3"]
+            .iter()
+            .all(|key| open.contains(&(*key).to_owned()))
+    );
+
+    let cycle = w.read("/REP/reports?kind=cycle")["cycle"].clone();
+    assert_eq!(
+        (&cycle["count"], &cycle["issues"][0]["key"]),
+        (&json!(1), &json!("REP-1"))
+    );
+    let stays = w.read("/REP/reports?kind=stays")["stays"].clone();
+    assert_eq!(
+        (&stays[0]["status"], &stays[0]["issues"]),
+        (&json!("To Do"), &json!(4))
+    );
+    let loads = w.read("/REP/reports?kind=loads")["loads"].clone();
+    assert_eq!(
+        (&loads[0]["issues"], &loads[0]["points"]),
+        (&json!(3), &json!(4.0))
+    );
+    let tracked = w.read("/REP/reports?kind=tracked")["tracked"].clone();
+    assert_eq!(
+        (&tracked[0]["key"], &tracked[0]["spent"]),
+        (&json!("REP-1"), &json!(30))
+    );
+    w.act(BEN);
+    assert_eq!(w.get("/REP/reports?kind=loads").status, 404);
+}
