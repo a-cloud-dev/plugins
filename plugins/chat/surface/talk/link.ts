@@ -32,7 +32,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   files: MessageView[] | null
   inCall: { count: number; video: boolean } | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null; leaving: string[] }
 
 export const NOTHING: TalkData = {
   messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, channels: [],
@@ -46,6 +46,7 @@ export type Link = {
   data: TalkData
   rail: Rail
   ringing: Ringing | null
+  leaving: string[]
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>

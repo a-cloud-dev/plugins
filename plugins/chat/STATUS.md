@@ -8,4 +8,4 @@
 
 **Waits for** the next pair (since 2026-12-23): the narrow side bar and counts (CR 1, 11), height (CR 4), focus (CR 3), times (CR 2), `Calendar`. Picture and sound wait for the service (CR 15). I build nothing on `CallRoom`.
 
-**Questions:** the undo waits five seconds in the browser, because no job can act as a person (CR 7). Whoever closes the tab in that time keeps the message. If nobody replies I leave it so and let the text say "Deleting", not "Deleted".
+**Questions:** none. The undo is done as answered: every way out of the conversation deletes at once, only a closed or reloaded tab keeps the message (score card).

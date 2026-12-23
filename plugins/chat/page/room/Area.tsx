@@ -7,6 +7,7 @@ import { startCall } from '../shared/keys.ts'
 import { ownOf, railOf } from '../shared/rail.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
+import { useLeaving } from './leaving.ts'
 import type { Wished } from './Wishes.tsx'
 
 const UNMEASURED = 4000
@@ -85,10 +86,10 @@ export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: S
   const rail = notices || calls ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), data?.room.id)
   const told = notices && first(notices, 60_000)
   const { ringing } = frame
-  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing }
+  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing, leaving: [] }
   const open = talkOf(data, t)
   const left = Math.min(MOST_MESSAGES, MOST_LETTERS - lengthOf(rail) - lengthOf(told) - lengthOf(open))
-  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing }
+  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing, leaving: [] }
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
@@ -139,12 +140,16 @@ export function Area(props: Props) {
   const canvas = useSurface()
   const { frame, area, data, notices, calls, act } = props
   const talk = useTalk(props)
+  const leaving = useLeaving(act, data ? [data.room.id, data.panel, data.at, data.thread?.root].join('|') : '')
   const answer = async ({ id, path, input, files }: Called) => {
+    if (path.endsWith('/say')) leaving.hurry()
     const { ok, value, reason } = await act.ask<Outcome>(path as PostPath, input, files)
     canvas.send('answer', { id, ok, value: value ?? null, reason })
   }
   const heard: Heard = {
     ...talk,
+    remove: (said) => (data ? leaving.remove(data.room.id, String(said)) : undefined),
+    undo: (said) => leaving.undo(String(said)),
     height: (said) => {
       known = said === null ? undefined : Number(said)
       setHeight(known ?? UNMEASURED)
@@ -158,5 +163,5 @@ export function Area(props: Props) {
     shelf: (said) => props.onKey('shelf', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? [])] : []
-  return <Surface name="talk" height={height} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={deskOf(frame, area, data, t, notices, calls)} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <Surface name="talk" height={height} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={{ ...deskOf(frame, area, data, t, notices, calls), leaving: leaving.ids }} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

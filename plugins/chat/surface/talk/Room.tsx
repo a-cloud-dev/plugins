@@ -8,7 +8,6 @@ import { Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
-import { useLeaving } from './useLeaving.ts'
 import { useReading } from './useReading.ts'
 
 function Told() {
@@ -48,10 +47,9 @@ function Thread({ around, pending, quote, onQuote }: PaneProps) {
 }
 
 export function Room() {
-  const { data, t, tell, call } = useLink()
+  const { data, t, tell, call, leaving } = useLink()
   const reading = useReading()
   const pending = usePending()
-  const { leaving, remove, undo } = useLeaving()
   const [quote, setQuote] = useState<{ quote: Quote; inThread: boolean } | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const last = data.messages.findLast((message) => message.mine && message.kind === 'text')
@@ -59,8 +57,8 @@ export function Room() {
     () => ({
       editing,
       leaving,
-      onRemove: remove,
-      onUndo: undo,
+      onRemove: (message: { id: string }) => tell('remove', message.id),
+      onUndo: (id: string) => tell('undo', id),
       onEdit: (id: string | null) => {
         setEditing(id)
         if (id === null) requestAnimationFrame(() => document.querySelector<HTMLElement>('.composer .rich')?.focus())

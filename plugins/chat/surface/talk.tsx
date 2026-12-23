@@ -50,7 +50,7 @@ function useHeight(surface: SurfaceArea<DeskData>): boolean {
 }
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
-  const [{ rail, open, resting, notices, calls, ringing }, setData] = useState(surface.data)
+  const [{ rail, open, resting, notices, calls, ringing, leaving }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   const isFitted = useHeight(surface)
@@ -62,7 +62,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   }, [])
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = (key: string) => texts[key] ?? key
-  const link: Link = { ...fixed, data: open ?? NOTHING, rail, ringing, files, locale: texts.locale ?? 'en', t }
+  const link: Link = { ...fixed, data: open ?? NOTHING, rail, ringing, leaving, files, locale: texts.locale ?? 'en', t }
   const isShown = open !== null && !(resting && innerWidth <= 760)
   if (!isFitted) return null
   return (
