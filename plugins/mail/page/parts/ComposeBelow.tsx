@@ -15,10 +15,10 @@ export function ComposeBelow({ frame, compose, teller, onLeave }: Props) {
   const t = useT()
   const { writing, state, close, discard } = compose
   const [whole, setWhole] = useState(false)
-  const sending = useGo(compose, writing, teller)
+  const sending = useGo(compose, writing)
   if (!writing) return null
   const people = [...writing.to, ...writing.cc, ...writing.bcc].map(nameOf)
-  const isFolded = !whole && !writing.renamed && people.length > 0
+  const isFolded = !whole && !writing.renamed && people.length > 0 && !sending.isRefused
   return (
     <Stack gap={3}>
       <Row gap={2}>
@@ -29,7 +29,7 @@ export function ComposeBelow({ frame, compose, teller, onLeave }: Props) {
         <IconButton icon="open" label={t('compose.window')} onPress={onLeave} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
       </Row>
-      {isFolded ? null : <Heads frame={frame} compose={compose} writing={writing} />}
+      {isFolded ? null : <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />}
       <Words compose={compose} writing={writing} />
       <Row gap={2}>
         <SendButton sending={sending} />

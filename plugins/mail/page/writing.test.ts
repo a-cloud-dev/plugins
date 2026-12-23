@@ -89,7 +89,7 @@ test('a draft that could not be discarded is back in the window', async () => {
 test('people are suggested, and what is no address is said before sending', async () => {
   const page = await mail({ compose: 'new' }, (visit) => (visit.path.startsWith('/suggest') ? { value: [lena] } : { value: { draft: '3', files: [] } }))
   await page.press(page.find('Button', 'Send'))
-  expect(page.find('Toast').props.message).toBe('Add at least one recipient.')
+  expect(page.find('PeopleField', 'To').props.error).toBe('Add at least one recipient.')
   await page.fire(page.find('PeopleField', 'To'), 'search', 'len')
   const { found: offered } = page.find('PeopleField', 'To').props
   expect(offered).toEqual({ query: 'len', people: [{ id: 'lena@example.com', title: 'Lena Park', description: 'lena@example.com' }] })
@@ -97,9 +97,10 @@ test('people are suggested, and what is no address is said before sending', asyn
   await page.fire(page.find('PeopleField', 'To'), 'change', [...(offered?.people ?? []), typed])
   expect(page.find('PeopleField', 'To').props.value).toMatchObject([{ title: 'Lena Park' }, { title: 'tom', invalid: true }])
   await page.press(page.find('Button', 'Send'))
-  expect(page.find('Toast').props.message).toBe('“tom” is not an email address.')
+  expect(page.find('PeopleField', 'To').props.error).toBe('“tom” is not an email address.')
   await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'x', title: 'Tom Fischer <tom@example.net>', typed: true }])
   expect(page.find('PeopleField', 'To').props.value).toEqual([{ id: 'tom@example.net', title: 'Tom Fischer', description: 'tom@example.net' }])
+  expect(page.find('PeopleField', 'To').props.error).toBeUndefined()
 })
 
 test('an answer that failed while the next one is written is kept, and said', async () => {

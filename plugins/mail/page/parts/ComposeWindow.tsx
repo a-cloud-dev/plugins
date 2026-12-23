@@ -25,7 +25,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
     },
   })
   const { writing, state } = compose
-  const sending = useGo(compose, writing, teller)
+  const sending = useGo(compose, writing)
   const draft = writing?.draft ?? item.draft
   useEffect(() => {
     if (draft !== item.draft) windows.change(id, { draft })
@@ -39,7 +39,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
       onSize={(next) => windows.change(id, { size: next })}
       onClose={() => void compose.close().then((closed) => (closed ? done() : undefined))}
     >
-      <Heads frame={frame} compose={compose} writing={writing} />
+      <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />
       <Words compose={compose} writing={writing} />
       <Row gap={2}>
         <Attach compose={compose} />

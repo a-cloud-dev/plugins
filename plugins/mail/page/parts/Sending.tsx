@@ -1,6 +1,6 @@
 import { Button, Dialog, Hotkey, Menu, Row, useState, useT } from '@a-cloud/ui'
 import type { Teller } from '../shared/act.ts'
-import { fill, soon } from '../shared/format.ts'
+import { soon } from '../shared/format.ts'
 import { departures } from '../shared/moments.ts'
 import { isAddress } from '../shared/people.ts'
 import type { Compose } from '../state/useCompose.ts'
@@ -9,25 +9,25 @@ import { forgotFile, type Writing } from '../state/writing.ts'
 import { MomentDialog } from './MomentDialog.tsx'
 
 type Asking = '' | 'subject' | 'file' | 'moment'
-export type Go = { asking: Asking; ask: (asking: Asking) => void; go: (at: Date | null, checked?: boolean) => void; later: Date | null }
+export type Go = { asking: Asking; ask: (asking: Asking) => void; go: (at: Date | null, checked?: boolean) => void; later: Date | null; isRefused: boolean }
 
-export function useGo(compose: Compose, writing: Writing | null, teller: Teller): Go {
-  const t = useT()
+export function useGo(compose: Compose, writing: Writing | null): Go {
   const [asking, ask] = useState<Asking>('')
   const [later, setLater] = useState<Date | null>(null)
+  const [isTried, setTried] = useState(false)
+  const everyone = writing ? [...writing.to, ...writing.cc, ...writing.bcc] : []
+  const isWrong = everyone.length === 0 || everyone.some((one) => !isAddress(one.address))
   const go = (at: Date | null, checked = false) => {
     if (!writing) return
-    const everyone = [...writing.to, ...writing.cc, ...writing.bcc]
-    const wrong = everyone.find((one) => !isAddress(one.address))
-    if (everyone.length === 0) return teller.say(t('recipient.missing'))
-    if (wrong) return teller.say(fill(t('recipient.wrong'), { address: wrong.address }))
+    setTried(isWrong)
+    if (isWrong) return
     setLater(at)
     if (!checked && forgotFile(writing, compose.fileCount())) return ask('file')
     if (!checked && writing.subject.trim() === '') return ask('subject')
     ask('')
     void compose.send(at)
   }
-  return { asking, ask, go, later }
+  return { asking, ask, go, later, isRefused: isTried && isWrong }
 }
 
 export function Later({ sending }: { sending: Go }) {

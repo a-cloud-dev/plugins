@@ -1,6 +1,7 @@
 import { Button, FileField, List, ListItem, RichText, Row, Select, Stack, Text, TextField, useT, type Doc } from '@a-cloud/ui'
-import { size } from '../shared/format.ts'
-import type { Frame, Kept } from '../shared/types.ts'
+import { fill, size } from '../shared/format.ts'
+import { isAddress } from '../shared/people.ts'
+import type { Contact, Frame, Kept } from '../shared/types.ts'
 import type { Compose } from '../state/useCompose.ts'
 import { hasSubject, type Writing } from '../state/writing.ts'
 import { Recipients } from './Recipients.tsx'
@@ -17,19 +18,24 @@ function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void 
   )
 }
 
-export function Heads({ frame, compose, writing }: { frame: Frame; compose: Compose; writing: Writing }) {
+export function Heads({ frame, compose, writing, isRefused }: { frame: Frame; compose: Compose; writing: Writing; isRefused: boolean }) {
   const t = useT()
   const isNamed = hasSubject(writing)
+  const isEmpty = writing.to.length + writing.cc.length + writing.bcc.length === 0
+  const faultOf = (people: Contact[]) => {
+    const wrong = isRefused ? people.find((one) => !isAddress(one.address)) : undefined
+    return wrong ? fill(t('recipient.wrong'), { address: wrong.address }) : undefined
+  }
   return (
     <Stack gap={2}>
       {frame.identities.length > 1 && isNamed ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
       <Row gap={0}>
-        <Recipients label={t('to')} value={writing.to} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
+        <Recipients label={t('to')} value={writing.to} error={isRefused && isEmpty ? t('recipient.missing') : faultOf(writing.to)} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
         {writing.copies ? null : <Button variant="text" onPress={() => compose.set({ copies: true })}>Cc</Button>}
         {writing.blind ? null : <Button variant="text" onPress={() => compose.set({ blind: true })}>Bcc</Button>}
       </Row>
-      {writing.copies ? <Recipients label="Cc" value={writing.cc} onChange={(cc) => compose.set({ cc })} /> : null}
-      {writing.blind ? <Recipients label="Bcc" value={writing.bcc} onChange={(bcc) => compose.set({ bcc })} /> : null}
+      {writing.copies ? <Recipients label="Cc" value={writing.cc} error={faultOf(writing.cc)} onChange={(cc) => compose.set({ cc })} /> : null}
+      {writing.blind ? <Recipients label="Bcc" value={writing.bcc} error={faultOf(writing.bcc)} onChange={(bcc) => compose.set({ bcc })} /> : null}
       {isNamed ? <TextField label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} /> : null}
     </Stack>
   )

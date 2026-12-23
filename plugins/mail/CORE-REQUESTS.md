@@ -71,7 +71,8 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 
 - **What:** `Toast` with an action stays 8 seconds, fixed, and the same words twice in a row are shown once.
 - **What a person notices:** calling back a sent message works for up to 30 seconds, but the button goes after 8. Mail keeps a second one above the list for that reason.
-- **Wished:** `seconds` on `Toast`.
+- **Covers a window:** at 768 px a toast lies on the foot of a `DockWindow` and covers "Send"; with the mouse on it, it stays.
+- **Wished:** `seconds` on `Toast`, and its place above an open `DockWindow`.
 
 ## 11. Smaller ones
 
