@@ -7,7 +7,7 @@ import type { PageInfo, Passage, Remark } from '../shared/types.ts'
 import { Reactions } from './Reactions.tsx'
 import { Reader } from './Reader.tsx'
 
-type Panel = { page: PageInfo; thread: number | null; about: Passage | null; onAbout: (about: Passage | null) => void; comments: Remark[]; cut: boolean; canComment: boolean; linked: boolean; act: Act; onClose: () => void }
+type Panel = { page: PageInfo; thread: number | null; about: Passage | null; onAbout: (about: Passage | null) => void; comments: Remark[]; cut: boolean; canComment: boolean; linked: boolean; writing: boolean; act: Act; onClose: () => void }
 type NoteProps = { label: string; value?: Doc; me?: string; autoFocus?: boolean; onSend: (body: Doc) => Promise<boolean> }
 
 function Note({ label, value, me, autoFocus, onSend }: NoteProps) {
@@ -67,7 +67,7 @@ function Thread({ first, replies, page, act, canComment }: { first: Remark; repl
   )
 }
 
-export function Comments({ page, thread, about, onAbout, comments, cut, canComment, linked, act, onClose }: Panel) {
+export function Comments({ page, thread, about, onAbout, comments, cut, canComment, linked, writing, act, onClose }: Panel) {
   const t = useT()
   const [showResolved, setShowResolved] = useState(false)
   const threads = comments.filter((one) => one.parent === null)
@@ -94,7 +94,7 @@ export function Comments({ page, thread, about, onAbout, comments, cut, canComme
               <IconButton icon="close" label={t('comments.about.drop')} onPress={() => onAbout(null)} />
             </Row>
           )}
-          <Note key={about?.quote ?? ''} label={t('comments.add')} me={page.me} autoFocus={about !== null} onSend={post} />
+          <Note key={about?.quote ?? ''} label={t('comments.add')} me={page.me} autoFocus={writing || about !== null} onSend={post} />
         </Stack>
       ) : null}
       {shown.length === 0 ? <Text tone="muted">{t('comments.empty')}</Text> : null}

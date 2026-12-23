@@ -115,7 +115,7 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Create a page | 1 (`c`) | 2 (Create, Page), or a shortcut |
 | Publish | 1 | 2 (Publish, then Publish in the window) |
 | Edit | 1 (`e`) | 1 (`e`) |
-| Comment | 3 (`m`, line, `Ctrl+Enter`) | not stated |
+| Comment | 2 (`m`, `Ctrl+Enter`) | not stated |
 | Add a label | 2 (label button, `Enter`) | not stated |
 | Search and open | 2 (`/`, result) | 2 (`/`, result) |
 | Move a page | 1 drag, or Shift and an arrow key; 4 with the dialog | 4 (menu, Move, target, Move) |
@@ -127,6 +127,8 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Give a page a status | 2 (Add status, choice) | 2, while writing |
 
 No task takes more steps than there, where the help states them.
+
+**Once more after writing together was built:** the first ten were walked in the browser with one script on a real server, all to the end, and editing after a restore starts from the restored text. Found and corrected: after `m` one had to click into the field first, and what was typed before that ran other shortcuts.
 
 **On a phone:** the first ten were done by touch at 375 pixels, run "phone", all ten to the end, and nothing is wider than the screen. Creating takes two taps there (`+`, Create page). Found and corrected: the dialog for moving showed eight pages of another space before the page with exactly the name that was typed; the name of the space was cut to two letters while writing, because the state of saving stood there twice; restoring had the arrow of an upload.
 

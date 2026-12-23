@@ -5,7 +5,7 @@ import { headOf, Path } from '../shared/Path.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
 export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | 'status' | 'day' | null
-type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void }
+type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void; onWrite: () => void }
 
 function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boolean, wide: boolean, t: (key: string) => string) {
   const canEdit = reaches(page.role, 'edit') && page.state === 'current' && !archived
@@ -31,7 +31,7 @@ function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boo
   return all.filter((entry) => entry !== false)
 }
 
-export function Header({ page, frame, act, wide, panel, comments, onWide, onTool, onComments }: Props) {
+export function Header({ page, frame, act, wide, panel, comments, onWide, onTool, onComments, onWrite }: Props) {
   const t = useT()
   const visit = useVisit()
   const path = `/pages/${page.id}`
@@ -70,7 +70,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
       {canEdit ? <Hotkey keys="e" label={t('page.edit')} onPress={edit} /> : null}
       <Hotkey keys="f" label={t('page.star')} onPress={() => mark('star')} />
       <Hotkey keys="w" label={t('page.watch')} onPress={() => mark('watch')} />
-      <Hotkey keys="m" label={t('comments')} onPress={onComments} />
+      <Hotkey keys="m" label={t('comments')} onPress={onWrite} />
     </AppHeader>
   )
 }

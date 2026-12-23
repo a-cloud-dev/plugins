@@ -102,6 +102,11 @@ export function WikiPage(data: WikiPageData) {
   const canComment = live && reaches(page.role, 'comment')
   const open = comments.filter((one) => one.parent === null && one.resolved_at === null).length
   const close = () => setTool(null)
+  const [writing, setWriting] = useState(false)
+  const toggle = (toWrite: boolean) => {
+    setWriting(toWrite)
+    setPanel(!panel)
+  }
   const threads = useThreads(data, canComment, () => (panel ? undefined : setPanel(true)))
   const waiting = useRef<Promise<unknown>>(Promise.resolve())
   const tick = (item: number, done: boolean) => {
@@ -110,7 +115,7 @@ export function WikiPage(data: WikiPageData) {
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} readable={!wide && data.home === null}>
-      <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => setPanel(!panel)} />
+      <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => toggle(false)} onWrite={() => toggle(true)} />
       <Gone page={page} act={act} />
       <Asks asks={data.asks} act={act} />
       <Cover page={page} attachments={attachments} drawn={data.banner} home={data.home !== null} canEdit={canEdit} act={act} />
@@ -125,7 +130,7 @@ export function WikiPage(data: WikiPageData) {
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />
       <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
-      {panel ? <Comments page={page} thread={threads.thread} about={threads.about} onAbout={threads.setAbout} comments={comments} cut={data.comments_cut} canComment={canComment} linked={data.commenting} act={act} onClose={() => setPanel(false)} /> : null}
+      {panel ? <Comments page={page} thread={threads.thread} about={threads.about} onAbout={threads.setAbout} comments={comments} cut={data.comments_cut} canComment={canComment} linked={data.commenting} writing={writing} act={act} onClose={() => setPanel(false)} /> : null}
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} post={frame.post} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
