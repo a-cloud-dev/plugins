@@ -13,6 +13,24 @@ acloud = { path = "../../../sdk/crates/acloud" }
 [dev-dependencies]
 acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
 
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
+
 [profile.release]
 panic = "abort"
 opt-level = 3

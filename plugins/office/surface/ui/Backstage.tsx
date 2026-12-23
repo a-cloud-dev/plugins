@@ -7,6 +7,7 @@ export type Place = 'info' | 'export'
 
 type Props = {
   name: string
+  back: Words
   formats: readonly Format[]
   onClose: () => void
   onHome: () => void
@@ -44,7 +45,7 @@ function Export({ formats, onExport }: Pick<Props, 'formats' | 'onExport'>) {
   )
 }
 
-export function Backstage({ name, formats, onClose, onHome, onCopy, onPrint, onExport, children }: Props) {
+export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrint, onExport, children }: Props) {
   const say = useWords()
   const [place, setPlace] = useState<Place>('info')
   const first = useRef<HTMLButtonElement>(null)
@@ -61,7 +62,7 @@ export function Backstage({ name, formats, onClose, onHome, onCopy, onPrint, onE
   return (
     <div className="backstage" role="dialog" aria-modal aria-label={say(['File', 'Datei'])} onKeyDown={(event) => event.key === 'Escape' && onClose()}>
       <nav>
-        <button ref={first} type="button" aria-label={say(['Back to the document', 'Zurück zum Dokument'])} onClick={onClose}>
+        <button ref={first} type="button" aria-label={say(back)} onClick={onClose}>
           <ArrowLeft size={20} aria-hidden />
         </button>
         {item(['New', 'Neu'], Plus, onHome)}

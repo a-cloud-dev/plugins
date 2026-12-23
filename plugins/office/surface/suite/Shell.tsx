@@ -1,0 +1,106 @@
+import { MessageSquare } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { OpenFile } from '../core/file.ts'
+import type { Request, Session } from '../core/session.ts'
+import { useStore } from '../core/store.ts'
+import { useWords } from '../core/words.ts'
+import { Backstage } from '../ui/Backstage.tsx'
+import { HostContext } from '../ui/Control.tsx'
+import { FormDialog } from '../ui/FormDialog.tsx'
+import { Conflict, Refused, TitleBar } from '../ui/Frame.tsx'
+import { KeyTips } from '../ui/KeyTips.tsx'
+import { Opening } from '../ui/Opening.tsx'
+import { Ribbon } from '../ui/Ribbon.tsx'
+import { Search } from '../ui/Search.tsx'
+import { useTabs } from '../ui/tabs.ts'
+import { Zoom } from '../ui/Zoom.tsx'
+import { useActions } from './actions.ts'
+import type { App, Area, Parts } from './app.ts'
+import { useOpened, type Opened } from './opened.ts'
+
+type Props<S extends Session> = { app: App<S>; surface: Area; file: OpenFile; dark: boolean }
+type Requests = { current: (request: Request) => void }
+
+function usePrinting(surface: Area, latest: { current: Parts | null }) {
+  const [printing, setPrinting] = useState(false)
+  const print = useCallback(async () => {
+    if (!latest.current) return
+    setPrinting(true)
+    const holder = await latest.current.pages()
+    document.querySelector('.printed')?.remove()
+    document.body.append(holder)
+    setPrinting(false)
+    addEventListener('afterprint', () => holder.remove(), { once: true })
+    surface.print()
+  }, [surface, latest])
+  return { printing, print }
+}
+
+function Loaded<S extends Session>({ app, surface, file, dark, opened, requests }: Props<S> & { opened: Opened<S>; requests: Requests }) {
+  const say = useWords()
+  const { session, saving } = opened
+  const readOnly = !file.writable
+  const field = useRef<HTMLTextAreaElement>(null)
+  const latest = useRef<Parts | null>(null)
+  const [backstage, setBackstage] = useState(false)
+  const { printing, print } = usePrinting(surface, latest)
+  const common = useMemo(() => ({ file: () => setBackstage(true), print: () => void print(), save: () => void saving.now() }), [print, saving])
+  const { form, setForm, open, run, host, press } = useActions({ app, session, readOnly, latest, field, common })
+  const state = useStore(session.store, (held) => held) as ReturnType<S['store']['get']>
+  const parts = app.use({ session, state, file, dark, readOnly, field, run })
+  latest.current = parts
+  requests.current = (request) => request.open && void open(app.named[request.open] ?? request.open)
+  const ribbon = useTabs(parts.tabs)
+  const refocus = () => field.current?.focus({ preventScroll: true })
+  useEffect(() => {
+    void session.run('file.setAuthor', { name: file.person })
+    refocus()
+  }, [session, file.person])
+  const home = () => void saving.now().then(() => surface.send('home'))
+  const close = (then?: () => void) => {
+    setBackstage(false)
+    then?.()
+  }
+  return (
+    <HostContext value={host}>
+      <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
+        <TitleBar file={file} saving={saving} onHome={home}>
+          <Search tabs={parts.tabs} onDone={refocus} />
+          <button type="button" className="aside" title={say(['Comments', 'Kommentare'])} aria-pressed={parts.comments} onClick={() => void open('comments')}>
+            <MessageSquare size={16} aria-hidden />
+            <span>{say(['Comments', 'Kommentare'])}</span>
+          </button>
+        </TitleBar>
+        <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} />
+        <Conflict saving={saving} />
+        {parts.body}
+        {parts.below}
+        <footer className="status">
+          {parts.status}
+          <i />
+          <Zoom zoom={parts.zoom} onZoom={parts.onZoom} />
+        </footer>
+        {backstage ? (
+          <Backstage name={file.name} back={app.words.back} formats={app.formats} onClose={() => close(refocus)} onHome={home} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())} onExport={(extension) => saving.export(extension, () => session.engine.call('save', `file.${extension}`))}>
+            {parts.properties}
+          </Backstage>
+        ) : null}
+        {form ? <FormDialog spec={form} onClose={() => (setForm(null), refocus())} /> : null}
+        {printing ? (
+          <div className="toast" role="status">
+            {say(['Pages are being prepared…', 'Seiten werden vorbereitet …'])}
+          </div>
+        ) : null}
+        <KeyTips />
+        <Refused store={session.store} />
+      </div>
+    </HostContext>
+  )
+}
+
+export function Shell<S extends Session>(props: Props<S>) {
+  const requests = useRef<(request: Request) => void>(() => undefined)
+  const { step, reason, opened, tryPassword } = useOpened(props.app, props.surface, props.file, requests)
+  if (!opened) return <Opening file={props.file} step={step} reason={reason} onHome={() => props.surface.send('home')} onPassword={tryPassword} />
+  return <Loaded key={opened.turn} {...props} opened={opened} requests={requests} />
+}

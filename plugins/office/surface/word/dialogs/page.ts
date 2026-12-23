@@ -1,5 +1,5 @@
 import type { Words } from '../../core/words.ts'
-import type { Params } from '../session.ts'
+import type { Params } from '../../core/session.ts'
 import { send, sendAll, type Make } from './send.ts'
 
 const length = (key: string, words: Words, more: { section?: Words; least?: number } = {}) => ({ key, words, type: 'number' as const, unit: 'length' as const, step: 0.25, least: 0, ...more })

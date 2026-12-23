@@ -1,0 +1,76 @@
+import { useCallback, useMemo, useState, type KeyboardEvent, type RefObject } from 'react'
+import type { Params, Session } from '../core/session.ts'
+import type { FormSpec } from '../ui/FormDialog.tsx'
+import type { Action, Host } from '../ui/ribbon.ts'
+import type { App, Key, Parts } from './app.ts'
+
+const NATIVE = ['copy', 'cut', 'paste']
+const READING = ['copy', 'file', 'print']
+const HISTORY = ['edit.undo', 'edit.redo']
+const COMMON: readonly Key[] = [
+  { key: 'p', id: 'ui.print' },
+  { key: 's', id: 'ui.save' },
+]
+const FIXED: Readonly<Record<string, string>> = { print: 'Mod+P', copy: 'Mod+C', cut: 'Mod+X', paste: 'Mod+V' }
+
+const shown = ({ key, alt, shift }: Key): string => ['Mod', shift && 'Shift', alt && 'Alt', key.toUpperCase()].filter(Boolean).join('+')
+
+type Held<S extends Session> = {
+  app: App<S>
+  session: S
+  readOnly: boolean
+  latest: RefObject<Parts | null>
+  field: RefObject<HTMLTextAreaElement | null>
+  common: Readonly<Record<string, () => void>>
+}
+
+export function useActions<S extends Session>({ app, session, readOnly, latest, field, common }: Held<S>) {
+  const [form, setForm] = useState<FormSpec | null>(null)
+  const open = useCallback(
+    async (name: string, params: Params = {}) => {
+      const parts = latest.current
+      if (!parts) return
+      const own = parts.own[name]
+      if (own) return own(params)
+      const wide = common[name]
+      if (wide) return wide()
+      const made = await parts.form(name)
+      if (made) setForm(made)
+    },
+    [latest, common],
+  )
+  const run = useCallback(
+    (action: Action) => {
+      const name = action.id.startsWith('ui.') ? action.id.slice(3) : null
+      if (name && NATIVE.includes(name)) {
+        field.current?.focus()
+        document.execCommand(name)
+        return
+      }
+      if (name) return void open(name, action.params)
+      void session.run(action.id, action.params).then(() => field.current?.focus({ preventScroll: true }))
+    },
+    [session, open, field],
+  )
+  const host = useMemo<Host>(() => {
+    const changes = (id: string) => {
+      if (id.startsWith('ui.')) return !app.reading.has(id.slice(3)) && !READING.includes(id.slice(3))
+      return HISTORY.includes(id) || session.commands.get(id)?.changes === true
+    }
+    const own = new Map(app.keys.map((key) => [key.id, shown(key)]))
+    return {
+      run,
+      off: (id) => id !== '' && ((readOnly && changes(id)) || session.store.get().disabled.has(id)),
+      keys: (id) => own.get(id) ?? (id.startsWith('ui.') ? FIXED[id.slice(3)] : null) ?? session.commands.get(app.shortcuts[id] ?? id)?.shortcut ?? null,
+    }
+  }, [app, run, session, readOnly])
+  const press = (event: KeyboardEvent) => {
+    if (!(event.ctrlKey || event.metaKey)) return
+    const found = [...app.keys, ...COMMON].find(({ key, alt = false, shift = false }) => key === event.key.toLowerCase() && alt === event.altKey && shift === event.shiftKey)
+    if (!found || host.off(found.id)) return
+    event.preventDefault()
+    event.stopPropagation()
+    run({ id: found.id, words: ['', ''] })
+  }
+  return { form, setForm, open, run, host, press }
+}

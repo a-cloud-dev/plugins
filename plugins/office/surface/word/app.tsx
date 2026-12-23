@@ -1,0 +1,136 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import type { Params } from '../core/session.ts'
+import { useStore } from '../core/store.ts'
+import { useWords } from '../core/words.ts'
+import type { App, Parts, Setting } from '../suite/app.ts'
+import { DIALOGS } from './dialogs/index.ts'
+import { base64, choosePictures, insertPicture, printed } from './files.ts'
+import type { FrameState, Model, Pane, Style } from './model.ts'
+import { Pages } from './Pages.tsx'
+import { cssScale } from './painter.ts'
+import { Side } from './panes/index.tsx'
+import { Navigation } from './panes/Navigation.tsx'
+import { Properties } from './Properties.tsx'
+import { WordSession } from './session.ts'
+import { tabsOf } from './tabs/index.ts'
+
+const PANES = ['find', 'replace', 'comments', 'changes', 'spelling'] as const
+
+function useLists(session: WordSession) {
+  const [styles, setStyles] = useState<readonly Style[]>([])
+  const [fonts, setFonts] = useState<readonly string[]>([])
+  const [themes, setThemes] = useState<readonly string[]>([])
+  const look = useStore(session.store, (state) => state.look)
+  useEffect(() => {
+    void session.ask<{ families: string[] }>('font.list', { all: true }).then((list) => setFonts(list?.families ?? []))
+    void session.ask<string[]>('design.themes').then((list) => setThemes(list ?? []))
+  }, [session])
+  useEffect(() => void session.ask<Style[]>('styles.list').then((list) => setStyles((held) => (list && JSON.stringify(list) !== JSON.stringify(held) ? list : held))), [session, look])
+  return { styles, fonts, themes }
+}
+
+function useZoom(frame: FrameState, session: WordSession): number {
+  const pages = useStore(session.store, (state) => state.view.pages)
+  const [size, setSize] = useState([innerWidth, innerHeight] as const)
+  useEffect(() => {
+    const read = () => setSize([innerWidth, innerHeight])
+    addEventListener('resize', read)
+    return () => removeEventListener('resize', read)
+  }, [])
+  if (!frame.fit) return frame.zoom
+  const [width, height] = pages[0] ?? [595, 842]
+  const room = size[0] - (frame.navigation && size[0] > 700 ? 240 : 0) - (frame.pane && size[0] > 700 ? 300 : 0) - 32
+  const wide = room / cssScale(width)
+  return Math.min(5, Math.max(0.1, frame.fit === 'width' ? Math.min(wide, 2.5) : Math.min(wide, (size[1] - 240) / cssScale(height))))
+}
+
+function useFrame(session: WordSession) {
+  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > 700, zoom: 1, fit: innerWidth < 860 ? 'width' : null })
+  const setFrame = useCallback((change: Partial<FrameState>) => setHeld((before) => ({ ...before, ...change })), [])
+  const zoom = useZoom(held, session)
+  const frame = useMemo(() => ({ ...held, zoom }), [held, zoom])
+  return { frame, setFrame }
+}
+
+function ownActions(session: WordSession, frame: FrameState, setFrame: (change: Partial<FrameState>) => void): Parts['own'] {
+  const pane = (name: Pane) => (params: Params) => setFrame({ pane: frame.pane === name && !params.open ? null : name })
+  const change = (picture: Blob | undefined) => picture && void base64(picture).then((data) => session.run('picture.change', { data }))
+  return {
+    ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
+    navigation: () => setFrame({ navigation: !frame.navigation }),
+    ruler: () => setFrame({ ruler: !frame.ruler }),
+    zoom: ({ fit, value }) => setFrame(fit ? { fit: fit as 'width' | 'page' } : { zoom: Number(value), fit: null }),
+    picture: () => choosePictures((files) => files.forEach((picture) => void insertPicture(session, picture))),
+    changePicture: () => choosePictures(([picture]) => change(picture)),
+  }
+}
+
+function Status({ model, page }: { model: Model; page: number }) {
+  const say = useWords()
+  const { status, view, look } = model.state
+  const language = typeof look.lang === 'string' && look.lang ? new Intl.DisplayNames([say(['en', 'de'])], { type: 'language' }).of(look.lang) : null
+  return (
+    <>
+      <span>{say([`Page ${page + 1} of ${view.pages.length}`, `Seite ${page + 1} von ${view.pages.length}`])}</span>
+      <button type="button" onClick={() => model.run({ id: 'ui.wordCount', words: ['Word count', 'Wörter zählen'] })}>
+        {status.selected > 0 ? say([`${status.selected} of ${status.words} words`, `${status.selected} von ${status.words} Wörtern`]) : say([`${status.words} words`, `${status.words} Wörter`])}
+      </button>
+      {language ? <span className="wide-only">{language}</span> : null}
+      {status.tracking ? <span className="wide-only">{say(['Tracking changes', 'Änderungen werden verfolgt'])}</span> : null}
+    </>
+  )
+}
+
+function useWord({ session, state, dark, readOnly, field, run }: Setting<WordSession>): Parts {
+  const lists = useLists(session)
+  const { frame, setFrame } = useFrame(session)
+  const [page, setPage] = useState(0)
+  const model: Model = { session, state, ...lists, frame, run }
+  const change = (pane: Pane | null) => {
+    setFrame({ pane })
+    if (!pane) field.current?.focus()
+  }
+  return {
+    tabs: tabsOf(model),
+    body: (
+      <main>
+        {frame.navigation ? <Navigation model={model} onClose={() => setFrame({ navigation: false })} /> : null}
+        <Pages model={model} zoom={frame.zoom} dark={dark} readOnly={readOnly} field={field} onPage={setPage} />
+        <Side model={model} readOnly={readOnly} onChange={change} />
+      </main>
+    ),
+    status: <Status model={model} page={page} />,
+    zoom: frame.zoom,
+    onZoom: (zoom) => setFrame({ zoom, fit: null }),
+    properties: <Properties session={session} readOnly={readOnly} />,
+    comments: frame.pane === 'comments',
+    form: (name) => DIALOGS[name]?.(model) ?? null,
+    own: ownActions(session, frame, setFrame),
+    pages: () => printed(session),
+  }
+}
+
+export const WORD: App<WordSession> = {
+  engine: 'word',
+  session: WordSession,
+  words: { back: ['Back to the document', 'Zurück zum Dokument'] },
+  formats: [
+    { extension: 'pdf', words: ['A PDF that looks the same everywhere', 'Ein PDF, das überall gleich aussieht'] },
+    { extension: 'odt', words: ['OpenDocument text', 'OpenDocument-Text'] },
+    { extension: 'rtf', words: ['Rich text', 'Rich-Text'] },
+    { extension: 'html', words: ['Web page', 'Webseite'] },
+    { extension: 'md', words: ['Markdown', 'Markdown'] },
+    { extension: 'txt', words: ['Plain text', 'Reiner Text'] },
+  ],
+  reading: new Set(['find', 'comments', 'changes', 'navigation', 'ruler', 'zoom', 'wordCount']),
+  shortcuts: { 'ui.bookmark': 'insert.bookmark' },
+  keys: [
+    { key: 'f', id: 'ui.find' },
+    { key: 'h', id: 'ui.replace' },
+    { key: 'k', id: 'ui.link' },
+    { key: 'm', alt: true, id: 'ui.newComment' },
+    { key: 'g', shift: true, id: 'ui.wordCount' },
+  ],
+  named: { insertPicture: 'picture' },
+  use: useWord,
+}

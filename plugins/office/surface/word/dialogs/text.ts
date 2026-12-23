@@ -1,7 +1,7 @@
 import type { Words } from '../../core/words.ts'
 import type { FormSpec, Values } from '../../ui/FormDialog.tsx'
 import type { Model } from '../model.ts'
-import type { Params } from '../session.ts'
+import type { Params } from '../../core/session.ts'
 import { send, type Make } from './send.ts'
 
 const only = (values: Values, changed: ReadonlySet<string>): Values => Object.fromEntries(Object.entries(values).filter(([key]) => changed.has(key)))

@@ -3,21 +3,22 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Engine } from '../core/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import { Saving } from '../core/saving.ts'
+import type { Request, Session } from '../core/session.ts'
 import type { Step } from '../ui/Opening.tsx'
-import { WordSession, type Request } from './session.ts'
 
-export type Opened = { session: WordSession; saving: Saving; turn: number }
+export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S }
+export type Opened<S extends Session> = { session: S; saving: Saving; turn: number }
 
-type Held = { step: Step; reason: string | null; opened: Opened | null }
+type Held<S extends Session> = { step: Step; reason: string | null; opened: Opened<S> | null }
 
 const PASSWORD = /password/i
 const WRONG = /wrong|incorrect/i
 
-export function useOpened(surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }) {
-  const [held, setHeld] = useState<Held>({ step: 'loading', reason: null, opened: null })
+export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }) {
+  const [held, setHeld] = useState<Held<S>>({ step: 'loading', reason: null, opened: null })
   const bytes = useRef<ArrayBuffer | null>(null)
   const turn = useRef(0)
-  const kept = async (session: WordSession) => {
+  const kept = async (session: S) => {
     const content = await session.engine.call<Uint8Array<ArrayBuffer>>('save', file.name)
     bytes.current = content.buffer
     return content
@@ -25,8 +26,8 @@ export function useOpened(surface: SurfaceArea<OpenFile>, file: OpenFile, reques
   const open = useCallback(
     async (password?: string) => {
       let ready = false
-      const engine = await Engine.start('word', surface.assets, () => void (ready && open(password)))
-      const session = new WordSession(engine, (request) => requests.current(request))
+      const engine = await Engine.start(start.engine, surface.assets, () => void (ready && open(password)))
+      const session = new start.session(engine, (request) => requests.current(request))
       setHeld({ step: 'reading', reason: null, opened: null })
       try {
         await session.open(file.name, (bytes.current ?? new ArrayBuffer(0)).slice(0), password)
@@ -47,7 +48,7 @@ export function useOpened(surface: SurfaceArea<OpenFile>, file: OpenFile, reques
       turn.current += 1
       setHeld({ step: 'reading', reason: null, opened: { session, saving, turn: turn.current } })
     },
-    [surface, file.name, file.writable, requests],
+    [start, surface, file.name, file.writable, requests],
   )
   useEffect(() => {
     surface

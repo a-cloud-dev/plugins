@@ -56,7 +56,7 @@ const clipboard = (model: Model): Group => ({
       stack: [
         button('ui.cut', ['Cut', 'Ausschneiden'], Scissors),
         button('ui.copy', ['Copy', 'Kopieren'], Copy),
-        button('edit.formatPainter', ['Format Painter', 'Format übertragen'], Paintbrush, { on: () => model.state.painting }),
+        button('edit.formatPainter', ['Format Painter', 'Format übertragen'], Paintbrush),
       ],
     },
   ],
