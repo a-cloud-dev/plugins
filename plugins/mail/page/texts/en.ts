@@ -26,6 +26,8 @@ export const en = {
   edit: 'Edit',
   remove: 'Delete',
   undo: 'Undo',
+  undone: 'Undone: {what}',
+  'undo.none': 'Nothing to undo',
   loading: 'Loading …',
   failed: 'That did not work. Please try again.',
   list: 'Messages',

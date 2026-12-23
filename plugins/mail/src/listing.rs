@@ -8,6 +8,7 @@ use crate::mailbox::{self, Folders, Head, Kind, Narrow};
 use crate::people::{self, Me};
 use crate::places::Place;
 use crate::prefs::Prefs;
+use crate::sections;
 use crate::tables::{Mute, Snooze};
 
 pub const PAGE: u32 = 50;
@@ -211,7 +212,7 @@ pub fn primary(sight: &Sight<'_>, talks: Vec<String>) -> Result<Vec<String>> {
     Ok(talks.into_iter().filter(is_here).collect())
 }
 
-fn sifted(
+pub fn sifted(
     sight: &Sight<'_>,
     narrow: &Narrow,
     after: Option<&str>,
@@ -240,32 +241,6 @@ fn sifted(
     Ok(found)
 }
 
-fn sections(sight: &Sight<'_>, prefs: &Prefs, after: Option<&str>) -> Result<Listing> {
-    let is_unread = prefs.layout == "unread";
-    let is_first = |row: &Row| if is_unread { row.unread } else { row.starred };
-    let narrow = Place::Inbox.narrow(sight.folders)?;
-    let mut list = sifted(sight, &narrow, after, |row, _| !is_first(row))?;
-    for row in &mut list.rows {
-        row.section = "rest".to_owned();
-    }
-    if after.is_some() {
-        return Ok(list);
-    }
-    let first = Narrow {
-        unread: is_unread,
-        starred: !is_unread,
-        ..narrow
-    };
-    let talks = mailbox::talks(&first, None, PAGE)?.talks;
-    let mut top = rows(sight, &talks, &Place::Inbox)?;
-    for row in &mut top {
-        row.section.clone_from(&prefs.layout);
-    }
-    top.append(&mut list.rows);
-    list.rows = top;
-    Ok(list)
-}
-
 pub fn load(
     sight: &Sight<'_>,
     place: &Place,
@@ -281,7 +256,7 @@ pub fn load(
     narrow.unread = unread;
     if let (Place::Inbox, Some(prefs)) = (place, &sight.prefs) {
         if prefs.layout != "tabs" && !unread {
-            return sections(sight, prefs, after);
+            return sections::load(sight, &prefs.layout, after);
         }
         if !prefs.tabs().is_empty() {
             return sifted(sight, &narrow, after, |_, heads| {

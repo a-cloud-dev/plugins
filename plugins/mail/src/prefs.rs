@@ -7,7 +7,7 @@ use crate::tables::Preference;
 
 const UNDO_CHOICES: [i32; 5] = [5, 10, 20, 30, 60];
 const PANES: [&str; 3] = ["none", "right", "below"];
-const LAYOUTS: [&str; 3] = ["tabs", "unread", "starred"];
+const LAYOUTS: [&str; 4] = ["tabs", "priority", "unread", "starred"];
 const DENSITIES: [&str; 3] = ["roomy", "normal", "compact"];
 const AFTER: [&str; 2] = ["list", "next"];
 
@@ -124,6 +124,7 @@ pub fn forget(person: &str) -> Result<()> {
         "DELETE FROM sender WHERE person = $1",
         "DELETE FROM subscription WHERE person = $1",
         "DELETE FROM binned WHERE person = $1",
+        "DELETE FROM lesson WHERE person = $1",
     ] {
         statement(text).bind(person.to_owned()).execute()?;
     }

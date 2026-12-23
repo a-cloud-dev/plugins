@@ -131,14 +131,14 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
   }
   const offer = ({ act, talks, name = '' }: Deed, undo: Json) => {
     const back = async () => {
-      teller.offer(null)
-      await teller.ask('post', post('/undo'), undo as object)
+      const done = await teller.ask('post', post('/undo'), undo as object)
       drop(talks)
       await refresh()
+      return done !== null
     }
     const words = didWords(t, act, talks.length, name)
     if (act === 'delete' || act === 'unsnooze') teller.say(words)
-    else teller.offer({ words, run: back, seconds: UNDO_SECONDS })
+    else teller.offer({ words, run: back, seconds: UNDO_SECONDS, quiet: QUIET.includes(act) && talks.length === 1 })
   }
   const act = async (deed: Deed) => {
     const { act: name, talks, value = '', messages = [] } = deed
@@ -152,7 +152,7 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     const undo = await teller.ask<Json>('post', post('/do'), { act: name, talks, messages, value, place: view.place })
     pending.current -= 1
     if (undo === null) return drop(talks)
-    if (!QUIET.includes(name) || talks.length > 1) offer(deed, undo)
+    offer(deed, undo)
     if (goes && leave(talks)) return
     if (pending.current === 0) await refresh()
   }

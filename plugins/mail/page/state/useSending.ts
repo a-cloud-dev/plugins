@@ -21,14 +21,15 @@ export function useSending({ box, teller, refresh, resume }: Uses): (at: Date | 
   }
   const offer = (answer: Sent) => {
     const back = async () => {
-      teller.offer(null)
       const found = await teller.ask<{ draft: string }>('post', post('/cancel'), { submission: answer.submission })
-      if (found === null) return
+      if (found === null) return false
       await resume(found.draft)
       await refresh()
+      return true
     }
     const words = answer.scheduled ? fill(t('sent.later'), { when: soon(t, answer.send_at) }) : t('sent')
-    teller.offer({ words, run: back, seconds: answer.scheduled ? 10 : Math.max(answer.undo_seconds - 1, 1) })
+    const seconds = Math.max(answer.undo_seconds - 1, 1)
+    teller.offer({ words, run: back, seconds: answer.scheduled ? 10 : seconds, until: answer.scheduled ? new Date(answer.send_at).getTime() : Date.now() + seconds * 1000 })
   }
   return async (at) => {
     const typed = box.latest.current

@@ -45,6 +45,23 @@ test('archiving takes the row away at once and offers undo', async () => {
   expect(found(page.visits, '/undo')).toHaveLength(1)
 })
 
+test('one key takes back several actions, the newest first', async () => {
+  const taken: unknown[] = []
+  const page = await mail({}, (visit) => {
+    if (visit.path === '/undo') taken.push((visit.data as { act: string }).act)
+    return visit.path === '/do' ? { value: { act: (visit.data as { act: string }).act } } : {}
+  })
+  const press = (key: string) => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: key })
+  await press('s')
+  await press('e')
+  await press('#')
+  for (const _ of taken.concat(1, 2, 3)) await press('z')
+  expect(taken).toEqual(['trash', 'archive', 'star'])
+  await press('z')
+  expect(taken).toHaveLength(3)
+  expect(page.find('Toast').props.message).toBe('Nothing to undo')
+})
+
 test('a refused action puts the row back', async () => {
   const page = await mail({}, (visit) => (visit.path === '/do' ? { errors: { call: 'Not possible now' } } : {}))
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'act', data: { id: '5', act: 'archive' } })

@@ -227,3 +227,78 @@ fn spam_teaches_by_words_but_never_hides_known_people() {
     let mine = post.ben().subjects("/");
     assert!(mine.is_empty());
 }
+
+#[test]
+fn important_mail_comes_first_then_starred_then_the_rest() {
+    let mut post = Post::start();
+    post.page("/");
+    let letter = crate::kit::letter("k1", "lena@example.com", "Question", "Hello");
+    post.post("/send", letter);
+    post.app.stand_ins().mail.send_waiting();
+    let starred = post.arrive("tom@example.net", "Starred", "Text");
+    post.arrive("LENA@example.com", "Important", "Text");
+    post.arrive("stranger@example.org", "Stranger", "Text");
+    let read = post.arrive("lena@example.com", "Read already", "Text");
+    post.deed("star", &[&starred], "inbox", "");
+    post.deed("read", &[&read], "inbox", "");
+
+    post.put("/prefs", prefs(json!({"layout": "priority"})));
+
+    let rows = post.page("/")["list"]["rows"].clone();
+    let shown = rows.as_array().unwrap().iter();
+    let shown: Vec<_> = shown
+        .map(|row| (&row["section"], &row["subject"]))
+        .collect();
+    assert_eq!(
+        json!(shown),
+        json!([
+            ["important", "Important"],
+            ["starred", "Starred"],
+            ["rest", "Read already"],
+            ["rest", "Stranger"]
+        ])
+    );
+}
+
+#[test]
+fn unread_mail_beyond_the_first_section_is_not_lost() {
+    let mut post = Post::start();
+    for number in 0..70 {
+        post.arrive("lena@example.com", &format!("Note {number}"), "Text");
+    }
+    post.put("/prefs", prefs(json!({"layout": "unread"})));
+
+    let list = post.page("/")["list"].clone();
+    let mut subjects: Vec<String> = Vec::new();
+    let mut next = Some(list);
+    while let Some(list) = next {
+        for row in list["rows"].as_array().unwrap() {
+            subjects.push(row["subject"].as_str().unwrap().to_owned());
+        }
+        next = list["next"]
+            .as_str()
+            .map(|after| Post::told(post.get(&format!("/more?in=inbox&after={after}"))));
+    }
+    subjects.sort();
+    subjects.dedup();
+    assert_eq!(subjects.len(), 70);
+}
+
+#[test]
+fn nothing_of_a_removed_person_is_kept() {
+    let mut post = Post::start();
+    let id = post.arrive("prizes@example.net", "You won a boat", "Text");
+    post.deed("spam", &[&id], "inbox", "");
+    let lessons = |post: &mut Post| {
+        let counted = post
+            .app
+            .run(|| statement("SELECT count(*) FROM lesson").one::<(i64,)>());
+        counted.unwrap().unwrap().0
+    };
+    assert_eq!(lessons(&mut post), 1);
+
+    let gone = acloud::events::platform::PERSON_REMOVED;
+    post.app.deliver(gone, "1").unwrap();
+
+    assert_eq!(lessons(&mut post), 0);
+}

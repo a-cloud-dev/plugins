@@ -26,6 +26,8 @@ export const de = {
   edit: 'Bearbeiten',
   remove: 'Löschen',
   undo: 'Rückgängig',
+  undone: 'Rückgängig gemacht: {what}',
+  'undo.none': 'Nichts rückgängig zu machen',
   loading: 'Lädt …',
   failed: 'Das hat nicht geklappt. Bitte versuche es noch einmal.',
   list: 'Nachrichten',

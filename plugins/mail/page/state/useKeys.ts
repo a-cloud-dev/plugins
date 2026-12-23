@@ -88,7 +88,7 @@ export function useKeys(uses: Uses): Keys {
     r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
     a: () => answer('all'),
     f: () => answer('forward'),
-    z: () => void teller.undo?.run(),
+    z: () => void teller.takeBack(),
     '/': uses.onSearch,
     '?': uses.onHelp,
     'g i': go('inbox'),

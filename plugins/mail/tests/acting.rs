@@ -184,3 +184,21 @@ fn an_unknown_action_is_refused() {
         "Choose 1 to 500 conversations."
     );
 }
+
+#[test]
+fn several_actions_are_taken_back_one_after_another() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Boat", "Text");
+    let starred = post.deed("star", &[&id], "inbox", "");
+    let archived = post.deed("archive", &[&id], "inbox", "");
+    let deleted = post.deed("trash", &[&id], "all", "");
+    assert_eq!(post.subjects("/?in=trash"), ["Boat"]);
+
+    post.post("/undo", deleted);
+    assert_eq!(post.subjects("/?in=trash"), Vec::<String>::new());
+    assert_eq!(post.subjects("/?in=all"), ["Boat"]);
+    post.post("/undo", archived);
+    assert_eq!(post.row("/", "Boat")["starred"], true);
+    post.post("/undo", starred);
+    assert_eq!(post.row("/", "Boat")["starred"], false);
+}

@@ -94,7 +94,7 @@ export function UndoLine({ teller }: { teller: Teller }) {
   return (
     <Row gap={1}>
       <Text size="small">{undo.words}</Text>
-      <Button variant="text" onPress={() => void undo.run()}>{t('undo')}</Button>
+      <Button variant="text" onPress={() => void teller.takeBack(undo)}>{t('undo')}</Button>
     </Row>
   )
 }

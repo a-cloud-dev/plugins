@@ -50,7 +50,7 @@ export function MessageList({ frame, box, open, height, onKey, onWidth, onAct, o
     more: box.more,
     previews: frame.prefs.previews,
     density: frame.prefs.density,
-    sections: { unread: t('unread'), starred: t('place.starred'), rest: t('section.rest') },
+    sections: { important: t('section.important'), unread: t('unread'), starred: t('place.starred'), rest: t('section.rest') },
     acts,
     swipe: acts[0] ?? '',
     selectable: place !== 'scheduled' && place !== 'drafts',

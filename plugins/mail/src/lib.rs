@@ -22,6 +22,7 @@ mod places;
 mod prefs;
 mod screens;
 mod search;
+mod sections;
 mod shown;
 mod snippets;
 mod snooze;

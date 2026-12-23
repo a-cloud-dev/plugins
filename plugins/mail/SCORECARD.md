@@ -14,8 +14,9 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = | walk |
-| 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, walk |
-| 1 | Priority inbox, several inboxes (18522) | – | |
+| 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, `inbox::unread_mail_beyond_the_first_section_is_not_lost`, walk |
+| 1 | Priority inbox (18522) | ⬇ important is unread mail from people one wrote to in the last 100 sent conversations; it does not learn from opening or marking | `inbox::important_mail_comes_first_then_starred_then_the_rest`, `pictures/priority-1440-light.png` |
+| 1 | Several inboxes side by side (18522) | – | |
 | 2 | Categories as tabs, with the number of unread mail (3094499) | = Rules by sender, words and way out; people one wrote to stay in the first tab | `inbox::new_mail_is_sorted_into_tabs`, `inbox::people_i_wrote_to_stay_in_the_first_tab`, `pictures/promotions-1440-light.png` |
 | 2 | Correct a category by moving, for later mail too | = Gmail asks a second time, here the undo takes it back | `inbox::moving_a_message_teaches_its_sender_and_is_undone` |
 | 1 | Original message, download | = | `reading::the_original_shows_what_arrived` |
@@ -28,6 +29,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | Archive, and undo (6576) | = | `acting::archiving_moves_out_of_the_inbox_and_can_be_undone`, `page: archiving…`, walk |
+| 3 | Take back with `z` (6594: "undo last action") | ⬆ the last 20 actions one after another, also when the message with the button is gone; star and read too | `page: one key takes back several…`, `acting::several_actions_are_taken_back_one_after_another`, walk: four actions back in 0.4 s |
 | 3 | Delete, trash, delete for good | = | `acting::deleting_goes_to_the_trash_first_and_then_for_good` |
 | 3 | Read, unread, star | = one star, no other colours | `acting::reading_and_starring_are_undone` |
 | 3 | Select several, a range, all; act on everything that matches | = | `acting::everything_that_matches_is_changed_at_once`, walk |
@@ -103,6 +105,9 @@ One mailbox with 10,003 invented messages, all of them in the index. Optimised s
 | Page | Median ms | Worst ms |
 | --- | --- | --- |
 | Inbox, first tab | 50 | 56 |
+| Inbox, important first | 73 | **108** (one of nine) |
+| Inbox, unread first | 69 | 76 |
+| Inbox, starred first | 63 | 80 |
 | Promotions | 53 | 76 |
 | Social, empty | 62 | 77 |
 | All mail | 45 | 56 |
@@ -139,14 +144,15 @@ Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: f
 | Give a label | 3 / 2 (`l`, name, `Enter`) | 3 / 2 | 0.2 |
 | Snooze until the first suggestion | 2 / 2 (`b`, `Enter`) | 2 / 2 | 0.3 |
 | Search a word | 1 / 2 (`/`, word, `Enter`) | 1 / 2 | 0.3 |
-| Undo the last action | 1 / 1 (`z`) | 1 / 1 | not measured |
+| Undo the last action | 1 / 1 (`z`) | 1 / 1 | 0.4 for four in a row |
 
-## Clearly better, still to be proven
+## Clearly better
 
-Two have a proof, three are asked for, so this part is not done.
+Compared with the public help of Gmail, not with a trial in an account.
 
 1. A discarded draft comes back from the trash: `writing::a_discarded_draft_can_be_brought_back`.
 2. Search operators in the language of the person: `search::operators_in_both_languages`.
+3. `z` takes back the last 20 actions one after another, Gmail names only the last one: `acting::several_actions_are_taken_back_one_after_another`, `page: one key takes back several…`. Not for deleting for good, and for sending only until the message leaves.
 
 ## Third review, point by point
 
