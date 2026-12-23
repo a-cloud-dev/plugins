@@ -1,6 +1,8 @@
 use acloud::http::Json;
 use acloud::prelude::*;
 
+use crate::project::gate::Gate;
+
 #[derive(Table)]
 pub struct IssueType {
     pub id: Id,
@@ -87,6 +89,7 @@ pub struct Transition {
     pub name: String,
     pub from_status_id: Option<i64>,
     pub to_status_id: i64,
+    pub gate: Option<Json<Gate>>,
 }
 
 #[derive(Table)]

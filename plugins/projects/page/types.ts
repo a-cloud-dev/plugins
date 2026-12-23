@@ -31,10 +31,12 @@ export type Names = { types: IssueType[]; statuses: Status[] }
 
 export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: boolean }
 
+export type Gate = { who: string; needs: string[]; assign: string }
+
 export type Config = {
   types: IssueType[]
   statuses: Status[]
-  transitions: { id: number; name: string; fromStatusId: number | null; toStatusId: number }[]
+  transitions: { id: number; name: string; fromStatusId: number | null; toStatusId: number; gate: Gate | null }[]
   columns: Column[]
   components: { id: number; name: string }[]
   versions: { id: number; name: string; released: boolean; archived: boolean }[]

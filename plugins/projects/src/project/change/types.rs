@@ -1,3 +1,5 @@
+use crate::project::gate::Gate;
+
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
 pub struct ColumnInput {
@@ -35,6 +37,10 @@ pub enum ConfigChange {
     },
     RemoveTransition {
         id: i64,
+    },
+    SetGate {
+        id: i64,
+        gate: Gate,
     },
     SetColumns {
         columns: Vec<ColumnInput>,

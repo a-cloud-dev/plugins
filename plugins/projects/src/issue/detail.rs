@@ -114,8 +114,18 @@ fn next_statuses(issue: &Issue) -> Result<Vec<TransitionView>> {
         .filter(|t| t.from_status_id.is_none_or(|s| s == issue.status_id))
         .filter(|t| t.to_status_id != issue.status_id)
         .collect();
-    found.sort_by_key(|t| t.to_status_id);
-    Ok(found)
+    found.sort_by_key(|t| (t.to_status_id, t.from_status_id.is_none()));
+    found.dedup_by_key(|t| t.to_status_id);
+    let mut open = Vec::new();
+    for transition in found {
+        let gate = transition.gate.as_ref();
+        if gate.is_none_or(|gate| gate.who == "member")
+            || gate.map_or(Ok(true), |gate| gate.admits(issue))?
+        {
+            open.push(transition);
+        }
+    }
+    Ok(open)
 }
 
 fn people(issue: &Issue) -> Result<(Vec<Who>, bool, Option<String>)> {

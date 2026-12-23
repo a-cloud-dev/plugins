@@ -8,6 +8,7 @@ import { Boards } from './settings-boards.tsx'
 import { Automation } from './settings-automation.tsx'
 import { Components, Fields, Types } from './settings-lists.tsx'
 import { People } from './settings-people.tsx'
+import { Steps } from './settings-steps.tsx'
 import { Statuses, Transitions } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
 import type { BoardRef, Config, Frame, Person, ProjectView, Rule, RuleLine } from './types.ts'
@@ -75,6 +76,7 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
       <Stack gap={6}>
         <Statuses {...props} />
         <Transitions {...props} />
+        <Steps {...props} />
       </Stack>
     )
   }

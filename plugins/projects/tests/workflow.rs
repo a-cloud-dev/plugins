@@ -283,3 +283,71 @@ fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
     w.act(BEN);
     assert_eq!(w.get("/REP/reports?kind=loads").status, 404);
 }
+
+#[test]
+fn a_step_can_name_who_may_take_it_what_it_needs_and_who_gets_the_issue() {
+    let mut w = World::new();
+    w.project("GAT");
+    w.member("GAT", BEN, "member");
+    let (done, started) = (
+        w.named("GAT", "statuses", "Done"),
+        w.named("GAT", "statuses", "In Progress"),
+    );
+    let config = w.config("GAT");
+    let way = |to: i64| {
+        let all = config["transitions"].as_array().unwrap();
+        all.iter().find(|t| t["toStatusId"] == to).unwrap()["id"].clone()
+    };
+    let gate = |w: &mut World, to: i64, gate: Value| {
+        change(
+            w,
+            "GAT",
+            json!({"action": "setGate", "id": way(to), "gate": gate}),
+        )
+    };
+    let wanted = json!({"who": "assignee", "needs": ["dueDate", "children"], "assign": "reporter"});
+    assert_eq!(gate(&mut w, done, wanted), 200);
+    assert_eq!(gate(&mut w, started, json!({"assign": "me"})), 200);
+    assert_eq!(gate(&mut w, done, json!({"needs": ["field:999"]})), 422);
+    let id = w.issue("GAT", "Paint the mast");
+    let subtask = w.named("GAT", "types", "Subtask");
+    let below = json!({"typeId": subtask, "summary": "Buy paint", "parentId": id});
+    let below = w.send("/GAT/issues", below)["id"].as_i64().unwrap();
+    let to = |w: &mut World, id: i64, status: i64| {
+        let answer = w
+            .app
+            .post(&format!("/issue/{id}/move"), &json!({"statusId": status}));
+        (answer.status, String::from_utf8(answer.body).unwrap())
+    };
+    assert!(to(&mut w, id, done).1.contains("Only the assignee"));
+    let offered = w.read(&format!("/issue/{id}"))["transitions"].to_string();
+    assert!(
+        !offered.contains(&format!("\"toStatusId\":{done}")),
+        "{offered}"
+    );
+    w.act(BEN);
+    assert_eq!(to(&mut w, id, started).0, 200);
+    assert_eq!(
+        w.read(&format!("/issue/{id}"))["issue"]["assigneeId"],
+        BEN.0
+    );
+    let refused = to(&mut w, id, done);
+    assert!(
+        refused
+            .1
+            .contains("Needed first: All issues below done, Due date."),
+        "{refused:?}"
+    );
+    patch(&mut w, id, json!({"dueDate": "2027-01-15"}));
+    patch(
+        &mut w,
+        below,
+        json!({"assigneeId": BEN.0, "dueDate": "2027-01-10"}),
+    );
+    assert_eq!(to(&mut w, below, done).0, 200);
+    assert_eq!(to(&mut w, id, done).0, 200);
+    assert_eq!(
+        w.read(&format!("/issue/{id}"))["issue"]["assigneeId"],
+        ANNA.0
+    );
+}

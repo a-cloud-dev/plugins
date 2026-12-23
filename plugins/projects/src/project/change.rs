@@ -2,7 +2,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
-use crate::project::boards;
+use crate::project::{boards, gate};
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
@@ -106,6 +106,7 @@ fn add_transition(project: i64, name: &str, from: Option<i64>, to: i64) -> Resul
         name: input::name(name, 60)?,
         from_status_id: from,
         to_status_id: to,
+        gate: None,
     }))?;
     Ok(())
 }
@@ -260,6 +261,7 @@ fn workflow(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> 
         ConfigChange::RemoveTransition { id } => Transition::delete(
             owned(Transition::find(Id::from(id))?.filter(|t| t.project_id == project))?.id,
         )?,
+        ConfigChange::SetGate { id, gate } => gate::set(project, id, gate)?,
         ConfigChange::SetColumns { columns, board } => set_columns(project, board, columns)?,
         other => return Ok(Some(other)),
     }

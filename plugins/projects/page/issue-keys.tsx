@@ -1,4 +1,4 @@
-import { CommandPicker, Hotkey, useState } from '@a-cloud/ui'
+import { Callout, CommandPicker, Hotkey, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, post } from './generated.ts'
 import type { IssueProps } from './issue.tsx'
@@ -9,7 +9,7 @@ const NOBODY = 'nobody'
 export function IssueKeys({ data, back, full }: Pick<IssueProps, 'data' | 'back' | 'full'>) {
   const t = useText()
   const visit = useTurn()
-  const { act } = useAct()
+  const { act, error } = useAct()
   const [asking, setAsking] = useState<'assignee' | 'status' | null>(null)
   const { detail, people, config, project, me } = data
   const { issue } = detail
@@ -23,6 +23,7 @@ export function IssueKeys({ data, back, full }: Pick<IssueProps, 'data' | 'back'
   }
   return (
     <>
+      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       {full ? null : <Hotkey keys="o" label={t('prj.issue.openFull')} onPress={() => void visit('get', get(`/${project.key}/issues/${issue.key}`))} />}
       {detail.mayEdit ? (
         <>

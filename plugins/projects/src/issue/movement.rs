@@ -19,14 +19,20 @@ pub struct MoveTo {
     pub after_id: Option<i64>,
 }
 
-fn allowed(project: i64, from: i64, to: i64) -> Result<bool> {
+fn way(project: i64, from: i64, to: i64) -> Result<Transition> {
     let found = Transition::query()
         .filter(Transition::PROJECT_ID.eq(project))
         .filter(Transition::TO_STATUS_ID.eq(to))
         .all()?;
-    Ok(found
-        .iter()
-        .any(|t| t.from_status_id.is_none_or(|s| s == from)))
+    let fitting = found
+        .into_iter()
+        .filter(|t| t.from_status_id.is_none_or(|s| s == from));
+    fitting.max_by_key(|t| t.from_status_id).ok_or_else(|| {
+        fail::invalid(
+            "This transition is not allowed.",
+            "Dieser Übergang ist nicht erlaubt.",
+        )
+    })
 }
 
 fn set_status(
@@ -38,11 +44,8 @@ fn set_status(
         return Ok(None);
     }
     let target = crate::project::change::status_of(issue.project_id, to)?;
-    if !allowed(issue.project_id, issue.status_id, to)? {
-        return Err(fail::invalid(
-            "This transition is not allowed.",
-            "Dieser Übergang ist nicht erlaubt.",
-        ));
+    if let Some(gate) = way(issue.project_id, issue.status_id, to)?.gate {
+        gate.pass(issue, changes)?;
     }
     let old = Status::get(Id::from(issue.status_id))?;
     changes.note("status", Some(old.name), Some(target.name.clone()));

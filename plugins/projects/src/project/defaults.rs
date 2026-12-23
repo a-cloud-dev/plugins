@@ -59,6 +59,7 @@ pub fn seed(project: &Project) -> Result<()> {
             name: name.to_owned(),
             from_status_id: None,
             to_status_id: status.id.get(),
+            gate: None,
         })?;
     }
     Ok(())

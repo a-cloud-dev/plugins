@@ -6,6 +6,7 @@ use crate::access::{self, Level};
 use crate::once;
 use crate::planning::sprints::SprintView;
 use crate::project::boards;
+use crate::project::gate::Gate;
 use crate::tables::{Component, CustomField, FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
 
@@ -39,6 +40,7 @@ pub struct TransitionView {
     pub name: String,
     pub from_status_id: Option<i64>,
     pub to_status_id: i64,
+    pub gate: Option<Gate>,
 }
 
 #[acloud::data]
@@ -128,6 +130,7 @@ fn read_transitions(project: i64) -> Result<Vec<TransitionView>> {
             name: t.name,
             from_status_id: t.from_status_id,
             to_status_id: t.to_status_id,
+            gate: t.gate.map(|gate| gate.0),
         })
         .collect())
 }
