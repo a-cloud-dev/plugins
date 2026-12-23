@@ -91,15 +91,21 @@ fn levels(access: &Access, space: Id, path: &[Id]) -> Result<BTreeMap<Option<Id>
                  SELECT id FROM way UNION
                  SELECT m.page FROM page_mark m JOIN wiki_page o ON o.id = m.page
                  WHERE m.person = $1 AND m.kind = 'open' AND o.space = $5),
+             reached AS (
+                 SELECT o.id, 0 AS depth FROM opened JOIN wiki_page o ON o.id = opened.id
+                 WHERE o.space = $5 AND o.parent IS NULL AND NOT o.is_post AND o.state = 'current'
+                 UNION ALL
+                 SELECT o.id, reached.depth + 1 FROM reached JOIN wiki_page o ON o.parent = reached.id
+                 JOIN opened ON opened.id = o.id WHERE o.space = $5 AND o.state = 'current'),
              shown AS (
                  SELECT id, 0 AS depth FROM wiki_page WHERE space = $5 AND parent IS NULL AND NOT is_post AND state = 'current'
                  UNION ALL
-                 SELECT c.id, shown.depth + 1 FROM shown JOIN opened ON opened.id = shown.id
-                 JOIN wiki_page c ON c.parent = shown.id AND c.state = 'current')
+                 SELECT c.id, reached.depth + 1 FROM reached JOIN wiki_page c ON c.parent = reached.id
+                 WHERE c.space = $5 AND c.state = 'current')
              SELECT p.id, p.parent, p.title, p.emoji, p.published IS NOT NULL,
-                    EXISTS (SELECT 1 FROM wiki_page c WHERE c.space = p.space AND c.parent = p.id AND c.state = 'current' AND ",
+                    (SELECT TRUE FROM wiki_page c WHERE c.space = $5 AND c.parent = p.id AND c.state = 'current' AND ",
             crate::sees!("c"),
-            ")
+            " LIMIT 1) IS NOT NULL
              FROM shown JOIN wiki_page p ON p.id = shown.id WHERE ",
             crate::may_see!(),
             " ORDER BY p.parent IS NOT NULL, p.parent NOT IN (SELECT id FROM way), shown.depth, p.position, p.id LIMIT $7"

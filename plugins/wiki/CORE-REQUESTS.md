@@ -145,6 +145,7 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 - **A field for a time of day,** or `DateField` with a time. The plugin uses `DateField` and a `Select` with half hours.
 - **Jobs cannot unregister a shared thing.** `Item::can` and `Item::unregister` ask for a person, so the nightly job that empties the trash leaves the restrictions of erased pages registered. `TestApp` allows it.
 - **`#[table(index(a, b), index(a, c))]`** makes clippy warn about a "duplicated attribute" for every column named twice. The rules forbid `#[allow]`, so three warnings stay in the wiki. Wanted: a spelling clippy does not mistake for attributes.
+- **`jit = off` for the queries of plugins.** PostgreSQL translates a query into machine code once it guesses a cost above 100,000. The guess is far too high for queries with `WITH RECURSIVE`: one that needs 5 ms took 500 ms on 13,000 pages. The wiki wrote its tree so that the guess is right, but every plugin can fall into it, and a plugin cannot change the setting.
 - **`xtask` needs Rust 1.99.** With an older default toolchain the call in `CLAUDE.md` stops; `cargo +1.99 run` works.
 - **The divider of the side column** has no name for screen readers.
 - **An address that answers with `data`** gives a page "500" when it is opened by itself, without the call of a page. "Not found" would be right.
