@@ -9,6 +9,7 @@ import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
 import { readyToType } from './ready.ts'
+import { startedIn } from './started.ts'
 import { useReading } from './useReading.ts'
 
 function Told() {
@@ -52,7 +53,7 @@ export function Room() {
   const reading = useReading()
   const pending = usePending()
   const [quote, setQuote] = useState<{ quote: Quote; inThread: boolean } | null>(null)
-  const [editing, setEditing] = useState<string | null>(null)
+  const [editing, setEditing] = useState<string | null>(startedIn(data.room))
   const last = data.messages.findLast((message) => message.mine && message.kind === 'text')
   const common = useMemo(
     () => ({

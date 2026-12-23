@@ -14,6 +14,7 @@ import { entryOf, stepped } from './meetings/Week.tsx'
 import { codeOf } from './screens/Meetings.tsx'
 import { numbered } from './shared/Frame.tsx'
 import { isPhone } from './shared/phone.ts'
+import { dropStarted, keepStarted, startedIn, startedText } from '../surface/talk/started.ts'
 import { inTurn } from './shared/queue.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
@@ -236,4 +237,14 @@ test('only so many requests run at once, all get their answer, and a failed one 
   const answers = await Promise.allSettled([...Array(12).keys()].map((number) => ask(number)))
   expect(most).toBe(3)
   expect(answers.map((one) => one.status)).toEqual([...Array(12).keys()].map((number) => (number === 1 ? 'rejected' : 'fulfilled')))
+})
+
+test('a started edit waits in its chat with its words until it is saved or given up', () => {
+  keepStarted('$one', '!pier', 'half')
+  keepStarted('$two', '!quay', 'other')
+  keepStarted('$one', '!pier', 'half a thought')
+  expect([startedIn('!pier'), startedText('$one'), startedIn('!quay')]).toEqual(['$one', 'half a thought', '$two'])
+  dropStarted('$one')
+  expect([startedIn('!pier'), startedText('$one'), startedIn('!quay')]).toEqual([null, undefined, '$two'])
+  dropStarted('$two')
 })

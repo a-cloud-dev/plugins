@@ -7,6 +7,7 @@ import { Attached } from './Attached.tsx'
 import { useLink, useRun } from './context.ts'
 import { Emoji } from './Emoji.tsx'
 import { newLine } from './editor.ts'
+import { dropStarted, keepStarted, startedText } from './started.ts'
 import { Face } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { isChannelRoom, newKey, type MessageView, type Quote } from './link.ts'
@@ -95,17 +96,25 @@ function Editing({ message, onClose }: { message: MessageView; onClose: () => vo
   const { t, call } = useLink()
   const { subject, rest } = subjectOf(message.text)
   const field = useRef<HTMLDivElement>(null)
-  const [text, setText] = useState(rest)
+  const [text, setText] = useState(startedText(message.id) ?? rest)
   const [problem, setProblem] = useState('')
+  const write = (next: string) => {
+    setText(next)
+    keepStarted(message.id, message.room, next)
+  }
+  const close = () => {
+    dropStarted(message.id)
+    onClose()
+  }
   const save = async () => {
-    if (text.trim() === rest.trim()) return onClose()
+    if (text.trim() === rest.trim()) return close()
     const { ok, reason } = await call(`/c/${message.room}/edit`, { event: message.id, text: withSubject(subject, withEmoji(text.trim())), key: newKey() })
-    if (ok) onClose()
+    if (ok) close()
     else setProblem(reason)
   }
   const onKeyDown = (event: KeyboardEvent) => {
     event.stopPropagation()
-    if (event.key === 'Escape') onClose()
+    if (event.key === 'Escape') close()
     else if (event.key === 'Enter') {
       event.preventDefault()
       if (!event.shiftKey) void save()
@@ -114,10 +123,10 @@ function Editing({ message, onClose }: { message: MessageView; onClose: () => vo
   }
   return (
     <div className="editing">
-      <RichField field={field} autoFocus label={t('message.edit')} value={text} onText={setText} onKeyDown={onKeyDown} />
+      <RichField field={field} autoFocus label={t('message.edit')} value={text} onText={write} onKeyDown={onKeyDown} />
       {problem === '' ? null : <p className="problem" role="alert">{problem}</p>}
       <div className="row end">
-        <button type="button" className="button" onClick={onClose}>{t('cancel')}</button>
+        <button type="button" className="button" onClick={close}>{t('cancel')}</button>
         <button type="button" className="button strong" onClick={() => void save()}>{t('save')}</button>
       </div>
     </div>

@@ -7,7 +7,8 @@ import { useLink } from './context.ts'
 import { newKey, type Pending, type Quote } from './link.ts'
 
 const TYPING_MS = 4000
-const DRAFT_MS = 1200
+const DRAFT_MS = 400
+const UNSAVED_MS = 2000
 const MOST_FILES = 10
 const MOST_BYTES = 20 * 1024 * 1024
 
@@ -17,8 +18,10 @@ function useBeats(thread: string | null, saved: string) {
   const { call, data } = useLink()
   const typed = useRef(0)
   const kept = useRef(saved)
+  const since = useRef(0)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const waiting = useRef<string | null>(null)
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
   const at = `/c/${data.room}`
   const keepNow = () => {
     clearTimeout(timer.current)
@@ -26,9 +29,16 @@ function useBeats(thread: string | null, saved: string) {
     waiting.current = null
     if (text === null || text === kept.current) return
     kept.current = text
-    void call(`${at}/draft`, { thread, text })
+    saving.current = saving.current.then(() => call(`${at}/draft`, { thread, text }))
   }
-  useEffect(() => keepNow, [])
+  useEffect(() => {
+    const leaving = ['blur', 'pagehide'] as const
+    for (const name of leaving) window.addEventListener(name, keepNow)
+    return () => {
+      for (const name of leaving) window.removeEventListener(name, keepNow)
+      keepNow()
+    }
+  }, [])
   return {
     typing: () => {
       if (Date.now() - typed.current < TYPING_MS) return
@@ -37,8 +47,9 @@ function useBeats(thread: string | null, saved: string) {
     },
     keep: (text: string) => {
       clearTimeout(timer.current)
+      if (waiting.current === null) since.current = Date.now()
       waiting.current = text
-      timer.current = setTimeout(keepNow, DRAFT_MS)
+      timer.current = setTimeout(keepNow, Math.min(DRAFT_MS, Math.max(0, since.current + UNSAVED_MS - Date.now())))
     },
     stop: () => {
       clearTimeout(timer.current)
@@ -46,6 +57,7 @@ function useBeats(thread: string | null, saved: string) {
       kept.current = ''
       typed.current = 0
     },
+    saved: () => saving.current,
   }
 }
 
@@ -115,6 +127,7 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
 
   const say = async (pending: Pending, input: object, files: string[]) => {
     onPending((before) => [...before.filter((one) => one.key !== pending.key), { ...pending, failed: '' }])
+    await beats.saved()
     const { ok, reason } = await call(`/c/${data.room}/say`, input, files)
     if (!ok) onPending((before) => before.map((one) => (one.key === pending.key ? { ...one, failed: reason } : one)))
     else setTimeout(() => onPending((before) => before.filter((one) => one.key !== pending.key)), 4000)
