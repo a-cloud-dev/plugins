@@ -33,7 +33,9 @@ export function useAct(): Act {
   const [message, say] = useState('')
   const [busy, setBusy] = useState(false)
   const place = useRef('/')
+  const isBegun = useRef(false)
   const call: typeof once = async (method, path, data) => {
+    isBegun.current = false
     let answer = await once(method, path, data)
     const sums: Record<string, number> = {}
     for (;;) {
@@ -42,6 +44,7 @@ export function useAct(): Act {
       if (!isTold) return answer
       for (const [name, value] of Object.entries(found as object)) if (typeof value === 'number') sums[name] = (sums[name] ?? 0) + value
       if (!found.rest) return { ...answer, data: { ...found, ...sums } as Json }
+      isBegun.current = true
       say(t('going.on'))
       answer = await once(method, path, found.rest)
     }
@@ -51,7 +54,7 @@ export function useAct(): Act {
     say('')
     const { errors } = await call(method, path, data)
     const failure = reasonOf(t, errors)
-    if (failure === undefined) await visit('get', place.current, undefined, options)
+    if (failure === undefined || isBegun.current) await visit('get', place.current, undefined, options)
     setBusy(false)
     say(failure ?? done)
     return failure === undefined
@@ -62,7 +65,7 @@ export function useAct(): Act {
     const { errors } = await call(method, path, data)
     setBusy(false)
     const failure = reasonOf(t, errors)
-    if (failure !== undefined) say(failure)
+    say(failure ?? '')
     return failure === undefined
   }
   const tell: Act['tell'] = async (path, data, words) => {

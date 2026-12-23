@@ -205,3 +205,16 @@ test('a number found in a mail is added with one press and leaves the list', asy
   expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: '+49 1555 0012345', label: 'mobile' } })
   expect(page.all('ListItem').some((item) => JSON.stringify(item).includes('0012345'))).toBe(false)
 })
+
+test('a long action that breaks off says so and shows what was done already', async () => {
+  let calls = 0
+  const page = await people({}, (visit) => {
+    if (visit.path !== '/star') return {}
+    calls += 1
+    return calls === 1 ? { value: { rest: { ids: [2], on: true, step: 's' } } } : { errors: { call: 'failed 0' } }
+  })
+  await page.fire(page.find('Table'), 'action', { row: '1', action: 'star' })
+  expect(calls).toBe(2)
+  expect(told(page)).toContain('No connection')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get' })
+})

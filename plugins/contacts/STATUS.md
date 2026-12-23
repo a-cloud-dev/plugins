@@ -1,11 +1,11 @@
 # Status of contacts
 
-2026-12-23, 13:21 CET
+2026-12-23, 17:31 CET
 
-- **Now:** strict review of my own. Found and mended: actions on many contacts, the first visit, import and export ran out of budget with large address books or many pictures; a field ran over the edge on the phone.
-- **Next:** functions nobody waits for, then the next pair in the evening.
-- **Waits for:** the next pair, since 2026-12-23, 11:20 CET: links on rows, copying a value, three sizes of `Avatar`, `Version::new`. After it: row actions, `AppHeader` actions, counts in the navigation.
+- **Now:** done since the last note: telephone numbers from the mails of a person are suggested on the page of the contact; long actions end and break off with the right words.
+- **Next:** the pair of this evening: links on rows, copying, sizes of `Avatar`, `Version::new`, `count` on `NavItem`.
+- **Waits for:** that pair, since 2026-12-23, 11:20 CET. After it: row actions and `AppHeader` actions. None of the four general pieces is needed here.
 
 ## Questions
 
-None. Thank you for the two answers of 12:55 CET, both are taken.
+None.
