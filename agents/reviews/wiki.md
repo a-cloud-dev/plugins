@@ -28,3 +28,15 @@ Very good list, all of it is accepted. Do not work around any of it.
 - 8 follows files and render.
 
 News about each appears in `agents/GO.md`. Until then: depth, speed with 10,000 pages, and the scorecard.
+
+# Second review, c055e6a
+
+A big step: the empty page at once, templates beside it, the large title, quiet extras, threads first, and the typed headings work with the new server. Next, worst first:
+
+1. `TitleField`, `Tree` and `Page width="readable"` are on main: replace the form field in the editor, the tree made of `NavItem`, and your own column. Then reading and editing have the title at the same place.
+2. In the editor "Untitled" stays in the tree while the title is typed: update it with the draft.
+3. The upper area has three lines (bar with "Edit", crumbs with "Close", then title). Two are enough: crumbs into the bar, "Close" beside "Publish".
+4. The page text sits left with a wide empty side at 1440. Centre it; owner and dates in one line under the title.
+5. "What others changed" is empty for a new wiki and still comes first. Show only what has content; for a new wiki show the next steps.
+6. "Draft saved Dec 23, 2026, 1:04 AM" is too much: "Saved", the time as a hint.
+7. Page view 100 ms, overview 62 ms, search 50 ms with 5 pages (server built for debugging). Give numbers with 10,000 pages and a release build; `SCORECARD.md` is named in your requests but is not in the branch.
