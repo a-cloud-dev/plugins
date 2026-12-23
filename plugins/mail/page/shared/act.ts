@@ -43,7 +43,8 @@ function useUndo(say: (message: string) => void) {
     kept.current = kept.current.filter((other) => other !== one)
     setUndo((shown) => (shown === one ? null : shown))
     running.current = running.current.then(async () => {
-      if (await one.run()) say(fill(t('undone'), { what: one.words }))
+      if (await one.run()) return say(fill(t('undone'), { what: one.words }))
+      kept.current = [...kept.current, one].slice(-KEPT)
     })
     return running.current
   }

@@ -152,6 +152,7 @@ export const de = {
   'file.load': 'Herunterladen',
   sent: 'Nachricht gesendet',
   'sent.later': 'Wird gesendet: {when}',
+  'sent.not': '„{subject}“ wurde nicht gesendet. Die Nachricht liegt in den Entwürfen.',
   'sent.stopped': 'Nicht gesendet. Die Nachricht ist wieder ein Entwurf.',
   'draft.dirty': 'Noch nicht gespeichert',
   'draft.saving': 'Speichert …',

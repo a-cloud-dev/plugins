@@ -29,7 +29,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | Archive, and undo (6576) | = | `acting::archiving_moves_out_of_the_inbox_and_can_be_undone`, `page: archiving…`, walk |
-| 3 | Take back with `z` (6594: "undo last action") | ⬆ the last 20 actions one after another, also when the message with the button is gone; star and read too | `page: one key takes back several…`, `acting::several_actions_are_taken_back_one_after_another`, walk: four actions back in 0.4 s |
+| 3 | Take back with `z` (6594: "undo last action") | ⬆ the last 20 actions one after another, also when the message with the button is gone; star and read too | `page: one key takes back several…`, `page: an undo that failed can be tried again`, `acting::several_actions_are_taken_back_one_after_another`, walk: four actions back in 0.4 s |
 | 3 | Delete, trash, delete for good | = | `acting::deleting_goes_to_the_trash_first_and_then_for_good` |
 | 3 | Read, unread, star | = one star, no other colours | `acting::reading_and_starring_are_undone` |
 | 3 | Select several, a range, all; act on everything that matches | = | `acting::everything_that_matches_is_changed_at_once`, walk |
@@ -62,7 +62,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |
 | 2 | Attach from Drive | = Files | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 2 | Pictures inside the text | – core request 12 | |
-| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails; the text also stays when saving or discarding fails | `page: closing keeps the window…`, `page: a draft that could not be discarded…`, `page: sending works while a save is running…`, `page: a message that could not be sent…` |
+| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails; the text also stays when saving or discarding fails, and a failure is said when the next message is already open | `page: a message that failed while the next one…`, `page: closing keeps the window…`, `page: a draft that could not be discarded…`, `page: sending works while a save is running…`, `page: a message that could not be sent…` |
 | 1 | Templates (14864208) | = | `writing::templates_belong_to_one_person`, walk |
 | 1 | Another sender address (22370) | = those the administrator gave | walk |
 | 1 | Confidential mode (7674059) | – | |

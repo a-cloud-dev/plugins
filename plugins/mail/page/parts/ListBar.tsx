@@ -18,9 +18,11 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
   const run = async (act: Act) => {
     let after: string | null = null
     let changed = 0
+    let refused = false
     setProgress(0)
     for (let step = 0; step < STEPS; step += 1) {
       const done: { changed: number; next: string | null } | null = await teller.ask('post', post('/everything'), { act, place: view.place, q: view.query, unread: view.unread, after })
+      refused = done === null
       if (done === null) break
       changed += done.changed
       setProgress(changed)
@@ -30,7 +32,7 @@ function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'
     setProgress(-1)
     box.choose([])
     await box.refresh()
-    teller.say(many(t, 'everything.done', changed))
+    if (!refused) teller.say(many(t, 'everything.done', changed))
   }
   if (progress >= 0) return <Text tone="muted">{many(t, 'everything.done', progress)}</Text>
   const items = (['read', 'archive', 'trash'] as const).map((id) => ({ id, label: t(`act.${id}`) }))

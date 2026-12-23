@@ -152,6 +152,7 @@ export const en = {
   'file.load': 'Download',
   sent: 'Message sent',
   'sent.later': 'Will be sent {when}',
+  'sent.not': '“{subject}” was not sent. It is in the drafts.',
   'sent.stopped': 'Not sent. The message is a draft again.',
   'draft.dirty': 'Not saved yet',
   'draft.saving': 'Saving …',

@@ -8,11 +8,16 @@ import type { Writing } from './writing.ts'
 
 type Uses = { box: DraftBox; teller: Teller; refresh: () => Promise<void>; resume: (draft: string) => Promise<void> }
 
+const PAUSE = 5000
+
 export function useSending({ box, teller, refresh, resume }: Uses): (at: Date | null) => Promise<boolean> {
   const t = useT()
   const failed = async (typed: Writing, files: string[], drive: string[]) => {
     if (box.latest.current) {
-      await teller.ask('post', post('/drafts'), box.written(typed, drive), { files })
+      const input = box.written(typed, drive)
+      while ((await teller.ask('post', post('/drafts'), input, { files })) === null) await new Promise((done) => setTimeout(done, PAUSE))
+      teller.say(fill(t('sent.not'), { subject: typed.subject || t('subject.none') }))
+      await refresh()
       return
     }
     box.put(typed)

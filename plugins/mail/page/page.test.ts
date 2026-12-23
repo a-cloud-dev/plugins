@@ -250,3 +250,44 @@ test('the absence stays on when switching it off fails', async () => {
   expect(page.find('Switch').props.checked).toBe(true)
   expect(page.find('Toast').props.message).toBe('Not now')
 })
+
+test('a message that failed while the next one is written is kept, and said', async () => {
+  let isNext = false
+  const page = await compose((visit) => {
+    if (visit.path === '/drafts') return { value: { draft: '3', files: [] } }
+    if (visit.path !== '/send') return {}
+    if (!isNext) void page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'c' })
+    isNext = true
+    return { errors: { call: 'No way out' } }
+  })
+  await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
+  void page.press(page.find('Button', 'Send'))
+  await vi.waitFor(() => expect(page.find('Toast').props.message).toBe('“Rowing” was not sent. It is in the drafts.'), 2000)
+  expect(found(page.visits, '/drafts')[0]).toMatchObject({ data: { subject: 'Rowing' } })
+  expect(page.find('TextField', 'Subject').props.value).toBe('')
+})
+
+test('an undo that failed can be tried again', async () => {
+  let tries = 0
+  const page = await mail({}, (visit) => {
+    if (visit.path === '/do') return { value: { marks: [] } }
+    if (visit.path !== '/undo') return {}
+    tries += 1
+    return tries === 1 ? { errors: { call: 'Not now' } } : { value: true }
+  })
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'act', data: { id: '5', act: 'archive' } })
+  await page.press(page.find('Hotkey', 'Undo'))
+  expect(page.find('Toast').props.message).toBe('Not now')
+  await page.press(page.find('Hotkey', 'Undo'))
+  expect(tries).toBe(2)
+  expect(page.find('Toast').props.message).toContain('Undone')
+})
+
+test('changing everything tells why it stopped', async () => {
+  const page = await mail({ list: { ...list, next: 'more' } }, (visit) => (visit.path === '/everything' ? { errors: { call: 'Too many requests' } } : {}))
+  await page.fire(page.find('Checkbox', 'Select all'), 'change', true)
+  const menu = page.all('Menu').find((one) => (one.props.items as { id: string }[]).map(({ id }) => id).join() === 'read,archive,trash')
+  if (!menu) throw new Error('no menu')
+  await page.fire(menu, 'choose', 'read')
+  expect(page.find('Toast').props.message).toBe('Too many requests')
+})
