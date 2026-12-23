@@ -18,7 +18,7 @@ mod pages {
     use crate::search::filters;
     use crate::search::run;
     use crate::shares::{self, ShareInput};
-    use crate::transfer::import;
+    use crate::transfer::import::{self, ImportPart};
 
     #[get("/", read_only)]
     fn home() -> Result<Answer> {
@@ -262,9 +262,9 @@ mod pages {
     }
 
     #[post("/{project}/import")]
-    fn import_file(project: String) -> Result<Answer> {
+    fn import_file(project: String, part: Json<ImportPart>) -> Result<Answer> {
         let file = acloud::pages::files().into_iter().next();
-        data(&import::from_file(resolve(&project)?, file)?)
+        data(&import::from_file(resolve(&project)?, file, &part)?)
     }
 }
 

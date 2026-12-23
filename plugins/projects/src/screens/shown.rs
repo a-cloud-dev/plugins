@@ -32,7 +32,7 @@ pub fn home() -> Result<Answer> {
 pub fn search_issues(query: &Asked) -> Result<Answer> {
     let wanted = search::read(&query.q);
     let mut found = tools::found(&query.q, Ok(wanted.clone()), query.offset)?;
-    found.exported = !query.export.is_empty();
+    found.exported = export::name(&query.export).to_owned();
     let screen = show(&Search {
         frame: frame()?,
         names: tools::names_of(&found.page.issues)?,
@@ -41,8 +41,8 @@ pub fn search_issues(query: &Asked) -> Result<Answer> {
     match query.export.as_str() {
         "" => Ok(screen),
         _ => Ok(screen.file(
-            "issues.csv",
-            &export::file(&wanted)?,
+            export::name(&query.export),
+            &export::file(&query.export, &wanted)?,
             Presentation::Download,
         )),
     }
@@ -56,7 +56,7 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
     let key = project.key.clone();
     let wanted = || search::within(&key, &search::read(&query.q));
     let mut found = tools::found(&query.q, wanted(), query.offset)?;
-    found.exported = !query.export.is_empty();
+    found.exported = export::name(&query.export).to_owned();
     let screen = show(&ProjectIssues {
         frame: frame()?,
         config: config::view(id)?,
@@ -69,8 +69,8 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
     match query.export.as_str() {
         "" => Ok(screen),
         _ => Ok(screen.file(
-            "issues.csv",
-            &export::file(&wanted()?)?,
+            export::name(&query.export),
+            &export::file(&query.export, &wanted()?)?,
             Presentation::Download,
         )),
     }

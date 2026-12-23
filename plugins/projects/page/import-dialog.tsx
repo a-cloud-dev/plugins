@@ -1,4 +1,4 @@
-import { Button, Dialog, FileField, Form, List, ListItem, Row, Section, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Button, Dialog, FileField, Form, List, ListItem, ProgressBar, Row, Section, Stack, Text, useCall, useRef, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
@@ -7,7 +7,14 @@ import { useText } from './model.ts'
 const SHOWN = 50
 
 type Note = { row: number; message: string }
-type Result = { created: number; failed: Note[]; notes: Note[] }
+type Part = { from: number; first: number }
+type Result = { created: number; failed: Note[]; notes: Note[]; total: number; next: Part | null }
+
+const NOTHING: Result = { created: 0, failed: [], notes: [], total: 0, next: { from: 0, first: 0 } }
+
+const inOrder = (notes: Note[]) => notes.toSorted((one, other) => one.row - other.row)
+
+const joined = (all: Result, piece: Result): Result => ({ ...piece, created: all.created + piece.created, failed: inOrder([...all.failed, ...piece.failed]), notes: inOrder([...all.notes, ...piece.notes]) })
 
 function Notes({ title, notes }: { title: string; notes: Note[] }) {
   const t = useText()
@@ -29,30 +36,48 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
   const [files, setFiles] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [result, setResult] = useState<Result | null>(null)
+  const [reached, setReached] = useState(NOTHING)
+  const stopped = useRef(false)
+  const isDone = reached.next === null
   const submit = async () => {
     setBusy(true)
-    const { data, errors } = await call('post', post(`/${projectKey}/import`), {}, { files })
+    setError('')
+    let all = reached
+    while (all.next !== null && !stopped.current) {
+      const { data, errors } = await call('post', post(`/${projectKey}/import`), all.next, { files })
+      if (data === undefined) {
+        setError(refusal(errors) ?? t('prj.refused'))
+        break
+      }
+      all = joined(all, data as Result)
+      setReached(all)
+    }
     setBusy(false)
-    setError(refusal(errors) ?? '')
-    if (data !== undefined) setResult(data as Result)
   }
-  const close = () => onClose(result !== null && result.created > 0)
+  const choose = (picked: { id: string }[]) => {
+    setFiles(picked.map((file) => file.id))
+    setReached(NOTHING)
+  }
+  const close = () => {
+    stopped.current = true
+    onClose(reached.created > 0)
+  }
   return (
     <Dialog title={t('prj.import.title')} description={t('prj.import.hint')} open onClose={close}>
-      {result ? (
+      {isDone ? (
         <Stack gap={3}>
-          <Text>{t('prj.import.done', { created: result.created, failed: result.failed.length })}</Text>
-          <Notes title={t('prj.import.skipped')} notes={result.failed} />
-          <Notes title={t('prj.import.notes')} notes={result.notes} />
+          <Text>{t('prj.import.done', { created: reached.created, failed: reached.failed.length })}</Text>
+          <Notes title={t('prj.import.skipped')} notes={reached.failed} />
+          <Notes title={t('prj.import.notes')} notes={reached.notes} />
           <Row gap={2} align="end">
             <Button variant="filled" onPress={close}>{t('prj.close')}</Button>
           </Row>
         </Stack>
       ) : (
         <Form error={error} onSubmit={() => void submit()}>
-          <FileField label={t('prj.import.file')} accept=".csv,text/csv" onChange={(picked) => setFiles(picked.map((file) => file.id))} />
-          <Buttons label={t('prj.import.action')} disabled={busy || files.length === 0} onClose={close} />
+          <FileField label={t('prj.import.file')} accept=".csv,text/csv" onChange={choose} />
+          {reached.next !== null && reached.next.from > 0 ? <ProgressBar value={reached.next.from / reached.total} label={t('prj.import.running', { done: reached.next.from, total: reached.total })} /> : null}
+          <Buttons label={t(reached.total > 0 && !busy ? 'prj.import.resume' : 'prj.import.action')} disabled={busy || files.length === 0} onClose={close} />
         </Form>
       )}
     </Dialog>

@@ -16,6 +16,8 @@ export const setup: Texts = {
   },
   export: {
     action: ['Export CSV', 'CSV exportieren'],
+    excel: ['Export for Excel', 'Für Excel exportieren'],
+    part: ['The first 5,000 issues are ready:', 'Die ersten 5.000 Vorgänge sind fertig:'],
     ready: ['The export is ready:', 'Der Export ist fertig:'],
   },
   fieldKind: {
@@ -33,7 +35,9 @@ export const setup: Texts = {
     hint: ['The first row names the columns; only Summary is required. A Jira export fits as it is.', 'Die erste Zeile benennt die Spalten; nur Summary ist Pflicht. Ein Jira-Export passt unverändert.'],
     more: ['{n} more', '{n} weitere'],
     notes: ['Imported with a change', 'Mit Änderung importiert'],
+    resume: ['Go on', 'Fortsetzen'],
     row: ['Row {row}: {message}', 'Zeile {row}: {message}'],
+    running: ['{done} of {total} rows', '{done} von {total} Zeilen'],
     skipped: ['Skipped rows', 'Übersprungene Zeilen'],
     title: ['Import issues from CSV', 'Vorgänge aus CSV importieren'],
   },

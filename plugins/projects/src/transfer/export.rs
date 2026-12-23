@@ -1,6 +1,7 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
+use super::excel::{self, Cell, Column};
 use crate::access::Visible;
 use crate::dates;
 use crate::issue::rows::{self, IssueRow};
@@ -47,7 +48,7 @@ fn written(rows: &[IssueRow], names: &Lookup) -> Option<String> {
     )
 }
 
-pub fn csv(query: &str) -> Result<String> {
+fn gathered(query: &str) -> Result<Vec<IssueRow>> {
     let visible = Visible::load()?;
     let mut rows = Vec::new();
     loop {
@@ -63,6 +64,11 @@ pub fn csv(query: &str) -> Result<String> {
             break;
         }
     }
+    Ok(rows)
+}
+
+pub fn csv(query: &str) -> Result<String> {
+    let rows = gathered(query)?;
     let names = Lookup::of(&rows)?;
     written(&rows, &names).ok_or_else(|| acloud::Error::internal("the export could not be written"))
 }
@@ -87,6 +93,77 @@ pub fn kept_for_now(made: &Blob) -> Result<()> {
     jobs::DROP_EXPORT.at(gone).enqueue(&made.id)
 }
 
-pub fn file(query: &str) -> Result<Blob> {
-    kept("issues.csv", &csv(query)?)
+const COLUMNS: [Column; 14] = [
+    column("Key", 11),
+    column("Type", 12),
+    column("Summary", 60),
+    column("Status", 16),
+    column("Priority", 10),
+    column("Assignee", 20),
+    column("Labels", 20),
+    column("Points", 8),
+    column("Start", 12),
+    column("Due", 12),
+    column("Parent", 11),
+    column("Created", 12),
+    column("Updated", 12),
+    column("Project", 10),
+];
+
+const fn column(title: &'static str, width: u32) -> Column {
+    Column { title, width }
+}
+
+fn priority(value: i32) -> &'static str {
+    match value {
+        5 => "Highest",
+        4 => "High",
+        2 => "Low",
+        1 => "Lowest",
+        _ => "Medium",
+    }
+}
+
+fn cells(row: &IssueRow, names: &Lookup) -> [Cell; 14] {
+    [
+        Cell::text(&row.key),
+        Cell::text(&names.kind(row.type_id)),
+        Cell::text(&row.summary),
+        Cell::text(&names.status(row.status_id)),
+        Cell::text(priority(row.priority)),
+        Cell::text(row.assignee_name.as_deref().unwrap_or_default()),
+        Cell::text(&row.labels.join(" ")),
+        row.points.map_or(Cell::Empty, Cell::Number),
+        Cell::date(row.start_date.as_deref()),
+        Cell::date(row.due_date.as_deref()),
+        Cell::text(row.parent_key.as_deref().unwrap_or_default()),
+        Cell::Day(row.created_at),
+        Cell::Day(row.updated_at),
+        Cell::text(&row.project_key),
+    ]
+}
+
+fn workbook(query: &str) -> Result<Blob> {
+    let rows = gathered(query)?;
+    let names = Lookup::of(&rows)?;
+    let lines: Vec<_> = rows.iter().map(|row| cells(row, &names)).collect();
+    let bytes = excel::of("Issues", &COLUMNS, &lines)?;
+    let made = acloud::blobs::store("issues.xlsx", excel::MEDIA, &bytes)?;
+    kept_for_now(&made)?;
+    Ok(made)
+}
+
+pub fn name(wanted: &str) -> &'static str {
+    match wanted {
+        "" => "",
+        "excel" => "issues.xlsx",
+        _ => "issues.csv",
+    }
+}
+
+pub fn file(wanted: &str, query: &str) -> Result<Blob> {
+    match wanted {
+        "excel" => workbook(query),
+        _ => kept("issues.csv", &csv(query)?),
+    }
 }

@@ -38,7 +38,7 @@ export type Person = { id: string; name: string }
 
 export type Names = { types: IssueType[]; statuses: Status[] }
 
-export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: boolean }
+export type Found = { q: string; offset: number; page: { issues: IssueRow[]; total: number }; error: string | null; exported: string }
 
 export type Gate = { who: string; needs: string[]; assign: string }
 

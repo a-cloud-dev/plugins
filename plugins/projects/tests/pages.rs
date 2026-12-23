@@ -1,7 +1,7 @@
 use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::Answer;
-use acloud::serde_json::{Value, json};
+use acloud::serde_json::{Value, from_str, json};
 
 fn shown(answer: Answer) -> (String, Value) {
     match answer {
@@ -92,14 +92,23 @@ fn a_picked_file_larger_than_a_request_is_imported() {
         .collect();
     let file = format!("Summary,Type,Description\n{rows}");
     assert!(file.len() > 256 * 1024);
-    w.app
-        .stand_ins()
-        .attach("issues.csv", "text/csv", file.as_bytes());
-    let answer = w.app.visit(Method::Post, "/BIG/import", &json!({}));
-    assert!(
-        matches!(&answer, Answer::Data(found) if found.contains("\"created\":400")),
-        "{answer:?}"
-    );
+    let mut part = json!({});
+    let mut created = 0;
+    let mut pieces = 0;
+    while !part.is_null() {
+        w.app
+            .stand_ins()
+            .attach("issues.csv", "text/csv", file.as_bytes());
+        let answer = w.app.visit(Method::Post, "/BIG/import", &part);
+        let Answer::Data(found) = answer else {
+            panic!("{answer:?}");
+        };
+        let found: Value = from_str(&found).unwrap();
+        created += found["created"].as_i64().unwrap();
+        part = found["next"].clone();
+        pieces += 1;
+    }
+    assert_eq!((created, pieces), (400, 2));
     assert_eq!(w.get("/BIG/issues/BIG-400").status, 200);
 }
 

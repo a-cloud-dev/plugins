@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 16 worse and 6 missing. The page has 138,135 bytes when compressed, of 250 KB, the built plugin 4,193,196. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 176 tests of the server and 70 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 45 equal, 15 worse and 6 missing. The page has 138,493 bytes when compressed, of 250 KB, the built plugin 4,180,779. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 178 tests of the server and 73 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -78,8 +78,8 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Change many at once. *Edit multiple issues*° | 2 | equal | `tests/workflow.rs`, `tests/views.rs`, `page/upkeep.test.ts`, B: three clicks for one field; several fields and every own field in one dialog, up to 1,000 issues; `12-fields` |
 | Move many, change their type. *Move multiple work items*°, *Change the issue type for multiple issues*° | 2 | better | `tests/views.rs`, B: one dialog; type, status, components and releases are found by name. Jira asks for each in a wizard |
 | Watch many. *Watch multiple work items*° | 1 | equal | `tests/views.rs`, B |
-| Export. *Export search results*° | 1 | worse | `tests/surfaces.rs`: CSV only, no Excel, Word or XML |
-| Import. *Import data to Jira using a CSV file* | 1 | worse | `tests/surfaces.rs`: also reads an export of Jira. At most 1,000 rows per file, no importers for other products |
+| Export. *Export search results*° | 1 | equal | `tests/surfaces.rs`, `page/page.test.ts`, B: a workbook for Excel with real dates and numbers, a fixed head and filters, opened with LibreOffice and openpyxl, and CSV; up to 5,000 issues, 2.1 s, and the page says when there are more. No Word, no XML |
+| Import. *Import data to Jira using a CSV file* | 1 | worse | `tests/surfaces.rs`, `page/import.test.ts`, B: also reads an export of Jira; up to 5,000 rows per file in pieces of 200 with a bar, 5,000 in 29 s on the server, can be stopped and goes on after a fault; `18-import`. Until today 500 rows failed on the real server, which the test kit did not show. No importers for other products |
 | Keys. *Use keyboard shortcuts*° | 2 | equal | `tests/quiet.rs`, `page/work.test.ts`, B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more; `?` lists those of the page, `.` the commands; each person turns the single keys off under "Your work" |
 
 ### Reports and overview
@@ -381,7 +381,7 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Export to Excel, import of more than 1,000 rows.
+1. Releases and calendar of a plan over projects.
 2. A list of commands by key.
 3. Web requests in rules, webhooks and the development panel wait for the platform.
 4. Listen to a screen reader.

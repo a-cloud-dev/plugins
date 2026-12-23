@@ -10,7 +10,7 @@ use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
 use crate::planning::sprints::{self, Renaming, SprintStart, SprintView};
 use crate::project::directory::resolve;
 use crate::rules::{self, RuleInput, RuleView, RunView};
-use crate::transfer::import::{self, ImportResult};
+use crate::transfer::import::{self, ImportPart, ImportResult};
 
 #[acloud::data]
 struct Range {
@@ -38,6 +38,8 @@ struct Completion {
 #[acloud::data]
 struct CsvBody {
     csv: String,
+    #[serde(flatten)]
+    part: ImportPart,
 }
 
 #[acloud::data]
@@ -163,9 +165,9 @@ fn import_issues(project: String, body: Blob) -> Result<Json<ImportResult>> {
     let id = resolve(&project)?;
     let bytes = body.bytes()?;
     let text = String::from_utf8_lossy(&bytes).into_owned();
-    let text = match acloud::serde_json::from_str::<CsvBody>(&text) {
-        Ok(wrapped) => wrapped.csv,
-        Err(_) => text,
+    let (text, part) = match acloud::serde_json::from_str::<CsvBody>(&text) {
+        Ok(wrapped) => (wrapped.csv, wrapped.part),
+        Err(_) => (text, ImportPart::default()),
     };
-    import::import(id, &text).map(Json)
+    import::import(id, &text, &part).map(Json)
 }

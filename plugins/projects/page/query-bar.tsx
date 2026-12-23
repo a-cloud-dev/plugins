@@ -33,6 +33,8 @@ function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; q
   return <AskName title={t(filter ? 'prj.filter.rename' : 'prj.filter.save')} label={t('prj.filter.name')} start={filter?.name} error={error} onSave={(name) => void submit(name)} onClose={onClose} />
 }
 
+const MOST_EXPORTED = 5000
+
 export function QueryBar({ path, found, filters, project = '', config, onImport, children }: QueryBarProps) {
   const t = useText()
   const plural = usePlural()
@@ -50,7 +52,7 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   const type = (next: string) => setTyped({ base: found.q, isQuery, text: next })
   const known = useKnown(project, text !== start && (isQuery || isWritten(text)))
   const saved = filters.find((filter) => filter.query === found.q && found.q !== '')
-  const load = (q: string, exported = false) => visit('get', listAddress(path, { q, exported }))
+  const load = (q: string, exported: 'csv' | 'excel' | '' = '') => visit('get', listAddress(path, { q, exported }))
   const submit = (next: string) => {
     if (isQuery) return void load(next)
     const own = readQuery(next)
@@ -65,7 +67,7 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
     if (id === 'archived') return void load(ARCHIVED)
     if (id === 'import') return onImport?.()
     if (id === 'written') return setWriting(!writing)
-    if (id === 'export') return void load(found.q, true)
+    if (id === 'csv' || id === 'excel') return void load(found.q, id)
     if (id !== 'delete') return setOpened(id as Opened)
     if (saved) await call('delete', remove(`/filters/${saved.id}`))
     setSaid(t('prj.filter.deleted'))
@@ -74,7 +76,8 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   const items = [
     { id: 'written', label: t('prj.query.write'), icon: 'edit', checked: isQuery, disabled: read.rest !== '' } as const,
     ...(onImport ? [{ id: 'import', label: t('prj.import.action'), icon: 'upload' } as const] : []),
-    { id: 'export', label: t('prj.export.action'), icon: 'download' } as const,
+    { id: 'excel', label: t('prj.export.excel'), icon: 'download' } as const,
+    { id: 'csv', label: t('prj.export.action'), icon: 'download' } as const,
     { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
     ...(saved?.mine
       ? [
@@ -111,10 +114,10 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
         </Row>
       ) : null}
       {found.error === null ? null : <Text tone="danger">{found.error}</Text>}
-      {found.exported ? (
+      {found.exported !== '' ? (
         <Row gap={2}>
-          <Text>{t('prj.export.ready')}</Text>
-          <FileLink label="issues.csv" file="issues.csv" />
+          <Text>{t(found.page.total > MOST_EXPORTED ? 'prj.export.part' : 'prj.export.ready')}</Text>
+          <FileLink label={found.exported} file={found.exported} />
         </Row>
       ) : null}
       {said === '' ? null : <Toast message={said} />}

@@ -1,4 +1,6 @@
 use crate::common::*;
+use acloud::http::Method;
+use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
 use projects::signals::{ITEM_CHANGED, ITEM_REMOVED, PROJECT_REMOVED};
 
@@ -258,4 +260,64 @@ fn reminders_go_out_once_for_issues_that_are_due() {
     w.app.run_job("remind_due", "null").unwrap();
     w.app.run_job("remind_due", "null").unwrap();
     assert_eq!(w.app.stand_ins().notifications.len(), before + 1);
+}
+
+#[test]
+fn a_workbook_holds_numbers_and_days_and_no_formula() {
+    let mut w = World::new();
+    w.project("XLS");
+    let file = "Summary,Priority,Points,Due\n\
+                \"=1+1 & <b>\",high,2.5,2027-01-15\n";
+    w.send("/XLS/import", json!({"csv": file}));
+    let address = "/XLS/issues?export=excel";
+    let Answer::Page(screen) = w.app.visit(Method::Get, address, &json!({})) else {
+        panic!("no page");
+    };
+    let shown = screen.files.iter().find(|file| file.key == "issues.xlsx");
+    let FileSource::Blob(blob) = &shown.unwrap().source else {
+        panic!("no blob");
+    };
+    let bytes = w.app.run(|| acloud::blobs::get(blob)?.bytes()).unwrap();
+    let text = String::from_utf8_lossy(&bytes);
+    for part in [
+        r#"<c r="A2" s="0" t="inlineStr"><is><t xml:space="preserve">XLS-1</t>"#,
+        r#"preserve">=1+1 &amp; &lt;b&gt;</t>"#,
+        r#"preserve">High</t>"#,
+        r#"<c r="H2"><v>2.5</v></c>"#,
+        r#"<c r="J2" s="2"><v>46402</v></c>"#,
+        r#"<autoFilter ref="A1:N2"/>"#,
+    ] {
+        assert!(text.contains(part), "{part}");
+    }
+    assert!(!text.contains("<f>"));
+}
+
+#[test]
+fn an_import_in_pieces_finds_parents_of_earlier_pieces_and_takes_no_foreign_numbers() {
+    let mut w = World::new();
+    w.project("PCS");
+    w.issue("PCS", "Here already");
+    let tasks: String = (1..=250)
+        .map(|n| format!("T{n},Task,Task {n},E1\n"))
+        .collect();
+    let file = format!("Key,Type,Summary,Parent\n{tasks}E1,Epic,Harbour,\n");
+    let piece = w.send("/PCS/import", json!({"csv": file}));
+    assert_eq!(
+        (&piece["created"], &piece["total"]),
+        (&json!(200), &json!(251))
+    );
+    assert_eq!(piece["next"], json!({"from": 200, "first": 2}));
+    for first in [0, 3, 900] {
+        let body = json!({"csv": file, "from": 200, "first": first});
+        assert_eq!(w.app.post("/PCS/import", &body).status, 404, "{first}");
+    }
+    let last = w.send("/PCS/import", json!({"csv": file, "from": 200, "first": 2}));
+    assert_eq!(
+        (&last["created"], &last["next"]),
+        (&json!(51), &Value::Null)
+    );
+    assert_eq!(last["notes"], json!([]));
+    assert_eq!(w.found("key = PCS-252 AND type = Epic").len(), 1);
+    let late = w.found("parent = PCS-252 AND summary ~ \"Task 250\"");
+    assert_eq!(late, ["PCS-251"]);
 }

@@ -5,8 +5,8 @@ use acloud::prelude::*;
 
 use crate::{dates, fail};
 
-pub const MAX_BYTES: usize = 1_048_576;
-const MAX_ROWS: usize = 1000;
+pub const MAX_BYTES: usize = 4 * 1_048_576;
+const MAX_ROWS: usize = 5000;
 const MONTHS: [&str; 12] = [
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 ];
@@ -42,8 +42,8 @@ fn broken() -> Error {
 
 pub fn too_large() -> Error {
     fail::invalid(
-        "The file is larger than 1 MiB.",
-        "Die Datei ist größer als 1 MiB.",
+        "The file is larger than 4 MiB.",
+        "Die Datei ist größer als 4 MiB.",
     )
 }
 
@@ -94,8 +94,8 @@ impl Sheet {
         let rows = rows.map_err(|_| broken())?;
         if rows.len() > MAX_ROWS {
             return Err(fail::invalid(
-                "Only 1000 rows are imported at once.",
-                "Es werden nur 1000 Zeilen auf einmal importiert.",
+                "Only 5,000 rows are imported at once.",
+                "Es werden nur 5.000 Zeilen auf einmal importiert.",
             ));
         }
         Ok(Self { columns, rows })

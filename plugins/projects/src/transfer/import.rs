@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use acloud::blobs::Blob;
 use acloud::prelude::*;
@@ -10,7 +10,7 @@ use crate::access::{self, Level};
 use crate::fail;
 use crate::issue::create::{self, Draft};
 use crate::project::{config, members};
-use crate::tables::{Issue, IssueType, Project, Status};
+use crate::tables::{IssueType, Project, Status};
 
 #[acloud::data]
 pub struct ImportNote {
@@ -18,11 +18,23 @@ pub struct ImportNote {
     pub message: String,
 }
 
+const ROWS_AT_ONCE: usize = 200;
+
+#[acloud::data]
+#[derive(Default)]
+#[serde(default)]
+pub struct ImportPart {
+    pub from: usize,
+    pub first: i64,
+}
+
 #[acloud::data]
 pub struct ImportResult {
     pub created: u64,
     pub failed: Vec<ImportNote>,
     pub notes: Vec<ImportNote>,
+    pub total: u64,
+    pub next: Option<ImportPart>,
 }
 
 fn plain_name(name: &str) -> String {
@@ -106,13 +118,13 @@ fn draft(sheet: &Sheet, row: usize, types: &[IssueType]) -> Result<Draft> {
     })
 }
 
-pub fn from_file(project: i64, file: Option<Blob>) -> Result<ImportResult> {
+pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportResult> {
     let file = file.ok_or_else(|| fail::invalid("Choose a CSV file.", "Wähle eine CSV-Datei."))?;
     if file.size > sheet::MAX_BYTES as u64 {
         return Err(sheet::too_large());
     }
     let bytes = file.bytes()?;
-    import(project, &String::from_utf8_lossy(&bytes))
+    import(project, &String::from_utf8_lossy(&bytes), part)
 }
 
 struct Reading<'a> {
@@ -191,72 +203,72 @@ impl Reading<'_> {
         create::plain(self.project.id.get(), &draft, &start)?;
         draft.assignee_id = Some(self.person(row)?);
         let status = self.status(row, &start);
-        let level = self
-            .types
-            .iter()
-            .find(|kind| kind.id.get() == draft.type_id);
         Ok(Ready {
             row,
-            level: level.map_or(1, |kind| kind.level),
+            level: self.level(row),
             issue: create::plain(self.project.id.get(), &draft, &status)?,
-            parent: None,
         })
     }
 
-    fn known_parents(&self, wanted: &[String]) -> Result<HashMap<String, (i64, i32)>> {
-        let numbers: HashMap<i64, &String> = wanted
-            .iter()
-            .filter_map(|key| {
-                let (project, number) = key.rsplit_once('-')?;
-                let own = project.eq_ignore_ascii_case(&self.project.key);
-                Some((number.parse().ok().filter(|_| own)?, key))
-            })
-            .collect();
-        if numbers.is_empty() {
-            return Ok(HashMap::new());
-        }
-        let found = Issue::query()
-            .filter(Issue::PROJECT_ID.eq(self.project.id.get()))
-            .filter(Issue::NUMBER.is_in(numbers.keys().copied()))
-            .all()?;
-        Ok(found
-            .into_iter()
-            .filter_map(|issue| {
-                let kind = self.types.iter().find(|t| t.id.get() == issue.type_id)?;
-                Some((
-                    (*numbers.get(&issue.number)?).clone(),
-                    (issue.id.get(), kind.level),
-                ))
-            })
-            .collect())
+    fn level(&self, row: usize) -> i32 {
+        let id = kind_of(&self.types, self.sheet.read(row, "type")).ok();
+        let kind = self.types.iter().find(|kind| Some(kind.id.get()) == id);
+        kind.map_or(0, |kind| kind.level)
     }
 
-    fn connect(&mut self, ready: &mut [Ready]) -> Result<()> {
-        let mut inside: HashMap<String, (usize, i32)> = HashMap::new();
-        for (at, one) in ready.iter().enumerate() {
+    fn order(&self) -> Vec<(i32, usize)> {
+        let mut order: Vec<_> = (0..self.sheet.rows.len())
+            .map(|row| (self.level(row), row))
+            .collect();
+        order.sort_unstable();
+        order
+    }
+
+    fn own_keys(&self) -> HashMap<String, usize> {
+        let mut keys = HashMap::new();
+        for row in 0..self.sheet.rows.len() {
             for name in ["key", "id"] {
-                let own = self.sheet.read(one.row, name);
+                let own = self.sheet.read(row, name);
                 if !own.is_empty() {
-                    inside.insert(own.to_lowercase(), (at, one.level));
+                    keys.insert(own.to_lowercase(), row);
                 }
             }
         }
-        let wanted: Vec<String> = ready
+        keys
+    }
+
+    fn number_of(&self, key: &str, keys: &HashMap<String, usize>, first: i64) -> Option<i64> {
+        if let Some(row) = keys.get(key) {
+            return Some(first + *row as i64);
+        }
+        let (project, number) = key.rsplit_once('-')?;
+        let is_here = project.eq_ignore_ascii_case(&self.project.key);
+        number.parse().ok().filter(|_| is_here)
+    }
+
+    fn connect(
+        &mut self,
+        ready: &mut [Ready],
+        keys: &HashMap<String, usize>,
+        first: i64,
+    ) -> Result<()> {
+        let wanted: Vec<(String, Option<i64>)> = ready
             .iter()
-            .map(|one| self.sheet.read(one.row, "parent").to_lowercase())
+            .map(|one| {
+                let key = self.sheet.read(one.row, "parent").to_lowercase();
+                let number = self.number_of(&key, keys, first);
+                (key, number)
+            })
             .collect();
-        let outside: Vec<String> = wanted
-            .iter()
-            .filter(|key| !key.is_empty() && !inside.contains_key(*key))
-            .cloned()
-            .collect();
-        let known = self.known_parents(&outside)?;
-        for (one, key) in ready.iter_mut().zip(&wanted) {
-            let own = inside.get(key).filter(|(_, level)| level + 1 == one.level);
-            let other = known.get(key).filter(|(_, level)| level + 1 == one.level);
-            one.parent = own.map(|(at, _)| *at);
-            one.issue.parent_id = other.map(|(id, _)| *id);
-            if !key.is_empty() && own.is_none() && other.is_none() {
+        let numbers: HashSet<i64> = wanted.iter().filter_map(|(_, number)| *number).collect();
+        let found = store::numbered(self.project.id.get(), numbers)?;
+        for (one, (key, number)) in ready.iter_mut().zip(&wanted) {
+            let parent = number.and_then(|number| found.get(&number)).filter(|held| {
+                let kind = self.types.iter().find(|kind| kind.id.get() == held.type_id);
+                kind.is_some_and(|kind| kind.level + 1 == one.level)
+            });
+            one.issue.parent_id = parent.map(|held| held.id.get());
+            if !key.is_empty() && parent.is_none() {
                 let shown = key.to_uppercase();
                 self.note(
                     one.row,
@@ -269,7 +281,18 @@ impl Reading<'_> {
     }
 }
 
-pub fn import(project: i64, text: &str) -> Result<ImportResult> {
+fn started(project: &Project, total: usize, part: &ImportPart) -> Result<i64> {
+    let total = total as i64;
+    if part.from == 0 {
+        return Ok(create::reserve_numbers(project.id.get(), total)? - total + 1);
+    }
+    if part.first < 1 || part.first + total - 1 > project.issue_counter {
+        return Err(fail::not_found());
+    }
+    Ok(part.first)
+}
+
+pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResult> {
     let (project_row, _) = access::project(project, Level::Member)?;
     let mut reading = Reading {
         project: &project_row,
@@ -280,26 +303,38 @@ pub fn import(project: i64, text: &str) -> Result<ImportResult> {
         people: HashMap::new(),
         notes: Vec::new(),
     };
-    let mut ready = Vec::new();
+    let total = reading.sheet.rows.len();
+    let first = started(&project_row, total, part)?;
+    let keys = reading.own_keys();
+    let order = reading.order();
+    let rest = order.get(part.from..).unwrap_or_default();
+    let piece = &rest[..rest.len().min(ROWS_AT_ONCE)];
     let mut failed = Vec::new();
-    for row in 0..reading.sheet.rows.len() {
-        match reading.issue(row) {
-            Ok(issue) => ready.push(issue),
-            Err(error) if error.kind().status() < 500 => failed.push(ImportNote {
-                row: row as u64 + 2,
-                message: error.message().to_owned(),
-            }),
-            Err(error) => return Err(error),
+    let mut created = 0;
+    for level in piece.chunk_by(|one, next| one.0 == next.0) {
+        let mut ready = Vec::new();
+        for (_, row) in level {
+            match reading.issue(*row) {
+                Ok(issue) => ready.push(issue),
+                Err(error) if error.kind().status() < 500 => failed.push(ImportNote {
+                    row: *row as u64 + 2,
+                    message: error.message().to_owned(),
+                }),
+                Err(error) => return Err(error),
+            }
         }
+        reading.connect(&mut ready, &keys, first)?;
+        created += ready.len() as u64;
+        store::all(&project_row, &reading.statuses, ready, first)?;
     }
-    reading.connect(&mut ready)?;
-    let created = ready.len() as u64;
-    store::all(&project_row, &reading.statuses, ready)?;
     let mut notes = reading.notes;
     notes.sort_by_key(|note| note.row);
+    let from = part.from + piece.len();
     Ok(ImportResult {
         created,
         failed,
         notes,
+        total: total as u64,
+        next: (from < total).then_some(ImportPart { from, first }),
     })
 }

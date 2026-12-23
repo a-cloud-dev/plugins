@@ -128,7 +128,7 @@ test('a sprint without issues cannot start and a row moves into it', async () =>
 
 test('every main screen shows its tab and its data', async () => {
   const names = { types: config.types, statuses: config.statuses }
-  const found = { q: '', offset: 0, error: null, exported: false, page: { issues: [issue(1, 10, 'maya')], total: 1 } }
+  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [issue(1, 10, 'maya')], total: 1 } }
   const screens = {
     ProjectIssues: { frame, project, config, people: [], found, panel: null },
     ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }], children: [], links: [], milestones: [] }, panel: null },
@@ -148,7 +148,7 @@ test('every main screen shows its tab and its data', async () => {
 })
 
 test('the issue list sorts by a column and moves checked rows together', async () => {
-  const found = { q: 'labels = ports', offset: 0, error: null, exported: false, page: { issues: [issue(1, 10, 'maya'), issue(2, 10, null)], total: 120 } }
+  const found = { q: 'labels = ports', offset: 0, error: null, exported: '', page: { issues: [issue(1, 10, 'maya'), issue(2, 10, null)], total: 120 } }
   const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null } })
   const table = page.find('Table', 'Issues')
 
@@ -158,6 +158,19 @@ test('the issue list sorts by a column and moves checked rows together', async (
 
   expect(page.visits.filter((entry) => entry.path.includes('issues')).map((entry) => decodeURIComponent(entry.path.replaceAll('+', ' ')))).toEqual(['/WEB/issues?q=labels = ports ORDER BY due DESC', '/WEB/issues?q=labels = ports&offset=50'])
   expect(page.all('Text').flatMap((node) => node.children)).toContain('2 selected')
+  page.close()
+})
+
+test('a search is exported for Excel, and the file is offered by its name', async () => {
+  const names = { types: config.types, statuses: config.statuses }
+  const found = { q: 'labels = ports', offset: 0, error: null, exported: 'issues.xlsx', page: { issues: [issue(1, 10, 'maya')], total: 10000 } }
+  const page = await openPage({ view: 'Search', data: { frame, names, found } })
+  expect(page.all('Text').flatMap((node) => node.children)).toContain('The first 5,000 issues are ready:')
+  expect(page.find('FileLink', 'issues.xlsx').props).toMatchObject({ file: 'issues.xlsx' })
+  const more = page.all('Menu').find((menu) => menu.props.items.some((item) => item.id === 'excel'))!
+  expect(more.props.items.filter((item) => ['excel', 'csv'].includes(item.id)).map((item) => item.label)).toEqual(['Export for Excel', 'Export CSV'])
+  await page.fire(more, 'choose', 'excel')
+  expect(page.visits.at(-1)?.path).toBe('/search?q=labels%20%3D%20ports&export=excel')
   page.close()
 })
 

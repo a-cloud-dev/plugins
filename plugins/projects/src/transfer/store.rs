@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{HashMap, HashSet};
 
 use acloud::prelude::*;
 use acloud::{live, search};
@@ -14,43 +14,30 @@ pub struct Ready {
     pub row: usize,
     pub level: i32,
     pub issue: NewIssue,
-    pub parent: Option<usize>,
 }
 
-fn number(project: &Project, issues: &mut [Ready]) -> Result<()> {
-    let count = issues.len() as i64;
-    let last = create::reserve_numbers(project.id.get(), count)?;
+fn placed(project: &Project, issues: &mut [Ready], first: i64) -> Result<()> {
     let mut rank = create::last_rank(project.id.get())?;
-    for (number, issue) in (last - count + 1..).zip(issues) {
-        let issue = &mut issue.issue;
-        issue.number = number;
-        issue.rank = rank::between(rank.as_deref(), None);
-        rank = Some(issue.rank.clone());
+    for one in issues {
+        one.issue.number = first + one.row as i64;
+        one.issue.rank = rank::between(rank.as_deref(), None);
+        rank = Some(one.issue.rank.clone());
     }
     Ok(())
 }
 
-fn insert(ready: Vec<Ready>) -> Result<Vec<Issue>> {
-    let numbers: Vec<i64> = ready.iter().map(|one| one.issue.number).collect();
-    let mut levels: BTreeMap<i32, Vec<Ready>> = BTreeMap::new();
-    for one in ready {
-        levels.entry(one.level).or_default().push(one);
+pub fn numbered(project: i64, numbers: HashSet<i64>) -> Result<HashMap<i64, Issue>> {
+    if numbers.is_empty() {
+        return Ok(HashMap::new());
     }
-    let mut ids: HashMap<i64, i64> = HashMap::new();
-    let mut stored = Vec::new();
-    for level in levels.into_values() {
-        let new = level.into_iter().map(|one| {
-            let own = one.parent.and_then(|at| ids.get(&numbers[at]).copied());
-            NewIssue {
-                parent_id: own.or(one.issue.parent_id),
-                ..one.issue
-            }
-        });
-        let found = Issue::insert_all(new)?;
-        ids.extend(found.iter().map(|issue| (issue.number, issue.id.get())));
-        stored.extend(found);
-    }
-    Ok(stored)
+    let found = Issue::query()
+        .filter(Issue::PROJECT_ID.eq(project))
+        .filter(Issue::NUMBER.is_in(numbers))
+        .all()?;
+    Ok(found
+        .into_iter()
+        .map(|issue| (issue.number, issue))
+        .collect())
 }
 
 fn history(statuses: &[Status], issues: &[Issue]) -> Result<()> {
@@ -103,12 +90,17 @@ fn announce(project: &Project, issues: &[Issue]) -> Result<()> {
     rules::queue_all(project.id.get(), issues, "created")
 }
 
-pub fn all(project: &Project, statuses: &[Status], mut issues: Vec<Ready>) -> Result<()> {
+pub fn all(
+    project: &Project,
+    statuses: &[Status],
+    mut issues: Vec<Ready>,
+    first: i64,
+) -> Result<()> {
     if issues.is_empty() {
         return Ok(());
     }
-    number(project, &mut issues)?;
-    let stored = insert(issues)?;
+    placed(project, &mut issues, first)?;
+    let stored = Issue::insert_all(issues.into_iter().map(|one| one.issue))?;
     history(statuses, &stored)?;
     announce(project, &stored)
 }

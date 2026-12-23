@@ -55,9 +55,17 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | One question for all rights on a resource | "May I read, write, manage" are three calls; each host call costs about three statements. | `resource.my_actions()`, kept for the request |
 | Cheaper host calls | A page with 25 calls spends about half of its time on the platform's own statements. | keep caller, grants and plugin for one request |
 | Savepoints | A bulk change stops at the first refused statement. | `acloud::db::savepoint(|| …)` |
+| Limits of one call | An import of 2,500 rows ends in "budget exhausted: calls to the platform", 500 rows already in "too much at once", though the test kit lets both pass. Ours goes in pieces of 200 now. Wanted: the limits written down in the guide, the same limits in the test kit, `publish_all` for events. |
 | Tools for the assistant | "Create an issue", "my open issues" from chat. | `#[acloud::tool]` |
 | Mail in | Issues from mail. | event `mail.received` with an address per project |
-| Upload over 1 MiB for an import | A CSV with 10,000 issues has about 2 MiB. | stream of an upload |
+
+## What for: the general pieces of 16:45
+
+| Piece | What Projects does with it |
+| --- | --- |
+| Messages from outside | A forge reports a push, a branch, a pull request or a build. The plugin finds keys such as HARB-12 in it and shows them on the issue; a rule can start from it. One address per project with its own secret, which an administrator of the project makes, renews and removes. Needed of a message: the body up to 1 MiB, the headers, the id of the delivery against doubles. |
+| Servers an administrator enters | The action "send a web request" of a rule: method, path, headers and a body with values of the issue, to one of the entered servers, chosen by name. Needed: the list of names for the menu, the secret put in by the server and never seen by the plugin, status and first 4 KiB of the answer for the log of the rule, a time limit of 10 s. |
+| Both | Work in a job, with repeats when the other side does not answer, and a stop after many failures in a row. |
 
 ## Tools
 

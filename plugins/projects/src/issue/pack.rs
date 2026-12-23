@@ -135,13 +135,39 @@ fn filled(upload: &mut Upload, files: &[Blob]) -> Result<()> {
         read(file, |bytes| upload.write(bytes))?;
         packed.push(one);
     }
+    upload.write(&closing(&packed, start)?)
+}
+
+fn closing(packed: &[Packed], start: u32) -> Result<Vec<u8>> {
     let mut lines = Vec::new();
-    for one in &packed {
+    for one in packed {
         lines.extend(listed(one)?);
     }
     let end = end(packed.len(), lines.len(), start)?;
     lines.extend(end);
-    upload.write(&lines)
+    Ok(lines)
+}
+
+pub fn bytes(parts: &[(&str, String)]) -> Result<Vec<u8>> {
+    let table = table();
+    let mut out = Vec::new();
+    let mut packed = Vec::new();
+    let sized =
+        |length: usize| u32::try_from(length).map_err(|error| Error::internal(error.to_string()));
+    for (name, text) in parts {
+        let one = Packed {
+            name: (*name).to_owned(),
+            check: !summed(&table, u32::MAX, text.as_bytes()),
+            size: sized(text.len())?,
+            start: sized(out.len())?,
+        };
+        out.extend(head(&one)?);
+        out.extend(text.as_bytes());
+        packed.push(one);
+    }
+    let start = sized(out.len())?;
+    out.extend(closing(&packed, start)?);
+    Ok(out)
 }
 
 pub fn fits(files: &[Blob]) -> bool {

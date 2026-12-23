@@ -42,7 +42,7 @@ pub struct Found {
     pub offset: usize,
     pub page: IssuePage,
     pub error: Option<String>,
-    pub exported: bool,
+    pub exported: String,
 }
 
 #[acloud::view]
@@ -146,7 +146,7 @@ pub fn found(typed: &str, query: Result<String>, offset: usize) -> Result<Found>
         offset,
         page,
         error,
-        exported: false,
+        exported: String::new(),
     })
 }
 

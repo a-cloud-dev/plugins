@@ -79,7 +79,7 @@ test('an empty dashboard is filled with one press', async () => {
 })
 
 const known = { project: ['WEB'], status: ['To Do', 'Done'], kind: ['Task'], sprint: [], labels: ['night'], people: ['Jonas Brandt'] }
-const foundBy = (q: string) => ({ q, offset: 0, page: { issues: [], total: 0 }, error: null, exported: false })
+const foundBy = (q: string) => ({ q, offset: 0, page: { issues: [], total: 0 }, error: null, exported: '' })
 const search = (q: string) => openPage({ view: 'Search', data: { frame, names: { types: [], statuses: [] }, found: foundBy(q) }, visit: (): Reply => ({ value: known }) })
 const asked = (page: Page) => decodeURIComponent(page.visits.at(-1)?.path ?? '')
 
