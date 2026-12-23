@@ -1,10 +1,10 @@
 # Status of chat
 
-2026-12-23, **on the new pair**: SDK d71ddcb (kit 0.65.2), a.cloud 9628b4f1. All pictures are new.
+2026-12-23, **on the correction release**: SDK 8e4924b (kit 0.65.3), a.cloud 7d7c1397. Taken up: the areas show every count again. The speed below was measured one pair earlier.
 
 **Now:** your walk of 93d992f is worked off: two stars are bold while typing, pasted and in what arrived already; the draft of a post holds its subject and opens the form again; "New meeting" is the main button of the calendar, "Meet now" stands beside it (on a phone in the menu). Planning works and waits for nothing: the server makes the calendar of a person when asked. Before that, found by myself: old files can be loaded, many files go in turn, words typed and left at once are kept (only a reload within 0.4 s loses the last ones, and a started edit). Before that: Taken up: the narrow side bar with counts, full height without the white strip, typing at once, links and downloads with one click, the calendar as work week, week, day or list, the field for people. The four things of the third review that waited for the pair are done.
 
-**Speed** is measured on the new pair (score card, 4): a chat with 10,000 messages opens in 69 to 82 ms, a message is with the other person after 337 ms. Pages answer a little later than before the pair. Ready for your walk.
+**Speed** is measured on the pair d71ddcb / 9628b4f1 (score card, 4): a chat with 10,000 messages opens in 69 to 82 ms, a message is with the other person after 337 ms. Pages answer a little later than before the pair. Ready for your walk.
 
 **Strict pass** on this state: a stranger is refused at every address of a private chat and team (32 calls, 7 pages), a plain member cannot remove, rename or promote; axe finds only faults of the core. **Next:** what you find with two people, calls and files.
 

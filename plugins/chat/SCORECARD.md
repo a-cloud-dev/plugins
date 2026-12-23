@@ -1,6 +1,6 @@
 # Score card of the chat
 
-Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23, SDK d71ddcb, a.cloud 9628b4f1.
+Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23, SDK 8e4924b, a.cloud 7d7c1397.
 
 **How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
@@ -115,7 +115,7 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 ## 4. Speed
 
-Measured on 2026-12-23 on the new pair (SDK d71ddcb, server 9628b4f1), with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other, 20 times each in three runs; the table gives the medians of the runs and the slowest answer of all. Not measured: many people at once, hundreds of chats, a slow line.
+Measured on 2026-12-23 on the pair before the correction release (SDK d71ddcb, server 9628b4f1), with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other, 20 times each in three runs; the table gives the medians of the runs and the slowest answer of all. Not measured: many people at once, hundreds of chats, a slow line.
 
 | What | Median | Slowest | Before the new pair |
 | --- | --- | --- | --- |
