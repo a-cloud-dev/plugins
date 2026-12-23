@@ -1,0 +1,93 @@
+import './letters.css'
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { icon, type Glyph } from './list/icons.ts'
+import { isKey, made, tagged, tellWidth } from './list/parts.ts'
+import type { ClosedLetter, LetterHead, LettersData, LettersTop } from './list/types.ts'
+
+type Send = (type: string, data?: string) => void
+
+const TONES = ['blue', 'green', 'violet', 'orange', 'teal', 'pink', 'indigo', 'amber']
+
+function face(name: string): HTMLElement {
+  const sum = [...name].reduce((total, letter) => total + (letter.codePointAt(0) ?? 0), 0)
+  const words = name.split(/[\s@.]+/).filter(Boolean)
+  const first = [words[0], words.length > 1 ? words.at(-1) : ''].map((word) => [...(word ?? '')][0] ?? '').join('')
+  const held = made('span', 'face', first.toUpperCase())
+  held.setAttribute('aria-hidden', 'true')
+  held.style.setProperty('--tone', `var(--signal-${TONES[sum % TONES.length]}, var(--muted-foreground))`)
+  return held
+}
+
+function press(look: string, label: string, done: () => void, glyph?: Glyph): HTMLButtonElement {
+  const button = made('button', look, glyph ? '' : label)
+  button.type = 'button'
+  if (glyph) {
+    button.title = label
+    button.setAttribute('aria-label', label)
+    button.append(icon(glyph))
+  }
+  button.addEventListener('click', done)
+  return button
+}
+
+function topOf(top: LettersTop, send: Send): HTMLElement {
+  const line = made('header', 'top')
+  const title = made('h2', 'subject', top.subject)
+  title.append(...top.labels.map(tagged))
+  const previous = press('sign', top.words.previous, () => send('previous'), 'left')
+  const next = press('sign', top.words.next, () => send('next'), 'right')
+  previous.disabled = !top.previous
+  next.disabled = !top.next
+  line.append(press('sign', top.words.back, () => send('back'), 'back'), title, made('span', 'at', top.at), previous, next)
+  return line
+}
+
+function closedOf(letter: ClosedLetter, send: Send): HTMLElement {
+  const line = press('closed', '', () => send('open', letter.id))
+  const name = made('span', 'name', letter.name)
+  if (letter.draft) name.append(made('span', 'draft', letter.draft))
+  const when = made('span', 'when')
+  if (letter.files) when.append(icon('clip'))
+  if (letter.starred) when.append(icon('star'))
+  when.append(letter.when)
+  line.append(face(letter.face), name, made('span', 'lead', letter.preview), when)
+  return line
+}
+
+function headOf(head: LetterHead, send: Send): HTMLElement {
+  const line = made('div', 'head')
+  const name = made('span', 'name', head.name)
+  const facts = press('facts', '', () => send('facts'))
+  facts.setAttribute('aria-expanded', String(head.open))
+  facts.append(made('span', '', `${head.when} · ${head.to}`), icon(head.open ? 'up' : 'down'))
+  const who = made('div', 'who')
+  who.append(name, made('span', 'address', head.address), facts)
+  const acts = made('div', 'acts')
+  if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
+  const star = press('sign star', head.star, () => send('star'), 'star')
+  star.setAttribute('aria-pressed', String(head.starred))
+  acts.append(star, press('sign', head.answer, () => send('answer'), 'answer'))
+  line.append(face(head.face), who, acts)
+  return line
+}
+
+export default function draw(surface: SurfaceArea<LettersData>): void {
+  const root = made('main', '')
+  document.body.append(root)
+  const send: Send = (type, data = '') => surface.send(type, data)
+  const measure = () => surface.send('height', Math.ceil(root.getBoundingClientRect().height))
+  const drawAll = ({ top, closed, head, line }: LettersData) => {
+    root.className = line === 'above' ? 'ruled' : line === 'below' ? 'last' : ''
+    const held = document.activeElement?.className ?? ''
+    root.replaceChildren(...(top ? [topOf(top, send)] : []), ...closed.map((letter) => closedOf(letter, send)), ...(head ? [headOf(head, send)] : []))
+    if (held) root.querySelector<HTMLElement>(`[class="${held}"]`)?.focus({ preventScroll: true })
+    measure()
+  }
+  new ResizeObserver(measure).observe(root)
+  addEventListener('keydown', (event) => {
+    if (isKey(event) && event.key.length === 1) send('key', event.key)
+  })
+  tellWidth((type, data) => surface.send(type, data))
+  surface.onData(drawAll)
+  drawAll(surface.data)
+}

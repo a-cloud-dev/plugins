@@ -47,7 +47,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
-| 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply goes to…`, walk |
+| 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply stands below…`, `pictures/answer-1440-light.png`, walk |
 | 3 | Suggested recipients | ⬇ Enter takes the first, no arrow keys, no chips, core request 4 | `writing::people_are_suggested_from_earlier_mail`, walk |
 | 3 | Drafts save themselves | = | `writing::a_draft_keeps_its_formatting_and_attachments`, walk |
 | 3 | Bold, lists, links | = | `doc::formatting_becomes_plain_mail_html` |
@@ -91,6 +91,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | --- | --- | --- | --- |
 | 3 | Keys (6594): j k o u x e # ! r a f c / ? s b l v z g+… *+… | ⬇ `#`, `!`, `*` and capitals only in the list, core request 8 | `page: keys of the list…`, walk |
 | 3 | Phone: swipe to archive | = names what it will do while the finger moves | walk with touch at 375 px |
+| 3 | Phone: the most used commands of a conversation on one line | = | `page: a phone keeps…`, `pictures/conversation-375-light.png` |
 | 3 | Dark | = | pictures of the walk |
 | 3 | Empty, nothing found, gone, failed, loading | = a failed action puts the row back and says so | `page: a refused action…`, `pictures/state-…` |
 | 2 | Two languages | = | `texts.test.ts` |
@@ -118,10 +119,10 @@ In the browser, same mailbox, from the press until it is seen:
 
 | Action | Median ms | Worst ms | Times |
 | --- | --- | --- | --- |
-| Archive from the list, row gone | 71 | 78 | 6 |
-| Next conversation | 112 | 209 | 8 |
-| Search for a word | 357 | 793 | 4 |
-| A letter while writing | 5 | 11 | 12 |
+| Archive from the list, row gone | 66 | 74 | 6 |
+| Next conversation | 123 | 132 | 8 |
+| Search for a word | 321 | 799 | 4 |
+| A letter while writing | 4 | 26 | 12 |
 
 ## The ten most frequent tasks
 
@@ -147,11 +148,16 @@ Two have a proof, three are asked for, so this part is not done.
 1. A discarded draft comes back from the trash: `writing::a_discarded_draft_can_be_brought_back`.
 2. Search operators in the language of the person: `search::operators_in_both_languages`.
 
-## Second review, point by point
+## Third review, point by point
 
-Done: tiles (1), one edge and picture size (2, but see below), reply at the top and at the end (3), "3 of 37+" (4), address and folded details (6), sending while saving (7), one row at the bottom (8), "From" only with several addresses, Cc and Bcc as words (9; Ada has two addresses in the pictures).
-
-Waiting for elements, all in core request 12: arrows and the archive sign without words (4, 5), fields without a label above (8), one frame around open and folded messages (2), the small formatting bar (10).
+1. Head of the open message: one edge, name in bold, address beside it, on the phone below it. Done in a drawing area of our own, because `Text` has no bold.
+2. No boxes: folded messages, open message and draft stand below each other with one thin line, pictures and texts on the same two edges. Between two open messages the line ends 32 px early, where the menu stands.
+3. Quoted text: a button with three dots, named "Show quoted text". The dots stand 8 px inside the edge, that is the padding of the button.
+4. Only arrows, with names. **Different from the review:** they stand in the line of the subject, not in the line of the commands, because the elements have no arrow.
+5. Phone: back is an arrow (in the line of the subject), archive, delete and unread stay, the rest is in the menu, the search bar goes away while a conversation is open.
+6. Tiles always show the name.
+7. The state of saving stands beside the title. **Waiting:** the paper clip, fields without labels, `Cc` and `Bcc` exactly on the line of the field (core request 12). "Choose files" has a line of its own until then, so nothing stands beside it at another height.
+8. The answer stands below its message. Going to another conversation while writing takes it along into the side panel. **Not good yet:** at 900 px height "Send" can be below the window when an answer begins (core request 12, scrolling).
 
 ## Not done
 

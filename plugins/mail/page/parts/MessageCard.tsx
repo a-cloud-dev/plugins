@@ -1,19 +1,35 @@
-import { Avatar, Button, IconButton, ListItem, Menu, RichText, Row, Spacer, Stack, StatusChip, Text, useState, useT } from '@a-cloud/ui'
+import { Menu, RichText, Row, Stack, Text, Button, useState, useT } from '@a-cloud/ui'
+import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
-import { full, short } from '../shared/format.ts'
+import { full, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import { linked } from '../shared/words.ts'
 import { Attachments } from './Attachments.tsx'
+import { Letters, type LettersEvents } from './Letters.tsx'
 import { MessageText } from './MessageText.tsx'
 import type { Body, Contact, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
 export type CardAct = 'star' | 'unread' | 'trash' | 'delete' | 'original' | 'filter' | 'block' | 'unblock' | 'print' | 'search'
+type Children = Parameters<typeof Stack>[0]['children']
+type MenuItems = Parameters<typeof Menu>[0]['items']
+type Props = Omit<LettersEvents, 'on'> & {
+  allFirst: boolean
+  own: string[]
+  message: Message
+  last: boolean
+  ruled: boolean
+  narrow: boolean
+  withFiles: boolean
+  answering: boolean
+  teller: Teller
+  onAnswer: (answer: Answer) => void
+  onAct: (act: CardAct) => void
+  onFold: () => void
+}
+
 const NAMED = 3
 const firstName = (one: Contact) => (one.name === '' ? one.address : (one.name.split(' ')[0] ?? one.name))
-
-type Props = { allFirst: boolean; own: string[]; message: Message; last: boolean; withFiles: boolean; teller: Teller; onAnswer: (answer: Answer) => void; onAct: (act: CardAct) => void; onFold: () => void }
-type MenuItems = Parameters<typeof Menu>[0]['items']
 
 function Names({ label, people }: { label: string; people: Contact[] }) {
   const t = useT()
@@ -21,52 +37,31 @@ function Names({ label, people }: { label: string; people: Contact[] }) {
   return <Text tone="muted" size="small">{`${label}: ${people.map((one) => (one.address === '' ? t('nobody') : written(one))).join(', ')}`}</Text>
 }
 
-function Inset({ children }: { children: Parameters<typeof Stack>[0]['children'] }) {
+export function Inset({ narrow, children }: { narrow: boolean; children: Children }) {
+  if (narrow) return <Stack gap={3}>{children}</Stack>
   return (
-    <Row gap={3}>
+    <Row gap={6}>
+      <Text>{''}</Text>
       <Text>{''}</Text>
       <Stack gap={3}>{children}</Stack>
     </Row>
   )
 }
 
-function Opened({ allFirst, message, body, last, withFiles, teller, onAnswer }: Omit<Props, 'onAct' | 'onFold'> & { body: Body }) {
-  const t = useT()
-  const several = message.to.length + message.cc.length > 1
-  const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
-  return (
-    <Stack gap={3}>
-      <MessageText body={body} />
-      <Attachments message={message.id} files={body.files} withFiles={withFiles} teller={teller} />
-      {last ? (
-        <Row gap={2} wrap>
-          {answers.map((answer) => (
-            <Button key={answer} variant="outlined" onPress={() => onAnswer(answer)}>{t(answer === 'all' ? 'reply.all' : 'reply')}</Button>
-          ))}
-          <Button variant="outlined" onPress={() => onAnswer('forward')}>{t('forward')}</Button>
-        </Row>
-      ) : null}
-    </Stack>
-  )
-}
+export const closedOf = (t: Texts, message: Message): ClosedLetter => ({
+  id: message.id,
+  face: nameOf(message.from),
+  name: message.mine ? t('me') : nameOf(message.from),
+  draft: message.draft ? t('draft') : '',
+  preview: message.preview,
+  when: short(t, message.at),
+  files: message.files,
+  starred: message.starred,
+})
 
-export function Closed({ message, onOpen }: { message: Message; onOpen: () => void }) {
-  const t = useT()
-  const chips = message.draft ? [{ kind: 'chip' as const, label: t('draft'), signal: 'red' as const }] : []
-  return (
-    <ListItem
-      title={message.mine ? t('me') : nameOf(message.from)}
-      description={message.preview}
-      meta={short(t, message.at)}
-      leading={[{ kind: 'avatar', name: nameOf(message.from) }]}
-      trailing={[...chips, ...(message.files ? [{ kind: 'icon' as const, icon: 'paperclip' as const, label: t('attachments') }] : []), ...(message.starred ? [{ kind: 'icon' as const, icon: 'star' as const, label: t('act.star') }] : [])]}
-      onPress={onOpen}
-    />
-  )
-}
-
-function menuOf(t: (key: string) => string, message: Message): MenuItems {
+function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   const items: MenuItems = [
+    ...(last ? [] : [{ id: 'fold', label: t('message.fold') }]),
     { id: 'reply', label: t('reply') },
     { id: 'all', label: t('reply.all') },
     { id: 'forward', label: t('forward') },
@@ -83,52 +78,79 @@ function menuOf(t: (key: string) => string, message: Message): MenuItems {
   ]
 }
 
-function Head({ message, own, last, allFirst, facts, onFacts, onAnswer, onAct, onFold }: Omit<Props, 'withFiles' | 'teller'> & { facts: boolean; onFacts: () => void }) {
+function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, onAct, onFold, onKey, onWidth }: Props & { facts: boolean; onFacts: () => void }) {
   const t = useT()
   const { from, mine } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me') : firstName(one)))
   const named = `${receivers.slice(0, NAMED).join(', ') || t('nobody')}${receivers.length > NAMED ? ` +${receivers.length - NAMED}` : ''}`
-  const chosen = (id: string) => (['reply', 'all', 'forward'].includes(id) ? onAnswer(id as Answer) : onAct(id as CardAct))
   const first = allFirst && receivers.length > 1 ? 'all' : 'reply'
+  const choose = (id: string) => {
+    if (id === 'fold') return onFold()
+    if (id === 'reply' || id === 'all' || id === 'forward') return onAnswer(id)
+    onAct(id as CardAct)
+  }
+  const head = {
+    face: nameOf(from),
+    name: mine ? `${nameOf(from)} (${t('me')})` : nameOf(from),
+    address: from.name === '' ? '' : from.address,
+    when: short(t, message.at),
+    to: `${t('to')} ${named}`,
+    open: facts,
+    leaving: message.leaving ? t('leaving') : '',
+    starred: message.starred,
+    star: t(message.starred ? 'act.unstar' : 'act.star'),
+    answer: t(first === 'all' ? 'reply.all' : 'reply'),
+  }
   return (
-    <Row gap={3}>
-      <Avatar name={nameOf(from)} />
-      <Stack gap={0}>
-        <Row gap={2} wrap>
-          <Text>{mine ? `${nameOf(from)} (${t('me')})` : nameOf(from)}</Text>
-          {from.name === '' ? null : <Text tone="muted" size="small">{from.address}</Text>}
-        </Row>
-        <Button variant="text" onPress={onFacts}>{`${short(t, message.at)} · ${t('to')} ${named} ${facts ? '▴' : '▾'}`}</Button>
-      </Stack>
-      <Spacer />
-      {message.leaving ? <StatusChip label={t('leaving')} signal="amber" /> : null}
-      <IconButton icon="star" label={message.starred ? t('act.unstar') : t('act.star')} pressed={message.starred} onPress={() => onAct('star')} />
-      <Button variant="text" onPress={() => onAnswer(first)}>{t(first === 'all' ? 'reply.all' : 'reply')}</Button>
-      <Menu label={t('more')} icon="more" items={[...(last ? [] : [{ id: 'fold', label: t('message.fold') }]), ...menuOf(t, message)]} onChoose={(id) => (id === 'fold' ? onFold() : chosen(id))} />
+    <Row gap={1}>
+      <Letters data={{ top: null, closed: [], head, line: ruled ? 'above' : '' }} on={{ facts: onFacts, star: () => onAct('star'), answer: () => onAnswer(first) }} onKey={onKey} onWidth={onWidth} />
+      <Menu label={t('more')} icon="more" items={menuOf(t, message, last)} onChoose={choose} />
     </Row>
+  )
+}
+
+function Opened({ allFirst, message, body, last, answering, withFiles, teller, onAnswer }: Props & { body: Body }) {
+  const t = useT()
+  const several = message.to.length + message.cc.length > 1
+  const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
+  return (
+    <>
+      <MessageText body={body} />
+      <Attachments message={message.id} files={body.files} withFiles={withFiles} teller={teller} />
+      {body.unsubscribe ? <RichText label={t('unsubscribe')} value={linked(t('unsubscribe'), body.unsubscribe)} readOnly /> : null}
+      {last && !answering ? (
+        <Row gap={2} wrap>
+          {answers.map((answer) => (
+            <Button key={answer} variant="outlined" onPress={() => onAnswer(answer)}>{t(answer === 'all' ? 'reply.all' : 'reply')}</Button>
+          ))}
+          <Button variant="outlined" onPress={() => onAnswer('forward')}>{t('forward')}</Button>
+        </Row>
+      ) : null}
+    </>
   )
 }
 
 export function MessageCard(props: Props) {
   const t = useT()
-  const { message } = props
+  const { message, narrow } = props
   const [facts, setFacts] = useState(false)
   const { body } = message
   return (
-    <Inset>
+    <Stack gap={1}>
       <Head {...props} facts={facts} onFacts={() => setFacts(!facts)} />
-      {facts && body ? (
-        <Stack gap={0}>
-          <Names label={t('from')} people={[message.from]} />
-          <Names label={t('to')} people={message.to} />
-          <Names label="Cc" people={message.cc} />
-          <Names label="Bcc" people={body.bcc} />
-          <Names label={t('reply.to')} people={body.reply_to} />
-          <Text tone="muted" size="small">{full(t, message.at)}</Text>
-        </Stack>
-      ) : null}
-      {body ? <Opened {...props} body={body} /> : <Text tone="muted">{t('loading')}</Text>}
-      {body?.unsubscribe ? <RichText label={t('unsubscribe')} value={linked(t('unsubscribe'), body.unsubscribe)} readOnly /> : null}
-    </Inset>
+      <Inset narrow={narrow}>
+        {facts && body ? (
+          <Stack gap={0}>
+            <Names label={t('from')} people={[message.from]} />
+            <Names label={t('to')} people={message.to} />
+            <Names label="Cc" people={message.cc} />
+            <Names label="Bcc" people={body.bcc} />
+            <Names label={t('reply.to')} people={body.reply_to} />
+            <Text tone="muted" size="small">{full(t, message.at)}</Text>
+          </Stack>
+        ) : null}
+        {body ? <Opened {...props} body={body} /> : <Text tone="muted">{t('loading')}</Text>}
+      </Inset>
+    </Stack>
   )
 }

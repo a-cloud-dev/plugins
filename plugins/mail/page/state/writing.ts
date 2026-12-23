@@ -19,10 +19,13 @@ export type Writing = {
   signature: number
   copies: boolean
   blind: boolean
+  renamed: boolean
+  below: { talk: string; message: string; draft: string }
   title: 'new' | 'reply' | 'forward' | 'draft'
 }
 
 const NO_QUOTE: Quote = { message: '', forward: false, when: '', answers: '' }
+const NOWHERE = { talk: '', message: '', draft: '' }
 const nodes = (doc: Doc | null): Node[] => ((doc as unknown as Whole | null)?.content ?? [])
 const whole = (content: Node[]): Doc => ({ type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph' }] }) as unknown as Doc
 const blank: Node = { type: 'paragraph' }
@@ -51,7 +54,7 @@ const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.def
 
 function start(frame: Frame, title: Writing['title']): Writing {
   const signature = frame.signatures.find((one) => (title === 'new' ? one.for_new : one.for_replies))
-  return { draft: '', from: mainOf(frame), to: '', cc: '', bcc: '', subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, title }
+  return { draft: '', from: mainOf(frame), to: '', cc: '', bcc: '', subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, renamed: false, below: NOWHERE, title }
 }
 
 export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? '' : `${to}, ` })
@@ -75,6 +78,7 @@ export function answered(t: Texts, frame: Frame, open: Conversation, message: Me
     cc: shownAll(cc),
     copies: cc.length > 0,
     subject: began(open.subject, /^(re|aw|antw):/i, 'Re'),
+    below: { talk: open.id, message: message.id, draft: '' },
     quote: { message: message.id, forward: false, when: full(t, message.at), answers: message.id },
   }
 }
@@ -85,6 +89,7 @@ export function forwarded(t: Texts, frame: Frame, open: Conversation, message: M
     ...start(frame, 'forward'),
     from: reached(frame, message),
     subject: began(open.subject, /^(fwd?|wg):/i, 'Fwd'),
+    below: { talk: open.id, message: message.id, draft: '' },
     quote: { message: message.id, forward: true, when: full(t, message.at), answers: '' },
     kept,
   }
@@ -105,6 +110,8 @@ export function resumed(frame: Frame, draft: Draft): Writing {
     signature: frame.signatures.find(tail)?.id ?? 0,
     copies: draft.cc.length > 0,
     blind: draft.bcc.length > 0,
+    renamed: true,
+    below: { talk: draft.talk, message: draft.quote.message, draft: draft.draft },
     title: 'draft',
   }
 }

@@ -68,16 +68,29 @@ test('a label is given from the picker', async () => {
   expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'label', value: 'l-trips', talks: ['5'] } })
 })
 
-test('a reply goes to the sender, a reply to all to everybody else', async () => {
-  const page = await mail({ open })
-  const [atTheTop, atTheEnd] = page.all('Button').filter((button) => button.children.join('') === 'Reply')
-  expect(atTheTop && atTheEnd).toBeTruthy()
-  if (atTheTop) await page.press(atTheTop)
+test('a reply stands below its message, a reply to all goes to everybody else', async () => {
+  const page = await mail({ open }, (visit) => (visit.path === '/drafts' ? { value: { draft: 'd1', files: [] } } : {}))
+  await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })
+  expect(page.all('SidePanel')).toHaveLength(0)
   expect(page.find('TextField', 'To').props.value).toContain('lena@example.com')
   expect(page.find('TextField', 'To').props.value).not.toContain('tom@example.net')
+  await page.fire(page.find('Menu', 'More for this message'), 'choose', 'subject')
   expect(page.find('TextField', 'Subject').props.value).toBe('Re: Boat keys')
-  await page.press(page.find('Button', 'Reply to all'))
+  await page.fire(page.all('Menu').find((menu) => menu.props.items.some((item) => item.id === 'all')) ?? page.find('Menu'), 'choose', 'all')
   expect(page.all('TextField').map((field) => field.props.value).join(' ')).toContain('tom@example.net')
+})
+
+test('a phone keeps the most used commands and puts the rest into the menu', async () => {
+  const page = await mail({ open })
+  expect(page.all('IconButton').map((button) => button.props.label)).toContain('Move to')
+  await page.fire(page.find('Surface', 'Messages in this conversation'), 'message', { type: 'narrow', data: true })
+  const names = page.all('IconButton').map((button) => button.props.label)
+  expect(names).toContain('Archive')
+  expect(names).not.toContain('Move to')
+  expect(page.all('SearchField')).toHaveLength(0)
+  const menu = page.all('Menu').find((one) => one.props.items.some((item) => item.id === 'move'))
+  if (menu) await page.fire(menu, 'choose', 'move')
+  expect(page.find('CommandPicker', 'Move to').props.open).toBe(true)
 })
 
 test('writing without a subject or a forgotten file asks first', async () => {

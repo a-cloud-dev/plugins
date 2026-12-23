@@ -1,14 +1,8 @@
 import { icon, type Glyph } from './icons.ts'
+import { made, tagged } from './parts.ts'
 import type { Action, ListData, ListRow, Tell } from './types.ts'
 
 const GLYPHS: Record<Action, Glyph> = { archive: 'archive', trash: 'trash', delete: 'trash', read: 'opened', snooze: 'clock', inbox: 'closed', unsnooze: 'clock' }
-
-const made = <K extends keyof HTMLElementTagNameMap>(name: K, look: string, text = ''): HTMLElementTagNameMap[K] => {
-  const element = document.createElement(name)
-  if (look) element.className = look
-  if (text) element.textContent = text
-  return element
-}
 
 const sign = (glyph: Glyph, label: string): HTMLElement => {
   const held = made('span', '')
@@ -26,11 +20,7 @@ function who(row: ListRow): HTMLElement {
 
 function what(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'what')
-  for (const label of row.labels) {
-    const tag = made('span', 'label', label.name)
-    tag.style.setProperty('--tone', `var(--signal-${label.colour}, var(--muted-foreground))`)
-    held.append(tag)
-  }
+  held.append(...row.labels.map(tagged))
   held.append(made('span', 'subject', row.subject))
   if (data.previews && row.preview) {
     const preview = made('span', 'preview')

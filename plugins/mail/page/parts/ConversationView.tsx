@@ -1,13 +1,26 @@
-import { Button, Callout, List, Row, Spacer, Stack, Tag, Text, useCall, useEffect, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
+import { Button, Callout, Row, Spacer, Stack, Text, useCall, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
+import type { LettersTop } from '../../surface/list/types.ts'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
-import { many, soon, fill } from '../shared/format.ts'
+import { many, soon, fill, type Texts } from '../shared/format.ts'
 import type { Act, Conversation, Frame, Message } from '../shared/types.ts'
 import { shownIds, type Mailbox } from '../state/useMailbox.ts'
-import { Closed, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
+import { Letters, type LettersEvents } from './Letters.tsx'
+import { closedOf, Inset, MessageCard, type Answer, type CardAct } from './MessageCard.tsx'
 
-type Props = { frame: Frame; open: Conversation; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; onAnswer: (answer: Answer, message: Message) => void; onFilter: (from: string) => void }
+type Children = Parameters<typeof Row>[0]['children']
+type Props = Omit<LettersEvents, 'on'> & {
+  frame: Frame
+  open: Conversation
+  box: Mailbox
+  teller: Teller
+  bar: Children
+  narrow: boolean
+  written: { after: string; drafts: string[]; node: Children } | null
+  onAnswer: (answer: Answer, message: Message) => void
+  onFilter: (from: string) => void
+}
 
 function runsOf(messages: Message[], isOpen: (message: Message) => boolean): Message[][] {
   const runs: Message[][] = []
@@ -58,46 +71,71 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
   }
 }
 
-export function ConversationView({ frame, open, box, teller, bar, onAnswer, onFilter }: Props) {
+function Notices({ open, box }: Pick<Props, 'open' | 'box'>) {
+  const t = useT()
+  const act = (name: Act) => () => void box.act({ act: name, talks: [open.id] })
+  return (
+    <>
+      {open.until ? <Callout tone="info" title={fill(t('snoozed.until'), { when: soon(t, open.until) })}><Row gap={2}><Button onPress={act('unsnooze')}>{t('act.unsnooze')}</Button></Row></Callout> : null}
+      {open.away === 'spam' ? <Callout tone="warning" title={t('spam.why')}><Row gap={2}><Button onPress={act('inbox')}>{t('spam.not')}</Button></Row></Callout> : null}
+    </>
+  )
+}
+
+function topOf(t: Texts, { frame, open, box }: Props): LettersTop {
+  const at = box.rows.findIndex((row) => row.id === open.id) + 1
+  return {
+    subject: open.subject || t('subject.none'),
+    labels: open.labels.flatMap((keyword) => frame.labels.find((label) => label.keyword === keyword) ?? []).map(({ name, colour }) => ({ name, colour })),
+    at: at > 0 ? fill(t('at.of'), { at, all: `${box.rows.length}${box.more ? '+' : ''}` }) : '',
+    previous: box.beside(-1) !== '',
+    next: box.beside(1) !== '',
+    words: { back: t('back'), previous: t('previous'), next: t('next') },
+  }
+}
+
+export function ConversationView(props: Props) {
+  const { frame, open, box, teller, bar, narrow, written, onAnswer, onFilter, onKey, onWidth } = props
   const t = useT()
   const { shut, setShut } = useOpened(open, box)
-  const last = open.messages.findLast((message) => !message.draft)?.id ?? ''
+  const messages = open.messages.filter((message) => !written?.drafts.includes(message.id))
+  const last = messages.findLast((message) => !message.draft)?.id ?? ''
   const isOpen = (message: Message) => !message.draft && !shut.includes(message.id) && (message.body !== null || message.id === last)
-  const runs = runsOf(open.messages, isOpen)
-  const show = (id: string) => {
-    setShut(shut.filter((one) => one !== id))
-    const has = open.messages.find((message) => message.id === id)?.body
-    if (!has) void box.show([...shownIds(open), id], false)
-  }
+  const runs = runsOf(messages, isOpen)
+  const [folded] = runs
+  const early = folded?.[0] && !isOpen(folded[0]) ? folded : []
+  const rest = runs.slice(early.length > 0 ? 1 : 0)
   const acted = useActs({ open, box, teller, onFilter })
-  const labels = open.labels.flatMap((keyword) => frame.labels.find((label) => label.keyword === keyword) ?? [])
-  const [previous, next] = [box.beside(-1), box.beside(1)]
-  const at = box.rows.findIndex((row) => row.id === open.id) + 1
   const own = frame.identities.map((one) => one.address.toLowerCase())
+  const show = (id: string) => {
+    const message = messages.find((one) => one.id === id)
+    if (message?.draft) return onAnswer('edit', message)
+    setShut(shut.filter((one) => one !== id))
+    if (!message?.body) void box.show([...shownIds(open), id], false)
+  }
+  const heard = { onKey, onWidth, on: { open: show, back: box.close, previous: () => box.open(box.beside(-1)), next: () => box.open(box.beside(1)) } }
+  const after = written && messages.some((message) => message.id === written.after && isOpen(message)) ? written.after : last
   return (
-    <Stack gap={4}>
+    <Stack gap={2}>
       <Row gap={1} wrap>
-        <Button variant="text" onPress={box.close}>{`← ${t('back')}`}</Button>
         {bar}
         <Spacer />
         <UndoLine teller={teller} />
-        {at > 0 ? <Text tone="muted" size="small">{fill(t('at.of'), { at, all: `${box.rows.length}${box.more ? '+' : ''}` })}</Text> : null}
-        <Button variant="text" disabled={previous === ''} onPress={() => box.open(previous)}>{`‹ ${t('previous')}`}</Button>
-        <Button variant="text" disabled={next === ''} onPress={() => box.open(next)}>{`${t('next')} ›`}</Button>
       </Row>
-      <Row gap={2} wrap>
-        <Text size="large">{open.subject || t('subject.none')}</Text>
-        {labels.map((label) => (
-          <Tag key={label.keyword} label={label.name} signal={label.colour as Signal} />
-        ))}
-      </Row>
-      {open.until ? <Callout tone="info" title={fill(t('snoozed.until'), { when: soon(t, open.until) })}><Row gap={2}><Button onPress={() => void box.act({ act: 'unsnooze', talks: [open.id] })}>{t('act.unsnooze')}</Button></Row></Callout> : null}
-      {open.away === 'spam' ? <Callout tone="warning" title={t('spam.why')}><Row gap={2}><Button onPress={() => void box.act({ act: 'inbox', talks: [open.id] })}>{t('spam.not')}</Button></Row></Callout> : null}
-      {runs.map((run) => {
+      <Notices open={open} box={box} />
+      <Letters data={{ top: topOf(t, props), closed: early.map((message) => closedOf(t, message)), head: null, line: 'below' }} {...heard} />
+      {rest.map((run, at) => {
         const [first] = run
+        const before = rest[at - 1]?.[0]
         if (!first) return null
-        if (!isOpen(first)) return <List key={first.id} label={t('talk.messages')}>{run.map((message) => <Closed key={message.id} message={message} onOpen={() => (message.draft ? onAnswer('edit', message) : show(message.id))} />)}</List>
-        return <MessageCard key={first.id} allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} withFiles={open.with_files} teller={teller} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} />
+        if (!isOpen(first)) return <Letters key={first.id} data={{ top: null, closed: run.map((message) => closedOf(t, message)), head: null, line: at < rest.length - 1 ? 'below' : '' }} {...heard} />
+        const answering = written !== null && after === first.id
+        return (
+          <Stack key={first.id} gap={4}>
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} teller={teller} onKey={onKey} onWidth={onWidth} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} />
+            {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
+          </Stack>
+        )
       })}
       {open.hidden > 0 ? <Text tone="muted" size="small">{many(t, 'hidden', open.hidden)}</Text> : null}
     </Stack>

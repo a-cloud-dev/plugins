@@ -5,7 +5,7 @@ import type { Act, Frame, Row } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { frame: Frame; box: Mailbox; open: string; height?: number; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
+type Props = { frame: Frame; box: Mailbox; open: string; height?: number; onKey: (key: string) => void; onWidth: (narrow: boolean) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
 
@@ -37,7 +37,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   }
 }
 
-export function MessageList({ frame, box, open, height, onKey, onAct, onOpen }: Props) {
+export function MessageList({ frame, box, open, height, onKey, onWidth, onAct, onOpen }: Props) {
   const t = useT()
   const surface = useSurface()
   const { place } = box.where
@@ -75,6 +75,7 @@ export function MessageList({ frame, box, open, height, onKey, onAct, onOpen }: 
     if (type === 'more') return void box.loadMore()
     if (type === 'open') return onOpen(String(sent))
     if (type === 'key') return onKey(String(sent))
+    if (type === 'narrow') return onWidth(sent === true)
     const { id, shift, act } = sent as { id: string; shift?: boolean; act?: Act }
     if (type === 'choose') return box.toggle(id, shift ?? false)
     if (type === 'act' && act) onAct(act, id)

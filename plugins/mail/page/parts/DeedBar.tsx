@@ -9,12 +9,12 @@ import type { Teller } from '../shared/act.ts'
 
 export type Asked = '' | 'label' | 'move' | 'snooze' | 'moment' | 'new'
 export type Run = (act: Act, value?: string, name?: string) => void
-type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string }
+type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
 type MenuItems = Parameters<typeof Menu>[0]['items']
 
 const ICONS: Partial<Record<Act, IconName>> = { archive: 'package', trash: 'trash', delete: 'trash', inbox: 'inbox', unsnooze: 'inbox' }
 
-type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted'>
+type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted' | 'narrow'>
 
 function LabelPicker({ frame, labels, asked, ask, run }: Picking) {
   const t = useT()
@@ -68,13 +68,20 @@ function SnoozePicker(props: Picking) {
   return <CommandPicker label={t('act.snooze')} open={props.asked === 'snooze'} options={options} onChoose={choose} onClose={() => props.ask('')} />
 }
 
-export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, teller, here }: Props) {
+export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, teller, here, narrow }: Props) {
   const t = useT()
   const close = () => ask('')
   const picking = { frame, place, labels, asked, ask, run }
   const direct = actsFor(place).filter((act) => act !== 'read' && act !== 'snooze')
   const isAway = place === 'spam' || place === 'trash'
+  const picks: MenuItems = [
+    ...(isAway || place === 'snoozed' ? [] : [{ id: 'snooze', label: t('act.snooze'), icon: 'clock' as const }]),
+    { id: 'move', label: t('act.move'), icon: 'folder' },
+    { id: 'label', label: t('act.label'), icon: 'tag' },
+    ...(isAway ? [] : [{ id: 'spam', label: t('act.spam'), icon: 'flag' as const }]),
+  ]
   const more: MenuItems = [
+    ...(narrow ? picks : []),
     { id: 'star', label: t('act.star'), icon: 'star' },
     { id: 'unstar', label: t('act.unstar'), icon: 'star' },
     { id: muted ? 'unmute' : 'mute', label: t(muted ? 'act.unmute' : 'act.mute'), icon: 'bell' },
@@ -84,12 +91,12 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
       {direct.map((act) => (
         <IconButton key={act} icon={ICONS[act] ?? 'check'} label={t(`act.${act}`)} onPress={() => run(act)} />
       ))}
-      {isAway ? null : <IconButton icon="flag" label={t('act.spam')} onPress={() => run('spam')} />}
+      {isAway || narrow ? null : <IconButton icon="flag" label={t('act.spam')} onPress={() => run('spam')} />}
       <IconButton icon="eye" label={unread ? t('act.read') : t('act.unread')} onPress={() => run(unread ? 'read' : 'unread')} />
-      {isAway || place === 'snoozed' ? null : <SnoozeMenu run={run} ask={ask} />}
-      <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />
-      <IconButton icon="tag" label={t('act.label')} pressed={asked === 'label'} onPress={() => ask(asked === 'label' ? '' : 'label')} />
-      <Menu label={t('more')} icon="more" items={more} onChoose={(id) => run(id as Act)} />
+      {isAway || narrow || place === 'snoozed' ? null : <SnoozeMenu run={run} ask={ask} />}
+      {narrow ? null : <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />}
+      {narrow ? null : <IconButton icon="tag" label={t('act.label')} pressed={asked === 'label'} onPress={() => ask(asked === 'label' ? '' : 'label')} />}
+      <Menu label={t('more')} icon="more" items={more} onChoose={(id) => (id === 'snooze' || id === 'move' || id === 'label' ? ask(id) : run(id as Act))} />
       <LabelPicker {...picking} />
       <MovePicker {...picking} />
       <SnoozePicker {...picking} />

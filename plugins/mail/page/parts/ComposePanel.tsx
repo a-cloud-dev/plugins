@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, FileField, FilePicker, Hotkey, IconButton, List, ListItem, Menu, RichText, Row, Select, SidePanel, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, FileField, FilePicker, Hotkey, IconButton, List, ListItem, Menu, RichText, Row, Select, SidePanel, Spacer, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { get, post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { size, soon, type Texts } from '../shared/format.ts'
@@ -26,8 +26,11 @@ function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void 
   )
 }
 
+const hasSubject = (writing: Writing) => writing.renamed || writing.title === 'new' || writing.title === 'draft'
+
 function extrasOf(t: Texts, frame: Frame, writing: Writing): MenuItems {
   return [
+    ...(hasSubject(writing) ? [] : [{ id: 'subject', label: t('subject.change'), icon: 'edit' as const }]),
     { id: 'drive', label: t('file.drive'), icon: 'folder' },
     { id: 'templates', label: t('template.use'), icon: 'copy' },
     { id: 'template', label: t('template.keep'), icon: 'plus' },
@@ -45,6 +48,7 @@ function Extras({ frame, compose, teller, writing }: Props & { writing: Writing 
   const listTemplates = async () => setTemplates(templates ? null : await teller.ask<never>('get', get('/templates')))
   const items = extrasOf(t, frame, writing)
   const choose = (id: string) => {
+    if (id === 'subject') return compose.set({ renamed: true })
     if (id === 'drive') return setPicking(true)
     if (id === 'templates') return void listTemplates()
     if (id === 'template') return setSaving(true)
@@ -116,9 +120,10 @@ function Sending({ compose, writing }: { compose: Compose; writing: Writing }) {
 
 function Heads({ frame, compose, writing }: { frame: Frame; compose: Compose; writing: Writing }) {
   const t = useT()
+  const isNamed = hasSubject(writing)
   return (
     <Stack gap={2}>
-      {frame.identities.length > 1 ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
+      {frame.identities.length > 1 && isNamed ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
       <Row gap={0}>
         <Recipients label={t('to')} value={writing.to} autoFocus={writing.title !== 'reply' && writing.title !== 'draft'} onChange={(to) => compose.set({ to })} />
         {writing.copies ? null : <Button variant="text" onPress={() => compose.set({ copies: true })}>Cc</Button>}
@@ -126,36 +131,62 @@ function Heads({ frame, compose, writing }: { frame: Frame; compose: Compose; wr
       </Row>
       {writing.copies ? <Recipients label="Cc" value={writing.cc} onChange={(cc) => compose.set({ cc })} /> : null}
       {writing.blind ? <Recipients label="Bcc" value={writing.bcc} onChange={(bcc) => compose.set({ bcc })} /> : null}
-      <TextField label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} />
+      {isNamed ? <TextField label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} /> : null}
     </Stack>
   )
 }
 
-export function ComposePanel({ frame, compose, teller }: Props) {
+function Sheet({ frame, compose, teller, writing }: Props & { writing: Writing }) {
   const t = useT()
-  const { writing, state } = compose
-  if (!writing) return null
-  const has = writing.quote.message !== ''
   return (
-    <SidePanel label={t(`compose.${writing.title}`)} onClose={() => void compose.close()}>
+    <>
       <Heads frame={frame} compose={compose} writing={writing} />
       <RichText key={compose.version} label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.title === 'reply'} onChange={(body) => (body ? compose.setBody(body) : undefined)} onSave={(body) => (body ? compose.setBody(body) : undefined)} />
-      {has ? (
+      {writing.quote.message === '' ? null : (
         <Checkbox
           label={t(writing.quote.forward ? 'quote.forward' : 'quote.include')}
           checked
           disabled={writing.quote.forward}
           onChange={() => compose.set({ quote: { ...writing.quote, message: '' } })}
         />
-      ) : null}
+      )}
       <Files files={writing.kept} onDrop={(file) => compose.set({ kept: writing.kept.filter((one) => one !== file) })} />
+      <FileField key={`files-${compose.version}-${compose.uploads}`} label="" multiple onChange={(files) => compose.attach(files)} />
       <Row gap={2}>
         <Sending compose={compose} writing={writing} />
         <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
-        <FileField key={`files-${compose.version}-${compose.uploads}`} label="" multiple onChange={(files) => compose.attach(files)} />
+        <Spacer />
         <IconButton icon="trash" label={t('draft.discard')} onPress={() => void compose.discard()} />
       </Row>
-      <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
+    </>
+  )
+}
+
+export function ComposePanel(props: Props) {
+  const t = useT()
+  const { writing, state, close } = props.compose
+  if (!writing) return null
+  const title = t(`compose.${writing.title}`)
+  return (
+    <SidePanel label={state === 'clean' ? title : `${title} · ${t(`draft.${state}`)}`} onClose={() => void close()}>
+      <Sheet {...props} writing={writing} />
     </SidePanel>
+  )
+}
+
+export function ComposeBelow(props: Props) {
+  const t = useT()
+  const { writing, state, close } = props.compose
+  if (!writing) return null
+  return (
+    <Stack gap={3}>
+      <Row gap={2}>
+        <Text>{t(`compose.${writing.title}`)}</Text>
+        <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
+        <Spacer />
+        <IconButton icon="close" label={t('close')} onPress={() => void close()} />
+      </Row>
+      <Sheet {...props} writing={writing} />
+    </Stack>
   )
 }

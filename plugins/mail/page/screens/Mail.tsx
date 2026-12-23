@@ -1,5 +1,5 @@
 import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
-import { ComposePanel } from '../parts/ComposePanel.tsx'
+import { ComposeBelow, ComposePanel } from '../parts/ComposePanel.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedBar, type Asked } from '../parts/DeedBar.tsx'
 import { FilterDialog } from '../parts/FilterDialog.tsx'
@@ -73,6 +73,7 @@ export function Mail(view: View) {
   const [help, setHelp] = useState(false)
   const [focus, setFocus] = useState(0)
   const [hear] = useState(listener)
+  const [narrow, onWidth] = useState(false)
   useLearning(frame.person)
 
   useArrival(view, compose, teller)
@@ -92,18 +93,21 @@ export function Mail(view: View) {
   const keys = useKeys({ view, box, compose, teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true), onSearch: () => setFocus(focus + 1) })
 
   const here = mailPath(box.where, { open: open?.id ?? '' })
-  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} />
+  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow && open !== null} />
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
-      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
+      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} onWidth={onWidth} />}
     </Stack>
   )
-  const conversation = open ? <ConversationView frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
+  const { writing } = compose
+  const isBeside = open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
+  const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} /> } : null
+  const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onWidth={onWidth} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
-    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => compose.begin()} tools={<SearchBar where={box.where} focus={focus} onFilter={setFilter} />} panel={compose.writing ? <ComposePanel frame={frame} compose={compose} teller={teller} /> : null}>
+    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => compose.begin()} tools={narrow && open && !isSplit ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />} panel={writing && !isBeside ? <ComposePanel frame={frame} compose={compose} teller={teller} /> : null}>
       {isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}

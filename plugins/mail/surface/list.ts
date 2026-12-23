@@ -1,12 +1,12 @@
 import './list.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { isKey, tellWidth } from './list/parts.ts'
 import { drawRow, heading } from './list/row.ts'
 import { swipes } from './list/swipe.ts'
 import type { ListData, Tell } from './list/types.ts'
 
 const NARROW = 620
 const NEAR_END = 600
-const PLAIN = new Set(['Enter', ' ', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'])
 
 function keep(row: HTMLElement | undefined): void {
   row?.scrollIntoView({ block: 'nearest' })
@@ -44,7 +44,7 @@ function hearKeys(tell: Tell): void {
       event.preventDefault()
       return tell('key', 'x')
     }
-    if (PLAIN.has(event.key)) return
+    if (!isKey(event)) return
     if (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End') event.preventDefault()
     tell('key', event.key)
   })
@@ -107,6 +107,7 @@ export default function draw(surface: SurfaceArea<ListData>): void {
 
   list.addEventListener('scroll', look, { passive: true })
   followWidth()
+  tellWidth((type, data) => surface.send(type, data))
   hearKeys(tell)
   surface.onData((data) => {
     if (data.rows.length < asked) asked = 0
