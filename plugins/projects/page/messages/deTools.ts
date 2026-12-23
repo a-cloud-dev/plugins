@@ -2,7 +2,10 @@
 export const tools: Record<string, string> = {
   'prj.import.action': 'CSV importieren',
   'prj.import.title': 'Vorgänge aus CSV importieren',
-  'prj.import.hint': 'Die erste Zeile benennt die Spalten. Summary ist Pflicht; Type, Priority, Labels, Points und Due sind optional.',
+  'prj.import.hint': 'Die erste Zeile benennt die Spalten. Nur Summary ist Pflicht. Type, Status, Assignee, Priority, Parent, Labels, Points, Due und Description werden übernommen, auch aus einem Jira-Export.',
+  'prj.import.skipped': 'Übersprungene Zeilen',
+  'prj.import.notes': 'Mit Änderung importiert',
+  'prj.import.more': '{n} weitere',
   'prj.import.file': 'CSV-Datei',
   'prj.import.done': '{created} Vorgänge importiert, {failed} Zeilen übersprungen',
   'prj.import.row': 'Zeile {row}: {message}',

@@ -175,5 +175,5 @@ pub fn plain(project: i64, draft: &Draft, status: &Status) -> Result<NewIssue> {
         Some(document) => rich::plain_text(document)?,
         None => String::new(),
     };
-    assembled(project, draft, None, text, status)
+    assembled(project, draft, draft.assignee_id.clone(), text, status)
 }

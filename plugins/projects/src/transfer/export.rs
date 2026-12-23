@@ -19,7 +19,7 @@ fn safe(cell: &str) -> String {
     }
 }
 
-fn record(row: &IssueRow, names: &Lookup) -> [String; 9] {
+fn record(row: &IssueRow, names: &Lookup) -> [String; 10] {
     [
         row.key.clone(),
         names.kind(row.type_id),
@@ -30,6 +30,7 @@ fn record(row: &IssueRow, names: &Lookup) -> [String; 9] {
         safe(&row.labels.join(" ")),
         row.points.map(|p| p.to_string()).unwrap_or_default(),
         row.due_date.clone().unwrap_or_default(),
+        row.parent_key.clone().unwrap_or_default(),
     ]
 }
 
@@ -37,6 +38,7 @@ fn written(rows: &[IssueRow], names: &Lookup) -> Option<String> {
     let mut out = csv::Writer::from_writer(Vec::new());
     let header = [
         "Key", "Type", "Summary", "Status", "Priority", "Assignee", "Labels", "Points", "Due",
+        "Parent",
     ];
     out.write_record(header).ok()?;
     for row in rows {

@@ -213,6 +213,18 @@ fn read_people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Per
         .collect())
 }
 
+pub fn named(project: i64, text: &str) -> Result<Option<String>> {
+    let short: String = text.chars().take(50).collect();
+    let found = people_who_may(project, &short, Level::Member)?;
+    if text.contains('@') && found.len() == 1 {
+        return Ok(found.into_iter().next().map(|person| person.id));
+    }
+    let fits = |person: &Person| person.name.to_lowercase() == text.to_lowercase();
+    let mut same = found.into_iter().filter(fits);
+    let first = same.next().filter(|_| same.next().is_none());
+    Ok(first.map(|person| person.id))
+}
+
 pub fn mentionable(project: i64, text: &str) -> Result<Vec<Person>> {
     access::require(project, Level::Viewer)?;
     let text: String = text.chars().take(50).collect();

@@ -54,6 +54,42 @@ fn an_import_takes_descriptions_and_epics() {
     );
 }
 
+#[test]
+fn an_export_from_elsewhere_keeps_people_status_and_parents() {
+    let mut w = World::new();
+    w.project("MOV");
+    w.member("MOV", BEN, "member");
+    let epic = w.named("MOV", "types", "Epic");
+    w.send(
+        "/MOV/issues",
+        json!({"typeId": epic, "summary": "Here already"}),
+    );
+    let file = "Summary,Issue key,Issue id,Issue Type,Status,Priority,Assignee,Due Date,Labels,Labels,Custom field (Story Points),Parent id,Custom field (Epic Link)\n\
+                Paint the pier,OLD-3,103,Task,Done,High,Ben,24/Dec/26 12:00 AM,red,blue,5.0,,OLD-1\n\
+                Harbour,OLD-1,101,Epic,To Do,Medium,,,,,,,\n\
+                Buy a brush,OLD-4,104,Sub-task,In Progress,Low,Mia,,,,,103,\n\
+                Add a bench,OLD-5,105,Task,Waiting,Low,,,,,,,MOV-1\n\
+                Lost,OLD-6,106,Task,To Do,Low,,,,,,,OLD-99\n";
+    let imported = w.send("/MOV/import", json!({"csv": file}));
+    assert_eq!(imported["created"], 5, "{imported}");
+    assert_eq!(imported["failed"], json!([]));
+    let rows: Vec<&Value> = imported["notes"].as_array().unwrap().iter().collect();
+    let rows: Vec<&Value> = rows.iter().map(|note| &note["row"]).collect();
+    assert_eq!(rows, [&json!(4), &json!(5), &json!(6)]);
+    assert_eq!(
+        w.found(
+            "status = Done AND assignee = ben AND labels = blue AND points = 5 AND due = 2026-12-24"
+        ),
+        ["MOV-2"]
+    );
+    assert_eq!(w.found("parent = MOV-3"), ["MOV-2"]);
+    assert_eq!(w.found("parent = MOV-2"), ["MOV-4"]);
+    assert_eq!(w.found("parent = MOV-1"), ["MOV-5"]);
+    assert_eq!(w.found("resolution is not empty"), ["MOV-2"]);
+    let text = String::from_utf8(w.get("/export?q=key%20%3D%20MOV-2").body).unwrap();
+    assert!(text.trim_end().ends_with("2026-12-24,MOV-3"), "{text}");
+}
+
 fn add_rules(w: &mut World, done: i64) {
     for rule in [
         json!({"name": "Triage", "event": "created", "action": "label", "argument": "triage"}),

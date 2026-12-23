@@ -41,7 +41,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Workflow: statuses and allowed steps | 2 | done | `tests/workflow.rs`; no conditions, validators or post functions |
 | Issue types, own fields, components | 1 | done | `tests/domain.rs`; the same for every type |
 | Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs`; no rights per action, no security levels |
-| Import and export as CSV | 1 | partly | `tests/surfaces.rs`; with description and epics, without people, status and parent |
+| Import and export as CSV | 1 | done | `tests/surfaces.rs`: also takes a Jira export with its column names, people, status, epics and subtasks; rows changed on the way are listed. At most 1000 rows and 1 MiB per file |
 | Forms, service desk, development links, webhooks, issues from mail | 1 | missing | stage 5 |
 
 ## Effort of the main tasks
@@ -142,5 +142,5 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 ## Next, worst first
 
 1. All screens in all sizes and states.
-2. CSV import with people, status and parent.
+2. Rules with branches and a log.
 3. Then stages 3 to 5 of the plan.

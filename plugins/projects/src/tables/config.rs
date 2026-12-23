@@ -64,7 +64,7 @@ pub struct BoardColumn {
     pub wip_limit: Option<i32>,
 }
 
-#[derive(Table)]
+#[derive(Table, Clone)]
 pub struct Status {
     pub id: Id,
     pub project_id: i64,

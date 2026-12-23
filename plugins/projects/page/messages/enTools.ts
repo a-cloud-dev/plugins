@@ -1,7 +1,10 @@
 export const tools: Record<string, string> = {
   'prj.import.action': 'Import CSV',
   'prj.import.title': 'Import issues from CSV',
-  'prj.import.hint': 'The first row names the columns. Summary is required; Type, Priority, Labels, Points and Due are optional.',
+  'prj.import.hint': 'The first row names the columns. Only Summary is required. Type, Status, Assignee, Priority, Parent, Labels, Points, Due and Description are taken over, also from a Jira export.',
+  'prj.import.skipped': 'Skipped rows',
+  'prj.import.notes': 'Imported with a change',
+  'prj.import.more': '{n} more',
   'prj.import.file': 'CSV file',
   'prj.import.done': '{created} issues imported, {failed} rows skipped',
   'prj.import.row': 'Row {row}: {message}',

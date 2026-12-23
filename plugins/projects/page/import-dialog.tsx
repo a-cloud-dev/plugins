@@ -1,8 +1,24 @@
-import { Button, Dialog, FileField, Form, List, ListItem, Row, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Button, Dialog, FileField, Form, List, ListItem, Row, Section, Stack, Text, useCall, useState } from '@a-cloud/ui'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
 
-type Result = { created: number; failed: { row: number; message: string }[] }
+const SHOWN = 50
+
+type Note = { row: number; message: string }
+type Result = { created: number; failed: Note[]; notes: Note[] }
+
+function Notes({ title, notes }: { title: string; notes: Note[] }) {
+  const t = useText()
+  if (notes.length === 0) return null
+  return (
+    <Section title={title}>
+      <List label={title}>
+        {notes.slice(0, SHOWN).map((entry, index) => <ListItem key={index} title={t('prj.import.row', entry)} />)}
+        {notes.length > SHOWN ? <ListItem title={t('prj.import.more', { n: notes.length - SHOWN })} /> : null}
+      </List>
+    </Section>
+  )
+}
 
 export function ImportDialog({ projectKey, onClose }: { projectKey: string; onClose: (changed: boolean) => void }) {
   const t = useText()
@@ -24,9 +40,8 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
       {result ? (
         <Stack gap={3}>
           <Text>{t('prj.import.done', { created: result.created, failed: result.failed.length })}</Text>
-          <List label={t('prj.import.title')}>
-            {result.failed.slice(0, 50).map((entry) => <ListItem key={entry.row} title={t('prj.import.row', entry)} />)}
-          </List>
+          <Notes title={t('prj.import.skipped')} notes={result.failed} />
+          <Notes title={t('prj.import.notes')} notes={result.notes} />
           <Row gap={2} align="end">
             <Button variant="filled" onPress={close}>{t('prj.close')}</Button>
           </Row>
