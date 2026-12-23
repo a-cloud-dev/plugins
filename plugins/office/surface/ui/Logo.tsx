@@ -8,7 +8,7 @@ const SHAPES: Record<OpenFile['kind'], string> = {
 
 export function Logo({ kind }: { kind: OpenFile['kind'] }) {
   return (
-    <svg className={`logo ${kind}`} viewBox="0 0 24 24" width="20" height="20" aria-hidden>
+    <svg className={`logo of-${kind}`} viewBox="0 0 24 24" width="20" height="20" aria-hidden>
       <rect x="1.5" y="1.5" width="21" height="21" rx="6" />
       <path d={SHAPES[kind]} />
     </svg>

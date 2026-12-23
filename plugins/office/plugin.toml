@@ -1,0 +1,32 @@
+[[opens]]
+extensions = ["docx", "docm", "dotx", "odt", "rtf"]
+types = ["application/vnd.openxmlformats-officedocument.wordprocessingml.document", "application/vnd.oasis.opendocument.text", "application/rtf"]
+path = "/edit/{file}"
+write = true
+
+[[opens]]
+extensions = ["xlsx", "xlsm", "ods", "csv", "tsv"]
+types = ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/vnd.oasis.opendocument.spreadsheet", "text/csv"]
+path = "/edit/{file}"
+write = true
+
+[[opens]]
+extensions = ["pptx", "pptm", "odp"]
+types = ["application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/vnd.oasis.opendocument.presentation"]
+path = "/edit/{file}"
+write = true
+
+[[creates]]
+extension = "docx"
+template = "blank.docx"
+names = { en = "Document", de = "Dokument" }
+
+[[creates]]
+extension = "xlsx"
+template = "blank.xlsx"
+names = { en = "Workbook", de = "Mappe" }
+
+[[creates]]
+extension = "pptx"
+template = "blank.pptx"
+names = { en = "Presentation", de = "Präsentation" }

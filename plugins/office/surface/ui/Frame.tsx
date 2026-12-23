@@ -32,7 +32,7 @@ function Quick({ action }: { action: Action }) {
 export const UNDO: Action = { id: 'edit.undo', words: ['Undo', 'Rückgängig'], icon: Undo2 }
 export const REDO: Action = { id: 'edit.redo', words: ['Redo', 'Wiederholen'], icon: Redo2 }
 
-export function TitleBar({ file, saving, onHome, children }: { file: OpenFile; saving: Saving; onHome: () => void; children?: ReactNode }) {
+export function TitleBar({ file, saving, onHome, onFile, children }: { file: OpenFile; saving: Saving; onHome: () => void; onFile: () => void; children?: ReactNode }) {
   const say = useWords()
   const { state } = useStore(saving.store, (held) => held)
   const { words, icon: Icon } = STATES[state]
@@ -44,7 +44,11 @@ export function TitleBar({ file, saving, onHome, children }: { file: OpenFile; s
       <Logo kind={file.kind} />
       <Quick action={UNDO} />
       <Quick action={REDO} />
-      <h1 title={file.name}>{file.name}</h1>
+      <h1>
+        <button type="button" title={say(['Rename, share, earlier versions, download', 'Umbenennen, teilen, frühere Fassungen, herunterladen'])} onClick={onFile}>
+          {file.name}
+        </button>
+      </h1>
       <span className={`state ${state}`} role="status">
         <Icon size={14} aria-hidden />
         <span>{say(words)}</span>

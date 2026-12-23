@@ -42,3 +42,7 @@ export function areaOf(text: string): Area | null {
 export const sheetPrefix = (name: string): string => (/^[A-Za-z_À-ž][\wÀ-ž.]*$/.test(name) && !areaOf(name) ? `${name}!` : `'${name.replaceAll("'", "''")}'!`)
 
 export const holds = ([top, left, bottom, right]: Area, row: number, col: number): boolean => row >= top && row <= bottom && col >= left && col <= right
+
+const OPEN = ['Open link', 'Link öffnen'] as const
+
+export const openLink = (link: string) => (/^(https?:|mailto:|tel:)/i.test(link) ? { id: 'ui.openLink', params: { address: link }, words: OPEN } : { id: 'link.open', words: OPEN })

@@ -10,7 +10,7 @@ import { Editing } from './editing.ts'
 import { FormulaBar } from './FormulaBar.tsx'
 import { Grid } from './Grid.tsx'
 import type { FrameState, Known, Model, Pane } from './model.ts'
-import { areaNames } from './names.ts'
+import { areaNames, openLink } from './names.ts'
 import { Side } from './panes/index.tsx'
 import { Pointer } from './pointer.ts'
 import { printed } from './print.ts'
@@ -56,6 +56,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
       {
         filter: (col, row) => latest.current?.change({ filter: { col, row } }),
         replace: (to) => latest.current?.run({ id: 'ui.moveCells', params: { to }, words: ['Move', 'Verschieben'] }),
+        link: (link) => latest.current?.run(openLink(link)),
         edit: (thing) => {
           const name = { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]
           if (name) latest.current?.run({ id: `ui.${name}`, words: ['Edit', 'Bearbeiten'] })

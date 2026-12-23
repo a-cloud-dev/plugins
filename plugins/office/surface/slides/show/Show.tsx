@@ -98,7 +98,7 @@ export function Show({ model, presenting, onLeave }: Props) {
     const box = canvas.current?.getBoundingClientRect()
     if (told?.ended || !box?.width) return void step('next')
     const open = await touch(((event.clientX - box.left) / box.width) * size[0], ((event.clientY - box.top) / box.height) * size[1])
-    if (open) window.open(open, '_blank', 'noopener')
+    if (open) model.run({ id: 'ui.openLink', params: { address: open }, words: ['Open link', 'Link öffnen'] })
   }
   const tools = (
     <Tools count={slides.length} shown={first + slide} pen={pen.kind} presenter={presenter} onStep={(kind) => void step(kind)} onPen={(kind) => follow({ pen: kind })} onAll={() => setAll(true)} onPresenter={() => setPresenter(!presenter)} onLeave={end} />

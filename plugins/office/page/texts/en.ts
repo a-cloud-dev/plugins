@@ -23,6 +23,7 @@ export const en = {
   where: 'New files go to',
   'where.change': 'Change',
   editor: 'Editor',
+  'file.actions': 'Share the file with others, give it another name, look at earlier versions or download it.',
   'copy.kept': 'Your version is kept as a copy.',
   'export.kept': '“{name}” is in the folder of your new files.',
   resume: 'CV',

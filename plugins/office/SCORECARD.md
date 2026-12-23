@@ -13,7 +13,9 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Part | State |
 | --- | --- |
 | Head line: name, state, undo, redo, command search `Alt+Q`, Comments | stands |
-| Head line: click the name to rename, Share | missing, CORE-REQUESTS 4 |
+| Head line: click the name to rename, Share | stands: both open a window with share, rename, earlier versions and download |
+| Files: a click opens the file here, "New" offers document, workbook and presentation | stands |
+| Links: `Ctrl` and click, right click, in cells also the card at the cell | stands, also to places inside the file |
 | Ribbon with File first, tabs, groups with names and lines, corner button, big and small buttons, split buttons | stands |
 | Double click on a tab and `Ctrl+F1` fold the ribbon | stands |
 | A group that does not fit becomes one button with its content below | stands, from right to left, first without labels, then as one button; no tab is cut off at 1440, 1280 and 1024 (run "over") |

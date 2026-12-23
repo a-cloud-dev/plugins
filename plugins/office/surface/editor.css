@@ -13,12 +13,14 @@ h1, h2, h3, h4, p { margin: 0; }
 .editor > main { flex: 1; min-height: 0; display: flex; position: relative; }
 
 .title { display: flex; align-items: center; gap: 4px; height: 40px; padding: 0 8px; border-bottom: 1px solid var(--border); background: var(--sidebar, var(--background)); }
-.title h1 { font-size: 13px; font-weight: 600; margin-left: 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 40px; }
+.title h1 button { font: inherit; padding: 2px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.title h1 button:hover { background: var(--muted); }
+.title h1 { font-size: 13px; font-weight: 600; margin-left: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 40px; }
 .title .state { display: flex; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 12px; margin-left: 8px; white-space: nowrap; }
 .title .state.conflict, .title .state.failed { color: var(--destructive, #c22); }
 .logo rect { fill: #2f62c9; }
-.logo.sheet rect { fill: #1d7a4c; }
-.logo.slides rect { fill: #c4512d; }
+.logo.of-sheet rect { fill: #1d7a4c; }
+.logo.of-slides rect { fill: #c4512d; }
 .logo path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
 .logo { flex: none; margin: 0 4px; }
 
@@ -95,6 +97,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .pages { flex: 1; min-width: 0; overflow: auto; position: relative; background: var(--desk); cursor: text; touch-action: pan-x pan-y; }
 .paper { position: relative; }
 .sheet { position: absolute; background: #fff; box-shadow: var(--paper-shadow); }
+.sheet canvas { position: absolute; left: 0; }
 html.dark .sheet { background: #202024; }
 .marked { position: absolute; background: var(--select); pointer-events: none; }
 .caret { position: absolute; width: 0; border-left: 1.5px solid #111; pointer-events: none; animation: blink 1.06s steps(1) infinite; }
@@ -119,6 +122,9 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 
 .status { display: flex; align-items: center; gap: 16px; height: 28px; padding: 0 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground); background: var(--sidebar, var(--background)); white-space: nowrap; }
 .status > i { flex: 1; }
+.status .views { display: flex; align-items: center; gap: 2px; order: 1; }
+.status .views button[aria-pressed=true] { background: var(--muted); color: var(--foreground); }
+.status .zoom { order: 2; }
 .zoom { display: flex; align-items: center; gap: 4px; }
 .zoom button { display: grid; place-items: center; height: 22px; min-width: 22px; }
 .zoom .percent { min-width: 48px; }

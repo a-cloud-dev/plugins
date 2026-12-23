@@ -1,6 +1,5 @@
-import { Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit, FilePicker } from '@a-cloud/ui'
+import { Dialog, FileActions, Page, Stack, Surface, Text, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit, FilePicker } from '@a-cloud/ui'
 import { get, post, type Editor as Props } from '../generated.ts'
-import { Nav } from '../shared/Nav.tsx'
 
 type Message = { type: string; data: unknown }
 
@@ -27,6 +26,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
   const surface = useSurface()
   const [keeping, setKeeping] = useState<Kept | null>(null)
   const [kept, setKept] = useState<string | null>(null)
+  const [asked, setAsked] = useState(false)
   const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const keep = async (wanted: Kept, folder: string | null) => {
@@ -39,14 +39,14 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     if (!extension) void visit('get', get(`/edit/${data}`))
   }
   const hear = ({ type, data }: Message) => {
+    if (type === 'file') setAsked(true)
     if (type === 'home') void visit('get', get('/'))
     if (type === 'save') void save(textOf(data, 'upload'))
     if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension') }, null)
   }
   return (
-    <Page title={name} width="full">
-      <Nav at={null} />
-      <Surface key={file} name="editor" label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, kind, size, writable, person }} files={{ content: 'content' }} onMessage={hear} />
+    <Page title={name} fill>
+      <Surface key={file} name="editor" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, kind, size, writable, person }} files={{ content: 'content' }} onMessage={hear} />
       <FilePicker
         label={t('folder')}
         kind="folder"
@@ -58,6 +58,19 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
           if (keeping) void keep(keeping, String(id))
         }}
       />
+      <Dialog
+        title={name}
+        open={asked}
+        onClose={() => {
+          setAsked(false)
+          void visit('get', get(`/edit/${file}`)).then(() => surface.focus())
+        }}
+      >
+        <Stack gap={3}>
+          <Text>{t('file.actions')}</Text>
+          <FileActions node={file} actions={['share', 'rename', 'versions', 'download']} />
+        </Stack>
+      </Dialog>
       {kept ? <Toast key={kept} message={kept} /> : null}
     </Page>
   )

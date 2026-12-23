@@ -6,6 +6,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import type { Editing } from './editing.ts'
 import type { Model } from './model.ts'
+import { openLink } from './names.ts'
 import type { Stage } from './stage.ts'
 import { useStageMoves } from './ThingFrame.tsx'
 
@@ -52,7 +53,7 @@ export function CellCard({ model, stage }: { model: Model; stage: Stage }) {
   return (
     <div className="cell-card" style={cell.link && !cell.comment ? { left: at.left, top: at.top + at.height + 4 } : { left: at.left + at.width + 8, top: at.top }}>
       {cell.link ? (
-        <button type="button" className="link" onClick={() => void model.session.run('link.open')}>
+        <button type="button" className="link" onClick={() => cell.link && model.run(openLink(cell.link))}>
           <ExternalLink size={13} aria-hidden /> {cell.link.replace(/^mailto:/, '')}
         </button>
       ) : null}

@@ -5,7 +5,7 @@ import type { Action, Host } from '../ui/ribbon.ts'
 import type { App, Key, Parts } from './app.ts'
 
 const NATIVE = ['copy', 'cut', 'paste']
-const READING = ['copy', 'file', 'print']
+const READING = ['copy', 'file', 'print', 'openLink']
 const HISTORY = ['edit.undo', 'edit.redo']
 const COMMON: readonly Key[] = [
   { key: 'p', id: 'ui.print' },
@@ -21,7 +21,7 @@ type Held<S extends Session> = {
   readOnly: boolean
   latest: RefObject<Parts | null>
   field: RefObject<HTMLTextAreaElement | null>
-  common: Readonly<Record<string, () => void>>
+  common: Readonly<Record<string, (params: Params) => void>>
 }
 
 export function useActions<S extends Session>({ app, session, readOnly, latest, field, common }: Held<S>) {
@@ -33,7 +33,7 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
       const own = parts.own[name]
       if (own) return own(params)
       const wide = common[name]
-      if (wide) return wide()
+      if (wide) return wide(params)
       const made = await parts.form(name, params)
       if (made) setForm(made)
     },

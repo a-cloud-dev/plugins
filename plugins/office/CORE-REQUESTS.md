@@ -14,15 +14,16 @@ The ribbon is described as data in `surface/ui/ribbon.ts` and `surface/word/tabs
 
 ## What is missing, and what we wish for
 
+Here with SDK 0.65.2 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileActions`, `open`.
+
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
-| 1 | A page that belongs to one `Surface` entirely | The editor is an app window. The navigation of the shell takes width, and a page without `Nav` leaves an empty column | `<Page fill>`: no title, no padding, the shell folded to its icons |
-| 2 | The frame of a surface may take the focus when the page opens | After opening a document the first letters go nowhere until the person clicks into it | the page passes the focus on after a navigation the person started, `Surface autoFocus` |
-| 3 | Opening from Files, and entries in the launcher | Documents, spreadsheets and presentations are three apps for the reader | announced |
-| 4 | Rename, versions, sharing, download from inside the app | The name in the head line should be a field, the second button on the right is Share | announced; one place each is kept in `surface/ui/Frame.tsx` and `surface/ui/Backstage.tsx` |
+| 3 | Entries in the launcher | Documents, spreadsheets and presentations are three apps for the reader | announced |
+| 4 | Share in one click | `FileActions` draws a button that opens a menu; from the head line of an editor Share is four clicks away | a call `visit`-like of the page, `fileAction(node, 'share')`, that opens the window of the cloud right away |
 | 5 | The shared fonts of the cloud | A document written with Calibri or Cambria is measured with other widths and breaks its lines elsewhere | a list of families and their files for a surface; `addFont` of the engine takes them |
 | 6 | Reading the clipboard | The button Paste can only ask for `Ctrl+V`: the sealed frame may not read the clipboard | `surface.clipboard.read()` after a click |
 | 7 | The live channel for a file | Two people in one document; today a second writer keeps a copy | announced |
+| 9 | A template of `[[creates]]` per language | The first sheet of a new workbook is called Sheet1 for a German reader too | `template = { en = "blank.xlsx", de = "blank-de.xlsx" }` |
 | 8 | Labels of a surface in the language of the person without passing them | The language comes with our data today | `surface.language` |
 
 ## Things

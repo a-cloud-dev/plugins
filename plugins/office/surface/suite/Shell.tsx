@@ -1,7 +1,7 @@
-import { MessageSquare } from 'lucide-react'
+import { MessageSquare, UserPlus } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OpenFile } from '../core/file.ts'
-import type { Request, Session } from '../core/session.ts'
+import type { Params, Request, Session } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Backstage } from '../ui/Backstage.tsx'
@@ -44,17 +44,18 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
   const latest = useRef<Parts | null>(null)
   const [backstage, setBackstage] = useState(false)
   const { printing, print } = usePrinting(surface, latest)
-  const common = useMemo(() => ({ file: () => setBackstage(true), print: () => void print(), save: () => void saving.now() }), [print, saving])
+  const common = useMemo(() => ({ file: () => setBackstage(true), print: () => void print(), save: () => void saving.now(), openLink: ({ address }: Params) => void surface.open(String(address)).catch(() => undefined) }), [print, saving, surface])
   const { form, setForm, open, run, host, press } = useActions({ app, session, readOnly, latest, field, common })
   const state = useStore(session.store, (held) => held) as ReturnType<S['store']['get']>
   const parts = app.use({ session, state, file, dark, readOnly, field, run })
   latest.current = parts
-  requests.current = (request) => request.open && void open(app.named[request.open] ?? request.open, request.params)
+  requests.current = (request) => request.open && void (request.open === 'address' ? open('openLink', request) : open(app.named[request.open] ?? request.open, request.params))
   const ribbon = useTabs(parts.tabs)
   const refocus = () => field.current?.focus({ preventScroll: true })
   useEffect(() => {
     session.sign(file.person)
     refocus()
+    return surface.onFocus(refocus)
   }, [session, file.person])
   useEffect(() => {
     const leave = () => void (document.hidden && saving.now())
@@ -62,6 +63,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
     return () => document.removeEventListener('visibilitychange', leave)
   }, [saving])
   const home = () => void saving.now().then(() => surface.send('home'))
+  const about = () => void saving.now().then(() => surface.send('file'))
   const close = (then?: () => void) => {
     setBackstage(false)
     then?.()
@@ -69,11 +71,15 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
   return (
     <HostContext value={host}>
       <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
-        <TitleBar file={file} saving={saving} onHome={home}>
+        <TitleBar file={file} saving={saving} onHome={home} onFile={about}>
           <Search tabs={parts.tabs} onDone={refocus} />
           <button type="button" className="aside" title={say(['Comments', 'Kommentare'])} aria-pressed={parts.comments} onClick={() => void open('comments')}>
             <MessageSquare size={16} aria-hidden />
             <span>{say(['Comments', 'Kommentare'])}</span>
+          </button>
+          <button type="button" className="aside" title={say(['Share, rename, earlier versions, download', 'Teilen, umbenennen, frühere Fassungen, herunterladen'])} onClick={about}>
+            <UserPlus size={16} aria-hidden />
+            <span>{say(['Share', 'Teilen'])}</span>
           </button>
         </TitleBar>
         <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} />

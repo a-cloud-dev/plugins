@@ -17,6 +17,7 @@ export type Asked = {
   filter: (col: number, row: number) => void
   replace: (to: string) => void
   edit: (thing: Thing) => void
+  link: (link: string) => void
 }
 
 const EDGE = 26
@@ -175,7 +176,14 @@ export class Pointer {
       void this.select({ range, active: cellName(...anchor) })
     }
     to(hit)
-    return { move: to, up: () => undefined }
+    const cell = cellName(...anchor)
+    const up = async (after: PointerEvent) => {
+      if (!(after.ctrlKey || after.metaKey) || !held.endsWith(cell)) return
+      await this.session.run('selection.set', { range: held, active: cell })
+      const { link } = this.view.cell
+      if (link) this.asked.link(link)
+    }
+    return { move: to, up: (after) => void up(after) }
   }
 
   private heading(hit: Hit, event: PointerEvent): Drag {

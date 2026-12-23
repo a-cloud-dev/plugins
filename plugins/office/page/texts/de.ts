@@ -25,6 +25,7 @@ export const de: Record<keyof typeof en, string> = {
   where: 'Neue Dateien kommen nach',
   'where.change': 'Ändern',
   editor: 'Editor',
+  'file.actions': 'Teile die Datei mit anderen, gib ihr einen anderen Namen, sieh frühere Fassungen an oder lade sie herunter.',
   'copy.kept': 'Deine Fassung ist als Kopie gesichert.',
   'export.kept': '„{name}“ liegt im Ordner deiner neuen Dateien.',
   resume: 'Lebenslauf',

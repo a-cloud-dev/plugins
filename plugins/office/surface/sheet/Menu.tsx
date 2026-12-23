@@ -5,6 +5,7 @@ import { ControlView, Entries } from '../ui/Control.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import { button, type Entry } from '../ui/ribbon.ts'
 import type { Model } from './model.ts'
+import { openLink } from './names.ts'
 import { LAST_COL, LAST_ROW } from './names.ts'
 
 const LINE: Entry = { line: true }
@@ -85,6 +86,7 @@ function cellEntries({ state }: Model): readonly Entry[] {
     LINE,
     { id: 'ui.formatCells', words: ['Format cells…', 'Zellen formatieren …'], icon: Type },
     { id: 'ui.link', words: cell.link ? ['Edit link…', 'Link bearbeiten …'] : ['Link…', 'Link …'], icon: Link2 },
+    ...(cell.link ? [openLink(cell.link)] : []),
     ...(cell.link ? [{ id: 'edit.clearHyperlinks', words: ['Remove link', 'Link entfernen'] } as const] : []),
     { id: 'ui.defineName', words: ['Define name…', 'Namen definieren …'] },
   ]

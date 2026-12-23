@@ -176,8 +176,6 @@ html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .show .all button { padding: 4px; text-align: center; }
 .show .all canvas { display: block; background: #fff; }
 .show .all [aria-selected=true] { box-shadow: 0 0 0 3px var(--tint); }
-.status .views { display: flex; align-items: center; gap: 2px; order: 1; }
-.deck .status .zoom { order: 2; }
 .status .views .control { width: 26px; }
 @media (max-width: 700px) {
   .editor.deck > main { flex-direction: column-reverse; }

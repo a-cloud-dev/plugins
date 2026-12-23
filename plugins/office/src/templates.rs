@@ -6,7 +6,7 @@ const TEMPLATES: &[Template] = &[
     (
         Kind::Document,
         "blank",
-        include_bytes!("../templates/blank.docx"),
+        include_bytes!("../assets/blank.docx"),
         include_bytes!("../templates/blank-de.docx"),
     ),
     (
@@ -72,7 +72,7 @@ const TEMPLATES: &[Template] = &[
     (
         Kind::Sheet,
         "blank",
-        include_bytes!("../templates/blank.xlsx"),
+        include_bytes!("../assets/blank.xlsx"),
         include_bytes!("../templates/blank-de.xlsx"),
     ),
     (
@@ -126,8 +126,8 @@ const TEMPLATES: &[Template] = &[
     (
         Kind::Slides,
         "blank",
-        include_bytes!("../templates/blank.pptx"),
-        include_bytes!("../templates/blank.pptx"),
+        include_bytes!("../assets/blank.pptx"),
+        include_bytes!("../assets/blank.pptx"),
     ),
     (
         Kind::Slides,

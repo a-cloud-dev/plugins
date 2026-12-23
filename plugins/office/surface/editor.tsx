@@ -16,7 +16,8 @@ type Area = SurfaceArea<OpenFile>
 function Editor({ surface }: { surface: Area }) {
   const [theme, setTheme] = useState(surface.theme)
   useEffect(() => surface.onTheme(setTheme), [surface])
-  const file = surface.data
+  const [file, setFile] = useState(surface.data)
+  useEffect(() => surface.onData((data) => setFile((held) => ({ ...held, name: data.name }))), [surface])
   const shared = { surface, dark: theme.dark }
   return (
     <LocaleContext value={theme.locale}>
