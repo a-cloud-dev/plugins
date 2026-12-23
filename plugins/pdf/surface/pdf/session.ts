@@ -153,6 +153,7 @@ export class Session {
   }
 
   async saved(): Promise<{ bytes: Bytes; stamp: number }> {
+    if (this.file.bytes.length > 0) return { bytes: this.file.bytes, stamp: 0 }
     const stamp = await this.engine.call<number>('stamp')
     return { bytes: await this.engine.call<Bytes>('save'), stamp }
   }
@@ -161,7 +162,7 @@ export class Session {
     void this.engine.call('kept', stamp).catch(() => null)
   }
 
-  refuse(cause: unknown): void {
+  refuse = (cause: unknown): void => {
     this.store.set({ refused: cause instanceof Error ? cause.message : String(cause) })
   }
 

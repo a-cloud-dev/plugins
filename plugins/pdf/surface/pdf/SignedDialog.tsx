@@ -27,7 +27,7 @@ export function SignedDialog() {
       onClose={() => answer(false)}
       onSubmit={() => answer(true)}
       more={
-        <button type="button" onClick={() => (answer(false), void saving.copy())}>
+        <button type="button" onClick={() => (answer(false), void saving.copy(session.refuse))}>
           {say(['Work on a copy', 'An einer Kopie arbeiten'])}
         </button>
       }

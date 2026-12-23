@@ -39,7 +39,7 @@ test('after a conflict nothing is written any more, but a copy can be kept', asy
   await vi.advanceTimersByTimeAsync(1600)
   saving.changed()
   await vi.advanceTimersByTimeAsync(20_000)
-  await saving.copy()
+  await saving.copy(vi.fn())
 
   expect(saving.store.get().state).toBe('conflict')
   expect(sent.map(({ type }) => type)).toEqual(['save', 'copy'])

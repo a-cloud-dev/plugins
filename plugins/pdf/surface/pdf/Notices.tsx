@@ -11,6 +11,7 @@ const REFUSED: Record<string, Words> = {
   password_wrong: ['That password is not right.', 'Das Passwort stimmt nicht.'],
   protection: ['The protection could not be set.', 'Der Schutz ließ sich nicht setzen.'],
   too_many: ['At most 30 files can be made at once. Choose larger parts.', 'Es lassen sich höchstens 30 Dateien auf einmal erzeugen. Wähle größere Teile.'],
+  'too many files wait to be used': ['Too many files were sent within an hour. Try again in a few minutes.', 'In der letzten Stunde wurden zu viele Dateien gesendet. Versuche es in einigen Minuten noch einmal.'],
   picture: ['This picture could not be read. PNG and JPEG work.', 'Dieses Bild ließ sich nicht lesen. PNG und JPEG gehen.'],
   signed: ['This file is signed. The change would make the signature invalid.', 'Diese Datei ist signiert. Die Änderung würde die Signatur ungültig machen.'],
   link_refused: ['This link leads out of the file in a way that is not opened here.', 'Dieser Verweis führt auf eine Weise aus der Datei, die hier nicht geöffnet wird.'],
@@ -27,7 +28,7 @@ export function Bar({ children, alert = false }: { children: ReactNode; alert?: 
 }
 
 export function Conflict() {
-  const { saving } = useHost()
+  const { saving, session } = useHost()
   const say = useWords()
   const { state } = useStore(saving.store, (held) => held)
   if (state !== 'conflict') return null
@@ -35,7 +36,7 @@ export function Conflict() {
     <Bar alert>
       <CloudAlert size={16} aria-hidden />
       <p>{say(['Someone else saved this file while you were working on it. Your changes are still here, but they are not saved.', 'Jemand anderes hat diese Datei gespeichert, während du daran gearbeitet hast. Deine Änderungen sind noch hier, aber nicht gespeichert.'])}</p>
-      <button type="button" className="filled" onClick={() => void saving.copy()}>
+      <button type="button" className="filled" onClick={() => void saving.copy(session.refuse)}>
         {say(['Keep my version as a copy', 'Meine Fassung als Kopie behalten'])}
       </button>
     </Bar>
@@ -45,7 +46,7 @@ export function Conflict() {
 const CHANGING = new Set<string>(['edit', 'comment', 'sign', 'form', 'pages', 'protect', 'redact'])
 
 export function Reading() {
-  const { file, saving } = useHost()
+  const { file, saving, session } = useHost()
   const say = useWords()
   const wanted = useFrame(({ panel }) => panel !== null && CHANGING.has(panel))
   if (file.writable || !wanted) return null
@@ -53,7 +54,7 @@ export function Reading() {
     <Bar>
       <Lock size={16} aria-hidden />
       <p>{say(['PDF may only read this file. Open it from Files to change it, or work on a copy.', 'PDF darf diese Datei nur lesen. Öffne sie aus Dateien, um sie zu ändern, oder arbeite an einer Kopie.'])}</p>
-      <button type="button" className="filled" onClick={() => void saving.copy()}>
+      <button type="button" className="filled" onClick={() => void saving.copy(session.refuse)}>
         {say(['Work on a copy', 'An einer Kopie arbeiten'])}
       </button>
     </Bar>

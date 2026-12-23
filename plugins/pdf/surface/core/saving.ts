@@ -10,6 +10,8 @@ type Work = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>>; kept:
 const REST_MS = 1500
 const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
+type Told = (cause: unknown) => void
+
 export const MOST_FILES = 30
 
 export class Saving {
@@ -50,8 +52,12 @@ export class Saving {
     return this.sent(this.work.name, bytes)
   }
 
-  async copy(): Promise<void> {
-    this.surface.send('copy', { uploads: [await this.upload()] })
+  async copy(failed: Told): Promise<void> {
+    try {
+      this.surface.send('copy', { uploads: [await this.upload()] })
+    } catch (cause) {
+      failed(cause)
+    }
   }
 
   async export(files: readonly { name: string; bytes: Uint8Array<ArrayBuffer> }[]): Promise<void> {
