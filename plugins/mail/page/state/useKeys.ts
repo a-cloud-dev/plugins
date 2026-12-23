@@ -5,13 +5,12 @@ import type { Teller } from '../shared/act.ts'
 import { placePath } from '../shared/paths.ts'
 import type { Act, Mail, Row } from '../shared/types.ts'
 import type { Keys } from './keys.ts'
-import type { Compose } from './useCompose.ts'
 import type { Mailbox } from './useMailbox.ts'
 
 type Uses = {
   view: Mail
   box: Mailbox
-  compose: Compose
+  onCompose: () => void
   teller: Teller
   listed: boolean
   starred: boolean
@@ -75,7 +74,7 @@ function acting({ run, ask, starred, muted }: Uses): Keys {
 
 export function useKeys(uses: Uses): Keys {
   const visit = useVisit()
-  const { view, compose, teller, answer } = uses
+  const { view, onCompose, teller, answer } = uses
   const { frame, open } = view
   const newest = open?.messages.findLast((one) => !one.draft)
   const several = (newest?.to.length ?? 0) + (newest?.cc.length ?? 0) > 1
@@ -84,7 +83,7 @@ export function useKeys(uses: Uses): Keys {
     ...walking(uses),
     ...choosing(uses),
     ...acting(uses),
-    c: () => compose.begin(),
+    c: onCompose,
     r: () => answer(frame.prefs.reply_all && several ? 'all' : 'reply'),
     a: () => answer('all'),
     f: () => answer('forward'),

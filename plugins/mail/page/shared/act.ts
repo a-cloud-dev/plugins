@@ -1,16 +1,17 @@
-import { useCall, useEffect, useRef, useState, useT, useVisit, type Json } from '@a-cloud/ui'
+import { useCall, useEffect, useRef, useShared, useState, useT, useVisit, type Json } from '@a-cloud/ui'
 import { fill } from './format.ts'
 
 type Method = Parameters<ReturnType<typeof useVisit>>[0]
 export type Undo = { words: string; run: () => Promise<boolean>; seconds: number; quiet?: boolean; until?: number }
+export type Offered = Undo & { at: number }
 
 export type Teller = {
   message: string
   busy: boolean
-  undo: (Undo & { at: number }) | null
+  undo: Offered | null
   say: (message: string) => void
   offer: (undo: Undo) => void
-  takeBack: (undo?: Undo) => Promise<void>
+  takeBack: (undo?: Offered) => Promise<void>
   ask: <T extends Json>(method: Method, path: string, data?: object, options?: { files?: string[] }) => Promise<T | null>
   reload: (path: string) => Promise<void>
   run: (method: Method, path: string, data: object, then: string, done?: string) => Promise<boolean>
@@ -21,36 +22,52 @@ export const TOAST_SECONDS = 8
 
 function useUndo(say: (message: string) => void) {
   const t = useT()
-  const [undo, setUndo] = useState<(Undo & { at: number }) | null>(null)
-  const offered = useRef(0)
-  const kept = useRef<Undo[]>([])
-  const running = useRef<Promise<void>>(Promise.resolve())
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(timer.current), [])
+  const [undo, setUndo] = useShared<Offered | null>('undo.shown', null)
+  const [, setOffered] = useShared('undo.last', 0)
+  const [, setKept] = useShared<Offered[]>('undo.kept', [])
+  const [, setRunning] = useShared<{ last: Promise<void> }>('undo.running', { last: Promise.resolve() })
+  const own = useRef<number[]>([])
+  useEffect(
+    () => () => {
+      const isOwn = (one: Offered) => own.current.includes(one.at)
+      setKept((held) => held.filter((one) => !isOwn(one)))
+      setUndo((shown) => (shown && isOwn(shown) ? null : shown))
+    },
+    [],
+  )
 
   const offer: Teller['offer'] = (given) => {
-    offered.current += 1
-    const next = { ...given, at: offered.current }
-    kept.current = [...kept.current, next].slice(-KEPT)
+    let at = 0
+    setOffered((last) => (at = last + 1))
+    const next = { ...given, at }
+    own.current = [...own.current, at].slice(-KEPT)
+    setKept((held) => [...held, next].slice(-KEPT))
     if (next.quiet) return
-    clearTimeout(timer.current)
     setUndo(next)
-    timer.current = setTimeout(() => setUndo(null), (Math.max(next.seconds, TOAST_SECONDS) + 1) * 1000)
+    setTimeout(() => setUndo((shown) => (shown?.at === at ? null : shown)), (Math.max(next.seconds, TOAST_SECONDS) + 1) * 1000)
   }
   const takeBack: Teller['takeBack'] = (chosen) => {
-    kept.current = kept.current.filter((one) => one.until === undefined || one.until > Date.now())
-    const one = chosen ?? kept.current.at(-1)
-    if (!one) {
+    let one = chosen
+    setKept((held) => {
+      const young = held.filter((other) => other.until === undefined || other.until > Date.now())
+      one ??= young.at(-1)
+      return young.filter((other) => other !== one)
+    })
+    const taken = one
+    if (!taken) {
       say(t('undo.none'))
       return Promise.resolve()
     }
-    kept.current = kept.current.filter((other) => other !== one)
-    setUndo((shown) => (shown === one ? null : shown))
-    running.current = running.current.then(async () => {
-      if (await one.run()) return say(fill(t('undone'), { what: one.words }))
-      kept.current = [...kept.current, one].slice(-KEPT)
+    setUndo((shown) => (shown === taken ? null : shown))
+    let done = Promise.resolve()
+    setRunning(({ last }) => {
+      done = last.then(async () => {
+        if (await taken.run()) return say(fill(t('undone'), { what: taken.words }))
+        setKept((held) => [...held, taken].slice(-KEPT))
+      })
+      return { last: done }
     })
-    return running.current
+    return done
   }
   return { undo, offer, takeBack }
 }

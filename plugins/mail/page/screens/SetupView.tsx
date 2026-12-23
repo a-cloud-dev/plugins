@@ -7,7 +7,6 @@ import { SignaturesTab } from '../settings/SignaturesTab.tsx'
 import { SubscriptionsTab } from '../settings/SubscriptionsTab.tsx'
 import { TemplatesTab } from '../settings/TemplatesTab.tsx'
 import { useTeller } from '../shared/act.ts'
-import { UndoLine } from '../shared/Frame.tsx'
 import { placePath, setupPath } from '../shared/paths.ts'
 import { SPOTS } from '../shared/places.ts'
 import type { Setup } from '../shared/types.ts'
@@ -30,7 +29,6 @@ export function SetupView(view: Setup) {
           <NavItem key={spot.place} label={t(`place.${spot.place}`)} icon={spot.icon} to={placePath(spot.place)} />
         ))}
       </NavSection>
-      <UndoLine teller={teller} />
       <Stack gap={4}>
         <Shown view={view} teller={teller} here={setupPath(tab)} />
       </Stack>

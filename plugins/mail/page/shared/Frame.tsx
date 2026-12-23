@@ -10,7 +10,7 @@ import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose: () => void; tools?: Children; panel?: Children; children?: Children }
+type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose: () => void; tools?: Children; children?: Children }
 
 const SIGNS: Record<string, string> = { gray: '#6b7280', blue: '#427bfa', teal: '#0f9f93', green: '#2f9e44', amber: '#c98a04', orange: '#e8710a', red: '#d9363e', pink: '#d6408f', violet: '#7c5cdb', indigo: '#4f5bd5' }
 
@@ -98,14 +98,7 @@ export function UndoLine({ teller }: { teller: Teller }) {
   )
 }
 
-function Said({ teller }: { teller: Teller }) {
-  const t = useT()
-  const { message, undo } = teller
-  if (message !== '') return <Toast message={message} />
-  return undo ? <Toast key={undo.at} message={undo.words} action={t('undo')} onAction={() => void teller.takeBack(undo)} /> : null
-}
-
-export function Frame({ title, frame, place, here, teller, onCompose, tools, panel, children }: Props) {
+export function Frame({ title, frame, place, here, teller, onCompose, tools, children }: Props) {
   const t = useT()
   const [asked, setAsked] = useState<'label' | 'folder' | ''>('')
   const unread = frame.folders.find((folder) => folder.kind === 'inbox')?.unread ?? 0
@@ -121,8 +114,7 @@ export function Frame({ title, frame, place, here, teller, onCompose, tools, pan
       {children}
       {asked === 'label' ? <LabelDialog labels={frame.labels} here={here} teller={teller} onClose={() => setAsked('')} /> : null}
       {asked === 'folder' ? <FolderDialog here={here} teller={teller} onClose={() => setAsked('')} /> : null}
-      <Said teller={teller} />
-      {panel}
+      {teller.message === '' ? null : <Toast message={teller.message} />}
     </Page>
   )
 }

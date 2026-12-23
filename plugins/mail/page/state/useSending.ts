@@ -1,16 +1,16 @@
 import { useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { fill, soon } from '../shared/format.ts'
+import { fill } from '../shared/format.ts'
 import type { Sent } from '../shared/types.ts'
 import type { DraftBox } from './useDraft.ts'
 import type { Writing } from './writing.ts'
 
-type Uses = { box: DraftBox; teller: Teller; refresh: () => Promise<void>; resume: (draft: string) => Promise<void> }
+type Uses = { box: DraftBox; teller: Teller; refresh: () => Promise<void> | void; onSent: (answer: Sent) => void }
 
 const PAUSE = 5000
 
-export function useSending({ box, teller, refresh, resume }: Uses): (at: Date | null) => Promise<boolean> {
+export function useSending({ box, teller, refresh, onSent }: Uses): (at: Date | null) => Promise<boolean> {
   const t = useT()
   const failed = async (typed: Writing, files: string[], drive: string[]) => {
     if (box.latest.current) {
@@ -23,18 +23,6 @@ export function useSending({ box, teller, refresh, resume }: Uses): (at: Date | 
     box.put(typed)
     box.redraw()
     box.setState('dirty')
-  }
-  const offer = (answer: Sent) => {
-    const back = async () => {
-      const found = await teller.ask<{ draft: string }>('post', post('/cancel'), { submission: answer.submission })
-      if (found === null) return false
-      await resume(found.draft)
-      await refresh()
-      return true
-    }
-    const words = answer.scheduled ? fill(t('sent.later'), { when: soon(t, answer.send_at) }) : t('sent')
-    const seconds = Math.max(answer.undo_seconds - 1, 1)
-    teller.offer({ words, run: back, seconds: answer.scheduled ? 10 : seconds, until: answer.scheduled ? new Date(answer.send_at).getTime() : Date.now() + seconds * 1000 })
   }
   return async (at) => {
     const typed = box.latest.current
@@ -50,7 +38,7 @@ export function useSending({ box, teller, refresh, resume }: Uses): (at: Date | 
       await failed(last, files, drive)
       return false
     }
-    offer(answer)
+    onSent(answer)
     await refresh()
     return true
   }

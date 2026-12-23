@@ -1,5 +1,5 @@
 import type { Doc } from '@a-cloud/ui'
-import { once, same, shownAll } from '../shared/people.ts'
+import { once, same } from '../shared/people.ts'
 import type { Contact, Conversation, Draft, Frame, Kept, Message, Quote, SignatureRow, TemplateRow } from '../shared/types.ts'
 
 type Node = { type: string; text?: string; content?: Node[] }
@@ -8,9 +8,9 @@ type Whole = { type: 'doc'; content: Node[] }
 export type Writing = {
   draft: string
   from: string
-  to: string
-  cc: string
-  bcc: string
+  to: Contact[]
+  cc: Contact[]
+  bcc: Contact[]
   subject: string
   body: Doc
   quote: Quote
@@ -53,10 +53,10 @@ const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.def
 
 function start(frame: Frame, title: Writing['title']): Writing {
   const signature = frame.signatures.find((one) => (title === 'new' ? one.for_new : one.for_replies))
-  return { draft: '', from: mainOf(frame), to: '', cc: '', bcc: '', subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, renamed: false, below: NOWHERE, title }
+  return { draft: '', from: mainOf(frame), to: [], cc: [], bcc: [], subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, blind: false, renamed: false, below: NOWHERE, title }
 }
 
-export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? '' : `${to}, ` })
+export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? [] : [{ name: '', address: to }] })
 
 const began = (subject: string, starts: RegExp, start: string): string => (starts.test(subject) ? subject : `${start}: ${subject}`)
 
@@ -73,8 +73,8 @@ export function answered(frame: Frame, open: Conversation, message: Message, all
   return {
     ...start(frame, 'reply'),
     from: message.mine ? message.from.address : reached(frame, message),
-    to: shownAll(once(to)),
-    cc: shownAll(cc),
+    to: once(to),
+    cc,
     copies: cc.length > 0,
     subject: began(open.subject, /^(re|aw|antw):/i, 'Re'),
     below: { talk: open.id, message: message.id, draft: '' },
@@ -99,9 +99,9 @@ export function resumed(frame: Frame, draft: Draft): Writing {
   return {
     draft: draft.draft,
     from: draft.from,
-    to: shownAll(draft.to),
-    cc: shownAll(draft.cc),
-    bcc: shownAll(draft.bcc),
+    to: draft.to,
+    cc: draft.cc,
+    bcc: draft.bcc,
     subject: draft.subject,
     body: draft.body,
     quote: draft.quote,
@@ -115,11 +115,13 @@ export function resumed(frame: Frame, draft: Draft): Writing {
   }
 }
 
+export const hasSubject = (writing: Writing) => writing.renamed || writing.title === 'new' || writing.title === 'draft'
+
 const PROMISES = /\b(attach(ed|ment|ments)?|anbei|angehängt|anhang|beigefügt)\b/i
 
 export const forgotFile = (writing: Writing, files: number): boolean => files === 0 && PROMISES.test(`${writing.subject} ${plain(writing.body)}`)
 
 export function isBlank(writing: Writing, signature: SignatureRow | undefined, files: number): boolean {
   const own = plain(signed(writing.body, signature, undefined))
-  return own === '' && files === 0 && writing.subject.trim() === '' && writing.to.trim() === '' && writing.cc.trim() === ''
+  return own === '' && files === 0 && writing.subject.trim() === '' && writing.to.length === 0 && writing.cc.length === 0
 }

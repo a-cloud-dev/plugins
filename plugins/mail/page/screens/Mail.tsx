@@ -1,5 +1,5 @@
 import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
-import { ComposeBelow, ComposePanel } from '../parts/ComposePanel.tsx'
+import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedBar, type Asked } from '../parts/DeedBar.tsx'
 import { FilterDialog } from '../parts/FilterDialog.tsx'
@@ -17,47 +17,48 @@ import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
 import { forPage, keyName, listener } from '../state/keys.ts'
 import { useKeys } from '../state/useKeys.ts'
 import { useCompose, type Compose } from '../state/useCompose.ts'
+import { useInline } from '../state/useInline.ts'
 import { useLearning } from '../state/useLearning.ts'
+import { useOpener, type Opener } from '../state/useOpener.ts'
+import { useWindows } from '../state/windows.ts'
 import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
 
 const BELOW = 280
 
-function useArrival(view: View, compose: Compose, teller: Teller) {
+function useArrival(view: View, opener: Opener, teller: Teller) {
   const t = useT()
   const started = useRef('')
   useEffect(() => {
     if (view.compose === '' || started.current === view.compose) return
     started.current = view.compose
-    if (/^\d+$/.test(view.compose)) void compose.resume(view.compose)
-    else compose.begin(view.compose.includes('@') ? view.compose : '')
+    if (/^\d+$/.test(view.compose)) void opener.resume(view.frame, view.compose)
+    else opener.begin(view.frame, view.compose.includes('@') ? view.compose : '')
   }, [view.compose])
   useEffect(() => {
     if (view.gone) teller.say(t('conversation.gone'))
   }, [view.gone])
 }
 
-function useOpening(view: View, box: Mailbox, compose: Compose, teller: Teller) {
+function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, teller: Teller) {
   const t = useT()
-  const { open } = view
+  const { open, frame } = view
   const { place } = box.where
   const seen = useRef(new Set<string>())
   const openRow = (id: string) => {
-    if (place === 'drafts') return void compose.resume(box.rows.find((row) => row.id === id)?.message ?? id)
+    if (place === 'drafts') return void opener.resume(frame, box.rows.find((row) => row.id === id)?.message ?? id)
     if (place === 'scheduled') return void unplan(id)
     box.open(id)
   }
   const unplan = async (id: string) => {
     const submission = box.rows.find((row) => row.id === id)?.submission
-    const found = await teller.ask<{ draft: string }>('post', '/cancel', { submission })
-    if (found === null) return
+    if (submission === undefined || !(await opener.callBack(frame, submission))) return
     teller.say(t('sent.stopped'))
-    await compose.resume(found.draft)
     await box.refresh()
   }
   const answer = (kind: Answer, message?: Message) => {
     const to = message ?? open?.messages.findLast((one) => !one.draft && one.body !== null)
     if (!open || !to) return
-    if (kind === 'edit') void compose.resume(to.id)
+    if (kind === 'edit') void opener.resume(frame, to.id)
     else compose.answer(open, to, kind, seen.current.has(to.id))
   }
   return { openRow, answer, onSeen: (message: string) => void seen.current.add(message) }
@@ -68,7 +69,9 @@ export function Mail(view: View) {
   const { frame, open } = view
   const teller = useTeller()
   const box = useMailbox(view, teller)
-  const compose = useCompose(frame, teller, box.refresh)
+  const windows = useWindows()
+  const opener = useOpener(teller, windows)
+  const compose = useCompose({ frame, teller, refresh: box.refresh, onSent: (answer) => windows.sent({ answer, frame }) })
   const [asked, ask] = useState<Asked>('')
   const [filter, setFilter] = useState<Conditions | null>(null)
   const [help, setHelp] = useState(false)
@@ -77,7 +80,7 @@ export function Mail(view: View) {
   const [narrow, onWidth] = useState(false)
   useLearning(frame.person)
 
-  useArrival(view, compose, teller)
+  useArrival(view, opener, teller)
 
   const { place } = box.where
   const isSplit = frame.prefs.pane !== 'none'
@@ -87,11 +90,11 @@ export function Mail(view: View) {
   const touched = box.rows.filter((row) => aimed.includes(row.id))
   const run = (act: Act, value = '', name = '') => void box.act({ act, talks: aimed, value, name })
 
-  const { openRow, answer, onSeen } = useOpening(view, box, compose, teller)
+  const { openRow, answer, onSeen } = useOpening(view, box, compose, opener, teller)
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
-  const keys = useKeys({ view, box, compose, teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true), onSearch: () => setFocus(focus + 1) })
+  const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true), onSearch: () => setFocus(focus + 1) })
 
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow && open !== null} />
@@ -104,11 +107,12 @@ export function Mail(view: View) {
   )
   const { writing } = compose
   const isBeside = !narrow && open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
-  const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} /> } : null
+  const toWindow = useInline({ frame, compose, windows, isBeside, open: open?.id ?? '', refresh: box.refresh })
+  const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} onLeave={toWindow} /> } : null
   const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onWidth={onWidth} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
-    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => compose.begin()} tools={narrow && open && !isSplit ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />} panel={writing && !isBeside ? <ComposePanel frame={frame} compose={compose} teller={teller} /> : null}>
+    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => opener.begin(frame)} tools={narrow && open && !isSplit ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />}>
       {isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}

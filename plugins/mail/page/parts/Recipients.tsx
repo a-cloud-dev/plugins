@@ -1,59 +1,19 @@
-import { Form, List, ListItem, Stack, TextField, useCall, useEffect, useRef, useState, useT } from '@a-cloud/ui'
+import { PeopleField, useCall, useRef, useState } from '@a-cloud/ui'
 import type { GetPath } from '../generated.ts'
-import { completed, isAddress, lastPart, nameOf } from '../shared/people.ts'
+import { contactOf, entryOf, type Entry } from '../shared/people.ts'
 import type { Contact } from '../shared/types.ts'
 
-const PAUSE = 120
-
-type Props = { label: string; value: string; autoFocus?: boolean; onChange: (value: string) => void }
+type Props = { label: string; value: Contact[]; autoFocus?: boolean; onChange: (value: Contact[]) => void }
 
 export function Recipients({ label, value, autoFocus, onChange }: Props) {
-  const t = useT()
   const call = useCall()
-  const [found, setFound] = useState<Contact[]>([])
+  const [found, setFound] = useState<{ query: string; people: Entry[] }>({ query: '', people: [] })
   const asked = useRef('')
-  const [typed, setTyped] = useState(false)
-  const part = lastPart(value)
-
-  useEffect(() => {
-    asked.current = part
-    if (!typed || part === '') return setFound([])
-    const timer = setTimeout(async () => {
-      const { data } = await call('get', `/suggest?text=${encodeURIComponent(part)}` as GetPath)
-      if (asked.current === part) setFound((data as unknown as Contact[] | undefined) ?? [])
-    }, PAUSE)
-    return () => clearTimeout(timer)
-  }, [part, typed])
-
-  const take = (one: Contact) => {
-    setFound([])
-    onChange(completed(value, one))
+  const search = async (query: string) => {
+    asked.current = query
+    const { data } = await call('get', `/suggest?text=${encodeURIComponent(query)}` as GetPath)
+    const people = (data as unknown as Contact[] | undefined) ?? []
+    if (asked.current === query) setFound({ query, people: people.map(entryOf) })
   }
-  const enter = () => {
-    const [first] = found
-    if (first) take(first)
-    else if (isAddress(part)) take({ name: '', address: part })
-  }
-  return (
-    <Form onSubmit={enter}>
-      <Stack gap={1}>
-        <TextField
-          label={label}
-          value={value}
-          autoFocus={autoFocus}
-          onChange={(next) => {
-            setTyped(true)
-            onChange(next)
-          }}
-        />
-        {found.length > 0 ? (
-          <List label={t('suggestions')}>
-            {found.map((one) => (
-              <ListItem key={one.address} title={nameOf(one)} description={one.name === '' ? undefined : one.address} leading={[{ kind: 'avatar', name: nameOf(one) }]} onPress={() => take(one)} />
-            ))}
-          </List>
-        ) : null}
-      </Stack>
-    </Form>
-  )
+  return <PeopleField label={label} value={value.map(entryOf)} found={found} autoFocus={autoFocus} onSearch={(query) => void search(query)} onChange={(next) => onChange(next.map(contactOf))} />
 }

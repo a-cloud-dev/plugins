@@ -1,10 +1,10 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 1dc74ef, a.cloud 6496f3cd.
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK d71ddcb, a.cloud 9628b4f1. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts).
 
 **After the rule of 2026-12-23, 13:30** (only general pieces that a second app would use too):
 
-- General: 1 (every form with a text), 3 (writing beside anything), 4 (calendar, chat), 6 (reminders of any app), 8, 9, 10, 12, and the speed in 7, which every app with search has.
+- General: 1, 6 (reminders of any app), 9, 10, 12, 13, and the speed in 7, which every app with search has.
 - About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
 - Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
 
@@ -26,29 +26,16 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 
 **A window that stays:** a message being written stays while the person looks something up in Files or the calendar; its text, its upload and the saving every 2 seconds go on; closing the tab asks when something is not saved. Webhooks: mail needs none.
 
-## 1. Mod+Enter in the editor
+## 1. A key that belongs to one window
 
-- **What:** in `RichText`, Mod+Enter inserts a page break and never reaches a `Hotkey` of the page (`ui/RichText/engine/keymap.ts`). Mod+Shift+Enter is swallowed too.
-- **What a person notices:** the most used key of a mail program does not send while the cursor is in the text. It works from every other field.
-- **Wished:** `RichText` gives Mod+Enter to the page when the page has a hotkey for it.
+- **What:** `Hotkey` counts for the whole page. With two `DockWindow`s open, both ask for `mod+enter`, and the first one registered gets it, wherever the keyboard is.
+- **What a person notices:** with several messages open, Ctrl+Enter does not send but says that "Send" in the right window is meant. Anything else could send the wrong message.
+- **Wished:** a `Hotkey` inside a `DockWindow` counts while the keyboard is in that window.
 
-## 2. A mail drawn as it was sent
+## 2. The text of a mail
 
-- **What:** there is no safe way to show HTML of a stranger. Announced as coming.
-- **What a person notices:** newsletters are shown as text with links, without layout and pictures.
-- **Wished:** an element that takes the message and an attachment list, blocks remote pictures until allowed, and tells when a link was pressed.
-
-## 3. Compose window
-
-- **What:** `SidePanel` is the only place to write beside the list, and there is one.
-- **What a person notices:** one message at a time; no small window at the edge, no full screen.
-- **Wished:** a docked window that can be made small and large, more than one at a time.
-
-## 4. Field for people
-
-- **What:** `TextField` has no suggestions under the cursor and no chips.
-- **What a person notices:** recipients are text. Enter takes the first suggestion; the arrow keys do not walk through them.
-- **Wished:** `PeopleField` with chips, suggestions from the page, arrow keys, paste of several addresses. Calendar and chat need it too.
+- **Lost on the way:** `Draft::document` drops the font, the size and `code`, which `RichText` offers. A person sees them while writing, the receiver does not.
+- **The line above a quote** is always `Name <address>, 2026-12-23 10:00 UTC:`. Wished: the language and the zone of the person ("On Tue, 23 Dec at 11:00, Lena Park wrote:").
 
 ## 5. Rules of the mail server
 
@@ -69,21 +56,16 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **Speed:** `search::find` first reads the rights of every entry the person has (`readable_entries.sql`, 73 to 98 ms with 10,000 entries) and then joins all of them (`find_entries.sql`, 46 to 53 ms), also when the subject is named and only one row can match. Looking for the words first, or checking the named subject once, would bring a search below 100 ms.
 - **Wished:** the speed above, and text of an entry in the search of the platform, for every app. Operators and totals stay in the plugin.
 
-## 8. Hotkeys
-
-- **What:** `Hotkey` takes letters, digits and `/ ? . ,`. `#`, `!`, `[`, `]`, `_`, `*` and capital letters are refused.
-- **What a person notices:** delete, spam, read and unread have keys only while the list has the focus, not in an open conversation.
-
 ## 9. Navigation
 
-- **What:** `NavItem` has no count, no place to drop something on, and no levels.
-- **What a person notices:** the number of unread messages is part of the name, and mails cannot be dragged onto a label.
+- **What:** `NavItem` has no place to drop something on, and no levels.
+- **What a person notices:** mails cannot be dragged onto a label.
 
 ## 10. A message with an action
 
-- **What:** `Toast` has only text in the pair we may take (SDK 1dc74ef, elements 0.34). The review names an action since 0.41; the undo moves there as soon as that pair is under News.
-- **What a person notices:** undo stands in the bar above the list and is not read out by itself.
-- **Wished:** `Toast` with one action and a time, announced to screen readers.
+- **What:** `Toast` with an action stays 8 seconds, fixed, and the same words twice in a row are shown once.
+- **What a person notices:** calling back a sent message works for up to 30 seconds, but the button goes after 8. Mail keeps a second one above the list for that reason.
+- **Wished:** `seconds` on `Toast`.
 
 ## 11. Smaller ones
 
@@ -108,6 +90,12 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **Fields without a label above:** `TextField` with the name inside or at the left, still read out.
 - **Attach as a sign:** `FileField` draws a label and a wide button. Its label is empty here, so the group has no name for screen readers. Wished: a form of `IconButton` that opens the file choice.
 - **Pictures inside the text:** `Draft` has `content_id` for attachments, but hidden and without a method. Wished: `Draft::embed(&blob, "cid")`, and drafts that give the picture back when opened.
+
+## 13. The test kit and attachments
+
+- **What:** in the test kit a blob from `mail::attachment` cannot be kept ("the content of a file or message is not yours to keep"). The server (`crates/core/src/capabilities/mail/content.rs`, `as_blob`) stores it as an own blob, which can be kept.
+- **What it costs:** mail copies each attachment into a blob of its own before showing it, so that both agree.
+- **Wished:** one answer for both, or a way to show an attachment on a page without keeping it.
 
 ## Things
 

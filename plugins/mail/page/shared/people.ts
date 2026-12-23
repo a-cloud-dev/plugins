@@ -9,21 +9,6 @@ export function written(one: Contact): string {
   return /[,;"<>@]/.test(one.name) ? `"${one.name.replaceAll('"', '')}" <${one.address}>` : `${one.name} <${one.address}>`
 }
 
-function parts(text: string): string[] {
-  const found: string[] = []
-  let part = ''
-  let quoted = false
-  for (const letter of text) {
-    if (letter === '"') quoted = !quoted
-    const ends = letter === ';' || letter === '\n' || (letter === ',' && (part.includes('@') || part.trim() === ''))
-    if (!quoted && ends) {
-      found.push(part)
-      part = ''
-    } else part += letter
-  }
-  return [...found, part]
-}
-
 function read(part: string): Contact | null {
   const text = part.trim()
   if (text === '') return null
@@ -32,16 +17,19 @@ function read(part: string): Contact | null {
   return { name: (named[1] ?? '').trim().replace(/^"(.*)"$/, '$1'), address: (named[2] ?? '').trim() }
 }
 
-export const readAll = (text: string): Contact[] => parts(text).flatMap((part) => read(part) ?? [])
+export type Entry = { id: string; title: string; description?: string; typed?: boolean; invalid?: boolean }
 
-export const lastPart = (text: string): string => (parts(text).at(-1) ?? '').trim()
+export const entryOf = (one: Contact): Entry => ({
+  id: one.address,
+  title: one.name || one.address,
+  ...(one.name !== '' && { description: one.address }),
+  ...(!isAddress(one.address) && { invalid: true }),
+})
 
-export function completed(text: string, one: Contact): string {
-  const kept = parts(text).slice(0, -1).flatMap((part) => read(part) ?? [])
-  return [...kept, one].map((held) => `${written(held)}, `).join('')
+export function contactOf(one: Entry): Contact {
+  if (one.typed) return read(one.title) ?? { name: '', address: one.title }
+  return { name: one.description ? one.title : '', address: one.id }
 }
-
-export const shownAll = (people: Contact[]): string => people.map((one) => `${written(one)}, `).join('')
 
 export const nameOf = (one: Contact): string => one.name || one.address
 

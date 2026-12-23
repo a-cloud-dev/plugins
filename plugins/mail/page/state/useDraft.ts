@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
-import { readAll } from '../shared/people.ts'
 import type { Kept } from '../shared/types.ts'
+import type { Begun } from './windows.ts'
 import type { Writing } from './writing.ts'
 
 const PAUSE = 2000
@@ -17,9 +17,9 @@ const written = (held: Writing, drive: string[]) => ({
   key: newKey(),
   draft: held.draft,
   from: held.from,
-  to: readAll(held.to),
-  cc: readAll(held.cc),
-  bcc: readAll(held.bcc),
+  to: held.to,
+  cc: held.cc,
+  bcc: held.bcc,
   subject: held.subject,
   body: held.body,
   quote: held.quote,
@@ -27,14 +27,14 @@ const written = (held: Writing, drive: string[]) => ({
   drive,
 })
 
-function useHeld() {
-  const [writing, setWriting] = useState<Writing | null>(null)
+function useHeld(begun: Begun | null) {
+  const [writing, setWriting] = useState<Writing | null>(begun?.writing ?? null)
   const [version, setVersion] = useState(0)
-  const [state, setState] = useState<SaveState>('clean')
+  const [state, setState] = useState<SaveState>(begun?.isChanged ? 'dirty' : 'clean')
   const [uploads, setUploads] = useState(0)
   const latest = useRef<Writing | null>(null)
-  const files = useRef<string[]>([])
-  const drive = useRef<string[]>([])
+  const files = useRef<string[]>(begun?.files ?? [])
+  const drive = useRef<string[]>(begun?.drive ?? [])
   const changed = useRef(0)
   const dropped = useRef<string[]>([])
   const stored = useRef<Stored | null>(null)
@@ -98,8 +98,8 @@ function useSaving(held: Held, teller: Teller) {
   return { running, merged, save }
 }
 
-export function useDraft(teller: Teller) {
-  const held = useHeld()
+export function useDraft(teller: Teller, begun: Begun | null) {
+  const held = useHeld(begun)
   const saving = useSaving(held, teller)
   useEffect(() => {
     if (held.state !== 'dirty') return
