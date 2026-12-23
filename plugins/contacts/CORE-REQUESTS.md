@@ -33,6 +33,7 @@ Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messag
 
 ## 8. Small ones
 
+- `NavAction` on a phone is a plus sign among five others in the bar at the top. Wanted: a round button at the lower right, above the bar at the bottom, as Google Contacts and Gmail have it (the review of mail asks for the same).
 - For people who do not see the page: the title of `AppHeader` is not a live region, so the number of hits ("Contacts (12)") is never said (`live` exists in the element and is not set). A `Text` that is said when it changes (`live`) would do for "1 selected" and "Deleted Ida Lund" as well.
 - `Toast` goes away with its element. Today one with an `action` stays for 8 seconds on the next page, where its button does nothing. That is why undo stands in a line here, which is not said aloud.
 - When the row with the focus is deleted, the focus falls to the start of the page. Wanted: the next row of the `Table` takes it.

@@ -166,7 +166,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 
 **Barriers, looked for by axe-core 4 (B).** 13 pages at 1440 light English and 375 dark German: nothing in this app is left; three things of the elements are in request 8. Two suggestions to merge had the same name, now each names its person. What is said aloud was listened to in the browser: errors, undone, and all messages are; a deletion, a star and the number of hits are not (request 8). The focus stays on a button that was pressed as long as its row stays.
 
-**The first ten things that disappoint a person who comes from Google Contacts.** Walked through on server 5aec211c:
+**The first things that disappoint a person who comes from Google Contacts.** Walked through on server 5aec211c:
 
 1. Save scrolled away on a long form. Now it stays in the head of the page, as do star, Edit and the menu of a contact.
 2. Three buttons stood in each row. Now only a set star does.
@@ -178,6 +178,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 8. The list has pages and does not go on by itself while scrolling (request 8).
 9. Undo stands in a line at the top and not at the lower edge (question in `STATUS.md`).
 10. Colleagues have no page of their own with address and number (request 6).
+11. On a phone "New contact" is a plus sign in the bar at the top, not a round button at the lower right (request 8).
 
 **Reading only (B, server 5aec211c).** A second person with the right to read opens a contact from the list, at 1440 and 375: no star, no Edit, no Delete in the head, no buttons in the rows, `e` does nothing, the address of the form shows the contact and not the form. The number in the address bar belongs to one person; to hand a contact on there is "Copy link", which works for everybody who may see it.
 
