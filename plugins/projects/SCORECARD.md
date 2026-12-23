@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 51 equal, 10 worse and 5 missing. The page has 147,558 bytes when compressed, of 250 KB, the built plugin 4,437,289. Checked with SDK 8e4924b and a.cloud 7d7c1397: `acloud-plugin check` and `build` are green, 197 tests of the server and 94 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 52 equal, 9 worse and 5 missing. The page has 147,558 bytes when compressed, of 250 KB, the built plugin 4,437,289. Checked with SDK 8e4924b and a.cloud 7d7c1397: `acloud-plugin check` and `build` are green, 197 tests of the server and 94 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -120,7 +120,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | --- | --- |
 | List, choices in a cell (3) | element: `Table` |
 | Query, `membersOf` (3) | platform: members of a group |
-| Summary, ring (2) | element: `Chart` |
+| Summary, a ring instead of a bar (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
 | Automation, web requests (2) | platform: servers an administrator adds |
 | Forms without an account (2) | platform: pages without sign-in |
