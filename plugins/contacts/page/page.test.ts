@@ -239,3 +239,10 @@ test('every way to reach a person is a link and can be copied', async () => {
   expect(ways).toHaveLength(2)
   expect(ways).toEqual(expect.arrayContaining([['mailto:ida@example.com', 'ida@example.com'], ['tel:+491555001', '+49 1555 001']]))
 })
+
+test('more contacts than the navigation can count do not stop the page', async () => {
+  const many = { ...frame, total: 33_507, labels: [{ name: 'Choir', count: 10_000 }], books: [{ ...book, count: 33_507 }, { ...book, id: 'b2', name: 'Work', count: 9999 }] }
+  const page = await people({ frame: many })
+  expect(page.find('NavItem', 'Choir').props.count).toBeUndefined()
+  expect(page.find('NavItem', 'Work').props.count).toBe(9999)
+})
