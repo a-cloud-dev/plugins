@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { RowButton } from '@/ui/kit'
 import { cn } from '@/ui/cn'
 import { notifyError } from '@/ui/hooks/snackbar'
@@ -63,7 +63,7 @@ function Month({ first, props, counts }: { first: number; props: Props; counts: 
               onClick={() => props.onGotoDay(day)}
               aria-label={count > 0 ? `${fmt.dayLong(day)}, ${t('cal.year.events', { count })}` : fmt.dayLong(day)}
               aria-current={isToday ? 'date' : undefined}
-              className={cn('relative mx-auto size-7 min-h-0 w-7 justify-center rounded-md p-0 text-xs', isToday && 'bg-primary font-medium text-primary-foreground hover:bg-primary', !isToday && count > 0 && 'font-semibold')}
+              className={cn('relative mx-auto h-7 min-h-0 w-full max-w-7 justify-center rounded-md p-0 text-xs', isToday && 'bg-primary font-medium text-primary-foreground hover:bg-primary', !isToday && count > 0 && 'font-semibold')}
             >
               {ymdOfDay(day).day}
               {count > 0 ? <span aria-hidden className={cn('absolute bottom-0.5 size-1 rounded-sm', isToday ? 'bg-primary-foreground' : 'bg-primary')} /> : null}
@@ -77,11 +77,15 @@ function Month({ first, props, counts }: { first: number; props: Props; counts: 
 
 export function YearView(props: Props) {
   const { t } = useEnv()
-  const year = ymdOfDay(props.anchorDay).year
+  const { year, month } = ymdOfDay(props.anchorDay)
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    list.current?.children[month - 1]?.scrollIntoView({ block: 'center' })
+  }, [year, month])
   const counts = useDayCounts(year)
   return (
-    <div role="group" aria-label={t('cal.year.label')} className="min-h-0 flex-1 overflow-y-auto px-4 py-2 sm:px-6">
-      <div className="grid grid-cols-2 gap-x-2 gap-y-2 md:grid-cols-3 xl:grid-cols-4">
+    <div role="group" aria-label={t('cal.year.label')} className="min-h-0 flex-1 overflow-y-auto px-2 pt-2 pb-20 sm:px-6 sm:pb-2">
+      <div ref={list} className="grid grid-cols-2 gap-x-2 gap-y-2 md:grid-cols-3 xl:grid-cols-4">
         {Array.from({ length: 12 }, (_, i) => dayOfYmd(year, i + 1, 1)).map((first) => (
           <Month key={first} first={first} props={props} counts={counts} />
         ))}
