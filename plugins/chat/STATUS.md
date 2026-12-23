@@ -1,6 +1,6 @@
 # Status of chat
 
-2026-12-23, **on the correction release**: SDK 8e4924b (kit 0.65.3), a.cloud a2f98fe7. Taken up: the areas show every count again. The speed below was measured one pair earlier.
+2026-12-23, **on the pair of 24 December**: SDK caa4e90 (kit 0.76.0), a.cloud 5aec211c. Taken without a change. The speed below was measured on earlier pairs.
 
 **Now:** your walk of 93d992f is worked off: two stars are bold while typing, pasted and in what arrived already; the draft of a post holds its subject and opens the form again; "New meeting" is the main button of the calendar, "Meet now" stands beside it (on a phone in the menu). Planning works and waits for nothing: the server makes the calendar of a person when asked. Before that, found by myself: old files can be loaded, many files go in turn, words typed and left at once are kept (only a reload within 0.4 s loses the last ones, and a started edit). Before that: Taken up: the narrow side bar with counts, full height without the white strip, typing at once, links and downloads with one click, the calendar as work week, week, day or list, the field for people. The four things of the third review that waited for the pair are done.
 
