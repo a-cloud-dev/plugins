@@ -179,3 +179,36 @@ fn a_form_checks_its_questions_and_outlives_a_deleted_field() {
     let page = open(&mut w, &path).unwrap();
     assert_eq!(page["form"]["questions"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn a_question_that_depends_on_an_answer_is_needed_only_then() {
+    let mut w = World::new();
+    w.project("WEB");
+    let when = |field: &str| json!({"field": "dueDate", "needed": true, "when": {"field": field, "value": "5"}});
+    for wrong in [
+        json!([
+            asked("summary", true),
+            when("priority"),
+            asked("priority", false)
+        ]),
+        json!([asked("summary", true), when("summary")]),
+    ] {
+        let body = form(&mut w, "WEB", &wrong, false);
+        assert!(!sent(&mut w, Method::Post, "/WEB/forms", &body), "{wrong}");
+    }
+    let questions = json!([
+        asked("summary", true),
+        asked("priority", false),
+        when("priority")
+    ]);
+    let body = form(&mut w, "WEB", &questions, false);
+    assert!(sent(&mut w, Method::Post, "/WEB/forms", &body));
+    let path = format!("/forms/{}", first_form(&mut w, "WEB"));
+    let calm = json!({"answers": {"summary": "Calm", "priority": 2, "dueDate": "2027-03-01"}});
+    let mut urgent = json!({"answers": {"summary": "Urgent", "priority": 5}});
+    assert!(sent(&mut w, Method::Post, &path, &calm));
+    assert!(!sent(&mut w, Method::Post, &path, &urgent));
+    urgent["answers"]["dueDate"] = json!("2027-03-01");
+    assert!(sent(&mut w, Method::Post, &path, &urgent));
+    assert_eq!(w.found("due is not empty"), ["WEB-2"]);
+}

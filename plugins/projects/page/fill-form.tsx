@@ -14,7 +14,18 @@ const SIGNALS: Record<string, 'gray' | 'blue' | 'green'> = { todo: 'gray', progr
 
 const isAnswered = (value: OwnValue | undefined) => (typeof value === 'string' ? value.trim() !== '' : Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null)
 
-export const isComplete = (questions: Question[], answers: Answers) => questions.every(({ field, needed }) => !needed || isAnswered(answers[field]))
+const isChosen = (value: OwnValue | undefined, wanted: string) => (Array.isArray(value) ? value.includes(wanted) : value !== undefined && value !== null && String(value) === wanted)
+
+export function shownOf(questions: Question[], answers: Answers): Question[] {
+  const shown: Question[] = []
+  for (const question of questions) {
+    const { when } = question
+    if (!when || (shown.some(({ field }) => field === when.field) && isChosen(answers[when.field], when.value))) shown.push(question)
+  }
+  return shown
+}
+
+export const isComplete = (questions: Question[], answers: Answers) => shownOf(questions, answers).every(({ field, needed }) => !needed || isAnswered(answers[field]))
 
 function Input({ form, question, value, onChange }: { form: AskedForm; question: Question; value: OwnValue | undefined; onChange: (value: OwnValue) => void }) {
   const t = useText()
@@ -41,11 +52,12 @@ export function FillForm({ frame, form, sent }: { frame: Frame; form: AskedForm;
   const [busy, setBusy] = useState(false)
   const [copied, setCopied] = useState(0)
   const [again, setAgain] = useState(false)
+  const questions = shownOf(form.questions, answers)
   const back = get(`/forms/${form.id}`)
   const submit = async () => {
     if (busy) return
     setBusy(true)
-    const { files, ...told } = answers
+    const { files, ...told } = Object.fromEntries(questions.filter(({ field }) => field in answers).map(({ field }) => [field, answers[field]!]))
     const errors = await visit('post', post(`/forms/${form.id}`), { answers: told }, Array.isArray(files) ? { files } : {})
     const refused = Object.values(errors)[0] ?? ''
     setError(refused)
@@ -72,7 +84,7 @@ export function FillForm({ frame, form, sent }: { frame: Frame; form: AskedForm;
         ) : form.open ? (
           <Form label={form.name} error={error} onSubmit={() => void submit()}>
             {form.intro === '' ? null : <Text>{form.intro}</Text>}
-            {form.questions.map((question) => <Input key={question.field} form={form} question={question} value={answers[question.field]} onChange={(value) => setAnswers((old) => ({ ...old, [question.field]: value }))} />)}
+            {questions.map((question) => <Input key={question.field} form={form} question={question} value={answers[question.field]} onChange={(value) => setAnswers((old) => ({ ...old, [question.field]: value }))} />)}
             <Row><Button type="submit" variant="filled" disabled={busy || !isComplete(form.questions, answers)}>{t('prj.form.send')}</Button></Row>
           </Form>
         ) : <Callout tone="warning">{t('prj.form.closed')}</Callout>}

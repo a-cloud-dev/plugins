@@ -4,7 +4,7 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
-use super::{Question, is_empty, own_field};
+use super::{Question, is_empty, own_field, when};
 use crate::access::{self, Level};
 use crate::issue::create::{self, Draft};
 use crate::issue::{attach, fields, watch};
@@ -81,9 +81,9 @@ fn entries(form: i64) -> Result<Vec<Entry>> {
 
 pub fn asked(id: i64) -> Result<Asked> {
     let (form, project, inside) = reached(id)?;
-    let mut questions = Vec::new();
+    let questions = when::alive(form.project_id, form.questions.0)?;
     let mut fields = Vec::new();
-    for question in form.questions.0 {
+    for question in &questions {
         if let Some(field) = own_field(form.project_id, &question.field)? {
             fields.push(config::FieldView {
                 id: field.id.get(),
@@ -91,10 +91,7 @@ pub fn asked(id: i64) -> Result<Asked> {
                 kind: field.kind,
                 options: json!(field.options.0),
             });
-        } else if question.field.starts_with("own:") {
-            continue;
         }
-        questions.push(question);
     }
     let components = match questions.iter().any(|one| one.field == "component") {
         true => Component::query()
@@ -167,8 +164,8 @@ fn kind_of(form: &Form) -> Result<i64> {
     Ok(found.id.get())
 }
 
-fn files_for(form: &Form, sent: Vec<Blob>) -> Result<Vec<Blob>> {
-    let Some(question) = form.questions.0.iter().find(|one| one.field == "files") else {
+fn files_for(questions: &[Question], sent: Vec<Blob>) -> Result<Vec<Blob>> {
+    let Some(question) = questions.iter().find(|one| one.field == "files") else {
         return Ok(Vec::new());
     };
     if sent.len() > MOST_FILES {
@@ -202,18 +199,15 @@ pub fn hand_in(id: i64, answers: &BTreeMap<String, Value>, sent: Vec<Blob>) -> R
         type_id: kind_of(&form)?,
         ..Draft::default()
     };
-    let files = files_for(&form, sent)?;
-    let asked = form.questions.0.iter().filter(|one| one.field != "files");
-    for question in asked {
-        let is_gone = question.field.starts_with("own:")
-            && own_field(form.project_id, &question.field)?.is_none();
+    let alive = when::alive(form.project_id, form.questions.0.clone())?;
+    let questions = when::shown(alive, answers);
+    let files = files_for(&questions, sent)?;
+    for question in questions.iter().filter(|one| one.field != "files") {
         let answer = answers.get(&question.field);
         match answer.filter(|answer| !is_empty(Some(answer))) {
-            Some(answer) if !is_gone => answered(&mut draft, &question.field, answer)?,
-            None if question.needed && !is_gone => {
-                return Err(unanswered());
-            }
-            _ => {}
+            Some(answer) => answered(&mut draft, &question.field, answer)?,
+            None if question.needed => return Err(unanswered()),
+            None => {}
         }
     }
     let mut draft = create::begun(&project, &draft)?;

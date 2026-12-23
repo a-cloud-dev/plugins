@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 16 worse and 6 missing. The page has 137,572 bytes when compressed, of 250 KB, the built plugin 4,181,869. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 175 tests of the server and 68 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 16 worse and 6 missing. The page has 138,135 bytes when compressed, of 250 KB, the built plugin 4,193,196. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 176 tests of the server and 70 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -107,7 +107,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B: four, Jira has dozens; ours can bring an example |
-| Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files; somebody without access hands in, sees how it is doing and nothing else; `17-forms`. No sections that depend on an answer, nobody without an account |
+| Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files, questions that depend on an answer; somebody without access hands in, sees how it is doing and nothing else; `17-forms`, `17-forms-question`. Nobody without an account |
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | missing | can be built |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
 | Webhooks, coding tools. *Integrate your work items and development tools* | 1 | missing | stage 5 |
@@ -125,7 +125,6 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
 | Automation, web requests (2) | platform: servers an administrator adds |
-| Forms, dependent questions (2) | us |
 | Forms without an account (2) | platform: pages without sign-in |
 | Development panel (2) | platform: webhooks from outside, links to the web |
 | Colour rows by a rule (1) | element: `Table` |
@@ -382,7 +381,7 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Questions of a form that depend on an answer.
+1. Export to Excel, import of more than 1,000 rows.
 2. A list of commands by key.
 3. Web requests in rules, webhooks and the development panel wait for the platform.
 4. Listen to a screen reader.

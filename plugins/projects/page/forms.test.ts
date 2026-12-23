@@ -2,6 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import { isComplete } from './fill-form.tsx'
 import { moved, PLAIN } from './form-editor.tsx'
+import { ordered } from './form-when.tsx'
 import './index.tsx'
 import { de, en } from './messages/index.ts'
 import { config, frame, OWN, project } from './samples.ts'
@@ -73,4 +74,35 @@ test('required answers may not be blank and questions keep their order', () => {
   expect(isComplete([question('own:1', true)], { 'own:1': [] })).toBe(false)
   expect(isComplete([question('own:1', true), question('dueDate', false)], { 'own:1': 0 })).toBe(true)
   expect(moved([question('a', false), question('b', false), question('c', false)], 2, -1).map((one) => one.field)).toEqual(['a', 'c', 'b'])
+})
+
+test('a question that depends on an answer comes and goes, and its answer is not sent when hidden', async () => {
+  const questions: Record<string, string | boolean | Record<string, string>>[] = [{ field: 'summary', title: 'What?', needed: true }, { field: 'own:4', title: '', needed: false }, { field: 'dueDate', title: 'Until when?', needed: true, when: { field: 'own:4', value: 'East' } }]
+  const page = await openPage({ view: 'FillForm', data: { frame, form: { ...asked, questions }, sent: false }, visit: () => ({}) })
+  const isAsked = () => page.all('DateField').length > 0
+  await page.change(page.find('TextField', 'What?'), 'Welcome')
+  expect([isAsked(), page.find('Button', 'Send').props.disabled]).toEqual([false, false])
+  await page.change(page.find('Select', 'Pier'), 'East')
+  expect([isAsked(), page.find('Button', 'Send').props.disabled]).toEqual([true, true])
+  await page.change(page.find('DateField', 'Until when? (required)'), '2027-03-01')
+  await page.change(page.find('Select', 'Pier'), 'West')
+  expect(isAsked()).toBe(false)
+  await page.fire(page.find('Form', 'Order a sign'), 'submit', null)
+  expect(page.visits.at(-1)?.data).toEqual({ answers: { summary: 'Welcome', 'own:4': 'West' } })
+  page.close()
+})
+
+test('a condition is chosen from earlier questions and falls when the order breaks it', async () => {
+  const start = { id: 3, name: 'Signs', intro: '', typeId: 1, label: '', everyone: false, open: true, entries: 0, questions: [{ field: 'summary', title: '', needed: true }, { field: 'own:4', title: '', needed: false }, { field: 'dueDate', title: '', needed: false }] }
+  const data = { frame, project, config: { ...config, fields: asked.fields }, boards: [], rules: [], runs: [], forms: [start], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }
+  const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'forms')
+  await page.fire(page.find('ListItem', 'Signs'), 'action', 'edit')
+  await page.change(page.find('Select', 'Only if: Due date'), 'own:4')
+  await page.change(page.find('Select', 'Answer: Due date'), 'West')
+  await page.fire(page.find('Form', 'Edit form'), 'submit', null)
+  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/forms/3', data: { form: { questions: [{}, {}, { field: 'dueDate', when: { field: 'own:4', value: 'West' } }] } } })
+  page.close()
+  const late = { field: 'dueDate', title: '', needed: false, when: { field: 'own:4', value: 'West' } }
+  expect(ordered([late, start.questions[1]!])[0]).toEqual({ field: 'dueDate', title: '', needed: false })
 })

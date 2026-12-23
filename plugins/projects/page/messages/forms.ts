@@ -1,5 +1,6 @@
 export const forms = {
   form: {
+    always: ['Always ask', 'Immer fragen'],
     another: ['Send another', 'Noch etwas einreichen'],
     ask: ['Ask for a field', 'Feld abfragen'],
     change: ['Edit form', 'Formular bearbeiten'],
@@ -18,6 +19,7 @@ export const forms = {
     gone: ['Deleted field', 'Gelöschtes Feld'],
     hint: ['Each answer becomes an issue of this project.', 'Jede Antwort wird ein Vorgang dieses Projekts.'],
     intro: ['Introduction', 'Einleitung'],
+    is: ['Answer', 'Antwort'],
     isNeeded: ['Required', 'Pflicht'],
     label: ['Label for its issues', 'Label für diese Vorgänge'],
     listHint: ['Hand something in to a project.', 'Reiche etwas bei einem Projekt ein.'],
@@ -34,6 +36,7 @@ export const forms = {
     sentBody: ['You find its state below.', 'Den Stand findest du unten.'],
     type: ['Creates', 'Legt an'],
     up: ['Move up', 'Nach oben'],
+    when: ['Only if', 'Nur bei'],
     wording: ['Own wording', 'Eigene Formulierung'],
   },
 } as const

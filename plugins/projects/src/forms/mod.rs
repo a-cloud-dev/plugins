@@ -1,4 +1,5 @@
 mod hand;
+mod when;
 
 use acloud::http::Json;
 use acloud::prelude::*;
@@ -30,6 +31,15 @@ pub struct Question {
     pub title: String,
     #[serde(default)]
     pub needed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<When>,
+}
+
+#[acloud::data]
+#[derive(Clone)]
+pub struct When {
+    pub field: String,
+    pub value: String,
 }
 
 #[acloud::data]
@@ -155,6 +165,7 @@ fn questions(project: i64, wanted: &[Question]) -> Result<Vec<Question>> {
             field: question.field.clone(),
             title: input::short(question.title.trim(), 200)?,
             needed: question.needed || question.field == "summary",
+            when: when::checked(project, question, &kept)?,
         });
     }
     if kept.len() > MOST_QUESTIONS || kept.iter().all(|one| one.field != "summary") {

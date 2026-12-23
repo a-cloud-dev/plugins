@@ -1,4 +1,5 @@
 import { Button, Checkbox, Form, Menu, Row, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
+import { ordered, WhenPart } from './form-when.tsx'
 import { usualType, useText } from './model.ts'
 import type { Config, FormView, Question } from './types.ts'
 
@@ -24,7 +25,7 @@ export function FormEditor({ start, config, error, onSave, onClose }: EditorProp
   const t = useText()
   const [draft, setDraft] = useState(start)
   const [busy, setBusy] = useState(false)
-  const set = (changes: Partial<FormDraft>) => setDraft((old) => ({ ...old, ...changes }))
+  const set = (changes: Partial<FormDraft>) => setDraft((old) => ({ ...old, ...changes, questions: ordered(changes.questions ?? old.questions) }))
   const { questions } = draft
   const own = config.fields.filter((field) => field.kind !== 'user').map((field) => ({ value: `own:${field.id}`, label: field.name }))
   const askable = [...Object.entries(PLAIN).map(([value, key]) => ({ value, label: t(key) })), ...own]
@@ -33,7 +34,7 @@ export function FormEditor({ start, config, error, onSave, onClose }: EditorProp
   const put = (at: number, changes: Partial<Question>) => set({ questions: questions.map((one, index) => (index === at ? { ...one, ...changes } : one)) })
   const submit = async () => {
     setBusy(true)
-    if (await onSave({ ...draft, questions: questions.filter(({ field }) => askable.some((one) => one.value === field)) })) onClose()
+    if (await onSave({ ...draft, questions: ordered(questions).filter(({ field }) => askable.some((one) => one.value === field)) })) onClose()
     else setBusy(false)
   }
   return (
@@ -47,23 +48,27 @@ export function FormEditor({ start, config, error, onSave, onClose }: EditorProp
         </Row>
         <Section title={t('prj.form.questions')}>
           <Stack gap={3}>
-            {questions.map(({ field, title, needed }, at) => {
+            {questions.map((question, at) => {
+              const { field, title, needed } = question
               const name = nameOf(field)
               return (
-                <Row key={field} gap={2} wrap>
-                  <TextField label={name} placeholder={t('prj.form.wording')} maxLength={200} value={title} onChange={(next) => put(at, { title: next })} />
-                  <Checkbox label={t('prj.form.isNeeded')} checked={needed} disabled={field === 'summary'} onChange={(on) => put(at, { needed: on })} />
-                  <Menu
-                    label={`${t('prj.more')}: ${name}`}
-                    icon="more"
-                    items={[
-                      { id: 'up', label: t('prj.form.up'), disabled: at === 0 },
-                      { id: 'down', label: t('prj.form.down'), disabled: at === questions.length - 1 },
-                      { id: 'drop', label: t('prj.delete'), icon: 'trash', danger: true, disabled: field === 'summary' },
-                    ]}
-                    onChoose={(id) => set({ questions: id === 'drop' ? questions.filter((one) => one.field !== field) : moved(questions, at, id === 'up' ? -1 : 1) })}
-                  />
-                </Row>
+                <Stack key={field} gap={1}>
+                  <Row gap={2} wrap>
+                    <TextField label={name} placeholder={t('prj.form.wording')} maxLength={200} value={title} onChange={(next) => put(at, { title: next })} />
+                    <Checkbox label={t('prj.form.isNeeded')} checked={needed} disabled={field === 'summary'} onChange={(on) => put(at, { needed: on })} />
+                    <Menu
+                      label={`${t('prj.more')}: ${name}`}
+                      icon="more"
+                      items={[
+                        { id: 'up', label: t('prj.form.up'), disabled: at === 0 },
+                        { id: 'down', label: t('prj.form.down'), disabled: at === questions.length - 1 },
+                        { id: 'drop', label: t('prj.delete'), icon: 'trash', danger: true, disabled: field === 'summary' },
+                      ]}
+                      onChoose={(id) => set({ questions: id === 'drop' ? questions.filter((one) => one.field !== field) : moved(questions, at, id === 'up' ? -1 : 1) })}
+                    />
+                  </Row>
+                  <WhenPart question={question} before={questions.slice(0, at)} config={config} nameOf={nameOf} onChange={(when) => put(at, { when })} />
+                </Stack>
               )
             })}
             {left.length === 0 ? null : <Row><Select compact label={t('prj.form.ask')} value="" options={[{ value: '', label: t('prj.form.ask') }, ...left]} onChange={(field) => { if (field !== '') set({ questions: [...questions, { field, title: '', needed: false }] }) }} /></Row>}
