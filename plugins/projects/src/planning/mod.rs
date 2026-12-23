@@ -7,6 +7,7 @@ pub mod insight;
 pub mod lean;
 pub mod overview;
 pub mod plan;
+pub mod program;
 pub mod releases;
 pub mod reopen;
 pub mod reports;

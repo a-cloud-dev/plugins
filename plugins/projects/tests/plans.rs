@@ -164,3 +164,31 @@ fn releases_and_calendar_of_a_plan_hold_all_projects_a_person_may_see() {
     let one = screen(&mut w, "/plan/calendar?projects=APP&day=2027-06-01");
     assert_eq!(one["calendar"]["issues"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn the_sprints_of_all_projects_tell_what_waits_for_what() {
+    let mut w = World::new();
+    let mut ids = Vec::new();
+    for key in ["WEB", "APP"] {
+        w.project(key);
+        let sprint = w.send(&format!("/{key}/sprints"), json!({}))["id"].clone();
+        let id = w.issue(key, &format!("Quay of {key}"));
+        w.issue(key, "Not planned");
+        w.send(&format!("/issue/{id}/move"), json!({"sprintId": sprint}));
+        ids.push((id, sprint));
+    }
+    let (site, phone) = (ids[0].0, ids[1].0);
+    let link = |other: &str| json!({"issue": other, "kind": "blocks"});
+    w.send(&format!("/issue/{site}/links"), link("APP-1"));
+    let asked = "/plan/program?projects=WEB,APP";
+    let program = screen(&mut w, asked)["program"].clone();
+    assert_eq!(summaries(&program["issues"]).len(), 2);
+    assert_eq!(program["sprints"].as_array().unwrap().len(), 2);
+    let expected = json!([{"issue": phone, "by": site, "key": "WEB-1", "sprintId": ids[0].1}]);
+    assert_eq!(program["blockers"], expected);
+    w.member("APP", BEN, "viewer");
+    w.act(BEN);
+    let program = screen(&mut w, asked)["program"].clone();
+    assert_eq!(summaries(&program["issues"]), ["Quay of APP"]);
+    assert_eq!(program["blockers"], json!([]));
+}

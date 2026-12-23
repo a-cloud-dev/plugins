@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use super::{Frame, Panel, beside_any, frame, with_files};
 use crate::planning::calendar::{self, Calendar};
 use crate::planning::plan::{self, Plan};
+use crate::planning::program::{self, Program};
 use crate::planning::releases::{self, ReleaseView};
 use crate::project::config::{self, Looks};
 
@@ -30,6 +31,16 @@ pub struct PlanCalendar {
     pub asked: String,
     pub config: Looks,
     pub calendar: Calendar,
+    pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+pub struct PlanProgram {
+    pub frame: Frame,
+    pub projects: Vec<i64>,
+    pub asked: String,
+    pub config: Looks,
+    pub program: Program,
     pub panel: Option<Panel>,
 }
 
@@ -86,6 +97,21 @@ fn show_calendar(query: &PlanOpen) -> Result<Answer> {
     with_files(screen, issue)
 }
 
+fn show_program(query: &PlanOpen) -> Result<Answer> {
+    let projects = plan::chosen(&query.projects)?;
+    let panel = beside_any(&query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
+    let screen = show(&PlanProgram {
+        frame: frame()?,
+        config: config::looks(&projects)?,
+        program: program::of(&projects)?,
+        asked: query.projects.clone(),
+        projects,
+        panel,
+    })?;
+    with_files(screen, issue)
+}
+
 #[acloud::pages(part)]
 pub mod pages {
     use acloud::pages::Answer;
@@ -109,6 +135,11 @@ pub mod pages {
     #[get("/plan/calendar")]
     fn show_plan_calendar(query: Query<PlanOpen>) -> Result<Answer> {
         once::during(|| super::show_calendar(&query))
+    }
+
+    #[get("/plan/program")]
+    fn show_plan_program(query: Query<PlanOpen>) -> Result<Answer> {
+        once::during(|| super::show_program(&query))
     }
 
     #[post("/plan")]

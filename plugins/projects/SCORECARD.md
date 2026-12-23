@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 51 equal, 10 worse and 5 missing. The page has 143,494 bytes when compressed, of 250 KB, the built plugin 4,330,453. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 189 tests of the server and 83 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 51 equal, 10 worse and 5 missing. The page has 145,087 bytes when compressed, of 250 KB, the built plugin 4,346,129. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 190 tests of the server and 87 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -51,7 +51,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Points per person. *Understand backlog insights in company-managed spaces* | 1 | equal | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`; a planned sprint tells the shares of its types; `21-types` |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
-| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`). No program board, no own scenarios to keep side by side |
+| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, `page/program.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`). sprints of all projects side by side, a card moves between them and tells what it waits for (`22-program`), without lines between the cards. No own scenarios to keep side by side |
 | Releases. *Release a version*°, *Check the progress of a version*° | 2 | equal | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. Related pages stand as links on the release (`tests/web_links.rs`) |
 | Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
@@ -170,6 +170,8 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 | board | 37 | 40 | 30 | 35 | 41 |
 | backlog, first 100 rows and all sprints | 110 | 120 | 80 | 91 | 78 |
 | backlog² | 94 | 104 | - | - | 78 |
+| sprints of a plan, one project of 10,000² | 79 | 91 | - | - | 97 |
+| sprints of a plan, four projects² | 93 | 101 | - | - | 198 |
 | backlog, search for a word | 83 | 86 | 83 | 91 | 78 |
 | issues | 58 | 79 | 66 | 78 | 33 |
 | issues, text search | 85 | 104 | 88 | 109 | 32 |
@@ -386,6 +388,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Program board of a plan.
+1. Scenarios of a plan to keep side by side.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a screen reader.

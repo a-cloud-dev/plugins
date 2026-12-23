@@ -4,7 +4,7 @@ import { get } from './generated.ts'
 import { useText } from './model.ts'
 import type { ProjectView } from './types.ts'
 
-const TABS = { timeline: '/plan', releases: '/plan/releases', calendar: '/plan/calendar' } as const
+const TABS = { timeline: '/plan', releases: '/plan/releases', calendar: '/plan/calendar', program: '/plan/program' } as const
 
 export type PlanTab = keyof typeof TABS
 
@@ -20,7 +20,7 @@ export function PlanHead({ active, asked, projects, all }: { active: PlanTab; as
   return (
     <Stack gap={2}>
       <Row gap={2} wrap>
-        <Tabs label={t('prj.nav.plan')} active={active} onChange={(id) => void visit('get', planAddress(id as PlanTab, asked))} items={[{ id: 'timeline', label: t('prj.tab.roadmap') }, { id: 'releases', label: t('prj.tab.releases') }, { id: 'calendar', label: t('prj.tab.calendar') }]} />
+        <Tabs label={t('prj.nav.plan')} active={active} onChange={(id) => void visit('get', planAddress(id as PlanTab, asked))} items={[{ id: 'timeline', label: t('prj.tab.roadmap') }, { id: 'releases', label: t('prj.tab.releases') }, { id: 'calendar', label: t('prj.tab.calendar') }, { id: 'program', label: t('prj.program.title') }]} />
         <Spacer />
         <MultiSelectField label={t('prj.nav.projects')} values={projects.map((project) => project.key)} options={options} onChange={(keys) => void visit('get', planAddress(active, keys.join(',')))} />
       </Row>

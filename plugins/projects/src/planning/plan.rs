@@ -75,7 +75,7 @@ const PEOPLE: &str = concat!(
     GROUP BY i."assignee_id" ORDER BY 2 DESC, 3 DESC, 1 LIMIT 50"#
 );
 
-fn sprints(projects: &[i64]) -> Result<Vec<SprintLoad>> {
+pub fn sprints(projects: &[i64]) -> Result<Vec<SprintLoad>> {
     let rows: Vec<(Json<SprintLoad>,)> = acloud::db::statement(SPRINTS)
         .bind(Json(projects.to_vec()))
         .bind(access::sight()?)
