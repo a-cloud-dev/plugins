@@ -137,6 +137,7 @@ export function Comments() {
   const comments = useSession((state) => state.view.comments)
   const [words, setWords] = useState('')
   const [open, setOpen] = useState(false)
+  const [shown, setShown] = useState(LISTED)
   const threads = useMemo(() => {
     const answers = comments.filter((comment) => comment.answers && !comment.state)
     const wanted = words.trim().toLowerCase()
@@ -157,12 +158,17 @@ export function Comments() {
         </label>
       </div>
       <ol className="threads">
-        {threads.slice(0, LISTED).map(({ comment, answers }, at) => (
+        {threads.slice(0, shown).map(({ comment, answers }, at) => (
           <Entry key={`${comment.page}.${comment.index}`} heading={comment.page !== threads[at - 1]?.comment.page ? say([`Page ${comment.page + 1}`, `Seite ${comment.page + 1}`]) : null}>
             <Thread comment={comment} answers={answers} />
           </Entry>
         ))}
       </ol>
+      {threads.length > shown ? (
+        <button type="button" onClick={() => setShown(shown + LISTED)}>
+          {say([`Show more, ${threads.length - shown} left`, `Mehr zeigen, noch ${threads.length - shown}`])}
+        </button>
+      ) : null}
     </>
   )
 }

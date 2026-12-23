@@ -1,6 +1,7 @@
 import { openRail, takeTool, type Host } from './host.ts'
 import type { Box, FieldKind, Point, Spot, Tool } from './model.ts'
 import { markChosen } from './layers/Marks.tsx'
+import { stamped } from './stamps.ts'
 
 export type Drawn = { from: Spot; last: Spot; tool: Tool; moved: boolean; strokes: readonly (readonly Point[])[]; box: Box }
 
@@ -82,10 +83,10 @@ async function signed({ session, frame }: Host, { page, x, y }: Spot): Promise<v
 export async function place(host: Host, tool: Tool, spot: Spot): Promise<void> {
   const { session, frame } = host
   const { page, x, y } = spot
-  const { looks, stamp } = frame.get()
+  const { looks } = frame.get()
   if (tool === 'note') return noted(host, spot)
   if (tool === 'text' || tool === 'type') return frame.set({ writer: { tool, page, box: [x, y - 9, 0, 0] } })
-  if (tool === 'stamp') return void (await session.act({ on: 'comment', do: 'stamp', page, area: [x - 60, y - 18, 120, 36], stamp: stamp.name, look: { color: stamp.color } }))
+  if (tool === 'stamp') return stamped(host, spot)
   if (tool === 'sign') {
     await signed(host, spot)
     return takeTool(host, 'select')

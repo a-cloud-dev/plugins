@@ -6,6 +6,7 @@ import { Store, useStore } from '../core/store.ts'
 import type { Fit } from './layout.ts'
 import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool } from './model.ts'
 import type { Session, State } from './session.ts'
+import type { OwnStamp } from './stamps.ts'
 
 export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare'
 export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
@@ -27,7 +28,7 @@ export type Frame = {
   dialog: string | null
   search: Searching
   signature: Signature
-  stamp: { name: string; color: string }
+  stamp: { name: string; color: string; own?: OwnStamp | undefined }
   sheets: ReadonlySet<number>
   field: string | null
   told: string | null

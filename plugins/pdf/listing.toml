@@ -6,23 +6,27 @@ en = "PDF"
 de = "PDF"
 
 [summaries]
-en = "Read, comment, sign and arrange PDF files, right where they are."
-de = "PDF-Dateien lesen, kommentieren, unterschreiben und ordnen, direkt an ihrem Platz."
+en = "Read, edit, comment, sign, redact and arrange PDF files, right where they are."
+de = "PDF-Dateien lesen, bearbeiten, kommentieren, unterschreiben, schwärzen und ordnen, direkt an ihrem Platz."
 
 [descriptions]
 en = """
-Open PDF files where your files are. Search, highlight, write comments and answer them, draw, fill in forms and sign.
+Open PDF files where your files are. Search, highlight, write comments and answer them, draw, fill in forms and sign with a drawn signature.
+
+Change text and pictures on the page, add a header, page numbers or a watermark, and turn a page into a form. Redact words and areas: they are gone from the saved copy, not only covered. Compare two versions of a file.
 
 Arrange pages: turn, move, delete, insert and split. Combine several files, make them smaller, protect them with a password, or export them as Word, web page or text.
 
-Every change is saved by itself. If somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy. The file never leaves your cloud, and scripts inside a PDF never run.
+Every change is saved by itself. If somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy. The file never leaves your cloud, and scripts inside a PDF never run. Digital signatures with a certificate are shown but not checked yet.
 """
 de = """
-Öffne PDF-Dateien dort, wo deine Dateien liegen. Suche, hebe hervor, schreibe Kommentare und beantworte sie, zeichne, fülle Formulare aus und unterschreibe.
+Öffne PDF-Dateien dort, wo deine Dateien liegen. Suche, hebe hervor, schreibe Kommentare und beantworte sie, zeichne, fülle Formulare aus und unterschreibe mit einer gezeichneten Unterschrift.
+
+Ändere Text und Bilder auf der Seite, setze Kopfzeile, Seitenzahlen oder ein Wasserzeichen ein und mach aus einer Seite ein Formular. Schwärze Wörter und Bereiche: In der gespeicherten Kopie sind sie weg, nicht nur überdeckt. Vergleiche zwei Fassungen einer Datei.
 
 Ordne Seiten: drehen, verschieben, löschen, einfügen und aufteilen. Führe mehrere Dateien zusammen, verkleinere sie, schütze sie mit einem Passwort oder exportiere sie als Word, Webseite oder Text.
 
-Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten. Die Datei verlässt deine Cloud nie, und Skripte in einem PDF laufen nie.
+Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten. Die Datei verlässt deine Cloud nie, und Skripte in einem PDF laufen nie. Digitale Signaturen mit Zertifikat werden angezeigt, aber noch nicht geprüft.
 """
 
 [[changelog]]

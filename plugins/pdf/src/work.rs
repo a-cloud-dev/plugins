@@ -8,7 +8,7 @@ use acloud::{ErrorKind, blobs::Blob};
 use crate::{model, names, start};
 
 const EXPORTS: &[&str] = &[
-    "pdf", "docx", "pptx", "html", "rtf", "md", "txt", "csv", "xfdf",
+    "pdf", "docx", "pptx", "html", "rtf", "md", "txt", "csv", "xfdf", "png",
 ];
 const ADDABLE: &[&str] = &["pdf", "png", "jpg", "jpeg"];
 const MOST_AT_ONCE: usize = 500;

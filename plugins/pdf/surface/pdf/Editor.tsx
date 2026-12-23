@@ -2,14 +2,15 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
+import { AboutDialog } from './AboutDialog.tsx'
 import { Controls } from './Controls.tsx'
 import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
 import { useKeys } from './keys.ts'
 import { reached } from './model.ts'
 import { drawnOf } from './signature.ts'
-import { Conflict, Crashed, Cut, Notices, Signed, Told } from './Notices.tsx'
+import { Conflict, Crashed, Cut, Notices, Reading, Signed, Told } from './Notices.tsx'
 import { Organise } from './Organise.tsx'
-import { Pages, type Goer } from './Pages.tsx'
+import { Pages, QUIETLY, type Goer } from './Pages.tsx'
 import { AllTools } from './panels/AllTools.tsx'
 import { CombinePanel } from './panels/CombinePanel.tsx'
 import { CommentPanel } from './panels/CommentPanel.tsx'
@@ -78,6 +79,7 @@ function Frame({ goer }: { goer: Goer }) {
   const host = useHost()
   const dialog = useFrame((frame) => frame.dialog)
   useKeys(host)
+  useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise button')?.focus(QUIETLY)), [host])
   useEffect(() => {
     const { session } = host
     const { start } = session.store.get().view
@@ -91,6 +93,7 @@ function Frame({ goer }: { goer: Goer }) {
       <Crashed />
       <Conflict />
       <Cut />
+      <Reading />
       <Signed />
       <Notices />
       <main>
@@ -101,6 +104,7 @@ function Frame({ goer }: { goer: Goer }) {
       <LinkDialog />
       <MarkDialogs />
       {dialog === 'signature' ? <SignatureDialog /> : null}
+      {dialog === 'about' ? <AboutDialog /> : null}
       {dialog === 'print' ? <PrintDialog /> : null}
       {dialog === 'black' ? <BlackDialog /> : null}
     </div>

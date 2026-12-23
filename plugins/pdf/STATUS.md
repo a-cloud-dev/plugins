@@ -1,14 +1,11 @@
 # Status
 
-**Now:** all daily and weekly tools stand and were driven in a real a.cloud. The engine is 2.0 MB (reading) and 7.0 MB (changing), packed.
+**Now:** on the new pair (server `9628b4f1`, SDK `d71ddcb`): the PDF takes the whole page, opens from Files with a double click, links and download work. All daily and weekly tools were driven in a real a.cloud, also what was "not tried"; the redacted copy was read byte by byte. Signed files are recognised and ask before the first change.
 
-**Next:** try what the score card calls "not tried", tests that a saved file keeps what the engine does not know, the last lines "not tried", pictures for the listing.
+**Next:** pictures for the listing, 1024 px, a strict review of my own, sizes and speed on the new page.
 
-**Waits for:** the pair of this evening (`Page fill`, height and focus of a surface, `open`, `download`).
-
-**Found in a.cloud:** choosing a file again without the tick takes the right to write away (`CORE-REQUESTS.md`, 1a).
+**Found in a.cloud:** the picker for a folder is empty until one types, and "My files" is not in it: without a folder nothing can be exported (`CORE-REQUESTS.md`, 1b).
 
 **Questions**
 
-1. `download`: the bytes are made in the surface, so `download(name)` for one of `files` is not enough. Wished: `surface.download(name, blob)`, as `upload` takes it. If nobody replies: exports keep going to Files.
-2. Reasons for the replaced crates are in `kit/pdf/docs/replacements.md`, not in `docs/`, which is outside my folders. If nobody replies: they stay there.
+None at the moment. Both answers of 18:00 are taken: exports go to Files until `download(name, blob)` comes.

@@ -1,4 +1,4 @@
-import { EyeOff, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, PenLine, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, PenLine, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../../core/words.ts'
 import { openPanel, useHost, type Panel } from '../host.ts'
 import { PanelFrame } from './Panel.tsx'
@@ -31,6 +31,12 @@ export function AllTools() {
             </button>
           </li>
         ))}
+        <li>
+          <button type="button" onClick={() => host.frame.set({ dialog: 'about' })}>
+            <Info size={20} strokeWidth={1.75} aria-hidden />
+            {say(['Properties', 'Eigenschaften'])}
+          </button>
+        </li>
       </ul>
     </PanelFrame>
   )

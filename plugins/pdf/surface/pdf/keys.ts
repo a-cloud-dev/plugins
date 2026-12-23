@@ -20,6 +20,7 @@ function held(host: Host, key: string, shift: boolean): boolean {
     z: () => (shift ? session.redo() : session.undo()),
     y: () => session.redo(),
     s: () => saving.now(),
+    d: () => frame.set({ dialog: 'about' }),
     p: () => (session.store.get().view.state?.allows.print ?? true) && print(),
     f: () => frame.set({ search: { ...frame.get().search, open: true } }),
     g: () => step(host, shift ? -1 : 1),
@@ -75,7 +76,7 @@ export function useKeys(host: Host): void {
         event.preventDefault()
         return nextArea(event.shiftKey ? -1 : 1)
       }
-      const done = mod ? (!inField || ['p', 's', 'f'].includes(key)) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
+      const done = mod ? (!inField || ['p', 's', 'f', 'd'].includes(key)) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
       if (done) event.preventDefault()
     }
     const onCopy = (event: ClipboardEvent) => {

@@ -1,4 +1,4 @@
-import { ArrowLeft, Check, CloudAlert, CloudUpload, LoaderCircle, Lock, Printer, Redo2, Search, Undo2, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Check, CloudAlert, CloudUpload, Download, LoaderCircle, Lock, Printer, Redo2, Search, Undo2, type LucideIcon } from 'lucide-react'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import type { SaveState } from '../core/saving.ts'
@@ -71,6 +71,7 @@ export function Title() {
   const mayPrint = useSession(({ view }) => view.state?.allows.print ?? true)
   const search = useFrame((held) => held.search)
   const home = () => void saving.now().then(() => surface.send('home'))
+  const download = () => void saving.now().then(() => surface.download('content')).catch(() => frame.set({ told: say(['The file could not be downloaded. Click once more.', 'Die Datei ließ sich nicht herunterladen. Klicke noch einmal.']) }))
   const seek = () => {
     takeTool(host, 'select')
     frame.set({ search: { ...search, open: !search.open } })
@@ -79,13 +80,18 @@ export function Title() {
     <header className="title">
       <IconButton icon={ArrowLeft} words={['All PDFs', 'Alle PDFs']} onPress={home} />
       <Logo />
-      <h1 title={file.name}>{file.name}</h1>
+      <h1>
+        <button type="button" title={`${file.name}, ${say(['properties', 'Eigenschaften'])}`} onClick={() => frame.set({ dialog: 'about' })}>
+          {file.name}
+        </button>
+      </h1>
       <Saved />
       <i className="gap" />
       <Undoing />
       <span className="bar" aria-hidden />
       <IconButton icon={Search} words={['Search', 'Suchen']} keys="Mod+F" pressed={search.open} onPress={seek} />
       <IconButton icon={Printer} words={['Print', 'Drucken']} keys="Mod+P" off={!mayPrint} onPress={print} />
+      <IconButton icon={Download} words={['Download', 'Herunterladen']} onPress={download} />
       <span className="sr">{say(['Editor for PDF files', 'Editor für PDF-Dateien'])}</span>
     </header>
   )

@@ -6,6 +6,7 @@ import { useContent } from '../layers/Content.tsx'
 import { Colors } from '../LookPicker.tsx'
 import type { Letters, TextBlock } from '../model.ts'
 import { pickedFiles } from '../picked.ts'
+import { addPicture } from '../placing.ts'
 import { PanelFrame } from './Panel.tsx'
 import { ToolList, type Choice } from './ToolList.tsx'
 
@@ -79,7 +80,7 @@ export function EditPanel() {
   const { tool, page } = useFrame((frame) => frame)
   const picture = async () => {
     const [file] = await pickedFiles('image/png,image/jpeg')
-    if (file) await host.session.act({ on: 'content', do: 'addPicture', page, area: null, name: file.name }, file.bytes)
+    if (file) await addPicture(host, file)
   }
   const more = [
     { words: ['Add a picture', 'Bild hinzufügen'], icon: ImagePlus, run: () => void picture() },

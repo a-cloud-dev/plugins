@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
 import { useHost, useSession } from '../host.ts'
 import { sizeOf } from '../rails/Attachments.tsx'
+import { MOST_PICTURES, pagePictures } from '../pictures.ts'
 import type { Bytes } from '../model.ts'
 import { PanelFrame } from './Panel.tsx'
 
@@ -20,15 +21,24 @@ const DATA: readonly Format[] = [
   { as: 'xfdf', extension: 'xfdf', name: 'XFDF', words: ['Comments and form, for other PDF programs', 'Kommentare und Formular, für andere PDF-Programme'] },
 ]
 
+const PICTURES: Format = { as: 'png', extension: 'png', name: 'PNG', words: ['A picture of each page', 'Ein Bild von jeder Seite'] }
+
 export const stemOf = (name: string): string => name.replace(/\.pdf$/i, '')
 
 export function ExportPanel() {
   const { session, saving, file } = useHost()
   const say = useWords()
   const [busy, setBusy] = useState<string | null>(null)
+  const [page, setPage] = useState(0)
   const fields = useSession((state) => state.view.fields.length)
+  const pages = useSession((state) => state.view.pages.length)
   const make = async ({ as, extension }: Format) => {
     setBusy(as)
+    if (as === PICTURES.as) {
+      const made = await pagePictures(session, stemOf(file.name), setPage)
+      if (made.length > 0) await saving.export(made).catch((cause: unknown) => session.refuse(cause))
+      return setBusy(null)
+    }
     const bytes = await session.export(as)
     if (bytes) await saving.export([{ name: `${stemOf(file.name)}.${extension}`, bytes }]).catch((cause: unknown) => session.refuse(cause))
     setBusy(null)
@@ -37,11 +47,11 @@ export function ExportPanel() {
     <PanelFrame words={['Export', 'Exportieren']}>
       <p className="soft">{say(['The new file goes to Files. This PDF stays as it is.', 'Die neue Datei kommt in „Dateien“. Dieses PDF bleibt, wie es ist.'])}</p>
       <ul className="formats">
-        {[...FORMATS, ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
+        {[...FORMATS, ...(pages <= MOST_PICTURES ? [PICTURES] : []), ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
           <li key={format.as}>
             <button type="button" disabled={busy !== null} aria-busy={busy === format.as} onClick={() => void make(format)}>
               <b>{format.name}</b>
-              <small>{busy === format.as ? say(['Working…', 'Wird erstellt …']) : say(format.words)}</small>
+              <small>{busy === format.as ? (busy === PICTURES.as ? say([`Page ${page} of ${pages}`, `Seite ${page} von ${pages}`]) : say(['Working…', 'Wird erstellt …'])) : say(format.words)}</small>
             </button>
           </li>
         ))}

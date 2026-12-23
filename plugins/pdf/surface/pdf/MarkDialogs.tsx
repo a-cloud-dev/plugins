@@ -69,6 +69,7 @@ function HeaderDialog() {
   const tokens = [
     { token: '<<1>>', words: ['Page number', 'Seitenzahl'] },
     { token: '<<1 of n>>', words: ['Page of pages', 'Seite von Seiten'] },
+    { token: '<<Bates Number#6#1##>>', words: ['Running number 000001', 'Laufende Nummer 000001'] },
     { token: say(['<<yyyy-mm-dd>>', '<<dd.mm.yyyy>>']), words: ['Date', 'Datum'] },
   ] as const
   return (

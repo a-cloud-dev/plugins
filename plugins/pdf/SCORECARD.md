@@ -13,12 +13,12 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Select and copy text | yes | yes, small bar at the chosen text | equal | tried |
 | Highlight, underline, strike | tool, then drag; key U only after a setting | tool or key U, then drag; or drag first, then one click | better | tried, saved, opened again |
 | Comments with answers, done, search | yes | yes; no mentions of people | worse | tried |
-| Draw, shapes, text, stamps | yes, own stamps too | yes, no own stamps | worse | tried |
+| Draw, shapes, text, stamps | yes, own stamps too | yes, also a stamp with own words or a picture; not kept for next time | equal | tried |
 | Fill in forms | yes | text, ticks, choices, lists | equal | tried; `editor/tests/suite/forms.rs` |
 | Drawn or typed signature | yes, kept for next time | yes, kept for next time if wanted, seen by its person only | equal | tried; `tests/suite/visits.rs` |
 | Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | tried; `sheets.rs` |
 | Combine, split | yes, from many places | from Files or the computer, order can be changed, one undo each | equal | combining tried; `sheets.rs` |
-| Print | yes, with many settings | all, this one or chosen pages, each on paper of its size; no booklet, no several on one sheet | worse | tried up to the window of the browser, not on paper |
+| Print | yes, with many settings | all, this one or chosen pages, each on paper of its size, or two, four or a booklet on one sheet | equal | tried up to the window of the browser, not on paper; `surface/tests/imposing.test.ts` |
 | Saving | by hand on the desktop | by itself; a change by somebody else is never overwritten | better | tried; `tests/suite/visits.rs`, `surface/tests/saving.test.ts` |
 
 ## Weekly
@@ -26,15 +26,17 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
 | Edit text on the page | paragraphs flow | click twice and write; font, size, colour, alignment | equal | tried; `content.rs` |
-| Edit pictures | yes | add, move, size, turn, mirror, replace, delete | equal | adding tried; deleting: `content.rs`; the rest not tried |
-| Links, crop, header, page numbers, watermark | yes, many settings | yes, fewer settings | worse | header, watermark tried |
+| Edit pictures | yes | add, move, size, turn, mirror, replace, delete | equal | tried; turning, deleting: `content.rs` |
+| Links, crop, header, page numbers, watermark | yes, many settings | yes, fewer settings; running numbers with zeros (Bates) | worse | header, watermark, link tried; `content.rs` |
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
 | Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | tried; `files.rs` |
-| Protect with a password | yes | yes, also limits for others | equal | `files.rs` |
-| Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | no Excel, no pictures | worse | Word and text: `files.rs` |
+| Protect with a password | yes | yes, also limits for others | equal | tried: set, opened again, asked for; `files.rs` |
+| Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | also a picture of each page; no Excel | worse | pictures tried; Word and text: `files.rs` |
 | Compare | only in the dearer editions | choose the older version, list and marks | equal | tried |
-| Bookmarks | yes | read, add, name, move; made from headings | equal | reading tried |
-| Attached files | yes | read, add, remove | equal | `files.rs` |
+| Bookmarks | yes | read, add, name, move; made from headings | equal | tried |
+| Attached files | yes | read, add, remove | equal | tried; `files.rs` |
+| Properties of the file | yes | title, author, subject, keywords to change; pages, size, fonts to read; one click on the name or Ctrl+D | equal | tried |
+| Open from Files, download, follow a link | not found | a double click in Files opens it, may be changed at once; Download in the head line; a link shows its address first | equal | tried |
 
 ## Rare, but it counts
 
@@ -43,12 +45,12 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | What the engine does not know stays in the file | not found | 17 invented strange things (keys, kinds of comments, layers, structure, threads, data of other programs) survive a comment, a changed text, turning and moving pages | equal | `fidelity.rs` |
 | Many opened files | not found | 10,000: listed in 6 ms, searched in 3 ms on the server (goal 100) | equal | measured, `tests/suite/visits.rs` |
 | Faulty files | not found | cut off: opened, with a warning; no PDF at all: a message, the file is not touched; protected: asks for the password | equal | tried |
-| Redact | the web edition writes a copy; at least 6 clicks | mark by drag, by word everywhere, or by kind; 4 clicks; always a copy, because Files keeps older versions | equal | marking tried; `redaction.rs` unpacks every stream of the saved bytes: text, pictures, partly covered pictures, notes, details, older versions |
+| Redact | the web edition writes a copy; at least 6 clicks | mark by drag, by word everywhere, or by kind; 4 clicks; always a copy, because Files keeps older versions | equal | tried to the end: the word is in no stream of the copy saved in Files, a second reader (pdftotext) does not find it either; `redaction.rs` unpacks every stream of the saved bytes: text, pictures, partly covered pictures, notes, details, older versions |
 | Scripts inside a PDF | run | never run; the engine is built without them | better | `scripts.rs` |
 | Recognise text in scans | yes | no | missing | |
 | Certificate signatures, checking them | yes | known gap: "not checked" is what it says. A signed file says so on opening and asks before the first change, with "Work on a copy"; a comment only adds to the signed bytes | missing | question tried; `fidelity.rs` |
 | Sharing, versions, review with others | yes | comes with the platform | missing | `CORE-REQUESTS.md` |
-| Accessibility check, preflight, Bates numbers | yes | no | missing | |
+| Accessibility check, preflight | yes | no | missing | |
 
 ## Clearly better
 

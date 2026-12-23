@@ -1,4 +1,4 @@
-import { CloudAlert, FileWarning, ShieldAlert } from 'lucide-react'
+import { CloudAlert, FileWarning, Lock, ShieldAlert } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
@@ -10,6 +10,7 @@ const REFUSED: Record<string, Words> = {
   not_permitted: ['The author of this file does not allow that.', 'Das hat der Ersteller dieser Datei nicht erlaubt.'],
   password_wrong: ['That password is not right.', 'Das Passwort stimmt nicht.'],
   protection: ['The protection could not be set.', 'Der Schutz ließ sich nicht setzen.'],
+  picture: ['This picture could not be read. PNG and JPEG work.', 'Dieses Bild ließ sich nicht lesen. PNG und JPEG gehen.'],
   signed: ['This file is signed. The change would make the signature invalid.', 'Diese Datei ist signiert. Die Änderung würde die Signatur ungültig machen.'],
   link_refused: ['This link leads out of the file in a way that is not opened here.', 'Dieser Verweis führt auf eine Weise aus der Datei, die hier nicht geöffnet wird.'],
 }
@@ -35,6 +36,24 @@ export function Conflict() {
       <p>{say(['Someone else saved this file while you were working on it. Your changes are still here, but they are not saved.', 'Jemand anderes hat diese Datei gespeichert, während du daran gearbeitet hast. Deine Änderungen sind noch hier, aber nicht gespeichert.'])}</p>
       <button type="button" className="filled" onClick={() => void saving.copy()}>
         {say(['Keep my version as a copy', 'Meine Fassung als Kopie behalten'])}
+      </button>
+    </Bar>
+  )
+}
+
+const CHANGING = new Set<string>(['edit', 'comment', 'sign', 'form', 'pages', 'protect', 'redact'])
+
+export function Reading() {
+  const { file, saving } = useHost()
+  const say = useWords()
+  const wanted = useFrame(({ panel }) => panel !== null && CHANGING.has(panel))
+  if (file.writable || !wanted) return null
+  return (
+    <Bar>
+      <Lock size={16} aria-hidden />
+      <p>{say(['PDF may only read this file. Open it from Files to change it, or work on a copy.', 'PDF darf diese Datei nur lesen. Öffne sie aus Dateien, um sie zu ändern, oder arbeite an einer Kopie.'])}</p>
+      <button type="button" className="filled" onClick={() => void saving.copy()}>
+        {say(['Work on a copy', 'An einer Kopie arbeiten'])}
       </button>
     </Bar>
   )

@@ -7,6 +7,7 @@ import { useGesture } from './gesture.ts'
 import { Pointer, usePointer } from './Pointer.tsx'
 
 const AHEAD = 1
+export const QUIETLY = { preventScroll: true, focusVisible: false }
 
 function useRoom(box: RefObject<HTMLDivElement | null>): readonly [number, number] {
   const [room, setRoom] = useState<readonly [number, number]>([0, 0])
@@ -44,7 +45,7 @@ function useSteady(box: RefObject<HTMLDivElement | null>, layout: Layout): void 
     const [from, to] = [held.sheets[page], layout.sheets[page]]
     if (!from || !to) return
     const across = held.width > 0 ? (element.scrollLeft + element.clientWidth / 2) / held.width : 0.5
-    element.scrollTop = to.top + ((middle - from.top) / from.height) * to.height - element.clientHeight / 2
+    if (element.scrollTop > 0) element.scrollTop = to.top + ((middle - from.top) / from.height) * to.height - element.clientHeight / 2
     element.scrollLeft = across * layout.width - element.clientWidth / 2
   }, [box, layout])
 }
@@ -103,7 +104,7 @@ export function Pages({ goer }: { goer: Goer }) {
   for (let page = Math.max(0, first - AHEAD); page <= Math.min(layout.sheets.length - 1, last + AHEAD); page += 1) shown.push(page)
   const gesture = useGesture(box)
   const pointer = usePointer(box, gesture.handlers)
-  useEffect(() => box.current?.focus({ preventScroll: true }), [])
+  useEffect(() => box.current?.focus(QUIETLY), [])
   return (
     <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} onKeyDown={pointer.onKeyDown} onBlur={pointer.onBlur} {...gesture.handlers}>
       <div className="paper" style={{ height: layout.height, width: Math.max(layout.width, room[0]) }}>

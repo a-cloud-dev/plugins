@@ -1,10 +1,8 @@
 import type { Host } from './host.ts'
-import type { SheetInfo } from './model.ts'
+import { imposed, type Layout, type Paper } from './imposing.ts'
 
 const PRINT_SCALE = 200 / 72
 const JPEG = 0.92
-
-type Paper = Pick<SheetInfo, 'width' | 'height'>
 
 export function papers(sheets: readonly Paper[]): { names: string[]; rules: string } {
   const sizes = sheets.map(({ width, height }) => `${width}pt ${height}pt`)
@@ -21,10 +19,21 @@ async function packed(picture: ImageBitmap): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', JPEG))
 }
 
-export async function printed({ session, surface }: Host, pages: readonly number[], told: (done: number) => void, stop: AbortSignal): Promise<void> {
+export type Order = { pages: readonly number[]; layout: Layout }
+
+function sheetOf(name: string, { width, height }: Paper): HTMLElement {
+  const sheet = document.createElement('div')
+  sheet.style.cssText = `page:${name};width:${width}pt;height:${height}pt`
+  return sheet
+}
+
+export async function printed({ session, surface }: Host, { pages, layout }: Order, told: (done: number) => void, stop: AbortSignal): Promise<void> {
   const all = session.store.get().view.pages
-  const sheets = pages.flatMap((page) => all[page] ?? [])
-  const { names, rules } = papers(sheets)
+  const sheets = imposed(
+    pages.flatMap((page) => (all[page] ? [{ page, width: all[page].width, height: all[page].height }] : [])),
+    layout,
+  )
+  const { names, rules } = papers(sheets.map(({ paper }) => paper))
   const holder = document.createElement('div')
   holder.className = 'printed'
   const addresses: string[] = []
@@ -32,15 +41,20 @@ export async function printed({ session, surface }: Host, pages: readonly number
     holder.remove()
     addresses.forEach((address) => URL.revokeObjectURL(address))
   }
-  for (const [at, page] of pages.entries()) {
-    const picture = await session.pictureOf(page, PRINT_SCALE)
-    const blob = picture && !stop.aborted ? await packed(picture) : null
-    if (!blob || stop.aborted) return clear()
-    const image = new Image()
-    addresses.push((image.src = URL.createObjectURL(blob)))
-    image.style.cssText = `page:${names[at]};width:${sheets[at]?.width}pt;height:${sheets[at]?.height}pt`
-    holder.append(image)
-    told(at + 1)
+  let done = 0
+  for (const [at, { paper, placed }] of sheets.entries()) {
+    const sheet = sheetOf(names[at] ?? '', paper)
+    holder.append(sheet)
+    for (const { page, left, top, width, height } of placed) {
+      const picture = await session.pictureOf(page, (PRINT_SCALE * width) / (all[page]?.width ?? width))
+      const blob = picture && !stop.aborted ? await packed(picture) : null
+      if (!blob || stop.aborted) return clear()
+      const image = new Image()
+      addresses.push((image.src = URL.createObjectURL(blob)))
+      image.style.cssText = `left:${left}pt;top:${top}pt;width:${width}pt;height:${height}pt`
+      sheet.append(image)
+      told((done += 1))
+    }
   }
   const style = document.createElement('style')
   style.textContent = rules

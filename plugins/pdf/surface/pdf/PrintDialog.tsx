@@ -3,6 +3,7 @@ import { useWords, type Words } from '../core/words.ts'
 import { Dialog } from '../ui/Dialog.tsx'
 import { useHost, useSession } from './host.ts'
 import { ranges } from './layout.ts'
+import type { Layout } from './imposing.ts'
 import { printed } from './print.ts'
 
 type Which = 'all' | 'this' | 'some'
@@ -13,11 +14,19 @@ const CHOICES: readonly [Which, Words][] = [
   ['some', ['Chosen pages', 'Gewählte Seiten']],
 ]
 
+const LAYOUTS: readonly [Layout, Words][] = [
+  ['one', ['One page', 'Eine Seite']],
+  ['two', ['Two pages side by side', 'Zwei Seiten nebeneinander']],
+  ['four', ['Four pages', 'Vier Seiten']],
+  ['booklet', ['Booklet to fold', 'Heft zum Falten']],
+]
+
 export function PrintDialog() {
   const host = useHost()
   const say = useWords()
   const count = useSession((state) => state.view.pages.length)
   const [which, setWhich] = useState<Which>('all')
+  const [layout, setLayout] = useState<Layout>('one')
   const [text, setText] = useState('')
   const [done, setDone] = useState<number | null>(null)
   const [stop] = useState(() => new AbortController())
@@ -35,7 +44,7 @@ export function PrintDialog() {
   const start = async () => {
     if (!pages || done !== null) return
     setDone(0)
-    await printed(host, pages, setDone, stop.signal)
+    await printed(host, { pages, layout }, setDone, stop.signal)
     if (live.current) close()
   }
   return (
@@ -62,6 +71,17 @@ export function PrintDialog() {
           <input value={text} disabled={done !== null} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
       ) : null}
+      <label className="whole">
+        <span>{say(['On one side of the paper', 'Auf einer Seite des Papiers'])}</span>
+        <select value={layout} disabled={done !== null} onChange={(event) => setLayout(event.currentTarget.value as Layout)}>
+          {LAYOUTS.map(([value, words]) => (
+            <option key={value} value={value}>
+              {say(words)}
+            </option>
+          ))}
+        </select>
+      </label>
+      {layout === 'booklet' ? <p className="whole soft">{say(['Print on both sides and flip on the short edge. Then fold in the middle.', 'Drucke beidseitig und wende über die kurze Seite. Falte dann in der Mitte.'])}</p> : null}
       {done === null ? null : <progress className="whole" max={pages?.length ?? 1} value={done} aria-label={say(['Getting the pages ready', 'Seiten werden vorbereitet'])} />}
     </Dialog>
   )

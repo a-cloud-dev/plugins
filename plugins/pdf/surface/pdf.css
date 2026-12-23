@@ -14,7 +14,8 @@ ul, ol { list-style: none; }
 .editor { display: flex; flex-direction: column; height: 100%; }
 .editor > main { flex: 1; min-height: 0; display: flex; position: relative; }
 .title { display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 8px; background: var(--background); flex: none; }
-.title h1 { font-size: 14px; font-weight: 600; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 40px; }
+.title h1 { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 40px; }
+.title h1 button { max-width: 100%; padding: 4px 6px; font: inherit; overflow: hidden; text-overflow: ellipsis; }
 .title .state { display: flex; align-items: center; gap: 4px; color: var(--muted-foreground); font-size: 12px; margin-left: 8px; white-space: nowrap; }
 .title .state.conflict, .title .state.failed { color: var(--destructive, #c22); }
 .title .gap { flex: 1; }
@@ -54,6 +55,7 @@ ul, ol { list-style: none; }
 .mini { display: flex; align-items: center; gap: 2px; width: max-content; padding: 3px; border: 1px solid var(--border); border-radius: 8px; background: var(--popover, var(--background)); color: var(--foreground); box-shadow: 0 6px 20px rgb(0 0 0 / 18%); cursor: default; }
 .spot > button { position: absolute; inset: 0; width: 100%; border-radius: 2px; }
 .spot > button:hover { outline: 1px solid color-mix(in srgb, #1855ee 50%, transparent); }
+.spot.covering > button { outline: 1.5px solid #d92d20; background: rgb(217 45 32 / 14%); }
 .spot.chosen { z-index: 5; }
 .spot.chosen > button { outline: 1.5px solid #1855ee; outline-offset: 2px; }
 .spot.moves.chosen > button { cursor: move; touch-action: none; }
@@ -99,8 +101,9 @@ ul, ol { list-style: none; }
   html, body { height: auto; overflow: visible; background: #fff; }
   #pdf, .popup { display: none; }
   .printed { display: block; }
-  .printed img { display: block; break-after: page; }
-  .printed img:last-of-type { break-after: auto; }
+  .printed > div { position: relative; overflow: hidden; break-after: page; }
+  .printed > div:last-of-type { break-after: auto; }
+  .printed img { position: absolute; }
 }
 @media (prefers-reduced-motion: reduce) { .turning { animation: none; } }
 .piece { position: absolute; }
