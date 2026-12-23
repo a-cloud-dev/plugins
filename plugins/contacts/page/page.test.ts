@@ -143,13 +143,6 @@ test('columns keep the order a person gives them', async () => {
   expect(page.find('Table', 'Contacts').props.columns.map((column) => column.key)).toEqual(['name', 'phone', 'email'])
 })
 
-test('no sequence of keys ends with a key that means something alone', async () => {
-  const page = await people()
-  const keys = page.all('Hotkey').map((node) => node.props.keys)
-  const alone = keys.filter((key) => !key.includes(' '))
-  expect(keys.filter((key) => key.includes(' ')).filter((key) => alone.includes(key.split(' ')[1] ?? ''))).toEqual([])
-})
-
 const offline = (visit: Visit): Reply => (visit.method === 'get' ? {} : { errors: { call: 'failed 0' } })
 
 test('without a connection nothing typed is lost and nothing is called saved', async () => {
@@ -240,11 +233,10 @@ test('every way to reach a person is a link and can be copied', async () => {
   expect(ways).toEqual(expect.arrayContaining([['mailto:ida@example.com', 'ida@example.com'], ['tel:+491555001', '+49 1555 001']]))
 })
 
-test('more contacts than the navigation can count do not stop the page', async () => {
+test('the navigation counts contacts however many there are', async () => {
   const many = { ...frame, total: 33_507, labels: [{ name: 'Choir', count: 10_000 }], books: [{ ...book, count: 33_507 }, { ...book, id: 'b2', name: 'Work', count: 9999 }] }
   const page = await people({ frame: many })
-  expect(page.find('NavItem', 'Choir').props.count).toBeUndefined()
-  expect(page.find('NavItem', 'Work').props.count).toBe(9999)
+  expect(['Choir', 'Work'].map((name) => page.find('NavItem', name).props.count)).toEqual([10_000, 9999])
 })
 
 test('an export that cannot begin says why', async () => {

@@ -16,7 +16,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Choose the columns and their order *(known)* | 1 | equal | `a_contact_is_sorted_as_it_is_filed_and_columns_keep_their_order`, B: birthday and city included, order by dragging or the menu of a line |
 | Actions of a row: star, edit, delete under the pointer [7280886] | 3 | worse | B. They work, but stand in every row at all times (core request 1) |
 | Search by name, address, number while typing, key `/` [6174430] | 3 | better | `search_finds_every_field_without_accents_and_numbers_as_typed`, B: also in notes, dates, own fields and labels, without accents, a number in any spelling. What is not found is created from the same words |
-| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. Photo or initials stand large above the name, 64 pixels, smaller than there. The ways to reach somebody are links, not round buttons |
+| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. Photo or initials stand large beside the name, 64 pixels, smaller than there. The ways to reach somebody are links, not round buttons |
 | Write a mail, call, message, open the map from the contact | 3 | worse | B: mail, call, messenger and map. No short message to a mobile number (core request 3). A mail opens in the program for mail of the device |
 | Mail or call from the list | 2 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: one click on the address or the number, the list stays where it is. On a phone the columns are hidden, there it takes the page of the contact |
 | Copy an address or a number *(known)* | 2 | equal | `every way to reach a person is a link and can be copied`, B: a button beside every address and number, clipboard read back |
@@ -89,7 +89,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| `/`, `j` `k`, `x`, `a`, open, save with `mod+enter`, `z`, Escape, list with `?` [6174430] | 2 | equal | B. The arrow keys do not move in the list, `j` and `k` do. In addition `c`, `e`, `s`, `g l`, `g t`, `g m`, `g b` |
+| `/`, `j` `k`, `x`, `a`, open, save with `mod+enter`, `z`, Escape, list with `?` [6174430] | 2 | equal | B. The arrow keys do not move in the list, `j` and `k` do. In addition `c`, `e`, `s`, `g c`, `g s`, `g m`, `g b` |
 
 ## Clearly better
 
@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 34 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 33 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 

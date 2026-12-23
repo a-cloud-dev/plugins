@@ -2,7 +2,7 @@
 
 What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 8e4924b, a.cloud 7d7c1397.
 
-Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`. An action on `Toast` is there too; the undo stays in its own line, because it is shown for 20 seconds and a message only for a moment.
+Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, because it is shown for 20 seconds and a message only for a moment.
 
 ## 1. Row actions only under the pointer
 
@@ -49,12 +49,9 @@ Delivered with this pair and in use here: links to mail addresses, numbers and w
 
 ## 8. Small ones
 
-- **Fault:** a sequence loses against a single key with the same last letter. With `c` and `g c` on one page, `g` then `c` runs `c`; with `s` and `g s` it starred a contact instead of opening a page. `useHotkeyDispatcher` takes the first match of the list; a waiting sequence should win. Until then this app uses last letters that stand for nothing alone.
 - Two `index(…)` in one `#[table(…)]` that share a column make clippy warn about a "duplicated attribute". It is a false alarm, and with `allow_attributes` denied a plugin cannot answer it.
 - `Hotkey` with `escape` does nothing while a field has the focus, so a form cannot be left by a key while typing. Wanted: `global` for keys of a plugin, as for `mod+enter`, or the first `escape` leaves the field.
 - Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.
-- **Fault:** a large `Avatar` beside a long text in a `Row` shrinks its frame and not itself, and covers the text (seen at 1440, 768 and 375). Here it stands in a line of its own. Wanted: the frame of an avatar does not shrink.
-- `count` of `NavItem` takes at most 9,999, and a larger one stops the whole page. This app leaves the number out from 10,000 on. Wanted: any number, shown short.
 - `useLocale()` for dates, instead of finding the language through a text.
 - `Table` drops its columns one after the other as the room gets less, the last ones first. Today they all go at once on a phone, and on a tablet of 768 pixels the actions at the end of a row are reached only by scrolling sideways.
 - Fields in a `Row` shrink with it. Today two fields side by side are cut off on a phone unless each is put into a `Stack` of its own.

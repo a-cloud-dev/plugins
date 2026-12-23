@@ -19,10 +19,6 @@ const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'books', icon: 'settings', to: '/books', key: 'nav.books' },
 ]
 
-const MOST_COUNTED = 9999
-
-const shownCount = (amount: number): number | undefined => (amount <= MOST_COUNTED ? amount : undefined)
-
 function NewLabel({ frame, act, onClose }: Pick<Props, 'frame' | 'act'> & { onClose: () => void }) {
   const t = useT()
   const [problem, setProblem] = useState('')
@@ -39,7 +35,7 @@ function LabelNav({ frame, at, chosen, onNew }: Pick<Props, 'frame' | 'at' | 'ch
   return (
     <NavSection title={t('nav.labels')} action={t('label.new')} onAction={onNew}>
       {frame.labels.map((label) => (
-        <NavItem key={label.name} label={label.name} icon="tag" to={listPath({ label: label.name })} active={at === 'label' && chosen === label.name} count={shownCount(label.count)} />
+        <NavItem key={label.name} label={label.name} icon="tag" to={listPath({ label: label.name })} active={at === 'label' && chosen === label.name} count={label.count} />
       ))}
     </NavSection>
   )
@@ -52,8 +48,8 @@ function Keys({ frame }: { frame: FrameData }) {
   return (
     <>
       {frame.books.some(canWrite) ? <Hotkey keys="c" label={t('person.new')} onPress={go('/new')} /> : null}
-      <Hotkey keys="g l" label={t('nav.all')} onPress={go('/')} />
-      <Hotkey keys="g t" label={t('nav.starred')} onPress={go('/?view=starred')} />
+      <Hotkey keys="g c" label={t('nav.all')} onPress={go('/')} />
+      <Hotkey keys="g s" label={t('nav.starred')} onPress={go('/?view=starred')} />
       <Hotkey keys="g m" label={t('nav.merge')} onPress={go('/merge')} />
       <Hotkey keys="g b" label={t('nav.bin')} onPress={go('/bin')} />
     </>
@@ -133,7 +129,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       <AppHeader title={heading} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
-        <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={shownCount(frame.total)} />
+        <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
         <NavItem label={t('nav.often')} icon="comment" to="/often" active={at === 'often'} />
         <NavItem label={t('nav.others')} icon="user" to="/others" active={at === 'others'} />
@@ -142,7 +138,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       {frame.books.length > 1 ? (
         <NavSection title={t('nav.books')}>
           {frame.books.map((book) => (
-            <NavItem key={book.id} label={book.role === 'owner' ? book.name : `${book.name} (${book.owner})`} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} count={shownCount(book.count)} />
+            <NavItem key={book.id} label={book.role === 'owner' ? book.name : `${book.name} (${book.owner})`} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} count={book.count} />
           ))}
         </NavSection>
       ) : null}
