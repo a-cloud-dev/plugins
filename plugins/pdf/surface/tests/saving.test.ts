@@ -1,0 +1,47 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { Saving } from '../core/saving.ts'
+
+type Heard = { type: string; data: unknown }
+
+function started(answer: string) {
+  const sent: Heard[] = []
+  let hear: (message: Heard) => void = () => undefined
+  const surface = {
+    send: (type: string, data: unknown = null) => {
+      sent.push({ type, data })
+      if (type === 'save') setTimeout(() => hear({ type: 'saved', data: answer }), 1)
+    },
+    upload: async (name: string) => `up-${name}`,
+    onMessage: (listener: typeof hear) => ((hear = listener), () => undefined),
+  }
+  const kept = vi.fn()
+  const saving = new Saving(surface as never, { name: 'Trip.pdf', bytes: async () => new Uint8Array([1]), kept }, true)
+  return { sent, saving, kept }
+}
+
+beforeEach(() => void vi.useFakeTimers())
+afterEach(() => void vi.useRealTimers())
+
+test('a change is saved by itself after a rest', async () => {
+  const { sent, saving, kept } = started('saved')
+  saving.changed()
+  expect(saving.store.get().state).toBe('changed')
+
+  await vi.advanceTimersByTimeAsync(1600)
+
+  expect(sent).toEqual([{ type: 'save', data: { uploads: ['up-Trip.pdf'] } }])
+  expect([saving.store.get().state, kept.mock.calls.length]).toEqual(['saved', 1])
+})
+
+test('after a conflict nothing is written any more, but a copy can be kept', async () => {
+  const { sent, saving, kept } = started('conflict')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1600)
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(20_000)
+  await saving.copy()
+
+  expect(saving.store.get().state).toBe('conflict')
+  expect(sent.map(({ type }) => type)).toEqual(['save', 'copy'])
+  expect(kept).not.toHaveBeenCalled()
+})

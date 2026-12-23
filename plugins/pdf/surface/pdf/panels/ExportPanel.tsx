@@ -1,0 +1,92 @@
+import { useState } from 'react'
+import { useWords, type Words } from '../../core/words.ts'
+import { useHost, useSession } from '../host.ts'
+import { sizeOf } from '../rails/Attachments.tsx'
+import type { Bytes } from '../model.ts'
+import { PanelFrame } from './Panel.tsx'
+
+type Format = { as: string; extension: string; name: string; words: Words }
+
+const FORMATS: readonly Format[] = [
+  { as: 'docx', extension: 'docx', name: 'Word', words: ['Text to go on writing', 'Text zum Weiterschreiben'] },
+  { as: 'pptx', extension: 'pptx', name: 'PowerPoint', words: ['One slide for each page', 'Eine Folie je Seite'] },
+  { as: 'html', extension: 'html', name: 'HTML', words: ['Web page', 'Webseite'] },
+  { as: 'rtf', extension: 'rtf', name: 'RTF', words: ['Rich text', 'Rich-Text'] },
+  { as: 'md', extension: 'md', name: 'Markdown', words: ['Markdown', 'Markdown'] },
+  { as: 'txt', extension: 'txt', name: 'TXT', words: ['Only the words', 'Nur die Wörter'] },
+]
+const DATA: readonly Format[] = [
+  { as: 'csv', extension: 'csv', name: 'CSV', words: ['What is in the form', 'Was im Formular steht'] },
+  { as: 'xfdf', extension: 'xfdf', name: 'XFDF', words: ['Comments and form, for other PDF programs', 'Kommentare und Formular, für andere PDF-Programme'] },
+]
+
+export const stemOf = (name: string): string => name.replace(/\.pdf$/i, '')
+
+export function ExportPanel() {
+  const { session, saving, file } = useHost()
+  const say = useWords()
+  const [busy, setBusy] = useState<string | null>(null)
+  const fields = useSession((state) => state.view.fields.length)
+  const make = async ({ as, extension }: Format) => {
+    setBusy(as)
+    const bytes = await session.export(as)
+    if (bytes) await saving.export([{ name: `${stemOf(file.name)}.${extension}`, bytes }]).catch((cause: unknown) => session.refuse(cause))
+    setBusy(null)
+  }
+  return (
+    <PanelFrame words={['Export', 'Exportieren']}>
+      <p className="soft">{say(['The new file goes to Files. This PDF stays as it is.', 'Die neue Datei kommt in „Dateien“. Dieses PDF bleibt, wie es ist.'])}</p>
+      <ul className="formats">
+        {[...FORMATS, ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
+          <li key={format.as}>
+            <button type="button" disabled={busy !== null} aria-busy={busy === format.as} onClick={() => void make(format)}>
+              <b>{format.name}</b>
+              <small>{busy === format.as ? say(['Working…', 'Wird erstellt …']) : say(format.words)}</small>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </PanelFrame>
+  )
+}
+
+export function CompressPanel() {
+  const { session, saving, file } = useHost()
+  const say = useWords()
+  const [busy, setBusy] = useState(false)
+  const [made, setMade] = useState<Bytes | null>(null)
+  const locale = say(['en', 'de'])
+  const make = async (as: 'small' | 'smallest') => {
+    setBusy(true)
+    setMade(await session.export(as))
+    setBusy(false)
+  }
+  const smaller = made && made.length < file.size
+  const levels = [
+    { as: 'small', words: ['Good pictures', 'Gute Bilder'] },
+    { as: 'smallest', words: ['As small as possible', 'So klein wie möglich'] },
+  ] as const
+  return (
+    <PanelFrame words={['Make smaller', 'Verkleinern']}>
+      <p>{say([`This file has ${sizeOf(file.size, locale)}.`, `Diese Datei hat ${sizeOf(file.size, locale)}.`])}</p>
+      <div className="choices">
+        {levels.map(({ as, words }) => (
+          <button key={as} type="button" disabled={busy} onClick={() => void make(as)}>
+            {say(words)}
+          </button>
+        ))}
+      </div>
+      {busy ? <p role="status">{say(['Working…', 'Wird erstellt …'])}</p> : null}
+      {made && !busy ? (
+        <div role="status" className="outcome">
+          <p>{smaller ? say([`Now ${sizeOf(made.length, locale)}, ${Math.round((1 - made.length / file.size) * 100)} % less.`, `Jetzt ${sizeOf(made.length, locale)}, ${Math.round((1 - made.length / file.size) * 100)} % weniger.`]) : say(['This file cannot be made smaller.', 'Diese Datei lässt sich nicht verkleinern.'])}</p>
+          {smaller ? (
+            <button type="button" className="filled" onClick={() => void saving.export([{ name: `${stemOf(file.name)}.pdf`, bytes: made }]).catch((cause: unknown) => session.refuse(cause))}>
+              {say(['Save as a new file', 'Als neue Datei sichern'])}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </PanelFrame>
+  )
+}

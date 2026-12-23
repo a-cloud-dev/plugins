@@ -1,0 +1,17 @@
+export const en = {
+  language: 'en',
+  all: 'PDF files',
+  open: 'Open a PDF',
+  recent: 'Recent',
+  'recent.empty': 'PDF files you open here are listed here, so you find them again.',
+  pin: 'Pin',
+  unpin: 'Unpin',
+  forget: 'Remove from the list',
+  search: 'Search in this list',
+  'search.empty': 'No file with this name was opened here.',
+  folder: 'Where should it go?',
+  editor: 'Editor',
+  'copy.kept': 'Your version is kept as a copy.',
+  'export.kept': '“{name}” is in the folder.',
+  'export.several': '{count} files are in the folder.',
+}

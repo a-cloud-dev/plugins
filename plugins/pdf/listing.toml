@@ -1,0 +1,34 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "PDF"
+de = "PDF"
+
+[summaries]
+en = "Read, comment, sign and arrange PDF files, right where they are."
+de = "PDF-Dateien lesen, kommentieren, unterschreiben und ordnen, direkt an ihrem Platz."
+
+[descriptions]
+en = """
+Open PDF files where your files are. Search, highlight, write comments and answer them, draw, fill in forms and sign.
+
+Arrange pages: turn, move, delete, insert and split. Combine several files, make them smaller, protect them with a password, or export them as Word, web page or text.
+
+Every change is saved by itself. If somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy. The file never leaves your cloud, and scripts inside a PDF never run.
+"""
+de = """
+Öffne PDF-Dateien dort, wo deine Dateien liegen. Suche, hebe hervor, schreibe Kommentare und beantworte sie, zeichne, fülle Formulare aus und unterschreibe.
+
+Ordne Seiten: drehen, verschieben, löschen, einfügen und aufteilen. Führe mehrere Dateien zusammen, verkleinere sie, schütze sie mit einem Passwort oder exportiere sie als Word, Webseite oder Text.
+
+Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten. Die Datei verlässt deine Cloud nie, und Skripte in einem PDF laufen nie.
+"""
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Read, comment, sign, arrange, combine, protect and export."]
+de = ["Lesen, kommentieren, unterschreiben, ordnen, zusammenführen, schützen und exportieren."]

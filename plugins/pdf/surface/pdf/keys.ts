@@ -1,0 +1,89 @@
+import { useEffect } from 'react'
+import { takeTool, type Host } from './host.ts'
+import { removeComment } from './layers/Annotations.tsx'
+import { stepped } from './layout.ts'
+import { sameComment, type Tool } from './model.ts'
+import { step } from './Search.tsx'
+
+const TOOLS: Record<string, Tool> = { v: 'select', h: 'hand', s: 'note', u: 'highlight', d: 'draw', x: 'text', e: 'erase' }
+
+const zoomed = ({ frame }: Host, way: 1 | -1) => frame.set({ fit: null, zoom: stepped(frame.get().zoom, way) })
+
+function held(host: Host, key: string, shift: boolean): boolean {
+  const { frame, session, saving, print } = host
+  const all = () => {
+    const pages = session.store.get().view.pages.length
+    void session.select({ page: 0, x: 0, y: 0 }, { page: pages - 1, x: 1e6, y: 1e6 }, 'page')
+  }
+  const runs: Record<string, () => unknown> = {
+    z: () => (shift ? session.redo() : session.undo()),
+    y: () => session.redo(),
+    s: () => saving.now(),
+    p: print,
+    f: () => frame.set({ search: { ...frame.get().search, open: true } }),
+    g: () => step(host, shift ? -1 : 1),
+    a: all,
+    '+': () => zoomed(host, 1),
+    '=': () => zoomed(host, 1),
+    '-': () => zoomed(host, -1),
+    '0': () => frame.set({ fit: 'page' }),
+    '1': () => frame.set({ fit: null, zoom: 1 }),
+    '2': () => frame.set({ fit: 'width' }),
+  }
+  const run = runs[key]
+  if (!run) return false
+  void run()
+  return true
+}
+
+function plain(host: Host, key: string): boolean {
+  const { frame, session, go } = host
+  const { page, comment } = frame.get()
+  const last = session.store.get().view.pages.length - 1
+  const chosen = session.store.get().view.comments.find((entry) => sameComment(entry, comment))
+  if ((key === 'Delete' || key === 'Backspace') && chosen && host.file.writable) {
+    removeComment(host, chosen)
+    return true
+  }
+  const goals: Record<string, number> = { PageDown: Math.min(last, page + 1), PageUp: Math.max(0, page - 1), Home: 0, End: last }
+  const goal = goals[key]
+  if (goal !== undefined) {
+    go({ page: goal })
+    return true
+  }
+  if (key === 'Escape') {
+    takeTool(host, 'select')
+    return true
+  }
+  const tool = TOOLS[key.toLowerCase()]
+  if (!tool || (!host.file.writable && tool !== 'select' && tool !== 'hand')) return false
+  takeTool(host, tool)
+  return true
+}
+
+const inside = (event: Event, fields: string): boolean => event.target instanceof Element && event.target.matches(fields)
+
+export function useKeys(host: Host): void {
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || document.querySelector('dialog[open]')) return
+      const inField = inside(event, 'input:not(.tick), textarea, select')
+      const key = event.key.toLowerCase()
+      const mod = event.ctrlKey || event.metaKey
+      const done = mod ? (!inField || ['p', 's', 'f'].includes(key)) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
+      if (done) event.preventDefault()
+    }
+    const onCopy = (event: ClipboardEvent) => {
+      const { chosen, view } = host.session.store.get()
+      if (!chosen || inside(event, 'input, textarea') || view.state?.allows.copy === false) return
+      event.preventDefault()
+      event.clipboardData?.setData('text/plain', chosen.text)
+    }
+    addEventListener('keydown', onKeyDown)
+    addEventListener('copy', onCopy)
+    return () => {
+      removeEventListener('keydown', onKeyDown)
+      removeEventListener('copy', onCopy)
+    }
+  }, [host])
+}

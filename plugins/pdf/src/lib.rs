@@ -1,0 +1,112 @@
+mod model;
+mod names;
+mod start;
+mod work;
+
+pub use model::{Opened, Place};
+pub use start::{Recent, Start};
+pub use work::{Editor, Saved};
+
+#[acloud::pages]
+mod screens {
+    use acloud::pages::{Answer, data, done, redirect};
+    use acloud::prelude::*;
+
+    use crate::{model, start, work};
+
+    #[data]
+    struct Chosen {
+        file: String,
+    }
+
+    #[data]
+    struct Version {
+        version: String,
+    }
+
+    #[data]
+    struct Copy {
+        folder: Option<String>,
+    }
+
+    #[data]
+    struct Export {
+        folder: Option<String>,
+        names: Vec<String>,
+    }
+
+    #[data]
+    struct Pin {
+        pinned: bool,
+    }
+
+    #[get("/", read_only)]
+    fn home() -> Result<Answer> {
+        start::screen()
+    }
+
+    #[post("/open")]
+    fn open(chosen: Json<Chosen>) -> Result<Answer> {
+        let entry = work::openable(&chosen.file)?;
+        model::remember(&entry)?;
+        Ok(redirect(format!("/edit/{}", entry.id)))
+    }
+
+    #[get("/edit/{file}", read_only)]
+    fn edit(file: String) -> Result<Answer> {
+        work::screen(&file)
+    }
+
+    #[post("/edit/{file}/seen")]
+    fn seen(file: String) -> Result<Answer> {
+        model::remember(&work::openable(&file)?)?;
+        Ok(done())
+    }
+
+    #[post("/edit/{file}/save")]
+    fn save(file: String, version: Json<Version>) -> Result<Answer> {
+        data(&work::save(&file, &version.version)?)
+    }
+
+    #[post("/edit/{file}/copy")]
+    fn copy(file: String, copy: Json<Copy>) -> Result<Answer> {
+        data(&work::copy(&file, copy.0.folder)?.id)
+    }
+
+    #[post("/edit/{file}/export")]
+    fn export(file: String, export: Json<Export>) -> Result<Answer> {
+        let Export { folder, names } = export.0;
+        data(&work::export(&file, &names, folder)?)
+    }
+
+    #[post("/recent/{file}/pin")]
+    fn pin(file: String, pin: Json<Pin>) -> Result<Answer> {
+        model::pin(&file, pin.pinned)?;
+        Ok(done())
+    }
+
+    #[delete("/recent/{file}")]
+    fn forget(file: String) -> Result<Answer> {
+        model::forget(&file)?;
+        Ok(done())
+    }
+}
+
+#[acloud::events]
+mod heard {
+    use acloud::events::platform;
+    use acloud::files::Node;
+    use acloud::prelude::*;
+
+    use crate::model;
+
+    #[on(platform::FILE_REMOVED)]
+    fn removed(node: Node) -> Result<()> {
+        model::file_gone(node.id())
+    }
+
+    #[on(platform::PERSON_REMOVED)]
+    fn person_removed(person: String) -> Result<()> {
+        model::person_gone(&person)
+    }
+}

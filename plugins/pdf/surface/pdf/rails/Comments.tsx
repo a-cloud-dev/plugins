@@ -1,0 +1,177 @@
+import { CheckCheck, CornerDownRight, Ellipsis } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useWords } from '../../core/words.ts'
+import { IconButton } from '../../ui/Button.tsx'
+import { Popup } from '../../ui/Popup.tsx'
+import { useFrame, useHost, useMay, useSession } from '../host.ts'
+import { kindOf, removeComment } from '../layers/Annotations.tsx'
+import { sameComment, type Comment } from '../model.ts'
+import { Form } from '../../ui/Form.tsx'
+
+const LISTED = 300
+const LEFT_OUT = new Set(['Popup', 'Link', 'Widget', 'Redact'])
+
+export function dateOf(pdf: string | null, locale: string): string {
+  const found = /^D:(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?(?:([+-])(\d\d)'?(\d\d)?|Z)?/.exec(pdf ?? '')
+  if (!found) return ''
+  const [, year, month = '01', day = '01', hour = '00', minute = '00', second = '00', way, ahead = '00', more = '00'] = found
+  const at = new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}${way ? `${way}${ahead}:${more}` : 'Z'}`)
+  return Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
+}
+
+function Writing({ start, words, onKeep, onLeave }: { start: string; words: readonly [string, string]; onKeep: (text: string) => void; onLeave: () => void }) {
+  const say = useWords()
+  const [text, setText] = useState(start)
+  return (
+    <Form
+      onSubmit={() => {
+        onKeep(text.trim())
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation()
+        if (event.key === 'Escape') onLeave()
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) onKeep(text.trim())
+      }}
+    >
+      <textarea autoFocus rows={3} aria-label={say(words)} placeholder={say(words)} value={text} onChange={(event) => setText(event.currentTarget.value)} />
+      <footer>
+        <button type="button" onClick={onLeave}>
+          {say(['Cancel', 'Abbrechen'])}
+        </button>
+        <button type="submit" className="filled">
+          {say(['Keep', 'Übernehmen'])}
+        </button>
+      </footer>
+    </Form>
+  )
+}
+
+function More({ comment, onWrite }: { comment: Comment; onWrite: () => void }) {
+  const host = useHost()
+  const say = useWords()
+  const button = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  const { page, index } = comment
+  const run = (act: () => void) => () => {
+    setOpen(false)
+    act()
+  }
+  const done = comment.state === 'Completed'
+  return (
+    <>
+      <IconButton ref={button} icon={Ellipsis} words={['More', 'Mehr']} popup expanded={open} onPress={() => setOpen(!open)} />
+      {open ? (
+        <Popup anchor={button} label={say(['More', 'Mehr'])} onClose={() => setOpen(false)}>
+          <button type="button" role="menuitem" className="entry" onClick={run(onWrite)}>
+            {say(['Edit', 'Bearbeiten'])}
+          </button>
+          <button type="button" role="menuitem" className="entry" onClick={run(() => void host.session.act({ on: 'comment', do: 'state', page, index, state: done ? 'none' : 'completed' }))}>
+            {done ? say(['Open again', 'Wieder öffnen']) : say(['Mark as done', 'Als erledigt markieren'])}
+          </button>
+          <button type="button" role="menuitem" className="entry" onClick={run(() => removeComment(host, comment))}>
+            {say(['Delete', 'Löschen'])}
+          </button>
+        </Popup>
+      ) : null}
+    </>
+  )
+}
+
+function Thread({ comment, answers }: { comment: Comment; answers: readonly Comment[] }) {
+  const host = useHost()
+  const say = useWords()
+  const may = useMay('comment')
+  const box = useRef<HTMLLIElement>(null)
+  const chosen = useFrame((frame) => sameComment(comment, frame.comment))
+  const wanted = useFrame((frame) => frame.writing && sameComment(comment, frame.comment))
+  const [writing, setWriting] = useState<'text' | 'answer' | null>(null)
+  const { page, index } = comment
+  useEffect(() => void (chosen && box.current?.scrollIntoView({ block: 'nearest' })), [chosen])
+  const open = wanted ? 'text' : writing
+  const leave = () => {
+    setWriting(null)
+    host.frame.set({ writing: false })
+  }
+  const keep = (text: string) => {
+    leave()
+    if (text) void host.session.act({ on: 'comment', do: open === 'answer' ? 'answer' : 'write', page, index, text })
+  }
+  const jump = () => {
+    host.frame.set({ comment: { page, index }, tool: 'select' })
+    host.go({ page, box: comment.box })
+  }
+  return (
+    <li ref={box} className={`thread ${chosen ? 'chosen' : ''} ${comment.state === 'Completed' ? 'finished' : ''}`}>
+      <button type="button" className="jump" onClick={jump}>
+        <i style={{ background: comment.color ?? 'var(--border)' }} aria-hidden />
+        <b>{comment.author || say(['Unknown', 'Unbekannt'])}</b>
+        <small>
+          {say(kindOf(comment.kind))} · {dateOf(comment.changed, say(['en', 'de']))}
+        </small>
+      </button>
+      {open === 'text' ? <Writing start={comment.text ?? ''} words={['Write a comment', 'Kommentar schreiben']} onKeep={keep} onLeave={leave} /> : comment.text ? <p>{comment.text}</p> : null}
+      {answers.map((answer) => (
+        <div key={answer.index} className="answer">
+          <CornerDownRight size={14} aria-hidden />
+          <p>
+            <b>{answer.author}</b> {answer.text}
+          </p>
+        </div>
+      ))}
+      {open === 'answer' ? <Writing start="" words={['Write an answer', 'Antwort schreiben']} onKeep={keep} onLeave={leave} /> : null}
+      {may && !open ? (
+        <footer>
+          <button type="button" onClick={() => setWriting('answer')}>
+            {say(['Answer', 'Antworten'])}
+          </button>
+          {comment.state === 'Completed' ? <CheckCheck size={16} aria-label={say(['Done', 'Erledigt'])} /> : null}
+          <More comment={comment} onWrite={() => setWriting('text')} />
+        </footer>
+      ) : null}
+    </li>
+  )
+}
+
+export function Comments() {
+  const say = useWords()
+  const comments = useSession((state) => state.view.comments)
+  const [words, setWords] = useState('')
+  const [open, setOpen] = useState(false)
+  const threads = useMemo(() => {
+    const answers = comments.filter((comment) => comment.answers && !comment.state)
+    const wanted = words.trim().toLowerCase()
+    return comments
+      .filter((comment) => !comment.answers && !LEFT_OUT.has(comment.kind) && !(open && comment.state === 'Completed'))
+      .map((comment) => ({ comment, answers: answers.filter((answer) => sameComment(comment, answer.answers)) }))
+      .filter(({ comment, answers: all }) => [comment, ...all].some(({ author, text }) => `${author} ${text}`.toLowerCase().includes(wanted)))
+      .sort((a, b) => a.comment.page - b.comment.page || a.comment.box[1] - b.comment.box[1])
+  }, [comments, words, open])
+  if (threads.length === 0 && !words && !open) return <p className="empty">{say(['No comments yet. Choose a text and press “Highlight”, or press S and click on the page.', 'Noch keine Kommentare. Wähle einen Text und drücke „Hervorheben“, oder drücke S und klicke auf die Seite.'])}</p>
+  return (
+    <>
+      <div className="filters">
+        <input type="search" aria-label={say(['Search comments', 'Kommentare durchsuchen'])} placeholder={say(['Search comments', 'Kommentare durchsuchen'])} value={words} onChange={(event) => setWords(event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
+        <label className="check">
+          <input type="checkbox" checked={open} onChange={(event) => setOpen(event.currentTarget.checked)} />
+          {say(['Hide what is done', 'Erledigtes ausblenden'])}
+        </label>
+      </div>
+      <ol className="threads">
+        {threads.slice(0, LISTED).map(({ comment, answers }, at) => (
+          <Entry key={`${comment.page}.${comment.index}`} heading={comment.page !== threads[at - 1]?.comment.page ? say([`Page ${comment.page + 1}`, `Seite ${comment.page + 1}`]) : null}>
+            <Thread comment={comment} answers={answers} />
+          </Entry>
+        ))}
+      </ol>
+    </>
+  )
+}
+
+function Entry({ heading, children }: { heading: string | null; children: ReactNode }) {
+  return (
+    <>
+      {heading ? <li className="heading">{heading}</li> : null}
+      {children}
+    </>
+  )
+}

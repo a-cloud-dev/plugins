@@ -1,0 +1,118 @@
+import { CloudAlert, FileWarning, ShieldAlert } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useStore } from '../core/store.ts'
+import { useWords, type Words } from '../core/words.ts'
+import { useFrame, useHost, useSession } from './host.ts'
+import type { Notice } from './model.ts'
+
+const REFUSED: Record<string, Words> = {
+  read_only: ['This file can only be read.', 'Diese Datei lässt sich nur lesen.'],
+  not_permitted: ['The author of this file does not allow that.', 'Das hat der Ersteller dieser Datei nicht erlaubt.'],
+  password_wrong: ['That password is not right.', 'Das Passwort stimmt nicht.'],
+  protection: ['The protection could not be set.', 'Der Schutz ließ sich nicht setzen.'],
+  signed: ['This file is signed. The change would make the signature invalid.', 'Diese Datei ist signiert. Die Änderung würde die Signatur ungültig machen.'],
+  link_refused: ['This link leads out of the file in a way that is not opened here.', 'Dieser Verweis führt auf eine Weise aus der Datei, die hier nicht geöffnet wird.'],
+}
+
+const TOLD_MS = 5000
+
+export function Bar({ children, alert = false }: { children: ReactNode; alert?: boolean }) {
+  return (
+    <div className="notice" role={alert ? 'alert' : 'status'}>
+      {children}
+    </div>
+  )
+}
+
+export function Conflict() {
+  const { saving } = useHost()
+  const say = useWords()
+  const { state } = useStore(saving.store, (held) => held)
+  if (state !== 'conflict') return null
+  return (
+    <Bar alert>
+      <CloudAlert size={16} aria-hidden />
+      <p>{say(['Someone else saved this file while you were working on it. Your changes are still here, but they are not saved.', 'Jemand anderes hat diese Datei gespeichert, während du daran gearbeitet hast. Deine Änderungen sind noch hier, aber nicht gespeichert.'])}</p>
+      <button type="button" className="filled" onClick={() => void saving.copy()}>
+        {say(['Keep my version as a copy', 'Meine Fassung als Kopie behalten'])}
+      </button>
+    </Bar>
+  )
+}
+
+export function Crashed() {
+  const { surface } = useHost()
+  const say = useWords()
+  const crashed = useSession((state) => state.crashed)
+  if (!crashed) return null
+  return (
+    <Bar alert>
+      <FileWarning size={16} aria-hidden />
+      <p>{say(['The editor had to stop. The file is as it was saved last.', 'Der Editor musste anhalten. Die Datei ist so, wie sie zuletzt gespeichert wurde.'])}</p>
+      <button type="button" className="filled" onClick={() => surface.send('again')}>
+        {say(['Open again', 'Neu öffnen'])}
+      </button>
+    </Bar>
+  )
+}
+
+export function Signed() {
+  const say = useWords()
+  const signed = useSession(({ view }) => view.state?.signed === true)
+  const [seen, setSeen] = useState(false)
+  if (!signed || seen) return null
+  return (
+    <Bar>
+      <ShieldAlert size={16} aria-hidden />
+      <p>{say(['This file carries a digital signature. A change can make it invalid. Signatures are not checked here.', 'Diese Datei trägt eine digitale Signatur. Eine Änderung kann sie ungültig machen. Signaturen werden hier nicht geprüft.'])}</p>
+      <button type="button" onClick={() => setSeen(true)}>
+        {say(['Understood', 'Verstanden'])}
+      </button>
+    </Bar>
+  )
+}
+
+function wordsOf(notice: Notice): Words | null {
+  if (notice.kind === 'undrawn') return [`The letter “${notice.letter}” is missing in the font and was left out.`, `Der Buchstabe „${notice.letter}“ fehlt in der Schrift und wurde weggelassen.`]
+  if (notice.kind !== 'elsewhere') return null
+  const { bookmarks, attachments, comments } = notice
+  return [`The removed words also stand in ${bookmarks} bookmarks, ${attachments} attached files and ${comments} comments.`, `Die entfernten Wörter stehen auch in ${bookmarks} Lesezeichen, ${attachments} angehängten Dateien und ${comments} Kommentaren.`]
+}
+
+export function Notices() {
+  const { session } = useHost()
+  const say = useWords()
+  const notices = useSession((state) => state.notices)
+  const words = notices.map(wordsOf).filter((held) => held !== null)
+  if (words.length === 0) return null
+  return (
+    <Bar>
+      <p>{words.map(say).join(' ')}</p>
+      <button type="button" onClick={() => session.store.set({ notices: [] })}>
+        {say(['Understood', 'Verstanden'])}
+      </button>
+    </Bar>
+  )
+}
+
+export function Told() {
+  const { session, frame } = useHost()
+  const say = useWords()
+  const refused = useSession((state) => state.refused)
+  const told = useFrame((held) => held.told)
+  useEffect(() => {
+    if (!refused && !told) return
+    const timer = setTimeout(() => {
+      session.store.set({ refused: null })
+      frame.set({ told: null })
+    }, TOLD_MS)
+    return () => clearTimeout(timer)
+  }, [refused, told, session, frame])
+  const code = refused?.split(':')[0] ?? ''
+  const text = refused ? (REFUSED[code] ? say(REFUSED[code]) : `${say(['That did not work', 'Das hat nicht geklappt'])}: ${refused.replace(/^failed: /, '')}`) : told
+  return text ? (
+    <div className="toast" role="status">
+      {text}
+    </div>
+  ) : null
+}

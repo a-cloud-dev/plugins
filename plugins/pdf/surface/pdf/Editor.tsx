@@ -1,0 +1,114 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import type { OpenFile } from '../core/file.ts'
+import type { Saving } from '../core/saving.ts'
+import { Controls } from './Controls.tsx'
+import { HostContext, newFrame, useFrame, useHost, type Host, type Panel } from './host.ts'
+import { useKeys } from './keys.ts'
+import { reached } from './model.ts'
+import { Conflict, Crashed, Notices, Signed, Told } from './Notices.tsx'
+import { Organise } from './Organise.tsx'
+import { Pages, type Goer } from './Pages.tsx'
+import { AllTools } from './panels/AllTools.tsx'
+import { CombinePanel } from './panels/CombinePanel.tsx'
+import { CommentPanel } from './panels/CommentPanel.tsx'
+import { ComparePanel } from './panels/ComparePanel.tsx'
+import { EditPanel } from './panels/EditPanel.tsx'
+import { CompressPanel, ExportPanel } from './panels/ExportPanel.tsx'
+import { FormPanel } from './panels/FormPanel.tsx'
+import { ProtectPanel } from './panels/ProtectPanel.tsx'
+import { BlackDialog, RedactPanel } from './panels/RedactPanel.tsx'
+import { MarkDialogs } from './MarkDialogs.tsx'
+import { SignPanel } from './panels/SignPanel.tsx'
+import { printed } from './print.ts'
+import { Quick } from './Quick.tsx'
+import { RailButtons, RailPanel } from './Rail.tsx'
+import { Search } from './Search.tsx'
+import type { Session } from './session.ts'
+import { SignatureDialog } from './SignatureDialog.tsx'
+import { LinkDialog } from './LinkDialog.tsx'
+import { Modes, Title } from './Title.tsx'
+
+type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving }
+
+const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel }
+
+function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
+  const host: Host = {
+    surface,
+    session,
+    saving,
+    file: surface.data,
+    frame: newFrame(),
+    go: (to) => goer.current(to),
+    follow: (to) => {
+      if (reached(to)) return goer.current(to)
+      if (to && 'url' in to) return host.frame.set({ link: to.url })
+      session.refuse('link_refused')
+    },
+    print: () => void printed(host),
+  }
+  return host
+}
+
+function Middle({ goer }: { goer: Goer }) {
+  const panel = useFrame((frame) => frame.panel)
+  if (panel === 'pages') return <Organise />
+  const Shown = panel ? PANELS[panel] : undefined
+  return (
+    <>
+      {Shown ? <Shown /> : null}
+      <div className="work">
+        <Pages goer={goer} />
+        <Quick />
+        <Search />
+      </div>
+      <RailPanel />
+      <div className="edge">
+        <RailButtons />
+        <Controls />
+      </div>
+    </>
+  )
+}
+
+function Frame({ goer }: { goer: Goer }) {
+  const host = useHost()
+  const dialog = useFrame((frame) => frame.dialog)
+  useKeys(host)
+  useEffect(() => {
+    const { session } = host
+    const { start } = session.store.get().view
+    if (reached(start)) host.go(start)
+    if (host.file.writable && session.hasFields) void session.ready()
+  }, [host])
+  return (
+    <div className="editor">
+      <Title />
+      <Modes />
+      <Crashed />
+      <Conflict />
+      <Signed />
+      <Notices />
+      <main>
+        <Middle goer={goer} />
+      </main>
+      <Told />
+      <LinkDialog />
+      <MarkDialogs />
+      {dialog === 'signature' ? <SignatureDialog /> : null}
+      {dialog === 'black' ? <BlackDialog /> : null}
+    </div>
+  )
+}
+
+export function Editor(props: Props) {
+  const { surface, session, saving } = props
+  const [goer] = useState<Goer>(() => ({ current: () => undefined }))
+  const host = useMemo(() => hostOf({ surface, session, saving }, goer), [surface, session, saving, goer])
+  return (
+    <HostContext value={host}>
+      <Frame goer={goer} />
+    </HostContext>
+  )
+}

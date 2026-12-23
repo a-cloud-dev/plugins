@@ -1,0 +1,164 @@
+import { Engine } from '../core/engine.ts'
+import { Store } from '../core/store.ts'
+import { Painter } from './painter.ts'
+import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, View } from './model.ts'
+
+export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean }
+type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
+
+export class Session {
+  readonly store: Store<State>
+  readonly painter = new Painter((wish) => this.engine.call<ImageBitmap>('picture', { page: wish.page, scale: wish.scale, region: wish.region }))
+  private full: Promise<boolean> | null = null
+  onChange: () => void = () => undefined
+  hasFields = false
+
+  private constructor(
+    private engine: Engine,
+    private start: Start,
+    private file: { name: string; person: string; bytes: Bytes; password: string | undefined },
+    view: View,
+  ) {
+    this.store = new Store<State>({ view, stamps: new Map(), every: 0, chosen: null, editing: 'no', refused: null, notices: [], crashed: false })
+  }
+
+  static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
+    const view = await engine.call<View>('open', file.bytes, password)
+    const session = new Session(engine, start, { ...file, password }, { ...view, fields: [] })
+    session.hasFields = view.fields.length > 0
+    return session
+  }
+
+  ready(): Promise<boolean> {
+    if (!this.full) {
+      this.store.set({ editing: 'loading' })
+      this.full = this.replace().catch((cause: unknown) => {
+        this.full = null
+        this.store.set({ editing: 'no' })
+        this.refuse(cause)
+        return false
+      })
+    }
+    return this.full
+  }
+
+  private async replace(): Promise<boolean> {
+    const engine = await this.start('editor', () => this.store.set({ crashed: true }))
+    const { name, bytes, password, person } = this.file
+    const view = await engine.call<View>('open', name, bytes, password, person)
+    const before = this.engine
+    this.engine = engine
+    this.file = { ...this.file, bytes: new Uint8Array(0) }
+    this.store.set({ view, editing: 'yes' })
+    before.stop()
+    return true
+  }
+
+  async act(order: Order, payload?: Bytes): Promise<Acted | null> {
+    if (!(await this.ready())) return null
+    return this.change(() => this.engine.call<Acted>('act', order, payload))
+  }
+
+  undo = (): Promise<Acted | null> => this.back('undo')
+  redo = (): Promise<Acted | null> => this.back('redo')
+
+  prepare = async (): Promise<Acted | null> => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('prepare')) : null)
+  unlock = async (password: string): Promise<Acted | null> => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('unlock', password)) : null)
+
+  private async back(way: 'undo' | 'redo'): Promise<Acted | null> {
+    if (!this.store.get().view.state?.[way]) return null
+    return this.change(() => this.engine.call<Acted>(way))
+  }
+
+  private async change(run: () => Promise<Acted>): Promise<Acted | null> {
+    try {
+      const acted = await run()
+      const { stamps, every, view } = this.store.get()
+      if (!acted.changed) {
+        this.store.set({ view: acted.view, notices: acted.notices })
+        return acted
+      }
+      const marked = new Map(stamps)
+      for (const page of acted.redraw ?? []) marked.set(page, (marked.get(page) ?? 0) + 1)
+      const moved = acted.redraw === null || acted.view.pages.length !== view.pages.length
+      if (moved) this.painter.clear()
+      this.store.set({ view: acted.view, notices: acted.notices, stamps: marked, every: moved ? every + 1 : every, chosen: null })
+      this.onChange()
+      return acted
+    } catch (cause) {
+      this.refuse(cause)
+      return null
+    }
+  }
+
+  stampOf = (page: number): number => {
+    const { stamps, every } = this.store.get()
+    return every * 100_000 + (stamps.get(page) ?? 0)
+  }
+
+  async ask<T>(question: Record<string, unknown>): Promise<T | null> {
+    return this.engine.call<T>('ask', question).catch(() => null)
+  }
+
+  pictureOf(page: number, scale: number): Promise<ImageBitmap | null> {
+    return this.engine.call<ImageBitmap>('picture', { page, scale, region: null }).catch((cause: unknown) => (this.refuse(cause), null))
+  }
+
+  async select(from: Spot, to: Spot, unit: 'letter' | 'word' | 'line' | 'page'): Promise<void> {
+    const chosen = await this.ask<Chosen>({ ask: 'select', from, to, unit })
+    this.store.set({ chosen: chosen && chosen.text ? chosen : null })
+  }
+
+  clear(): void {
+    if (this.store.get().chosen) this.store.set({ chosen: null })
+  }
+
+  find(words: string, options: { exact: boolean; whole: boolean; from: number }, found: (hits: Hit[], done: number) => void): Promise<unknown> {
+    const pages = this.store.get().view.pages.length
+    return this.engine.each<{ hits: Hit[]; done: number }>('find', ({ hits, done }) => found(hits, done), { ask: 'find', words, pages, ...options }).catch(() => null)
+  }
+
+  stopFinding(): void {
+    void this.engine.call('stop').catch(() => null)
+  }
+
+  async export(as: string, more: Record<string, unknown> = {}): Promise<Bytes | null> {
+    if (!(await this.ready())) return null
+    return this.engine.call<Bytes>('export', JSON.stringify({ as, ...more })).catch((cause: unknown) => (this.refuse(cause), null))
+  }
+
+  async split(how: Record<string, unknown>): Promise<Bytes[] | null> {
+    if (!(await this.ready())) return null
+    return this.engine.call<Bytes[]>('split', JSON.stringify(how)).catch((cause: unknown) => (this.refuse(cause), null))
+  }
+
+  async compare(name: string, bytes: Bytes): Promise<Compared | null> {
+    if (!(await this.ready())) return null
+    return this.engine.call<Compared>('compare', name, bytes).catch((cause: unknown) => (this.refuse(cause), null))
+  }
+
+  attachment(place: number): Promise<Bytes | null> {
+    return this.engine.call<Bytes>('attachment', place).catch((cause: unknown) => (this.refuse(cause), null))
+  }
+
+  async saved(): Promise<{ bytes: Bytes; stamp: number }> {
+    const stamp = await this.engine.call<number>('stamp')
+    return { bytes: await this.engine.call<Bytes>('save'), stamp }
+  }
+
+  kept(stamp: number): void {
+    void this.engine.call('kept', stamp).catch(() => null)
+  }
+
+  refuse(cause: unknown): void {
+    this.store.set({ refused: cause instanceof Error ? cause.message : String(cause) })
+  }
+
+  newest(kind: string, page: number): Comment | null {
+    return this.store.get().view.comments.findLast((comment) => comment.page === page && comment.kind === kind) ?? null
+  }
+
+  stop(): void {
+    this.engine.stop()
+  }
+}

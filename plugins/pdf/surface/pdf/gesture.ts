@@ -1,0 +1,127 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import { useHost, type Host } from './host.ts'
+import { CSS_SCALE } from './layout.ts'
+import type { LiveShape } from './layers/Live.tsx'
+import type { Box, Point, Spot, Tool } from './model.ts'
+import { finish, place, type Drawn } from './strokes.ts'
+
+type Held = { from: Spot; last: Spot; tool: Tool; moved: boolean; pan: { x: number; y: number; left: number; top: number } | null; strokes: Point[][]; unit: 'letter' | 'word' | 'line' }
+
+export const TEXTUAL = new Set<Tool>(['highlight', 'underline', 'strike', 'cover'])
+const AREAS = new Set<Tool>(['rectangle', 'oval', 'field', 'addText', 'link', 'crop'])
+const FREE = new Set<Tool>(['draw', 'erase'])
+const POINTS = new Set<Tool>(['note', 'text', 'type', 'check', 'cross', 'dot', 'sign', 'stamp'])
+
+function spotOf(box: HTMLDivElement, event: { clientX: number; clientY: number }, host: Host, stay?: number): Spot | null {
+  const scale = host.frame.get().zoom * CSS_SCALE
+  const under = stay === undefined ? document.elementsFromPoint(event.clientX, event.clientY).find((element) => element.matches('.sheet')) : box.querySelector(`[data-page="${stay}"]`)
+  if (!(under instanceof HTMLElement)) return null
+  const frame = under.getBoundingClientRect()
+  return { page: Number(under.dataset.page), x: (event.clientX - frame.left) / scale, y: (event.clientY - frame.top) / scale }
+}
+
+export const spanned = (a: Point, b: Point): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]
+
+const pointOf = ({ x, y }: Spot): Point => [x, y]
+
+function liveOf(held: Held): LiveShape | null {
+  const { tool, from, last } = held
+  if (FREE.has(tool)) return { page: from.page, tool, strokes: held.strokes, box: null }
+  if (tool === 'line' || tool === 'arrow') return { page: from.page, tool, strokes: [[pointOf(from), pointOf(last)]], box: null }
+  return AREAS.has(tool) ? { page: from.page, tool, strokes: [], box: spanned(pointOf(from), pointOf(last)) } : null
+}
+
+class Selecting {
+  private busy = false
+  private wanted: Spot | null = null
+
+  constructor(
+    private host: Host,
+    private from: Spot,
+    private unit: Held['unit'],
+  ) {}
+
+  async to(spot: Spot): Promise<void> {
+    this.wanted = spot
+    if (this.busy) return
+    this.busy = true
+    while (this.wanted) {
+      const next = this.wanted
+      this.wanted = null
+      await this.host.session.select(this.from, next, this.unit)
+    }
+    this.busy = false
+  }
+
+  async settled(): Promise<void> {
+    while (this.busy) await new Promise((resolve) => setTimeout(resolve, 8))
+  }
+}
+
+export function useGesture(box: RefObject<HTMLDivElement | null>) {
+  const host = useHost()
+  const [live, setLive] = useState<LiveShape | null>(null)
+  const held = useRef<Held | null>(null)
+  const choosing = useRef<Selecting | null>(null)
+  const pressed = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const handlers = useMemo(() => {
+    const down = (event: PointerEvent<HTMLDivElement>) => {
+      const element = box.current
+      if (!element || event.button > 1 || (event.target as Element).closest('input, select, textarea, button, a, .mini, .writer, [data-handle]')) return
+      const spot = spotOf(element, event, host)
+      const tool = event.button === 1 ? 'hand' : host.frame.get().tool
+      host.frame.set({ comment: null, writing: false })
+      const touch = event.pointerType === 'touch'
+      if (touch && (tool === 'select' || tool === 'hand')) return void (spot && (pressed.current = setTimeout(() => void host.session.select(spot, spot, 'word'), 450)))
+      host.session.clear()
+      if (!spot && tool !== 'hand') return
+      element.setPointerCapture(event.pointerId)
+      const from = spot ?? { page: 0, x: 0, y: 0 }
+      const unit = event.detail >= 3 ? 'line' : event.detail === 2 ? 'word' : 'letter'
+      const pan = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop }
+      held.current = { from, last: from, tool, moved: false, pan: tool === 'hand' ? pan : null, strokes: FREE.has(tool) ? [[pointOf(from)]] : [], unit }
+      if (tool !== 'select' && !TEXTUAL.has(tool)) return
+      choosing.current = new Selecting(host, from, unit)
+      if (unit !== 'letter') void choosing.current.to(from)
+    }
+    const move = (event: PointerEvent<HTMLDivElement>) => {
+      const element = box.current
+      const now = held.current
+      if (event.pointerType === 'touch' && pressed.current && (Math.abs(event.movementX) > 3 || Math.abs(event.movementY) > 3)) clearTimeout(pressed.current)
+      if (!element || !now) return
+      if (now.pan) {
+        element.scrollLeft = now.pan.left - (event.clientX - now.pan.x)
+        element.scrollTop = now.pan.top - (event.clientY - now.pan.y)
+        return
+      }
+      const textual = now.tool === 'select' || TEXTUAL.has(now.tool)
+      const spot = spotOf(element, event, host, textual ? undefined : now.from.page)
+      if (!spot) return
+      now.moved ||= Math.hypot(spot.x - now.from.x, spot.y - now.from.y) > 2 || spot.page !== now.from.page
+      now.last = spot
+      if (textual) return void (now.moved && choosing.current?.to(spot))
+      now.strokes.at(-1)?.push(pointOf(spot))
+      setLive(liveOf({ ...now, strokes: now.strokes.map((stroke) => [...stroke]) }))
+    }
+    const up = async () => {
+      if (pressed.current) clearTimeout(pressed.current)
+      const now = held.current
+      held.current = null
+      if (!now || now.pan) return
+      const drawn: Drawn = { ...now, box: spanned(pointOf(now.from), pointOf(now.last)) }
+      if (POINTS.has(now.tool)) return place(host, now.tool, now.from)
+      if (now.tool === 'select') return
+      await choosing.current?.settled()
+      await finish(host, drawn)
+      setLive(null)
+    }
+    const cancel = () => {
+      held.current = null
+      if (pressed.current) clearTimeout(pressed.current)
+      setLive(null)
+    }
+    return { onPointerDown: down, onPointerMove: move, onPointerUp: () => void up(), onPointerCancel: cancel }
+  }, [box, host])
+  useEffect(() => () => void (pressed.current && clearTimeout(pressed.current)), [])
+  return { handlers, live }
+}

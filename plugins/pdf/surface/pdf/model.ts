@@ -1,0 +1,73 @@
+export type Box = readonly [x: number, y: number, width: number, height: number]
+export type Point = readonly [x: number, y: number]
+export type Bytes = Uint8Array<ArrayBuffer>
+export type Part = { page: number; boxes: Box[] }
+export type Goal = { page: number; y: number } | { url: string } | { refused: string; name?: string }
+
+export type SheetInfo = { width: number; height: number; label: string | null; turned: number }
+export type Bookmark = { title: string; to: Goal | null; open: boolean; bold: boolean; italic: boolean; color: string | null; children: Bookmark[] }
+export type Comment = {
+  page: number
+  index: number
+  kind: string
+  author: string | null
+  text: string | null
+  changed: string | null
+  name: string | null
+  answers: { page: number; index: number } | null
+  grouped: boolean
+  box: Box
+  color: string | null
+  state: string | null
+  quads: Box[]
+  points: Point[]
+  locked: boolean
+  intent: string | null
+  filled: boolean
+}
+export type Link = { page: number; index: number; boxes: Box[]; to: Goal }
+export type FieldPlace = { place: number; page: number; box: Box; on: string | null; chosen: boolean; hidden: boolean; round: boolean }
+export type Field = {
+  name: string
+  kind: 'text' | 'check' | 'radio' | 'button' | 'choice' | 'list' | 'signature'
+  value: string | null
+  hint: string | null
+  places: FieldPlace[]
+  options: { value: string; name: string }[]
+  most: number | null
+  color: string | null
+  readOnly: boolean
+  needed: boolean
+  manyLines: boolean
+  secret: boolean
+  editable: boolean
+  several: boolean
+  comb: boolean
+}
+export type Attached = { name: string; about: string | null; size: number | null; source: { key: string } | { page: number; index: number } }
+export type About = { title: string | null; author: string | null; subject: string | null; keywords: string | null; creator: string | null; producer: string | null; version: string; size: number; locked: boolean; tagged: boolean; scripts: boolean; layoutForm: boolean; warnings: string[]; fonts: { name: string; kind: string; embedded: boolean; instead: string | null }[] }
+export type Allows = Record<'change' | 'comment' | 'fill' | 'arrange' | 'extract' | 'copy' | 'print' | 'protect', boolean>
+export type Standing = { changed: boolean; undo: boolean; redo: boolean; signed: boolean; readOnly: string | null; redactions: number; allows: Allows; protected: { method: string; owner: boolean } | null }
+export type View = { pages: SheetInfo[]; bookmarks: Bookmark[]; comments: Comment[]; links: Link[]; fields: Field[]; attachments: Attached[]; about: About; start: Goal | null; state?: Standing }
+export type Notice = { kind: 'undrawn'; letter: string; page: number } | { kind: 'backdrops'; pages: number[] } | { kind: 'elsewhere'; bookmarks: number; attachments: number; comments: number; unsearched: number } | { kind: 'standard' }
+export type Acted = { changed: boolean; redraw: number[] | null; notices: Notice[]; view: View }
+
+export type Look = { color?: string; fill?: string | null; opacity?: number; width?: number }
+export type Order = { on: 'comment' | 'form' | 'sheet' | 'content' | 'mark' | 'file'; do: string } & Record<string, unknown>
+export type Spot = { page: number; x: number; y: number }
+export type Chosen = { parts: Part[]; text: string }
+export type Hit = { page: number; before: string; words: string; after: string; boxes: Box[] }
+
+export type TextBlock = { block: number; text: string; box: Box; font: string; size: number; bold: boolean; italic: boolean; color: string; turned: number; fixed: boolean }
+export type Picture = { index: number; box: Box; group: boolean }
+export type Content = { blocks: TextBlock[]; pictures: Picture[] }
+export type Piece = { page: number; kind: 'text' | 'picture'; at: number }
+export type Letters = { size?: number; color?: string; align?: 'left' | 'center' | 'right' | 'justify'; bold?: boolean; italic?: boolean; face?: 'sans' | 'serif' | 'mono'; by?: Point; width?: number }
+export type FieldKind = 'text' | 'date' | 'check' | 'radio' | 'choice' | 'list' | 'signature'
+export type Change = { kind: string; before: string; after: string; page: number; oldPage: number; boxes: Box[] }
+export type Compared = { changes: Change[]; oldWords: number; newWords: number }
+
+export type Tool = 'select' | 'hand' | 'note' | 'highlight' | 'underline' | 'strike' | 'draw' | 'erase' | 'text' | 'rectangle' | 'oval' | 'line' | 'arrow' | 'sign' | 'stamp' | 'type' | 'check' | 'cross' | 'dot' | 'cover' | 'field' | 'content' | 'addText' | 'link' | 'crop'
+
+export const reached = (to: Goal | null): to is { page: number; y: number } => to !== null && 'page' in to
+export const sameComment = (a: { page: number; index: number }, b: { page: number; index: number } | null): boolean => b !== null && a.page === b.page && a.index === b.index

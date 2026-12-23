@@ -1,0 +1,108 @@
+import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Crop, Droplets, ImagePlus, Italic, Link, PanelTop, PenLine, RotateCw, Trash2, Type } from 'lucide-react'
+import { useWords } from '../../core/words.ts'
+import { IconButton } from '../../ui/Button.tsx'
+import { useFrame, useHost, useMay } from '../host.ts'
+import { useContent } from '../layers/Content.tsx'
+import { Colors } from '../LookPicker.tsx'
+import type { Letters, TextBlock } from '../model.ts'
+import { pickedFiles } from '../picked.ts'
+import { PanelFrame } from './Panel.tsx'
+import { ToolList, type Choice } from './ToolList.tsx'
+
+const TOOLS: readonly Choice[] = [
+  { tool: 'content', words: ['Change text and pictures', 'Text und Bilder ändern'], icon: PenLine },
+  { tool: 'addText', words: ['Add text', 'Text hinzufügen'], icon: Type },
+  { tool: 'link', words: ['Add a link', 'Verweis hinzufügen'], icon: Link },
+  { tool: 'crop', words: ['Crop page', 'Seite zuschneiden'], icon: Crop },
+]
+const ALIGNS = [
+  { align: 'left', words: ['Left', 'Links'], icon: AlignLeft },
+  { align: 'center', words: ['Centre', 'Zentriert'], icon: AlignCenter },
+  { align: 'right', words: ['Right', 'Rechts'], icon: AlignRight },
+  { align: 'justify', words: ['Justified', 'Blocksatz'], icon: AlignJustify },
+] as const
+
+function Format({ page, block }: { page: number; block: TextBlock }) {
+  const { session, frame } = useHost()
+  const say = useWords()
+  const change = (letters: Letters, text = block.text) => void session.act({ on: 'content', do: 'text', page, block: block.block, text, letters })
+  const remove = () => {
+    frame.set({ piece: null })
+    change({}, '')
+  }
+  if (block.fixed) return <p className="soft">{say(['This text is part of a clipping and cannot be changed.', 'Dieser Text gehört zu einem Ausschnitt und lässt sich nicht ändern.'])}</p>
+  return (
+    <div className="format" role="group" aria-label={say(['Chosen text', 'Gewählter Text'])}>
+      <h3>{say(['Chosen text', 'Gewählter Text'])}</h3>
+      <div className="tools">
+        <select aria-label={say(['Font', 'Schrift'])} value="" onChange={(event) => change({ face: event.currentTarget.value as 'sans' })}>
+          <option value="" disabled>
+            {block.font}
+          </option>
+          <option value="sans">Helvetica</option>
+          <option value="serif">Times</option>
+          <option value="mono">Courier</option>
+        </select>
+        <input key={block.size} type="number" min={4} max={200} step={0.5} aria-label={say(['Size', 'Größe'])} defaultValue={Math.round(block.size * 10) / 10} onBlur={(event) => Math.abs(Number(event.currentTarget.value) - block.size) > 0.06 && change({ size: Number(event.currentTarget.value) })} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+      </div>
+      <div className="tools">
+        <IconButton icon={Bold} words={['Bold', 'Fett']} pressed={block.bold} onPress={() => change({ bold: !block.bold })} />
+        <IconButton icon={Italic} words={['Italic', 'Kursiv']} pressed={block.italic} onPress={() => change({ italic: !block.italic })} />
+        {ALIGNS.map(({ align, words, icon }) => (
+          <IconButton key={align} icon={icon} words={words} onPress={() => change({ align })} />
+        ))}
+        <IconButton icon={Trash2} words={['Delete', 'Löschen']} onPress={remove} />
+      </div>
+      <Colors value={block.color} onChange={(color) => change({ color })} />
+    </div>
+  )
+}
+
+function Chosen() {
+  const piece = useFrame((frame) => frame.piece)
+  const content = useContent(piece?.page ?? 0, piece?.kind === 'text')
+  const block = content?.blocks.find(({ block: at }) => at === piece?.at)
+  return piece && block ? <Format page={piece.page} block={block} /> : null
+}
+
+const HINTS = {
+  content: ['Click a text or a picture. Click again to write.', 'Klicke auf einen Text oder ein Bild. Klicke noch einmal, um zu schreiben.'],
+  addText: ['Draw a box for the text.', 'Zieh einen Rahmen für den Text auf.'],
+  link: ['Draw a box over what should lead somewhere.', 'Zieh einen Rahmen über das, was irgendwohin führen soll.'],
+  crop: ['Draw a box around what should stay.', 'Zieh einen Rahmen um das, was bleiben soll.'],
+} as const
+
+export function EditPanel() {
+  const host = useHost()
+  const say = useWords()
+  const may = useMay('change')
+  const { tool, page } = useFrame((frame) => frame)
+  const picture = async () => {
+    const [file] = await pickedFiles('image/png,image/jpeg')
+    if (file) await host.session.act({ on: 'content', do: 'addPicture', page, area: null, name: file.name }, file.bytes)
+  }
+  const more = [
+    { words: ['Add a picture', 'Bild hinzufügen'], icon: ImagePlus, run: () => void picture() },
+    { words: ['Header and page numbers', 'Kopfzeile und Seitenzahlen'], icon: PanelTop, run: () => host.frame.set({ dialog: 'header' }) },
+    { words: ['Watermark', 'Wasserzeichen'], icon: Droplets, run: () => host.frame.set({ dialog: 'watermark' }) },
+    { words: ['Turn this page', 'Diese Seite drehen'], icon: RotateCw, run: () => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 }) },
+  ] as const
+  const hint = tool in HINTS ? HINTS[tool as keyof typeof HINTS] : null
+  return (
+    <PanelFrame words={['Edit', 'Bearbeiten']}>
+      {may ? null : <p className="soft">{say(['This file may not be changed.', 'Diese Datei darf nicht geändert werden.'])}</p>}
+      <ToolList label={['On the page', 'Auf der Seite']} choices={TOOLS} off={!may} />
+      {hint ? <p className="soft">{say(hint)}</p> : null}
+      <Chosen />
+      <div className="tool-list" role="group" aria-label={say(['Add', 'Hinzufügen'])}>
+        <h3>{say(['Add', 'Hinzufügen'])}</h3>
+        {more.map(({ words, icon: Icon, run }) => (
+          <button key={words[0]} type="button" disabled={!may} onClick={run}>
+            <Icon size={18} strokeWidth={1.75} aria-hidden />
+            {say(words)}
+          </button>
+        ))}
+      </div>
+    </PanelFrame>
+  )
+}

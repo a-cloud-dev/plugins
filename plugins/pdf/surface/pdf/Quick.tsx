@@ -1,0 +1,38 @@
+import { Highlighter, MessageSquarePlus, MousePointer2, PenLine, Signature, Type, type LucideIcon } from 'lucide-react'
+import { useWords, type Words } from '../core/words.ts'
+import { IconButton } from '../ui/Button.tsx'
+import { openPanel, takeTool, useFrame, useHost, useMay } from './host.ts'
+import type { Tool } from './model.ts'
+import { LookPicker } from './LookPicker.tsx'
+
+type Entry = { tool: Tool; words: Words; icon: LucideIcon; keys: string; also?: readonly Tool[] }
+
+export const QUICK: readonly Entry[] = [
+  { tool: 'select', words: ['Select', 'Auswählen'], icon: MousePointer2, keys: 'V', also: ['hand'] },
+  { tool: 'note', words: ['Add a comment', 'Kommentar einfügen'], icon: MessageSquarePlus, keys: 'S' },
+  { tool: 'highlight', words: ['Highlight', 'Hervorheben'], icon: Highlighter, keys: 'U', also: ['underline', 'strike'] },
+  { tool: 'draw', words: ['Draw', 'Zeichnen'], icon: PenLine, keys: 'D', also: ['erase', 'rectangle', 'oval', 'line', 'arrow'] },
+  { tool: 'text', words: ['Add text', 'Text einfügen'], icon: Type, keys: 'X' },
+]
+
+export function Quick() {
+  const host = useHost()
+  const say = useWords()
+  const tool = useFrame((frame) => frame.tool)
+  const signature = useFrame((frame) => frame.signature)
+  const may = useMay('comment')
+  const sign = () => {
+    openPanel(host, 'sign')
+    if (signature) takeTool(host, 'sign')
+    else host.frame.set({ dialog: 'signature' })
+  }
+  return (
+    <div className="quick" role="toolbar" aria-orientation="vertical" aria-label={say(['Quick tools', 'Schnelle Werkzeuge'])}>
+      {QUICK.map((entry) => (
+        <IconButton key={entry.tool} icon={entry.icon} words={entry.words} keys={entry.keys} pressed={tool === entry.tool || entry.also?.includes(tool) === true} off={!may && entry.tool !== 'select'} onPress={() => takeTool(host, entry.tool)} />
+      ))}
+      <IconButton icon={Signature} words={['Sign', 'Unterschreiben']} pressed={tool === 'sign'} off={!may} onPress={sign} />
+      <LookPicker />
+    </div>
+  )
+}
