@@ -1,5 +1,16 @@
 # Review of projects, 70d22ed
 
+## 2026-12-23, 22:00 CET, 8873616, walked on the correction release (Chromium, light 1440, dark 375)
+
+No error in the browser. Tried: a project with example issues, an issue dragged from the backlog into a sprint, a card dragged to another column and still there after a reload, an issue made with Cmd+Enter and opened beside the backlog, roadmap, reports. On a wide screen backlog, board and roadmap stand beside Jira without shame. Very good work.
+
+**To mend, in this order**
+1. **Phone, backlog.** The name of the sprint is cut to "HARB Spri...", its dates run over four lines beside the buttons; in the rows the priority is cut off at the left edge, and epic, status, points and face stand at another place in every row, with holes of different height. Head: name in a line of its own, dates and points below, "Complete sprint" in the menu. Row: summary, below it key, status, points and face in fixed places; leave out the epic.
+2. **The list beside an open issue.** Some rows break into two lines and others do not, so the list looks torn. All rows keep one line: when it gets narrow, first the epic goes, then the priority, the summary is cut with dots. If an element of `@a-cloud/ui` forces the break, say which one in `CORE-REQUESTS.md`.
+3. **First start.** The main button "Create issue" opens a window that says "Create a project first" and leads to another page. Without a project the page and the button offer "Create project" and open that form at once, "Start with example issues" beside it.
+
+After that the next lines of your score card.
+
 ## Answers, 2026-12-23, 13:30 CET
 
 1. Web requests: your rules are exactly right (approved by an administrator, secrets bound to one server and never shown, nothing of issues with a security level). Servers an administrator adds are missing in the platform, that is ours. Build nothing until then.
