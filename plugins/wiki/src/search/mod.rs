@@ -195,12 +195,14 @@ fn from_a_word(cut: String) -> String {
 fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
     let query = access.ask(crate::visible_with!(
         below!(),
-        ", term AS MATERIALIZED (SELECT value FROM jsonb_array_elements_text($11::jsonb) LIMIT 6),
+        ", term AS MATERIALIZED (SELECT value, left(value, 1) AS first FROM jsonb_array_elements_text($11::jsonb) LIMIT 6),
          found AS MATERIALIZED (
              SELECT one.page, bool_or(one.titled) AS titled FROM (
                  SELECT w.page, w.titled, term.value
-                 FROM term JOIN page_words w ON w.letter = left(term.value, 1)
-                 WHERE strpos(w.words, ' ' || term.value) > 0 AND (w.titled OR NOT $12)
+                 FROM term CROSS JOIN LATERAL (
+                     SELECT page, titled FROM page_words
+                     WHERE letter = term.first AND strpos(words, ' ' || term.value) > 0
+                       AND (titled OR NOT $12) OFFSET 0) w
                  UNION ALL
                  SELECT a.page, FALSE, term.value
                  FROM term JOIN attachment a ON strpos(lower(a.name), term.value) > 0 WHERE NOT $12) one
