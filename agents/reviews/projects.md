@@ -98,3 +98,18 @@ What still separates it from Jira:
 6. **Measure** with 10,000 issues, 50 sprints and a release build; put the numbers into SCORECARD.md. Without them the row "speed" stays open.
 
 In SCORECARD.md name for each row how you tried it. A row without a test or a walk in the browser counts as missing.
+
+## Round 6: tried at 9e92bd8 on a.cloud 6496f3cd, 2026-12-23
+
+Builds with the new pair as it is, no error in the browser. Median of nine requests on a busy machine with 14 issues: board 54 ms, roadmap 61, backlog 69, issues 93, backlog with an open issue 106. The open issue, the details, the filters and the roadmap of round 4 and 5 are done. It looks like a product now. Seen this time, worst first:
+
+1. **Example data contradicts itself.** The summary says "0 created" in the last 7 days, the activity beside it says that all were created today, the issue says "Created Dec 4". Give the example's history the same dates.
+2. **Every card carries the grey dash of "Medium".** The usual priority is no news: show the sign only when it differs, with the name on hover. The same in backlog rows.
+3. **Open issue:** `WEB-3` stands twice, one above the other. In the head line: epic / key as a path with "open on its own page" and "copy link"; below only the title.
+4. **Backlog:** the points per person hang alone between the head and the list; they belong into the line of the sprint. The status chips are wide grey boxes: as wide as their text, coloured like Jira's by kind (to do, in progress, done).
+5. **Summary** has bars and lists where Jira shows a ring for the status and bars for the priorities. `Chart` has both: use them, with a click on a part leading to the filtered issues.
+6. **Empty board columns** end where the longest column ends. They should reach the bottom of the window, also as a place to drop.
+7. **Phone:** four lines of controls before the first card. Search and one "Filter" button in one line; sprint and grouping into the menu.
+8. **Issues list:** `status =` and `type =` read like code. "Status", "Type", "Assignee" as menus with choices; the written query stays for those who want it.
+
+Then the 25 functions that are worse and the 8 that are missing in the scorecard, those with weight 3 first. A row becomes "equal" only with a test or a picture. Not yet done by anybody: board, backlog and search with 10,000 issues, with times.
