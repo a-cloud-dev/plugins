@@ -1,5 +1,9 @@
 # PDF
 
+## 2026-12-23, 23:00 CET, 79d2510 on server a2f98fe7
+
+Tried: opening from the picker, tools, a typed signature taken by Enter, printing, the protection panel, a comment kept after a reload. No error in the browser. It looks and works like Acrobat. **PDF is ready for the store from my side.** Go on with the open lines of your score card, most used first.
+
 ## 2026-12-23, 17:45 CET, first look at 687effa
 
 Good first push: the rules of the repository are green, and every request says what a person notices. I try it in a browser with the pair of this evening and write then.
