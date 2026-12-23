@@ -34,6 +34,52 @@ pub struct Gathered {
     pub done: Vec<IssueRow>,
     pub open: Vec<IssueRow>,
     pub ready: Option<i64>,
+    pub steps: Vec<Step>,
+}
+
+#[acloud::data]
+pub struct Step {
+    pub name: String,
+    pub remaining: f64,
+    pub done: f64,
+    pub added: f64,
+}
+
+const STEPS: &str = concat!(
+    r#"WITH "held" AS (SELECT i."created_at", i."resolved_at",
+        CASE WHEN $6 THEN coalesce(i."points", 0) ELSE 1 END AS "size"
+      FROM "issue" i WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$4"),
+    r#" AND CASE WHEN $2 THEN i."parent_id" = $3
+        ELSE EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $3) END),
+    "span" AS (SELECT s."id", s."name", s."starts_at" AS "since", coalesce(s."completed_at", $5) AS "until"
+      FROM "sprint" s WHERE s."project_id" = $1 AND s."state" <> 'planned' AND s."starts_at" IS NOT NULL
+        AND coalesce(s."completed_at", $5) >= (SELECT min("created_at") FROM "held")
+      ORDER BY s."starts_at" DESC, s."id" DESC LIMIT 15)
+    SELECT p."name",
+      cast(coalesce(sum(h."size") FILTER (WHERE h."created_at" <= p."until" AND (h."resolved_at" IS NULL OR h."resolved_at" > p."until")), 0) AS double precision),
+      cast(coalesce(sum(h."size") FILTER (WHERE h."resolved_at" >= p."since" AND h."resolved_at" <= p."until"), 0) AS double precision),
+      cast(coalesce(sum(h."size") FILTER (WHERE h."created_at" > p."since" AND h."created_at" <= p."until"), 0) AS double precision)
+    FROM "span" p CROSS JOIN "held" h
+    GROUP BY p."id", p."name", p."since" ORDER BY p."since", p."id""#
+);
+
+fn steps(project: i64, by_epic: bool, chosen: i64, has_points: bool) -> Result<Vec<Step>> {
+    let rows: Vec<(String, f64, f64, f64)> = acloud::db::statement(STEPS)
+        .bind(project)
+        .bind(by_epic)
+        .bind(chosen)
+        .bind(access::sight()?)
+        .bind(dates::now())
+        .bind(has_points)
+        .rows()?;
+    let one = |(name, remaining, done, added)| Step {
+        name,
+        remaining,
+        done,
+        added,
+    };
+    Ok(rows.into_iter().map(one).collect())
 }
 
 const EPICS: &str = concat!(
@@ -132,6 +178,7 @@ pub fn of(project: i64, by_epic: bool, wanted: Option<i64>) -> Result<Gathered> 
         done: part(true)?,
         open: part(false)?,
         ready: ready(&totals),
+        steps: steps(project, by_epic, id, totals.points > 0.0)?,
         totals,
     })
 }

@@ -73,20 +73,13 @@ fn words(document: &Value) -> Result<String> {
     Ok(text)
 }
 
-fn simplified(name: &str) -> String {
-    name.chars()
-        .filter(|c| !c.is_whitespace())
-        .collect::<String>()
-        .to_lowercase()
-}
-
 pub fn mentioned(project: i64, text: &str) -> Result<Vec<String>> {
     let mut found = Vec::new();
     for name in rich::mentions(text) {
-        let wanted = simplified(&name);
+        let wanted = rich::simplified(&name);
         let people: Vec<String> = acloud::directory::find(&name, 20)?
             .into_iter()
-            .filter(|p| p.kind == PartyKind::User && simplified(&p.name) == wanted)
+            .filter(|p| p.kind == PartyKind::User && rich::simplified(&p.name) == wanted)
             .map(|p| p.id)
             .collect();
         for person in people {

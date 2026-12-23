@@ -1,18 +1,24 @@
 use acloud::prelude::*;
 
 use crate::access::{self, Visible};
+use crate::dates::{self, DAY};
 use crate::issue::rows::{self, IssueRow};
 use crate::planning::ids;
 use crate::project::directory::{self, ProjectView};
 use crate::search::filters::{self, FilterView};
+use crate::waiting::{self, Waiting};
 
 const ASSIGNED_LIMIT: usize = 50;
 const RECENT_LIMIT: usize = 10;
+const DUE_LIMIT: i64 = 10;
+const DUE_DAYS: i64 = 7;
 
 #[acloud::data]
 pub struct Work {
     pub assigned: Vec<IssueRow>,
     pub recent: Vec<IssueRow>,
+    pub due: Vec<IssueRow>,
+    pub waiting: Vec<Waiting>,
     pub projects: Vec<ProjectView>,
     pub filters: Vec<FilterView>,
 }
@@ -43,6 +49,19 @@ fn recent_ids(visible: &Visible) -> Result<Vec<i64>> {
     .bind(RECENT_LIMIT as i64))
 }
 
+fn due_ids(visible: &Visible) -> Result<Vec<i64>> {
+    ids(acloud::db::statement(
+        concat!(r#"SELECT i."id" FROM "issue" i
+           WHERE i."assignee_id" = $2 AND i."resolved_at" IS NULL AND i."archived_at" IS NULL AND i."due_date" <= $3
+             AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#, seen!("i", "$1"), r#"
+           ORDER BY i."due_date", i."priority" DESC, i."id" LIMIT $4"#),
+    )
+    .bind(visible.sight())
+    .bind(access::person())
+    .bind(dates::date_text(dates::now() + DUE_DAYS * DAY))
+    .bind(DUE_LIMIT))
+}
+
 pub fn work() -> Result<Work> {
     let visible = Visible::load()?;
     let assigned = assigned_ids(&visible, 0, ASSIGNED_LIMIT)?;
@@ -50,6 +69,8 @@ pub fn work() -> Result<Work> {
     Ok(Work {
         assigned: rows::load(&assigned)?,
         recent: rows::load(&recent)?,
+        due: rows::load(&due_ids(&visible)?)?,
+        waiting: waiting::list(&visible)?,
         projects: directory::open()?,
         filters: filters::list()?,
     })

@@ -7,7 +7,7 @@ import { ProjectHeader } from './header.tsx'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
 import { dateOf, dayOf, may, usePlural, useText } from './model.ts'
-import { chartOf } from './report-charts.ts'
+import { chartOf, stepsOf } from './report-charts.ts'
 import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
 import { SprintAgain } from './sprint-again.tsx'
 import { Shell } from './shell.tsx'
@@ -52,6 +52,11 @@ function Gathered({ gathered, names }: { gathered: NonNullable<Report['gathered'
         {ready === null ? null : <Text>{t('prj.report.ready', { n: recent, date: dateOf(dayOf(ready), t) })}</Text>}
         {unestimated > 0 ? <Text tone="muted">{t('prj.report.unestimated', { n: unestimated })}</Text> : null}
       </Stack>
+      {gathered.steps && gathered.steps.length > 0 ? (
+        <Section title={t('prj.report.steps')} hint={t(totals.points > 0 ? 'prj.report.stepsPoints' : 'prj.report.stepsIssues')}>
+          <Chart {...stepsOf(gathered.steps, t)} />
+        </Section>
+      ) : null}
       {parts.filter(([, issues]) => issues.length > 0).map(([part, issues, count]) => (
         <Section key={part} title={`${t(`prj.report.outcome.${part}`)} (${count})`}>
           <IssueTable label={t(`prj.report.outcome.${part}`)} issues={issues} names={names} columns={filled(['type', 'key', 'points', 'status', 'assignee'], issues)} />

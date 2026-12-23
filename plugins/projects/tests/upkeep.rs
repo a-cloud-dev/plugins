@@ -125,3 +125,37 @@ fn a_sprint_with_open_subtasks_below_finished_work_is_not_completed() {
     w.send(&format!("/issue/{child}/move"), json!({"statusId": done}));
     assert_eq!(w.send(&complete, json!({}))["state"], "closed");
 }
+
+#[test]
+fn an_epic_burns_down_sprint_by_sprint() {
+    let mut w = World::new();
+    w.project("WEB");
+    let kind = |w: &mut World, name: &str| w.named("WEB", "types", name);
+    let (epic, task) = (kind(&mut w, "Epic"), kind(&mut w, "Task"));
+    let epic = json!({"typeId": epic, "summary": "Pier"});
+    let epic = w.send("/WEB/issues", epic)["id"].as_i64().unwrap();
+    let mut held = Vec::new();
+    for points in [3, 5] {
+        let draft = json!({"typeId": task, "summary": "Part", "points": points, "parentId": epic});
+        held.push(w.send("/WEB/issues", draft)["id"].as_i64().unwrap());
+    }
+    w.issue("WEB", "Something else");
+    let steps = |w: &mut World| w.read("/WEB/reports?kind=epic")["gathered"]["steps"].clone();
+    assert_eq!(steps(&mut w), json!([]));
+    let sprint = w.send("/WEB/sprints", json!({}))["id"].as_i64().unwrap();
+    w.send(
+        &format!("/issue/{}/move", held[1]),
+        json!({"sprintId": sprint}),
+    );
+    let span = json!({"startsAt": 1_000_000, "endsAt": 4_000_000_000_i64});
+    w.send(&format!("/sprint/{sprint}/start"), span);
+    let done = w.named("WEB", "statuses", "Done");
+    w.send(
+        &format!("/issue/{}/move", held[0]),
+        json!({"statusId": done}),
+    );
+    assert_eq!(
+        steps(&mut w),
+        json!([{"name": "WEB Sprint 1", "remaining": 5.0, "done": 3.0, "added": 8.0}])
+    );
+}

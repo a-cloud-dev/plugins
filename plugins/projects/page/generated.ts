@@ -102,7 +102,7 @@ export type Roadmap = { epics: Array<unknown>; progress: Array<unknown>; childre
 export type Shared = { from: string | null; key: string | null; with: Array<string>; hidden: number }
 export type Overview = { counts: Counts; cells: Array<Cell>; epics: Array<EpicLine>; changes: Array<Happened> }
 export type Sheet = { from: string; everyone: boolean; person: string; name: string; project: string; lines: Array<SheetLine>; days: Array<number> }
-export type Work = { assigned: Array<unknown>; recent: Array<unknown>; projects: Array<unknown>; filters: Array<unknown> }
+export type Work = { assigned: Array<unknown>; recent: Array<unknown>; due: Array<unknown>; waiting: Array<Waiting>; projects: Array<unknown>; filters: Array<unknown> }
 export type PersonLoad = { id: string; name: string; points: number; issues: number; late: number }
 export type FieldView = { id: number; name: string; kind: string; options: unknown }
 export type SecurityView = { id: number; name: string; standard: boolean; least: number | null; people: Array<Person> }
@@ -112,6 +112,7 @@ export type Cell = { status: number; kind: number; priority: number; person: str
 export type EpicLine = { id: number; key: string; summary: string; progress: unknown }
 export type Happened = { key: string; summary: string; change: unknown }
 export type SheetLine = { id: string; key: string; title: string; days: Array<number> }
+export type Waiting = { id: number; key: string; project: string; summary: string; author: string | null; text: string; at: number; mentioned: boolean }
 
 export type GetPath = '/' | '/dashboard' | '/directory' | '/epics' | '/goals' | `/issues/${string}/picks` | `/options/${string}` | '/plan' | '/quick' | '/quiet' | '/search' | `/shares/${string}/${string}` | `/shares/${string}/${string}/candidates` | '/timesheet' | '/words' | `/${string}/backlog` | `/${string}/board` | `/${string}/boards/${string}` | `/${string}/calendar` | `/${string}/candidates` | `/${string}/issues` | `/${string}/issues/${string}` | `/${string}/people` | `/${string}/releases` | `/${string}/reports` | `/${string}/roadmap` | `/${string}/settings` | `/${string}/summary`
 export type PostPath = '/bulk' | '/dashboard' | '/filters' | '/goals' | `/issues/${string}/attachments` | `/issues/${string}/comments` | `/issues/${string}/copy` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/project` | `/issues/${string}/worklogs` | '/plan' | '/projects' | `/shares/${string}/${string}` | '/timesheet' | `/${string}/boards` | `/${string}/config` | `/${string}/import` | `/${string}/issues` | `/${string}/rules` | `/${string}/sprints`

@@ -1,7 +1,7 @@
 import type { ComponentProps, Signal } from '@a-cloud/ui'
 import { DAY_SECONDS, dayOf } from './model.ts'
 import { rounded, type Kind, type Text } from './report-lines.ts'
-import type { Report } from './types.ts'
+import type { Report, Step } from './types.ts'
 
 type ChartProps = ComponentProps<'Chart'>
 type Values = (number | null)[]
@@ -48,6 +48,15 @@ function daysOf(t: Text) {
 export function burndownOf(points: Report['burndown'], t: Text): ChartProps {
   const remaining = { id: 'remaining', label: t('prj.report.col.remaining'), signal: 'blue' as const, values: of(points, (point) => point.remaining) }
   return { label: t('prj.report.burndown'), kind: 'line', x: daysOf(t)(points.map(({ at }) => at)), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
+}
+
+export function stepsOf(steps: Step[], t: Text): ChartProps {
+  const series = [
+    { id: 'done', label: t('prj.report.stepDone'), signal: 'green' as const, values: of(steps, (step) => step.done) },
+    { id: 'remaining', label: t('prj.report.stepLeft'), signal: 'blue' as const, values: of(steps, (step) => step.remaining) },
+  ]
+  const notes = steps.map((step) => (step.added > 0 ? t('prj.report.stepAdded', { n: rounded(step.added) }) : ''))
+  return { label: t('prj.report.steps'), kind: 'bar', stacked: true, x: { kind: 'words', label: t('prj.field.sprint'), values: steps.map((step) => step.name), notes }, series }
 }
 
 export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null {

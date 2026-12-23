@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 30 equal, 27 worse and 9 missing. The page has 124,074 bytes when compressed, of 250 KB, the built plugin 3,771,050. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check` and `build` are green, 142 tests of the server and 50 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 33 equal, 25 worse and 8 missing. The page has 124,684 bytes when compressed, of 250 KB, the built plugin 3,800,477. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check` and `build` are green, 146 tests of the server and 51 of the page pass.
 
 **The most serious fault so far was found and fixed in round 6:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -86,12 +86,12 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | --- | --- | --- | --- |
 | Burndown, burnup, velocity. *View and understand the burndown chart* | 2 | worse | right numbers, `tests/workflow.rs`, B. The line slopes between days instead of stepping (core) |
 | Sprint report. *View and understand the sprint report* | 2 | equal | `tests/workflow.rs`, B |
-| Cycle time, flow. *View and understand the control chart* | 2 | worse | `tests/workflow.rs`, B: cycle time, time in status, flow, throughput. No rolling average |
+| Cycle time, flow. *View and understand the control chart* | 2 | equal | `tests/workflow.rs`, `page/page.test.ts`, B: cycle time with a rolling average, time in status, flow, throughput |
 | Epic and version report. *View and understand the epic report* | 1 | equal | `tests/gathered.rs`, B: with the day it may be ready |
-| Epic and release burndown. *View and understand the epic burndown report*°, *What is the release burndown report*° | 1 | missing | can be built, next round |
+| Epic and release burndown. *View and understand the epic burndown report*°, *What is the release burndown report*° | 1 | equal | `tests/upkeep.rs`, B: per sprint what was done and what was left, in the report of the epic and of the release; 68 ms with 10,000 issues, slowest 86; `8-epic-burndown` |
 | Working days. *Configure working days*° | 2 | worse | `tests/upkeep.rs`, `page/upkeep.test.ts`, B: days of the week and single holidays, the ideal line stays level on them. Per project instead of per board; cycle time and velocity still count every day |
 | Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | worse | `tests/dashboards.rs`, `page/ahead.test.ts`, B: shared, each sees only their own issues. Five kinds of gadget, Jira has many more |
-| Own work. *What is the For you page*° | 3 | worse | B: assigned and recent issues. What is due soon and where one is mentioned does not stand together there |
+| Own work. *What is the For you page*° | 3 | equal | `tests/waiting.rs`, `page/upkeep.test.ts`, B as another person: comments waiting for an answer, overdue and due within 7 days, assigned, recently viewed; `8-your-work`. No approvals, there are none here |
 | Notices and quiet kinds. *Customize notifications in team-managed spaces* | 3 | equal | `tests/surfaces.rs`, `tests/quiet.rs`, B |
 
 ### Set up
@@ -358,9 +358,8 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Burndown of an epic and of a release; working days in the cycle time.
-2. "Your work" with what is due soon and where one is mentioned.
-3. A page of the components for everyone; releases with a driver.
-4. Changing own fields of many issues; cloning with attachments and comments.
-5. With the next SDK: drawn workflow, entry in the column, dots, then stage 5 (web requests, development links, forms, webhooks).
-6. Listen to a screen reader.
+1. Working days in the cycle time.
+2. A page of the components for everyone; releases with a driver.
+3. Changing own fields of many issues; cloning with attachments and comments.
+4. With the next SDK: drawn workflow, entry in the column, dots, then stage 5 (web requests, development links, forms, webhooks).
+5. Listen to a screen reader.

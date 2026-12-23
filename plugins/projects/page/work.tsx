@@ -1,20 +1,42 @@
-import { AppHeader, Button, Empty, IconButton, Section, useState } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, IconButton, List, ListItem, Section, useState } from '@a-cloud/ui'
+import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { filled } from './list-columns.ts'
 import { IssueTable } from './issue-table.tsx'
-import { useText } from './model.ts'
+import { dateTime, useText } from './model.ts'
 import { Notices } from './notices.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, IssueRow, Names } from './types.ts'
 
+type Waiting = { id: number; key: string; project: string; summary: string; author: string | null; text: string; at: number; mentioned: boolean }
+
+type Work = { assigned: IssueRow[]; recent: IssueRow[]; due: IssueRow[]; waiting: Waiting[] }
+
 const SHOWN = ['priority', 'type', 'key', 'due', 'status']
 
-export function YourWork({ frame, work, names }: { frame: Frame; work: { assigned: IssueRow[]; recent: IssueRow[] }; names: Names }) {
+function Answers({ waiting }: { waiting: Waiting[] }) {
+  const t = useText()
+  if (waiting.length === 0) return null
+  return (
+    <Section title={t('prj.work.waiting')}>
+      <List label={t('prj.work.waiting')}>
+        {waiting.map(({ id, key, project, summary, author, text, at, mentioned }) => {
+          const name = author ?? t('prj.deletedUser')
+          return <ListItem key={id} title={`${key} ${summary}`} description={t(mentioned ? 'prj.work.toYou' : 'prj.work.onYours', { name, text })} leading={[{ kind: 'avatar', name }]} meta={dateTime(at, t)} to={issueAddress(project, key)} />
+        })}
+      </List>
+    </Section>
+  )
+}
+
+export function YourWork({ frame, work, names }: { frame: Frame; work: Work; names: Names }) {
   const t = useText()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [choosing, setChoosing] = useState(false)
-  const isIdle = work.assigned.length === 0 && work.recent.length === 0
+  const isIdle = work.assigned.length + work.recent.length + work.waiting.length === 0
+  const dueIds = work.due.map((issue) => issue.id)
+  const later = work.assigned.filter((issue) => !dueIds.includes(issue.id))
   return (
     <Shell frame={frame} title={t('prj.nav.work')} active="work" back={get('/')} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.work')}>
@@ -27,9 +49,17 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: { assigne
         </Empty>
       ) : (
         <>
-          <Section title={t('prj.work.assigned')} hint={String(work.assigned.length)}>
-            <IssueTable label={t('prj.work.assigned')} issues={work.assigned} names={names} columns={filled(SHOWN, work.assigned)} empty={t('prj.work.noneAssigned')} />
-          </Section>
+          <Answers waiting={work.waiting} />
+          {work.due.length > 0 ? (
+            <Section title={t('prj.work.due')} hint={String(work.due.length)}>
+              <IssueTable label={t('prj.work.due')} issues={work.due} names={names} columns={filled(SHOWN, work.due)} />
+            </Section>
+          ) : null}
+          {later.length > 0 || work.due.length === 0 ? (
+            <Section title={t('prj.work.assigned')} hint={String(later.length)}>
+              <IssueTable label={t('prj.work.assigned')} issues={later} names={names} columns={filled(SHOWN, later)} empty={t('prj.work.noneAssigned')} />
+            </Section>
+          ) : null}
           {work.recent.length > 0 ? (
             <Section title={t('prj.work.recent')}>
               <IssueTable label={t('prj.work.recent')} issues={work.recent} names={names} columns={filled([...SHOWN, 'assignee'], work.recent)} />

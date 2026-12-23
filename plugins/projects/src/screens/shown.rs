@@ -21,7 +21,7 @@ use crate::transfer::export;
 
 pub fn home() -> Result<Answer> {
     let work = personal::work()?;
-    let names = tools::names_of(work.assigned.iter().chain(&work.recent))?;
+    let names = tools::names_of(work.assigned.iter().chain(&work.recent).chain(&work.due))?;
     show(&YourWork {
         frame: frame()?,
         work,

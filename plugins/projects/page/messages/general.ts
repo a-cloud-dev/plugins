@@ -237,7 +237,11 @@ export const general: Texts = {
     assigned: ['Assigned to you', 'Dir zugewiesen'],
     empty: ['Nothing assigned yet', 'Noch nichts zugewiesen'],
     emptyBody: ['Issues assigned to you and recently viewed issues show up here.', 'Dir zugewiesene und zuletzt angesehene Vorgänge erscheinen hier.'],
+    due: ['Overdue or due within 7 days', 'Überfällig oder in 7 Tagen fällig'],
     noneAssigned: ['No open issues are assigned to you.', 'Dir sind keine offenen Vorgänge zugewiesen.'],
+    onYours: ['{name} on an issue of yours: {text}', '{name} zu einem Vorgang von dir: {text}'],
     recent: ['Recently viewed', 'Zuletzt angesehen'],
+    toYou: ['{name} to you: {text}', '{name} an dich: {text}'],
+    waiting: ['Waiting for your answer', 'Wartet auf deine Antwort'],
   },
 }

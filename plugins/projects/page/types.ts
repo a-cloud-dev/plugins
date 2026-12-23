@@ -180,7 +180,10 @@ export type Report = {
   gathered: Gathered | null
 }
 
+export type Step = { name: string; remaining: number; done: number; added: number }
+
 export type Gathered = {
+  steps?: Step[]
   choices: { id: number; name: string }[]
   chosen: number | null
   totals: { issues: number; done: number; points: number; pointsDone: number; unestimated: number; recent: number }

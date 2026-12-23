@@ -53,6 +53,13 @@ pub fn plain_text(document: &Value) -> Result<String> {
     Ok(text.trim().to_owned())
 }
 
+pub fn simplified(name: &str) -> String {
+    name.chars()
+        .filter(|c| !c.is_whitespace())
+        .collect::<String>()
+        .to_lowercase()
+}
+
 pub fn mentions(text: &str) -> Vec<String> {
     let mut names = Vec::new();
     for word in text.split_whitespace() {
