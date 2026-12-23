@@ -28,10 +28,6 @@ impl Batch {
         Self(self.0.move_to(&object.sent(), calendar))
     }
 
-    pub fn quietly(self) -> Self {
-        Self(self.0.quietly())
-    }
-
     pub fn apply(self) -> Result<Vec<String>> {
         self.0.apply().map(|applied| applied.not_notified)
     }

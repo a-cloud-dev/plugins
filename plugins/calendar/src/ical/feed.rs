@@ -6,6 +6,8 @@ use super::PRODUCT;
 use super::tree::{self, Item, Node, Prop};
 
 pub const MAX_FEED_EVENTS: usize = 5_000;
+const AGENT: &str = "SCHEDULE-AGENT";
+const PEOPLE: [&str; 2] = ["ORGANIZER", "ATTENDEE"];
 const MAX_OBJECT_BYTES: usize = 900 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -32,6 +34,24 @@ fn uid_of(event: &Node) -> Option<String> {
         .text("UID")
         .map(|uid| uid.trim().to_owned())
         .filter(|uid| !uid.is_empty())
+}
+
+fn unsent(event: &Node) -> Node {
+    let quiet = |item: &Item| match item {
+        Item::Prop(prop) if PEOPLE.contains(&prop.name.as_str()) => {
+            let kept = prop.params.iter().filter(|(name, _)| name != AGENT);
+            let mut params: Vec<(&str, &str)> = kept
+                .map(|(name, value)| (name.as_str(), value.as_str()))
+                .collect();
+            params.push((AGENT, "CLIENT"));
+            Item::Prop(Prop::new(&prop.name, &params, &prop.value))
+        }
+        other => other.clone(),
+    };
+    Node {
+        name: event.name.clone(),
+        items: event.items.iter().map(quiet).collect(),
+    }
 }
 
 pub fn split(text: &str) -> Result<Split> {
@@ -69,7 +89,7 @@ pub fn split(text: &str) -> Result<Split> {
             }
         }
         node.items
-            .extend(members.into_iter().cloned().map(Item::Node));
+            .extend(members.into_iter().map(|event| Item::Node(unsent(event))));
         let data = node.render();
         if data.len() > MAX_OBJECT_BYTES {
             skipped += 1;
