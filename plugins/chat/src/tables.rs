@@ -46,6 +46,27 @@ pub struct Urgency {
 
 #[acloud::resource("view", "share")]
 #[derive(Table)]
+pub struct Alarm {
+    pub id: Id,
+    #[unique]
+    pub event: String,
+    pub room: String,
+    pub name: String,
+    pub rounds: i32,
+}
+
+#[derive(Table)]
+#[table(unique(alarm, person), index(person, room))]
+pub struct Unheard {
+    pub id: Id,
+    #[references(Alarm, on_delete = cascade)]
+    pub alarm: Id,
+    pub room: String,
+    pub person: String,
+}
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
 #[table(unique(person, event), index(person, state))]
 pub struct Saved {
     pub id: Id,

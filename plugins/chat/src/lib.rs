@@ -1,4 +1,5 @@
 mod actions;
+mod alarm;
 mod areas;
 mod calls;
 mod channels;

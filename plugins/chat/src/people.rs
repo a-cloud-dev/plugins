@@ -99,6 +99,7 @@ pub fn forget(person: &str) -> Result<()> {
         r#"DELETE FROM "notice" WHERE "person" = $1"#,
         r#"DELETE FROM "teammate" WHERE "person" = $1"#,
         r#"DELETE FROM "seat" WHERE "person" = $1"#,
+        r#"DELETE FROM "unheard" WHERE "person" = $1"#,
     ] {
         acloud::db::statement(forgotten)
             .bind(person.to_owned())

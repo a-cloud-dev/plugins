@@ -88,6 +88,12 @@ Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in t
 Most costly first. **Daily:** raise a hand; blur the background; see and choose camera, microphone and speaker before joining; share a screen; a list of who is in with mute for all. **Weekly:** a waiting room with letting in; recording into the files; live captions; reactions during a call. **Rarely:** breakout rooms; dialling in by phone.
 Calls with picture and sound come as a service outside the core, and our own surface draws them. Until then `/call/{room}` shows who is in, rings, counts missed calls and keeps the history, without picture and sound. `acloud::calls` tickets are not used.
 
+**For a part that keeps running (`#[acloud::service]`), exactly:** it passes sound and pictures between the people of one call, up to 50, mostly over UDP on one port for all calls, with TCP or TLS on 443 as the way out of strict networks; it needs the address under which browsers reach it.
+Who may enter is decided by a `#[step]` with the database: room, person, a pass that lives a minute. The other way it tells who came, left or lost the line, so that "in a call" and missed calls stay right, also when it stops in the middle.
+It holds nothing on disk except a recording that somebody started, which goes to the files as that person. A restart may end the calls that run; the browsers dial again by themselves.
+
+**For a page:** camera, microphone and screen inside a surface, a list of the devices, and sound that plays without a click before, for ringing. Today a call rings aloud only after the person has clicked into the chat once.
+
 ## 16. Presence
 
 The platform does not know who is there. A person sets available, busy, do not disturb, be right back, away or offline by hand; only "in a call" is set by the plugin.
@@ -134,3 +140,9 @@ Something that comes from outside and asks for an answer, such as a call, a remi
 **Interface:** `<Notice avatar title text actions onAction>`, at the top right, above everything, announced to screen readers, moving nothing. Calendar and tasks need the same for reminders.
 
 The kit also has no icons for video and phone and no size for `Avatar`. This is why the calls are drawn in the surface.
+
+## 21. The window that stays
+
+**For `keep` on `DockWindow`, exactly:** one window per person with a running call: picture of the one who speaks, name, time, and buttons for microphone, camera, back to the call and hang up. It appears when the person leaves `/call/{room}` while still in, and goes with hanging up.
+The sound must not break off between the page and the window: the connection has to live in the kept part from the start, and the page only shows it larger. About 320 by 200 px, on a phone a line at the top.
+A second use: one conversation kept open beside another app, 360 by 480 px, with its own surface. Losing the line or signing out closes both.

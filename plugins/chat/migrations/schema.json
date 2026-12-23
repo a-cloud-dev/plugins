@@ -1,7 +1,44 @@
 {
-  "migration": 4,
+  "migration": 5,
   "floor": 2,
   "tables": [
+    {
+      "name": "alarm",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "rounds",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
     {
       "name": "bookmark",
       "columns": [
@@ -896,6 +933,48 @@
         [
           "team",
           "person"
+        ]
+      ]
+    },
+    {
+      "name": "unheard",
+      "columns": [
+        {
+          "name": "alarm",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "alarm",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "alarm",
+          "person"
+        ]
+      ],
+      "index": [
+        [
+          "person",
+          "room"
         ]
       ]
     },

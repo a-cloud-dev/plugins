@@ -1,3 +1,5 @@
+export type Alarm = { id: number; event: string; room: string; name: string; rounds: number }
+export type NewAlarm = { event: string; room: string; name: string; rounds: number }
 export type Bookmark = { id: number; room: string; title: string; address: string }
 export type NewBookmark = { room: string; title: string; address: string }
 export type Call = { id: number; room: string; video: boolean; person: string; name: string; title: string; started_at: string; touched_at: string; ended_at: string | null }
@@ -30,6 +32,8 @@ export type Team = { id: number; name: string; about: string; created_at: string
 export type NewTeam = { name: string; about: string; created_at: string }
 export type Teammate = { id: number; team: number; person: string; name: string; owner: boolean }
 export type NewTeammate = { team: number; person: string; name: string; owner?: boolean }
+export type Unheard = { id: number; alarm: number; room: string; person: string }
+export type NewUnheard = { alarm: number; room: string; person: string }
 export type Urgency = { id: number; event: string; room: string; level: string }
 export type NewUrgency = { event: string; room: string; level: string }
 export type Wish = { id: number; room: string; person: string; name: string; created_at: string }

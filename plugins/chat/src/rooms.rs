@@ -9,7 +9,7 @@ pub mod kept {
     use crate::members::WantedSettings;
     use crate::people::WantedStatus;
     use crate::writing::Outcome;
-    use crate::{channels, live, members, people, shelf, shelves};
+    use crate::{alarm, channels, live, members, people, shelf, shelves};
 
     #[data]
     struct Invited {
@@ -112,8 +112,10 @@ pub mod kept {
 
     #[post("/c/{room}/leave")]
     fn leave(room: String) -> Result<Answer> {
+        let caller = caller()?;
         chat::leave(&room)?;
-        live::inbox_changed(&caller()?.id)?;
+        alarm::heard(&caller.id, std::slice::from_ref(&room))?;
+        live::inbox_changed(&caller.id)?;
         live::room_changed(&room)?;
         Ok(done())
     }

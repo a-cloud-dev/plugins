@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::live;
 use crate::notices::{self, Told};
-use crate::{threads, urgency};
+use crate::{alarm, threads, urgency};
 
 const MOST_KEY: usize = 40;
 
@@ -77,7 +77,8 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
         return Err(Error::invalid("problem.empty"));
     }
     urgency::known(&words.level)?;
-    let members = chat::open(room)?.members;
+    let details = chat::open(room)?;
+    let members = &details.members;
     let mut messages: Vec<Message> = files
         .iter()
         .enumerate()
@@ -89,12 +90,12 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
         .collect();
     if files.is_empty() {
         messages.push(placed(
-            message(room, words, &members, words.key.clone()),
+            message(room, words, members, words.key.clone()),
             words,
         ));
     }
     if words.everywhere && words.thread.is_some() && files.is_empty() {
-        let mut again = message(room, words, &members, format!("{}-all", words.key));
+        let mut again = message(room, words, members, format!("{}-all", words.key));
         again.reply_to = words.thread.clone();
         messages.push(again);
     }
@@ -107,12 +108,17 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
 
     forget_draft(&caller.id, room, words.thread.as_deref())?;
     if let Some(root) = &words.thread {
-        threads::answered(caller, room, root, &words.text, &members)?;
+        threads::answered(caller, room, root, &words.text, members)?;
     } else if let Some(event) = sent.first() {
-        threads::begun(room, event, &words.text, &members)?;
+        threads::begun(room, event, &words.text, members)?;
+    }
+    if words.level == "urgent"
+        && let Some(event) = sent.first()
+    {
+        alarm::begin(caller, &details, event)?;
     }
     if let Some(event) = sent.first() {
-        tell(caller, room, words, event, &members)?;
+        tell(caller, room, words, event, members)?;
     }
     live::room_changed(room)?;
     Ok(Outcome {
@@ -193,6 +199,7 @@ pub fn remove(room: &str, event: &str, key: &str) -> Result<()> {
     acloud::db::statement(r#"UPDATE "saved" SET "words" = '' WHERE "event" = $1"#)
         .bind(event.to_owned())
         .execute()?;
+    alarm::forget(event)?;
     urgency::forget(event)?;
     notices::forget_event(event)?;
     live::room_changed(room)
@@ -234,6 +241,7 @@ pub fn read_up_to(caller: &Caller, marks: Vec<Mark>) -> Result<()> {
     .bind(caller.id.clone())
     .bind(Json(rooms))
     .execute()?;
+    alarm::heard(&caller.id, &read)?;
     notices::seen_in(&caller.id, &read)?;
     live::inbox_changed(&caller.id)
 }

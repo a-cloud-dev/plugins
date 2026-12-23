@@ -5,3 +5,7 @@ de = "Erinnerung: {title}"
 [notifications.call]
 en = "{name} is calling"
 de = "{name} ruft an"
+
+[notifications.urgent]
+en = "Urgent message from {name}"
+de = "Dringende Nachricht von {name}"

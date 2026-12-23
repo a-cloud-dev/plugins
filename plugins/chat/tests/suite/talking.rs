@@ -1,4 +1,5 @@
-use crate::kit::{Office, refused, texts};
+use crate::kit::{Office, refused, texts, value};
+use acloud::pages::Answer;
 use acloud::serde_json::json;
 
 #[test]
@@ -195,4 +196,45 @@ fn an_important_message_is_marked_for_everybody_until_it_is_deleted() {
         .be("ada")
         .does("remove", json!({"event": sent["event"], "key": "gone"}));
     assert_eq!(office.talk()["messages"][0]["level"], "");
+}
+
+#[test]
+fn an_urgent_message_rings_again_until_it_is_read() {
+    let mut office = Office::start();
+    let people = json!({"people": ["ben", "cleo"], "key": "t"});
+    let started = value(office.post("/talk", people));
+    let way = started["go"].as_str().expect("a way").to_owned();
+    for person in ["ben", "cleo"] {
+        office.be(person).post(&format!("{way}/join"), json!({}));
+    }
+    office.be("ada");
+    let urgent = json!({"text": "Close pier 4", "key": "u", "level": "urgent"});
+    value(office.post(&format!("{way}/say"), urgent));
+    let again = |office: &mut Office| {
+        office.app.stand_ins().notifications.clear();
+        office.app.run_job("alarm", r#"{"alarm":1}"#).expect("runs");
+        let sent = office.app.stand_ins().notifications.clone();
+        let mut people: Vec<String> = sent.into_iter().flat_map(|one| one.0).collect();
+        people.sort();
+        people
+    };
+    assert_eq!(again(&mut office), ["ben", "cleo"]);
+    let talk = office.be("ben").props(&way);
+    let mark = json!({"event": talk["head"]["latest"]});
+    assert_eq!(office.post(&format!("{way}/seen"), mark), Answer::Done);
+    assert_eq!(again(&mut office), ["cleo"]);
+    office.be("cleo").post(&format!("{way}/leave"), json!({}));
+    assert!(again(&mut office).is_empty());
+}
+
+#[test]
+fn an_urgent_message_in_a_channel_rings_nobody_again() {
+    let mut office = Office::start();
+    office.say_with("Close pier 4", json!({"level": "urgent"}));
+    office.app.stand_ins().notifications.clear();
+    office
+        .app
+        .run_job("alarm", r#"{"alarm":1}"#)
+        .expect("nothing to do");
+    assert!(office.app.stand_ins().notifications.is_empty());
 }

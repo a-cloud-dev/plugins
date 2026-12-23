@@ -1,10 +1,11 @@
-pub use jobs::REMIND;
+pub use jobs::{ALARM, REMIND};
 
 #[acloud::jobs]
 mod jobs {
     use acloud::notifications::Notification;
     use acloud::prelude::*;
 
+    use crate::alarm::Again;
     use crate::shelf::Due;
     use crate::tables::Saved;
 
@@ -21,6 +22,11 @@ mod jobs {
             .argument("title", saved.words.clone())
             .send(std::slice::from_ref(&saved.person))?;
         crate::live::inbox_changed(&saved.person)
+    }
+
+    #[job]
+    fn alarm(again: Again) -> Result<()> {
+        crate::alarm::again(again.alarm)
     }
 
     #[job(daily = "03:00")]

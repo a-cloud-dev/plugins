@@ -2,7 +2,7 @@
 
 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd.
 
-**Now:** ready for a review. The fourth review is done, all seven points, with pictures (`ring`, `calls`, `meetings`, `group`, `chat`). One rest: on pages of the kit (Meetings, search) the calling card is still a bar, CR 20. From the third review the week view (needs `Calendar`) and the white strip (needs `height="fill"`) are left.
+**Now:** ready for a review. New: an urgent message notifies again until it is read, a call rings aloud. What we need from the running part and the kept window stands in CR 15 and 21. The fourth review is done, all seven points, with pictures (`ring`, `calls`, `meetings`, `group`, `chat`). One rest: on pages of the kit (Meetings, search) the calling card is still a bar, CR 20. From the third review the week view (needs `Calendar`) and the white strip (needs `height="fill"`) are left.
 
 **For the lead:** a fault of the core that hits every plugin with a surface, `theme.dark` is wrong after loading (CR 14).
 

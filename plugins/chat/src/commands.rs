@@ -167,8 +167,7 @@ fn invite(caller: &Caller, room: &str, name: &str) -> Result<Outcome> {
 
 fn remove(room: &str, name: &str) -> Result<Outcome> {
     let person = member_named(room, name)?;
-    chat::change_membership(room, &person, MembershipChange::Remove)?;
-    live::room_changed(room)?;
+    crate::members::remove(room, &person)?;
     Ok(noted("note.removed"))
 }
 
@@ -202,7 +201,11 @@ fn done(caller: &Caller, room: &str, words: &Words, name: &str, rest: &str) -> R
         "rename" => rename(room, rest),
         "invite" => invite(caller, room, rest),
         "remove" | "kick" => remove(room, rest),
-        "leavechat" | "leave" => chat::leave(room).map(|()| going("/")),
+        "leavechat" | "leave" => {
+            chat::leave(room)?;
+            crate::alarm::heard(&caller.id, &[room.to_owned()])?;
+            Ok(going("/"))
+        }
         "mute" | "unmute" => mute(caller, room),
         "msg" | "dm" => message_to(caller, words, rest),
         "available" | "active" | "busy" | "dnd" | "brb" | "away" | "offline" => {
