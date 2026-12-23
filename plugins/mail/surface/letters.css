@@ -18,6 +18,7 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 .closed { display: grid; grid-template-columns: 32px minmax(90px, 160px) minmax(0, 1fr) auto; gap: 0 16px; align-items: center; width: 100%; min-height: 52px; border-top: 1px solid var(--border); }
 .closed:hover { background: var(--muted); }
 .name { font-weight: 650; }
+h3.name { display: inline; margin: 0; font-size: inherit; }
 .closed .name, .lead { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .draft { margin-left: 6px; font-weight: 400; color: var(--destructive); }
 .lead, .when, .address { color: var(--muted-foreground); }

@@ -170,4 +170,4 @@ Compared with the public help of Gmail, not with a trial in an account.
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
 - Searching for a word with 10,000 messages takes 160 to 250 ms on the server, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
 - Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
-- Screen reader: names and roles are set, no walk with one yet.
+- Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

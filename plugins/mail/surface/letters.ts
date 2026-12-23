@@ -44,6 +44,7 @@ function topOf(top: LettersTop, send: Send): HTMLElement {
 
 function closedOf(letter: ClosedLetter, send: Send): HTMLElement {
   const line = press('closed', '', () => send('open', letter.id))
+  line.setAttribute('aria-label', letter.spoken)
   const name = made('span', 'name', letter.name)
   if (letter.draft) name.append(made('span', 'draft', letter.draft))
   const when = made('span', 'when')
@@ -56,12 +57,12 @@ function closedOf(letter: ClosedLetter, send: Send): HTMLElement {
 
 function headOf(head: LetterHead, send: Send): HTMLElement {
   const line = made('div', 'head')
-  const name = made('span', 'name', head.name)
+  const name = made('h3', 'name', head.name)
   const facts = press('facts', '', () => send('facts'))
   facts.setAttribute('aria-expanded', String(head.open))
   facts.append(made('span', '', `${head.when} · ${head.to}`), icon(head.open ? 'up' : 'down'))
   const who = made('div', 'who')
-  who.append(name, made('span', 'address', head.address), facts)
+  who.append(name, ' ', made('span', 'address', head.address), facts)
   const acts = made('div', 'acts')
   if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
   const star = press('sign star', head.star, () => send('star'), 'star')
@@ -72,7 +73,7 @@ function headOf(head: LetterHead, send: Send): HTMLElement {
 }
 
 export default function draw(surface: SurfaceArea<LettersData>): void {
-  const root = made('main', '')
+  const root = made('div', '')
   document.body.append(root)
   const send: Send = (type, data = '') => surface.send(type, data)
   const measure = () => surface.send('height', Math.ceil(root.getBoundingClientRect().height))

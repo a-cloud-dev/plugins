@@ -44,7 +44,7 @@ export type TilesData = { tiles: Tile[] }
 
 export type LettersTop = { subject: string; labels: { name: string; colour: string }[]; at: string; previous: boolean; next: boolean; words: Record<'back' | 'previous' | 'next', string> }
 
-export type ClosedLetter = { id: string; face: string; name: string; draft: string; preview: string; when: string; files: boolean; starred: boolean }
+export type ClosedLetter = { id: string; face: string; name: string; draft: string; preview: string; when: string; files: boolean; starred: boolean; spoken: string }
 
 export type LetterHead = { face: string; name: string; address: string; when: string; to: string; open: boolean; leaving: string; starred: boolean; star: string; answer: string }
 

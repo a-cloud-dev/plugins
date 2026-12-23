@@ -37,6 +37,13 @@ test('the list shows people, subject and what is unread', async () => {
   expect(page.find('NavItem', 'Inbox (2)').props.active).toBe(true)
 })
 
+test('what signs show is also said', async () => {
+  const signed = row('7', 'Trip', { unread: false, drafts: 1, starred: true, files: true, labels: ['l-trips'] })
+  const page = await mail({ list: { rows: [signed], next: null } })
+  const data = page.find('Surface', 'Messages').props.data as { rows: { spoken: string }[] }
+  expect(data.rows[0]?.spoken).toMatch(/^Lena Park, Draft, Trip, .*, Starred, Attachments, Trips$/)
+})
+
 test('archiving takes the row away at once and offers undo', async () => {
   const page = await mail({}, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'act', data: { id: '5', act: 'archive' } })

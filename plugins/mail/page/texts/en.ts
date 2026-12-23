@@ -133,6 +133,7 @@ export const en = {
   forward: 'Forward',
   compose: 'Write',
   close: 'Close',
+  starred: 'Starred',
   'subject.change': 'Change sender or subject',
   'compose.new': 'New message',
   'compose.reply': 'Reply',

@@ -133,6 +133,7 @@ export const de = {
   forward: 'Weiterleiten',
   compose: 'Schreiben',
   close: 'Schließen',
+  starred: 'Markiert',
   'subject.change': 'Absender oder Betreff ändern',
   'compose.new': 'Neue Nachricht',
   'compose.reply': 'Antwort',

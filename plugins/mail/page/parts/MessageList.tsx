@@ -33,7 +33,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
     when: coming ? soon(t, at) : short(t, at),
     full: full(t, at),
     section: row.section,
-    spoken: [row.unread ? t('unread') : '', who, subject, full(t, at)].filter(Boolean).join(', '),
+    spoken: [row.unread ? t('unread') : '', who, row.drafts > 0 ? t('draft') : '', subject, full(t, at), row.starred ? t('starred') : '', row.files ? t('attachments') : '', ...labels.map((label) => label.name)].filter(Boolean).join(', '),
   }
 }
 

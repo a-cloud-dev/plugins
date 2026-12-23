@@ -48,16 +48,22 @@ export function Inset({ narrow, children }: { narrow: boolean; children: Childre
   )
 }
 
-export const closedOf = (t: Texts, message: Message): ClosedLetter => ({
-  id: message.id,
-  face: nameOf(message.from),
-  name: message.mine ? t('me') : nameOf(message.from),
-  draft: message.draft ? t('draft') : '',
-  preview: message.preview,
-  when: short(t, message.at),
-  files: message.files,
-  starred: message.starred,
-})
+export function closedOf(t: Texts, message: Message): ClosedLetter {
+  const name = message.mine ? t('me') : nameOf(message.from)
+  const draft = message.draft ? t('draft') : ''
+  const signs = [message.files ? t('attachments') : '', message.starred ? t('starred') : '']
+  return {
+    id: message.id,
+    face: nameOf(message.from),
+    name,
+    draft,
+    preview: message.preview,
+    when: short(t, message.at),
+    files: message.files,
+    starred: message.starred,
+    spoken: [draft, name, full(t, message.at), ...signs, message.preview].filter(Boolean).join(', '),
+  }
+}
 
 function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   const items: MenuItems = [
