@@ -1,5 +1,5 @@
 {
-  "migration": 10,
+  "migration": 11,
   "floor": 5,
   "tables": [
     {
@@ -196,6 +196,14 @@
         {
           "name": "edited_at",
           "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "origin",
+          "type": "text",
           "nullable": true,
           "unique": false,
           "index": false,

@@ -206,6 +206,7 @@ pub struct Comment {
     pub resolved_by: Option<String>,
     pub created_at: Timestamp,
     pub edited_at: Option<Timestamp>,
+    pub origin: Option<String>,
 }
 
 #[derive(Table)]

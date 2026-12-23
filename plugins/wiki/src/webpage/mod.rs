@@ -12,6 +12,7 @@ use crate::compose::Composer;
 pub use tokens::{Tag, Token, decode, tokens};
 
 pub const PERSON: &str = "@";
+pub const PERSON_LINK: &str = "import:person:";
 pub const EMBEDDED: &str = "data:";
 pub const PAGE: &str = "import:page:";
 pub const TITLE: &str = "import:title:";

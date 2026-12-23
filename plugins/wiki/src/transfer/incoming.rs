@@ -9,7 +9,7 @@ use super::archive::{self, Archive};
 use super::entities::body_text;
 use super::settle::{Asked, FileHint, settle};
 use super::unpack::blobs_of;
-use super::{Problem, reading};
+use super::{Problem, reading, talking};
 use crate::access::Access;
 use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
@@ -33,6 +33,7 @@ struct Item {
     page: Id,
 }
 
+type People = BTreeMap<String, String>;
 type Unmade = (Id, String, String, Option<String>, Option<Id>);
 type Unfilled = (Id, String, String, Json<Value>, Option<Id>);
 
@@ -41,6 +42,7 @@ pub fn step(access: &Access, transfer: &mut Transfer) -> Result<()> {
         "reading" => reading::read(transfer),
         "scanning" => reading::scan(transfer),
         "making" => make(transfer),
+        "talking" => talking::step(access, transfer),
         _ => fill(access, transfer),
     }
 }
@@ -94,13 +96,14 @@ fn fill(access: &Access, transfer: &mut Transfer) -> Result<()> {
     .bind(FILL_AT_ONCE)
     .rows()?;
     if rows.is_empty() {
-        transfer.enter("done");
+        transfer.enter("talking");
         return crate::live::tree_changed(transfer.space);
     }
     let mut archive = match &transfer.work.0.source {
         Some(source) => archive::open(source)?,
         None => None,
     };
+    let people = talking::people(transfer)?;
     let mut written = 0;
     for (id, title, source, more, page) in rows {
         if let Some(page) = page {
@@ -110,7 +113,7 @@ fn fill(access: &Access, transfer: &mut Transfer) -> Result<()> {
                 more: more.0,
                 page,
             };
-            written += fill_one(access, transfer, &item, archive.as_mut())?;
+            written += fill_one(access, transfer, (&item, &people), archive.as_mut())?;
         }
         statement("UPDATE transfer_item SET is_done = true WHERE id = $1")
             .bind(id)
@@ -134,7 +137,11 @@ fn raw_text(
     if transfer.form != "xml" {
         return Ok(archive.and_then(|held| held.text(&item.source, MOST_TEXT)));
     }
-    let range = item.source.split_once(':');
+    text_at(transfer, &item.source)
+}
+
+pub fn text_at(transfer: &Transfer, source: &str) -> Result<Option<String>> {
+    let range = source.split_once(':');
     let range = range.and_then(|(at, length)| Some((at.parse().ok()?, length.parse().ok()?)));
     let (Some((at, length)), Some(xml)): (Option<(u64, u64)>, _) = (range, &transfer.work.0.xml)
     else {
@@ -206,7 +213,7 @@ fn read_text(form: &str, text: &str) -> WebRead {
 fn settle_one(
     access: &Access,
     transfer: &mut Transfer,
-    item: &Item,
+    (item, people): (&Item, &People),
     (title, read): (&str, &mut WebRead),
     archive: Option<&mut Archive>,
 ) -> Result<()> {
@@ -218,6 +225,7 @@ fn settle_one(
         source: &item.source,
         hints: &hints,
         files: &read.files,
+        people,
     };
     let missing = settle(&asked, &mut read.blocks, archive)?;
     for name in missing {
@@ -229,7 +237,7 @@ fn settle_one(
 fn fill_one(
     access: &Access,
     transfer: &mut Transfer,
-    item: &Item,
+    (item, people): (&Item, &People),
     mut archive: Option<&mut Archive>,
 ) -> Result<usize> {
     let raw = match item.source.as_str() {
@@ -255,7 +263,13 @@ fn fill_one(
     }
     let labels: Vec<String> = from_value(item.more["labels"].clone()).unwrap_or_default();
     read.labels.extend(labels);
-    settle_one(access, transfer, item, (&title, &mut read), archive)?;
+    settle_one(
+        access,
+        transfer,
+        (item, people),
+        (&title, &mut read),
+        archive,
+    )?;
     if compose::is_empty(&read.blocks) && item.source.is_empty() {
         let label = language::pick(access.german(), "Unterseiten", "Child pages");
         read.blocks = vec![child_pages(label)];

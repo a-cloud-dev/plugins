@@ -36,9 +36,9 @@ function One({ remark, page, act, canComment }: { remark: Remark; page: PageInfo
   return (
     <Stack gap={1}>
       <Row gap={2}>
-        <Avatar name={remark.author.name} showName />
+        <Avatar name={remark.origin === null ? remark.author.name : remark.origin || t('comments.someone')} showName />
         <Text tone="muted" size="small">
-          {`${when(t, remark.created_at)}${remark.edited ? ` · ${t('comments.edited')}` : ''}`}
+          {`${when(t, remark.created_at)}${remark.edited ? ` · ${t('comments.edited')}` : ''}${remark.origin === null ? '' : ` · ${t('comments.imported')}`}`}
         </Text>
         <Spacer />
         {canComment && remark.parent === null ? <IconButton icon="check" pressed={resolved} label={t(resolved ? 'comments.reopen' : 'comments.resolve')} onPress={() => void act.run('put', `${path}/resolved`, { on: !resolved })} /> : null}
@@ -62,7 +62,7 @@ function Thread({ first, replies, page, act, canComment }: { first: Remark; repl
       {[first, ...replies].map((remark) => (
         <One key={remark.id} remark={remark} page={page} act={act} canComment={canComment} />
       ))}
-      {resolved ? <Text tone="subtle" size="small">{fill(t('comments.resolvedBy'), { name: first.resolved_by ?? '' })}</Text> : null}
+      {resolved ? <Text tone="subtle" size="small">{first.resolved_by === null ? t('comments.done') : fill(t('comments.resolvedBy'), { name: first.resolved_by })}</Text> : null}
       {canComment && !resolved ? <Note label={t('comments.reply')} me={page.me} onSend={(body) => act.run('post', `/pages/${page.id}/comments`, { body, parent: first.id })} /> : null}
     </Stack>
   )

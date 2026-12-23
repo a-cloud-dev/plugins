@@ -6,6 +6,7 @@ use acloud::serde_json::json;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
+use super::remarks::{Remark, Talk};
 use super::survey::Found;
 use crate::webpage::decode;
 
@@ -37,11 +38,13 @@ pub struct Facts {
     files: Vec<FileFact>,
     labels: BTreeMap<String, String>,
     tags: Vec<(String, String)>,
+    #[serde(default)]
+    pub talk: Talk,
 }
 
 #[derive(Default)]
-struct Object {
-    class: String,
+pub struct Object {
+    pub class: String,
     fields: BTreeMap<String, String>,
     body: Option<(u64, u64)>,
     field: String,
@@ -85,19 +88,19 @@ impl Object {
         }
     }
 
-    fn get(&self, name: &str) -> String {
+    pub fn get(&self, name: &str) -> String {
         self.fields
             .get(name)
             .map_or_else(String::new, |text| text.trim().to_owned())
     }
 
-    fn moment(&self, name: &str) -> String {
+    pub fn moment(&self, name: &str) -> String {
         let text = self.get(name);
         let whole = text.split('.').next().unwrap_or_default();
         format!("{}Z", whole.replace(' ', "T"))
     }
 
-    fn is_current(&self) -> bool {
+    pub fn is_current(&self) -> bool {
         let state = self.get("contentStatus");
         let is_old =
             !self.get("originalVersion").is_empty() || !self.get("originalVersionId").is_empty();
@@ -133,8 +136,12 @@ impl Facts {
                 self.tags
                     .extend(content.map(|content| (content, object.get("label"))));
             }
-            _ => {}
+            _ => self.talk.learn(object),
         }
+    }
+
+    pub fn remarks(&self) -> Vec<Remark> {
+        self.talk.remarks(&self.bodies)
     }
 
     fn learn_file(&mut self, id: &str, object: &Object) {

@@ -7,9 +7,9 @@ use acloud::serde_json::{from_slice, to_vec};
 
 use super::archive::{self, Archive};
 use super::entities::Facts;
-use super::insert_items;
 use super::survey::{self, Form};
 use super::unpack::{Outcome, Unpacked, blobs_of};
+use super::{Problem, insert_items, talking};
 use crate::tables::Transfer;
 
 const MOST_PAGES: usize = 10_000;
@@ -97,13 +97,30 @@ pub fn scan(transfer: &mut Transfer) -> Result<()> {
     }
     match finished {
         None => transfer.fail("unreadable"),
-        Some(true) => plan(transfer, &facts.pages())?,
+        Some(true) => {
+            plan(transfer, &facts.pages())?;
+            if transfer.state == "making" {
+                keep_talk(transfer, &facts)?;
+            }
+        }
         Some(false) => {}
     }
     if transfer.state == "scanning" {
-        let held = blobs::store("facts", "application/json", &to_vec(&facts)?)?;
-        held.keep()?;
-        transfer.work.0.facts = Some(held.id);
+        transfer.work.0.facts = Some(talking::keep("facts", &to_vec(&facts)?)?);
+    }
+    Ok(())
+}
+
+fn keep_talk(transfer: &mut Transfer, facts: &Facts) -> Result<()> {
+    let remarks = facts.remarks();
+    if facts.talk.is_cut {
+        transfer.note(Problem::new("remarks_cut", &transfer.title.clone(), ""));
+    }
+    if !facts.talk.people.is_empty() {
+        transfer.work.0.people = Some(talking::keep("people", &to_vec(&facts.talk.people)?)?);
+    }
+    if !remarks.is_empty() {
+        transfer.work.0.remarks = Some(talking::keep("remarks", &to_vec(&remarks)?)?);
     }
     Ok(())
 }

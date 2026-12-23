@@ -9,6 +9,7 @@ mod drafts;
 mod kit;
 mod pages;
 mod publishing;
+mod remarks;
 mod search;
 mod sharing;
 mod spaces;

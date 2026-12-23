@@ -73,6 +73,7 @@ export type Remark = {
   created_at: string
   edited: boolean
   mine: boolean
+  origin: string | null
   reactions: Reaction[]
 }
 

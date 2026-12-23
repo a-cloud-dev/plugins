@@ -20,7 +20,7 @@ export type TransferData = {
   made: { id: number; title: string }[]
 }
 
-const EARLY: Record<string, number> = { reading: 2, scanning: 4, making: 7, gathering: 5, joining: 97 }
+const EARLY: Record<string, number> = { reading: 2, scanning: 4, making: 7, gathering: 5, joining: 97, talking: 97 }
 
 function Running({ kind, state, total, done }: TransferData) {
   const t = useT()

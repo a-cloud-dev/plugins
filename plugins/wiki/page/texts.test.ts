@@ -17,7 +17,7 @@ const FAMILIES: Record<string, string[]> = {
   'page.': ['move', 'copy'],
   'page.is.': ['trashed', 'archived'],
   'page.watch.': ['on', 'off'],
-  'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'person', 'embedded', 'file', 'cut', 'split'],
+  'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'person', 'remark', 'remarks', 'remarks_cut', 'embedded', 'file', 'cut', 'split'],
   'restrict.': ['view', 'edit'],
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
@@ -27,7 +27,7 @@ const FAMILIES: Record<string, string[]> = {
   'role.': ['view', 'comment', 'edit', 'admin'],
   'template.group.': ['meetings', 'planning', 'decisions', 'guides', 'own'],
   'transfer.kind.': ['import', 'export'],
-  'transfer.state.': ['reading', 'scanning', 'making', 'filling', 'gathering', 'packing', 'joining'],
+  'transfer.state.': ['reading', 'scanning', 'making', 'filling', 'talking', 'gathering', 'packing', 'joining'],
   'transfer.status.': ['running', 'done', 'failed'],
   'starter.': ['blank', 'knowledge', 'personal', 'project', 'team'],
 }

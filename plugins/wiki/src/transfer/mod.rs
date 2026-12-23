@@ -5,10 +5,12 @@ mod outgoing;
 mod pack;
 mod paths;
 mod reading;
+mod remarks;
 pub mod routes;
 mod settle;
 pub mod shown;
 mod survey;
+mod talking;
 mod unpack;
 mod written;
 
@@ -52,6 +54,12 @@ pub struct Work {
     pub source: Option<String>,
     pub xml: Option<Unpacked>,
     pub facts: Option<String>,
+    #[serde(default)]
+    pub people: Option<String>,
+    #[serde(default)]
+    pub remarks: Option<String>,
+    #[serde(default)]
+    pub remarked: usize,
     pub parent: Option<Id>,
     pub page: Option<Id>,
     pub pieces: Vec<Piece>,
@@ -113,6 +121,8 @@ impl Transfer {
         blobs.extend(work.source.take());
         blobs.extend(work.xml.take().into_iter().flat_map(|xml| xml.parts));
         blobs.extend(work.facts.take());
+        blobs.extend(work.people.take());
+        blobs.extend(work.remarks.take());
         blobs.extend(work.pieces.drain(..).map(|piece| piece.blob));
         blobs.iter().try_for_each(|blob| blobs::release(blob))
     }
@@ -237,6 +247,11 @@ pub fn insert_items(transfer: Id, found: &[Found], pages: &[Id], before: usize) 
 }
 
 fn skip_broken(transfer: &mut Transfer) -> Result<bool> {
+    if transfer.state == "talking" {
+        transfer.note(Problem::new("remarks", &transfer.title.clone(), ""));
+        transfer.enter("done");
+        return Ok(true);
+    }
     if !matches!(transfer.state.as_str(), "filling" | "packing") {
         return Ok(false);
     }

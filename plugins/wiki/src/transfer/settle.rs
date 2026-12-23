@@ -6,8 +6,9 @@ use acloud::serde_json::{Value, json};
 
 use super::archive::Archive;
 use super::paths::{joined, last, media_type};
+use super::remarks::name_of;
 use crate::document::{CHILDREN, PAGE_PREFIX, UPLOAD, link_of};
-use crate::webpage::{FILE, PAGE, TITLE};
+use crate::webpage::{FILE, PAGE, PERSON_LINK, TITLE};
 use crate::{attachments, pixels};
 
 const MOST_BYTES: u64 = 25 * 1024 * 1024;
@@ -27,6 +28,7 @@ pub struct Asked<'a> {
     pub source: &'a str,
     pub hints: &'a [FileHint],
     pub files: &'a [(String, String)],
+    pub people: &'a BTreeMap<String, String>,
 }
 
 #[derive(Clone)]
@@ -132,6 +134,7 @@ impl Asked<'_> {
 fn collect(node: &Value, links: &mut BTreeSet<String>, pictures: &mut BTreeSet<String>) {
     links.extend(
         link_of(node)
+            .filter(|href| !href.starts_with(PERSON_LINK))
             .filter(|href| !is_far(href) || href.contains("pageId="))
             .map(str::to_owned),
     );
@@ -181,6 +184,11 @@ impl Settler<'_, '_> {
 
     fn walk(&mut self, node: &mut Value) {
         if let Some(address) = link_of(node).map(str::to_owned) {
+            if let Some(person) = address.strip_prefix(PERSON_LINK) {
+                let name = self.asked.map(|asked| name_of(asked.people, person));
+                let name = name.filter(|name| !name.is_empty());
+                node["text"] = json!(format!("@{}", name.as_deref().unwrap_or("…")));
+            }
             let is_own = self.asked.is_none() && address.starts_with('/');
             match self.page_of(&address) {
                 Some(page) => set_link(node, &format!("{PAGE_PREFIX}{page}")),

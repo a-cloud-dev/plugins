@@ -43,6 +43,7 @@ pub struct CommentRow {
     pub created_at: Timestamp,
     pub edited: bool,
     pub mine: bool,
+    pub origin: Option<String>,
     pub reactions: Vec<ReactionRow>,
 }
 
@@ -58,6 +59,7 @@ type Row = (
     Option<Timestamp>,
     i64,
     Option<String>,
+    Option<String>,
 );
 
 pub struct Remarks {
@@ -69,7 +71,7 @@ pub struct Remarks {
 impl Remarks {
     pub fn on(page: Id, me: &str) -> Result<Self> {
         let mut rows: Vec<Row> = statement(
-            "SELECT c.id, c.parent, c.author, c.body, c.quote, c.resolved_at, c.resolved_by, c.created_at, c.edited_at, one.total, c.block
+            "SELECT c.id, c.parent, c.author, c.body, c.quote, c.resolved_at, c.resolved_by, c.created_at, c.edited_at, one.total, c.block, c.origin
              FROM comment c JOIN (
                  SELECT id, coalesce(parent, id) AS thread, count(*) OVER () AS total,
                         sum(octet_length(body::text) + 600) OVER (ORDER BY coalesce(parent, id) DESC, id) AS size
@@ -107,7 +109,8 @@ impl Remarks {
             reactions: self.reactions.remove(&row.0.get()).unwrap_or_default(),
             id: row.0,
             parent: row.1,
-            mine: row.2 == me,
+            mine: row.2 == me && row.11.is_none(),
+            origin: row.11,
             author: names.person(&row.2),
             body: row.3.0,
             quote: row.4,
@@ -121,7 +124,7 @@ impl Remarks {
     }
 }
 
-fn check_body(body: &Value) -> Result<String> {
+pub fn check_body(body: &Value) -> Result<String> {
     document::check(body)?;
     let text = document::text_of(body);
     let length = text.chars().count();
@@ -164,9 +167,41 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
         resolved_by: None,
         created_at: Timestamp::now(),
         edited_at: None,
+        origin: None,
     })?;
     tell(access, &found, &made)?;
     crate::live::text_changed(found.page.id)?;
+    Ok(made.id)
+}
+
+pub struct Kept<'a> {
+    pub page: Id,
+    pub parent: Option<Id>,
+    pub importer: &'a str,
+    pub origin: String,
+    pub body: Value,
+    pub quote: &'a str,
+    pub is_resolved: bool,
+    pub at: Option<Timestamp>,
+}
+
+pub fn keep(kept: Kept) -> Result<Id> {
+    let at = kept.at.unwrap_or_else(Timestamp::now);
+    let quote: String = kept.quote.trim().chars().take(MOST_QUOTE).collect();
+    let is_first = kept.parent.is_none();
+    let made = Comment::insert(NewComment {
+        page: kept.page,
+        parent: kept.parent,
+        author: kept.importer.to_owned(),
+        body: Json(kept.body),
+        quote: Some(quote).filter(|quote| !quote.is_empty() && is_first),
+        block: None,
+        resolved_at: (kept.is_resolved && is_first).then_some(at),
+        resolved_by: None,
+        created_at: at,
+        edited_at: None,
+        origin: Some(kept.origin),
+    })?;
     Ok(made.id)
 }
 
@@ -203,7 +238,7 @@ fn load(access: &Access, id: Id) -> Result<(Comment, PageAccess)> {
 
 pub fn edit(access: &Access, id: Id, body: Value) -> Result<Id> {
     let (one, found) = load(access, id)?;
-    if one.author != access.me() || found.role < Role::Comment {
+    if one.origin.is_some() || one.author != access.me() || found.role < Role::Comment {
         return Err(Error::denied());
     }
     check_body(&body)?;

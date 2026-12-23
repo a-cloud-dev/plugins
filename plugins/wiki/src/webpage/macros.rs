@@ -114,7 +114,10 @@ impl Page {
             "ri:url" => Some((tag.get("ri:value").to_owned(), String::new())),
             "ri:user" => {
                 self.left_out.insert(super::PERSON.to_owned());
-                None
+                let names = ["ri:username", "ri:userkey", "ri:account-id"];
+                let person = names.map(|name| tag.get(name));
+                let person = person.into_iter().find(|key| !key.is_empty());
+                person.map(|key| (format!("{}{key}", super::PERSON_LINK), "@".to_owned()))
             }
             _ => None,
         };
