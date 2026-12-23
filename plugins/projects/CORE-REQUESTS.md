@@ -43,6 +43,8 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | An empty `MultiSelectField` in a form | In a dialog it is 32 px wide while nothing is chosen, the other fields fill the line. In a section it fills the line too. | same width as `Select` |
 | Focus for a `RichText` from the page | Key `m` to comment, as in the yardstick. | `autoFocus` or `open` |
 | Sign that a tab bar goes on, on a phone | The tabs are cut without a hint. | in the host |
+| Hover text on a `ToggleChip` | Who gave a reaction; asked for in the review of bf202ba. Until then the names stand in the menu "React". | `hint` on `ToggleChip` |
+| `RichText` in the letter of the page | The text of a comment runs in another letter than everything around it; the element draws it, the plugin cannot set it. | the letter of the page in fields and in read-only text |
 
 ## Data and server
 
@@ -63,3 +65,38 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Installing takes over 30 s while the machine is busy | `acloud-plugin dev` says "Server Error" although the install would finish. |
 | First view right after an install under load | "This app page stopped". It has not come back with the release server. |
 | The test kit has one organisation and one connection | Two people who change the same rank at the same time cannot be tested. |
+
+## Things
+
+What Projects has, what others could show of it, and what it would take from them. Nothing of this is built yet.
+
+| Kind | What it is | Card, small | Card, large | Whoever may not see it |
+| --- | --- | --- | --- | --- |
+| `issue` | an issue, by its key such as HARB-12; old keys after a move lead to it | sign of the type, key, summary, struck when done, status | also assignee, priority, due date (red when late), project, progress of its subtasks | "No access" |
+| `project` | a project, by its key | colour, name, key | also lead, open and finished issues, running sprint with days left | "No access" |
+| `sprint` | a sprint of a project | name, state, days left | also goal, finished of all points | "No access" |
+| `release` | a version of a project | name, date, finished of all | also driver, approvals | "No access" |
+| `goal` | a goal of the organisation | name, state | also owner, progress | "No access" |
+
+A security level can hide a single issue from people who see its project, so a card is always asked for by the reader, never kept for all.
+
+Buttons on things of others:
+
+| On | Button | What it does |
+| --- | --- | --- |
+| mail, chat message, page, event, file | Create issue | opens the short dialog with the title filled in and a link back to the thing |
+| mail, chat message, page, event, file | Link to issue | searches an issue and links both ways |
+| person | Open issues | the issues assigned to the person, only those the reader may see |
+
+Slots of Projects, which other apps can fill:
+
+| Slot | About | Where | How large |
+| --- | --- | --- | --- |
+| `issue.panel` | one issue | in the column of details, below the fields | column width 280 to 400 px, up to 300 px high, folded when empty |
+| `issue.activity` | one issue | a tab beside comments, history and work log | width of the text, any height |
+| `issue.links` | one issue | rows among the linked things | one line each |
+| `project.page` | one project | a tab of the project | the whole page |
+| `project.summary` | one project | a section on the summary | half the page, up to 400 px high |
+| `dashboard.gadget` | the reader | a tile of a dashboard | a third to the whole width, 200 to 400 px high |
+
+What Projects would put into slots of others: the open issues of a project beside a page of the wiki, the issues due on a day in the calendar, the issues of a channel beside a chat.

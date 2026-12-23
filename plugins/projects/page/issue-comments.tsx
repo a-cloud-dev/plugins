@@ -18,11 +18,12 @@ function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
   const { act, error } = useAct()
   const [answering, setAnswering] = useState(false)
   if (!may(data.project, 'comment') || data.detail.issue.archived || data.project.archived) return comment.reactions.length === 0 ? null : <Text tone="muted" size="small">{comment.reactions.map(({ sign, count }) => `${sign} ${count}`).join('  ')}</Text>
-  const names = [...new Set(comment.reactions.flatMap(({ people }) => people))]
-  const react = (sign: string) => {
-    const given = !comment.reactions.some((reaction) => reaction.sign === sign && reaction.mine)
-    void act('put', put(`/comments/${comment.id}/reaction`), { sign, given, back })
+  const given = (sign: string) => comment.reactions.some((reaction) => reaction.sign === sign && reaction.mine)
+  const named = (sign: string, name: string) => {
+    const people = comment.reactions.find((reaction) => reaction.sign === sign)?.people ?? []
+    return people.length === 0 ? `${sign} ${name}` : `${sign} ${people.slice(0, MOST_NAMES).join(', ')}`
   }
+  const react = (sign: string) => void act('put', put(`/comments/${comment.id}/reaction`), { sign, given: !given(sign), back })
   const answer = async (body: Doc | null) => {
     if (body && (await act('post', post(`/comments/${comment.id}/answers`), { body, audience: 0, back }))) setAnswering(false)
   }
@@ -30,9 +31,8 @@ function Below({ comment, data, back }: IssueProps & { comment: Comment }) {
     <Stack gap={1}>
       <Row gap={1} wrap>
         {comment.reactions.map(({ sign, count, mine }) => <ToggleChip key={sign} label={`${sign} ${count}`} pressed={mine} onChange={() => react(sign)} />)}
-        {names.length > 0 && names.length <= MOST_NAMES ? <Text tone="muted" size="small">{names.join(', ')}</Text> : null}
-        <Button variant="text" onPress={() => setAnswering(!answering)}>{t('prj.comment.answer')}</Button>
-        <Menu label={t('prj.comment.react')} items={SIGNS.map(([sign, name]) => ({ id: sign, label: `${sign} ${t(`prj.reaction.${name}`)}`, checked: comment.reactions.some((reaction) => reaction.sign === sign && reaction.mine) }))} onChoose={react} />
+        <Menu label={t('prj.comment.react')} items={SIGNS.map(([sign, name]) => ({ id: sign, label: named(sign, t(`prj.reaction.${name}`)), checked: given(sign) }))} onChoose={react} />
+        <Button variant="outlined" onPress={() => setAnswering(!answering)}>{t('prj.comment.answer')}</Button>
       </Row>
       {error ? <Callout tone="danger">{error}</Callout> : null}
       {answering ? <Rich label={t('prj.comment.answer')} placeholder={t('prj.comment.answer')} autoFocus value={null} projectKey={data.project.key} onSave={(body) => void answer(body)} /> : null}

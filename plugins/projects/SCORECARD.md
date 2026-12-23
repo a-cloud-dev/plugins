@@ -20,7 +20,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Create in a line of the backlog, a column, a day. *Create, edit, and delete work items on the board* | 3 | equal | `page/page.test.ts`, B: typed in the backlog, in a sprint, at the foot of a column, with the plus of a day. The card stood there after 246 ms and the line keeps the focus |
 | Edit every field in place. *Create, edit, and delete work items on the board* | 3 | equal | `tests/domain.rs`, B |
 | Change the status. *Transition an issue*° | 3 | equal | `tests/workflow.rs`, B: by drag, choice and key `s`; a step can ask for fields |
-| Comment, edit, delete, mention. *Watch, share and comment on a Jira work item*° | 3 | equal | `tests/collaboration.rs`, `page/issue.test.ts`, B: answers below a comment, six reactions with the names of up to three people, key `m`. An answer never reaches more people than the comment it answers; `11-comments`. Jira offers every emoji |
+| Comment, edit, delete, mention. *Watch, share and comment on a Jira work item*° | 3 | equal | `tests/collaboration.rs`, `page/issue.test.ts`, B: answers below a comment, six reactions, their names stand in the menu (a hover text needs the core), key `m`. An answer never reaches more people than the comment it answers; `11-comments`. Jira offers every emoji |
 | Restrict a comment to a role | 2 | equal | `tests/collaboration.rs`: not found by the search and not told to others |
 | Watch, vote, share | 2 | equal | `tests/collaboration.rs`, B; sharing is copying the address, there too |
 | Activity: comments, history, work log. *What are the different types of activity on an issue*° | 2 | equal | `tests/domain.rs`, B; also all in one stream. Runs of rules are in the log of the project, not on the issue |
@@ -111,6 +111,29 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | missing | can be built |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
 | Webhooks, coding tools. *Integrate your work items and development tools* | 1 | missing | stage 5 |
+
+## What the open lines wait for
+
+| Line | Waits for |
+| --- | --- |
+| Board, empty column (3) | element: `Board` |
+| Filter by person (3) | element: faces as filters |
+| List, cells in place (3) | element: `Table` |
+| Query, `membersOf` (3) | platform: members of a group |
+| Calendar, month (2) | element: `Calendar` |
+| Summary, ring (2) | element: `Chart` |
+| Burndown in steps (2) | element: `Chart` |
+| Releases, related links (2) | element: links to the web |
+| Attachments, file from Drive (2) | us |
+| Keys (2) | us |
+| Dashboards, more gadgets (2) | us |
+| Automation, web requests (2) | us |
+| Forms (2), development panel (2) | us, stage 5 |
+| Colour rows by a rule (1) | element: `Table` |
+| Smart links (1) | platform: things |
+| Chat and mail (1) | platform: things, mail in |
+| 5,000 on a board (1) | platform: longer messages |
+| Points per person, plan, export, import, templates, shortcuts, webhooks (1) | us |
 
 ## Effort of the main tasks
 
