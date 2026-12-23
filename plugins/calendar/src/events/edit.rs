@@ -1,4 +1,3 @@
-use acloud::collections::scheduling::{self, Rsvp};
 use acloud::prelude::*;
 use acloud::{Timestamp, Uuid};
 use serde::Deserialize;
@@ -6,6 +5,7 @@ use serde::Deserialize;
 use super::commit::{Write, commit, settle, unless_stale};
 use super::{Changes, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
+use crate::provider::{self, Reply as Answer, Stored};
 
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -50,7 +50,7 @@ fn new_uid() -> String {
     Uuid::random().to_string()
 }
 
-fn load(calendar: &str, uid: &str, sequence: i64) -> Result<acloud::collections::Object> {
+fn load(calendar: &str, uid: &str, sequence: i64) -> Result<Stored> {
     let object = one(calendar, uid)?;
     if shown(&object)?.sequence != sequence {
         return Err(Error::conflict("somebody changed the event"));
@@ -128,13 +128,13 @@ pub fn delete(wanted: &Delete) -> Result<Changes> {
 
 pub fn answer(wanted: &Reply) -> Result<Changes> {
     let reply = match wanted.status.as_str() {
-        "accepted" => Rsvp::Accepted,
-        "tentative" => Rsvp::Tentative,
-        "declined" => Rsvp::Declined,
+        "accepted" => Answer::Accepted,
+        "tentative" => Answer::Tentative,
+        "declined" => Answer::Declined,
         _ => return Err(Error::invalid("answer accepted, tentative or declined")),
     };
     let object = one(&wanted.calendar_id, &wanted.uid)?;
-    let applied = scheduling::respond(&object.key, reply)?;
+    let not_notified = provider::respond(&object.key, reply)?;
     let data = object.data.clone();
-    settle(&[Write::Replace { object, data }], applied.not_notified)
+    settle(&[Write::Replace { object, data }], not_notified)
 }

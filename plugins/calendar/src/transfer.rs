@@ -2,15 +2,13 @@ use std::collections::HashMap;
 
 use acloud::Timestamp;
 use acloud::blobs::{self, Blob};
-use acloud::collections::{self, Batch, Key, Object};
 use acloud::prelude::*;
 
 use crate::calendars;
 use crate::ical::{self, Entry};
+use crate::provider::{self, AT_ONCE, Batch, Key, Role, Stored};
 use crate::work::jobs;
 
-const AT_ONCE: usize = 200;
-const PAGE: u32 = 200;
 const KEPT_SECONDS: i64 = 86_400;
 
 #[acloud::data]
@@ -26,32 +24,25 @@ pub struct Imported {
     pub skipped: usize,
 }
 
-fn present(calendar: &str, entries: &[Entry]) -> Result<HashMap<String, Object>> {
-    let mut wanted: Vec<Key> = entries
+fn present(calendar: &str, entries: &[Entry]) -> Result<HashMap<String, Stored>> {
+    let wanted: Vec<Key> = entries
         .iter()
         .map(|entry| Key::new(calendar, &entry.uid))
         .collect();
-    let mut found = HashMap::new();
-    while !wanted.is_empty() {
-        let page = collections::get(&wanted)?;
-        found.extend(
-            page.items
-                .into_iter()
-                .map(|object| (object.key.uid.clone(), object)),
-        );
-        wanted = page.rest;
-    }
-    Ok(found)
+    let found = provider::get(&wanted)?.into_iter();
+    Ok(found
+        .map(|object| (object.key.uid.clone(), object))
+        .collect())
 }
 
-fn put(batch: Batch, calendar: &str, entry: &Entry, old: Option<&Object>) -> Batch {
+fn put(batch: Batch, calendar: &str, entry: &Entry, old: Option<&Stored>) -> Batch {
     match old {
         Some(object) => batch.replace(object, entry.data.clone()),
         None => batch.add(calendar, &entry.uid, entry.data.clone()),
     }
 }
 
-fn one_by_one(calendar: &str, entries: &[Entry], old: &HashMap<String, Object>) -> Imported {
+fn one_by_one(calendar: &str, entries: &[Entry], old: &HashMap<String, Stored>) -> Imported {
     entries.iter().fold(Imported::default(), |done, entry| {
         let known = old.get(&entry.uid);
         match put(Batch::new(), calendar, entry, known).quietly().apply() {
@@ -79,7 +70,7 @@ fn plus(sum: &Imported, done: &Imported) -> Imported {
     }
 }
 
-fn save(calendar: &str, entries: &[Entry], old: &HashMap<String, Object>) -> Imported {
+fn save(calendar: &str, entries: &[Entry], old: &HashMap<String, Stored>) -> Imported {
     if entries.is_empty() {
         return Imported::default();
     }
@@ -129,26 +120,13 @@ pub fn import(calendar: &str, text: &str) -> Result<Imported> {
 
 pub fn export(calendar: &str) -> Result<Blob> {
     let found = calendars::one(calendar)?;
-    if found.role == collections::Role::Busy {
+    if found.role == Role::Busy {
         return Err(Error::denied());
     }
-    let mut events = Vec::new();
-    let mut after = None;
-    loop {
-        let page = collections::objects(calendar, after.as_deref(), PAGE)?;
-        events.extend(
-            page.items
-                .into_iter()
-                .filter(|object| object.component == "VEVENT")
-                .map(|object| object.data),
-        );
-        after = page.next;
-        if after.is_none() {
-            break;
-        }
-    }
-    let name = format!("{}.ics", found.name.replace(['/', '\\'], "-"));
-    let text = ical::merge(&found.name, &events);
+    let stored = provider::events_of(calendar)?.into_iter();
+    let events: Vec<String> = stored.map(|object| object.data).collect();
+    let name = format!("{}.ics", found.details.name.replace(['/', '\\'], "-"));
+    let text = ical::merge(&found.details.name, &events);
     let made = blobs::store(&name, "text/calendar", text.as_bytes())?;
     made.keep()?;
     let gone = Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + KEPT_SECONDS);

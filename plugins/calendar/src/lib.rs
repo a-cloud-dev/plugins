@@ -3,6 +3,7 @@ mod calendars;
 mod events;
 mod ical;
 mod people;
+mod provider;
 mod screens;
 mod settings;
 mod sharing;

@@ -1,9 +1,9 @@
 use acloud::ErrorKind;
-use acloud::collections::{Batch, Object};
 use acloud::prelude::*;
 
 use super::undo::{self, Held, Kept, Step};
 use super::{Change, Changes, found, shown};
+use crate::provider::{Batch, Stored};
 
 pub enum Write {
     Add {
@@ -12,16 +12,16 @@ pub enum Write {
         data: String,
     },
     Replace {
-        object: Object,
+        object: Stored,
         data: String,
     },
     Relocate {
-        object: Object,
+        object: Stored,
         calendar: String,
         data: String,
     },
     Remove {
-        object: Object,
+        object: Stored,
     },
 }
 
@@ -41,7 +41,7 @@ impl Write {
             Self::Replace { object, .. }
             | Self::Relocate { object, .. }
             | Self::Remove { object } => Some(Kept {
-                calendar: object.key.collection.clone(),
+                calendar: object.key.calendar.clone(),
                 data: object.data.clone(),
             }),
         }
@@ -50,7 +50,7 @@ impl Write {
     fn home(&self) -> Option<&str> {
         match self {
             Self::Add { calendar, .. } | Self::Relocate { calendar, .. } => Some(calendar),
-            Self::Replace { object, .. } => Some(&object.key.collection),
+            Self::Replace { object, .. } => Some(&object.key.calendar),
             Self::Remove { .. } => None,
         }
     }
@@ -80,7 +80,7 @@ fn relocate(writes: &[Write]) -> Result<()> {
         else {
             continue;
         };
-        let current = super::one(&object.key.collection, &object.key.uid)?;
+        let current = super::one(&object.key.calendar, &object.key.uid)?;
         Batch::new().move_to(&current, calendar).apply()?;
     }
     Ok(())
@@ -112,7 +112,7 @@ fn outcome(write: &Write) -> Result<(Vec<Change>, Step)> {
         uid: write.uid().to_owned(),
         before,
         after: after.map(|object| Held {
-            calendar: object.key.collection,
+            calendar: object.key.calendar,
             etag: object.etag,
         }),
     };
@@ -120,9 +120,9 @@ fn outcome(write: &Write) -> Result<(Vec<Change>, Step)> {
 }
 
 pub fn commit(writes: &[Write]) -> Result<Changes> {
-    let applied = first(writes).apply()?;
+    let not_notified = first(writes).apply()?;
     relocate(writes)?;
-    settle(writes, applied.not_notified)
+    settle(writes, not_notified)
 }
 
 pub fn settle(writes: &[Write], not_notified: Vec<String>) -> Result<Changes> {

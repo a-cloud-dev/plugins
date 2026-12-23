@@ -61,7 +61,6 @@ fn calendar(asked: &Asked) -> Result<Calendar> {
 #[acloud::pages]
 mod pages {
     use acloud::Subject;
-    use acloud::collections;
     use acloud::pages::{Answer, Presentation, data, done, show};
     use acloud::prelude::*;
 
@@ -72,6 +71,7 @@ mod pages {
     use crate::events::range::{self, Asked as Span};
     use crate::events::{search, undo};
     use crate::people;
+    use crate::provider;
     use crate::settings::{self, Settings};
     use crate::sharing::{self, Wanted as Share};
     use crate::transfer::{self, Text};
@@ -80,9 +80,15 @@ mod pages {
     fn home(asked: Query<Asked>) -> Result<Answer> {
         let shown = super::calendar(&asked)?;
         let start = show(&shown)?;
-        Ok(shown.calendars.iter().fold(start, |answer, found| {
-            answer.watch(Subject::new("calendar", &found.id), &["seen"])
-        }))
+        let held = shown
+            .calendars
+            .iter()
+            .map(|found| Subject::new("calendar", &found.id));
+        let lists = sharing::lists_of(&acloud::me()?.id);
+        Ok(lists
+            .into_iter()
+            .chain(held)
+            .fold(start, |answer, about| answer.watch(about, &["seen"])))
     }
 
     #[get("/calendars", read_only)]
@@ -102,13 +108,13 @@ mod pages {
 
     #[delete("/calendars/{id}")]
     fn delete_calendar(id: String) -> Result<Answer> {
-        collections::delete(&id)?;
+        calendars::delete(&id)?;
         Ok(done())
     }
 
     #[post("/calendars/{id}/leave")]
     fn leave_calendar(id: String) -> Result<Answer> {
-        collections::leave(&id)?;
+        provider::leave(&id)?;
         Ok(done())
     }
 

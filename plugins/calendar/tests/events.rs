@@ -75,6 +75,31 @@ fn one_day_of_a_series_is_moved_and_the_rest_is_split_off() {
 }
 
 #[test]
+fn a_series_gets_another_rule_with_an_end() {
+    let mut w = World::new();
+    let own = w.own();
+    let made = w.create(&own, fields("Standup", "2027-03-01T09:00:00"), daily(10));
+    let input = json!({
+        "calendarId": own, "uid": made["uid"], "scope": "all",
+        "recurrenceId": "2027-03-03T09:00:00", "patch": {"title": "Standup"},
+        "recurrenceRules": [{"frequency": "weekly", "byDay": [{"day": "mo"}, {"day": "th"}], "until": "2027-03-12T23:59:59"}],
+        "moveTo": null, "expectedSequence": made["sequence"]
+    });
+
+    let saved = w.call(Method::Put, "/events", &input);
+
+    let series = &saved["changes"][0]["after"];
+    assert_eq!(series["start"], "2027-03-01T09:00:00");
+    let rule = &series["recurrenceRules"][0];
+    assert_eq!(rule["byDay"], json!([{"day": "mo"}, {"day": "th"}]));
+    assert_eq!(rule["until"], "2027-03-12T23:59:59");
+    assert!(
+        rule.get("count")
+            .is_none_or(acloud::serde_json::Value::is_null)
+    );
+}
+
+#[test]
 fn a_deleted_event_comes_back_with_undo() {
     let mut w = World::new();
     let own = w.own();

@@ -1,7 +1,8 @@
-use acloud::collections::scheduling;
+use acloud::Timestamp;
 use acloud::directory::{self, Party, PartyKind};
 use acloud::prelude::*;
-use acloud::{Timestamp, collections};
+
+use crate::provider::{self, Taken};
 
 const FOUND: u32 = 20;
 const MOST_PEOPLE: usize = 50;
@@ -39,7 +40,7 @@ pub struct Busy {
 
 pub fn myself() -> Result<Me> {
     let actor = me()?;
-    let addresses = scheduling::my_addresses()?;
+    let addresses = provider::my_addresses()?;
     Ok(Me {
         id: actor.id,
         name: actor.name,
@@ -65,7 +66,7 @@ pub fn find(text: &str) -> Result<Vec<PartyView>> {
         .filter(|party| is_person(party))
         .map(|party| party.id.as_str())
         .collect();
-    let mut addresses = scheduling::addresses(&people)?.into_iter();
+    let mut addresses = provider::addresses(&people)?.into_iter();
     Ok(found
         .iter()
         .map(|party| PartyView {
@@ -84,7 +85,7 @@ pub fn find(text: &str) -> Result<Vec<PartyView>> {
         .collect())
 }
 
-fn intervals(spans: Vec<collections::scheduling::Busy>) -> Vec<Interval> {
+fn intervals(spans: Vec<Taken>) -> Vec<Interval> {
     spans
         .into_iter()
         .map(|span| Interval {
@@ -106,7 +107,7 @@ pub fn busy(people: &str, from: i64, to: i64) -> Result<Vec<Busy>> {
         return Err(Error::invalid("ask for up to 50 people and a span of time"));
     }
     let at = Timestamp::from_unix_seconds;
-    Ok(scheduling::free_busy(&wanted, at(from), at(to))?
+    Ok(provider::free_times(&wanted, at(from), at(to))?
         .into_iter()
         .map(|found| Busy {
             id: if found.person == own {
@@ -115,7 +116,7 @@ pub fn busy(people: &str, from: i64, to: i64) -> Result<Vec<Busy>> {
                 found.person
             },
             visible: found.visible,
-            intervals: intervals(found.spans),
+            intervals: intervals(found.taken),
         })
         .collect())
 }

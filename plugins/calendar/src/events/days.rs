@@ -1,7 +1,6 @@
 use std::collections::BTreeMap;
 
 use acloud::Timestamp;
-use acloud::collections::{self, Key, Object, Occurrence, Span};
 use acloud::prelude::*;
 use chrono::{DateTime, Offset, TimeZone};
 use chrono_tz::Tz;
@@ -10,6 +9,7 @@ use serde::Serialize;
 use super::range::check_span;
 use crate::calendars;
 use crate::ical;
+use crate::provider::{self, Key, Occurrence, Span, Stored};
 
 const DAY: i64 = 86_400;
 const LONGEST_SHOWN: i64 = 31;
@@ -53,23 +53,22 @@ fn days_of(taken: &Occurrence, zone: Option<Tz>) -> std::ops::RangeInclusive<i64
     first..=end.min(first + LONGEST_SHOWN)
 }
 
-fn zones(objects: &[Object], zone: Tz) -> BTreeMap<&Key, Option<Tz>> {
+fn zones(objects: &[Stored], zone: Tz) -> BTreeMap<&Key, Option<Tz>> {
     objects
         .iter()
-        .filter(|object| object.component == "VEVENT")
         .map(|object| (&object.key, (!has_wall_clock(&object.data)).then_some(zone)))
         .collect()
 }
 
 fn add(days: &mut Days, span: &Span, zone: Tz) {
-    let zones = zones(&span.objects, zone);
+    let zones = zones(&span.events, zone);
     for taken in &span.occurrences {
         let Some(zone) = zones.get(&taken.key) else {
             continue;
         };
         let counts = days
             .calendars
-            .entry(taken.key.collection.clone())
+            .entry(taken.key.calendar.clone())
             .or_default();
         for day in days_of(taken, *zone) {
             *counts.entry(day).or_default() += 1;
@@ -91,7 +90,7 @@ pub fn count(asked: &Asked) -> Result<Days> {
     );
     let mut after = None;
     while !ids.is_empty() {
-        let span = collections::between(&ids, from, to, after.as_deref())?;
+        let span = provider::between(&ids, from, to, after.as_deref())?;
         add(&mut days, &span, zone);
         after = span.next;
         if after.is_none() {

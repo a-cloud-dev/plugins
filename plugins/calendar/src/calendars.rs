@@ -1,9 +1,8 @@
-use acloud::collections::{self, Collection, Details, Kind, Role};
 use acloud::prelude::*;
 
-use crate::settings;
+use crate::provider::{self, Calendar, Details, Role};
+use crate::{settings, sharing};
 
-const EVENTS: &str = "VEVENT";
 const DEFAULT_COLOR: &str = "#1a73e8";
 const COLORS: [&str; 8] = [
     "#3d9a5b", "#8a5cc6", "#d4940f", "#2e9a92", "#dc7633", "#c65a8c", "#d4544e", "#3b7bd4",
@@ -64,18 +63,19 @@ fn is_color(text: &str) -> bool {
         .is_some_and(|rest| rest.len() == 6 && rest.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
-fn view(found: Collection, hidden: &[String]) -> CalendarView {
+fn view(found: Calendar, hidden: &[String]) -> CalendarView {
     let is_mine = found.role == Role::Owner;
     let color = found
+        .details
         .color
         .get(..7)
         .filter(|color| is_color(color))
         .unwrap_or(DEFAULT_COLOR);
     CalendarView {
         name: if is_mine {
-            found.name.clone()
+            found.details.name.clone()
         } else {
-            format!("{} ({})", found.name, found.owner_name)
+            format!("{} ({})", found.details.name, found.owner_name)
         },
         color: color.to_owned(),
         kind: if is_mine { "personal" } else { "person" }.to_owned(),
@@ -84,22 +84,16 @@ fn view(found: Collection, hidden: &[String]) -> CalendarView {
         is_visible: !hidden.contains(&found.id),
         owner: (!is_mine).then_some(found.owner),
         leavable: !is_mine,
-        time_zone: Some(found.timezone).filter(|zone| !zone.is_empty()),
+        time_zone: Some(found.details.timezone).filter(|zone| !zone.is_empty()),
         id: found.id,
     }
 }
 
-pub fn held() -> Result<Vec<Collection>> {
-    let takes_events = |found: &Collection| {
-        found.components.is_empty() || found.components.iter().any(|name| name == EVENTS)
-    };
-    Ok(collections::all(Kind::Calendar)?
-        .into_iter()
-        .filter(takes_events)
-        .collect())
+pub fn held() -> Result<Vec<Calendar>> {
+    provider::calendars()
 }
 
-pub fn one(id: &str) -> Result<Collection> {
+pub fn one(id: &str) -> Result<Calendar> {
     held()?
         .into_iter()
         .find(|found| found.id == id)
@@ -148,15 +142,12 @@ fn check(wanted: &Wanted) -> Result<()> {
 
 pub fn create(wanted: &Wanted) -> Result<CalendarView> {
     check(wanted)?;
-    let made = collections::create(
-        Kind::Calendar,
-        &Details {
-            name: wanted.name.trim().to_owned(),
-            description: String::new(),
-            color: wanted.color.clone(),
-            timezone: me()?.time_zone.unwrap_or_default(),
-        },
-    )?;
+    let made = provider::create(Details {
+        name: wanted.name.trim().to_owned(),
+        description: String::new(),
+        color: wanted.color.clone(),
+        timezone: me()?.time_zone.unwrap_or_default(),
+    })?;
     Ok(view(made, &[]))
 }
 
@@ -166,22 +157,32 @@ pub fn update(id: &str, wanted: &Wanted) -> Result<CalendarView> {
     let shown = list()?.into_iter().find(|shown| shown.id == id);
     let is_shown_name = shown.as_ref().is_some_and(|one| one.name == wanted.name);
     let is_shown_color = shown.is_some_and(|one| one.color == wanted.color);
-    let saved = collections::update(
+    let saved = provider::update(
         id,
-        &Details {
+        Details {
             name: if is_shown_name {
-                found.name
+                found.details.name
             } else {
                 wanted.name.trim().to_owned()
             },
             color: if is_shown_color {
-                found.color
+                found.details.color
             } else {
                 wanted.color.clone()
             },
-            description: found.description,
-            timezone: found.timezone,
+            description: found.details.description,
+            timezone: found.details.timezone,
         },
     )?;
     Ok(view(saved, &settings::mine()?.hidden))
+}
+
+pub fn delete(id: &str) -> Result<()> {
+    let shares = if one(id)?.role == Role::Owner {
+        sharing::list(id)?
+    } else {
+        Vec::new()
+    };
+    provider::delete(id)?;
+    shares.iter().try_for_each(sharing::tell)
 }

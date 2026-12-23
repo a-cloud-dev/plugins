@@ -1,4 +1,3 @@
-use acloud::collections;
 use acloud::prelude::*;
 use acloud::{Timestamp, log};
 use serde::Serialize;
@@ -6,6 +5,7 @@ use serde::Serialize;
 use super::shown;
 use crate::calendars;
 use crate::ical::EventView;
+use crate::provider;
 
 const LONGEST_SPAN: i64 = 420 * 86_400;
 
@@ -40,11 +40,10 @@ pub fn between(asked: &Asked) -> Result<EventRange> {
         });
     }
     let at = Timestamp::from_unix_seconds;
-    let span = collections::between(&ids, at(asked.from), at(asked.to), asked.after.as_deref())?;
+    let span = provider::between(&ids, at(asked.from), at(asked.to), asked.after.as_deref())?;
     let events = span
-        .objects
+        .events
         .iter()
-        .filter(|object| object.component == "VEVENT")
         .filter_map(|object| {
             shown(object)
                 .inspect_err(|error| log::warn!("unreadable event: {}", error.message()))

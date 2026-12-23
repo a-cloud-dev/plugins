@@ -5,11 +5,11 @@ pub mod range;
 pub mod search;
 pub mod undo;
 
-use acloud::collections::{self, Key, Object};
 use acloud::prelude::*;
 use serde::Serialize;
 
 use crate::ical::{self, EventView};
+use crate::provider::{self, Key, Stored};
 
 #[derive(Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -44,12 +44,12 @@ impl Changes {
     }
 }
 
-fn found(calendar: &str, uid: &str) -> Result<Option<Object>> {
+fn found(calendar: &str, uid: &str) -> Result<Option<Stored>> {
     let key = Key::new(calendar, uid);
-    Ok(collections::get(&[key])?.items.into_iter().next())
+    Ok(provider::get(&[key])?.into_iter().next())
 }
 
-fn one(calendar: &str, uid: &str) -> Result<Object> {
+fn one(calendar: &str, uid: &str) -> Result<Stored> {
     let object = found(calendar, uid)?.ok_or_else(Error::not_found)?;
     if object.masked {
         return Err(Error::denied());
@@ -57,6 +57,6 @@ fn one(calendar: &str, uid: &str) -> Result<Object> {
     Ok(object)
 }
 
-fn shown(object: &Object) -> Result<EventView> {
-    ical::view(&object.data, &object.key.collection)
+fn shown(object: &Stored) -> Result<EventView> {
+    ical::view(&object.data, &object.key.calendar)
 }

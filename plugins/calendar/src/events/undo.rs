@@ -1,8 +1,8 @@
-use acloud::collections::Object;
 use acloud::prelude::*;
 
 use super::commit::{Write, commit, unless_stale};
 use super::{Changes, found};
+use crate::provider::Stored;
 use crate::tables::{NewUndo, Undo};
 
 const REMEMBERED: i64 = 50;
@@ -45,7 +45,7 @@ pub fn record(steps: Vec<Step>) -> Result<String> {
     Ok(made.id.to_string())
 }
 
-fn unchanged(step: &Step) -> Result<Option<Object>> {
+fn unchanged(step: &Step) -> Result<Option<Stored>> {
     let changed = || Error::conflict("somebody changed the event");
     match &step.after {
         Some(held) => found(&held.calendar, &step.uid)?
@@ -65,7 +65,7 @@ fn backwards(step: Step) -> Result<Option<Write>> {
             uid: step.uid.clone(),
             data: kept.data.clone(),
         }),
-        (Some(kept), Some(object)) if object.key.collection == kept.calendar => {
+        (Some(kept), Some(object)) if object.key.calendar == kept.calendar => {
             Some(Write::Replace {
                 object,
                 data: kept.data.clone(),

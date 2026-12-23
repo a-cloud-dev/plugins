@@ -1,6 +1,8 @@
-use acloud::collections::{self, Role, Share};
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
+use acloud::{Subject, live};
+
+use crate::provider::{self, Role, Share};
 
 #[acloud::data]
 pub struct ShareView {
@@ -47,11 +49,23 @@ fn view(share: Share) -> ShareView {
     }
 }
 
+const GROUPS: &str = "groups";
+
+pub fn lists_of(person: &str) -> [Subject; 2] {
+    [person, GROUPS].map(|id| Subject::new("calendars", id))
+}
+
+pub fn tell(share: &ShareView) -> Result<()> {
+    let id = if share.kind == "user" {
+        share.party.as_str()
+    } else {
+        GROUPS
+    };
+    live::changed(Subject::new("calendars", id))
+}
+
 pub fn list(calendar: &str) -> Result<Vec<ShareView>> {
-    Ok(collections::shares(calendar)?
-        .into_iter()
-        .map(view)
-        .collect())
+    Ok(provider::shares(calendar)?.into_iter().map(view).collect())
 }
 
 pub fn grant(calendar: &str, wanted: &Wanted) -> Result<Vec<ShareView>> {
@@ -65,11 +79,21 @@ pub fn grant(calendar: &str, wanted: &Wanted) -> Result<Vec<ShareView>> {
         "group" => Grantee::Group(wanted.id.clone()),
         _ => return Err(Error::invalid("share with a person or a group")),
     };
-    collections::grant(calendar, &grantee, role)?;
-    list(calendar)
+    provider::grant(calendar, &grantee, role)?;
+    let shares = list(calendar)?;
+    shares
+        .iter()
+        .filter(|share| share.kind == wanted.kind && share.party == wanted.id)
+        .try_for_each(tell)?;
+    Ok(shares)
 }
 
 pub fn revoke(calendar: &str, share: &str) -> Result<Vec<ShareView>> {
-    collections::revoke(calendar, share)?;
+    let before = list(calendar)?;
+    provider::revoke(calendar, share)?;
+    before
+        .iter()
+        .filter(|held| held.id == share)
+        .try_for_each(tell)?;
     list(calendar)
 }

@@ -82,6 +82,23 @@ fn a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared() {
 }
 
 #[test]
+fn whoever_sees_only_free_and_busy_learns_no_titles() {
+    let mut w = World::new();
+    let own = w.own();
+    w.create(&own, fields("Surprise", "2027-03-02T09:00:00"), json!([]));
+    share(&mut w, &own, "busy");
+    w.act(BEN);
+
+    let seen = Value::from(w.events(MARCH, APRIL)).to_string();
+    let found = w.read("/search?q=Surprise");
+    let exported = w.visit(Method::Get, &format!("/calendars/{own}/export"), &json!({}));
+
+    assert!(!seen.contains("Surprise"), "{seen}");
+    assert!(!found.to_string().contains("Surprise"), "{found}");
+    assert!(!matches!(exported, Answer::Data(_)), "{exported:?}");
+}
+
+#[test]
 fn the_undo_of_somebody_else_is_not_found() {
     let mut w = World::new();
     let own = w.own();

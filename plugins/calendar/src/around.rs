@@ -1,11 +1,11 @@
-use acloud::collections::{self, Alarm};
 use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::shell::AgendaEntry;
-use acloud::{Subject, Timestamp};
+use acloud::{Subject, Timestamp, live};
 
 use crate::calendars;
 use crate::ical;
+use crate::provider::{self, Reminder};
 use crate::settings;
 
 #[acloud::shell]
@@ -20,16 +20,8 @@ mod home {
     }
 }
 
-#[acloud::events]
-mod heard {
-    use acloud::events::platform;
-    use acloud::prelude::*;
-    use acloud::{Subject, live};
-
-    #[on(platform::COLLECTION_CHANGED)]
-    fn calendar_changed(calendar: String) -> Result<()> {
-        live::changed(Subject::new("calendar", calendar))
-    }
+pub fn changed(calendar: &str) -> Result<()> {
+    live::changed(Subject::new("calendar", calendar))
 }
 
 fn path(uid: &str, start: Timestamp) -> String {
@@ -45,12 +37,12 @@ fn path(uid: &str, start: Timestamp) -> String {
     format!("/?event={encoded}&at={}", start.unix_seconds())
 }
 
-#[acloud::on_alarm]
-fn remind(alarm: Alarm) -> Result<()> {
-    Notification::new("reminder", &alarm.about, path(&alarm.key.uid, alarm.start))
-        .argument("title", &alarm.title)
-        .key(&alarm.id)
-        .send(&[alarm.person])
+pub fn remind(reminder: &Reminder) -> Result<()> {
+    let about = Subject::new("calendar", &reminder.key.calendar);
+    Notification::new("reminder", &about, path(&reminder.key.uid, reminder.start))
+        .argument("title", &reminder.title)
+        .key(&reminder.id)
+        .send(std::slice::from_ref(&reminder.person))
         .map(drop)
 }
 
@@ -64,24 +56,22 @@ fn upcoming(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEn
     if ids.is_empty() {
         return Ok(Vec::new());
     }
-    let span = collections::between(&ids, start, end, None)?;
+    let span = provider::between(&ids, start, end, None)?;
     let mut entries: Vec<AgendaEntry> = span
         .occurrences
         .iter()
         .filter_map(|occurrence| {
             let object = span
-                .objects
+                .events
                 .iter()
                 .find(|object| object.key == occurrence.key)?;
-            let event = ical::view(&object.data, &object.key.collection).ok()?;
-            let calendar = shown
-                .iter()
-                .find(|found| found.id == object.key.collection)?;
+            let event = ical::view(&object.data, &object.key.calendar).ok()?;
+            let calendar = shown.iter().find(|found| found.id == object.key.calendar)?;
             Some(AgendaEntry {
-                about: Subject::new("calendar", &object.key.collection),
+                about: Subject::new("calendar", &object.key.calendar),
                 title: event.fields.title,
                 detail: if event.fields.location.is_empty() {
-                    calendar.name.clone()
+                    calendar.details.name.clone()
                 } else {
                     event.fields.location
                 },

@@ -30,6 +30,28 @@ fn an_open_page_hears_of_changes_made_on_a_phone() {
 }
 
 #[test]
+fn whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page() {
+    let mut w = World::new();
+    let own = w.own();
+    let theirs = Subject::new("calendars", BEN.0);
+    w.act(BEN);
+    let Answer::Page(screen) = w.visit(Method::Get, "/", &json!({})) else {
+        panic!("no page");
+    };
+    assert!(screen.watch.iter().any(|watch| watch.about == theirs));
+    w.act(ANNA);
+    let shares = format!("/calendars/{own}/shares");
+    let wanted = json!({"id": BEN.0, "kind": "user", "role": "view"});
+
+    let held = w.call(Method::Put, &shares, &wanted);
+    assert_eq!(w.app.stand_ins().changes, std::slice::from_ref(&theirs));
+
+    let share = held[0]["id"].as_str().unwrap();
+    w.call(Method::Delete, &format!("{shares}/{share}"), &json!({}));
+    assert_eq!(w.app.stand_ins().changes, [theirs.clone(), theirs]);
+}
+
+#[test]
 fn a_reminder_leads_to_its_event() {
     let mut w = World::new();
     let own = w.own();
