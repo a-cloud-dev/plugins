@@ -10,6 +10,7 @@ export const planning: Texts = {
     'unsized.other': ['{n} issues have no points and are not counted.', '{n} Vorgänge haben keine Punkte und zählen nicht mit.'],
   },
   backlog: {
+    menu: ['More about {name}', 'Mehr zu {name}'],
     allVersions: ['All versions', 'Alle Versionen'],
     emptySection: ['The backlog is empty', 'Das Backlog ist leer'],
     emptySprint: ['No issues yet. Drag some here.', 'Noch keine Vorgänge. Ziehe welche hierher.'],

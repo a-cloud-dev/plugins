@@ -5,7 +5,7 @@ import type { IssueRequest } from './create-issue.tsx'
 import { get, put } from './generated.ts'
 import { filled } from './list-columns.ts'
 import { IssueTable } from './issue-table.tsx'
-import { dateTime, useText } from './model.ts'
+import { dateTime, isWritable, useText } from './model.ts'
 import { Notices } from './notices.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, IssueRow, Names } from './types.ts'
@@ -37,6 +37,7 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [choosing, setChoosing] = useState(false)
   const isIdle = work.assigned.length + work.recent.length + work.waiting.length === 0
+  const first = !frame.projects.some(isWritable)
   const dueIds = work.due.map((issue) => issue.id)
   const later = work.assigned.filter((issue) => !dueIds.includes(issue.id))
   return (
@@ -47,8 +48,9 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
       </AppHeader>
       {choosing ? <Notices frame={frame} onClose={() => setChoosing(false)} /> : null}
       {isIdle ? (
-        <Empty icon="inbox" title={t('prj.work.empty')} body={t('prj.work.emptyBody')}>
-          <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button>
+        <Empty icon="inbox" title={t(first ? 'prj.directory.empty' : 'prj.work.empty')} body={t(first ? 'prj.directory.emptyBody' : 'prj.work.emptyBody')}>
+          <Button variant="filled" onPress={() => setCreating({})}>{t(first ? 'prj.project.create' : 'prj.issue.create')}</Button>
+          {first ? <Button variant="outlined" onPress={() => setCreating({ examples: true })}>{t('prj.project.examples')}</Button> : null}
         </Empty>
       ) : (
         <>

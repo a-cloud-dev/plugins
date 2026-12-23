@@ -156,3 +156,5 @@ export function dueSignal({ dueDate, resolved }: Pick<IssueRow, 'dueDate' | 'res
   if (dueDate < dayOf(now)) return { signal: 'red' }
   return dueDate <= dayOf(now + NEAR_DAYS * DAY_SECONDS) ? { signal: 'amber' } : {}
 }
+
+export const isWritable = (project: ProjectView): boolean => project.role >= ROLE.member && !project.archived

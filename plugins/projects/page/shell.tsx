@@ -7,7 +7,7 @@ import { CreateIssue, type IssueRequest } from './create-issue.tsx'
 import { CreateProject } from './create-project.tsx'
 import { get } from './generated.ts'
 import { isTab } from './header.tsx'
-import { useText } from './model.ts'
+import { isWritable, useText } from './model.ts'
 import { projectHome } from './nav.ts'
 import type { Frame, ProjectView } from './types.ts'
 
@@ -32,10 +32,11 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
   const [adding, setAdding] = useState(false)
   const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
+  const first = !frame.projects.some(isWritable)
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
   return (
     <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`}>
-      <NavAction label={t('prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
+      <NavAction label={t(first ? 'prj.project.create' : 'prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
         <NavItem label={t('prj.nav.plan')} to={get('/plan')} icon="calendar" active={active === 'plan'} />
@@ -67,8 +68,8 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
       <Key keys="/" label={t('prj.nav.search')} onPress={() => void visit('get', get('/search'))} />
       <Key keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
       <Key keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
-      <CreateIssue request={creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />
-      <CreateProject projects={frame.projects} open={adding} onClose={() => setAdding(false)} />
+      <CreateIssue request={first ? null : creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />
+      <CreateProject key={String(creating?.examples)} projects={frame.projects} examples={creating?.examples} open={adding || (first && creating !== null)} onClose={() => { setAdding(false); onCreating(null) }} />
     </Page>
   )
 }

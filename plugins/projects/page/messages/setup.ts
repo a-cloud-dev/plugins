@@ -80,6 +80,7 @@ export const setup: Texts = {
     delete: ['Delete project', 'Projekt löschen'],
     deleteHint: ['Everything in it is deleted. Type {key} to confirm.', 'Alles darin wird gelöscht. Zur Bestätigung {key} eingeben.'],
     description: ['Description', 'Beschreibung'],
+    exampleName: ['Example project', 'Beispielprojekt'],
     examples: ['Start with example issues', 'Mit Beispielvorgängen beginnen'],
     key: ['Key', 'Schlüssel'],
     keyHint: ['Two to ten capital letters or digits, used in issue keys like WEB-12', 'Zwei bis zehn Großbuchstaben oder Ziffern, z. B. für WEB-12'],

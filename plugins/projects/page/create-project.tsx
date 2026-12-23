@@ -11,11 +11,11 @@ function keyFrom(name: string): string {
   return name.toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^[0-9]+/, '').slice(0, KEY_LENGTH)
 }
 
-type CreateProjectProps = { projects: ProjectView[]; open: boolean; onClose: () => void }
+type CreateProjectProps = { projects: ProjectView[]; open: boolean; examples?: boolean; onClose: () => void }
 
-export function CreateProject({ projects, open, onClose }: CreateProjectProps) {
+export function CreateProject({ projects, open, examples = false, onClose }: CreateProjectProps) {
   const t = useText()
-  const form = useForm({ name: '', key: '', kind: 'scrum', examples: false, like: '' })
+  const form = useForm({ name: examples ? t('prj.project.exampleName') : '', key: examples ? keyFrom(t('prj.project.exampleName')) : '', kind: 'scrum', examples, like: '' })
   const options = sharedOptions(projects, '')
   const rename = (name: string) => form.setData(form.data.key === keyFrom(form.data.name) ? { name, key: keyFrom(name) } : { name })
   const submit = () => form.post(post('/projects'), { onSuccess: () => { form.reset(); onClose() } })

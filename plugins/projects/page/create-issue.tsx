@@ -3,7 +3,7 @@ import { Buttons } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { securityOptions } from './issue-people.tsx'
 import { get, post } from './generated.ts'
-import { PRIORITIES, ROLE, useText, usualType } from './model.ts'
+import { isWritable, PRIORITIES, useText, usualType } from './model.ts'
 import { Rich } from './rich.tsx'
 import { CreateMore, NO_MORE } from './create-more.tsx'
 import type { Epic } from './picks.ts'
@@ -11,7 +11,7 @@ import { missingIn, Needed, NO_EXTRA, sentWith, startedWith, type Catalogue, typ
 import type { Config, Doc, IssueType, Person, ProjectView, SecurityLevel } from './types.ts'
 
 export type Child = { parent: number; childLevel: number }
-export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string }
+export type IssueRequest = { parent?: number; childLevel?: number; status?: number; sprint?: number; project?: string; examples?: boolean }
 
 type CreateIssueProps = {
   request: IssueRequest | null
@@ -54,7 +54,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [another, setAnother] = useRemember(false, 'create-another')
-  const writable = projects.filter((project) => project.role >= ROLE.member && !project.archived)
+  const writable = projects.filter(isWritable)
   const wanted = draft.project || request?.project || current?.key || ''
   const project = writable.find((entry) => entry.key === wanted) ?? writable[0]
   const options = useOptions(project?.key ?? '', request !== null)
@@ -115,15 +115,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     void visit('get', get(back as `/${string}/board`))
   }
   const said = made === '' ? null : <Toast key={made} message={t('prj.issue.created', { key: made })} />
-  if (!project) {
-    return (
-      <Dialog title={t('prj.issue.noProject.title')} description={t('prj.issue.noProject.body')} open={request !== null} onClose={close}>
-        <Row gap={2} align="end">
-          <Button variant="filled" onPress={() => { close(); void visit('get', get('/directory')) }}>{t('prj.nav.allProjects')}</Button>
-        </Row>
-      </Dialog>
-    )
-  }
+  if (!project) return null
   return (
     <>
       {said}

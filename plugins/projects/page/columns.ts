@@ -1,4 +1,5 @@
 import type { Mark } from '@a-cloud/ui'
+import { USUAL_PRIORITY } from './model.ts'
 import type { IssueRow, Status } from './types.ts'
 
 const GROUPS: readonly (readonly [number, string])[] = [
@@ -11,6 +12,7 @@ const USUAL = 600
 const WIDE = { letter: '\u2007', width: 646 }
 const THIN = { letter: '\u200a', width: 63 }
 const TAG_EDGE = 1833
+const SIGN_WIDTH = 1700
 const MOST = { epic: 11_000, status: 9_000 }
 
 export const widthOf = (text: string): number => [...text].reduce((sum, letter) => sum + (WIDTHS.get(letter) ?? USUAL), 0)
@@ -37,21 +39,26 @@ export function padded(mark: Extract<Mark, { kind: 'chip' | 'tag' }>, width: num
   return [{ ...mark, label }, { kind: 'text', text: space(width - widthOf(label)) }]
 }
 
-export type Columns = { key: number; epic: number; status: number; points: number }
+export type Columns = { signs: number; key: number; epic: number; status: number; points: number }
 
 export const epicOf = (issue: IssueRow): string => issue.parentSummary ?? issue.parentKey ?? ''
 export const pointsOf = (issue: IssueRow): string => (issue.points === null ? '–' : String(issue.points))
+
+const signsOf = (issue: IssueRow): number => (issue.flagged ? 1 : 0) + (issue.securityId === null ? 0 : 1) + (issue.priority === USUAL_PRIORITY ? 0 : 1)
 
 export function columnsFor(issues: readonly IssueRow[], statuses: readonly Status[]): Columns {
   const used = new Set(issues.map((issue) => issue.statusId))
   const longest = (texts: string[]) => texts.reduce((most, text) => Math.max(most, widthOf(text)), 0)
   return {
+    signs: issues.reduce((most, issue) => Math.max(most, signsOf(issue)), 0),
     key: longest(issues.map((issue) => issue.key)),
     epic: Math.min(MOST.epic, longest(issues.map(epicOf))),
     status: Math.min(MOST.status, longest(statuses.filter((status) => used.has(status.id)).map((status) => status.name))),
     points: longest(issues.map(pointsOf)),
   }
 }
+
+export const inPlace = (signs: readonly Mark[], places: number): Mark[] => [...Array.from({ length: Math.max(0, places - signs.length) }, (): Mark => ({ kind: 'text', text: space(SIGN_WIDTH) })), ...signs]
 
 export function gap(width: number): Mark[] {
   return width === 0 ? [] : [{ kind: 'text', text: space(width + TAG_EDGE) }, { kind: 'text', text: '' }]

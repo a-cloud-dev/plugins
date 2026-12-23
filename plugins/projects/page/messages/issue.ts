@@ -149,8 +149,6 @@ export const issue: Texts = {
     linkCopied: ['Link copied', 'Link kopiert'],
     more: ['More fields', 'Weitere Felder'],
     moreFields: ['More fields ({n})', 'Weitere Felder ({n})'],
-    'noProject.body': ['Issues live in projects.', 'Vorgänge gehören zu einem Projekt.'],
-    'noProject.title': ['Create a project first', 'Erstelle zuerst ein Projekt'],
     open: ['Open issue', 'Vorgang öffnen'],
     path: ['Path', 'Pfad'],
     openFull: ['Open as full page', 'Als Seite öffnen'],

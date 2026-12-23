@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { atEnd, filled, widthOf } from './columns.ts'
 import './index.tsx'
 import { parseMinutes } from './model.ts'
+import { config, frame, issue, panel as openPanel, project as sample } from './samples.ts'
 
 const TOLERANCE = 40
 
@@ -36,4 +37,22 @@ test('everyone stands among the people of a project with a name and a level that
 
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/WEB/members', data: { member: { id: 9, role: 'member' } } })
   page.close()
+})
+
+test('every row of the backlog has the same places, and the epic goes when an issue is open', async () => {
+  const issues = [{ ...issue(1, 10, null), priority: 5, parentKey: 'WEB-9', parentSummary: 'Booking' }, { ...issue(2, 10, null), flagged: true }, issue(3, 10, null)]
+  const backlog = { issues, sprints: [], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 3, points: 0 }
+  const rows = async (panel: typeof openPanel | null) => {
+    const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...sample, kind: 'scrum' }, config, backlog, people: [], panel } })
+    const lengths = page.all('ListItem').slice(0, 3).map((row) => row.props.trailing?.length)
+    const hasEpic = page.all('ListItem').some((row) => row.props.trailing?.some((mark) => mark.kind === 'tag'))
+    page.close()
+    return { lengths, hasEpic }
+  }
+  const wide = await rows(null)
+  const beside = await rows(openPanel)
+  expect(new Set(wide.lengths).size).toBe(1)
+  expect(new Set(beside.lengths).size).toBe(1)
+  expect(beside.lengths[0]).toBe(wide.lengths[0]! - 2)
+  expect([wide.hasEpic, beside.hasEpic]).toEqual([true, false])
 })

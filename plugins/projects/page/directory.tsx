@@ -3,7 +3,7 @@ import { useTurn } from './act.ts'
 import { CreateProject } from './create-project.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, put } from './generated.ts'
-import { usePlural, useText } from './model.ts'
+import { isWritable, usePlural, useText } from './model.ts'
 import { projectHome } from './nav.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, OfferedForm, ProjectView } from './types.ts'
@@ -38,6 +38,7 @@ export function Directory({ frame, found, forms, q, archived }: DirectoryProps) 
       {found.length === 0 ? (
         <Empty icon="folder" title={t('prj.directory.empty')} body={t('prj.directory.emptyBody')}>
           <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.project.create')}</Button>
+          {frame.projects.some(isWritable) ? null : <Button variant="outlined" onPress={() => setCreating({ examples: true })}>{t('prj.project.examples')}</Button>}
         </Empty>
       ) : null}
       <List label={t('prj.nav.projects')}>
