@@ -18,7 +18,7 @@ fn commands_do_what_they_say() {
     assert_eq!(office.say("/mute")["note"], "note.muted");
     assert_eq!(office.talk()["head"]["notify"], "nothing");
     assert_eq!(office.say("/mute")["note"], "note.unmuted");
-    assert_eq!(office.say("/away")["note"], "note.away");
+    assert_eq!(office.say("/away")["note"], "note.presence");
     assert_eq!(office.say("/saved")["go"], "/later");
 }
 

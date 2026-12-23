@@ -1,3 +1,7 @@
 [notifications.reminder]
 en = "Reminder: {title}"
 de = "Erinnerung: {title}"
+
+[notifications.call]
+en = "{name} is calling"
+de = "{name} ruft an"

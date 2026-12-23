@@ -1,0 +1,299 @@
+mod kit;
+
+use acloud::pages::Answer;
+use acloud::serde_json::{Value, json};
+use kit::{Office, refused, value};
+
+fn go(answer: Answer) -> String {
+    value(answer)["go"].as_str().expect("a path").to_owned()
+}
+
+fn room_named(props: &Value, name: &str) -> Value {
+    let rooms = props["frame"]["rooms"].as_array().expect("rooms");
+    let found = rooms.iter().find(|room| room["name"] == name);
+    found.cloned().unwrap_or(Value::Null)
+}
+
+fn team(office: &mut Office) -> (String, String) {
+    let key = office.key();
+    let path = go(office.post(
+        "/teams",
+        json!({"name": "Harbour", "about": "", "general": "General", "people": [{"id": "ben", "name": "ben"}], "key": key}),
+    ));
+    let props = office.props("/teams");
+    let id = props["frame"]["teams"][0]["id"].to_string();
+    (path, id)
+}
+
+#[test]
+fn a_team_has_a_general_channel_that_everybody_in_it_enters_at_once() {
+    let mut office = Office::start();
+    let (path, id) = team(&mut office);
+    office.be("ben");
+    let props = office.props("/teams");
+    assert_eq!(props["frame"]["teams"][0]["name"], "Harbour");
+    assert_eq!(room_named(&props, "general")["invited"], false);
+    assert_eq!(office.props(&path)["head"]["can_send"], true);
+    office.be("cleo");
+    assert_eq!(office.props("/teams")["frame"]["teams"], json!([]));
+    assert_eq!(office.status(&format!("/teams/{id}")), 404);
+    assert_eq!(office.status(&path), 404);
+}
+
+#[test]
+fn a_channel_of_a_team_is_for_all_or_only_for_those_who_were_chosen() {
+    let mut office = Office::start();
+    let (_, id) = team(&mut office);
+    let id: i64 = id.parse().expect("a number");
+    for (name, listed) in [("tides", true), ("wages", false)] {
+        let key = office.key();
+        let wanted = json!({"name": name, "topic": "", "people": [], "listed": listed, "team": id, "key": key});
+        go(office.post("/channels", wanted));
+    }
+    office.be("ben");
+    let props = office.props("/teams");
+    assert_eq!(room_named(&props, "tides")["team"], id);
+    assert_eq!(room_named(&props, "wages"), Value::Null);
+    office.be("cleo");
+    let key = office.key();
+    let wanted =
+        json!({"name": "in", "topic": "", "people": [], "listed": true, "team": id, "key": key});
+    assert_eq!(refused(&office.post("/channels", wanted)), 404);
+    let listed = office.props("/channels")["listed"].clone();
+    assert_eq!(listed, json!([]));
+}
+
+#[test]
+fn only_owners_change_a_team_and_who_is_removed_loses_its_channels() {
+    let mut office = Office::start();
+    let (path, id) = team(&mut office);
+    let at = format!("/teams/{id}");
+    office.be("ben");
+    let cleo = json!({"people": [{"id": "cleo", "name": "cleo"}]});
+    assert_eq!(
+        refused(&office.post(&format!("{at}/people"), cleo.clone())),
+        403
+    );
+    assert_eq!(
+        refused(&office.post(&at, json!({"name": "Mine", "about": ""}))),
+        403
+    );
+    assert_eq!(refused(&office.delete(&at)), 403);
+    office.props(&path);
+    office.be("ada");
+    value(office.post(&format!("{at}/people"), cleo));
+    office.be("cleo");
+    office.props(&path);
+    office.be("ada");
+    let note = value(office.post(&format!("{at}/remove"), json!({"person": "cleo"})));
+    assert_eq!(note["note"], Value::Null);
+    office.be("cleo");
+    assert_eq!(office.status(&path), 404);
+    office.be("ada");
+    let leave = office.post(&format!("{at}/leave"), json!({}));
+    assert_ne!(refused(&leave), 200);
+    assert_eq!(
+        office.post(
+            &format!("{at}/owner"),
+            json!({"person": "ben", "owner": true})
+        ),
+        Answer::Done
+    );
+    value(office.post(&format!("{at}/leave"), json!({})));
+    assert_eq!(office.props("/teams")["frame"]["teams"], json!([]));
+}
+
+fn kinds(props: &Value) -> Vec<(String, bool)> {
+    let notices = props["notices"].as_array().expect("notices");
+    let read = |one: &Value| {
+        let kind = one["kind"].as_str().unwrap_or_default().to_owned();
+        (kind, one["seen"].as_bool().unwrap_or_default())
+    };
+    notices.iter().map(read).collect()
+}
+
+#[test]
+fn activity_gathers_mentions_answers_reactions_and_missed_calls() {
+    let mut office = Office::start();
+    let first = office.say("The crane is back")["event"].clone();
+    let there = office.there("react");
+    office.be("ben");
+    office.say_with("Good", json!({"thread": first}));
+    office.say("@ada please look");
+    let key = office.key();
+    let given = json!({"event": first, "reaction": "👍", "key": key});
+    assert_eq!(office.post(&there, given.clone()), Answer::Done);
+    let call = format!("/call/{}", office.harbour);
+    assert_eq!(
+        office.post(&format!("{call}/enter"), json!({})),
+        Answer::Done
+    );
+    office.be("ada");
+    let props = office.props("/activity");
+    assert_eq!(props["frame"]["news"], 4);
+    let mut found = kinds(&props);
+    found.sort();
+    let wanted = ["answer", "call", "mention", "reaction"];
+    assert_eq!(found, wanted.map(|kind| (kind.to_owned(), false)));
+    let latest = office.talk()["head"]["latest"].clone();
+    office.does("seen", json!({"event": latest}));
+    assert_eq!(office.props("/activity")["frame"]["news"], 0);
+    office.be("cleo");
+    assert_eq!(office.props("/activity")["notices"], json!([]));
+}
+
+#[test]
+fn a_reaction_taken_back_and_a_deleted_message_leave_the_activity() {
+    let mut office = Office::start();
+    let first = office.say("The crane is back")["event"].clone();
+    office.be("ben");
+    let there = office.there("react");
+    for _ in 0..2 {
+        let key = office.key();
+        office.post(
+            &there,
+            json!({"event": first, "reaction": "👍", "key": key}),
+        );
+    }
+    let said = office.say("@ada secret")["event"].clone();
+    office.be("ada");
+    assert_eq!(kinds(&office.props("/activity")).len(), 1);
+    office.be("ben");
+    let key = office.key();
+    office.does("remove", json!({"event": said, "key": key}));
+    office.be("ada");
+    assert_eq!(kinds(&office.props("/activity")), []);
+}
+
+#[test]
+fn a_call_rings_is_answered_and_stands_in_the_history() {
+    let mut office = Office::start();
+    let call = format!("/call/{}", office.harbour);
+    assert_eq!(
+        office.post(&format!("{call}/enter"), json!({"audio": true})),
+        Answer::Done
+    );
+    office.be("ben");
+    let ringing = office.props("/")["frame"]["ringing"].clone();
+    assert_eq!(
+        (&ringing["name"], &ringing["video"]),
+        (&json!("ada"), &json!(false))
+    );
+    assert_eq!(
+        office.post(&format!("{call}/enter"), json!({})),
+        Answer::Done
+    );
+    let props = office.props(&call);
+    assert_eq!(props["frame"]["ringing"], Value::Null);
+    assert_eq!(props["call"]["seats"].as_array().map(Vec::len), Some(2));
+    let members = office.talk()["head"]["members"].clone();
+    assert_eq!(members[0]["status"]["presence"], "call");
+    office.post(&format!("{call}/leave"), json!({}));
+    office.be("ada");
+    office.post(&format!("{call}/leave"), json!({}));
+    assert_eq!(office.props(&call)["call"], Value::Null);
+    let line = office.props("/calls")["calls"][0].clone();
+    assert_eq!(
+        (&line["way"], &line["live"]),
+        (&json!("out"), &json!(false))
+    );
+    office.be("ben");
+    assert_eq!(office.props("/calls")["calls"][0]["way"], "in");
+}
+
+#[test]
+fn a_call_nobody_answers_is_missed_and_strangers_do_not_get_in() {
+    let mut office = Office::start();
+    let call = format!("/call/{}", office.harbour);
+    office.post(&format!("{call}/enter"), json!({}));
+    office.post(&format!("{call}/leave"), json!({}));
+    office.be("ben");
+    assert_eq!(office.props("/calls")["calls"][0]["way"], "missed");
+    office.be("cleo");
+    assert_eq!(office.status(&call), 404);
+    assert_ne!(
+        refused(&office.post(&format!("{call}/enter"), json!({}))),
+        200
+    );
+    assert_eq!(office.props("/calls")["calls"], json!([]));
+}
+
+fn planned(key: &str) -> Value {
+    json!({
+        "title": "Crane, tides; and more", "about": "Bring the plan", "people": [{"id": "ben", "name": "ben"}],
+        "starts_at": "2027-03-01T08:00:00Z", "ends_at": "2027-03-01T09:00:00Z", "zone": "Europe/Berlin",
+        "local_start": "20270301T090000", "local_end": "20270301T100000", "repeat": "",
+        "origin": "https://cloud.example", "key": key,
+    })
+}
+
+#[test]
+fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
+    let mut office = Office::start();
+    let path = go(office.post("/meetings", planned("plan")));
+    assert_eq!(go(office.post("/meetings", planned("plan"))), path);
+    let coming = "/meetings?from=2027-02-28T00:00:00Z";
+    let line = office.props(coming)["meetings"].clone();
+    assert_eq!(line.as_array().map(Vec::len), Some(1));
+    assert_eq!(line[0]["title"], "Crane, tides; and more");
+    assert_eq!(
+        format!("/c/{}", line[0]["room"].as_str().unwrap_or_default()),
+        path
+    );
+    let code = line[0]["code"].as_str().expect("a code").to_owned();
+    let props = office.props("/");
+    assert_eq!(
+        room_named(&props, "Crane, tides; and more")["kind"],
+        "meeting"
+    );
+    office.be("cleo");
+    let asked = office.post(
+        "/join",
+        json!({"code": format!("https://cloud.example/apps/chat/join/{code}")}),
+    );
+    assert_eq!(value(asked)["note"], "note.waiting");
+    assert_eq!(office.status(&path), 404);
+    office.be("ada");
+    assert_eq!(office.props(&path)["head"]["wishes"][0]["person"], "cleo");
+    let room = path.trim_start_matches("/c/").to_owned();
+    office.be("ben");
+    assert_ne!(
+        refused(&office.post(&format!("/c/{room}/cancel"), json!({}))),
+        200
+    );
+    office.be("ada");
+    assert_eq!(
+        office.post(&format!("/c/{room}/cancel"), json!({})),
+        Answer::Done
+    );
+    assert_eq!(office.props(coming)["meetings"], json!([]));
+}
+
+#[test]
+fn a_meeting_is_refused_with_a_wrong_time_or_place() {
+    let mut office = Office::start();
+    for (name, wrong) in [
+        ("ends_at", "2027-03-01T08:00:00Z"),
+        ("origin", "javascript:alert(1)"),
+        ("zone", "Europe/Berlin\r\nX:1"),
+        ("local_start", "tomorrow"),
+        ("repeat", "hourly"),
+    ] {
+        let mut wanted = planned(name);
+        wanted[name] = json!(wrong);
+        assert_eq!(refused(&office.post("/meetings", wanted)), 422, "{name}");
+    }
+    assert_eq!(
+        refused(&office.post("/join", json!({"code": "abc-defg-hjk"}))),
+        422
+    );
+}
+
+#[test]
+fn meeting_now_opens_a_call_page() {
+    let mut office = Office::start();
+    let path = go(office.post("/meetings/now", json!({"title": "Tides", "key": "now"})));
+    let props = office.props(&path);
+    assert_eq!(props["room"]["kind"], "meeting");
+    assert_eq!(props["call"], Value::Null);
+}

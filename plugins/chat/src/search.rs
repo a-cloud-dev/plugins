@@ -5,6 +5,7 @@ use crate::context::Caller;
 use crate::frame::{RoomLine, saved_events};
 use crate::messages::{Around, MessageView, shown};
 use crate::tables::Pin;
+use crate::writing::holds_name;
 
 const PER_ANSWER: usize = 40;
 const PER_CALL: u32 = 100;
@@ -23,6 +24,7 @@ pub struct Wanted {
     pub after: Option<Timestamp>,
     pub in_thread: bool,
     pub saved: bool,
+    pub room: Option<String>,
 }
 
 #[data]
@@ -152,6 +154,12 @@ impl Asked<'_> {
     }
 
     fn room(&self) -> Result<Option<&str>> {
+        if let Some(id) = &self.wanted.room {
+            let known = self.rooms.iter().find(|line| line.id == *id);
+            return known
+                .map(|line| Some(line.id.as_str()))
+                .ok_or_else(Error::not_found);
+        }
         let Some(name) = self.wanted.inside.first() else {
             return Ok(None);
         };
@@ -262,6 +270,16 @@ fn hits(entries: Vec<Entry>, asked: &Asked<'_>) -> Vec<Hit> {
         .collect()
 }
 
+pub fn files(caller: &Caller, rooms: &[RoomLine], room: &str) -> Result<Vec<MessageView>> {
+    let wanted = Wanted {
+        has: vec!["file".to_owned()],
+        room: Some(room.to_owned()),
+        ..Wanted::default()
+    };
+    let found = find(caller, rooms, &wanted, None)?;
+    Ok(found.hits.into_iter().map(|hit| hit.message).collect())
+}
+
 pub fn mentions(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<Hit>> {
     let mut hits = Vec::new();
     for word in [
@@ -275,7 +293,13 @@ pub fn mentions(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<Hit>> {
         };
         hits.extend(find(caller, rooms, &wanted, None)?.hits);
     }
-    hits.retain(|hit: &Hit| !hit.message.mine);
+    let own = format!("@{}", caller.name);
+    hits.retain(|hit: &Hit| {
+        !hit.message.mine
+            && [own.as_str(), "@channel", "@here"]
+                .iter()
+                .any(|word| holds_name(&hit.message.text, word))
+    });
     hits.sort_by_key(|hit| std::cmp::Reverse(hit.message.at));
     hits.dedup_by(|one, other| one.message.id == other.message.id);
     hits.truncate(100);

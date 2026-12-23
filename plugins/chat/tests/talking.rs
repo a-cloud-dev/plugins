@@ -110,7 +110,9 @@ fn a_mention_counts_and_is_listed_under_activity() {
     assert_eq!(office.talk()["room"]["mentions"], 1);
     assert_eq!(office.app.badge().expect("a number"), 1);
     let found = office.props("/activity");
-    assert_eq!(found["hits"][1]["message"]["text"], "Please look, @ben");
+    assert_eq!(found["notices"][0]["words"], "Please look, @ben");
+    assert_eq!(found["notices"][1], json!(null));
+    assert_eq!(found["mentions"], json!([]));
 }
 
 #[test]

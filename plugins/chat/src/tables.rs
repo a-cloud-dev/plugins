@@ -8,7 +8,7 @@ pub struct Profile {
     pub emoji: String,
     pub words: String,
     pub until: Option<Timestamp>,
-    pub away: bool,
+    pub presence: String,
 }
 
 #[derive(Table)]
@@ -71,6 +71,7 @@ pub struct Follow {
     pub id: Id,
     pub person: String,
     pub room: String,
+    #[index]
     pub event: String,
     pub following: bool,
     pub seen: i64,
@@ -97,6 +98,10 @@ pub struct Channel {
     pub topic: String,
     pub listed: bool,
     pub gathering: bool,
+    #[index]
+    pub team: Option<Id>,
+    pub general: bool,
+    pub posts: bool,
     pub person: String,
     pub changed_at: Timestamp,
 }
@@ -119,4 +124,86 @@ pub struct MediaCopy {
     pub blob: Json<acloud::blobs::Blob>,
     #[index]
     pub made_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Team {
+    pub id: Id,
+    pub name: String,
+    pub about: String,
+    pub created_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(team, person))]
+pub struct Teammate {
+    pub id: Id,
+    #[references(Team, on_delete = cascade)]
+    pub team: Id,
+    #[index]
+    pub person: String,
+    pub name: String,
+    pub owner: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, event, kind, by, sign), index(person, at))]
+pub struct Notice {
+    pub id: Id,
+    pub person: String,
+    pub room: String,
+    pub event: String,
+    pub root: Option<String>,
+    pub kind: String,
+    pub by: String,
+    pub name: String,
+    pub sign: String,
+    pub words: String,
+    pub at: Timestamp,
+    pub seen: bool,
+}
+
+#[derive(Table)]
+pub struct Meeting {
+    pub id: Id,
+    #[unique]
+    pub code: String,
+    #[unique]
+    pub room: String,
+    #[unique]
+    pub uid: String,
+    pub title: String,
+    pub person: String,
+    pub starts_at: Option<Timestamp>,
+    pub ends_at: Option<Timestamp>,
+    pub created_at: Timestamp,
+}
+
+#[acloud::resource("view", "share")]
+#[derive(Table)]
+pub struct Call {
+    pub id: Id,
+    #[index]
+    pub room: String,
+    pub video: bool,
+    pub person: String,
+    pub name: String,
+    pub title: String,
+    pub started_at: Timestamp,
+    pub touched_at: Timestamp,
+    pub ended_at: Option<Timestamp>,
+}
+
+#[derive(Table)]
+#[table(unique(call, person))]
+pub struct Seat {
+    pub id: Id,
+    #[references(Call, on_delete = cascade)]
+    pub call: Id,
+    #[index]
+    pub person: String,
+    pub name: String,
+    pub state: String,
+    pub here: bool,
+    pub touched_at: Timestamp,
 }

@@ -5,6 +5,7 @@ use crate::context::Caller;
 use crate::live;
 use crate::room::WishView;
 use crate::tables::{Channel, NewChannel, Wish};
+use crate::teams;
 
 const MOST_LISTED: u32 = 200;
 
@@ -14,6 +15,7 @@ pub struct ListedChannel {
     pub name: String,
     pub topic: String,
     pub wished: bool,
+    pub team: Option<Id>,
 }
 
 #[data]
@@ -22,7 +24,18 @@ pub struct WantedRoom {
     pub topic: String,
     pub people: Vec<String>,
     pub listed: bool,
+    pub team: Option<Id>,
     pub key: String,
+}
+
+#[derive(Default)]
+pub struct Register<'a> {
+    pub name: &'a str,
+    pub topic: &'a str,
+    pub listed: bool,
+    pub gathering: bool,
+    pub team: Option<Id>,
+    pub general: bool,
 }
 
 pub fn wishes(room: &str) -> Result<Vec<WishView>> {
@@ -60,6 +73,9 @@ pub fn describe(room: &str, change: impl FnOnce(&mut Channel)) -> Result<()> {
         topic: details.room.topic,
         listed: false,
         gathering: false,
+        team: None,
+        general: false,
+        posts: false,
         person: me()?.id,
         changed_at: Timestamp::now(),
     })?;
@@ -72,9 +88,20 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
     if name.is_empty() {
         return Err(Error::invalid("problem.channelName"));
     }
+    let mut people = wanted.people;
+    if let Some(team) = wanted.team {
+        teams::mate(caller, team)?;
+        if wanted.listed {
+            people.extend(teams::everybody(team)?);
+        }
+    }
+    people.retain(|person| *person != caller.id);
+    people.sort();
+    people.dedup();
+    let told = people.clone();
     let room = chat::create(&NewRoom {
         name: name.clone(),
-        people: wanted.people,
+        people,
         direct: false,
         key: wanted.key,
     })?;
@@ -88,29 +115,38 @@ pub fn create(caller: &Caller, wanted: WantedRoom) -> Result<String> {
             },
         )?;
     }
-    register(caller, &room, &name, &topic, wanted.listed, false)?;
+    register(
+        caller,
+        &room,
+        Register {
+            name: &name,
+            topic: &topic,
+            listed: wanted.listed,
+            team: wanted.team,
+            ..Register::default()
+        },
+    )?;
+    for person in told {
+        live::inbox_changed(&person)?;
+    }
     Ok(room)
 }
 
-fn register(
-    caller: &Caller,
-    room: &str,
-    name: &str,
-    topic: &str,
-    listed: bool,
-    gathering: bool,
-) -> Result<()> {
+pub fn register(caller: &Caller, room: &str, wanted: Register<'_>) -> Result<()> {
     acloud::db::statement(
-        r#"INSERT INTO "channel" ("room", "name", "topic", "listed", "gathering", "person", "changed_at")
-            VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT ("room") DO NOTHING"#,
+        r#"INSERT INTO "channel" ("room", "name", "topic", "listed", "gathering", "person", "changed_at", "team", "general", "posts")
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT ("room") DO NOTHING"#,
     )
     .bind(room.to_owned())
-    .bind(name.to_owned())
-    .bind(topic.to_owned())
-    .bind(listed)
-    .bind(gathering)
+    .bind(wanted.name.to_owned())
+    .bind(wanted.topic.to_owned())
+    .bind(wanted.listed)
+    .bind(wanted.gathering)
     .bind(caller.id.clone())
     .bind(Timestamp::now())
+    .bind(wanted.team)
+    .bind(wanted.general)
+    .bind(wanted.team.is_some())
     .execute()
     .map(drop)
 }
@@ -130,7 +166,11 @@ pub fn talk_to(caller: &Caller, mut people: Vec<String>, key: String) -> Result<
         key,
     })?;
     if !direct {
-        register(caller, &room, "", "", false, true)?;
+        let group = Register {
+            gathering: true,
+            ..Register::default()
+        };
+        register(caller, &room, group)?;
     }
     Ok(room)
 }
@@ -144,9 +184,14 @@ pub fn listed(caller: &Caller, joined: &[String], text: &str) -> Result<Vec<List
             limit: MOST_LISTED,
         })
         .all()?;
+    let own: Vec<Id> = teams::lines(&caller.id)?
+        .into_iter()
+        .map(|team| team.id)
+        .collect();
     let text = text.trim().to_lowercase();
     found.retain(|channel| {
         !joined.contains(&channel.room)
+            && channel.team.is_none_or(|team| own.contains(&team))
             && (channel.name.to_lowercase().contains(&text)
                 || channel.topic.to_lowercase().contains(&text))
     });
@@ -163,6 +208,7 @@ pub fn listed(caller: &Caller, joined: &[String], text: &str) -> Result<Vec<List
             room: channel.room,
             name: channel.name,
             topic: channel.topic,
+            team: channel.team,
         })
         .collect())
 }
@@ -171,9 +217,10 @@ pub fn wish(caller: &Caller, room: &str) -> Result<()> {
     let open = Channel::query()
         .filter(Channel::ROOM.eq(room))
         .filter(Channel::LISTED.eq(true))
-        .count()?;
-    if open == 0 {
-        return Err(Error::not_found());
+        .first()?
+        .ok_or_else(Error::not_found)?;
+    if let Some(team) = open.team {
+        teams::mate(caller, team)?;
     }
     acloud::db::statement(
         r#"INSERT INTO "wish" ("room", "person", "name", "created_at") VALUES ($1, $2, $3, $4)

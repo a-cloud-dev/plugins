@@ -3,9 +3,9 @@ use acloud::prelude::*;
 
 use crate::channels::{self, channel_name};
 use crate::context::Caller;
-use crate::people;
 use crate::writing::{Outcome, Words, say};
 use crate::{live, shelf};
+use crate::{meetings, people};
 
 fn noted(note: &str) -> Outcome {
     Outcome {
@@ -86,6 +86,17 @@ fn message_to(caller: &Caller, words: &Words, rest: &str) -> Result<Outcome> {
     Ok(going(&format!("/c/{room}")))
 }
 
+fn presence_of(name: &str) -> &str {
+    match name.to_lowercase().as_str() {
+        "busy" => "busy",
+        "dnd" => "dnd",
+        "brb" => "back",
+        "away" => "away",
+        "offline" => "offline",
+        _ => "available",
+    }
+}
+
 fn mute(room: &str) -> Result<Outcome> {
     let muted = chat::open(room)?.notify == Notify::Nothing;
     let next = if muted {
@@ -161,24 +172,38 @@ pub fn run(caller: &Caller, room: &str, words: &Words) -> Result<Option<Outcome>
             live::room_changed(room)?;
             noted("note.removed")
         }
-        "leave" => {
+        "leavechat" | "leave" => {
             chat::leave(room)?;
             going("/")
         }
-        "mute" => mute(room)?,
+        "mute" | "unmute" => mute(room)?,
         "msg" | "dm" => message_to(caller, words, rest)?,
-        "away" | "active" => {
-            let wanted = (name == "active").then_some(false);
-            let is_away = people::set_away(caller, wanted)?;
-            noted(if is_away { "note.away" } else { "note.active" })
+        "available" | "active" | "busy" | "dnd" | "brb" | "away" | "offline" => {
+            people::set_presence(caller, presence_of(name))?;
+            noted("note.presence")
         }
+        "meetnow" => {
+            let title = if rest.is_empty() {
+                caller.name.as_str()
+            } else {
+                rest
+            };
+            let made = meetings::begin(caller, title, words.key.clone())?;
+            going(&format!("/call/{}", made.room))
+        }
+        "call" => going(&format!("/call/{room}")),
+        "files" => going(&format!("/c/{room}?panel=files")),
+        "participants" => going(&format!("/c/{room}?panel=members")),
+        "teams" => going("/teams"),
+        "calls" => going("/calls"),
+        "meetings" => going("/meetings"),
         "star" => {
             shelf::star(caller, room, true)?;
             noted("note.starred")
         }
         "saved" => going("/later"),
         "drafts" => going("/drafts"),
-        "mentions" => going("/activity"),
+        "mentions" | "activity" => going("/activity"),
         "browse" | "channels" => going("/channels"),
         "people" => going("/people"),
         "unreads" => going("/unreads"),

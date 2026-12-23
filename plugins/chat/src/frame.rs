@@ -3,8 +3,10 @@ use std::collections::{HashMap, HashSet};
 use crate::messenger::{self as chat, Room};
 use acloud::prelude::*;
 
+use crate::calls::{self, Ringing};
 use crate::context::{Caller, shortened};
-use crate::tables::{Channel, Draft, Follow, Placement, Profile, Saved, Shelf};
+use crate::tables::{Channel, Draft, Follow, Meeting, Placement, Profile, Saved, Shelf, Teammate};
+use crate::teams::{self, TeamLine};
 
 const PER_PAGE: u32 = 100;
 const MOST_PAGES: usize = 5;
@@ -24,6 +26,10 @@ pub struct RoomLine {
     pub starred: bool,
     pub shelf: Option<Id>,
     pub draft: bool,
+    pub team: Option<Id>,
+    pub general: bool,
+    pub posts: bool,
+    pub entering: bool,
     pub said: String,
     pub by: String,
     pub at: Option<Timestamp>,
@@ -37,12 +43,23 @@ pub struct ShelfLine {
 }
 
 #[data]
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct Status {
     pub emoji: String,
     pub words: String,
     pub until: Option<Timestamp>,
-    pub away: bool,
+    pub presence: String,
+}
+
+impl Default for Status {
+    fn default() -> Self {
+        Self {
+            emoji: String::new(),
+            words: String::new(),
+            until: None,
+            presence: "available".to_owned(),
+        }
+    }
 }
 
 #[data]
@@ -56,6 +73,9 @@ pub struct Frame {
     pub shelves: Vec<ShelfLine>,
     pub drafts: i64,
     pub due: i64,
+    pub news: i64,
+    pub teams: Vec<TeamLine>,
+    pub ringing: Option<Ringing>,
 }
 
 impl RoomLine {
@@ -76,7 +96,7 @@ pub fn status_of(profile: &Profile) -> Status {
     let over = profile.until.is_some_and(|until| until < Timestamp::now());
     if over {
         return Status {
-            away: profile.away,
+            presence: profile.presence.clone(),
             ..Status::default()
         };
     }
@@ -84,7 +104,7 @@ pub fn status_of(profile: &Profile) -> Status {
         emoji: profile.emoji.clone(),
         words: profile.words.clone(),
         until: profile.until,
-        away: profile.away,
+        presence: profile.presence.clone(),
     }
 }
 
@@ -95,10 +115,14 @@ pub fn statuses(people: &[String]) -> Result<HashMap<String, Status>> {
     let found = Profile::query()
         .filter(Profile::PERSON.is_in(people.iter().cloned()))
         .all()?;
-    Ok(found
+    let mut known: HashMap<String, Status> = found
         .iter()
         .map(|profile| (profile.person.clone(), status_of(profile)))
-        .collect())
+        .collect();
+    for person in calls::busy(people)? {
+        known.entry(person).or_default().presence = "call".to_owned();
+    }
+    Ok(known)
 }
 
 fn every_room() -> Result<(Vec<Room>, bool)> {
@@ -119,6 +143,8 @@ struct Own {
     places: HashMap<String, Placement>,
     drafts: HashSet<String>,
     channels: HashMap<String, Channel>,
+    meetings: HashSet<String>,
+    teams: HashSet<Id>,
 }
 
 fn own(me: &str) -> Result<Own> {
@@ -138,6 +164,8 @@ fn own(me: &str) -> Result<Own> {
         places,
         drafts,
         channels: HashMap::new(),
+        meetings: HashSet::new(),
+        teams: HashSet::new(),
     })
 }
 
@@ -148,9 +176,14 @@ fn line(room: Room, own: &Own) -> RoomLine {
         "direct"
     } else if channel.is_some_and(|found| found.gathering) {
         "group"
+    } else if own.meetings.contains(&room.id) {
+        "meeting"
     } else {
         "channel"
     };
+    let team = channel
+        .and_then(|found| found.team)
+        .filter(|team| own.teams.contains(team));
     let flagged = place.is_some_and(|found| found.unread_from.is_some());
     let latest = room.latest.as_ref();
     RoomLine {
@@ -165,16 +198,27 @@ fn line(room: Room, own: &Own) -> RoomLine {
         unread: room.unread.max(u32::from(flagged)),
         mentions: room.mentions,
         encrypted: room.encrypted,
-        invited: room.invited,
+        invited: room.invited && team.is_none(),
+        entering: room.invited && team.is_some(),
+        general: channel.is_some_and(|found| found.general),
+        posts: channel.is_some_and(|found| found.posts),
+        team,
         topic: room.topic,
         name: room.name,
         id: room.id,
     }
 }
 
-pub fn rooms(me: &str) -> Result<(Vec<RoomLine>, bool)> {
+pub fn rooms(me: &str, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
     let (found, more) = every_room()?;
     let mut own = own(me)?;
+    own.teams = teams.iter().map(|team| team.id).collect();
+    own.meetings = Meeting::query()
+        .filter(Meeting::ROOM.is_in(found.iter().map(|room| room.id.clone())))
+        .all()?
+        .into_iter()
+        .map(|meeting| meeting.room)
+        .collect();
     own.channels = Channel::query()
         .filter(Channel::ROOM.is_in(found.iter().map(|room| room.id.clone())))
         .all()?
@@ -187,7 +231,9 @@ pub fn rooms(me: &str) -> Result<(Vec<RoomLine>, bool)> {
 
 pub fn frame(caller: &Caller) -> Result<Frame> {
     let me = caller.id.as_str();
-    let (rooms, more_rooms) = rooms(me)?;
+    let teams = teams::lines(me)?;
+    let (rooms, more_rooms) = rooms(me, &teams)?;
+    let ringing = calls::ringing(me, &rooms)?;
     let shelves = Shelf::query()
         .filter(Shelf::PERSON.eq(me))
         .order_by("position")
@@ -198,13 +244,14 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
             name: shelf.name,
         })
         .collect();
-    let counted: Option<(i64, i64)> = acloud::db::statement(
+    let counted: Option<(i64, i64, i64)> = acloud::db::statement(
         r#"SELECT (SELECT count(*) FROM "draft" WHERE "person" = $1),
-            (SELECT count(*) FROM "saved" WHERE "person" = $1 AND "state" = 'open' AND "remind_at" <= now())"#,
+            (SELECT count(*) FROM "saved" WHERE "person" = $1 AND "state" = 'open' AND "remind_at" <= now()),
+            (SELECT count(*) FROM "notice" WHERE "person" = $1 AND NOT "seen")"#,
     )
     .bind(me.to_owned())
     .one()?;
-    let (drafts, due) = counted.unwrap_or_default();
+    let (drafts, due, news) = counted.unwrap_or_default();
     let status = Profile::query()
         .filter(Profile::PERSON.eq(me))
         .first()?
@@ -219,6 +266,9 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
         shelves,
         drafts,
         due,
+        news,
+        teams,
+        ringing,
     })
 }
 
@@ -245,11 +295,28 @@ pub fn saved_events(me: &str, room: Option<&str>) -> Result<HashSet<String>> {
 
 pub fn waiting() -> Result<u32> {
     let (rooms, _) = every_room()?;
+    let me = me()?.id;
+    let own: Vec<Id> = Teammate::query()
+        .filter(Teammate::PERSON.eq(me))
+        .all()?
+        .into_iter()
+        .map(|mate| mate.team)
+        .collect();
+    let entering: HashSet<String> = if own.is_empty() {
+        HashSet::new()
+    } else {
+        let found = Channel::query().filter(Channel::TEAM.is_in(own.into_iter().map(Some)));
+        found
+            .all()?
+            .into_iter()
+            .map(|channel| channel.room)
+            .collect()
+    };
     Ok(rooms
         .iter()
         .map(|room| {
             if room.invited {
-                1
+                u32::from(!entering.contains(&room.id))
             } else if is_direct(&room.kind) {
                 room.unread
             } else {

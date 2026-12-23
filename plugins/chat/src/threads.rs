@@ -5,6 +5,7 @@ use crate::context::Caller;
 use crate::frame::{RoomLine, followed};
 use crate::live;
 use crate::messages::{Around, MessageView, shown};
+use crate::tables::Follow;
 use crate::writing::mentioned;
 
 const MOST_SHOWN: usize = 50;
@@ -88,6 +89,14 @@ pub fn set_following(caller: &Caller, room: &str, root: &str, on: bool) -> Resul
     .bind(on)
     .execute()?;
     live::inbox_changed(&caller.id)
+}
+
+pub fn followers(root: &str) -> Result<Vec<String>> {
+    let found = Follow::query()
+        .filter(Follow::EVENT.eq(root))
+        .filter(Follow::FOLLOWING.eq(true))
+        .all()?;
+    Ok(found.into_iter().map(|follow| follow.person).collect())
 }
 
 pub fn seen(me: &str, root: &str, replies: i64) -> Result<()> {

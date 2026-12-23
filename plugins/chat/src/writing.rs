@@ -4,6 +4,7 @@ use acloud::prelude::*;
 
 use crate::context::Caller;
 use crate::live;
+use crate::notices::{self, Told};
 use crate::threads;
 
 const MOST_KEY: usize = 40;
@@ -38,7 +39,7 @@ pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
         .collect()
 }
 
-fn holds_name(text: &str, name: &str) -> bool {
+pub fn holds_name(text: &str, name: &str) -> bool {
     text.match_indices(name).any(|(at, _)| {
         let before = text[..at].chars().next_back();
         let after = text[at + name.len()..].chars().next();
@@ -96,17 +97,55 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
     }
     let sent = chat::send(&messages)?;
     chat::set_typing(room, false)?;
+
     forget_draft(&caller.id, room, words.thread.as_deref())?;
     if let Some(root) = &words.thread {
         threads::answered(caller, room, root, &words.text, &members)?;
     } else if let Some(event) = sent.first() {
         threads::begun(room, event, &words.text, &members)?;
     }
+    if let Some(event) = sent.first() {
+        tell(caller, room, words, event, &members)?;
+    }
     live::room_changed(room)?;
     Ok(Outcome {
         event: sent.into_iter().next(),
         ..Outcome::default()
     })
+}
+
+fn tell(caller: &Caller, room: &str, words: &Words, event: &str, members: &[Member]) -> Result<()> {
+    let named: Vec<String> = mentioned(&words.text, members)
+        .into_iter()
+        .filter_map(|member| member.person.clone())
+        .collect();
+    let told = |kind| Told {
+        kind,
+        room,
+        event,
+        root: words.thread.as_deref(),
+        sign: "",
+        words: &words.text,
+    };
+    notices::tell(caller, &named, &told("mention"))?;
+    let mut answered = match &words.thread {
+        Some(root) => threads::followers(root)?,
+        None => Vec::new(),
+    };
+    if let Some(quote) = &words.quote {
+        let found = chat::events(std::slice::from_ref(quote))?;
+        let same = found.into_iter().filter(|entry| entry.room == room);
+        answered.extend(same.filter_map(|entry| entry.person));
+    }
+    answered.sort();
+    answered.dedup();
+    answered.retain(|person| {
+        !named.contains(person)
+            && members
+                .iter()
+                .any(|member| member.membership == "join" && member.person.as_ref() == Some(person))
+    });
+    notices::tell(caller, &answered, &told("answer"))
 }
 
 pub fn edit(room: &str, event: &str, text: &str, key: &str) -> Result<()> {
@@ -126,6 +165,7 @@ pub fn remove(room: &str, event: &str, key: &str) -> Result<()> {
     acloud::db::statement(r#"UPDATE "saved" SET "words" = '' WHERE "event" = $1"#)
         .bind(event.to_owned())
         .execute()?;
+    notices::forget_event(event)?;
     live::room_changed(room)
 }
 
@@ -140,12 +180,14 @@ pub fn react(caller: &Caller, room: &str, event: &str, reaction: &str, key: &str
         .iter()
         .find(|given| given.key == reaction && given.people.contains(&caller.id))
         .and_then(|given| given.mine.clone());
+    let is_new = own.is_none();
     match own {
         Some(given) => chat::redact(room, &given, key)?,
         None => {
             chat::react(room, event, reaction, key)?;
         }
     }
+    notices::reacted(caller, &entry, reaction, is_new)?;
     live::room_changed(room)
 }
 
@@ -154,6 +196,7 @@ pub fn read_up_to(caller: &Caller, marks: Vec<Mark>) -> Result<()> {
         return Ok(());
     }
     let rooms: Vec<String> = marks.iter().map(|mark| mark.room.clone()).collect();
+    let read = rooms.clone();
     chat::mark_read(&marks)?;
     acloud::db::statement(
         r#"UPDATE "placement" SET "unread_from" = NULL WHERE "person" = $1 AND "unread_from" IS NOT NULL
@@ -162,6 +205,7 @@ pub fn read_up_to(caller: &Caller, marks: Vec<Mark>) -> Result<()> {
     .bind(caller.id.clone())
     .bind(Json(rooms))
     .execute()?;
+    notices::seen_in(&caller.id, &read)?;
     live::inbox_changed(&caller.id)
 }
 

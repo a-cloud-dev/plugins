@@ -7,6 +7,7 @@ use crate::live;
 use crate::tables::Profile;
 
 const MOST_FOUND: u32 = 50;
+const PRESENCES: [&str; 6] = ["available", "busy", "dnd", "back", "away", "offline"];
 
 #[data]
 pub struct PersonLine {
@@ -52,7 +53,7 @@ pub fn named(caller: &Caller, name: &str) -> Result<PersonLine> {
 
 fn change(caller: &Caller, change: impl FnOnce(&mut Profile)) -> Result<Status> {
     acloud::db::statement(
-        r#"INSERT INTO "profile" ("person", "emoji", "words", "away") VALUES ($1, '', '', false)
+        r#"INSERT INTO "profile" ("person", "emoji", "words", "presence") VALUES ($1, '', '', 'available')
             ON CONFLICT ("person") DO NOTHING"#,
     )
     .bind(caller.id.clone())
@@ -79,11 +80,11 @@ pub fn set_status(caller: &Caller, wanted: WantedStatus) -> Result<()> {
     .map(drop)
 }
 
-pub fn set_away(caller: &Caller, away: Option<bool>) -> Result<bool> {
-    change(caller, |profile| {
-        profile.away = away.unwrap_or(!profile.away);
-    })
-    .map(|status| status.away)
+pub fn set_presence(caller: &Caller, presence: &str) -> Result<()> {
+    if !PRESENCES.contains(&presence) {
+        return Err(Error::invalid("problem.state"));
+    }
+    change(caller, |profile| presence.clone_into(&mut profile.presence)).map(drop)
 }
 
 pub fn forget(person: &str) -> Result<()> {
@@ -95,6 +96,9 @@ pub fn forget(person: &str) -> Result<()> {
         r#"DELETE FROM "follow" WHERE "person" = $1"#,
         r#"DELETE FROM "draft" WHERE "person" = $1"#,
         r#"DELETE FROM "wish" WHERE "person" = $1"#,
+        r#"DELETE FROM "notice" WHERE "person" = $1"#,
+        r#"DELETE FROM "teammate" WHERE "person" = $1"#,
+        r#"DELETE FROM "seat" WHERE "person" = $1"#,
     ] {
         acloud::db::statement(forgotten)
             .bind(person.to_owned())

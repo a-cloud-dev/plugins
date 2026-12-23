@@ -11,6 +11,8 @@ use crate::tables::{Bookmark, Draft, Follow, Pin, Placement};
 const PER_VIEW: u32 = 50;
 const PER_THREAD: u32 = 100;
 const MOST_PAGES: u8 = 5;
+const PER_POST: u32 = 2;
+const MOST_ANSWERED: usize = 12;
 
 #[data]
 pub struct Place {
@@ -75,6 +77,12 @@ pub struct RoomHead {
 pub struct WishView {
     pub person: String,
     pub name: String,
+}
+
+#[data]
+pub struct AnswersView {
+    pub root: String,
+    pub messages: Vec<MessageView>,
 }
 
 pub struct Opened {
@@ -352,6 +360,29 @@ pub fn open(caller: &Caller, room: &str, place: &Place) -> Result<Opened> {
         seen,
         typing,
     })
+}
+
+pub fn answers(caller: &Caller, room: &str, roots: &[MessageView]) -> Result<Vec<AnswersView>> {
+    let answered = roots.iter().rev().filter(|message| message.replies > 0);
+    let around = Around {
+        me: caller.id.clone(),
+        my_name: caller.name.clone(),
+        ..Around::default()
+    };
+    answered
+        .take(MOST_ANSWERED)
+        .map(|message| {
+            let line = chat::read(room, Some(&message.id), &Position::Newest, PER_POST)?;
+            let said = line
+                .events
+                .into_iter()
+                .filter(|entry| entry.id != message.id);
+            Ok(AnswersView {
+                root: message.id.clone(),
+                messages: said.map(|entry| shown(entry, &around)).collect(),
+            })
+        })
+        .collect()
 }
 
 fn remember_name(details: &Details) -> Result<()> {

@@ -15,6 +15,7 @@ pub struct WantedSettings {
     pub name: Option<String>,
     pub topic: Option<String>,
     pub listed: Option<bool>,
+    pub posts: Option<bool>,
 }
 
 fn writable(room: &str) -> Result<chat::Details> {
@@ -91,6 +92,7 @@ pub fn change(room: &str, wanted: WantedSettings) -> Result<()> {
             channel.topic = topic;
         }
         channel.listed = wanted.listed.unwrap_or(channel.listed);
+        channel.posts = wanted.posts.unwrap_or(channel.posts);
     })?;
     live::room_changed(room)
 }

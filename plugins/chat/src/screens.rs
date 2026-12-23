@@ -1,8 +1,9 @@
+use crate::calls::CallView;
 use crate::channels::ListedChannel;
 use crate::frame::{Frame, RoomLine};
 use crate::messages::MessageView;
 use crate::people::PersonLine;
-use crate::room::{RoomHead, Seen, ThreadView};
+use crate::room::{AnswersView, RoomHead, Seen, ThreadView};
 use crate::search::Hit;
 use crate::shelf::SavedLine;
 use crate::shelves::DraftLine;
@@ -22,6 +23,10 @@ struct Talk {
     pins: Vec<MessageView>,
     seen: Vec<Seen>,
     typing: Vec<String>,
+    answers: Vec<AnswersView>,
+    files: Option<Vec<MessageView>>,
+    call: Option<CallView>,
+    meeting: Option<String>,
 }
 
 #[acloud::view]
@@ -39,12 +44,6 @@ struct Unreads {
 struct Threads {
     frame: Frame,
     threads: Vec<ThreadLine>,
-}
-
-#[acloud::view]
-struct Activity {
-    frame: Frame,
-    hits: Vec<Hit>,
 }
 
 #[acloud::view]
@@ -83,18 +82,19 @@ struct Search {
     problem: Option<String>,
 }
 
-#[acloud::pages(with = [crate::actions::said, crate::rooms::kept])]
+#[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::areas::shown])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};
     use acloud::prelude::*;
 
-    use super::{Activity, Channels, Drafts, Home, Later, People, Search, Talk, Threads, Unreads};
+    use super::{Channels, Drafts, Home, Later, People, Search, Talk, Threads, Unreads};
     use crate::context::caller;
     use crate::frame::frame;
     use crate::live::{with_inbox, with_room};
+    use crate::messenger as chat;
     use crate::room::Place;
-    use crate::{channels, media, people, room, search, shelf, shelves, threads};
+    use crate::{calls, channels, media, meetings, people, room, search, shelf, shelves, threads};
 
     #[data]
     struct Typed {
@@ -128,9 +128,26 @@ mod pages {
             let answer = show(&super::invitation(frame, line))?;
             return Ok(with_inbox(answer, &caller.id));
         }
+        if line.entering {
+            chat::join(&room)?;
+        }
+        let files = match place.panel.as_deref() {
+            Some("files") => Some(search::files(&caller, &frame.rooms, &room)?),
+            _ => None,
+        };
         let opened = room::open(&caller, &room, &place)?;
+        let answers = if line.posts {
+            room::answers(&caller, &room, &opened.messages)?
+        } else {
+            Vec::new()
+        };
         let threaded = opened.thread.iter().flat_map(|thread| &thread.messages);
-        let every: Vec<_> = opened.messages.iter().chain(threaded).collect();
+        let every: Vec<_> = opened
+            .messages
+            .iter()
+            .chain(threaded)
+            .chain(files.iter().flatten())
+            .collect();
         let copies = media::copies(&every)?;
         let answer = show(&Talk {
             frame,
@@ -145,6 +162,10 @@ mod pages {
             pins: opened.pins,
             seen: opened.seen,
             typing: opened.typing,
+            call: calls::view(&room)?,
+            meeting: meetings::of_room(&room)?.map(|meeting| meeting.code),
+            answers,
+            files,
         })?;
         let answer = media::with_files(answer, &copies);
         Ok(with_room(answer, &caller.id, &room))
@@ -164,14 +185,6 @@ mod pages {
         let frame = frame(&caller)?;
         let threads = threads::lines(&caller, &frame.rooms)?;
         Ok(with_inbox(show(&Threads { frame, threads })?, &caller.id))
-    }
-
-    #[get("/activity", read_only)]
-    fn activity() -> Result<Answer> {
-        let caller = caller()?;
-        let frame = frame(&caller)?;
-        let hits = search::mentions(&caller, &frame.rooms)?;
-        Ok(with_inbox(show(&Activity { frame, hits })?, &caller.id))
     }
 
     #[get("/later", read_only)]
@@ -267,5 +280,9 @@ fn invitation(frame: Frame, room: RoomLine) -> Talk {
         pins: Vec::new(),
         seen: Vec::new(),
         typing: Vec::new(),
+        answers: Vec::new(),
+        files: None,
+        call: None,
+        meeting: None,
     }
 }

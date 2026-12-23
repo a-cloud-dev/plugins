@@ -69,8 +69,8 @@ pub mod kept {
     }
 
     #[data]
-    struct Away {
-        away: Option<bool>,
+    struct Present {
+        presence: String,
     }
 
     fn gone_to(room: &str) -> Result<Answer> {
@@ -236,8 +236,9 @@ pub mod kept {
         Ok(done())
     }
 
-    #[post("/away")]
-    fn away(wanted: Json<Away>) -> Result<Answer> {
-        data(&people::set_away(&caller()?, wanted.away)?)
+    #[post("/presence")]
+    fn presence(wanted: Json<Present>) -> Result<Answer> {
+        people::set_presence(&caller()?, &wanted.presence)?;
+        Ok(done())
     }
 }
