@@ -278,7 +278,7 @@ fn pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown() {
         panic!("an export is shown");
     };
     let html = export.files.iter().find(|file| file.key == "html");
-    let blob = html.expect("the web page").blob.clone();
+    let blob = kit::stored(html.expect("the web page"));
     let held = wiki.app.stand_ins();
     let text = String::from_utf8(held.blob(&blob).expect("stored").0.to_vec()).unwrap();
     assert!(text.contains("<img src=\"data:image/png;base64,"));

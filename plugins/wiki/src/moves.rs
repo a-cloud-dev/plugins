@@ -79,7 +79,7 @@ fn change_space(page: &WikiPage, to: Id) -> Result<()> {
     .bind(page.space)
     .bind(to)
     .execute()?;
-    acloud::live::changed(Subject::new("space", to))
+    crate::live::tree_changed(to)
 }
 
 fn renumber(page: Id, input: &MoveInput) -> Result<()> {
@@ -137,7 +137,7 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         index::refresh(&guards::subtree(id)?)?;
     }
     renumber(id, input)?;
-    acloud::live::changed(Subject::new("space", page.space))
+    crate::live::tree_changed(page.space)
 }
 
 pub fn copy(access: &Access, id: Id, input: &CopyInput) -> Result<Id> {
@@ -174,7 +174,7 @@ pub fn copy(access: &Access, id: Id, input: &CopyInput) -> Result<Id> {
         }
     }
     index::refresh(&made)?;
-    acloud::live::changed(Subject::new("space", input.space))?;
+    crate::live::tree_changed(input.space)?;
     made.first().copied().ok_or_else(Error::not_found)
 }
 

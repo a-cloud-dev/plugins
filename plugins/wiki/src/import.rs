@@ -70,6 +70,6 @@ pub fn markdown(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
         made.push(pages::insert_published(access.me(), place, look, &doc)?);
     }
     index::refresh(&made)?;
-    acloud::live::changed(Subject::new("space", space))?;
+    crate::live::tree_changed(space)?;
     Ok(made)
 }

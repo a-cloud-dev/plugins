@@ -122,7 +122,7 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
         edited_at: None,
     })?;
     tell(access, &found, &made)?;
-    acloud::live::changed(Subject::new("space", found.page.space))?;
+    crate::live::text_changed(found.page.id)?;
     Ok(made.id)
 }
 
@@ -170,7 +170,7 @@ pub fn edit(access: &Access, id: Id, body: Value) -> Result<Id> {
         ..one
     }
     .update()?;
-    acloud::live::changed(Subject::new("space", found.page.space))?;
+    crate::live::text_changed(found.page.id)?;
     Ok(page)
 }
 
@@ -180,7 +180,7 @@ pub fn delete(access: &Access, id: Id) -> Result<Id> {
         return Err(Error::denied());
     }
     Comment::delete(id)?;
-    acloud::live::changed(Subject::new("space", found.page.space))?;
+    crate::live::text_changed(found.page.id)?;
     Ok(one.page)
 }
 
@@ -202,6 +202,6 @@ pub fn resolve(access: &Access, id: Id, resolved: bool) -> Result<Id> {
         ..one
     }
     .update()?;
-    acloud::live::changed(Subject::new("space", found.page.space))?;
+    crate::live::text_changed(found.page.id)?;
     Ok(page)
 }

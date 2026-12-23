@@ -114,7 +114,7 @@ mod handlers {
         let answer = show(&views::SpacePages {
             frame: Frame::in_space(&access, &space)?,
         })?;
-        Ok(answer.watch(Subject::new("space", space.id), &["frame"]))
+        Ok(crate::live::with_tree(answer, space.id))
     }
 
     #[get("/spaces/{key}/templates", read_only)]

@@ -70,7 +70,7 @@ pub fn set_labels(access: &Access, page: Id, wanted: &[String]) -> Result<()> {
         .bind(page)
         .execute()?;
     PageLabel::insert_all(clean.into_iter().map(|label| NewPageLabel { page, label }))?;
-    Ok(())
+    crate::live::text_changed(page)
 }
 
 pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
@@ -122,7 +122,7 @@ pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
         .bind(access.me().to_owned())
         .bind(emoji.to_owned())
         .execute()?;
-    Ok(())
+    crate::live::text_changed(page)
 }
 
 pub fn mark_page(access: &Access, page: Id, mark: Mark, on: bool) -> Result<()> {

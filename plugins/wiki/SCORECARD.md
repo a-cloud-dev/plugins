@@ -18,7 +18,7 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | 3 | Lost connection: the text stays and is saved when it returns | works | run "states", `page/draft.test.ts` |
 | 3 | Publish, publish with a note, without notifying watchers | works | runs 3 and 4 |
 | 3 | Edit together at the same moment with cursors | **missing** | CR 9. Instead: own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`, run "conflict" |
-| 3 | Page tree: levels, emoji, stays open, new page inside, drag to move or reorder, arrow keys | works | run "tree", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
+| 3 | Page tree: levels, emoji, stays open, new page inside, menu per page, drag to move or reorder, arrow keys | works | runs "tree" and "menu", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
 | 2 | Move, reorder, move to another space | works | runs 8 and "tree", `pages_move_with_their_children_only_with_edit_rights_on_both_sides`. On a phone pages move with the dialog, which puts them last |
 | 2 | Copy, also with child pages | works | `copying_takes_children_labels_and_files_along` |
 | 2 | Templates, built in and own per space | works | `templates_make_pages_and_belong_to_one_space` |
@@ -47,7 +47,7 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | 3 | Comment on a passage | part | a comment can quote a passage; it does not start from the selection and the passage is not marked: CR 3 |
 | 3 | Mention people | works | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
 | 3 | Notifications | part | reach people with a grant of their own; in a space open to everyone nobody else: CR 1 |
-| 3 | New comments and versions appear by themselves | **missing** | the plugin asks for it, the server does not pass it on: CR 2 |
+| 3 | New comments and versions appear by themselves | works | run "live": comment, version, title in the tree and label of someone else after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Whoever loses the right while reading gets an unclear message: CR 2 |
 | 2 | Watch a page or space, star, reactions, labels | works | run 6, `the_look_labels_reactions_and_marks_of_a_page_are_kept` |
 | 2 | Attachments with download | works | run "attach". Dropping a file beside the text: CR 6 |
 | 1 | Who read a page | part | number of readers, not names and no course over time |
@@ -91,7 +91,7 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Lock a page for one person | 4 (menu, Restrict, person, Save) | 4 or more (Share, access, Restricted, person) |
 | Restore from the trash | 2 (Trash in the side column, Restore) | 5 (menu, settings, Content, Trash, Restore), administrators only |
 
-The comment needs one click too many, because the field does not take the focus when it opens: CR 3.
+The comment was counted before the field took the focus when it opens; now the first key lands in it (run "menu").
 
 ## 3. Clearly better
 
@@ -106,34 +106,34 @@ The comment needs one click too many, because the field does not take the focus 
 
 ## 4. Speed
 
-Measured on 2026-12-23 in the browser of a signed-in person, from sending the request until the whole answer had arrived, so the network on the machine and the check of the session count too. Release build of a.cloud (2f877ebd), PostgreSQL 16, 2 cores shared with the browser, one space with 10,000 published pages in three levels, 2,000 of them hidden from the member by restrictions. 9 calls each for the administrator, 11 for the member, in milliseconds: the middle one and the second slowest. Measured again after the review of section 6 made the tree and the rights stricter. Opening a branch as administrator is from the round before.
+Measured on 2026-12-23 in the browser of a signed-in person, from sending the request until the whole answer had arrived, so the network on the machine and the check of the session count too. Release build of a.cloud (49d1ecae), PostgreSQL 16, 2 cores shared with the browser, one space with 10,000 published pages in three levels, 2,000 of them hidden from the member by restrictions. 12 calls each, in milliseconds: the middle one and the second slowest. The plugin was built with the release profile; `acloud-plugin dev` builds it less optimised, and it is slower then.
 
 | | Administrator | | Member | |
 | --- | --- | --- | --- | --- |
 | | middle | slow | middle | slow |
-| Start | 25 | 31 | 40 | 51 |
-| Spaces | 17 | 27 | 21 | 30 |
-| Tree of the space | 31 | 43 | 35 | 41 |
-| Page | 69 | 82 | 85 | 92 |
-| Page with 20 child pages | 58 | 61 | 86 | 101 |
-| Editor | 33 | 40 | 59 | 64 |
-| History with comparison | 32 | 34 | 60 | 65 |
-| Search, common word | 70 | 71 | 89 | 110 |
-| Search, two words | 56 | 64 | 56 | 65 |
-| Search, one letter | 68 | 70 | 63 | 80 |
-| Search by label | 26 | 31 | 44 | 47 |
-| Settings, trash | 28 | 35 | 43 | 59 |
-| Open a branch | 17 | 25 | 25 | 28 |
-| Save a draft | 16 | 19 | 23 | 26 |
-| Publish | 40 | 45 | 54 | 59 |
-| Comment | 17 | 20 | 31 | 35 |
-| Star, labels | 14 | 28 | 28 | 36 |
-| Move a page | 25 | 29 | 42 | 49 |
-| Restrict a page with 20 below it | 32 | 45 | 74 | 102 |
+| Start | 46 | 53 | 35 | 49 |
+| Spaces | 25 | 30 | 20 | 25 |
+| Tree of the space | 41 | 46 | 31 | 36 |
+| Page | 81 | 97 | 81 | 85 |
+| Page with 20 child pages | 75 | 107 | 69 | 84 |
+| Editor | 51 | 56 | 55 | 59 |
+| History with comparison | 45 | 55 | 51 | 61 |
+| Search, common word | 82 | 91 | 77 | 87 |
+| Search, two words | 71 | 73 | 61 | 70 |
+| Search, one letter | 85 | 95 | 79 | 81 |
+| Search by label | 52 | 61 | 57 | 64 |
+| Settings, trash | 49 | 62 | 56 | 71 |
+| Open a branch | 38 | 42 | 33 | 39 |
+| Save a draft | 39 | 60 | 34 | 38 |
+| Publish | 62 | 71 | 70 | 75 |
+| Comment | 34 | 37 | 44 | 49 |
+| Star, labels | 28 | 33 | 35 | 39 |
+| Move a page | 52 | 66 | 54 | 58 |
+| Restrict a page with 20 below it | 66 | 100 | 89 | 117 |
 
-First view, from the address until the page can be used: 0.2 s for the administrator, 0.3 to 0.4 s for the member (slowest 0.5 s). Straight after a restart 1 to 1.7 s, from the round before.
+First view, from the address until the page can be used: 0.4 to 0.5 s (slowest 0.6 s). Straight after a restart 1 to 1.7 s, from an earlier round.
 
-**Not reached:** every middle is below 100 ms, but single calls of the member are above it (page with child pages, common word, restricting: up to 110 ms), and the first view after a restart of the plugin takes longer than a second. A page view sends about 20 queries that take 25 ms together; the rest is the way between plugin and platform.
+**Not reached:** every middle is below 100 ms, but single calls are above it (page with child pages, three words, restricting: up to 117 ms), and the first view after a restart of the plugin takes longer than a second. A page view sends about 20 queries that take 25 ms together; the rest is the way between plugin and platform.
 
 ## 5. Looks
 
@@ -154,11 +154,11 @@ Found this way and corrected: red and green in the comparison that were too pale
 ## 6. What a strict reviewer who prefers Confluence would say
 
 - "I cannot see my colleague type." True, and the largest gap: CR 9.
-- "I have to reload to see an answer to my comment." True: CR 2.
+- "I cannot publish with Ctrl+Enter." True, the text and the title keep that key: CR 3.
 - "The tree does not show where I am when I come from the search." True: CR 4.
-- "The text comes after the frame of the page, and pushes the child pages down." On a first visit up to 0.6 s later, measured in four openings: CR 3.
+- "The text comes after the frame of the page, and pushes the child pages down." Up to 0.3 s later, measured in four openings: CR 3.
 - "I tick my tasks on the page." Not here yet: CR 3.
-- "Reading does not look exactly like writing." Title, column, tables and warnings are the same now; the success panel has the colour of a hint, and the editor keeps its tool bar above the text: CR 3.
+- "Reading does not look exactly like writing." It does now, for every kind of block; only the tool bar moves the text by some lines.
 
 A strict reviewer also read the whole code without knowing its reasons and found 15 faults. All are corrected, most with a test in `tests/branches.rs`:
 
@@ -174,4 +174,4 @@ A strict reviewer also read the whole code without knowing its reasons and found
 
 ## 7. Verdict
 
-Not finished. All functions of the former app but live updates, PDF and Word work. What is open with weight 3 waits for the platform: writing together, live updates, comments from the selection, notifications in spaces open to everyone.
+Not finished. All functions of the former app but PDF and Word work. What is open with weight 3 waits for the platform: writing together, comments from the selection, notifications in spaces open to everyone.

@@ -192,6 +192,7 @@ pub fn bring_out(access: &Access, id: Id, input: PublishInput) -> Result<i32> {
         .cloned()
         .collect();
     notify::published(access, &page, &title, number, &fresh, input.quiet)?;
-    acloud::live::changed(Subject::new("space", page.space))?;
+    crate::live::text_changed(id)?;
+    crate::live::tree_changed(page.space)?;
     Ok(number)
 }

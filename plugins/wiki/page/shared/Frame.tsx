@@ -1,6 +1,6 @@
 import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
-import { PageTree, type Typed } from './PageTree.tsx'
+import { PageTree, useRelocate, type Typed } from './PageTree.tsx'
 import type { Act } from './act.ts'
 import { named } from './format.ts'
 import { reaches, type FrameData, type Crumb } from './types.ts'
@@ -9,7 +9,9 @@ type Place = 'overview' | 'spaces' | 'search' | 'pages' | 'trash' | 'settings' |
 type Opened = 'page' | 'space' | null
 type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; children?: Parameters<typeof Page>[0]['children'] }
 
-function SpaceNav({ frame, at, act, typed, onAdd }: Pick<Props, 'frame' | 'at' | 'act' | 'typed'> & { onAdd: (parent: number | null) => void }) {
+type Nav = Pick<Props, 'frame' | 'at' | 'act' | 'typed'> & { onAdd: (parent: number | null) => void; onRelocate: ReturnType<typeof useRelocate>['open'] }
+
+function SpaceNav({ frame, at, act, typed, onAdd, onRelocate }: Nav) {
   const t = useT()
   const { space, tree, page } = frame
   if (!space) return null
@@ -24,7 +26,7 @@ function SpaceNav({ frame, at, act, typed, onAdd }: Pick<Props, 'frame' | 'at' |
       </NavSection>
       {tree.length > 0 ? (
         <NavSection title={t('nav.pages')} action={canAdd ? t('page.new') : undefined} onAction={canAdd ? () => onAdd(null) : undefined}>
-          <PageTree frame={frame} act={act} typed={typed} onAdd={onAdd} />
+          <PageTree frame={frame} act={act} typed={typed} onAdd={onAdd} onRelocate={onRelocate} />
         </NavSection>
       ) : null}
     </>
@@ -46,6 +48,7 @@ function Keys({ onCreate }: { onCreate?: () => void }) {
 
 export function Frame({ title, lead, frame, at, act, readable = false, typed, children }: Props) {
   const t = useT()
+  const relocate = useRelocate(frame, act)
   const [opened, open] = useState<Opened>(null)
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   const here = frame.space && !frame.space.archived && reaches(frame.space.role, 'edit') ? frame.space : null
@@ -69,8 +72,9 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, ch
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
         <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />
       </NavSection>
-      <SpaceNav frame={frame} at={at} act={act} typed={typed} onAdd={(parent) => (here ? start(here.id, parent) : undefined)} />
+      <SpaceNav frame={frame} at={at} act={act} typed={typed} onRelocate={relocate.open} onAdd={(parent) => (here ? start(here.id, parent) : undefined)} />
       {children}
+      {relocate.dialog}
       {act.message === '' ? null : <Toast message={act.message} />}
       <Keys onCreate={canCreate ? create : undefined} />
       <CommandPicker

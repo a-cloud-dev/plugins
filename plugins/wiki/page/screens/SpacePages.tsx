@@ -2,7 +2,7 @@ import { AppHeader, Button, Empty, FileField, IconButton, Menu, Row, Section, Sp
 import { useAct, type Act } from '../shared/act.ts'
 import { named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { PageTree } from '../shared/PageTree.tsx'
+import { PageTree, useRelocate } from '../shared/PageTree.tsx'
 import { reaches, type FrameData, type Space } from '../shared/types.ts'
 
 export type SpacePagesData = { frame: FrameData }
@@ -53,6 +53,7 @@ function Header({ space, act, onImport }: { space: Space; act: Act; onImport?: (
 export function SpacePages({ frame }: SpacePagesData) {
   const t = useT()
   const act = useAct()
+  const relocate = useRelocate(frame, act)
   const [importing, setImporting] = useState(false)
   const { space } = frame
   if (!space) return null
@@ -69,9 +70,10 @@ export function SpacePages({ frame }: SpacePagesData) {
         </Empty>
       ) : (
         <Section title={t('nav.all')} hint={writable ? t('pages.order') : undefined}>
-          <PageTree frame={frame} act={act} onAdd={add} />
+          <PageTree frame={frame} act={act} onAdd={add} onRelocate={relocate.open} />
         </Section>
       )}
+      {relocate.dialog}
     </Frame>
   )
 }

@@ -182,3 +182,10 @@ pub fn save(wiki: &mut Wiki, page: i64, title: &str, doc: Value) -> Answer {
         json!({"title": title, "doc": doc}),
     )
 }
+
+pub fn stored(file: &acloud::pages::ShownFile) -> String {
+    match &file.source {
+        acloud::pages::FileSource::Blob(id) => id.clone(),
+        acloud::pages::FileSource::File(_) => panic!("a file of the plugin"),
+    }
+}

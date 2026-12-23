@@ -127,7 +127,7 @@ pub fn attach(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
     for file in files {
         keep(page, access.me(), file)?;
     }
-    Ok(())
+    crate::live::text_changed(page)
 }
 
 pub fn adopt(access: &Access, page: Id, doc: &Value, files: &[Blob]) -> Result<()> {
@@ -188,6 +188,7 @@ pub fn delete(access: &Access, id: Id) -> Result<Id> {
         .bind(page.id)
         .bind(format!("{COVER_PREFIX}{id}"))
         .execute()?;
+    crate::live::text_changed(page.id)?;
     Ok(page.id)
 }
 

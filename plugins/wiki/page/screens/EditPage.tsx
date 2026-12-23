@@ -112,6 +112,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
     text.stop()
     if (!(await act.run('delete', `/pages/${id}/draft`))) text.resume()
   }
+  const titled = text.title.trim() !== ''
   const empty = !published && text.title === '' && isBlank(text.doc)
   const close = async () => {
     if (empty) await discard()
@@ -132,10 +133,10 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
         <Spacer />
         <Status text={text} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
-        <Button variant="filled" disabled={text.title.trim() === ''} onPress={() => void publish(draft.base)}>
+        <Button variant="filled" disabled={!titled} onPress={() => void publish(draft.base)}>
           {t('publish')}
         </Button>
-        <Menu label={t('page.more')} icon="more" items={entries(t, published, text.title.trim() !== '')} onChoose={choose} />
+        <Menu label={t('page.more')} icon="more" items={entries(t, published, titled)} onChoose={choose} />
       </AppHeader>
       {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void discard()} onCancel={() => setAsking(null)} /> : null}
       {conflict ? <Conflict busy={act.busy} onPublish={() => void publish(draft.version)} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}

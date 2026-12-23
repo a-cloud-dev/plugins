@@ -50,7 +50,8 @@ pub fn set_state(access: &Access, id: Id, target: &str) -> Result<()> {
         )),
     }?;
     index::refresh(&guards::subtree(id)?)?;
-    acloud::live::changed(Subject::new("space", page.space))
+    crate::live::text_changed(id)?;
+    crate::live::tree_changed(page.space)
 }
 
 fn change(id: Id, target: &str) -> Result<()> {

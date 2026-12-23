@@ -282,8 +282,8 @@ pub fn page(access: &Access, id: Id) -> Result<Answer> {
         comments_cut,
         frame,
     })?;
-    let live = ["comments", "comments_cut", "page", "frame", "doc", "images"];
-    Ok(with_files(answer, &held, true).watch(Subject::new("space", page.space), &live))
+    let answer = with_files(answer, &held, true);
+    Ok(crate::live::with_page(answer, page.space, id))
 }
 
 pub fn edit(access: &Access, id: Id) -> Result<Answer> {

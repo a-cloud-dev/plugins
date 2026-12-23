@@ -272,7 +272,7 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
             .expect("the file");
         let (bytes, is_kept) = {
             let held = wiki.app.stand_ins();
-            let (bytes, is_kept) = held.blob(&file.blob).expect("stored");
+            let (bytes, is_kept) = held.blob(&kit::stored(file)).expect("stored");
             (bytes.to_vec(), is_kept)
         };
         assert!(
@@ -280,12 +280,12 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
             "a file that is not kept is gone before it is fetched"
         );
         let text = String::from_utf8(bytes).unwrap();
-        let work = json!({"files": [file.blob]}).to_string();
+        let work = json!({"files": [kit::stored(file)]}).to_string();
         wiki.app.run_job("release_files", &work).unwrap();
         assert!(
             wiki.app
                 .stand_ins()
-                .blob(&file.blob)
+                .blob(&kit::stored(file))
                 .is_none_or(|(_, is_kept)| !is_kept)
         );
         text

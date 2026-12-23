@@ -6,7 +6,7 @@ import { Reader } from './Reader.tsx'
 
 export function Content({ title, doc, images, pages }: { title: string; doc: Doc | null; images: Picture[]; pages: Node[] }) {
   const t = useT()
-  const shown = reading(doc, images)
+  const shown = reading(doc)
   const listed = shown.some((part) => part.kind === 'children')
   return (
     <Stack gap={3}>

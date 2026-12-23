@@ -100,3 +100,32 @@ fn markdown_files_become_pages_for_those_who_may_write() {
     assert!(is_refused(&send(&mut wiki, "x.md", b"\xff\xfe")));
     assert!(is_refused(&send(&mut wiki, "x.exe", b"MZ")));
 }
+
+#[test]
+fn others_with_the_page_open_hear_of_every_change() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let mut told = |method: acloud::http::Method, path: &str, input: Value| {
+        wiki.app.stand_ins().changes.clear();
+        wiki.app.visit(method, path, &input);
+        let found = wiki.app.stand_ins().changes.clone();
+        let names = found.iter().map(|one| format!("{}:{}", one.kind, one.id));
+        names.collect::<Vec<_>>().join(" ")
+    };
+    use acloud::http::Method::{Post, Put};
+    let text = format!("text:{page}");
+    let both = format!("text:{page} tree:{space}");
+    let note = json!({"body": kit::text("hello")});
+    let look = json!({"emoji": "🚢", "cover": ""});
+    let publish = json!({"title": "Plan", "doc": kit::text("y"), "expected": 1});
+    let at = |rest: &str| format!("/pages/{page}/{rest}");
+    assert_eq!(told(Post, &at("comments"), note), text);
+    assert_eq!(told(Put, &at("labels"), json!({"labels": ["a"]})), text);
+    assert_eq!(told(Put, &at("look"), look), both);
+    assert_eq!(told(Post, &at("publish"), publish), both);
+    let locked = json!({"view": [{"kind": "user", "id": "2"}]});
+    assert_eq!(told(Put, &at("restrictions"), locked), both);
+    let gone = json!({"state": "trashed"});
+    assert_eq!(told(Put, &at("state"), gone), both);
+}

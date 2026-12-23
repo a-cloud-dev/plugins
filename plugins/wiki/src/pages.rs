@@ -150,6 +150,7 @@ pub fn use_template(access: &Access, id: Id, template: &str) -> Result<Loaded> {
 
 pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()> {
     let page = access.editable(id)?.page;
+    let space = page.space;
     if emoji.chars().count() > 8 {
         return Err(refuse("Use one emoji", "Nimm ein Emoji"));
     }
@@ -166,7 +167,8 @@ pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()>
         ..page
     }
     .update()?;
-    Ok(())
+    crate::live::text_changed(id)?;
+    crate::live::tree_changed(space)
 }
 
 pub fn blank_if_missing(doc: Option<Value>) -> Value {

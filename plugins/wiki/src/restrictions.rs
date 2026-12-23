@@ -193,7 +193,9 @@ pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
         }
     }
     guards::rebuild(page)?;
-    index::refresh(&guards::subtree(page)?)
+    index::refresh(&guards::subtree(page)?)?;
+    crate::live::text_changed(page)?;
+    crate::live::tree_changed(WikiPage::get(page)?.space)
 }
 
 pub fn is_restricted(page: &WikiPage) -> Result<bool> {

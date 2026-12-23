@@ -20,6 +20,7 @@ mod index;
 mod inputs;
 mod jobs;
 mod language;
+mod live;
 mod markdown;
 mod markup;
 mod moves;
