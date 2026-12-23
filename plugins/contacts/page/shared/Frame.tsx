@@ -4,6 +4,7 @@ import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
 import { count, fill } from './format.ts'
 import { listPath, withQuery } from './paths.ts'
+import { Unsaved } from './unsaved.tsx'
 import { canWrite, type FrameData } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
@@ -151,6 +152,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
         ))}
       </NavSection>
       {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
+      <Unsaved here={here} />
       <Loading frame={frame} here={here} />
       {QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1) ? null : <UndoLine frame={frame} act={act} here={here} />}
       {children}

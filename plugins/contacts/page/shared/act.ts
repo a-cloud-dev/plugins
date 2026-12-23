@@ -22,6 +22,7 @@ export function reasonOf(t: (key: string) => string, errors: Record<string, stri
   const [failure] = Object.entries(errors)
   if (failure === undefined) return undefined
   const [name, text] = failure
+  if (name === 'conflict') return t('clash')
   const isCode = name === 'call' && (text === 'invalid' || text.startsWith('failed '))
   return isCode ? t(REASONS[text] ?? 'failed') : text
 }

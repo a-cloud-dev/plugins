@@ -9,6 +9,7 @@ import { reasonOf, useAct } from '../shared/act.ts'
 import { EXTRAS, cleaned, filled, heading, isEmpty, patchOf, started, type Extra } from '../shared/draft.ts'
 import { fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
+import { useWritten, type Written } from '../shared/unsaved.tsx'
 import { canWrite, usual, type Fields, type FrameData, type Person } from '../shared/types.ts'
 
 export type EditPersonData = { frame: FrameData; person: Person | null; label: string; book: string; name: string }
@@ -17,15 +18,36 @@ const PREPARED: Pick<Fields, 'emails' | 'phones'> = { emails: [{ label: 'home', 
 
 const prepared = (fields: Fields): Fields => ({ ...fields, emails: fields.emails.length > 0 ? fields.emails : PREPARED.emails, phones: fields.phones.length > 0 ? fields.phones : PREPARED.phones })
 
-function useDraft({ person, label, book, name, frame }: EditPersonData) {
+const placeOf = ({ person, label, book, name }: EditPersonData): string => (person ? `/c/${person.id}/edit` : withQuery('/new', { label, book, name }))
+
+function useForm(data: EditPersonData) {
+  const { person, label, name } = data
+  const { held, keep, forget } = useWritten(placeOf(data))
+  const fresh = { title: '', version: person?.version ?? '', before: person?.fields ?? started(name, label), photo: null }
+  const [now, setNow] = useState<Written>(() => held ?? { ...fresh, fields: prepared(fresh.before) })
+  const [isBack, setBack] = useState(held !== undefined)
+  const put = (changes: Partial<Written>) => {
+    const next = { ...now, ...changes }
+    next.title = heading(next.fields)
+    setNow(next)
+    keep(next)
+  }
+  const restart = (before: Fields) => {
+    forget()
+    setBack(false)
+    setNow({ ...fresh, before, fields: prepared(before) })
+  }
+  return { now, isBack, put, restart, forget, discard: () => restart(fresh.before) }
+}
+
+function useDraft(data: EditPersonData) {
+  const { person, label, book, frame } = data
   const t = useT()
   const act = useAct()
   const visit = useVisit()
   const call = useCall()
-  const [before] = useState(person?.fields ?? started(name, label))
-  const [version] = useState(person?.version ?? '')
-  const [fields, setFields] = useState(prepared(before))
-  const [photo, setPhoto] = useState<string | null>(null)
+  const { now, isBack, put, restart, forget, discard } = useForm(data)
+  const { before, version, fields, photo } = now
   const [target, setTarget] = useState(frame.books.find((one) => one.id === book && canWrite(one))?.id ?? usual(frame.books)?.id ?? '')
   const [clash, setClash] = useState<string[]>([])
   const [error, setError] = useState('')
@@ -47,13 +69,13 @@ function useDraft({ person, label, book, name, frame }: EditPersonData) {
     const sent = await send(force)
     setBusy(false)
     if (sent === null) return
+    forget()
     if (person) return void visit('get', back)
     if (!more) return void visit('get', `/c/${sent.made}`)
     act.say(fill(t('person.created'), { name: heading(fields) }))
-    setFields(prepared(started('', label)))
-    setPhoto(null)
+    restart(started('', label))
   }
-  return { act, fields, photo, setPhoto, target, setTarget, clash, error, busy, back, save, change: (changes: Partial<Fields>) => setFields((held) => ({ ...held, ...changes })) }
+  return { act, fields, photo, isBack, discard, forget, setPhoto: (next: string | null) => put({ photo: next }), target, setTarget, clash, error, busy, back, save, change: (changes: Partial<Fields>) => put({ fields: { ...fields, ...changes } }) }
 }
 
 type Draft = ReturnType<typeof useDraft>
@@ -89,6 +111,14 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   return (
     <Form label={t(person ? 'person.edit' : 'person.new')} error={draft.error === '' ? undefined : draft.error} onSubmit={() => void draft.save()}>
       <Clash draft={draft} />
+      {draft.isBack ? (
+        <Row gap={2} wrap>
+          <Text tone="muted">{t('unsaved.back')}</Text>
+          <Button variant="text" onPress={draft.discard}>
+            {t('unsaved.discard')}
+          </Button>
+        </Row>
+      ) : null}
       <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} onChange={draft.setPhoto} />
       <FieldSet fields={fields} extras={extras} fresh onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => setAdded([...added, id as Extra])} />
@@ -100,7 +130,7 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
   )
 }
 
-export function EditPerson(data: EditPersonData) {
+function Editing(data: EditPersonData) {
   const t = useT()
   const visit = useVisit()
   const draft = useDraft(data)
@@ -108,11 +138,15 @@ export function EditPerson(data: EditPersonData) {
   const [mode, setMode] = useState('one')
   const title = t(person ? 'person.edit' : 'person.new')
   const single = person !== null || mode === 'one'
-  const here = person ? `/c/${person.id}/edit` : withQuery('/new', { label })
+  const here = placeOf(data)
+  const cancel = () => {
+    draft.forget()
+    void visit('get', draft.back)
+  }
   return (
     <Frame title={title} heading={heading(draft.fields) || title} frame={{ ...frame, undo: null }} at="person" act={draft.act} here={here} readable>
       <Bar>
-        <Button onPress={() => void visit('get', draft.back)}>{t('cancel')}</Button>
+        <Button onPress={cancel}>{t('cancel')}</Button>
         {single ? (
           <Button variant="filled" disabled={draft.busy} onPress={() => void draft.save()}>
             {t('save')}
@@ -127,4 +161,8 @@ export function EditPerson(data: EditPersonData) {
       <Hotkey keys="escape" label={t('cancel')} onPress={() => void visit('get', draft.back)} />
     </Frame>
   )
+}
+
+export function EditPerson(data: EditPersonData) {
+  return <Editing key={placeOf(data)} {...data} />
 }

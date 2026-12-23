@@ -100,7 +100,7 @@ export function Person({ frame, person }: PersonData) {
       </Head>
       <Reach fields={person.fields} />
       <More fields={person.fields} />
-      <Notes person={person} act={act} />
+      <Notes key={person.id} person={person} act={act} />
       {person.fields.emails.length > 0 ? <Letters id={person.id} act={act} /> : null}
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">

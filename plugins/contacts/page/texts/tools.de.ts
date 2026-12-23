@@ -72,6 +72,8 @@ export const tools: Record<string, string> = {
   'bin.restored.one': 'Kontakt wiederhergestellt',
   clash: 'Jemand anderes hat diesen Kontakt geändert',
   'clash.body': 'Ihr habt beide geändert: {fields}.',
+  'clash.theirs': 'Jetzt gespeichert: {text}',
+  'clash.keep': 'Deren Fassung behalten',
   'clash.mine': 'Meine Fassung speichern',
   book: 'Adressbuch',
   'book.new': 'Neues Adressbuch',

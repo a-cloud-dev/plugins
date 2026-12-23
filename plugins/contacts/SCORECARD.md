@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 32 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 34 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -161,5 +161,7 @@ Still open: a run with a screen reader.
 A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. On server 9628b4f1 with the same 33,507 contacts: the list 110/140 ms, search 55/64, merge suggestions 144/216, a contact 44/47, export of all as vCard with 530 pictures 32 s. The loading state was looked at in 1440 light, 768 dark and 375 light.
 
 **Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
+
+**Nothing typed is lost (B).** A form left without saving is offered on every other page and comes back as it was, also after a reload (a new photo only without one); Cancel, Save and Discard forget it. Two forms open at once each keep their own words. A note changed in two windows keeps both versions until one is chosen. `what was typed into a form and not saved comes back to its own contact only`, `a note two people changed keeps my words, shows theirs and asks`.
 
 **Names for a screen reader (B).** On 11 pages every button, link, field and frame has a name, every page has one heading of the first level, one main part and its language. This is a check of the markup, not a run with a screen reader.

@@ -252,3 +252,22 @@ test('an export that cannot begin says why', async () => {
   await page.fire(page.find('Form', 'Export'), 'submit', null)
   expect(told(page)).toContain('There is nothing to export')
 })
+
+test('a note two people changed keeps my words, shows theirs and asks', async () => {
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person })), visit: (visit) => (visit.method === 'put' ? { errors: { conflict: 'notes' } } : {}) })
+  await page.press(page.find('Button', '+ Notes'))
+  await page.fire(page.find('TextField', 'Notes'), 'commit', 'mine')
+  expect(told(page)).toContain('Somebody else changed this contact')
+  expect(page.find('TextField', 'Notes').props.value).toBe('mine')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/c/1' })
+})
+
+test('what was typed into a form and not saved comes back to its own contact only', async () => {
+  const written = { place: '/c/1/edit', title: 'Ida Lund', version: 'v1', before: fields, fields: { ...fields, job: 'Gardener' }, photo: null }
+  const open = (id: number) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person: { ...person, id }, label: '', book: '', name: '' })), remembered: { unsaved: JSON.stringify(written) } })
+  const page = await open(1)
+  expect(page.find('TextField', 'Job title').props.value).toBe('Gardener')
+  await page.press(page.find('Button', 'Discard'))
+  expect(page.find('TextField', 'Job title').props.value).toBe('')
+  expect((await open(2)).find('TextField', 'Job title').props.value).toBe('')
+})
