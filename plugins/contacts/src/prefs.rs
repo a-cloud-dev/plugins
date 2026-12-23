@@ -57,7 +57,8 @@ pub fn forget(person: &str) -> Result<()> {
         "DELETE FROM preference WHERE person = $1",
         "DELETE FROM label WHERE person = $1",
         "DELETE FROM dismissed WHERE person = $1",
-        "DELETE FROM import WHERE person = $1",
+        "UPDATE import SET person = '', made_at = now() - interval '1 year' WHERE person = $1",
+        "UPDATE export SET person = '', made_at = now() - interval '1 year' WHERE person = $1",
         "UPDATE change SET person = '' WHERE person = $1",
     ] {
         statement(text).bind(person.to_owned()).execute()?;

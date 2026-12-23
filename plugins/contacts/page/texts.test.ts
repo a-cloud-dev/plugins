@@ -15,7 +15,8 @@ const ACTIONS = ['created', 'changed', 'deleted', 'starred', 'unstarred', 'label
 
 const FAMILIES: Record<string, string[]> = {
   'did.': ACTIONS,
-  'event.': [...ACTIONS, 'elsewhere'],
+  'event.': [...ACTIONS, 'removed'],
+  'elsewhere.': ['created', 'changed', 'removed'],
   'kind.': [...new Set(Object.values(KINDS).flat())],
   'column.': ['name', ...COLUMNS],
   'back.': ['ten', 'hour', 'yesterday', 'week'],

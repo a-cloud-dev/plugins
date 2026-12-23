@@ -68,6 +68,8 @@ export type Person = {
 
 export type Event = { id: number; card: number | null; name: string; kind: 'created' | 'changed' | 'removed'; action: string; who: string | null; mine: boolean; at: string; book: string; restorable: boolean }
 export type Events = { rows: Event[]; page: number; pages: number; total: number }
+export type Deed = { id: number; step: string; action: string; kind: Event['kind']; count: number; name: string; card: number | null; who: string | null; mine: boolean; at: string; book: string; undone: boolean; writable: boolean }
+export type Deeds = { rows: Deed[]; page: number; pages: number; total: number }
 export type Outcome = { restored: number; skipped: number }
 
 export type Member = { id: number; name: string; email: string; phone: string; company: string; book: string; fields: Fields; photo: boolean }

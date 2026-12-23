@@ -101,3 +101,24 @@ fn a_contact_has_its_own_history() {
     kit.post("/restore", json!({"ids": [events["rows"][0]["id"]]}));
     assert_eq!(kit.person(id)["fields"]["job"], "Cook");
 }
+
+#[test]
+fn an_action_on_many_is_one_line_of_the_history_and_is_undone_as_a_whole() {
+    let mut kit = Kit::start();
+    let text = "Ida Lund\nTom Berg\nMira Holt";
+    kit.post("/many", json!({"text": text}));
+    let rows = kit.props("/history")["deeds"]["rows"].clone();
+    assert_eq!(rows.as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        (&rows[0]["count"], &rows[0]["action"]),
+        (&json!(3), &json!("created"))
+    );
+    let done = value(kit.post("/undo", json!({"step": rows[0]["step"]})));
+    assert_eq!(done["restored"], 3);
+    let rows = kit.props("/history")["deeds"]["rows"].clone();
+    assert_eq!(
+        (&rows[1]["undone"], &rows[0]["action"]),
+        (&json!(true), &json!("undone"))
+    );
+    assert!(kit.names("/").is_empty());
+}

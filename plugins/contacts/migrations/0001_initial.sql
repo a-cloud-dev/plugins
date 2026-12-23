@@ -7,6 +7,17 @@ CREATE TABLE "dismissed" (
     CONSTRAINT "dismissed_person_pair_key" UNIQUE ("tenant", "person", "pair")
 );
 
+CREATE TABLE "export" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "blob" text NOT NULL,
+    "made_at" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id")
+);
+
+CREATE INDEX "export_person_idx" ON "export" ("tenant", "person");
+
 CREATE TABLE "import" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -100,6 +111,20 @@ CREATE INDEX "card_photo_idx" ON "card" ("tenant", "photo");
 CREATE INDEX "card_mirror_starred_first_idx" ON "card" ("tenant", "mirror", "starred", "first");
 
 CREATE INDEX "card_mirror_starred_last_idx" ON "card" ("tenant", "mirror", "starred", "last");
+
+CREATE TABLE "card_key" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "mirror" bigint NOT NULL,
+    "card" bigint NOT NULL,
+    "key" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "card_key_card_fkey" FOREIGN KEY ("tenant", "card") REFERENCES "card" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "card_key_card_idx" ON "card_key" ("tenant", "card");
+
+CREATE INDEX "card_key_mirror_key_card_idx" ON "card_key" ("tenant", "mirror", "key", "card");
 
 CREATE TABLE "card_text" (
     "tenant" text NOT NULL,

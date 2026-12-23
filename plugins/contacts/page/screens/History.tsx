@@ -1,5 +1,5 @@
 import { AppHeader, Button, DateField, Form, Row, Section, Select, Text, useState, useT, useVisit } from '@a-cloud/ui'
-import { EventList } from '../parts/EventList.tsx'
+import { DeedList } from '../parts/EventList.tsx'
 import { Pager } from '../parts/Pager.tsx'
 import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -7,9 +7,9 @@ import { useAct } from '../shared/act.ts'
 import { asDay, instant, times } from '../shared/clock.ts'
 import { count, fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
-import type { Event, Events, FrameData, Outcome } from '../shared/types.ts'
+import type { Deed, Deeds, FrameData, Outcome } from '../shared/types.ts'
 
-export type HistoryData = { frame: FrameData; events: Events }
+export type HistoryData = { frame: FrameData; deeds: Deeds }
 
 const MINUTES: Record<string, number> = { ten: 10, hour: 60, yesterday: 1440, week: 10_080 }
 
@@ -43,32 +43,32 @@ function Back({ onRun, onCancel, busy }: { onRun: (at: string) => void; onCancel
   )
 }
 
-export function History({ frame, events }: HistoryData) {
+export function History({ frame, deeds }: HistoryData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
   const [asking, ask] = useState(false)
-  const here = withQuery('/history', { page: events.page })
+  const here = withQuery('/history', { page: deeds.page })
   const told = ({ restored, skipped }: Outcome) => (restored === 0 ? t('back.none') : skipped > 0 ? fill(t('undo.some'), { n: skipped }) : fill(t('back.done'), { n: count(t, restored) }))
   const back = async (at: string) => {
     if (!(await act.tell<Outcome>('/restore/time', { at }, told))) return
     ask(false)
     await visit('get', '/history')
   }
-  const restore = async (event: Event) => {
-    if (await act.tell<Outcome>('/restore', { ids: [event.id] }, ({ restored }) => t(restored > 0 ? 'restore.done' : 'restore.none'))) await visit('get', here)
+  const undo = async (deed: Deed) => {
+    if (await act.tell<Outcome>('/undo', { step: deed.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))) await visit('get', here)
   }
   return (
     <Frame title={t('nav.history')} frame={frame} at="history" act={act} here={here} readable>
       <AppHeader title={t('nav.history')}>
         <Bar>
-          {events.total > 0 && !asking ? <Button onPress={() => ask(true)}>{t('back.to')}</Button> : null}
+          {deeds.total > 0 && !asking ? <Button onPress={() => ask(true)}>{t('back.to')}</Button> : null}
         </Bar>
       </AppHeader>
       {asking ? <Back busy={act.busy} onRun={(at) => void back(at)} onCancel={() => ask(false)} /> : null}
       <Text tone="muted">{fill(t('history.keep'), { n: 30 })}</Text>
-      <EventList label={t('nav.history')} events={events.rows} named books={frame.books.length > 1} onRestore={(event) => void restore(event)} />
-      <Pager path="/history" events={events} />
+      <DeedList deeds={deeds.rows} books={frame.books.length > 1} onUndo={(deed) => void undo(deed)} />
+      <Pager path="/history" events={deeds} />
     </Frame>
   )
 }

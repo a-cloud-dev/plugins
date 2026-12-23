@@ -1,4 +1,5 @@
 import { Button, Hotkey, IconButton, NameField, NavAction, NavItem, NavSection, Page, ProgressBar, Row, Stack, Text, Toast, useEffect, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
 import { count, fill } from './format.ts'
@@ -54,6 +55,7 @@ function Keys({ frame }: { frame: FrameData }) {
   )
 }
 
+const QUIET: Place[] = ['exchange', 'books', 'history']
 const LONG_WAIT = 200
 
 function Loading({ frame, here }: { frame: FrameData; here: string }) {
@@ -79,14 +81,13 @@ function UndoLine({ frame, act, here }: { frame: FrameData; act: Act; here: stri
   const { undo } = frame
   const [closed, close] = useState('')
   if (!undo || closed === undo.step) return null
-  const what = undo.count === 1 && undo.name !== '' ? undo.name : fill(t('people.many'), { n: count(t, undo.count) })
   const back = async () => {
     const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))
     if (done) await visit('get', undo.action === 'created' && here.startsWith('/c/') ? '/' : here)
   }
   return (
     <Row gap={2} wrap>
-      <Text tone="muted">{fill(t(`did.${undo.action}`), { what })}</Text>
+      <Text tone="muted">{didText(t, undo)}</Text>
       <Button variant="text" disabled={act.busy} onPress={() => void back()}>
         {t('undo')}
       </Button>
@@ -123,7 +124,7 @@ export function Frame({ title, frame, at, act, here, chosen = '', readable = fal
       </NavSection>
       {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
       <Loading frame={frame} here={here} />
-      <UndoLine frame={frame} act={act} here={here} />
+      {QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1) ? null : <UndoLine frame={frame} act={act} here={here} />}
       {children}
       {act.message === '' ? null : <Toast message={act.message} />}
       <Keys frame={frame} />

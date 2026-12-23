@@ -6,7 +6,7 @@ import { listPath, withQuery } from '../shared/paths.ts'
 import { canWrite, type FrameData, type Query, type Row as Person } from '../shared/types.ts'
 
 type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void }
-type Opened = 'labels' | 'delete' | null
+type Opened = 'delete' | null
 
 const EXPORT_BY_ID = 150
 
@@ -30,12 +30,12 @@ function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | '
     mark([...marked, wanted])
   }
   return (
-    <Popover label={t('labels.choose')} onClose={onClose}>
+    <Popover label={t('nav.labels')} onClose={onClose}>
       <Stack gap={2}>
         {names.map((name) => (
           <Checkbox key={name} label={name} checked={marked.includes(name)} onChange={(on) => mark(on ? [...marked, name] : marked.filter((one) => one !== name))} />
         ))}
-        <NameField key={fresh.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={onClose} />
+        <NameField key={fresh.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={() => undefined} />
         <Button variant="filled" disabled={act.busy} onPress={() => void save()}>
           {t('apply')}
         </Button>
@@ -48,6 +48,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
   const t = useT()
   const visit = useVisit()
   const [opened, open] = useState<Opened>(null)
+  const [round, setRound] = useState(0)
   const others = frame.books.filter((book) => canWrite(book) && book.id !== query.book)
   const canMove = frame.books.filter(canWrite).length > 1
   const everyone = async () => {
@@ -82,11 +83,10 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
             {fill(t('selection.all'), { n: count(t, total) })}
           </Button>
         ) : null}
-        <Button onPress={() => open(opened === 'labels' ? null : 'labels')}>{t('nav.labels')}</Button>
+        <LabelChoice key={`${round}:${ids.join()}`} frame={frame} rows={rows} ids={ids} act={act} onClose={() => setRound(round + 1)} />
         {ids.length > 1 && ids.length <= 20 ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
         <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
       </Row>
-      {opened === 'labels' ? <LabelChoice frame={frame} rows={rows} ids={ids} act={act} onClose={() => open(null)} /> : null}
       {opened === 'delete' ? (
         <Confirm
           question={fill(t(ids.length === 1 ? 'delete.sure.one' : 'delete.sure'), { n: count(t, ids.length) })}

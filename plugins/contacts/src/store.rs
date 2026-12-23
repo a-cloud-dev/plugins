@@ -200,6 +200,21 @@ pub fn add(records: Vec<Record>, origin: Option<&Origin<'_>>) -> Result<()> {
         data,
     });
     CardText::insert_all(texts.collect::<Vec<_>>())?;
+    index(&made.iter().map(|card| card.id).collect::<Vec<_>>())
+}
+
+fn index(cards: &[Id]) -> Result<()> {
+    for text in [
+        "DELETE FROM card_key k WHERE card IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+           AND NOT EXISTS (SELECT 1 FROM card c, jsonb_array_elements_text(c.keys) n
+                           WHERE c.id = k.card AND n.value = k.key)",
+        "INSERT INTO card_key (mirror, card, key)
+         SELECT c.mirror, c.id, n.value FROM card c, jsonb_array_elements_text(c.keys) n
+         WHERE c.id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+           AND NOT EXISTS (SELECT 1 FROM card_key k WHERE k.card = c.id AND k.key = n.value)",
+    ] {
+        statement(text).bind(ids_json(cards)).execute()?;
+    }
     Ok(())
 }
 
@@ -270,6 +285,7 @@ fn update(records: Vec<(Id, Record)>) -> Result<()> {
         .map(|(id, one)| row(*id, &one.card))
         .collect();
     statement(UPDATE).bind(Json(json!(rows))).execute()?;
+    index(&records.iter().map(|(id, _)| *id).collect::<Vec<_>>())?;
     let mut portion: Vec<Value> = Vec::new();
     let mut filled = 0;
     for (id, one) in records {

@@ -90,8 +90,10 @@ function Editor({ data, draft }: { data: EditPersonData; draft: Draft }) {
       <PhotoField name={heading(fields)} stored={person?.photo ?? false} photo={draft.photo} onChange={draft.setPhoto} />
       <FieldSet fields={fields} extras={extras} fresh onChange={draft.change} />
       <AddField left={left.map((id) => ({ id, label: t(`extra.${id}`) }))} onAdd={(id) => setAdded([...added, id as Extra])} />
-      {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={fields.labels.slice(0, 100)} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels })} />}
-      {person === null && books.length > 1 ? <Select label={t('book')} value={draft.target} options={books.map((one) => ({ value: one.id, label: one.name }))} onChange={draft.setTarget} /> : null}
+      <Stack gap={3}>
+        {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={fields.labels.slice(0, 100)} options={names.map((value) => ({ value, label: value }))} onChange={(labels) => draft.change({ labels })} />}
+        {person === null && books.length > 1 ? <Select label={t('book')} value={draft.target} options={books.map((one) => ({ value: one.id, label: one.name }))} onChange={draft.setTarget} /> : null}
+      </Stack>
     </Form>
   )
 }

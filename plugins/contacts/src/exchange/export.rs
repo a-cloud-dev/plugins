@@ -1,4 +1,5 @@
 use acloud::blobs::{self, Blob};
+use acloud::db::statement;
 use acloud::prelude::*;
 
 use super::sheet;
@@ -6,6 +7,7 @@ use crate::books::Books;
 use crate::change;
 use crate::language::refuse;
 use crate::list::{self, ListQuery};
+use crate::tables::{Export, NewExport};
 use crate::vcard::{self, Fields};
 
 const AT_ONCE: usize = 100;
@@ -23,7 +25,7 @@ pub struct Wanted {
     pub format: String,
 }
 
-pub struct Export {
+pub struct Written {
     pub file: Blob,
     pub count: usize,
 }
@@ -57,7 +59,8 @@ fn as_table(books: &Books, ids: &[Id], write: fn(&[Fields]) -> String) -> Result
     Ok((text.into_bytes(), all.len()))
 }
 
-pub fn write(books: &Books, wanted: &Wanted) -> Result<Export> {
+pub fn write(books: &Books, wanted: &Wanted) -> Result<Written> {
+    forget_old()?;
     let ids = chosen(books, wanted)?;
     if ids.is_empty() {
         return Err(refuse(
@@ -73,7 +76,7 @@ pub fn write(books: &Books, wanted: &Wanted) -> Result<Export> {
     if let Some(table) = table {
         let (bytes, count) = as_table(books, &ids, table)?;
         let file = blobs::store("contacts.csv", "text/csv", &bytes)?;
-        return Ok(Export { file, count });
+        return kept(file, count);
     }
     let mut upload = blobs::create("contacts.vcf", "text/vcard")?;
     let mut count = 0;
@@ -87,5 +90,22 @@ pub fn write(books: &Books, wanted: &Wanted) -> Result<Export> {
         }
     }
     let file = upload.finish()?;
-    Ok(Export { file, count })
+    kept(file, count)
+}
+
+fn kept(file: Blob, count: usize) -> Result<Written> {
+    file.keep()?;
+    Export::insert(NewExport {
+        person: me()?.id,
+        blob: file.id.clone(),
+        made_at: Timestamp::now(),
+    })?;
+    Ok(Written { file, count })
+}
+
+pub fn forget_old() -> Result<()> {
+    let gone: Vec<(String,)> =
+        statement("DELETE FROM export WHERE made_at < now() - interval '2 hours' RETURNING blob")
+            .rows()?;
+    gone.iter().try_for_each(|(blob,)| blobs::release(blob))
 }

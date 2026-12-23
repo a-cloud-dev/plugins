@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, Hotkey, IconButton, Menu, Row, SearchField, Select, Table, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Hotkey, Menu, Row, SearchField, Select, Table, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelTools } from '../parts/LabelTools.tsx'
 import { Selection, cleared } from '../parts/Selection.tsx'
 import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
@@ -77,6 +77,7 @@ export function People({ frame, query, found }: PeopleData) {
   const { typed, type } = useSearch(query)
   const [ids, select] = useState<number[]>([])
   const [cursor, setCursor] = useState(-1)
+  const [asked, ask] = useState(0)
   const { at, chosen } = placeOf(query)
   const { prefs } = frame
   const writable = new Set(frame.books.filter(canWrite).map((book) => book.id))
@@ -118,8 +119,7 @@ export function People({ frame, query, found }: PeopleData) {
         <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select} />
       ) : (
         <Row gap={2}>
-          <SearchField label={t('search')} placeholder={t('search')} value={typed} onChange={type} />
-          {typed !== '' ? <IconButton icon="close" label={t('search.clear')} onPress={() => type('')} /> : null}
+          <SearchField key={asked} autoFocus={asked > 0} label={t('search')} placeholder={t('search')} value={typed} onChange={type} />
           {found.letters.length > 1 ? (
             <Select compact label={t('letters')} value="" options={[{ value: '', label: t('letters.short') }, ...found.letters.map(({ letter, page }) => ({ value: `${page}`, label: letter }))]} onChange={(page) => (page === '' ? undefined : go({ page: Number(page) }))} />
           ) : null}
@@ -142,6 +142,7 @@ export function People({ frame, query, found }: PeopleData) {
           onPage={(way) => go({ page: found.page + (way === 'next' ? 1 : -1) })}
         />
       )}
+      <Hotkey keys="/" label={t('search')} onPress={() => ask(asked + 1)} />
       <Hotkey keys="j" label={t('keys.next')} onPress={step(1)} />
       <Hotkey keys="k" label={t('keys.previous')} onPress={step(-1)} />
       <Hotkey keys="a" label={t('keys.all')} onPress={() => select(found.rows.map((row) => row.id))} />

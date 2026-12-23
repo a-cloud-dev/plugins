@@ -2,6 +2,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::books::Books;
+use crate::deeds::Deeds;
 use crate::exchange::import::Report;
 use crate::history;
 use crate::history::{Events, Undo};
@@ -98,7 +99,7 @@ pub struct Exported {
 #[acloud::view]
 pub struct History {
     pub frame: Frame,
-    pub events: Events,
+    pub deeds: Deeds,
 }
 
 #[acloud::view]

@@ -60,6 +60,17 @@ pub struct Card {
 }
 
 #[derive(Table)]
+#[table(index(mirror, key, card))]
+pub struct CardKey {
+    pub id: Id,
+    pub mirror: Id,
+    #[references(Card, on_delete = cascade)]
+    #[index]
+    pub card: Id,
+    pub key: String,
+}
+
+#[derive(Table)]
 pub struct CardText {
     pub id: Id,
     #[references(Card, on_delete = cascade)]
@@ -133,5 +144,14 @@ pub struct Import {
     pub failed: Json<Vec<String>>,
     pub step: String,
     pub done: bool,
+    pub made_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Export {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub blob: String,
     pub made_at: Timestamp,
 }

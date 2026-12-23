@@ -74,29 +74,31 @@ type Raw = (
     i64,
 );
 
-const ROWS: &str = "SELECT id, mirror, name, company, job, email, phone, city, labels, starred,
-        birthday, birth_year, photo, count(*) OVER ()
-    FROM card
-    WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-      AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
-      AND (NOT $3 OR starred)
-      AND ($4 = '' OR strpos(haystack, $4) > 0)
-      AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($5) w
-                      WHERE strpos(haystack, w.value) = 0)
-    ORDER BY
-      CASE WHEN $4 = '' THEN 0 WHEN starts_with(first, $4) OR starts_with(last, $4) THEN 0
-           WHEN strpos(first, $4) > 0 THEN 1 ELSE 2 END,
-      starred DESC,
-      CASE WHEN $6 THEN last ELSE first END, id
-    LIMIT $7 OFFSET $8";
+const ROWS: &str = "WITH chosen AS (
+      SELECT id, count(*) OVER () AS total, row_number() OVER (ORDER BY
+          CASE WHEN $4 = '' THEN 0 WHEN starts_with(first, $4) OR starts_with(last, $4) THEN 0
+               WHEN strpos(first, $4) > 0 THEN 1 ELSE 2 END,
+          starred DESC,
+          CASE WHEN $6 THEN last ELSE first END COLLATE \"C\", id) AS place
+      FROM card
+      WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+        AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
+        AND (NOT $3 OR starred)
+        AND ($4 = '' OR strpos(haystack, $4) > 0)
+        AND ($5 = '[]' OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($5) w
+                        WHERE strpos(haystack, w.value) = 0))
+      ORDER BY place LIMIT $7 OFFSET $8)
+    SELECT c.id, mirror, name, company, job, email, phone, city, labels, starred,
+        birthday, birth_year, photo, total
+    FROM chosen JOIN card c ON c.id = chosen.id ORDER BY place";
 
 const LETTERS_FIRST: &str = "SELECT letter_first, count(*) FROM card
     WHERE NOT starred AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-    GROUP BY letter_first ORDER BY min(first)";
+    GROUP BY letter_first ORDER BY min(first COLLATE \"C\")";
 
 const LETTERS_LAST: &str = "SELECT letter_last, count(*) FROM card
     WHERE NOT starred AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-    GROUP BY letter_last ORDER BY min(last)";
+    GROUP BY letter_last ORDER BY min(last COLLATE \"C\")";
 
 fn shown_day(day: Option<i32>, year: Option<i32>) -> String {
     match (day, year) {
@@ -148,12 +150,13 @@ fn starred(mirrors: &[Id]) -> Result<i64> {
 fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Vec<Raw>> {
     let words = text::words(&query.q);
     let longest = words.iter().max_by_key(|word| word.len());
+    let others: Vec<&String> = words.iter().filter(|word| Some(*word) != longest).collect();
     statement(ROWS)
         .bind(ids_json(&books.within(Some(&query.book))?))
         .bind(query.label.clone())
         .bind(query.view == "starred")
         .bind(longest.cloned().unwrap_or_default())
-        .bind(Json(json!(words)))
+        .bind(Json(json!(others)))
         .bind(by_last)
         .bind(limit)
         .bind(query.page.max(0) * AT_ONCE)

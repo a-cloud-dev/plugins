@@ -2,14 +2,14 @@ import { Section, SidePanel, Text, useEffect, useState, useT, useVisit } from '@
 import { EventList } from './EventList.tsx'
 import type { Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
-import type { Event, Outcome } from '../shared/types.ts'
+import type { Event, Events, Outcome } from '../shared/types.ts'
 
 export function PersonHistory({ id, version, act, onClose }: { id: number; version: string; act: Act; onClose: () => void }) {
   const t = useT()
   const visit = useVisit()
   const [events, setEvents] = useState<Event[] | null>(null)
   useEffect(() => {
-    void act.ask<Event[]>(`/c/${id}/history`, []).then(setEvents)
+    void act.ask<Pick<Events, 'rows'>>(`/c/${id}/history`, { rows: [] }).then(({ rows }) => setEvents(rows))
   }, [id, version])
   const restore = async (event: Event) => {
     const done = await act.tell<Outcome>('/restore', { ids: [event.id] }, ({ restored }) => t(restored > 0 ? 'restore.done' : 'restore.none'))

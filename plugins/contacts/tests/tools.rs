@@ -29,7 +29,8 @@ fn exported(kit: &mut Kit, path: &str) -> String {
         panic!("no blob")
     };
     let held = kit.app.stand_ins();
-    let (bytes, _) = held.blob(id).expect("a file");
+    let (bytes, kept) = held.blob(id).expect("a file");
+    assert!(kept, "a file that is not kept cannot be downloaded");
     String::from_utf8(bytes.to_vec()).expect("text")
 }
 

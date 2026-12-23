@@ -71,7 +71,7 @@ fn an_editor_changes_and_a_revoked_right_ends_at_once() {
         Answer::Denied
     );
     kit.ada();
-    let event = kit.props("/history")["events"]["rows"][0].clone();
+    let event = kit.props("/history")["deeds"]["rows"][0].clone();
     assert_eq!(
         (&event["who"], &event["mine"]),
         (&json!(null), &json!(false))
@@ -82,7 +82,7 @@ fn an_editor_changes_and_a_revoked_right_ends_at_once() {
     assert_eq!(kit.get(&format!("/?book={book}")), kit.get("/"));
     assert!(kit.names("/").is_empty());
     assert!(kit.names("/?q=Lund").is_empty());
-    assert_eq!(kit.props("/history")["events"]["total"], 0);
+    assert_eq!(kit.props("/history")["deeds"]["total"], 0);
 }
 
 #[test]

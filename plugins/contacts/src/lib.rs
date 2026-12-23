@@ -3,6 +3,7 @@ mod birthdays;
 mod books;
 mod change;
 mod dates;
+mod deeds;
 mod exchange;
 mod history;
 mod hooks;

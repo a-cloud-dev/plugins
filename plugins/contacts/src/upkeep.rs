@@ -4,6 +4,7 @@ pub mod handlers {
     use acloud::prelude::*;
 
     use crate::books::Books;
+    use crate::deeds;
     use crate::exchange::export::{self, Wanted};
     use crate::exchange::import;
     use crate::history;
@@ -124,7 +125,7 @@ pub mod handlers {
         let books = Books::load()?;
         show(&views::History {
             frame: Frame::load(&books, &me()?.id)?,
-            events: history::all(&books, query.page)?,
+            deeds: deeds::all(&books, query.page)?,
         })
     }
 

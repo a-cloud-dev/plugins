@@ -14,7 +14,7 @@ use crate::vcard::{self, Fields, Labeled, Node};
 
 const MOST_MERGED: usize = 20;
 const MOST_WITH_KEY: usize = 6;
-const PER_PAGE: usize = 20;
+const PER_PAGE: usize = 10;
 const AT_ONCE: usize = 40;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
@@ -86,9 +86,12 @@ fn pair(a: Id, b: Id) -> String {
 
 fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
     let rows: Vec<(String, Json<Vec<Id>>)> = statement(
-        "SELECT k.value, jsonb_agg(c.id ORDER BY c.id) FROM card c, jsonb_array_elements_text(c.keys) k
-         WHERE c.mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-         GROUP BY k.value HAVING count(*) BETWEEN 2 AND $2 ORDER BY k.value LIMIT 5000",
+        "SELECT key, jsonb_agg(card) FROM card_key
+         WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) AND key IN (
+           SELECT key FROM card_key
+           WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+           GROUP BY key HAVING count(*) BETWEEN 2 AND $2)
+         GROUP BY key ORDER BY key LIMIT 5000",
     )
     .bind(ids_json(&writable(books)))
     .bind(i64::try_from(MOST_WITH_KEY)?)
@@ -96,10 +99,11 @@ fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
     let dismissed = dismissed(person)?;
     let mut parents: BTreeMap<Id, Id> = BTreeMap::new();
     let mut why: BTreeMap<Id, String> = BTreeMap::new();
-    for (key, ids) in rows {
+    for (key, mut ids) in rows {
+        ids.0.sort_unstable();
         for (at, a) in ids.0.iter().enumerate() {
             for b in &ids.0[at + 1..] {
-                if dismissed.contains(&pair(*a, *b)) {
+                if !dismissed.is_empty() && dismissed.contains(&pair(*a, *b)) {
                     continue;
                 }
                 let (from, to) = (root(&mut parents, *b), root(&mut parents, *a));

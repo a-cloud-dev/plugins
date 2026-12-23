@@ -1,31 +1,53 @@
 import { List, ListItem, useT, type IconName } from '@a-cloud/ui'
-import { fill, when, type Texts } from '../shared/format.ts'
-import type { Event } from '../shared/types.ts'
+import { count, fill, when, type Texts } from '../shared/format.ts'
+import type { Deed, Event } from '../shared/types.ts'
 
 const ICONS: Record<Event['kind'], IconName> = { created: 'plus', changed: 'edit', removed: 'trash' }
 
-export function eventText(t: Texts, event: Event): string {
-  const what = t(`event.${event.action}`)
-  return event.mine || event.who === null ? what : fill(t('event.by'), { what, who: event.who })
+export function didText(t: Texts, deed: { action: string; count: number; name: string; kind?: string }): string {
+  const what = deed.count === 1 ? deed.name || t('nameless') : fill(t('people.many'), { n: count(t, deed.count) })
+  return fill(deed.action === 'elsewhere' ? t(`elsewhere.${deed.kind}`) : t(`did.${deed.action}`), { what })
 }
 
-type Props = { events: Event[]; label: string; named?: boolean; books?: boolean; onRestore?: (event: Event) => void; onOpen?: (event: Event) => void }
-
-export function EventList({ events, label, named = false, books = false, onRestore, onOpen }: Props) {
+export function EventList({ events, label, onRestore }: { events: Event[]; label: string; onRestore: (event: Event) => void }) {
   const t = useT()
+  const text = (event: Event): string => (event.action === 'elsewhere' ? t(`event.${event.kind}`) : t(`event.${event.action}`))
   return (
     <List label={label} empty={t('history.empty')}>
       {events.map((event) => (
         <ListItem
           key={event.id}
-          title={named ? event.name || t('nameless') : eventText(t, event)}
-          description={named ? [eventText(t, event), books ? event.book : ''].filter((part) => part !== '').join(' · ') : undefined}
+          title={text(event)}
+          description={event.mine ? undefined : (event.who ?? t('elsewhere'))}
           meta={when(t, event.at)}
-          leading={[{ kind: 'icon', icon: ICONS[event.kind], label: eventText(t, event) }]}
-          to={named && event.card !== null && event.kind !== 'removed' ? `/c/${event.card}` : undefined}
-          onPress={onOpen && event.restorable ? () => onOpen(event) : undefined}
-          actions={onRestore && event.restorable ? [{ id: 'restore', icon: 'clock', label: t(event.kind === 'removed' ? 'restore' : 'restore.version') }] : undefined}
-          onAction={() => onRestore?.(event)}
+          leading={[{ kind: 'icon', icon: ICONS[event.kind], label: text(event) }]}
+          actions={event.restorable ? [{ id: 'restore', icon: 'clock', label: t(event.kind === 'removed' ? 'restore' : 'restore.version') }] : undefined}
+          onAction={() => onRestore(event)}
+        />
+      ))}
+    </List>
+  )
+}
+
+const canUndo = (deed: Deed): boolean => deed.mine && deed.writable && !deed.undone && deed.step !== '' && deed.action !== 'undone'
+
+type Props = { deeds: Deed[]; books: boolean; onUndo: (deed: Deed) => void }
+
+export function DeedList({ deeds, books, onUndo }: Props) {
+  const t = useT()
+  const about = (deed: Deed): string => [deed.mine ? '' : (deed.who ?? t('elsewhere')), books ? deed.book : '', deed.undone ? t('undo.done') : ''].filter((part) => part !== '').join(' · ')
+  return (
+    <List label={t('nav.history')} empty={t('history.empty')}>
+      {deeds.map((deed) => (
+        <ListItem
+          key={deed.id}
+          title={didText(t, deed)}
+          description={about(deed) || undefined}
+          meta={when(t, deed.at)}
+          leading={[{ kind: 'icon', icon: ICONS[deed.kind], label: t(`event.${deed.kind}`) }]}
+          to={deed.card === null ? undefined : `/c/${deed.card}`}
+          actions={canUndo(deed) ? [{ id: 'undo', icon: 'clock', label: t('undo') }] : undefined}
+          onAction={() => onUndo(deed)}
         />
       ))}
     </List>

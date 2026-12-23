@@ -155,10 +155,6 @@ fn events(books: &Books, uid: &str, bin: bool, page: i64) -> Result<Events> {
     })
 }
 
-pub fn all(books: &Books, page: i64) -> Result<Events> {
-    events(books, "", false, page)
-}
-
 pub fn bin(books: &Books, page: i64) -> Result<Events> {
     events(books, "", true, page)
 }
