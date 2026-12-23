@@ -32,7 +32,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Links, crop, header, page numbers, watermark | yes, many settings | yes, fewer settings; running numbers with zeros (Bates) | worse | all five tried; `content.rs` |
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
 | Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | tried; `files.rs` |
-| Protect with a password | yes | yes, also limits for others | equal | tried: set, opened again, asked for; `files.rs` |
+| Protect with a password | yes | yes, also limits for others | equal | tried: set, opened again, asked for, a wrong and the right password for changes, taken off; `files.rs`, `session.test.ts` |
 | Export: Word, Excel, PowerPoint, web page, text, pictures | yes | yes; Excel has one sheet for each page, with numbers, percent and money to count on, 500 pages in 2.9 s; pictures for up to 30 pages | equal | Excel read with two other programs, pages on their side too: `surface/tests/tables.test.ts`, `workbook.test.ts`; pictures tried; Word and PowerPoint read with python-docx and python-pptx: bold, italic, picture kept, a letter of another font is not; web page, RTF, Markdown and text made and looked into; `files.rs` |
 | Compare | only in the dearer editions | choose the older version, list and marks | equal | tried |
 | Bookmarks | yes | read, add, name, move; made from headings | equal | tried |
