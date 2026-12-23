@@ -2,19 +2,16 @@
 
 ## The ribbon
 
-The ribbon is described as data in `surface/ui/ribbon.ts` and `surface/word/tabs/`, and drawn by `surface/ui/Ribbon.tsx` until the element arrives. What the element has to do so that the three apps can use it:
+The element `Ribbon` of SDK 0.76.0 was compared with our own, `surface/ui/Ribbon.tsx`, which stays for now. What the element would need so that an editor with a drawn surface can take it:
 
-- tabs, among them a first button that opens a page instead of a tab, and tabs that come and go with the selection, in a colour of their own;
-- groups with a name below and a small button for the dialog; blocks inside a group: one big button, a stack of three small ones with words, rows of icons, a field of our own;
-- buttons, switches, menus, buttons with a main action and a menu; menu entries that draw themselves (a grid for tables, colours, symbols);
-- a group that no longer fits becomes one button with the same content below it;
-- a command is one record with id, parameters, words, icon, "is on"; one function answers whether it is off and which keys it has;
-- the command search and the key tips read the same data;
-- on a phone the ribbon stands at the bottom and opens as a sheet.
+- a menu or gallery whose entries the surface draws itself: pictures of transitions, equations, charts and cell styles made from the open file;
+- the same data for a command search inside the editor;
+- an answer to `onPreview` without a way through the page for each entry under the pointer, or a measured time for it;
+- a control for a field of our own: the gallery of styles in the real look of the document, the format list of cells.
 
 ## What is missing, and what we wish for
 
-Here with SDK 0.65.3 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileActions`, `open`.
+Here with SDK 0.76.0 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileActions`, `open`.
 
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
@@ -25,7 +22,6 @@ Here with SDK 0.65.3 and in use: the page for one surface, the keyboard at the s
 | 7 | The live channel for a file | Two people in one document; today a second writer keeps a copy | announced |
 | 9 | A template of `[[creates]]` per language | The first sheet of a new workbook is called Sheet1 for a German reader too | `template = { en = "blank.xlsx", de = "blank-de.xlsx" }` |
 | 11 | Where a file lies | The start page shall show the folder of a recent file; `files::Entry` does not say it, and what we keep ourselves is wrong after the first move | `Entry.folder: Option<{ id, name }>`, empty when the person may not see the folder |
-| 10 | Forms in a surface | The frame of a surface has no `allow-forms`: every `<form>` in it is silently dead, only the console says so. We use a small element of our own now | `acloud-plugin check` names a `<form>` in a surface, or the frame gets `allow-forms` |
 | 8 | Labels of a surface in the language of the person without passing them | The language comes with our data today | `surface.language` |
 
 ## Things
