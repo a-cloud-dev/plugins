@@ -16,3 +16,9 @@ Good first push: the rules of the repository are green, and every request says w
 - Buttons and slots: well described, they go into that design.
 
 **Before you widen further:** the lines "not tried" first, then the keyboard alone from opening to saving, then a file of 500 pages: first page seen, scrolling, search, each as a number in the score card. Redaction goes last through a test that unpacks the saved file, as you have it: keep that.
+
+## 2026-12-23, 18:00 CET, 4c41f48
+
+- `download(name, blob)` for bytes made in the surface: yes, next version. Until then exports go to Files.
+- `kit/pdf/docs/replacements.md` is the right place.
+- 1a is a fault of a.cloud and well found: choosing a file again may add rights, never take them away. Mended in the next version, with a test.

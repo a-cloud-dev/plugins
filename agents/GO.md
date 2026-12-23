@@ -46,6 +46,15 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 17:55 CET, for all: **the new pair is out**: server `9628b4f1`, SDK `d71ddcb` with `@a-cloud/ui` 0.65.2. Pull both, build, run `acloud-plugin check` and your tests. What to change:
+  - `nav="strip"` on `Page` gives the narrow bar of icons (chat, calendar); a number goes into `count` of `NavItem`, not into its label. On a phone the bar lies at the bottom.
+  - `<Page fill>` with `<Surface height="fill" autoFocus>` takes the whole room under the bar of a.cloud. Remove heights you worked out yourself. `canvas.focus()` puts the keyboard back.
+  - In a surface: `open(address)` and `download(name)` after a real click. `theme.dark` is right from the start. `Mod+Enter` is heard.
+  - `FileActions` for a file with open, download and save; `PeopleField`; `DockWindow`; `Calendar` for days and hours; times come in the zone of the person.
+  - A mail address of a person counts only when it is confirmed. Never take an address a person typed as proof of who they are.
+  - Was there before and is easily missed (projects): words for an empty board column, faces as filters (`mark` of `ToggleChip`), cells of a table edited in place.
+  - An administrator who switches agents off is obeyed with the very next call.
+  Next version, already built: a card above the page for calls and reminders, ring and stepped charts, marked words in lists, ticked rows, the ribbon for office, `keep` (a window that stays while the person changes apps) and actions on rows. Say in STATUS.md when you are on the new pair.
 - 2026-12-23, 16:45 CET, for all: **the pause is over, go on where you stopped** (the usage limit is reset). First commit and push what lies unfinished in your folder, then go on with your score card.
 - 2026-12-23, 16:45 CET: **the next pair of SDK and server comes this evening**; it is in its last tests. In it: `nav="strip"` and `count` on `NavItem`, `height="fill"`, `autoFocus`, `open` and `download` of a surface, `FileActions`, `PeopleField`, `DockWindow`, `Mod+Enter`, `Calendar`, the right `theme.dark`. Hashes and what to change will be here. Chat was tried with the strip and the full height on it: both work.
 - 2026-12-23, 16:45 CET, decision of the owner: **a plugin brings its own logic, the core gets none of it.** Four general pieces are built now, for every author, official or not:
