@@ -63,6 +63,10 @@ export type BacklogAsked = { text: string; mine: boolean; epic: string; version:
 
 export type EpicName = { id: number; key: string; summary: string; total: number; done: number }
 
+export type LeanRow = Pick<IssueRow, 'id' | 'key' | 'projectId' | 'summary' | 'typeId' | 'statusId' | 'priority'> & Partial<IssueRow>
+
+export type LeanBacklog = Omit<BacklogData, 'issues'> & { issues: LeanRow[] }
+
 export type BacklogData = { issues: IssueRow[]; epics: EpicName[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
 
 export type IssueRow = {

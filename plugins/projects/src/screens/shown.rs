@@ -6,7 +6,7 @@ use crate::dashboard;
 use crate::issue::{self, attach};
 use crate::personal;
 use crate::planning::reports::ReportAsked;
-use crate::planning::{backlog, board, releases, reports, setup};
+use crate::planning::{backlog, board, lean, releases, reports, setup};
 use crate::project::boards;
 use crate::project::directory::{self, resolve};
 use crate::project::{config, members};
@@ -215,7 +215,7 @@ pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        backlog: backlog::backlog(id, query.into())?,
+        backlog: lean::backlog(&backlog::backlog(id, query.into())?)?,
         people: members::people_who_may(id, "", Level::Member)?,
         panel,
     })?;

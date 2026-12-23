@@ -23,7 +23,7 @@ type StretchProps = {
   onCreateSprint: () => void
   onMove: (moved: Moved) => void
   onAdd: (summary: string) => void
-  more?: { total: number; points: number; onMore: () => void }
+  more?: { total: number; points: number; onMore?: () => void }
 }
 
 export function targetOf(issues: IssueRow[], { items, list, before }: Moved): { sprintId: number | null; beforeId?: number; afterId?: number } {
@@ -112,7 +112,7 @@ export function Stretch(props: StretchProps) {
       {more ? (
         <Row gap={2}>
           <Text tone="muted">{t('prj.backlog.shown', { shown: issues.length, total: more.total })}</Text>
-          <Button variant="outlined" onPress={more.onMore}>{t('prj.backlog.more')}</Button>
+          {more.onMore ? <Button variant="outlined" onPress={more.onMore}>{t('prj.backlog.more')}</Button> : <Text tone="muted">{t('prj.backlog.most')}</Text>}
         </Row>
       ) : null}
     </Section>

@@ -116,7 +116,8 @@ pub fn require(project: i64, need: Level) -> Result<Level> {
 
 pub fn project(id: i64, need: Level) -> Result<(Project, Level)> {
     let level = require(id, need)?;
-    Ok((Project::get(Id::from(id))?, level))
+    let found = once::of(format!("project:{id}"), || Project::get(Id::from(id)))?;
+    Ok((found, level))
 }
 
 #[derive(Clone)]
@@ -182,7 +183,7 @@ thread_local! {
 pub fn person() -> String {
     ACTING
         .with_borrow(Clone::clone)
-        .or_else(|| me().ok().map(|actor| actor.id))
+        .or_else(|| once::of("me".to_owned(), || Ok(me()?.id)).ok())
         .unwrap_or_default()
 }
 

@@ -7,7 +7,7 @@ use crate::issue::rows::{self, IssueRow};
 use crate::tables::Sprint;
 
 const PORTION: i64 = 100;
-const MOST: i64 = 2000;
+const MOST: i64 = 1500;
 
 #[acloud::data]
 #[derive(Clone, Default)]
@@ -114,10 +114,6 @@ fn waiting(project: i64, asked: &BacklogAsked) -> Result<Vec<(i64, i64, f64)>> {
 
 pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
     access::require(project, Level::Viewer)?;
-    let asked = BacklogAsked {
-        shown: asked.shown.clamp(PORTION, MOST),
-        ..asked
-    };
     let mut shown = ids(acloud::db::statement(IN_SPRINTS)
         .bind(project)
         .bind(asked.version)
@@ -126,6 +122,11 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
         .bind(project)
         .bind(access::sight()?)
         .rows()?;
+    let room = MOST - i64::try_from(shown.len()).unwrap_or(MOST);
+    let asked = BacklogAsked {
+        shown: asked.shown.clamp(PORTION, room.max(PORTION)),
+        ..asked
+    };
     let waiting = waiting(project, &asked)?;
     let (total, points) = waiting.first().map_or((0, 0.0), |row| (row.1, row.2));
     shown.extend(waiting.iter().map(|row| row.0));

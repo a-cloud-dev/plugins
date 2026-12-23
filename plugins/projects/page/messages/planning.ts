@@ -9,6 +9,7 @@ export const planning: Texts = {
     epics: ['Epics', 'Epics'],
     'issues.one': ['1 issue', '1 Vorgang'],
     'issues.other': ['{n} issues', '{n} Vorgänge'],
+    most: ['Filter to see the others', 'Filtern, um die anderen zu sehen'],
     more: ['Show more', 'Mehr anzeigen'],
     ofCapacity: ['{points} of {capacity} points', '{points} von {capacity} Punkten'],
     points: ['{points} points', '{points} Punkte'],

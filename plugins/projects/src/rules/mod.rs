@@ -96,12 +96,14 @@ fn listens(project: i64, event: &str) -> Result<bool> {
     if access::is_acting() {
         return Ok(false);
     }
-    let found = Rule::query()
-        .filter(Rule::PROJECT_ID.eq(project))
-        .filter(Rule::EVENT.eq(event.to_owned()))
-        .filter(Rule::ENABLED.eq(true))
-        .count()?;
-    Ok(found > 0)
+    crate::once::of(format!("listens:{project}:{event}"), || {
+        let found = Rule::query()
+            .filter(Rule::PROJECT_ID.eq(project))
+            .filter(Rule::EVENT.eq(event.to_owned()))
+            .filter(Rule::ENABLED.eq(true))
+            .count()?;
+        Ok(found > 0)
+    })
 }
 
 pub fn queue(issue: &Issue, event: &str) -> Result<()> {

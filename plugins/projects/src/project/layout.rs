@@ -89,8 +89,10 @@ pub fn set(project: i64, id: i64, name: &str, layout: Layout) -> Result<()> {
 }
 
 pub fn needs(kind: i64) -> Result<Vec<String>> {
-    let kind = IssueType::get(Id::from(kind))?;
-    Ok(kind.layout.map(|layout| layout.0.needs).unwrap_or_default())
+    crate::once::of(format!("needs:{kind}"), || {
+        let kind = IssueType::get(Id::from(kind))?;
+        Ok(kind.layout.map(|layout| layout.0.needs).unwrap_or_default())
+    })
 }
 
 pub fn complete(issue: &Issue) -> Result<()> {

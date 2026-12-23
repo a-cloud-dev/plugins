@@ -1,4 +1,4 @@
-import { Callout, Stack, useCall, useRemember, useState } from '@a-cloud/ui'
+import { Callout, Stack, useCall, useMemo, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useRefusal, useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { EpicPanel } from './backlog-epics.tsx'
@@ -14,14 +14,16 @@ import { useBulk } from './moving.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
 import { SprintDialog, type Asked } from './sprint-dialog.tsx'
-import type { BacklogData, Config, Frame, PanelData, Person, ProjectView } from './types.ts'
+import { fullBacklog } from './lean.ts'
+import type { Config, Frame, LeanBacklog, PanelData, Person, ProjectView } from './types.ts'
 
 const MOST_CHECKED = 1000
 const PORTION = 100
+const MOST_SHOWN = 1500
 
-type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: BacklogData; people: Person[]; panel?: PanelData | null }
+type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: LeanBacklog; people: Person[]; panel?: PanelData | null }
 
-export function ProjectBacklog({ frame, project, config, backlog, people, panel }: BacklogProps) {
+export function ProjectBacklog({ frame, project, config, backlog: lean, people, panel }: BacklogProps) {
   const t = useText()
   const visit = useTurn()
   const { act, error } = useAct()
@@ -33,6 +35,7 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   const [checked, setChecked] = useState<number[]>([])
   const [refused, setRefused] = useState('')
   const [epicsShown, showEpics] = useRemember(false, 'backlog.epics')
+  const backlog = useMemo(() => fullBacklog(lean, project.key), [lean, project.key])
   const { issues, filters } = useFiltered(backlog, project, frame.me)
   const selected = panel?.detail.issue.key
   const base = backlogAddress(project.key, backlog.asked)
@@ -46,8 +49,8 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   const shared = { config, selected, canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check }
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
-  const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + PORTION }, selected))
-  const more = backlog.total > waiting ? { total: backlog.total, points: backlog.points, onMore } : undefined
+  const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + Math.max(PORTION, waiting) }, selected))
+  const more = backlog.total > waiting ? { total: backlog.total, points: backlog.points, ...(backlog.issues.length < MOST_SHOWN ? { onMore } : {}) } : undefined
   const ordered = [...sprints.flatMap((sprint) => ofSprint(sprint.id)), ...ofSprint(null)]
   const changed = () => {
     setChecked([])

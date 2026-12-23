@@ -2,12 +2,12 @@ use acloud::prelude::*;
 
 use super::movement::{self, MoveTo};
 use super::patch::{self, Patch};
-use super::{Loaded, archive, held_by, load, rows};
+use super::{Loaded, archive, held_by, load};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::project::rights::Right;
 use crate::tables::Issue;
-use crate::{fail, signals};
+use crate::{fail, once, signals};
 
 const BULK_LIMIT: usize = 100;
 
@@ -118,10 +118,14 @@ fn one(id: i64, bulk: &Bulk) -> Result<()> {
     if let Some(place) = bulk.place {
         put(&mut loaded, place)?;
     }
-    rows::one(id).map(drop)
+    Ok(())
 }
 
 pub fn run(bulk: &Bulk) -> Result<BulkResult> {
+    once::during(|| every(bulk))
+}
+
+fn every(bulk: &Bulk) -> Result<BulkResult> {
     if bulk.ids.len() > BULK_LIMIT {
         return Err(fail::invalid(
             "Change at most 100 issues at once.",

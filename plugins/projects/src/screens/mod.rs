@@ -7,9 +7,9 @@ mod tools;
 
 use acloud::pages::{Answer, redirect};
 use acloud::prelude::*;
+use acloud::serde_json::Value;
 
 use crate::issue::detail::Detail;
-use crate::planning::backlog::Backlog;
 use crate::planning::board::Board;
 use crate::planning::setup::{BoardRef, BoardView};
 use crate::project::config::{self, ConfigView, TypeView};
@@ -78,7 +78,7 @@ pub struct ProjectBacklog {
     pub frame: Frame,
     pub project: ProjectView,
     pub config: ConfigView,
-    pub backlog: Backlog,
+    pub backlog: Value,
     pub people: Vec<Person>,
     pub panel: Option<Panel>,
 }

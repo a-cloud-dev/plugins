@@ -5,7 +5,7 @@ use crate::project::rights::Rights;
 use crate::rules::Step;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
-#[derive(Table)]
+#[derive(Table, Clone)]
 pub struct Project {
     pub id: Id,
     pub key: String,

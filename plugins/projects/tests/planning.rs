@@ -116,3 +116,21 @@ fn a_burndown_reaches_to_the_end_and_knows_nothing_of_tomorrow() {
     assert!(points[2..].iter().all(|point| point["remaining"].is_null()));
     assert_eq!(points[5]["ideal"].as_f64(), Some(0.0));
 }
+
+#[test]
+fn a_long_backlog_reaches_the_page_in_lean_rows() {
+    let mut w = World::new();
+    w.project("RUN");
+    w.issue("RUN", "Plain");
+    let answer = w
+        .app
+        .visit(acloud::http::Method::Get, "/RUN/backlog", &json!({}));
+    let acloud::pages::Answer::Page(screen) = answer else {
+        panic!("not a page")
+    };
+    let props: Value = acloud::serde_json::from_str(&screen.props).unwrap();
+    let row = props["backlog"]["issues"][0].as_object().unwrap();
+    assert_eq!(row["summary"], "Plain");
+    assert!(!row.contains_key("dueDate") && !row.contains_key("rank"));
+    assert_eq!(w.read("/RUN/backlog")["issues"][0]["dueDate"], Value::Null);
+}
