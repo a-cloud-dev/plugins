@@ -33,6 +33,7 @@ fn inherited(wanted: &EventPatch, own: &EventPatch, start: &str) -> EventPatch {
         location: unless_own(&wanted.location, &own.location),
         start: times.map(|_| start.to_owned()),
         time_zone: times.and_then(|patch| unless_own(&patch.time_zone, &own.time_zone)),
+        end_time_zone: times.and_then(|patch| unless_own(&patch.end_time_zone, &own.end_time_zone)),
         duration: times.and_then(|patch| unless_own(&patch.duration, &own.duration)),
         show_without_time: times
             .and_then(|patch| unless_own(&patch.show_without_time, &own.show_without_time)),

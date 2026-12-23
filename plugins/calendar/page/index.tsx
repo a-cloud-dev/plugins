@@ -10,6 +10,10 @@ function pathOf(asked: Asked): string {
   return `/?${wanted.join('&')}`
 }
 
+function exportOf({ id }: { id: string | null }): string {
+  return id === null ? '/export' : `/calendars/${encodeURIComponent(id)}/export`
+}
+
 function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarProps) {
   const t = useT()
   const call = useCall()
@@ -31,7 +35,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   }, [seen])
   const hear = (type: string, data: unknown) => {
     if (type === 'ask' && isAsk(data)) void relay(call, data).then((reply) => grid.send('answer', reply))
-    if (type === 'export') void visit('get', `/calendars/${encodeURIComponent((data as { id: string }).id)}/export`)
+    if (type === 'export') void visit('get', exportOf(data as { id: string | null }))
   }
   const create = () => {
     grid.focus()

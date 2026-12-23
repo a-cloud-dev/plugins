@@ -57,3 +57,27 @@ fn zones_of_other_programs_reach_the_page_by_their_usual_name() {
     assert_eq!(zones_of("/example.org/1/Europe/Berlin"), berlin);
     assert_eq!(zones_of("Mars/Base"), (Value::Null, start));
 }
+
+#[test]
+fn all_own_calendars_come_in_one_file_with_names_of_their_own() {
+    let mut w = World::new();
+    let own = w.own();
+    w.create(&own, fields("Review", "2027-03-02T09:00:00"), json!([]));
+    for _ in 0..2 {
+        let wanted = json!({"name": "Club", "color": "#3a7bd5"});
+        w.call(Method::Post, "/calendars", &wanted);
+    }
+    let Answer::Page(screen) = w.visit(Method::Get, "/export", &json!({})) else {
+        panic!("not a page");
+    };
+    let FileSource::Blob(id) = &screen.files[0].source else {
+        panic!("not a blob");
+    };
+    let stand_ins = w.app.stand_ins();
+    let (bytes, _) = stand_ins.blob(id).unwrap();
+    let text = String::from_utf8_lossy(bytes);
+    assert!(bytes.starts_with(b"PK"));
+    assert!(text.contains("SUMMARY:Review"));
+    assert_eq!(text.matches("Club.ics").count(), 2);
+    assert_eq!(text.matches("Club (2).ics").count(), 2);
+}

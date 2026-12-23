@@ -1,4 +1,6 @@
 use acloud::Timestamp;
+use acloud::blobs::Blob;
+use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::calendars::{self, CalendarView};
@@ -59,10 +61,18 @@ fn calendar(asked: &Asked) -> Result<Calendar> {
     })
 }
 
+fn ready(file: &Blob) -> Result<Answer> {
+    let shown = Calendar {
+        exported: true,
+        ..calendar(&Asked::default())?
+    };
+    Ok(show(&shown)?.file("export", file, Presentation::Download))
+}
+
 #[acloud::pages]
 mod pages {
     use acloud::Subject;
-    use acloud::pages::{Answer, Presentation, data, done, show};
+    use acloud::pages::{Answer, data, done, show};
     use acloud::prelude::*;
 
     use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
@@ -147,12 +157,12 @@ mod pages {
 
     #[get("/calendars/{id}/export")]
     fn export_events(id: String) -> Result<Answer> {
-        let file = transfer::export(&id)?;
-        let shown = super::Calendar {
-            exported: true,
-            ..super::calendar(&Asked::default())?
-        };
-        Ok(show(&shown)?.file("export", &file, Presentation::Download))
+        super::ready(&transfer::export(&id)?)
+    }
+
+    #[get("/export")]
+    fn export_everything() -> Result<Answer> {
+        super::ready(&transfer::export_all()?)
     }
 
     #[put("/settings")]

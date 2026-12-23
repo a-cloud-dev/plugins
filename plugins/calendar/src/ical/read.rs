@@ -44,6 +44,12 @@ pub fn duration_seconds(node: &Node, start: &When) -> i64 {
     if start.is_date() { 86_400 } else { 0 }
 }
 
+pub fn end_zone(node: &Node, start: &When) -> Option<String> {
+    let own = start.zone_name()?;
+    let end = When::parse(node.get("DTEND")?).ok()?;
+    end.zone_name().filter(|zone| *zone != own)
+}
+
 pub fn key_of(when: &When, zone: Option<&str>) -> String {
     match (when, zone) {
         (When::Date(_) | When::Floating(_), _) => format_local(when.local()),
@@ -178,6 +184,7 @@ pub fn fields(node: &Node) -> Result<EventFields> {
         location: node.text("LOCATION").unwrap_or_default(),
         start: format_local(start.local()),
         time_zone: start.zone_name(),
+        end_time_zone: end_zone(node, &start),
         duration: format_duration(seconds, is_date),
         show_without_time: is_date,
         status: match node
@@ -237,6 +244,7 @@ pub fn diff(base: &EventFields, other: &EventFields, recurrence_id: &str) -> Eve
         location: changed(&base.location, &other.location),
         start: (other.start != recurrence_id).then(|| other.start.clone()),
         time_zone: changed(&base.time_zone, &other.time_zone),
+        end_time_zone: changed(&base.end_time_zone, &other.end_time_zone),
         duration: changed(&base.duration, &other.duration),
         show_without_time: changed(&base.show_without_time, &other.show_without_time),
         status: changed(&base.status, &other.status),

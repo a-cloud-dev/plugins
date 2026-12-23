@@ -173,6 +173,8 @@ pub struct EventFields {
     pub location: String,
     pub start: String,
     pub time_zone: Option<String>,
+    #[serde(default)]
+    pub end_time_zone: Option<String>,
     pub duration: String,
     pub show_without_time: bool,
     pub status: EventStatus,
@@ -225,6 +227,8 @@ pub struct EventPatch {
     pub start: Option<String>,
     #[serde(default, with = "nullable", skip_serializing_if = "Option::is_none")]
     pub time_zone: Option<Option<String>>,
+    #[serde(default, with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub end_time_zone: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub duration: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

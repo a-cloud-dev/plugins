@@ -1,6 +1,7 @@
 import { useReducer, type ReactNode } from 'react'
-import { PlusIcon, XIcon } from 'lucide-react'
+import { DownloadIcon, PlusIcon, XIcon } from 'lucide-react'
 import type { CalendarSettings } from '@/host/api'
+import { tell } from '@/host/link'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { Button, IconButton } from '@/ui/Button'
 import { Switch } from '@/ui/Fields'
@@ -127,6 +128,7 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
       onClose()
     }, () => notifyError(t('cal.toast.failed')))
   }
+  const exportAll = () => tell('export', { id: null })
   const isFine = isWorkable(draft.work)
   const actions = (
     <>
@@ -144,6 +146,9 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
           {isFine ? null : <p role="alert" className="text-sm text-destructive">{t('cal.work.wrong')}</p>}
         </Section>
         <Zones draft={draft} patch={patch} />
+        <Section title={t('cal.export.all')} hint={t('cal.export.allHint')}>
+          <Button variant="outlined" icon={DownloadIcon} onClick={exportAll}>{t('cal.export.start')}</Button>
+        </Section>
       </div>
     </Dialog>
   )

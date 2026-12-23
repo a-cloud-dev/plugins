@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { makeEvent } from '../engine/build'
 import { expandEvent } from '../engine/expand'
 import type { EventFields, Participant } from '../engine/model'
-import { copyOf, draftFromInterval, draftFromOccurrence, endAfter, fieldsOf, onlyChanged, participantsFor, withStart } from './editorDraft'
+import { copyOf, draftFromInterval, draftFromOccurrence, endAfter, fieldsOf, isBackwards, onlyChanged, participantsFor, withStart, zonesOf } from './editorDraft'
 
 const BERLIN = 'Europe/Berlin'
 const ANNA = { addresses: ['anna@a.cloud'], email: 'anna@a.cloud', name: 'Anna Berg' }
@@ -57,4 +57,20 @@ test('an end before the start means the next day', () => {
   const draft = draftFromInterval({ start: 20_000 * 1440 + 22 * 60, end: 20_000 * 1440 + 23 * 60, allDay: false }, 'home', 'Night shift')
   expect(endAfter(draft, '02:00')).toEqual({ endTime: '02:00', endDate: '2024-10-05' })
   expect(endAfter(draft, '23:30')).toEqual({ endTime: '23:30' })
+})
+
+test('a flight ends in the zone it lands in', () => {
+  const flight = occurrenceOf({ start: '2027-03-02T17:00:00', duration: 'PT10H', timeZone: 'Asia/Tokyo', endTimeZone: 'America/Los_Angeles' })
+  const draft = draftFromOccurrence(flight, BERLIN)
+  expect(draft).toMatchObject({ zone: 'Asia/Tokyo', endZone: 'America/Los_Angeles', startTime: '17:00', endDate: '2027-03-02', endTime: '10:00' })
+  expect(isBackwards(draft)).toBe(false)
+  expect(fieldsOf(draft, BERLIN, {}, ANNA)).toMatchObject({ start: '2027-03-02T17:00:00', duration: 'PT10H', timeZone: 'Asia/Tokyo', endTimeZone: 'America/Los_Angeles' })
+  expect(withStart(draft, { startTime: '19:00' })).toMatchObject({ endDate: '2027-03-02', endTime: '12:00' })
+  expect(isBackwards({ ...draft, endDate: '2027-03-01' })).toBe(true)
+})
+
+test('two zones that are the same are one', () => {
+  expect(zonesOf(BERLIN, BERLIN, BERLIN)).toEqual({ zone: null, endZone: null })
+  expect(zonesOf(BERLIN, 'Asia/Tokyo', BERLIN)).toEqual({ zone: BERLIN, endZone: 'Asia/Tokyo' })
+  expect(zonesOf('Asia/Tokyo', null, BERLIN)).toEqual({ zone: 'Asia/Tokyo', endZone: null })
 })

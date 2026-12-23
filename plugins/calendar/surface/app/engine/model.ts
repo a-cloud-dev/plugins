@@ -46,6 +46,7 @@ export type EventFields = {
   location: string
   start: LocalDateTime
   timeZone: string | null
+  endTimeZone: string | null
   duration: string
   showWithoutTime: boolean
   status: EventStatus
@@ -144,6 +145,7 @@ export const EVENT_DEFAULTS: EventFields = {
   location: '',
   start: '1970-01-01T00:00:00',
   timeZone: null,
+  endTimeZone: null,
   duration: 'PT1H',
   showWithoutTime: false,
   status: 'confirmed',

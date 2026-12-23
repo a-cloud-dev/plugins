@@ -7,7 +7,7 @@ use super::model::{
 };
 use super::read::{
     BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, RICH_PROP, alert_minutes, duration_seconds,
-    links, participant, participants, start_of,
+    end_zone, links, participant, participants, start_of,
 };
 use super::time::{When, format_duration, local_of, parse_duration, parse_local};
 use super::tree::{Node, Prop, escape};
@@ -28,7 +28,11 @@ fn set_marker(node: &mut Node, name: &str, value: Option<String>) {
     }
 }
 
-fn end_of(start: &When, seconds: i64) -> When {
+pub(super) fn end_of(start: &When, seconds: i64, end_zone: Option<&str>) -> When {
+    if let (Some(_), Some(name)) = (start.zone_name(), end_zone) {
+        let local = local_of(Some(name), start.instant() + seconds);
+        return When::build(local, Some(name), false);
+    }
     match start {
         When::Date(date) => When::Date(*date + chrono::Duration::days((seconds / 86_400).max(1))),
         When::Zoned(name, _) => {
@@ -42,6 +46,7 @@ fn end_of(start: &When, seconds: i64) -> When {
 fn apply_time(node: &mut Node, patch: &EventPatch) -> Result<()> {
     if patch.start.is_none()
         && patch.time_zone.is_none()
+        && patch.end_time_zone.is_none()
         && patch.show_without_time.is_none()
         && patch.duration.is_none()
     {
@@ -66,18 +71,20 @@ fn apply_time(node: &mut Node, patch: &EventPatch) -> Result<()> {
         _ => seconds,
     };
     let start = When::build(local, zone.as_deref(), is_date);
-    if start == current && wanted == seconds {
+    let held_end = end_zone(node, &current);
+    let end = patch.end_time_zone.as_ref().unwrap_or(&held_end);
+    if start == current && wanted == seconds && *end == held_end {
         return Ok(());
     }
     node.replace(start.prop("DTSTART"));
-    if node.get("DURATION").is_some() && node.get("DTEND").is_none() {
+    if end.is_none() && node.get("DURATION").is_some() && node.get("DTEND").is_none() {
         node.replace(Prop::new(
             "DURATION",
             &[],
             &format_duration(wanted, is_date),
         ));
     } else if wanted > 0 || is_date {
-        node.replace(end_of(&start, wanted).prop("DTEND"));
+        node.replace(end_of(&start, wanted, end.as_deref()).prop("DTEND"));
         node.remove("DURATION");
     } else {
         node.remove("DTEND");
@@ -324,6 +331,7 @@ pub fn full_patch(fields: &EventFields) -> EventPatch {
         location: Some(fields.location.clone()),
         start: Some(fields.start.clone()),
         time_zone: Some(fields.time_zone.clone()),
+        end_time_zone: Some(fields.end_time_zone.clone()),
         duration: Some(fields.duration.clone()),
         show_without_time: Some(fields.show_without_time),
         status: Some(fields.status),

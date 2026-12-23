@@ -5,6 +5,7 @@ import { cn } from '@/ui/cn'
 import { Dot } from '@/ui/kit/Dot'
 import type { CalendarInfo, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
+import { MS_DAY, zoneTable } from '../engine/time'
 import { useEnv } from '../state/env'
 import { ruleText } from '../state/repeatText'
 import { Card } from './Card'
@@ -34,11 +35,13 @@ function When({ occurrence }: { occurrence: Occurrence }) {
   const { t, fmt, locale, displayZone } = useEnv()
   const { zone, startMs, endMs, source, fields } = occurrence
   const rule = source.recurrenceRules[0]
-  const isElsewhere = !occurrence.allDay && zone !== null && zone !== displayZone && fmt.timeIn(startMs, zone) !== fmt.time(startMs)
+  const endZone = occurrence.fields.endTimeZone ?? zone
+  const isElsewhere = !occurrence.allDay && zone !== null && endZone !== null && (fmt.timeIn(startMs, zone) !== fmt.time(startMs) || fmt.timeIn(endMs, endZone) !== fmt.time(endMs))
+  const said = (ms: number, place: string) => t('cal.ft.timeIn', { time: `${fmt.weekdayShort(Math.floor(zoneTable(place).instantToLocal(ms) / MS_DAY))} ${fmt.timeIn(ms, place)}`, zone: place.replaceAll('_', ' ') })
   return (
     <div className="-mt-3 text-sm text-muted-foreground">
       <p>{fmt.dateTimeRange(startMs, endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}</p>
-      {isElsewhere ? <p>{t('cal.ft.timeIn', { time: `${fmt.timeIn(startMs, zone)} – ${fmt.timeIn(endMs, zone)}`, zone: zone.replaceAll('_', ' ') })}</p> : null}
+      {isElsewhere ? <p>{endZone === zone ? t('cal.ft.timeIn', { time: `${fmt.timeIn(startMs, zone)} – ${fmt.timeIn(endMs, zone)}`, zone: zone.replaceAll('_', ' ') }) : `${said(startMs, zone)} – ${said(endMs, endZone)}`}</p> : null}
       {rule ? <p>{ruleText(rule, source.start.slice(0, 10), { t, fmt, locale })}</p> : null}
       {fields.status === 'cancelled' ? <p className="text-destructive">{t('cal.cancelled')}</p> : null}
     </div>

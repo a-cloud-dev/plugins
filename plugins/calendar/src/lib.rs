@@ -1,3 +1,4 @@
+mod archive;
 mod around;
 mod calendars;
 mod events;

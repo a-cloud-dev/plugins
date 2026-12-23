@@ -8,7 +8,7 @@ export function intervalToPatch(occurrence: Occurrence, interval: Interval, disp
   if (interval.allDay) {
     const firstDay = Math.floor(interval.start / 1440)
     const days = Math.max(1, Math.round((interval.end - interval.start) / 1440))
-    return { start: `${formatLocalDate(firstDay)}T00:00:00`, duration: `P${days}D`, showWithoutTime: true, timeZone: null }
+    return { start: `${formatLocalDate(firstDay)}T00:00:00`, duration: `P${days}D`, showWithoutTime: true, timeZone: null, endTimeZone: null }
   }
   const display = zoneTable(displayZone)
   const startMs = display.localToInstant(interval.start * MS_MINUTE)
@@ -26,7 +26,7 @@ export function intervalToPatch(occurrence: Occurrence, interval: Interval, disp
 export function newEventFromInterval(id: string, calendarId: string, title: string, interval: Interval, displayZone: string, extra: Partial<CalendarEvent> = {}): CalendarEvent {
   const base = makeEvent(id, { calendarId, title, timeZone: interval.allDay ? null : displayZone, ...extra })
   const probe: EventPatch = interval.allDay
-    ? { start: `${formatLocalDate(Math.floor(interval.start / 1440))}T00:00:00`, duration: `P${Math.max(1, Math.round((interval.end - interval.start) / 1440))}D`, showWithoutTime: true, timeZone: null }
+    ? { start: `${formatLocalDate(Math.floor(interval.start / 1440))}T00:00:00`, duration: `P${Math.max(1, Math.round((interval.end - interval.start) / 1440))}D`, showWithoutTime: true, timeZone: null, endTimeZone: null }
     : timedPatch(interval, displayZone)
   return { ...base, ...probe }
 }

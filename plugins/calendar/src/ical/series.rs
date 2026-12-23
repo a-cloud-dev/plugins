@@ -2,10 +2,11 @@ use chrono::Duration;
 
 use super::expand::count_before;
 use super::model::{RecurrenceRule, Weekday};
-use super::read::{duration_seconds, key_of, master, start_of};
+use super::read::{duration_seconds, end_zone, key_of, master, start_of};
 use super::rrule;
 use super::time::{When, format_local, parse_local};
 use super::tree::{Item, Node, Prop};
+use super::write::end_of;
 use acloud::Result;
 
 pub(super) fn shift_weekday(day: Weekday, delta: i64) -> Weekday {
@@ -108,7 +109,9 @@ pub(super) fn rewrite_exdates(
 }
 
 pub(super) fn new_override(master_node: &Node, when: &When) -> Result<Node> {
-    let seconds = duration_seconds(master_node, &start_of(master_node)?);
+    let start = start_of(master_node)?;
+    let seconds = duration_seconds(master_node, &start);
+    let zone = end_zone(master_node, &start);
     let mut node = master_node.clone();
     for name in ["RRULE", "RDATE", "EXRULE", "EXDATE", "RECURRENCE-ID"] {
         node.remove(name);
@@ -116,13 +119,8 @@ pub(super) fn new_override(master_node: &Node, when: &When) -> Result<Node> {
     node.replace(when.prop("RECURRENCE-ID"));
     node.replace(when.prop("DTSTART"));
     if node.get("DURATION").is_none() {
-        let end = if let When::Date(date) = when {
-            When::Date(*date + Duration::seconds(seconds.max(86_400)))
-        } else {
-            when.with_local(when.local() + Duration::seconds(seconds))
-        };
         if seconds > 0 || when.is_date() {
-            node.replace(end.prop("DTEND"));
+            node.replace(end_of(when, seconds, zone.as_deref()).prop("DTEND"));
         }
     }
     Ok(node)

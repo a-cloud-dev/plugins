@@ -4,7 +4,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { InlineInput, Properties } from '@/ui/kit'
 import type { CalendarInfo } from '../engine/model'
-import type { EditorDraft } from '../state/editorDraft'
+import { isBackwards, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { DiscardDialog } from './DiscardDialog'
 import { EditorDetails, Repeat } from './EditorDetails'
@@ -32,12 +32,13 @@ export function EventEditor({ draft, base, isLost, calendars, onChange, onSave, 
   const leave = () => (isTouched ? setLeaving(true) : onClose())
   const heading = isNew ? t('cal.details') : t('cal.edit')
   const title = t('cal.editor.title')
-  const save = <Button variant="filled" onClick={onSave}>{t('cal.save')}</Button>
+  const isWrong = isBackwards(draft)
+  const save = <Button variant="filled" disabled={isWrong} onClick={onSave}>{t('cal.save')}</Button>
   const phoneBar = <><IconButton icon={XIcon} label={t('cal.cancel')} onClick={leave} />{save}</>
   const actions = <><Button onClick={leave}>{t('cal.cancel')}</Button>{save}</>
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : leave())} title={heading} hideTitle width={960} fullOnPhone phoneBar={phoneBar} actions={actions}>
-      <div role="form" aria-label={heading} className="flex flex-col gap-4" onKeyDown={onEnter(onSave)}>
+      <div role="form" aria-label={heading} className="flex flex-col gap-4" onKeyDown={onEnter(() => (isWrong ? undefined : onSave()))}>
         {isLost ? <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-sm">{t('cal.editor.lost')}</p> : null}
         <InlineInput autoFocus label={title} placeholder={title} variant="title" height={40} width="100%" value={draft.title} onChange={(event) => set({ title: event.target.value })} />
         <div className="grid gap-x-8 gap-y-4 min-[900px]:grid-cols-[minmax(0,1fr)_18rem] min-[900px]:grid-rows-[auto_1fr]">

@@ -12,3 +12,5 @@ mod people;
 mod series;
 #[cfg(test)]
 mod text;
+#[cfg(test)]
+mod zones;

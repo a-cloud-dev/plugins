@@ -1,7 +1,7 @@
 import { Switch } from '@/ui/Fields'
 import { DateField, Property, TimeField } from '@/ui/kit'
 import { formatTimeText, parseTimeText } from '@/ui/kit/dateText'
-import { endAfter, withStart, type EditorDraft } from '../state/editorDraft'
+import { endAfter, isBackwards, withStart, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { clockOf } from './clock'
 import { ZoneField } from './ZoneField'
@@ -35,11 +35,12 @@ export function EditorTimes({ draft, set }: EditProps) {
   return (
     <>
       <Moment allDay={allDay} label={t('cal.start')} date={draft.startDate} time={draft.startTime} onDate={(startDate) => set(withStart(draft, { startDate }))} onTime={(startTime) => set(withStart(draft, { startTime }))} />
-      <Moment allDay={allDay} label={t('cal.end')} date={draft.endDate} time={draft.endTime} min={draft.startDate} onDate={(endDate) => endDate >= draft.startDate && set({ endDate })} onTime={(endTime) => set(endAfter(draft, endTime))} />
+      <Moment allDay={allDay} label={t('cal.end')} date={draft.endDate} time={draft.endTime} min={draft.endZone ? undefined : draft.startDate} onDate={(endDate) => (draft.endZone || endDate >= draft.startDate) && set({ endDate })} onTime={(endTime) => set(endAfter(draft, endTime))} />
+      {isBackwards(draft) ? <p role="alert" className="text-sm text-destructive">{t('cal.backwards')}</p> : null}
       <Property label={t('cal.allDay')}>
         <Switch label={t('cal.allDay')} checked={allDay} onChange={(next) => set({ allDay: next })} />
       </Property>
-      {allDay ? null : <Property label={t('cal.zone')}><ZoneField draft={draft} onChange={(zone) => set({ zone })} /></Property>}
+      {allDay ? null : <Property label={t('cal.zone')}><ZoneField draft={draft} onChange={set} /></Property>}
     </>
   )
 }

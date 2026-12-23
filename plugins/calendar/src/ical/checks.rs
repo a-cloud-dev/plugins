@@ -49,7 +49,10 @@ pub(super) fn check_patch(patch: &EventPatch) -> Result<()> {
     {
         return Err(invalid("duration", "not an ISO 8601 duration"));
     }
-    if let Some(zone) = &patch.time_zone {
+    for zone in [&patch.time_zone, &patch.end_time_zone]
+        .into_iter()
+        .flatten()
+    {
         check_zone(zone.as_deref())?;
     }
     check_people(patch)?;

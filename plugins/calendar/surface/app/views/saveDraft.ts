@@ -13,7 +13,7 @@ import { newId } from './newId'
 
 type Context = { env: CalendarEnv; dispatch: Dispatch<ViewAction>; occurrences: ReadonlyMap<string, Occurrence> }
 
-function withoutTimes({ start: _start, duration: _duration, timeZone: _zone, showWithoutTime: _allDay, ...rest }: EventPatch): EventPatch {
+function withoutTimes({ start: _start, duration: _duration, timeZone: _zone, endTimeZone: _endZone, showWithoutTime: _allDay, ...rest }: EventPatch): EventPatch {
   return rest
 }
 

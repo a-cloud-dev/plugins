@@ -44,7 +44,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Length of new events, quick meetings (19029742) | 2 | equal | **B** with the key `c`, from a sentence and with a click in the grid; `surface/app/state/reminders.test.ts` |
 | Duplicate, copy to another calendar | 2 | equal | **B** both, from the menu of the event, opened for changes before it is saved. `surface/app/state/editorDraft.test.ts` |
 | Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
-| Other time zone for one event (37064) | 2 | worse | **B** 9:00 in Tokyo saved, shown with both clocks. One zone for start and end; Google allows two |
+| Other time zone for one event (37064) | 2 | equal | **B** 9:00 in Tokyo saved, shown with both clocks; a flight that starts in Tokyo and ends in Los Angeles, read again after a reload. `tests/zones.rs`, `surface/app/state/editorDraft.test.ts` |
 | Trash, restoring for 30 days (37113) | 2 | worse | Undo only. `tests/events.rs::a_deleted_event_comes_back_with_undo` |
 | Files at an event, video call, rooms (72143) | 2 | missing | |
 | Tasks (9901136), focus time, out of office, working location (18616218) | 2 | missing | |
@@ -78,7 +78,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
 | Loading and failing | 1 | unproven | A bar while loading, a notice with a way to try again when it fails, and never "no events" before the answer is there: **B** in three sizes; `surface/app/state/loading.test.ts`. What Google shows was not looked at |
 | Keys stay out of open dialogs | 1 | unproven | Settings, date, new calendar and shortcuts open, then `c` and `m`: nothing happens behind them: **B** |
-| Import and export (37118) | 2 | worse | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`. No zip of all calendars |
+| Import and export (37118) | 2 | equal | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`; **B** all own calendars in one `.zip`, opened with another program; `tests/files.rs::all_own_calendars_come_in_one_file_with_names_of_their_own` |
 | Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
 | Screen reader | 2 | unproven | Names and announcements are built; a script found no control without a name in five views, five dialogs and the editor, English in 1440 and German in 375 pixels; the card is named when it opens and the focus returns to the event: **B**. Nobody has listened to it |

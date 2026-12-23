@@ -18,6 +18,7 @@ export type EditorDraft = {
   endDate: string
   endTime: string
   zone: string | null
+  endZone: string | null
   repeat: RepeatChoice
   recurrenceRule?: RecurrenceRule
   location: string
@@ -56,6 +57,7 @@ export function draftFromInterval(interval: Interval, calendarId: string, title:
     endDate: formatLocalDate(endDay),
     endTime: clock(endMinute - endDay * 1440),
     zone: null,
+    endZone: null,
     repeat: 'none',
     location: '',
     description: '',
@@ -86,14 +88,15 @@ function guestsAmong(participants: Record<string, Participant>, isGuest: (partic
 export function draftFromOccurrence(occurrence: Occurrence, displayZone: string): EditorDraft {
   const { fields, source } = occurrence
   const guests = guestsAmong(fields.participants, (participant) => !participant.roles.includes('owner'))
-  const zone = occurrence.zone === displayZone ? null : occurrence.zone
-  const base = draftFromInterval(intervalIn(occurrence, zone ?? displayZone), occurrence.calendarId, occurrence.title, guests)
+  const { zone, endZone } = zonesOf(occurrence.zone ?? displayZone, occurrence.zone && !occurrence.allDay ? fields.endTimeZone : null, displayZone)
+  const interval = intervalIn(occurrence, zone ?? displayZone)
+  const base = { ...draftFromInterval(interval, occurrence.calendarId, occurrence.title, guests), zone, endZone }
   const rule = source.recurrenceRules[0]
   const rich = richOf(fields)
   return {
     ...base,
+    ...endFields(interval, base),
     occurrenceId: occurrence.id,
-    zone,
     repeat: rule ? choiceForRule(rule, base.startDate) : 'none',
     recurrenceRule: rule,
     location: fields.location,
@@ -118,40 +121,65 @@ export function homeFor(calendars: readonly CalendarInfo[], wanted: string): str
   return (writable.find((calendar) => calendar.id === wanted) ?? writable.find((calendar) => calendar.isDefault) ?? writable[0])?.id ?? ''
 }
 
+export function zonesOf(zone: string, endZone: string | null, displayZone: string): Pick<EditorDraft, 'zone' | 'endZone'> {
+  const other = endZone === zone ? null : endZone
+  return { zone: other === null && zone === displayZone ? null : zone, endZone: other }
+}
+
+function moved(minute: number, from: string | null, to: string | null): number {
+  if (!from || !to) return minute
+  return Math.round(zoneTable(to).instantToLocal(zoneTable(from).localToInstant(minute * MS_MINUTE)) / MS_MINUTE)
+}
+
+function endFields(interval: Interval, { zone, endZone }: Pick<EditorDraft, 'zone' | 'endZone'>): Pick<EditorDraft, 'endDate' | 'endTime'> {
+  const { endDate, endTime } = draftFromInterval(interval.allDay || !endZone ? interval : { ...interval, end: moved(interval.end, zone, endZone) }, '', '')
+  return { endDate, endTime }
+}
+
+function minuteOf(date: string, time: string): number {
+  const [hours = 0, minutes = 0] = time.split(':').map(Number)
+  return dayOfIso(date) * 1440 + hours * 60 + minutes
+}
+
+function endMinute(draft: EditorDraft): number {
+  return moved(minuteOf(draft.endDate, draft.endTime), draft.endZone, draft.endZone && draft.zone)
+}
+
+export function isBackwards(draft: EditorDraft): boolean {
+  return !draft.allDay && endMinute(draft) < minuteOf(draft.startDate, draft.startTime)
+}
+
 export function intervalFromDraft(draft: EditorDraft): Interval {
-  const startDay = parseLocal(`${draft.startDate}T00:00:00`) / MS_DAY
-  const endDay = parseLocal(`${draft.endDate}T00:00:00`) / MS_DAY
-  if (draft.allDay) return { start: startDay * 1440, end: (Math.max(endDay, startDay) + 1) * 1440, allDay: true }
-  const [sh = 0, sm = 0] = draft.startTime.split(':').map(Number)
-  const [eh = 0, em = 0] = draft.endTime.split(':').map(Number)
-  const start = startDay * 1440 + sh * 60 + sm
-  return { start, end: Math.max(endDay * 1440 + eh * 60 + em, start), allDay: false }
+  const startDay = dayOfIso(draft.startDate)
+  if (draft.allDay) return { start: startDay * 1440, end: (Math.max(dayOfIso(draft.endDate), startDay) + 1) * 1440, allDay: true }
+  const start = minuteOf(draft.startDate, draft.startTime)
+  return { start, end: Math.max(endMinute(draft), start), allDay: false }
 }
 
 export function withStart(draft: EditorDraft, change: Partial<Pick<EditorDraft, 'startDate' | 'startTime'>>): EditorDraft {
   const before = intervalFromDraft(draft)
   const next = { ...draft, ...change }
-  const start = intervalFromDraft({ ...next, endDate: next.startDate, endTime: next.startTime }).start
-  const { endDate, endTime } = draftFromInterval({ ...before, start, end: start + before.end - before.start }, '', '')
+  const start = draft.allDay ? dayOfIso(next.startDate) * 1440 : minuteOf(next.startDate, next.startTime)
+  const { endDate, endTime } = endFields({ ...before, start, end: start + before.end - before.start }, draft)
   return { ...next, endDate, endTime: draft.allDay ? draft.endTime : endTime }
 }
 
 export function endAfter(draft: EditorDraft, endTime: string): Partial<EditorDraft> {
-  const isNextDay = draft.endDate === draft.startDate && endTime < draft.startTime
+  const isNextDay = !draft.endZone && draft.endDate === draft.startDate && endTime < draft.startTime
   return isNextDay ? { endTime, endDate: new Date((dayOfIso(draft.startDate) + 1) * MS_DAY).toISOString().slice(0, 10) } : { endTime }
 }
 
-export type Times = Pick<EventFields, 'start' | 'duration' | 'showWithoutTime' | 'timeZone'>
+export type Times = Pick<EventFields, 'start' | 'duration' | 'showWithoutTime' | 'timeZone' | 'endTimeZone'>
 
-export function timesOf(interval: Interval, zone: string): Times {
+export function timesOf(interval: Interval, zone: string, endZone: string | null): Times {
   if (interval.allDay) {
     const days = Math.max(1, Math.round((interval.end - interval.start) / 1440))
-    return { start: `${formatLocalDate(Math.floor(interval.start / 1440))}T00:00:00`, duration: `P${days}D`, showWithoutTime: true, timeZone: null }
+    return { start: `${formatLocalDate(Math.floor(interval.start / 1440))}T00:00:00`, duration: `P${days}D`, showWithoutTime: true, timeZone: null, endTimeZone: null }
   }
   const table = zoneTable(zone)
   const startMs = table.localToInstant(interval.start * MS_MINUTE)
   const endMs = table.localToInstant(interval.end * MS_MINUTE)
-  return { start: formatLocal(table.instantToLocal(startMs)), duration: formatDuration({ days: 0, ms: Math.max(0, endMs - startMs) }), showWithoutTime: false, timeZone: zone }
+  return { start: formatLocal(table.instantToLocal(startMs)), duration: formatDuration({ days: 0, ms: Math.max(0, endMs - startMs) }), showWithoutTime: false, timeZone: zone, endTimeZone: endZone }
 }
 
 export function participantsFor(guests: readonly Guest[], previous: Record<string, Participant>, me: Myself): Record<string, Participant> {
@@ -172,7 +200,7 @@ export function participantsFor(guests: readonly Guest[], previous: Record<strin
 
 export function fieldsOf(draft: EditorDraft, displayZone: string, previous: Record<string, Participant>, me: Myself): EventPatch {
   return {
-    ...timesOf(intervalFromDraft(draft), draft.zone ?? displayZone),
+    ...timesOf(intervalFromDraft(draft), draft.zone ?? displayZone, draft.endZone),
     title: draft.title.trim(),
     location: draft.location.trim(),
     description: draft.description,
@@ -187,7 +215,7 @@ export function fieldsOf(draft: EditorDraft, displayZone: string, previous: Reco
   }
 }
 
-const TIMES: ReadonlyArray<keyof EventPatch> = ['start', 'duration', 'showWithoutTime', 'timeZone']
+const TIMES: ReadonlyArray<keyof EventPatch> = ['start', 'duration', 'showWithoutTime', 'timeZone', 'endTimeZone']
 
 export function onlyChanged(next: EventPatch, before: EventPatch): EventPatch {
   const differs = (key: keyof EventPatch) => JSON.stringify(next[key]) !== JSON.stringify(before[key])
