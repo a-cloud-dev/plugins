@@ -80,7 +80,10 @@ export function Title() {
     warned.current = true
     frame.set({ told: say(['Your last changes are not saved. Click once more to leave without them.', 'Deine letzten Änderungen sind nicht gespeichert. Klicke noch einmal, um ohne sie zu gehen.']) })
   }
-  const download = () => void saving.now().then(() => surface.download('content')).catch(() => frame.set({ told: say(['The file could not be downloaded. Click once more.', 'Die Datei ließ sich nicht herunterladen. Klicke noch einmal.']) }))
+  const download = async () => {
+    if (!(await saving.now())) return frame.set({ told: say(['Your last changes are not saved, so the download would be without them. Keep them as a copy first.', 'Deine letzten Änderungen sind nicht gespeichert und würden im Download fehlen. Sichere sie zuerst als Kopie.']) })
+    await surface.download('content').catch(() => frame.set({ told: say(['The file could not be downloaded. Click once more.', 'Die Datei ließ sich nicht herunterladen. Klicke noch einmal.']) }))
+  }
   const seek = () => {
     takeTool(host, 'select')
     frame.set({ search: { ...search, open: !search.open } })
@@ -100,7 +103,7 @@ export function Title() {
       <span className="bar" aria-hidden />
       <IconButton icon={Search} words={['Search', 'Suchen']} keys="Mod+F" pressed={search.open} onPress={seek} />
       <IconButton icon={Printer} words={['Print', 'Drucken']} keys="Mod+P" off={!mayPrint} onPress={print} />
-      <IconButton icon={Download} words={['Download', 'Herunterladen']} onPress={download} />
+      <IconButton icon={Download} words={['Download', 'Herunterladen']} onPress={() => void download()} />
       <span className="sr">{say(['Editor for PDF files', 'Editor für PDF-Dateien'])}</span>
     </header>
   )

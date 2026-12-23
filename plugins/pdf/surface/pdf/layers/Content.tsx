@@ -5,7 +5,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Content as Found, Picture, TextBlock } from '../model.ts'
 import { pickedFiles } from '../picked.ts'
-import { ownKeys, useDraft } from '../draft.ts'
+import { endsWriting, ownKeys, useDraft } from '../draft.ts'
 import { useBeside } from './beside.ts'
 import { grown, moved, shifted, useDragging } from './dragging.ts'
 
@@ -25,10 +25,10 @@ export function useContent(page: number, on: boolean): Found | null {
   return on ? found : null
 }
 
-function Writing({ page, block, scale, onDone }: { page: number; block: TextBlock; scale: number; onDone: () => void }) {
+function Writing({ page, block, scale, onDone }: { page: number; block: TextBlock; scale: number; onDone: (byKey: boolean) => void }) {
   const { session } = useHost()
   const say = useWords()
-  const { text, write, finish, drop } = useDraft(block.text, (words) => session.act({ on: 'content', do: 'text', page, block: block.block, text: words }))
+  const { text, write, finish } = useDraft(block.text, (words) => session.act({ on: 'content', do: 'text', page, block: block.block, text: words }))
   const box = useRef<HTMLTextAreaElement>(null)
   const rows = (block.lines ?? block.text).split('\n').length
   const single = rows === 1
@@ -48,12 +48,13 @@ function Writing({ page, block, scale, onDone }: { page: number; block: TextBloc
       style={{ width: block.box[2] * scale + 6, fontSize: block.size * scale, fontFamily: familyOf(block.font), fontWeight: block.bold ? 700 : 400, fontStyle: block.italic ? 'italic' : 'normal', color: block.color, whiteSpace: single ? 'pre' : undefined, lineHeight: step }}
       value={text}
       onChange={(event) => write(event.currentTarget.value)}
-      onBlur={() => (finish(), onDone())}
+      onBlur={() => (finish(), onDone(false))}
       onKeyDown={(event) => {
         ownKeys(event)
-        if (event.key !== 'Escape') return
-        drop()
-        onDone()
+        if (!endsWriting(event)) return
+        event.preventDefault()
+        finish()
+        onDone(true)
       }}
     />
   )
@@ -64,6 +65,7 @@ function Block({ page, block, scale }: { page: number; block: TextBlock; scale: 
   const say = useWords()
   const chosen = useFrame(({ piece }) => piece?.kind === 'text' && piece.page === page && piece.at === block.block)
   const [writing, setWriting] = useState(false)
+  const [back, setBack] = useState(false)
   const { shift, start } = useDragging(!block.fixed, (by) => session.act({ on: 'content', do: 'text', page, block: block.block, text: block.text, letters: { by: [by.x / scale, by.y / scale] } }))
   const choose = () => {
     if (chosen && !block.fixed) return setWriting(true)
@@ -71,7 +73,7 @@ function Block({ page, block, scale }: { page: number; block: TextBlock; scale: 
   }
   return (
     <div className={`piece ${chosen ? 'chosen' : ''}`} style={shifted(block.box, scale, shift)}>
-      {writing ? <Writing page={page} block={block} scale={scale} onDone={() => setWriting(false)} /> : <button type="button" aria-label={block.text.slice(0, 120)} aria-pressed={chosen} title={chosen ? say(['Click again to write, drag to move', 'Noch einmal klicken zum Schreiben, ziehen zum Verschieben']) : undefined} onPointerDown={chosen ? start(false) : undefined} onClick={() => shift === null && choose()} onDoubleClick={() => !block.fixed && setWriting(true)} />}
+      {writing ? <Writing page={page} block={block} scale={scale} onDone={(byKey) => (setBack(byKey), setWriting(false))} /> : <button type="button" autoFocus={back} aria-label={block.text.slice(0, 120)} aria-pressed={chosen} title={chosen ? say(['Click again to write, drag to move', 'Noch einmal klicken zum Schreiben, ziehen zum Verschieben']) : undefined} onPointerDown={chosen ? start(false) : undefined} onClick={() => shift === null && choose()} onDoubleClick={() => !block.fixed && setWriting(true)} />}
     </div>
   )
 }

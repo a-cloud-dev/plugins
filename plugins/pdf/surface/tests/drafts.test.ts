@@ -1,5 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { Draft, Drafts } from '../core/drafts.ts'
+import { endsWriting } from '../pdf/draft.ts'
 
 test('what is written is kept once, however the field goes away', () => {
   const drafts = new Drafts()
@@ -45,4 +46,13 @@ test('saving asks every open field first', () => {
   drafts.keep()
 
   expect(keep.mock.calls).toEqual([['Lindholm'], ['Lindholm 4']])
+})
+
+test('Escape and Ctrl+Enter end writing, a plain Enter begins a line', () => {
+  const pressed = (key: string, more = {}) => endsWriting({ key, ctrlKey: false, metaKey: false, ...more } as never)
+
+  expect(pressed('Escape')).toBe(true)
+  expect(pressed('Enter', { ctrlKey: true })).toBe(true)
+  expect(pressed('Enter', { metaKey: true })).toBe(true)
+  expect(pressed('Enter')).toBe(false)
 })

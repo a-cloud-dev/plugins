@@ -16,3 +16,7 @@ export function useDraft(start: string, onKeep: (text: string) => unknown) {
 export function ownKeys(event: KeyboardEvent): void {
   if (!event.ctrlKey && !event.metaKey) event.stopPropagation()
 }
+
+export function endsWriting({ key, ctrlKey, metaKey }: KeyboardEvent): boolean {
+  return key === 'Escape' || (key === 'Enter' && (ctrlKey || metaKey))
+}

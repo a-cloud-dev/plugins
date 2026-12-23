@@ -1,6 +1,6 @@
 import { useCallback, useEffect } from 'react'
 import { useWords } from '../../core/words.ts'
-import { ownKeys, useDraft } from '../draft.ts'
+import { endsWriting, ownKeys, useDraft } from '../draft.ts'
 import { takeTool, useFrame, useHost, type Frame } from '../host.ts'
 import { lookOf } from '../LookPicker.tsx'
 
@@ -45,7 +45,8 @@ function Words({ writer, scale }: { writer: Started; scale: number }) {
       onBlur={leave}
       onKeyDown={(event) => {
         ownKeys(event)
-        if (event.key !== 'Escape') return
+        if (!endsWriting(event)) return
+        event.preventDefault()
         leave()
         takeTool(host, 'select')
       }}
