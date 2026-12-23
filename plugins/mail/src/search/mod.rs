@@ -1,4 +1,5 @@
 mod judge;
+mod marked;
 pub mod parse;
 
 #[cfg(test)]
@@ -13,6 +14,7 @@ use crate::listing::{Listing, Row, Sight, grouped};
 use crate::mailbox::{self, Kind, Narrow};
 use crate::places::Place;
 pub use judge::Judge;
+pub use marked::marked;
 pub use parse::{Expr, Term, parse};
 
 const PAGES_AT_ONCE: usize = 8;

@@ -31,6 +31,7 @@ pub struct Mail {
     pub frame: Frame,
     pub place: String,
     pub query: String,
+    pub marked: Vec<String>,
     pub unread: bool,
     pub tabs: Vec<Tab>,
     pub list: Listing,

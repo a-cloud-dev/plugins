@@ -17,7 +17,7 @@ type Shown = Map<string, { print: string; line: HTMLLIElement }>
 const print = (data: ListData, at: number): string => {
   const row = data.rows[at]
   if (!row) return ''
-  return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id, data.open === row.id, data.previews, data.acts, data.swipe, data.words.star])
+  return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id, data.open === row.id, data.previews, data.marked, data.acts, data.swipe, data.words.star])
 }
 
 function linesOf(data: ListData, drawn: Shown): HTMLElement[] {

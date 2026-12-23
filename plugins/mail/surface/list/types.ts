@@ -26,6 +26,7 @@ export type ListData = {
   chosen: string[]
   current: string
   open: string
+  marked: string[]
   more: boolean
   previews: boolean
   density: string

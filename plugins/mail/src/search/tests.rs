@@ -74,3 +74,15 @@ fn days_are_read_in_both_orders() {
     assert_eq!(day("12/23/2026"), day("2026-12-23"));
     assert_eq!(day("2026-13-01"), None);
 }
+
+#[test]
+fn words_that_are_looked_for_are_marked_and_unwanted_ones_are_not() {
+    let marked = |text: &str| super::marked(&parse(text));
+    assert_eq!(marked("Boat \"red keys\" -shed"), ["boat", "red keys"]);
+    assert_eq!(
+        marked("von:Lena is:unread larger:2m boat boat"),
+        ["lena", "boat"]
+    );
+    assert_eq!(marked("{tea coffee} in:trash"), ["tea", "coffee"]);
+    assert!(marked("\"\"").is_empty());
+}

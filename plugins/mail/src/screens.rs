@@ -77,6 +77,7 @@ mod handlers {
             frame: frame::load(&me, &folders, &sight, shown, &keywords)?,
             place: place.name(),
             query: query.q.clone(),
+            marked: search::marked(&search::parse(&query.q)),
             unread: query.unread == "1",
             tabs,
             list,

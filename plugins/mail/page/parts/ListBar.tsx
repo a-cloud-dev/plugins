@@ -2,9 +2,10 @@ import { Button, Checkbox, Dialog, Menu, Row, Spacer, Stack, Tabs, Text, ToggleC
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
-import { fill, many } from '../shared/format.ts'
+import { many } from '../shared/format.ts'
 import { mailPath, placePath } from '../shared/paths.ts'
 import type { Act, Mail } from '../shared/types.ts'
+import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
 
 type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; forced: boolean; onFilter: () => void }
@@ -95,7 +96,7 @@ export function ListBar({ view, box, teller, bar, forced, onFilter }: Props) {
       {chosen.length > 0 ? null : (
         <>
           {acts && view.query === '' ? <ToggleChip label={t('unread')} pressed={view.unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
-          {view.query === '' ? null : <Text tone="muted">{fill(t('search.for'), { query: view.query })}</Text>}
+          {view.query === '' ? null : <QuickSearch query={view.query} />}
           {view.query === '' ? null : <Button variant="text" onPress={onFilter}>{t('filter.new')}</Button>}
           {(place === 'spam' || place === 'trash') && rows.length > 0 ? <EmptyPlace view={view} teller={teller} box={box} /> : null}
         </>

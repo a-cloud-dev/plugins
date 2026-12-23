@@ -13,4 +13,10 @@ export function tagged(label: { name: string; colour: string }): HTMLElement {
   return tag
 }
 
+export function marking(text: string, words: string[]): (string | HTMLElement)[] {
+  if (words.length === 0) return [text]
+  const wanted = [...words].sort((a, b) => b.length - a.length).map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return text.split(new RegExp(`(${wanted.join('|')})`, 'giu')).map((part, at) => (at % 2 === 1 ? made('mark', '', part) : part))
+}
+
 export const isKey = (event: KeyboardEvent): boolean => !event.ctrlKey && !event.metaKey && !event.altKey && !PLAIN.has(event.key)

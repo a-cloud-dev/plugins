@@ -25,5 +25,5 @@ export const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: fal
 export const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
 export const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en') =>
-  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale })
+  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', marked: [], unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale })
 export const found = (visits: Visit[], path: string) => visits.filter((visit) => visit.path === path && visit.method === 'post')

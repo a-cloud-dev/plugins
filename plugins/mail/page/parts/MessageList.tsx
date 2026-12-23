@@ -5,7 +5,7 @@ import type { Act, Frame, Row } from '../shared/types.ts'
 import { actsFor } from '../state/deeds.ts'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { frame: Frame; box: Mailbox; open: string; height?: number; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
+type Props = { frame: Frame; box: Mailbox; marked: string[]; open: string; height?: number; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
 
 const PREVIEW = 160
 
@@ -37,7 +37,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
   }
 }
 
-export function MessageList({ frame, box, open, height, onKey, onAct, onOpen }: Props) {
+export function MessageList({ frame, box, marked, open, height, onKey, onAct, onOpen }: Props) {
   const t = useT()
   const surface = useSurface()
   const { place } = box.where
@@ -47,6 +47,7 @@ export function MessageList({ frame, box, open, height, onKey, onAct, onOpen }: 
     chosen: box.chosen,
     current: box.current,
     open,
+    marked,
     more: box.more,
     previews: frame.prefs.previews,
     density: frame.prefs.density,

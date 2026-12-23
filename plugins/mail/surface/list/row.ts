@@ -1,5 +1,5 @@
 import { icon, type Glyph } from './icons.ts'
-import { made, tagged } from './parts.ts'
+import { made, marking, tagged } from './parts.ts'
 import type { Action, ListData, ListRow, Tell } from './types.ts'
 
 const GLYPHS: Record<Action, Glyph> = { archive: 'archive', trash: 'trash', delete: 'trash', read: 'opened', snooze: 'clock', inbox: 'closed', unsnooze: 'clock' }
@@ -11,8 +11,9 @@ const sign = (glyph: Glyph, label: string): HTMLElement => {
   return held
 }
 
-function who(row: ListRow): HTMLElement {
-  const held = made('span', 'who', row.who)
+function who(row: ListRow, data: ListData): HTMLElement {
+  const held = made('span', 'who')
+  held.append(...marking(row.who, data.marked))
   if (row.drafts) held.append(made('span', 'draft', `${row.who ? ', ' : ''}${row.drafts}`))
   if (row.count > 1) held.append(made('span', 'count', String(row.count)))
   return held
@@ -21,10 +22,12 @@ function who(row: ListRow): HTMLElement {
 function what(row: ListRow, data: ListData): HTMLElement {
   const held = made('span', 'what')
   held.append(...row.labels.map(tagged))
-  held.append(made('span', 'subject', row.subject))
+  const subject = made('span', 'subject')
+  subject.append(...marking(row.subject, data.marked))
+  held.append(subject)
   if (data.previews && row.preview) {
     const preview = made('span', 'preview')
-    preview.append(made('span', 'dash', ' – '), row.preview)
+    preview.append(made('span', 'dash', ' – '), ...marking(row.preview, data.marked))
     held.append(preview)
   }
   return held
@@ -114,7 +117,7 @@ export function drawRow(row: ListRow, data: ListData, tell: Tell): HTMLLIElement
   main.type = 'button'
   main.tabIndex = data.current === row.id ? 0 : -1
   main.setAttribute('aria-label', row.spoken)
-  main.append(who(row), what(row, data), when(row, data))
+  main.append(who(row, data), what(row, data), when(row, data))
   main.addEventListener('click', (event) => (event.shiftKey && data.selectable ? tell('choose', { id: row.id, shift: true }) : tell('open', row.id)))
   const sheet = made('div', 'sheet')
   sheet.append(box(row, data, tell), star(row, data, tell), main, acts(row, data, tell))

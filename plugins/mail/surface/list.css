@@ -36,6 +36,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .count { font-size: 12px; margin-left: 4px; font-weight: 400; }
 .draft { color: var(--destructive); }
 .preview { font-weight: 400; }
+mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, transparent); border-radius: 3px; }
 .when { font-size: 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
 .when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .unread .who, .unread .subject { font-weight: 650; }

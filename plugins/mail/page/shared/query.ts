@@ -25,3 +25,12 @@ export function queryOf(asked: Asked): string {
   ]
   return parts.join(' ')
 }
+
+const termsOf = (query: string): string[] => query.split(/\s+/).filter(Boolean)
+
+export const hasTerm = (query: string, term: string): boolean => termsOf(query).includes(term)
+
+export function toggled(query: string, term: string): string {
+  if (!hasTerm(query, term)) return `${query.trim()} ${term}`.trim()
+  return query.trim().split(/(\s+)/).filter((part) => part !== term).join('').trim()
+}
