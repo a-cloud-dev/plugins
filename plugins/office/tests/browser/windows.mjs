@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import { serve } from './serve.mjs'
@@ -200,6 +201,21 @@ test('a changed document goes to the device as a PDF and in its own format', asy
   assert.equal(String.fromCharCode(...pdf.bytes.slice(0, 5)), '%PDF-')
   assert.equal(docx.name, 'report-de.docx')
   assert.match(part(docx.bytes, 'word/document.xml'), /Hafen/)
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})
+
+test('one changed cell of a customer list leaves every other field as it was', async () => {
+  const at = await opened('kunden.csv', '.cells canvas')
+  const uploads = () => at.frame.locator('body').evaluate(() => window.uploads)
+  await at.frame.locator('.formula-bar input').first().fill('E3')
+  await at.page.keyboard.press('Enter')
+  await at.page.keyboard.type('1000,5')
+  await at.page.keyboard.press('Enter')
+  await at.page.keyboard.press('Control+s')
+  await at.frame.locator('body').evaluate(() => new Promise((ready) => setInterval(() => window.uploads.length > 0 && ready(), 50)))
+  const kept = await readFile(new URL('files/kunden.csv', import.meta.url), 'utf8')
+  assert.equal(Buffer.from((await uploads()).at(-1)).toString(), kept.replace('980,00', '1000,5'))
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })

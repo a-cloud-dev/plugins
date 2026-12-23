@@ -8,14 +8,17 @@ use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
 use office_bridge::{Theme, fits, reserved};
 use serde_json::{Value as Json, json};
 
+use crate::kept::{Source, fitted, written};
 use crate::language::{Language, lists};
 use crate::objects;
 use crate::paper::Paper;
+use crate::plain::{Plain, is_plain};
 use crate::steps::{Row, STEP};
 use crate::window::Place;
 
 pub const ENTER: &str = "surface.enter";
 const CHOOSE: &str = "surface.choose";
+const TEXT: &str = "data.fromTextCsv";
 const FILL: &str = "all";
 
 #[derive(PartialEq, Clone, Copy)]
@@ -70,13 +73,18 @@ pub struct Editor {
     pub(crate) row: Option<Row>,
     theme: Option<Theme>,
     pub(crate) paper: Option<Paper>,
+    source: Option<Source>,
 }
 
 impl Editor {
     pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
-        let (workbook, warnings) =
-            open_bytes_with_password(name, bytes, password).map_err(|error| error.to_string())?;
+        let plain = Plain::read(name, bytes)?;
+        let given = plain.as_ref().map(Plain::for_the_engine).transpose()?;
+        let (mut workbook, warnings) =
+            open_bytes_with_password(name, given.as_deref().unwrap_or(bytes), password)
+                .map_err(|error| error.to_string())?;
+        let source = plain.map(|plain| Source::new(name, plain, &mut workbook));
         let mut session = Session::new();
         session.add_document(DocState::from_saved(
             workbook,
@@ -85,6 +93,9 @@ impl Editor {
             Trust::FromFile,
         ));
         calculated(&mut session)?;
+        if source.is_some() {
+            fitted(&mut session)?;
+        }
         Ok(Self {
             session,
             language: Language::default(),
@@ -96,6 +107,7 @@ impl Editor {
             row: None,
             theme: Theme::of(bytes),
             paper: None,
+            source,
         })
     }
 
@@ -138,7 +150,10 @@ impl Editor {
         if reserved(id) {
             return Err(format!("{id} is not available here"));
         }
-        let params = self.language.params(params);
+        let mut params = self.language.params(params);
+        if id == TEXT {
+            Plain::pasted(&mut params)?;
+        }
         let mut value = match id {
             ENTER => self.enter(&params)?,
             CHOOSE => self.choose(&params)?,
@@ -336,6 +351,10 @@ impl Editor {
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
         if name.ends_with(".pdf") {
             return self.printed(name.trim_end_matches(".pdf"));
+        }
+        if is_plain(name) {
+            let workbook = &self.document()?.wb;
+            return written(name, workbook, self.source.as_ref(), self.language);
         }
         let saved = save_bytes(&self.document()?.wb, name).map_err(|error| error.to_string())?;
         Ok(match &self.theme {

@@ -137,7 +137,8 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Freeze, group, page breaks | equal | `grouped_rows_are_drawn_with_their_level`; page breaks are shown, not yet dragged |
 | 2 | Protect a sheet, comments, trace formulas, next error | equal | runs "protect", "lists" |
 | 2 | Text in a shape | **worse** | typing opens a window, Excel writes in the shape |
-| 1 | Export as CSV | **worse** in German | decimal points and commas as separators; German Excel writes semicolons |
+| 1 | Export as CSV | equal | semicolons, decimal commas and dates as the reader writes them, with the mark by which Excel knows the signs: `an_export_is_read_by_the_program_of_the_reader` |
+| 2 | Open and change a CSV file | **better** | fields nobody touched stay sign by sign, where Excel turns `01067` into `1067`, `+49…` into a number, cuts long numbers and makes dates of `1.10`; separator, code page and line ends stay; German and English numbers are told apart by the file; columns open as wide as their content; another sheet never replaces the file: nine tests in `grid/tests/plain.rs`, browser test "one changed cell of a customer list…". A row with fewer fields gets the missing separators |
 
 ## 2c. Daily and weekly functions, presentations
 
@@ -233,8 +234,9 @@ Ours counted in the browser from an open document with the Home tab in front, ru
 1. A file that would lose something is held back before the first save, and the bar names what and how much, with a copy as the first choice: `what_a_save_drops_is_named_and_counted`.
 2. Letters, labels and envelopes are at once a saved file beside the document, with a name that says what they are.
 3. A new file from a template takes the name of the template instead of a number.
+4. A CSV file can be edited without harm: what nobody touched is written back as it was. In Excel one saved change costs leading zeros, phone numbers and the end of long numbers.
 
-These are small. Nothing here outweighs that two people cannot work in one file yet.
+The first three are small. Nothing here outweighs that two people cannot work in one file yet.
 
 ## 6. Worst lines, next
 

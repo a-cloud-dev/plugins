@@ -1,6 +1,7 @@
-use gridcraft_engine::core::Value;
+use gridcraft_engine::core::{CellRef, Value};
 use gridcraft_engine::display;
-use gridcraft_engine::model::Workbook;
+use gridcraft_engine::model::{Sheet, Workbook};
+use gridcraft_engine::numfmt::{NumberFormat, format_value_full};
 
 use super::{Language, Way, dates, error_at, formula};
 
@@ -29,6 +30,39 @@ impl Language {
             numeric: formatted.numeric,
             fill: formatted.fill,
         }
+    }
+
+    pub fn field(self, text: &str) -> String {
+        let trimmed = text.trim();
+        let signed = text.starts_with(['+', '-', '@', '\'']);
+        let known = self == Self::German
+            && (!signed || number(trimmed).is_some() || dates::typed(trimmed).is_some());
+        if known { typed(text) } else { text.to_string() }
+    }
+
+    pub fn exported(self, workbook: &Workbook, sheet: &Sheet, at: CellRef) -> String {
+        let value = sheet.value(at);
+        let code = workbook.styles.get(sheet.style_id(at)).num_fmt.as_str();
+        match value {
+            Value::Number(_) if dates::localised(code).is_none() => {
+                self.general(display::value_text(workbook, sheet, at))
+            }
+            _ if self == Self::English => display::value_text(workbook, sheet, at),
+            _ => self.shown(&value, code, workbook).text,
+        }
+    }
+
+    pub fn stored(self, workbook: &Workbook, sheet: &Sheet, at: CellRef) -> String {
+        let value = sheet.value(at);
+        let code = workbook.styles.get(sheet.style_id(at)).num_fmt.as_str();
+        let whole = matches!(value, Value::Number(_))
+            && !code.contains('%')
+            && dates::localised(code).is_none();
+        if whole {
+            let plain = NumberFormat::parse("General");
+            return self.general(format_value_full(&value, &plain, workbook.date_system).text);
+        }
+        self.exported(workbook, sheet, at)
     }
 
     pub fn general(self, text: String) -> String {

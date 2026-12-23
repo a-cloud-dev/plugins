@@ -1,10 +1,11 @@
-import { readFile } from 'node:fs/promises'
+import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const TYPES = { js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', html: 'text/html' }
-const KINDS = { docx: 'document', xlsx: 'sheet', pptx: 'slides' }
+const KINDS = { docx: 'document', xlsx: 'sheet', csv: 'sheet', pptx: 'slides' }
+const folderOf = (file) => (file.endsWith('.csv') ? '/tests/browser/files/' : '/templates/')
 const TOKENS = ':root{--background:#fff;--foreground:#1f1f1e;--sidebar:#fbfbfa;--muted:#f4f4f2;--muted-foreground:#6f6e69;--border:#e9e9e7;--primary:#5e6ad2;--primary-foreground:#fff;--ring:#5e6ad2}'
 
 export const FRAME = 'allow-scripts allow-modals allow-forms'
@@ -25,25 +26,30 @@ const surface = {
   onData: () => () => {}, onTheme: () => () => {}, onFiles: () => () => {}, onFocus: () => () => {},
   onMessage: (heard) => (listeners.push(heard), () => {}),
   send: (type) => type === 'save' && setTimeout(() => listeners.forEach((heard) => heard({ type: 'saved', data: 'saved' }))),
-  read: async () => (await fetch('/templates/${file}')).arrayBuffer(),
+  read: async () => (await fetch('${folderOf(file)}${file}')).arrayBuffer(),
   upload: async (name, blob) => String(uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
   open: async () => {}, download: async (name, blob) => void given.push({ name, bytes: [...new Uint8Array(await blob.arrayBuffer())] }), print: () => {},
 }
 ;(await import(surface.assets + 'editor.js')).default(surface)
 </script>`
 
+const built = new Map()
+
+async function keepBuilt() {
+  const folder = `${ROOT}target/acloud/assets/`
+  for (const name of await readdir(folder)) built.set(`/assets/${name}`, await readFile(folder + name))
+}
+
 async function answer({ pathname, searchParams }) {
   if (pathname === '/') return ['html', outside(searchParams)]
   if (pathname === '/inside') return ['html', inside(searchParams.get('file'))]
-  const places = pathname.startsWith('/assets/') ? ['target/acloud', 'surface'] : ['.']
-  for (const place of places) {
-    const found = await readFile(`${ROOT}${place}${pathname}`).catch(() => null)
-    if (found) return [pathname.split('.').pop(), found]
-  }
-  return null
+  const place = pathname.startsWith('/assets/') ? 'surface' : '.'
+  const found = built.get(pathname) ?? (await readFile(`${ROOT}${place}${pathname}`).catch(() => null))
+  return found && [pathname.split('.').pop(), found]
 }
 
-export function serve() {
+export async function serve() {
+  await keepBuilt()
   const server = createServer(async (request, response) => {
     const found = await answer(new URL(request.url, 'http://here'))
     response.setHeader('access-control-allow-origin', '*')
