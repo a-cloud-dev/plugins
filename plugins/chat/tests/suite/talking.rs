@@ -201,12 +201,17 @@ fn an_important_message_is_marked_for_everybody_until_it_is_deleted() {
 #[test]
 fn an_urgent_message_rings_again_until_it_is_read() {
     let mut office = Office::start();
-    let people = json!({"people": ["ben", "cleo"], "key": "t"});
+    let people = json!({"people": ["ben", "cleo", "dario"], "key": "t"});
     let started = value(office.post("/talk", people));
     let way = started["go"].as_str().expect("a way").to_owned();
-    for person in ["ben", "cleo"] {
+    for person in ["ben", "cleo", "dario"] {
         office.be(person).post(&format!("{way}/join"), json!({}));
     }
+    let mute = json!({"text": "/mute", "key": "m"});
+    assert_eq!(
+        value(office.post(&format!("{way}/say"), mute))["note"],
+        "note.muted"
+    );
     office.be("ada");
     let urgent = json!({"text": "Close pier 4", "key": "u", "level": "urgent"});
     value(office.post(&format!("{way}/say"), urgent));
