@@ -56,19 +56,20 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
   const box = useDraft(teller)
   const { latest, writing, version, state, uploads } = box
 
-  const settle = async () => {
+  const settle = async (): Promise<boolean> => {
     const held = latest.current
-    if (!held || state === 'clean' || state === 'saved') return
+    if (!held || state === 'clean' || state === 'saved') return true
     const signature = frame.signatures.find((one) => one.id === held.signature)
     if (isBlank(held, signature, box.count())) {
       if (held.draft !== '') await teller.ask('delete', remove(`/drafts/${held.draft}`))
-      return
+      return true
     }
-    if (await box.save()) teller.say(t('draft.kept'))
+    if (!(await box.save())) return false
+    teller.say(t('draft.kept'))
+    return true
   }
   const replace = async (next: Writing) => {
-    await settle()
-    box.start(next)
+    if (await settle()) box.start(next)
   }
   const resume = async (id: string) => {
     if (latest.current?.draft === id) return
@@ -76,15 +77,19 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     if (draft !== null) await replace(resumed(frame, draft))
   }
   const close = async () => {
-    await settle()
+    if (!(await settle())) return
     box.put(null)
     await refresh()
   }
   const discard = async () => {
     if (box.running.current) await box.running.current
-    const id = latest.current?.draft ?? ''
+    const held = latest.current
+    if (!held) return
     box.put(null)
-    if (id !== '') await teller.ask('delete', remove(`/drafts/${id}`))
+    if (held.draft !== '' && (await teller.ask('delete', remove(`/drafts/${held.draft}`))) === null) {
+      if (latest.current === null) box.put(held)
+      return
+    }
     teller.say(t('draft.gone'))
     await refresh()
   }

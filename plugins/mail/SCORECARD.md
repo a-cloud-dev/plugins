@@ -62,7 +62,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |
 | 2 | Attach from Drive | = Files | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 2 | Pictures inside the text | – core request 12 | |
-| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails | `page: sending works while a save is running…`, `page: a message that could not be sent…` |
+| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails; the text also stays when saving or discarding fails | `page: closing keeps the window…`, `page: a draft that could not be discarded…`, `page: sending works while a save is running…`, `page: a message that could not be sent…` |
 | 1 | Templates (14864208) | = | `writing::templates_belong_to_one_person`, walk |
 | 1 | Another sender address (22370) | = those the administrator gave | walk |
 | 1 | Confidential mode (7674059) | – | |

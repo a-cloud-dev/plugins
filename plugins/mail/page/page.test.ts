@@ -160,11 +160,32 @@ test('sending works while a save is running, and takes the saved draft along', a
 })
 
 test('a message that could not be sent is back in the window', async () => {
-  const page = await compose((visit) => (visit.path === '/send' ? { errors: { call: 'No way out' } } : {}))
+  const page = await compose((visit) => (visit.path === '/send' ? { errors: { call: 'No way out' } } : { value: { draft: '3', files: [] } }))
   await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
   await page.press(page.find('Button', 'Send'))
   expect(page.find('TextField', 'Subject').props.value).toBe('Rowing')
   expect(page.find('Toast').props.message).toBe('No way out')
+})
+
+test('closing keeps the window when the draft could not be saved', async () => {
+  const page = await compose((visit) => (visit.path === '/drafts' ? { errors: { call: 'No room left' } } : {}))
+  await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
+  await page.fire(page.find('SidePanel'), 'close', null)
+  expect(page.find('TextField', 'Subject').props.value).toBe('Rowing')
+  expect(page.find('Toast').props.message).toBe('No room left')
+})
+
+test('a draft that could not be discarded is back in the window', async () => {
+  const answers = (visit: Visit): Reply => {
+    if (visit.method === 'delete') return { errors: { call: 'Too many requests' } }
+    return visit.path === '/drafts' ? { value: { draft: 'd1', files: [] } } : {}
+  }
+  const page = await compose(answers)
+  await page.fire(page.find('TextField', 'Subject'), 'change', 'Rowing')
+  await vi.waitFor(() => expect(found(page.visits, '/drafts')).toHaveLength(1), 4000)
+  await page.press(page.find('IconButton', 'Discard draft'))
+  expect(page.find('TextField', 'Subject').props.value).toBe('Rowing')
+  expect(page.find('Toast').props.message).toBe('Too many requests')
 })
 
 test('without a recipient there is nothing to send', async () => {
