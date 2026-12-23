@@ -76,7 +76,7 @@ export function useKeys(uses: Uses): Keys {
   const visit = useVisit()
   const { view, onCompose, teller, answer } = uses
   const { frame, open } = view
-  const newest = open?.messages.findLast((one) => !one.draft)
+  const newest = open?.messages.findLast((one) => !one.draft && !one.leaving)
   const several = (newest?.to.length ?? 0) + (newest?.cc.length ?? 0) > 1
   const go = (name: string) => () => void visit('get', placePath(name))
   return {

@@ -8,6 +8,11 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
 - Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
 
+## Urgent: line breaks of mails are lost
+
+- **What:** `MailBody` draws `<br>` and the lines of a plain text mail as a space. An address on three lines becomes one line (`pictures/lines-1440-light.png`). It concerns nearly every mail.
+- **Where:** `mail::display` delivers `\n` inside `spans`, but the paragraph in `server/resources/js/ui/richDocument/BlockList.tsx` has no `whitespace-pre-line`; only `preformatted` keeps lines.
+
 ## 0. What mail needs of the four general pieces
 
 Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud today (`crates/mail`), which would have to become possible in a plugin.
@@ -30,7 +35,8 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 
 - **What:** `Hotkey` counts for the whole page. With two `DockWindow`s open, both ask for `mod+enter`, and the first one registered gets it, wherever the keyboard is.
 - **What a person notices:** with several messages open, Ctrl+Enter does not send but says that "Send" in the right window is meant. Anything else could send the wrong message.
-- **Wished:** a `Hotkey` inside a `DockWindow` counts while the keyboard is in that window.
+- **Letters:** a letter counts whenever the keyboard is not in a text. Tab after the subject goes to the tool bar of `RichText`, and whoever types on there archives and deletes mails. Mail registers no letters while a window is open; the list and the conversation still hear them when they have the keyboard.
+- **Wished:** a `Hotkey` inside a `DockWindow` counts while the keyboard is in that window, a letter of the page never counts there, and Tab from the field before a `RichText` goes into the text (the tool bar with Shift+Tab or Alt+F10).
 
 ## 2. The text of a mail
 
@@ -90,6 +96,8 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **Fields without a label above:** `TextField` with the name inside or at the left, still read out.
 - **Attach as a sign:** `FileField` draws a label and a wide button. Its label is empty here, so the group has no name for screen readers. Wished: a form of `IconButton` that opens the file choice.
 - **Pictures inside the text:** `Draft` has `content_id` for attachments, but hidden and without a method. Wished: `Draft::embed(&blob, "cid")`, and drafts that give the picture back when opened.
+- **`MailBody` on a phone:** at 375 px in German the line about hidden pictures is wider than the screen, its second button is cut off (`pictures/newsletter-375-light.png`). Wished: the buttons below the text.
+- **`FileField` in a `Row`** stands 3 px lower than the buttons beside it.
 
 ## 13. The test kit and attachments
 

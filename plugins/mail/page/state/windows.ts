@@ -27,12 +27,14 @@ export function useWindows() {
     setItems((held) => held.map((one) => (one.draft === draft ? ((isOpen = true), { ...one, size: one.size === 'small' ? 'normal' : one.size }) : one)))
     return isOpen
   }
+  const count = items.filter((one) => one.size !== 'small').length + (inline ? 1 : 0)
   return {
     items,
     last,
     stirred,
     gone,
-    isAlone: items.filter((one) => one.size !== 'small').length + (inline ? 1 : 0) === 1,
+    isWriting: count > 0,
+    isAlone: count === 1,
     setInline,
     open,
     show,

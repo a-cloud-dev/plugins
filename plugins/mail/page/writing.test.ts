@@ -1,6 +1,6 @@
 import type { Reply, Visit } from '@a-cloud/ui/testing'
 import { expect, test, vi } from 'vitest'
-import { frame, list, doc, lena, tom, message, open, mail, found } from './testkit.ts'
+import { ada, frame, list, doc, lena, tom, message, open, mail, found } from './testkit.ts'
 
 type Page = Awaited<ReturnType<typeof mail>>
 const chosen = (page: Page, label: string) => page.find('PeopleField', label).props.value.map((one) => one.id)
@@ -145,4 +145,30 @@ test('what is being written stays while the person walks on', async () => {
   await page.go('/?in=sent')
   expect(JSON.stringify(page.find('RichText', 'Message').props.value)).toContain('At six.')
   expect(page.find('DockWindow').props).toMatchObject({ title: 'Re: Boat keys', unsaved: true })
+})
+
+test('letters beside the text do nothing to the mails while a window is open', async () => {
+  const letters = (page: Awaited<ReturnType<typeof mail>>) => page.all('Hotkey').map((one) => one.props.keys)
+  const page = await mail()
+  expect(letters(page)).toContain('e')
+  await page.press(page.find('Hotkey', 'Write'))
+  expect(letters(page)).toEqual(['mod+enter'])
+  await page.fire(page.find('DockWindow'), 'size', 'small')
+  expect(letters(page)).toContain('e')
+  await page.fire(page.find('DockWindow'), 'size', 'normal')
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'e' })
+  expect(found(page.visits, '/do')).toHaveLength(1)
+})
+
+test('an answer goes to the last message that arrived, not to one that is still leaving', async () => {
+  const leaving = { ...message, id: 'm6', from: ada, mine: true, leaving: true }
+  const page = await mail({ open: { ...open, messages: [message, leaving] } }, () => ({ value: { draft: '3', files: [] } }))
+  await page.press(page.find('Hotkey', 'Forward'))
+  await page.fire(page.find('PeopleField', 'To'), 'change', [{ id: 'tom@example.net', title: 'Tom Fischer', description: 'tom@example.net' }])
+  await page.press(page.find('Button', 'Send'))
+  expect(found(page.visits, '/send')[0]).toMatchObject({ data: { quote: { message: 'm5', forward: true } } })
+  const only = await mail({ open: { ...open, messages: [leaving] } })
+  await only.press(only.find('Hotkey', 'Forward'))
+  expect(only.all('DockWindow')).toHaveLength(0)
+  expect(only.find('Toast').props.message).toContain('once it is sent')
 })

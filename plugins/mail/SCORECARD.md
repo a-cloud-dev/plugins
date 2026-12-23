@@ -9,7 +9,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Conversations: answers under one subject (5900) | = | `reading::an_answer_joins_the_conversation`, walk |
 | 3 | Inbox with sender, subject, first words, date, unread in bold | = | `reading::the_inbox_lists_the_newest_first_with_counts`, `page: the list shows…`, walk |
 | 3 | Earlier quoted text is folded | = | `reading::a_conversation_shows_its_text_and_trims_what_was_quoted`, walk |
-| 3 | HTML mail as it was sent, pictures after asking | ⬇ text and links only, core request 2 | `doc::links_open_and_dangerous_ones_do_not` |
+| 3 | HTML mail as it was sent, pictures after asking | ⬇ colours, lists, tables and pictures after asking are there; **line breaks are lost**, urgent core request | `pictures/newsletter-1440-light.png`, `pictures/lines-1440-light.png`, walk |
 | 3 | Attachments as tiles, open large, download (7280128) | = pictures, texts and tables as plain text (first 20,000 bytes); ⬇ PDF and office files have no look inside, only download and saving to Files; that needs opening files with their app | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `page: a text attachment shows what is inside`, `reading::a_text_attachment_can_be_looked_into`, `pictures/attachment-1440-light.png`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
@@ -50,19 +50,19 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply stands below…`, `pictures/answer-1440-light.png`, walk |
-| 3 | Suggested recipients | ⬇ Enter takes the first, no arrow keys, no chips, core request 4 | `writing::people_are_suggested_from_earlier_mail`, walk |
+| 3 | Suggested recipients | = as chips, with arrow keys, Enter and comma | `writing::people_are_suggested_from_earlier_mail`, `pictures/writing-1440-light.png`, walk |
 | 3 | Drafts save themselves | = | `writing::a_draft_keeps_its_formatting_and_attachments`, walk |
 | 3 | Bold, lists, links | = | `doc::formatting_becomes_plain_mail_html` |
 | 3 | Attach files | = 20 MiB, Gmail 25 MB | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 3 | Undo send, 5 to 30 seconds (2819488) | = up to 30 seconds | `writing::it_is_too_late_once_it_left`, walk |
-| 3 | Ctrl+Enter sends | ⬇ not while the cursor is in the text, core request 1 | walk |
-| 2 | Several messages at a time, small and full window | – core request 3 | |
+| 3 | Ctrl+Enter sends | = from the text too; with several windows open it asks to press Send in the right one, core request 1 | `page: two messages are written side by side…`, walk |
+| 2 | Several messages at a time, small and full window | = the windows stay while one walks through Mail | `page: two messages are written side by side…`, `page: what is being written stays…`, `pictures/windows-1440-light.png`, `pictures/windows-768-dark.png`, walk |
 | 2 | Send later (9214606) | = | `writing::a_message_waits_until_its_time` |
 | 2 | Question about a forgotten attachment or subject | = | `page: writing without a subject…`, walk |
 | 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |
 | 2 | Attach from Drive | = Files | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 2 | Pictures inside the text | – core request 12 | |
-| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails; the text also stays when saving or discarding fails, and a failure is said when the next message is already open | `page: a message that failed while the next one…`, `page: closing keeps the window…`, `page: a draft that could not be discarded…`, `page: sending works while a save is running…`, `page: a message that could not be sent…` |
+| 3 | Sending never waits for the draft | = the window closes at once and comes back when sending fails; the text also stays when saving or discarding fails, and a failure is said when the next message is already open | `page: an answer that failed while the next one…`, `page: closing keeps the window…`, `page: a draft that could not be discarded…`, `page: sending works while a save is running…`, `page: a message that could not be sent…` |
 | 1 | Templates (14864208) | = | `writing::templates_belong_to_one_person`, walk |
 | 1 | Another sender address (22370) | = those the administrator gave | walk |
 | 1 | Confidential mode (7674059) | – | |
@@ -91,7 +91,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
-| 3 | Keys (6594): j k o u x e # ! r a f c / ? s b l v z g+… *+… | ⬇ `#`, `!`, `*` and capitals only in the list, core request 8 | `page: keys of the list…`, walk |
+| 3 | Keys (6594): j k o u x e # ! r a f c / ? s b l v z g+… *+… | = while a window for writing is open only with the list or the conversation in focus | `page: keys of the list…`, `page: letters beside the text…`, walk |
 | 3 | Phone: swipe to archive | = names what it will do while the finger moves | walk with touch at 375 px |
 | 3 | Phone: the most used commands of a conversation on one line | = | `page: a phone keeps…`, `pictures/conversation-375-light.png` |
 | 3 | Dark | = | pictures of the walk |
@@ -100,23 +100,23 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 
 ## With 10,000 messages
 
-One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 6496f3cd and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
+One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 9628b4f1 (inbox sorted by importance, unread or stars: 6496f3cd) and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
 
 | Page | Median ms | Worst ms |
 | --- | --- | --- |
-| Inbox, first tab | 50 | 56 |
+| Inbox, first tab | 63 | 71 |
 | Inbox, important first | 73 | **108** (one of nine) |
 | Inbox, unread first | 69 | 76 |
 | Inbox, starred first | 63 | 80 |
-| Promotions | 53 | 76 |
-| Social, empty | 62 | 77 |
-| All mail | 45 | 56 |
-| Starred | 40 | 50 |
-| Unread only | 43 | 47 |
-| Conversation | 41 | 46 |
-| Settings, filters | 39 | 43 |
-| Search with an operator (`from:lena`) | 59 | 88 |
-| **Search for a word** | **about 200** | **254, once 3338 right after filling the index** |
+| Promotions | 77, second run 75 | **129** (one of nine), second run 91 |
+| Social, empty | 64 | 72 |
+| All mail | 47 | 52 |
+| Starred | 42 | 45 |
+| Unread only | 50 | 54 |
+| Conversation | 56 | 62 |
+| Settings, filters | 41 | 50 |
+| Search with an operator (`from:lena`) | 78 | 84 |
+| **Search for a word** | **229** | **485** |
 
 First view in the browser, until the first message can be seen: 338 to 371 ms (6 times).
 
@@ -125,7 +125,7 @@ In the browser, same mailbox, from the press until it is seen:
 | Action | Median ms | Worst ms | Times |
 | --- | --- | --- | --- |
 | Archive from the list, row gone | 66 | 74 | 6 |
-| Next conversation | 123 | 132 | 8 |
+| Next conversation, until nothing says it is loading | 110 | 136 | 8 |
 | Search for a word | 321 | 799 | 4 |
 | A letter while writing | 4 | 26 | 12 |
 
@@ -139,8 +139,8 @@ Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: f
 | Archive from the list | 1 / 1 (`e`) | 1 / 1 | 0.1 / under 0.1 |
 | Delete from the list | 1 / 1 (`#`) | 1 / 1 | under 0.1 |
 | Archive three | 4 / 6 (`x j x j x e`) | 4 / 6 | 0.1 |
-| Answer and send | 2 / 2 (`r`, `Ctrl+Enter`) | 2 / worse: no key from the text, request 1 | 0.6 |
-| Write to somebody known | 2 / 5 | 2 / worse for the same reason | 1.0 |
+| Answer and send | 2 / 2 (`r`, `Ctrl+Enter`) | 2 / 2 | 0.6 |
+| Write to somebody known | 2 / 5 | 2 / 5 | 1.0 |
 | Give a label | 3 / 2 (`l`, name, `Enter`) | 3 / 2 | 0.2 |
 | Snooze until the first suggestion | 2 / 2 (`b`, `Enter`) | 2 / 2 | 0.3 |
 | Search a word | 1 / 2 (`/`, word, `Enter`) | 1 / 2 | 0.3 |
@@ -163,12 +163,12 @@ Compared with the public help of Gmail, not with a trial in an account.
 5. Phone: back is an arrow (in the line of the subject), archive, delete and unread stay, the rest is in the menu, the search bar goes away while a conversation is open.
 6. Tiles always show the name.
 7. The state of saving stands beside the title. **Waiting:** the paper clip, fields without labels, `Cc` and `Bcc` exactly on the line of the field (core request 12). "Choose files" has a line of its own until then, so nothing stands beside it at another height.
-8. The answer stands below its message, its receivers in one line, and "Send" ends at 879 px in a window of 900 px. Where the place for the answer was never on the screen, and on a phone, it opens in the panel, with "Send" in sight (`page: an answer whose place was never in sight…`, measured at 1440 by 900 and 600, 768 by 1024, 375 by 812). **Not good yet:** at 1440 by 780 the end of the message was in sight but "Send" is not (core request 12, scrolling). Going to another conversation while writing takes the answer along into the panel.
+8. The answer stands below its message, its receivers in one line, and "Send" ends at 879 px in a window of 900 px. Where the place for the answer was never on the screen, and on a phone, it opens in a window, with "Send" in sight (`page: an answer whose place was never in sight…`, measured at 1440 by 900 and 600, 768 by 1024, 375 by 812). **Not good yet:** at 1440 by 780 the end of the message was in sight but "Send" is not (core request 12, scrolling). Going to another conversation while writing takes the answer along into the panel.
 9. Nothing is wider than 375 px, measured element by element: list, conversation, writing, search, snoozing, all settings and the dialogs for a new label, folder, filter, signature and template, moving, an attachment and saving to Files. The page for the absence was 193 px too wide and is fixed.
 
 ## Not done
 
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
-- Searching for a word with 10,000 messages takes 160 to 250 ms on the server, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
+- Searching for a word with 10,000 messages takes about 230 ms on the server, once 485,, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
 - Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
 - Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

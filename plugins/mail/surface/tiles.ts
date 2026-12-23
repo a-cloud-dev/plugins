@@ -51,7 +51,13 @@ export default function draw(surface: SurfaceArea<TilesData>): void {
       }
     }
   }
-  const measure = () => surface.send('height', Math.ceil(list.getBoundingClientRect().height))
+  let told = 0
+  const measure = () => {
+    const height = Math.ceil(list.getBoundingClientRect().height)
+    if (height === told) return
+    told = height
+    surface.send('height', height)
+  }
   const drawAll = (data: TilesData) => {
     list.replaceChildren(...data.tiles.map((tile) => drawn(tile, () => surface.send('open', tile.key))))
     dress()

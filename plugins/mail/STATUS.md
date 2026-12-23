@@ -1,9 +1,9 @@
 # Status of Mail, 2026-12-23
 
-**Now:** pushed: the rules of a.cloud are green, third review worked off, undo of 20 actions, priority inbox, what a screen reader is told, "Send" in sight at 900 px and on a phone, text attachments with a look inside and found by their words, subscriptions with a count.
+**Now:** on the new pair (SDK d71ddcb, a.cloud 9628b4f1), walked in a real a.cloud in three sizes. Mails are drawn by `MailBody`, recipients are chips, `Ctrl+Enter` sends from the text, several messages are written in windows that stay while walking through Mail, undo stands in the toast, counts in the navigation, `#`, `!`, `*` and capitals work everywhere.
 
-**Next:** the pair of this evening in its own commit: toast with action, people field, `Mod+Enter`, docked window, count on `NavItem`, full height and `open` of a surface. What is left of weight 3 and 2 needs the core or the mail server; until then lines of weight 1. What mail needs of the four general pieces is answered in `CORE-REQUESTS.md`, 0.
+**Next:** strict pass over the new windows, full height of the list, then lines of weight 1.
 
-**Waits for** (all in `CORE-REQUESTS.md`, since 2026-12-23): full text search under 100 ms (7), mails drawn as sent (2), `Mod+Enter` in the editor (1), people with chips (4), docked window (3), signs and a paper clip (12), lowest height of a surface and scrolling to an element (12). None of it stops me.
+**Waits for** (`CORE-REQUESTS.md`): **urgent: `MailBody` loses every line break, one missing class in `BlockList.tsx`**; keys inside a window and Tab into the text (1), full text search under 100 ms (7), signs, paper clip, scrolling (12).
 
-**Questions:** none. Both answers of 12:55 are worked in. One rest: in a window of 780 px "Send" can still be below the edge until a page can scroll.
+**Questions:** While a window for writing is open, one-letter keys of Mail count only with the list or the conversation in focus, because Tab after the subject goes to the tool bar and typing there archived mails. I keep it so until request 1 is there. Right?

@@ -76,7 +76,13 @@ export default function draw(surface: SurfaceArea<LettersData>): void {
   const root = made('div', '')
   document.body.append(root)
   const send: Send = (type, data = '') => surface.send(type, data)
-  const measure = () => surface.send('height', Math.ceil(root.getBoundingClientRect().height))
+  let told = 0
+  const measure = () => {
+    const height = Math.ceil(root.getBoundingClientRect().height)
+    if (height === told) return
+    told = height
+    surface.send('height', height)
+  }
   const drawAll = ({ top, closed, head, line }: LettersData) => {
     root.className = line === 'above' ? 'ruled' : line === 'below' ? 'last' : ''
     const held = document.activeElement?.className ?? ''

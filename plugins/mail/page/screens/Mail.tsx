@@ -56,8 +56,9 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
     await box.refresh()
   }
   const answer = (kind: Answer, message?: Message) => {
-    const to = message ?? open?.messages.findLast((one) => !one.draft && one.body !== null)
-    if (!open || !to) return
+    const to = message ?? open?.messages.findLast((one) => !one.draft && !one.leaving && one.body !== null)
+    if (!open) return
+    if (!to || to.leaving) return teller.say(t('leaving.answer'))
     if (kind === 'edit') void opener.resume(frame, to.id)
     else compose.answer(open, to, kind, seen.current.has(to.id))
   }
@@ -116,7 +117,7 @@ export function Mail(view: View) {
       {isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}
-      {forPage(keys).map((key) => (
+      {(windows.isWriting ? [] : forPage(keys)).map((key) => (
         <Hotkey key={key} keys={key} label={t(keyName(key))} onPress={() => keys[key]?.()} />
       ))}
     </Frame>
