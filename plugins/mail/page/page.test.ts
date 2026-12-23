@@ -179,15 +179,15 @@ test('marking an open conversation unread goes back to the list, beside the list
   expect(lists(beside.visits)).toBe(0)
 })
 
-test('a count the navigation cannot take is left out, the title still says it', async () => {
+test('the navigation takes any count, and nothing unread shows none', async () => {
   const inbox = async (unread: number) => {
     const page = await mail({ frame: { ...frame, folders: [{ ...frame.folders[0], unread }] } })
     return [page.find('NavItem', 'Inbox').props.count, page.find('Page').props.tabTitle]
   }
-  expect((await inbox(9999))[0]).toBe(9999)
-  const [count, title] = await inbox(10000)
-  expect(count).toBeUndefined()
-  expect(title).toContain('(10,000)')
+  expect((await inbox(0))[0]).toBeUndefined()
+  const [count, title] = await inbox(2500000)
+  expect(count).toBe(2500000)
+  expect(title).toContain('(2,500,000)')
 })
 
 test('who is important can be said where the inbox is sorted by it', async () => {

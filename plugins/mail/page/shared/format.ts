@@ -36,7 +36,3 @@ export function size(t: Texts, bytes: number): string {
   }
   return `${new Intl.NumberFormat(t('locale'), { maximumFractionDigits: left < 10 && at > 0 ? 1 : 0 }).format(left)} ${units[at]}`
 }
-
-const MOST = 9999
-
-export const badge = (amount: number): number | undefined => (amount > 0 && amount <= MOST ? amount : undefined)
