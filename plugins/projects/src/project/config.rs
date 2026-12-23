@@ -35,6 +35,24 @@ pub struct StatusView {
     pub position: i32,
 }
 
+impl From<Status> for StatusView {
+    fn from(status: Status) -> Self {
+        Self {
+            id: status.id.get(),
+            project_id: status.project_id,
+            name: status.name,
+            category: status.category,
+            position: status.position,
+        }
+    }
+}
+
+#[acloud::data]
+pub struct Looks {
+    pub types: Vec<TypeView>,
+    pub statuses: Vec<StatusView>,
+}
+
 #[acloud::data]
 #[derive(Clone)]
 #[serde(rename_all = "camelCase")]
@@ -179,9 +197,9 @@ pub fn columns_of(board: i64) -> Result<Vec<ColumnView>> {
         .collect())
 }
 
-pub fn versions(project: i64) -> Result<Vec<FixVersion>> {
+pub fn versions(projects: &[i64]) -> Result<Vec<FixVersion>> {
     let mut found = FixVersion::query()
-        .filter(FixVersion::PROJECT_ID.eq(project))
+        .filter(FixVersion::PROJECT_ID.is_in(projects.to_vec()))
         .all()?;
     found.sort_by(|a, b| {
         let key = |v: &FixVersion| {
@@ -287,14 +305,31 @@ pub fn status_views(projects: &[i64]) -> Result<Vec<StatusView>> {
         .order_by("id")
         .all()?
         .into_iter()
-        .map(|s| StatusView {
-            project_id: s.project_id,
-            id: s.id.get(),
-            name: s.name,
-            category: s.category,
-            position: s.position,
-        })
+        .map(StatusView::from)
         .collect())
+}
+
+pub fn looks(projects: &[i64]) -> Result<Looks> {
+    let types = IssueType::query()
+        .filter(IssueType::PROJECT_ID.is_in(projects.to_vec()))
+        .all()?;
+    let statuses = Status::query()
+        .filter(Status::PROJECT_ID.is_in(projects.to_vec()))
+        .all()?;
+    Ok(Looks {
+        types: types
+            .into_iter()
+            .map(|t| TypeView {
+                id: t.id.get(),
+                name: t.name,
+                icon: t.icon,
+                color: t.color,
+                level: t.level,
+                layout: None,
+            })
+            .collect(),
+        statuses: statuses.into_iter().map(StatusView::from).collect(),
+    })
 }
 
 pub fn view(project: i64) -> Result<ConfigView> {

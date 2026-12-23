@@ -6,11 +6,11 @@ import type { ProjectView, Release } from './types.ts'
 
 const SHOWN_LINKS = 2
 
-type RowProps = { release: Release; project: ProjectView; me: string; onEdit?: () => void; onRelease?: () => void; onLinks?: () => void; onDecide: (state: string) => void }
+type RowProps = { release: Release; project: ProjectView; within?: string; grouped?: boolean; me: string; onEdit?: () => void; onRelease?: () => void; onLinks?: () => void; onDecide: (state: string) => void }
 
 type Action = NonNullable<ComponentProps<'ListItem'>['actions']>[number]
 
-export function ReleaseRow({ release, project, me, onEdit, onRelease, onLinks, onDecide }: RowProps) {
+export function ReleaseRow({ release, project, within, grouped, me, onEdit, onRelease, onLinks, onDecide }: RowProps) {
   const t = useText()
   const visit = useTurn()
   const { name, approvers, driver } = release
@@ -43,8 +43,8 @@ export function ReleaseRow({ release, project, me, onEdit, onRelease, onLinks, o
   const due = release.releaseDate === null ? [] : [t('prj.release.due', { date: dateOf(release.releaseDate, t) })]
   return (
     <ListItem
-      title={name}
-      description={[progress, ...due, ...(release.description === '' ? [] : [release.description.slice(0, 300)])].join(' · ')}
+      title={grouped && within ? within : name}
+      description={[...(within && !grouped ? [within] : []), progress, ...due, ...(release.description === '' ? [] : [release.description.slice(0, 300)])].join(' · ')}
       trailing={trailing}
       onPress={() => void visit('get', listAddress(`/${project.key}/issues`, { q: `fixVersion = "${name.replaceAll('"', '')}"` }))}
       actions={actions.length === 0 ? undefined : actions}

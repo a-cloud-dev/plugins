@@ -20,6 +20,7 @@ pub struct EpicProgress {
 #[serde(rename_all = "camelCase")]
 pub struct ReleaseView {
     pub id: i64,
+    pub project_id: i64,
     pub name: String,
     pub start_date: Option<String>,
     pub release_date: Option<String>,
@@ -66,23 +67,25 @@ pub fn epic_progress(projects: &[i64]) -> Result<Vec<EpicProgress>> {
         .collect())
 }
 
-pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
-    access::require(project, Level::Viewer)?;
+pub fn list(projects: &[i64]) -> Result<Vec<ReleaseView>> {
+    for project in projects {
+        access::require(*project, Level::Viewer)?;
+    }
     let counted: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT v."version_id", count(*), count(i."resolved_at") FROM "issue_version" v
            JOIN "issue" i ON i."id" = v."issue_id"
-           WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+           WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL"#,
         seen!("i", "$2"),
         r#" GROUP BY v."version_id""#
     ))
-    .bind(project)
+    .bind(acloud::http::Json(projects.to_vec()))
     .bind(access::sight()?)
     .rows()?;
     let counts: HashMap<i64, (i64, i64)> = counted
         .into_iter()
         .map(|(id, total, done)| (id, (total, done)))
         .collect();
-    let versions = config::versions(project)?;
+    let versions = config::versions(projects)?;
     let names = Names::load(versions.iter().flat_map(|v| {
         let approvers = v.approvers.iter().flat_map(|held| &held.0);
         let approvers = approvers.map(|entry| entry.person.clone());
@@ -103,6 +106,7 @@ pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
             ReleaseView {
                 links: links.remove(&v.id.get()).unwrap_or_default(),
                 id: v.id.get(),
+                project_id: v.project_id,
                 name: v.name,
                 start_date: v.start_date,
                 release_date: v.release_date,

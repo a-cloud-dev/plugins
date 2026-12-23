@@ -92,7 +92,7 @@ fn show_roadmap(project: String) -> Result<Json<Roadmap>> {
 
 #[get("/{project}/releases", read_only)]
 fn show_releases(project: String) -> Result<Json<Vec<ReleaseView>>> {
-    releases::list(resolve(&project)?).map(Json)
+    releases::list(&[resolve(&project)?]).map(Json)
 }
 
 #[get("/{project}/reports", read_only)]

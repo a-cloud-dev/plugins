@@ -67,7 +67,7 @@ export type Config = {
   security: SecurityLevel[]
 }
 
-export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null; capacity?: number | null }
+export type Sprint = { id: number; projectId?: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null; capacity?: number | null }
 
 export type BacklogAsked = { text: string; mine: boolean; epic: string; version: number; shown: number }
 
@@ -158,7 +158,7 @@ export type Detail = {
 
 export type PanelData = { me: string; detail: Detail; project: ProjectView; config: Config; people: Person[] }
 
-export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number; driverId: string | null; driver: string | null; approvers: Approver[]; links: WebLink[] }
+export type Release = { id: number; projectId: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number; driverId: string | null; driver: string | null; approvers: Approver[]; links: WebLink[] }
 
 export type WebLink = { id: number; title: string; url: string }
 
@@ -221,7 +221,7 @@ export type Share = { id: number; userId: string | null; groupId: string | null;
 
 export type Candidates = { people: Person[]; groups: Person[] }
 
-export type CalendarData = { view: string; day: string; issues: IssueRow[]; cut: boolean; undated: IssueRow[]; undatedTotal: number; sprints: Sprint[]; releases: { id: number; name: string; date: string; released: boolean }[] }
+export type CalendarData = { view: string; day: string; issues: IssueRow[]; cut: boolean; undated: IssueRow[]; undatedTotal: number; sprints: Sprint[]; releases: { id: number; projectId?: number; name: string; date: string; released: boolean }[] }
 
 export type SummaryCell = { status: number; kind: number; priority: number; person: string; name: string | null; count: number; completed: number; updated: number; created: number; due: number }
 

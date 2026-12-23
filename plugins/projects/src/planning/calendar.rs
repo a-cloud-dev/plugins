@@ -22,8 +22,10 @@ pub struct CalendarOpen {
 }
 
 #[acloud::data]
+#[serde(rename_all = "camelCase")]
 pub struct Release {
     pub id: i64,
+    pub project_id: i64,
     pub name: String,
     pub date: String,
     pub released: bool,
@@ -44,7 +46,7 @@ pub struct Calendar {
 
 const DATED: &str = concat!(
     r#"SELECT i."id" FROM "issue" i
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL
+    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL
       AND coalesce(i."start_date", i."due_date") <= $4 AND coalesce(i."due_date", i."start_date") >= $3"#,
     seen!("i", "$2"),
     r#" ORDER BY i."priority" DESC, i."due_date", i."id" LIMIT $5"#
@@ -76,9 +78,9 @@ fn span(view: &str, day: i64) -> (i64, i64) {
     }
 }
 
-fn dated(project: i64, from: &str, until: &str) -> Result<(Vec<IssueRow>, bool)> {
+fn dated(projects: &[i64], from: &str, until: &str) -> Result<(Vec<IssueRow>, bool)> {
     let found = acloud::db::statement(DATED)
-        .bind(project)
+        .bind(Json(projects.to_vec()))
         .bind(access::sight()?)
         .bind(from.to_owned())
         .bind(until.to_owned())
@@ -112,9 +114,9 @@ fn undated(project: i64, wanted: bool) -> Result<(Vec<IssueRow>, i64)> {
     Ok((rows::load(&ids(found)?)?, total))
 }
 
-fn sprints(project: i64, from: i64, until: i64) -> Result<Vec<SprintView>> {
+fn sprints(projects: &[i64], from: i64, until: i64) -> Result<Vec<SprintView>> {
     let found = Sprint::query()
-        .filter(Sprint::PROJECT_ID.eq(project))
+        .filter(Sprint::PROJECT_ID.is_in(projects.to_vec()))
         .filter(Sprint::STARTS_AT.lt(until + DAY))
         .filter(Sprint::ENDS_AT.gt(from))
         .order_by("starts_at")
@@ -122,9 +124,9 @@ fn sprints(project: i64, from: i64, until: i64) -> Result<Vec<SprintView>> {
     Ok(found.into_iter().map(SprintView::from).collect())
 }
 
-fn releases(project: i64, from: &str, until: &str) -> Result<Vec<Release>> {
+fn releases(projects: &[i64], from: &str, until: &str) -> Result<Vec<Release>> {
     let found = FixVersion::query()
-        .filter(FixVersion::PROJECT_ID.eq(project))
+        .filter(FixVersion::PROJECT_ID.is_in(projects.to_vec()))
         .filter(FixVersion::RELEASE_DATE.ge(from.to_owned()))
         .filter(FixVersion::RELEASE_DATE.le(until.to_owned()))
         .filter(FixVersion::ARCHIVED.eq(false))
@@ -132,6 +134,7 @@ fn releases(project: i64, from: &str, until: &str) -> Result<Vec<Release>> {
         .all()?;
     let one = |version: FixVersion| Release {
         id: version.id.get(),
+        project_id: version.project_id,
         date: version.release_date.unwrap_or_default(),
         name: version.name,
         released: version.released,
@@ -140,23 +143,38 @@ fn releases(project: i64, from: &str, until: &str) -> Result<Vec<Release>> {
 }
 
 pub fn of(project: i64, open: &CalendarOpen) -> Result<Calendar> {
-    access::require(project, Level::Viewer)?;
-    let day = dates::parse_date(&open.day)
+    let view = if open.view == WEEK { WEEK } else { "month" };
+    let calendar = shown(&[project], view, &open.day)?;
+    let (undated, undated_total) = undated(project, view == WEEK)?;
+    Ok(Calendar {
+        undated,
+        undated_total,
+        ..calendar
+    })
+}
+
+pub fn over(projects: &[i64], day: &str) -> Result<Calendar> {
+    shown(projects, "month", day)
+}
+
+fn shown(projects: &[i64], view: &str, day: &str) -> Result<Calendar> {
+    for project in projects {
+        access::require(*project, Level::Viewer)?;
+    }
+    let day = dates::parse_date(day)
         .filter(|day| dates::is_usual(*day))
         .unwrap_or_else(dates::now);
-    let view = if open.view == WEEK { WEEK } else { "month" };
     let (from, until) = span(view, day);
     let (first, last) = (dates::date_text(from), dates::date_text(until));
-    let (undated, undated_total) = undated(project, view == WEEK)?;
-    let (issues, cut) = dated(project, &first, &last)?;
+    let (issues, cut) = dated(projects, &first, &last)?;
     Ok(Calendar {
         view: view.to_owned(),
         day: dates::date_text(day),
         issues,
         cut,
-        undated,
-        undated_total,
-        sprints: sprints(project, from, until)?,
-        releases: releases(project, &first, &last)?,
+        undated: Vec::new(),
+        undated_total: 0,
+        sprints: sprints(projects, from, until)?,
+        releases: releases(projects, &first, &last)?,
     })
 }

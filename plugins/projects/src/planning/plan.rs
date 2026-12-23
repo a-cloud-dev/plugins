@@ -100,7 +100,7 @@ fn people(projects: &[i64]) -> Result<Vec<PersonLoad>> {
     Ok(rows.into_iter().map(one).collect())
 }
 
-fn chosen(keys: &str) -> Result<Vec<i64>> {
+pub fn chosen(keys: &str) -> Result<Vec<i64>> {
     let open = directory::open()?;
     let ids = |projects: Vec<&ProjectView>, most: usize| -> Vec<i64> {
         projects.iter().take(most).map(|p| p.id).collect()

@@ -123,3 +123,44 @@ fn tried_dates_are_applied_together_or_not_at_all() {
     let answer = w.app.visit(Method::Post, "/plan", &body);
     assert!(!matches!(answer, Answer::Redirect(_)), "{answer:?}");
 }
+
+fn screen(w: &mut World, address: &str) -> Value {
+    match w.app.visit(Method::Get, address, &json!({})) {
+        Answer::Page(screen) => acloud::serde_json::from_str(&screen.props).unwrap(),
+        other => panic!("not a page: {other:?}"),
+    }
+}
+
+#[test]
+fn releases_and_calendar_of_a_plan_hold_all_projects_a_person_may_see() {
+    let mut w = World::new();
+    for key in ["WEB", "APP", "OPS"] {
+        w.project(key);
+        let version =
+            json!({"action": "addVersion", "name": "Summer", "releaseDate": "2027-06-14"});
+        w.send(&format!("/{key}/config"), version);
+        let id = w.issue(key, &format!("Quay of {key}"));
+        let summer = w.named(key, "versions", "Summer");
+        let dates = json!({"dueDate": "2027-06-10", "versionIds": [summer]});
+        assert_eq!(w.app.patch(&format!("/issue/{id}"), &dates).status, 200);
+    }
+    w.member("WEB", BEN, "viewer");
+    w.member("APP", BEN, "viewer");
+    let all = screen(&mut w, "/plan/releases")["releases"].clone();
+    assert_eq!(all.as_array().unwrap().len(), 3);
+    assert_eq!(all[2]["total"], 1);
+    w.act(BEN);
+    let releases = screen(&mut w, "/plan/releases?projects=WEB,APP,OPS")["releases"].clone();
+    assert_eq!(releases.as_array().unwrap().len(), 2);
+    let seen = screen(&mut w, "/plan/calendar?projects=WEB,APP,OPS&day=2027-06-01");
+    let calendar = &seen["calendar"];
+    let mut summaries = summaries(&calendar["issues"]);
+    summaries.sort();
+    assert_eq!(summaries, ["Quay of APP", "Quay of WEB"]);
+    assert_eq!(calendar["releases"].as_array().unwrap().len(), 2);
+    let status = &calendar["issues"][0]["statusId"];
+    let statuses = seen["config"]["statuses"].as_array().unwrap();
+    assert!(statuses.iter().any(|held| held["id"] == *status));
+    let one = screen(&mut w, "/plan/calendar?projects=APP&day=2027-06-01");
+    assert_eq!(one["calendar"]["issues"].as_array().unwrap().len(), 1);
+}

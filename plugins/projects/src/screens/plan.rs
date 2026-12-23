@@ -2,7 +2,10 @@ use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
 use super::{Frame, Panel, beside_any, frame, with_files};
+use crate::planning::calendar::{self, Calendar};
 use crate::planning::plan::{self, Plan};
+use crate::planning::releases::{self, ReleaseView};
+use crate::project::config::{self, Looks};
 
 #[acloud::view]
 pub struct Plans {
@@ -12,8 +15,28 @@ pub struct Plans {
     pub panel: Option<Panel>,
 }
 
+#[acloud::view]
+pub struct PlanReleases {
+    pub frame: Frame,
+    pub projects: Vec<i64>,
+    pub asked: String,
+    pub releases: Vec<ReleaseView>,
+}
+
+#[acloud::view]
+pub struct PlanCalendar {
+    pub frame: Frame,
+    pub projects: Vec<i64>,
+    pub asked: String,
+    pub config: Looks,
+    pub calendar: Calendar,
+    pub panel: Option<Panel>,
+}
+
 #[acloud::data]
 pub struct PlanOpen {
+    #[serde(default)]
+    pub day: String,
     #[serde(default)]
     pub projects: String,
     #[serde(default)]
@@ -38,6 +61,31 @@ fn shown(query: &PlanOpen) -> Result<Answer> {
     with_files(screen, issue)
 }
 
+fn show_releases(query: &PlanOpen) -> Result<Answer> {
+    let projects = plan::chosen(&query.projects)?;
+    show(&PlanReleases {
+        frame: frame()?,
+        releases: releases::list(&projects)?,
+        asked: query.projects.clone(),
+        projects,
+    })
+}
+
+fn show_calendar(query: &PlanOpen) -> Result<Answer> {
+    let projects = plan::chosen(&query.projects)?;
+    let panel = beside_any(&query.issue)?;
+    let issue = Panel::issue(panel.as_ref());
+    let screen = show(&PlanCalendar {
+        frame: frame()?,
+        config: config::looks(&projects)?,
+        calendar: calendar::over(&projects, &query.day)?,
+        asked: query.projects.clone(),
+        projects,
+        panel,
+    })?;
+    with_files(screen, issue)
+}
+
 #[acloud::pages(part)]
 pub mod pages {
     use acloud::pages::Answer;
@@ -51,6 +99,16 @@ pub mod pages {
     #[get("/plan")]
     fn show_plan(query: Query<PlanOpen>) -> Result<Answer> {
         once::during(|| super::shown(&query))
+    }
+
+    #[get("/plan/releases")]
+    fn show_plan_releases(query: Query<PlanOpen>) -> Result<Answer> {
+        once::during(|| super::show_releases(&query))
+    }
+
+    #[get("/plan/calendar")]
+    fn show_plan_calendar(query: Query<PlanOpen>) -> Result<Answer> {
+        once::during(|| super::show_calendar(&query))
     }
 
     #[post("/plan")]

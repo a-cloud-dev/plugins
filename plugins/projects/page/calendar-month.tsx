@@ -9,21 +9,22 @@ const SUNDAY = 7
 
 type MonthProps = {
   calendar: CalendarData
-  config: Config
+  config: Pick<Config, 'types' | 'statuses'>
   issues: IssueRow[]
   starts: number
   selected?: string | undefined
   canEdit: boolean
+  mayMove?: (issue: IssueRow) => boolean
   children?: ComponentProps<'Calendar'>['children']
   onOpen: (key: string) => void
   onMove: (issue: IssueRow, dates: Dated) => void
-  onAdd: (dates: Dated) => void
-  onClose: () => void
+  onAdd?: (dates: Dated) => void
+  onClose?: () => void
   onDate: (day: string) => void
-  onDay: (day: string) => void
+  onDay?: (day: string) => void
 }
 
-export function useEntries({ calendar, config, issues, canEdit }: Pick<MonthProps, 'calendar' | 'config' | 'issues' | 'canEdit'>): Shown[] {
+export function useEntries({ calendar, config, issues, canEdit, mayMove }: Pick<MonthProps, 'calendar' | 'config' | 'issues' | 'canEdit' | 'mayMove'>): Shown[] {
   const t = useText()
   const today = dayOf(Date.now() / 1000)
   const span = (from: string, until: string) => ({ start: from < until ? from : until, end: addDays(from < until ? until : from, 1), allDay: true })
@@ -37,7 +38,7 @@ export function useEntries({ calendar, config, issues, canEdit }: Pick<MonthProp
       ...span(from, until),
       signal: isLate ? 'red' : statusSignal(status, config.statuses),
       declined: issue.resolved,
-      editable: canEdit,
+      editable: canEdit && (mayMove?.(issue) ?? true),
       detail: [isLate ? t('prj.calendar.late') : status?.name, issue.assigneeName ?? t('prj.unassigned')].join(' · '),
     }
   }
@@ -46,9 +47,9 @@ export function useEntries({ calendar, config, issues, canEdit }: Pick<MonthProp
   return [...sprints, ...releases, ...issues.map(issueEntry)]
 }
 
-export function Month({ calendar, config, issues, starts, selected, canEdit, children, onOpen, onMove, onAdd, onClose, onDate, onDay }: MonthProps) {
+export function Month({ calendar, config, issues, starts, selected, canEdit, mayMove, children, onOpen, onMove, onAdd, onClose, onDate, onDay }: MonthProps) {
   const t = useText()
-  const entries = useEntries({ calendar, config, issues, canEdit })
+  const entries = useEntries({ calendar, config, issues, canEdit, ...(mayMove ? { mayMove } : {}) })
   const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const current = issues.find((issue) => issue.key === selected)
   return (
@@ -61,7 +62,7 @@ export function Month({ calendar, config, issues, starts, selected, canEdit, chi
       selected={current ? String(current.id) : undefined}
       onOpen={(id) => { const issue = find(id); if (issue) onOpen(issue.key) }}
       onChange={canEdit ? ({ id, start, end, kind, copy }) => { const issue = find(id); if (issue && !copy) onMove(issue, afterChange(issue, start, end, kind)) } : undefined}
-      onCreate={canEdit ? ({ start, end }) => onAdd(afterChange({ startDate: null, dueDate: null }, start, end, 'resize')) : undefined}
+      onCreate={canEdit && onAdd ? ({ start, end }) => onAdd(afterChange({ startDate: null, dueDate: null }, start, end, 'resize')) : undefined}
       onClose={onClose}
       onDate={onDate}
       onDay={onDay}

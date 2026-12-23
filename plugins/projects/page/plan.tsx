@@ -1,9 +1,10 @@
-import { Button, Callout, Empty, List, ListItem, MultiSelectField, Row, Section, Spacer, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { dayOf, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'
+import { PlanHead } from './plan-head.tsx'
 import { planLines, shiftedProject, tried, type Shift } from './plan-lines.ts'
 import { ZOOMS } from './roadmap.tsx'
 import { TimelineNotes } from './timeline-notes.tsx'
@@ -72,7 +73,6 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
   const roadmap = tried(plan.roadmap, shifts)
   const { rows, links, overlaps, undated } = planLines({ roadmap, projects, sprints: plan.sprints, openOnly: open })
   const keyOf = (id: string) => [...roadmap.epics, ...roadmap.children].find((issue) => String(issue.id) === id)?.key ?? ''
-  const choose = (keys: string[]) => void visit('get', get(keys.length === 0 ? '/plan' : `/plan?projects=${keys.join(',')}` as '/plan'))
   const openRow = (id: string) => {
     const project = projects.find((entry) => `p${entry.id}` === id)
     void visit('get', project ? get(`/${project.key}/roadmap`) : get(beside(keyOf(id)) as '/plan'))
@@ -95,13 +95,12 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
   const markers = roadmap.milestones.map(({ date, name, projectId }) => ({ date, label: several ? `${projects.find((project) => project.id === projectId)?.key ?? ''} ${name}` : name }))
   return (
     <Shell frame={frame} title={t('prj.nav.plan')} active="plan" back={back} creating={creating} onCreating={setCreating}>
+      <PlanHead active="timeline" asked={asked} projects={projects} all={frame.projects} />
       <Stack gap={4}>
         <Row gap={2} wrap>
           {ZOOMS.map((id) => <ToggleChip key={id} label={t(`prj.roadmap.zoom.${id}`)} pressed={zoom === id} onChange={() => setZoom(id)} />)}
           <ToggleChip label={t('prj.roadmap.open')} pressed={open} onChange={setOpen} />
           <ToggleChip label={t('prj.plan.try')} pressed={trying} onChange={setTrying} />
-          <Spacer />
-          <MultiSelectField label={t('prj.nav.projects')} values={projects.map((project) => project.key)} options={frame.projects.filter((project) => !project.archived).map((project) => ({ value: project.key, label: project.name }))} onChange={choose} />
         </Row>
         {trying || shifts.length > 0 ? (
           <Row gap={2} wrap>

@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 140,803 bytes when compressed, of 250 KB, the built plugin 4,261,148. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 182 tests of the server and 78 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 142,667 bytes when compressed, of 250 KB, the built plugin 4,274,679. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 183 tests of the server and 80 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -51,7 +51,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Points per person. *Understand backlog insights in company-managed spaces* | 1 | worse | B: points per person in every sprint; no advice |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
-| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, B: capacity, trying out before saving. No program board, no releases over projects, no calendar of a plan |
+| Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`). No program board, no own scenarios to keep side by side |
 | Releases. *Release a version*°, *Check the progress of a version*° | 2 | equal | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. Related pages stand as links on the release (`tests/web_links.rs`) |
 | Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
@@ -180,6 +180,8 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 | calendar, month | 64 | 68 | 78 | 89 | 202 |
 | summary | 56 | 60 | 66 | 70 | 15 |
 | plan over four projects | 91 | 101 | 85 | 89 | 183 |
+| plan over four projects, calendar¹ | 69 | 75 | - | - | 204 |
+| plan over four projects, releases¹ | 27 | 36 | - | - | 6 |
 | releases | 21 | 23 | 20 | 22 | 5 |
 | reports, burndown | 35 | 40 | 37 | 38 | 17 |
 | settings | 33 | 37 | 34 | 36 | 7 |
@@ -189,6 +191,8 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 | time sheet | 37 | 38 | 42 | 50 | 6 |
 | goals | 21 | 22 | 25 | 29 | 5 |
 | small board | 28 | 30 | 28 | 31 | 14 |
+
+¹ Measured later on server 9628b4f1: one run of 30 calls on a warm server; the second number is the 90th percentile, not the slowest. Runs right after a restart, with 12 calls, gave medians between 74 and 132 ms for the calendar.
 
 **Two were over 100 ms.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.
 
@@ -379,7 +383,7 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Releases and calendar of a plan over projects.
+1. Program board of a plan.
 2. A list of commands by key.
 3. Web requests in rules, webhooks and the development panel wait for the platform.
 4. Listen to a screen reader.

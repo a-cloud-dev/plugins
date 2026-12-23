@@ -5,7 +5,7 @@ import type { CalendarData, Config, IssueRow } from './types.ts'
 
 type Line = { day: string; title: string; lead: Mark; issue?: IssueRow }
 
-type AgendaProps = { calendar: CalendarData; config: Config; issues: IssueRow[]; open: (key: string) => string }
+type AgendaProps = { calendar: CalendarData; config: Pick<Config, 'types' | 'statuses'>; issues: IssueRow[]; open: (key: string) => string }
 
 function useLines({ calendar, config, issues }: AgendaProps): Line[] {
   const t = useText()
