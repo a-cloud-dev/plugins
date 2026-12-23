@@ -2,8 +2,8 @@ use acloud::directory::{self, PartyKind};
 
 use super::QueryError;
 use super::ast::{Func, Value};
-use crate::access;
 use crate::dates::{self, DAY};
+use crate::{access, names};
 
 pub fn priority_of(text: &str) -> Result<i32, QueryError> {
     match text.to_lowercase().as_str() {
@@ -63,17 +63,33 @@ pub fn number_of(value: &Value) -> Result<f64, QueryError> {
         .ok_or_else(|| QueryError::new("points must be a number", "Punkte sind eine Zahl", 0))
 }
 
+fn candidates(name: &str) -> acloud::Result<Vec<(String, String)>> {
+    if access::is_acting() {
+        return names::alike(name);
+    }
+    let found = directory::find(name, 50)?.into_iter();
+    let people = found.filter(|party| party.kind == PartyKind::User);
+    let people: Vec<_> = people.map(|party| (party.id, party.name)).collect();
+    let named = people
+        .iter()
+        .filter(|(_, held)| held.eq_ignore_ascii_case(name));
+    for (id, name) in named {
+        names::met(id, name)?;
+    }
+    Ok(people)
+}
+
 pub fn people_of(value: &Value) -> Result<Vec<String>, QueryError> {
     if matches!(value, Value::Func(Func::CurrentUser, _)) {
         return Ok(vec![access::person()]);
     }
     let name = text_of(value)?.to_owned();
     let lower = name.to_lowercase();
-    let found = directory::find(&name, 50).unwrap_or_default();
-    let mut ids: Vec<String> = found
+    let mut ids: Vec<String> = candidates(&name)
+        .unwrap_or_default()
         .into_iter()
-        .filter(|p| p.kind == PartyKind::User && p.name.to_lowercase() == lower)
-        .map(|p| p.id)
+        .filter(|(_, name)| name.to_lowercase() == lower)
+        .map(|(id, _)| id)
         .collect();
     ids.push(name);
     Ok(ids)

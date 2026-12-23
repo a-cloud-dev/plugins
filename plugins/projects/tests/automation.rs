@@ -182,3 +182,22 @@ fn rules_hear_of_sprints_and_releases() {
     assert_eq!(runs[0]["detail"], "label");
     assert_eq!(labels(&mut w, outside), json!([]));
 }
+
+#[test]
+fn a_rule_knows_people_by_name_although_nobody_is_signed_in() {
+    let mut w = World::new();
+    w.project("NAM");
+    w.member("NAM", BEN, "member");
+    w.send(
+        "/NAM/rules",
+        json!({"name": "Thanks", "event": "edited", "field": "assignee", "query": "assignee = Ben",
+        "steps": [{"actions": [act("comment", "@Anna {assignee} takes {key}")]}]}),
+    );
+    let id = w.issue("NAM", "Broken rope");
+    patch(&mut w, id, json!({"assigneeId": "ben"}));
+    w.app.run_jobs().unwrap();
+    let runs = w.read("/NAM/rules/runs");
+    assert_eq!(runs[0]["outcome"], "done", "{runs}");
+    let detail = w.read(&format!("/issue/{id}"));
+    assert_eq!(detail["comments"][0]["bodyText"], "@Anna Ben takes NAM-1");
+}

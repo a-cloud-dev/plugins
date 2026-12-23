@@ -1,5 +1,5 @@
 {
-  "migration": 27,
+  "migration": 28,
   "floor": 5,
   "tables": [
     {
@@ -1254,6 +1254,27 @@
         {
           "name": "viewed_at",
           "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "known_name",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,

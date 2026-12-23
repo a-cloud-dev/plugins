@@ -3,10 +3,10 @@ use acloud::prelude::*;
 
 use super::{Action, RuleInput, Step, reach};
 use crate::access::{Level, Visible};
-use crate::issue::fields;
+use crate::issue::{comments, fields};
 use crate::project::statuses;
 use crate::search::{self, run};
-use crate::{fail, input};
+use crate::{fail, input, names};
 
 const EVENTS: [&str; 8] = [
     "created",
@@ -58,7 +58,8 @@ fn query(projects: &[i64], text: &str) -> Result<String> {
             "Eine Bedingung hat höchstens 1000 Zeichen und keine Sortierung.",
         ));
     }
-    run::every(text, &inside(projects)?)?;
+    let visible = inside(projects)?;
+    names::learning(|| run::every(text, &visible))?;
     Ok(text.to_owned())
 }
 
@@ -71,13 +72,14 @@ fn person(project: i64, argument: &str) -> Result<String> {
     })
 }
 
-fn words(argument: &str) -> Result<String> {
+fn words(project: i64, argument: &str) -> Result<String> {
     if argument.is_empty() || argument.chars().count() > MOST_LETTERS {
         return Err(fail::invalid(
             "Write up to 1000 characters.",
             "Bitte bis zu 1000 Zeichen schreiben.",
         ));
     }
+    names::learning(|| comments::mentioned(project, argument))?;
     Ok(argument.to_owned())
 }
 
@@ -107,7 +109,7 @@ fn argument(project: i64, action: &Action) -> Result<String> {
             fields::priority(priority).map(|p| p.to_string())
         }
         "label" | "unlabel" => label(argument),
-        "comment" => words(argument),
+        "comment" => words(project, argument),
         "subtask" => fields::summary(argument),
         "due" => days(argument),
         "flag" | "unflag" | "sprint" => Ok(String::new()),

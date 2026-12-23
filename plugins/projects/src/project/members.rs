@@ -4,7 +4,7 @@ use acloud::sharing::{self, Grantee, Share};
 
 use crate::access::{self, Level};
 use crate::tables::Project;
-use crate::{fail, once, signals};
+use crate::{fail, names, once, signals};
 
 const CANDIDATES: u32 = 20;
 const DIRECT_MEMBERS: usize = 100;
@@ -210,7 +210,7 @@ fn invited(project: i64) -> Result<Vec<Grantee>> {
 }
 
 fn direct_members(project: i64, text: &str) -> Result<Vec<Party>> {
-    let may_list = !access::is_acting() && access::level(project)? == Some(Level::Admin);
+    let may_list = access::level(project)? == Some(Level::Admin);
     let mut wanted = match may_list {
         true => invited(project)?,
         false => working(project)?,
@@ -226,14 +226,27 @@ pub fn people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Pers
     once::of(key, || read_people_who_may(project, text, level))
 }
 
-fn read_people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
+fn known_people(text: &str) -> Result<Vec<Person>> {
+    let found = names::alike(text)?.into_iter();
+    Ok(found.map(|(id, name)| Person { id, name }).collect())
+}
+
+fn reachable_people(project: i64, text: &str) -> Result<Vec<Person>> {
     let mut users = direct_members(project, text)?;
     for party in directory::find(text, CANDIDATES)? {
         if party.kind == PartyKind::User && users.iter().all(|known| known.id != party.id) {
             users.push(party);
         }
     }
-    users.sort_by_key(|party| party.name.to_lowercase());
+    Ok(users.into_iter().map(person).collect())
+}
+
+fn read_people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Person>> {
+    let mut users = match access::is_acting() {
+        true => known_people(text)?,
+        false => reachable_people(project, text)?,
+    };
+    users.sort_by_key(|person| person.name.to_lowercase());
     let ids: Vec<String> = users.iter().map(|p| p.id.clone()).collect();
     let action = if level == Level::Member {
         "edit"
@@ -244,7 +257,6 @@ fn read_people_who_may(project: i64, text: &str, level: Level) -> Result<Vec<Per
     Ok(users
         .into_iter()
         .filter(|p| allowed.contains(&p.id))
-        .map(person)
         .collect())
 }
 

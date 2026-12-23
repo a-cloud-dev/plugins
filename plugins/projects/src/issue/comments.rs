@@ -7,7 +7,7 @@ use acloud::serde_json::Value;
 use super::reactions::{self, ReactionView};
 use super::{Loaded, archive, held_by, load, watch};
 use crate::access::{self, Level};
-use crate::names::Names;
+use crate::names::{self, Names};
 use crate::project::members;
 use crate::project::rights::Right;
 use crate::secrecy;
@@ -119,7 +119,10 @@ pub fn mentioned(project: i64, text: &str) -> Result<Vec<String>> {
                 .into_iter()
                 .filter(|p| rich::simplified(&p.name) == wanted);
             let before = found.len();
-            found.extend(named.map(|person| person.id));
+            for person in named {
+                names::met(&person.id, &person.name)?;
+                found.push(person.id);
+            }
             if found.len() > before {
                 break;
             }

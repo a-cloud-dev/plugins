@@ -9,7 +9,7 @@ use acloud::prelude::*;
 use crate::access::{self, Level};
 use crate::tables::{Issue, NewRule, Rule};
 use crate::work::jobs;
-use crate::{dates, fail};
+use crate::{dates, fail, names};
 
 pub use reach::leave;
 pub use run::{apply, daily};
@@ -123,9 +123,22 @@ pub fn queue_all(project: i64, issues: &[Issue], event: &str) -> Result<()> {
     if !listens(project, event)? {
         return Ok(());
     }
+    met(issues)?;
     issues
         .iter()
         .try_for_each(|issue| enqueue(issue, event, Vec::new()))
+}
+
+fn met(issues: &[Issue]) -> Result<()> {
+    let people = |issue: &Issue| {
+        issue
+            .assignee_id
+            .iter()
+            .chain(&issue.reporter_id)
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+    names::remember_all(issues.iter().flat_map(people))
 }
 
 pub fn queue_many(
@@ -136,10 +149,11 @@ pub fn queue_many(
     if !listens(project, event)? {
         return Ok(());
     }
-    let found = issues()?;
-    let first = found.iter().take(ISSUES_AT_ONCE);
-    first
-        .into_iter()
+    let mut found = issues()?;
+    found.truncate(ISSUES_AT_ONCE);
+    met(&found)?;
+    found
+        .iter()
         .try_for_each(|issue| enqueue(issue, event, Vec::new()))
 }
 
@@ -147,6 +161,7 @@ pub fn queue_edit(issue: &Issue, fields: Vec<String>) -> Result<()> {
     if fields.is_empty() || !listens(issue.project_id, "edited")? {
         return Ok(());
     }
+    met(std::slice::from_ref(issue))?;
     enqueue(issue, "edited", fields)
 }
 

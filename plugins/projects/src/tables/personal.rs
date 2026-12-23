@@ -68,3 +68,11 @@ pub struct WithoutKeys {
     #[unique]
     pub user_id: String,
 }
+
+#[derive(Table)]
+pub struct KnownName {
+    pub id: Id,
+    #[unique]
+    pub user_id: String,
+    pub name: String,
+}
