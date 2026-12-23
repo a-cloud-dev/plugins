@@ -148,8 +148,8 @@ fn pull(books: &Books, touched: &BTreeSet<Id>, cause: Option<&Cause>) -> Result<
 pub fn held(books: &Books, ids: &[Id]) -> Result<Vec<Held>> {
     let rows: Vec<(Id, Id)> = acloud::db::statement(
         "SELECT id, mirror FROM card
-         WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-           AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($2))",
+         WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))",
     )
     .bind(mirror::ids_json(ids))
     .bind(mirror::ids_json(&books.mirrors()))
@@ -221,7 +221,7 @@ pub fn each(
 fn writable_only(books: &Books, ids: &[Id]) -> Result<bool> {
     let rows: Vec<(Id,)> = acloud::db::statement(
         "SELECT DISTINCT mirror FROM card
-         WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+         WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
     )
     .bind(mirror::ids_json(ids))
     .rows()?;

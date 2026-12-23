@@ -5,6 +5,7 @@ use acloud::serde_json::json;
 use crate::books::Books;
 use crate::mirror::ids_json;
 use crate::prefs::Prefs;
+use crate::tally::{self, Counted};
 use crate::text;
 
 pub const AT_ONCE: i64 = 100;
@@ -81,7 +82,7 @@ const ROWS: &str = "WITH chosen AS (
           starred DESC,
           CASE WHEN $6 THEN last ELSE first END COLLATE \"C\", id) AS place
       FROM card
-      WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+      WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
         AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
         AND (NOT $3 OR starred)
         AND ($4 = '' OR strpos(haystack, $4) > 0)
@@ -91,14 +92,6 @@ const ROWS: &str = "WITH chosen AS (
     SELECT c.id, mirror, name, company, job, email, phone, city, labels, starred,
         birthday, birth_year, photo, total
     FROM chosen JOIN card c ON c.id = chosen.id ORDER BY place";
-
-const LETTERS_FIRST: &str = "SELECT letter_first, count(*) FROM card
-    WHERE NOT starred AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-    GROUP BY letter_first ORDER BY min(first COLLATE \"C\")";
-
-const LETTERS_LAST: &str = "SELECT letter_last, count(*) FROM card
-    WHERE NOT starred AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-    GROUP BY letter_last ORDER BY min(last COLLATE \"C\")";
 
 fn shown_day(day: Option<i32>, year: Option<i32>) -> String {
     match (day, year) {
@@ -125,26 +118,24 @@ fn shown(books: &Books, raw: Raw) -> Result<Row> {
     })
 }
 
-fn letters(mirrors: &[Id], by_last: bool, starred: i64) -> Result<Vec<Letter>> {
-    let text = if by_last { LETTERS_LAST } else { LETTERS_FIRST };
-    let counts: Vec<(String, i64)> = statement(text).bind(ids_json(mirrors)).rows()?;
-    let mut before = starred;
-    let shown = counts.into_iter().map(|(letter, count)| {
-        let page = before / AT_ONCE;
-        before += count;
-        Letter { letter, page }
-    });
-    Ok(shown.collect())
-}
-
-fn starred(mirrors: &[Id]) -> Result<i64> {
-    let row: Option<(i64,)> = statement(
-        "SELECT count(*) FROM card
-         WHERE starred AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
-    )
-    .bind(ids_json(mirrors))
-    .one()?;
-    Ok(row.map_or(0, |(count,)| count))
+fn letters(mirrors: &[Id], by_last: bool) -> Result<Vec<Letter>> {
+    let kind = if by_last { "last" } else { "first" };
+    let counted = tally::of(mirrors, &["starred", kind])?;
+    let (starred, letters): (Vec<Counted>, Vec<Counted>) =
+        counted.into_iter().partition(|one| one.kind == "starred");
+    let mut before = tally::total(&starred);
+    let mut shown: Vec<Letter> = Vec::new();
+    for one in letters {
+        if shown.iter().all(|known| known.letter != one.name) {
+            let page = before / AT_ONCE;
+            shown.push(Letter {
+                letter: one.name,
+                page,
+            });
+        }
+        before += one.count;
+    }
+    Ok(shown)
 }
 
 fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Vec<Raw>> {
@@ -175,7 +166,7 @@ pub fn find(books: &Books, prefs: &Prefs, query: &ListQuery) -> Result<Found> {
     let is_plain = query.q.trim().is_empty() && query.label.is_empty() && query.view.is_empty();
     let letters = if is_plain && total > AT_ONCE {
         let mirrors = books.within(Some(&query.book))?;
-        letters(&mirrors, by_last, starred(&mirrors)?)?
+        letters(&mirrors, by_last)?
     } else {
         Vec::new()
     };

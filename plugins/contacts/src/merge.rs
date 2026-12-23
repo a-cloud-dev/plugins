@@ -87,9 +87,9 @@ fn pair(a: Id, b: Id) -> String {
 fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
     let rows: Vec<(String, Json<Vec<Id>>)> = statement(
         "SELECT key, jsonb_agg(card) FROM card_key
-         WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) AND key IN (
+         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) AND key IN (
            SELECT key FROM card_key
-           WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+           WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            GROUP BY key HAVING count(*) BETWEEN 2 AND $2)
          GROUP BY key ORDER BY key LIMIT 5000",
     )
@@ -101,8 +101,9 @@ fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
     let mut why: BTreeMap<Id, String> = BTreeMap::new();
     for (key, mut ids) in rows {
         ids.0.sort_unstable();
+        let near = if dismissed.is_empty() { 1 } else { ids.0.len() };
         for (at, a) in ids.0.iter().enumerate() {
-            for b in &ids.0[at + 1..] {
+            for b in ids.0[at + 1..].iter().take(near) {
                 if !dismissed.is_empty() && dismissed.contains(&pair(*a, *b)) {
                     continue;
                 }

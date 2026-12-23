@@ -26,7 +26,7 @@ pub fn between(books: &Books, from: Date, to: Date) -> Result<Vec<Birthday>> {
     let rows: Vec<(Id, Id, String, String, i32, Option<i32>)> = statement(
         "SELECT id, mirror, uid, name, birthday, birth_year FROM card
          WHERE birthday IS NOT NULL
-           AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) LIMIT 5000",
+           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) LIMIT 5000",
     )
     .bind(ids_json(&books.mirrors()))
     .rows()?;

@@ -23,6 +23,7 @@ mod screens;
 mod sharing;
 mod store;
 pub mod tables;
+mod tally;
 mod text;
 mod union;
 pub mod upkeep;

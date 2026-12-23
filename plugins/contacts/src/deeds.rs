@@ -51,7 +51,7 @@ const DEEDS: &str = "WITH deed AS (
         SELECT max(id) AS id, step, count(DISTINCT uid) AS amount, bool_and(undone) AS undone,
                count(*) OVER () AS total
         FROM change
-        WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+        WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
         GROUP BY step, CASE WHEN step = '' THEN id ELSE 0 END
         ORDER BY max(id) DESC LIMIT $2 OFFSET $3)
     SELECT h.id, h.step, h.action, h.kind, d.amount, h.name, h.mirror, h.person, h.at, d.undone,

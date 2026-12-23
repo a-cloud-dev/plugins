@@ -176,3 +176,17 @@ CREATE TABLE "preference" (
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "preference_person_key" UNIQUE ("tenant", "person")
 );
+
+CREATE TABLE "tally" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "mirror" bigint NOT NULL,
+    "kind" text NOT NULL,
+    "name" text NOT NULL,
+    "place" text NOT NULL,
+    "count" bigint NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "tally_mirror_fkey" FOREIGN KEY ("tenant", "mirror") REFERENCES "mirror" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "tally_mirror_idx" ON "tally" ("tenant", "mirror");

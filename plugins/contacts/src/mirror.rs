@@ -8,7 +8,7 @@ use acloud::serde_json::json;
 
 use crate::books::Book;
 use crate::record::{self, Place, Record};
-use crate::store;
+use crate::{store, tally};
 
 const AT_ONCE: u32 = 500;
 
@@ -68,11 +68,23 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
             cause,
             at: Timestamp::now(),
         };
+        let uids: Vec<&str> = delta
+            .changed
+            .iter()
+            .map(|one| one.key.uid.as_str())
+            .collect();
+        let before = tally::traits(book.mirror, &uids)?;
         take(book, &held, &delta, (!is_first).then_some(&origin))?;
         let is_done = !delta.more;
+        let mut is_touched =
+            !delta.removed.is_empty() || before != tally::traits(book.mirror, &uids)?;
         if is_done && !held.complete && held.round > 0 {
             let gone = store::left_over(book.mirror, held.round)?;
             store::remove(book.mirror, &gone, Some(&origin))?;
+            is_touched = true;
+        }
+        if is_touched {
+            tally::recount(book.mirror)?;
         }
         statement("UPDATE mirror SET token = $2, complete = $3, round = $4 WHERE id = $1")
             .bind(book.mirror)

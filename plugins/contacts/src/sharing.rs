@@ -4,7 +4,7 @@ use acloud::prelude::*;
 
 use crate::books::{Book, Books};
 use crate::language::refuse;
-use crate::mirror::ids_json;
+use crate::tally;
 
 const MOST_NAME: usize = 100;
 const COLOUR: &str = "#1855EE";
@@ -89,15 +89,6 @@ fn manager<'a>(books: &'a Books, id: &str) -> Result<&'a Book> {
     Ok(book)
 }
 
-fn counts(books: &Books) -> Result<Vec<(Id, i64)>> {
-    acloud::db::statement(
-        "SELECT mirror, count(*) FROM card
-         WHERE mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) GROUP BY mirror",
-    )
-    .bind(ids_json(&books.mirrors()))
-    .rows()
-}
-
 fn shares(book: &Book) -> Result<Vec<ShareRow>> {
     if book.held.role < Role::Manage {
         return Ok(Vec::new());
@@ -120,9 +111,9 @@ fn shares(book: &Book) -> Result<Vec<ShareRow>> {
 }
 
 pub fn rows(books: &Books, with_shares: bool) -> Result<Vec<BookRow>> {
-    let counts = counts(books)?;
+    let counted = tally::of(&books.mirrors(), &["all", "starred"])?;
     let shown = books.all.iter().map(|book| {
-        let count = counts.iter().find(|(mirror, _)| *mirror == book.mirror);
+        let held = counted.iter().filter(|one| one.mirror == book.mirror);
         Ok(BookRow {
             id: book.held.id.clone(),
             name: book.held.name.clone(),
@@ -131,7 +122,7 @@ pub fn rows(books: &Books, with_shares: bool) -> Result<Vec<BookRow>> {
             role: role_name(book.held.role).to_owned(),
             owner: book.held.owner_name.clone(),
             usual: book.held.is_default,
-            count: count.map_or(0, |(_, count)| *count),
+            count: held.map(|one| one.count).sum(),
             shares: if with_shares {
                 shares(book)?
             } else {

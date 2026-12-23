@@ -84,7 +84,7 @@ pub fn latest(books: &Books, person: &str) -> Result<Option<Undo>> {
     }
     let row: Option<(i64, Option<String>)> = statement(
         "SELECT count(DISTINCT uid), min(name) FROM change
-         WHERE step = $1 AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($2))",
+         WHERE step = $1 AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))",
     )
     .bind(step.clone())
     .bind(ids_json(&books.mirrors()))
@@ -114,7 +114,7 @@ type Raw = (
 const EVENTS: &str = "SELECT h.id, h.mirror, c.id, h.name, h.kind, h.action, h.person, h.at,
         h.before IS NOT NULL AND h.before <> '', count(*) OVER ()
     FROM change h LEFT JOIN card c ON c.mirror = h.mirror AND c.uid = h.uid
-    WHERE h.mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+    WHERE h.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
       AND ($2 = '' OR h.uid = $2)
       AND (NOT $3 OR (h.kind = 'removed' AND c.id IS NULL AND h.action <> 'merged' AND NOT EXISTS
            (SELECT 1 FROM change n WHERE n.mirror = h.mirror AND n.uid = h.uid AND n.id > h.id)))
@@ -184,7 +184,7 @@ fn past(ids: &[Id]) -> Result<Vec<Past>> {
     for some in ids.chunks(20) {
         let rows: Vec<PastRow> = statement(
             "SELECT id, mirror, uid, kind, before, photo, etag FROM change
-             WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) ORDER BY id",
+             WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) ORDER BY id",
         )
         .bind(ids_json(some))
         .rows()?;
@@ -250,7 +250,7 @@ fn go_back(books: &Books, step: &Step, ids: &[Id], only_unchanged: bool) -> Resu
         plan.apply(books, step)?;
         statement(
             "UPDATE change SET undone = true
-             WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+             WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
         )
         .bind(ids_json(&done))
         .execute()?;
@@ -266,7 +266,7 @@ pub fn undo(books: &Books, step: &str) -> Result<Outcome> {
     let person = me()?.id;
     let rows: Vec<(Id,)> = statement(
         "SELECT id FROM change WHERE step = $1 AND person = $2 AND NOT undone
-           AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($3))
+           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($3)))
          ORDER BY id DESC LIMIT 5000",
     )
     .bind(step.to_owned())
@@ -305,7 +305,7 @@ pub fn restore_to(books: &Books, at: Timestamp) -> Result<Outcome> {
         .collect();
     let rows: Vec<(Id,)> = statement(
         "SELECT min(id) FROM change WHERE at > $1
-           AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($2))
+           AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2)))
          GROUP BY mirror, uid ORDER BY min(id) LIMIT 5000",
     )
     .bind(at)
@@ -326,10 +326,10 @@ pub fn forget(books: &Books, ids: Option<&[Id]>) -> Result<()> {
         .collect();
     statement(
         "DELETE FROM change h
-         WHERE h.mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+         WHERE h.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            AND NOT EXISTS (SELECT 1 FROM card c WHERE c.mirror = h.mirror AND c.uid = h.uid)
            AND ($2 OR h.uid IN (SELECT f.uid FROM change f WHERE f.mirror = h.mirror
-                AND f.id IN (SELECT value::bigint FROM jsonb_array_elements_text($3))))",
+                AND f.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($3)))))",
     )
     .bind(ids_json(&own))
     .bind(ids.is_none())

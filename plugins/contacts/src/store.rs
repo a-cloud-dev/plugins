@@ -27,7 +27,7 @@ pub fn etags(mirror: Id, uids: &[&str]) -> Result<BTreeMap<String, (Id, String)>
     }
     let rows: Vec<(Id, String, String)> = statement(
         "SELECT id, uid, etag FROM card
-         WHERE mirror = $1 AND uid IN (SELECT jsonb_array_elements_text($2))",
+         WHERE mirror = $1 AND uid = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))",
     )
     .bind(mirror)
     .bind(Json(json!(uids)))
@@ -56,7 +56,7 @@ fn in_portions(sizes: Vec<(Id, i64)>) -> Vec<Vec<Id>> {
 pub fn read(ids: &[Id]) -> Result<Vec<Old>> {
     let sizes: Vec<(Id, i64)> = statement(
         "SELECT card, octet_length(data)::bigint FROM card_text
-         WHERE card IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) ORDER BY card",
+         WHERE card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) ORDER BY card",
     )
     .bind(ids_json(ids))
     .rows()?;
@@ -65,7 +65,7 @@ pub fn read(ids: &[Id]) -> Result<Vec<Old>> {
         let rows: Vec<(Id, String, String, String, Option<Id>, String)> = statement(
             "SELECT c.id, c.uid, c.etag, c.name, c.photo, t.data
              FROM card c JOIN card_text t ON t.card = c.id
-             WHERE c.id IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) ORDER BY c.id",
+             WHERE c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) ORDER BY c.id",
         )
         .bind(ids_json(&portion))
         .rows()?;
@@ -95,7 +95,7 @@ pub fn left_over(mirror: Id, round: i32) -> Result<Vec<String>> {
 pub fn keep(mirror: Id, uids: &[String], round: i32) -> Result<()> {
     statement(
         "UPDATE card SET round = $3
-         WHERE mirror = $1 AND uid IN (SELECT jsonb_array_elements_text($2))",
+         WHERE mirror = $1 AND uid = ANY(ARRAY(SELECT jsonb_array_elements_text($2)))",
     )
     .bind(mirror)
     .bind(Json(json!(uids)))
@@ -159,7 +159,7 @@ pub fn remove(mirror: Id, uids: &[String], origin: Option<&Origin<'_>>) -> Resul
             Change::insert_all(notes.collect::<Vec<_>>())?;
         }
         statement(
-            "DELETE FROM card WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+            "DELETE FROM card WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
         )
         .bind(ids_json(&ids))
         .execute()?;
@@ -205,13 +205,15 @@ pub fn add(records: Vec<Record>, origin: Option<&Origin<'_>>) -> Result<()> {
 
 fn index(cards: &[Id]) -> Result<()> {
     for text in [
-        "DELETE FROM card_key k WHERE card IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+        "DELETE FROM card_key k WHERE card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            AND NOT EXISTS (SELECT 1 FROM card c, jsonb_array_elements_text(c.keys) n
-                           WHERE c.id = k.card AND n.value = k.key)",
+             WHERE c.id = k.card AND n.value = k.key
+               AND c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))))",
         "INSERT INTO card_key (mirror, card, key)
          SELECT c.mirror, c.id, n.value FROM card c, jsonb_array_elements_text(c.keys) n
-         WHERE c.id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-           AND NOT EXISTS (SELECT 1 FROM card_key k WHERE k.card = c.id AND k.key = n.value)",
+         WHERE c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           AND NOT EXISTS (SELECT 1 FROM card_key k WHERE k.card = c.id AND k.key = n.value
+             AND k.card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))))",
     ] {
         statement(text).bind(ids_json(cards)).execute()?;
     }
@@ -277,7 +279,8 @@ const UPDATE: &str = "UPDATE card SET
     birthday = (r.value ->> 'birthday')::int, birth_year = (r.value ->> 'birth_year')::int,
     labels = r.value -> 'labels', keys = r.value -> 'keys',
     haystack = r.value ->> 'haystack', updated_at = (r.value ->> 'updated_at')::timestamptz
-    FROM jsonb_array_elements($1) AS r WHERE card.id = (r.value ->> 'id')::bigint";
+    FROM jsonb_array_elements($1) AS r WHERE card.id = (r.value ->> 'id')::bigint
+      AND card.id = ANY(ARRAY(SELECT (value ->> 'id')::bigint FROM jsonb_array_elements($1)))";
 
 fn update(records: Vec<(Id, Record)>) -> Result<()> {
     let rows: Vec<Value> = records
@@ -303,7 +306,8 @@ fn update(records: Vec<(Id, Record)>) -> Result<()> {
 fn write_texts(rows: Vec<Value>) -> Result<()> {
     statement(
         "UPDATE card_text SET data = r.value ->> 'data'
-         FROM jsonb_array_elements($1) AS r WHERE card = (r.value ->> 'id')::bigint",
+         FROM jsonb_array_elements($1) AS r WHERE card = (r.value ->> 'id')::bigint
+           AND card = ANY(ARRAY(SELECT (value ->> 'id')::bigint FROM jsonb_array_elements($1)))",
     )
     .bind(Json(json!(rows)))
     .execute()?;

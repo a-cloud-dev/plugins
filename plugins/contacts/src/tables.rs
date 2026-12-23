@@ -71,6 +71,18 @@ pub struct CardKey {
 }
 
 #[derive(Table)]
+pub struct Tally {
+    pub id: Id,
+    #[references(Mirror, on_delete = cascade)]
+    #[index]
+    pub mirror: Id,
+    pub kind: String,
+    pub name: String,
+    pub place: String,
+    pub count: i64,
+}
+
+#[derive(Table)]
 pub struct CardText {
     pub id: Id,
     #[references(Card, on_delete = cascade)]

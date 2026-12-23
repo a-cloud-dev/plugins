@@ -18,10 +18,8 @@ pub struct LabelRow {
 pub fn all(books: &Books, person: &str) -> Result<Vec<LabelRow>> {
     let rows: Vec<(String, i64)> = statement(
         "SELECT name, sum(count)::bigint FROM (
-           SELECT l.value AS name, count(*) AS count
-           FROM card c, jsonb_array_elements_text(c.labels) l
-           WHERE c.mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
-           GROUP BY l.value
+           SELECT name, count FROM tally WHERE kind = 'label'
+             AND mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            UNION ALL SELECT name, 0 FROM label WHERE person = $2) found
          GROUP BY name ORDER BY lower(name), name LIMIT $3",
     )

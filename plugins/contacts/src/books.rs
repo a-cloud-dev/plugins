@@ -41,7 +41,7 @@ fn known(all: &[Collection]) -> Result<BTreeMap<(String, String), Row>> {
     let ids: Vec<&str> = all.iter().map(|held| held.id.as_str()).collect();
     let rows: Vec<Row> = statement(
         "SELECT id, collection, view, token, complete, seen_at FROM mirror
-         WHERE collection IN (SELECT jsonb_array_elements_text($1))",
+         WHERE collection = ANY(ARRAY(SELECT jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(ids)))
     .rows()?;
