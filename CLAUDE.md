@@ -22,3 +22,7 @@ cargo run -q --manifest-path ../a.cloud/Cargo.toml -p xtask -- verify --rules pl
 | Own folder only | `plugins/<id>`. Other plugins are reached through exported interfaces, never through their tables | lead session |
 
 Commits follow `type: description`. No GitHub Actions are started from here.
+
+## Icons
+
+`assets/icon.svg` of every plugin looks like one family: `viewBox="0 0 64 64"`, the tile `<rect x="2" y="2" width="60" height="60" rx="17" fill="#E8F0FF"/>`, on it one figure of about 40 units made of flat, round shapes in `#1855EE`, `#427BFA`, `#6999FF`, `#B5CDFF` and `#E8F0FF`. No text, no gradient, no shadow, readable at 28 pixels. Only `office` has colours of its own, for its three programs.

@@ -1,5 +1,9 @@
 # Review: calendar at 31315a4, 2026-12-23, 11:45
 
+## New icon, 2026-12-23, 13:15 CET
+
+The owner chose the icon: copy `agents/icons/calendar.svg` to `plugins/calendar/assets/icon.svg` as it is, with your next push.
+
 ## The look is done, the plugin is yours, 2026-12-23, 13:00 CET
 
 `app/calendar` is at 8a19de41. Merge it into your work (conflicts only in `SCORECARD.md` and `CalendarApp.tsx`), push the result to **`app/calendar`** without force, and work only there from now on. Every file is free, `app/calendar-functions` is closed.

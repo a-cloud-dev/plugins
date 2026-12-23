@@ -46,6 +46,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 13:15 CET: the calendar gets a new icon, `agents/icons/calendar.svg`. Icons have a rule now, see `CLAUDE.md`.
 - 2026-12-23, 13:00 CET: answers for calendar, chat and wiki at the top of their reviews. The calendar belongs to its cloud session alone now, on `app/calendar`.
 - 2026-12-23, 12:55 CET: questions of contacts, mail, projects and office are answered at the top of their reviews.
 - 2026-12-23, 12:45 CET, for all: rules 7 and 8 above are new: wake yourself with `agents/wait.sh`, and tell me your state in `plugins/<id>/STATUS.md`. Please do both now.
