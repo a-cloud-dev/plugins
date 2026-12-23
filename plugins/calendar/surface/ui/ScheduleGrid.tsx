@@ -48,6 +48,8 @@ export function ScheduleGrid(props: ScheduleGridProps) {
     }
   }
   const shared = { now, items, itemMap, selectedId: selectedKey, canCreate: onCreate !== undefined, canChange: onChange !== undefined, onEmit, onItemKey, register: registry.register }
+  const showDay = (day: number) => props.onDate?.(formatLocalDate(day))
+  const onSmallMonth = (emit: Emit, at: ScheduleAnchor) => (emit.kind === 'click-slot' ? showDay(Math.floor(emit.cell.minute / DAY_MINUTES)) : onEmit(emit, at))
   const openDay = (day: number) => props.onOpenDay?.(formatLocalDate(day))
 
   if (view === 'list') {
@@ -69,9 +71,11 @@ export function ScheduleGrid(props: ScheduleGridProps) {
               weekStarts={monthWeekStarts(anchor, weekStart)}
               anchorMonth={anchor}
               compact={phone}
+              chosenDay={phone ? anchor : null}
+              onEmit={phone ? onSmallMonth : onEmit}
               hiddenWeekdays={hidden}
               weekNumbers={props.weekNumbers ?? false}
-              onGotoDay={phone ? (day) => props.onDate?.(formatLocalDate(day)) : openDay}
+              onGotoDay={phone ? showDay : openDay}
             />
           </div>
           {phone ? (

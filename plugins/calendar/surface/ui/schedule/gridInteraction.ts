@@ -54,6 +54,7 @@ export function useGridInteraction(params: Params): GridInteraction {
   const readonlyPress = useRef<string | null>(null)
   const cancelPress = useRef<() => void>(() => undefined)
   const locked = useRef(false)
+  const tapped = useRef(false)
   const dragging = useSyncExternalStore(store.subscribe, () => isDragging(store.get()), () => false)
   const config = machineConfig(params.hourHeight)
 
@@ -71,7 +72,7 @@ export function useGridInteraction(params: Params): GridInteraction {
     const last = lastPoint.current
     if (last) run({ type: 'move', point: { x: last.x, y: last.y, cell: cellAt(last.x, last.y) }, modifiers: { copy: last.copy } }, last)
   })
-  useTouchLock(params.rootRef, locked)
+  useTouchLock(params.rootRef, locked, tapped)
   useHotkeys((event) => {
     if (event.key !== 'Escape') return
     event.preventDefault()
@@ -87,6 +88,7 @@ export function useGridInteraction(params: Params): GridInteraction {
     store,
     handlers: {
       onPointerDown: (event) => {
+        tapped.current = false
         if (event.pointerType === 'mouse' && event.button !== 0) return
         const element = event.target instanceof Element ? event.target : null
         if (!element?.closest('[data-zone]')) return
@@ -122,6 +124,7 @@ export function useGridInteraction(params: Params): GridInteraction {
       onPointerUp: (event) => {
         finishPress()
         const at = { x: event.clientX, y: event.clientY }
+        tapped.current = event.pointerType === 'touch' && (readonlyPress.current !== null || store.get().kind !== 'idle')
         const press = readonlyPress.current
         readonlyPress.current = null
         if (press) {

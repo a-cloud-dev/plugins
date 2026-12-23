@@ -16,6 +16,7 @@ import { dayNumberOf, MS_DAY, MS_MINUTE, ymdOfDay, zoneTable } from '../engine/t
 import { calendarTranslator } from '../messages'
 import * as parser from '../nlp/parse'
 import { CalendarEnvContext, type CalendarEnv } from '../state/env'
+import { hiddenHomeOf } from '../state/hidden'
 import type { Loading } from '../state/loading'
 import type { CalendarPrefs } from '../state/prefs'
 import { isGridView, LOADED_MARGIN_DAYS, stepAnchor, type ViewKind } from '../state/range'
@@ -106,13 +107,17 @@ export function CalendarPage(props: CalendarPageProps) {
   const quickColor = signalFor(model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR)
   const create = (title = '') => {
     const start = Math.ceil((now + MS_MINUTE) / HALF_HOUR_MS) * HALF_HOUR_MS
-    const isTodayShown = model.days.includes(model.today) || !isGridView(view.view)
-    const minute = isTodayShown ? Math.round(table.instantToLocal(start) / MS_MINUTE) : (model.days[0] ?? model.today) * 1440 + 9 * 60
+    const day = isGridView(view.view) ? (model.days.includes(model.today) ? model.today : (model.days[0] ?? model.today)) : view.anchorDay
+    const minute = day === model.today ? Math.round(table.instantToLocal(start) / MS_MINUTE) : day * 1440 + 9 * 60
     actions.openQuick({ start: minute, end: minute + usualMinutes(env.prefs), allDay: false }, centre(), [], title)
   }
   useEffect(() => hear('create', () => create()))
   useEffect(() => hear('settings', () => setSettingsOpen(true)), [])
-  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, dispatch, centre, create, findTime: () => dispatch({ type: 'findTime', value: { open: true, picked: null } }) })
+  const reveal = (uid: string) => {
+    const home = hiddenHomeOf(uid, model.state.events.values(), model.state.calendars)
+    if (home) toggle(home, true)
+  }
+  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, dispatch, centre, create, reveal, findTime: () => dispatch({ type: 'findTime', value: { open: true, picked: null } }) })
   const find = (found: Occurrence) => openLink(found.source.uid, found.startDay)
   const toggle = (id: string, visible: boolean) => {
     store.setCalendarVisible(id, visible)

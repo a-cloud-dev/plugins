@@ -14,6 +14,7 @@ type Params = {
   centre: () => { x: number; y: number }
   create: (title: string) => void
   findTime: () => void
+  reveal: (uid: string) => void
 }
 
 function dayOf(seconds: string | null, zone: string): number | null {
@@ -21,7 +22,7 @@ function dayOf(seconds: string | null, zone: string): number | null {
   return seconds === null || !Number.isFinite(instant) ? null : dayNumberOf(zoneTable(zone).instantToLocal(instant * 1000))
 }
 
-export function useDeepLink({ path, zone, occurrences, dispatch, centre, create, findTime }: Params): (uid: string, day: number | null) => void {
+export function useDeepLink({ path, zone, occurrences, dispatch, centre, create, findTime, reveal }: Params): (uid: string, day: number | null) => void {
   const [wanted, setWanted] = useState<Wanted | null>(null)
   const open = (uid: string, day: number | null) => {
     if (day !== null) dispatch({ type: 'goto', day })
@@ -42,7 +43,7 @@ export function useDeepLink({ path, zone, occurrences, dispatch, centre, create,
     if (!wanted) return
     const same = occurrences.filter((occurrence) => occurrence.source.uid === wanted.uid)
     const found = same.find((occurrence) => wanted.day === null || (occurrence.startDay <= wanted.day && occurrence.endDay >= wanted.day)) ?? (wanted.day === null ? same[0] : undefined)
-    if (!found) return
+    if (!found) return reveal(wanted.uid)
     setWanted(null)
     dispatch({ type: 'select', id: found.id })
     requestAnimationFrame(() => {

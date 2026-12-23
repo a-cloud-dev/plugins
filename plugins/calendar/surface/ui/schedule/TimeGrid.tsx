@@ -18,6 +18,7 @@ import { DayColumns } from './DayColumns'
 import { AllDayGhosts, TimedGhosts } from './Ghosts'
 import { useGridInteraction } from './gridInteraction'
 import { clamp, gutterColumns, MINUTES_PER_DAY } from './geometry'
+import { isTooWide } from './beside'
 import type { ScheduleAnchor, ScheduleDraft, ScheduleLane, ScheduleSpan, ScheduleWorkHours } from './types'
 
 type Props = {
@@ -60,6 +61,7 @@ export function TimeGrid(props: Props) {
     const index = days.indexOf(Math.floor(start / 1440))
     if (index < 0) return at
     const width = area.width / days.length
+    if (isTooWide(width, window.innerWidth)) return at
     const top = area.top + (((start % 1440) / 60) * hourHeight)
     const y = Math.max(area.top, top - 20)
     return index >= days.length / 2 ? { x: area.left + index * width - 8, y, side: 'left' } : { x: area.left + (index + 1) * width + 8, y, side: 'right' }
