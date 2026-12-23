@@ -7,6 +7,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::books::Books;
 use crate::change::{self, Held, Plan, Step, new_uid};
+use crate::hidden;
 use crate::history;
 use crate::language::refuse;
 use crate::photos::{self, MOST_BYTES};
@@ -46,6 +47,7 @@ pub struct Shown {
     pub updated_at: Timestamp,
     pub reference: String,
     pub damaged: bool,
+    pub hidden: bool,
 }
 
 fn take_photo(node: &mut Node, address: &str) -> Result<()> {
@@ -87,6 +89,7 @@ pub fn show(books: &Books, id: Id) -> Result<Shown> {
         updated_at: card.updated_at,
         reference: reference(&book.held.id, &held.old.uid),
         damaged: node.is_none(),
+        hidden: hidden::is_hidden(&me()?.id, id)?,
     })
 }
 

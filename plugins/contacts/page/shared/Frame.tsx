@@ -6,7 +6,7 @@ import { count, fill } from './format.ts'
 import { listPath, withQuery } from './paths.ts'
 import { canWrite, type FrameData } from './types.ts'
 
-export type Place = 'all' | 'starred' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
+export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
 type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; children?: Children }
 

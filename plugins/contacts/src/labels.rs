@@ -94,6 +94,7 @@ fn writable_with(books: &Books, name: &str) -> Result<Vec<Id>> {
         &own,
         &ListQuery {
             label: name.to_owned(),
+            view: list::EVERYONE.to_owned(),
             ..ListQuery::default()
         },
     )

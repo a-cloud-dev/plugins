@@ -60,6 +60,16 @@ fn haystack(fields: &Fields) -> String {
     fold(text::cut(&found, MOST_HAYSTACK))
 }
 
+pub fn name_key(name: &str) -> Option<String> {
+    let name = fold(name);
+    let mut words: Vec<&str> = name.split_whitespace().collect();
+    if words.len() < 2 {
+        return None;
+    }
+    words.sort_unstable();
+    Some(format!("n:{}", words.join(" ")))
+}
+
 pub fn keys(fields: &Fields) -> Vec<String> {
     let mut found: Vec<String> = Vec::new();
     for entry in &fields.emails {
@@ -71,12 +81,7 @@ pub fn keys(fields: &Fields) -> Vec<String> {
             found.push(format!("p:{}", &number[number.len() - SAME_DIGITS..]));
         }
     }
-    let name = fold(&fields.name);
-    let mut words: Vec<&str> = name.split_whitespace().collect();
-    if words.len() >= 2 {
-        words.sort_unstable();
-        found.push(format!("n:{}", words.join(" ")));
-    }
+    found.extend(name_key(&fields.name));
     found.sort_unstable();
     found.dedup();
     found

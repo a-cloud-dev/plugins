@@ -50,6 +50,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
     const [action = '', book = ''] = item.split(':', 2)
     if (action === 'history') onHistory()
     else if (action === 'delete') onDelete()
+    else if (action === 'hide') void act.run('put', '/hidden', { ids, on: !person.hidden }, t(person.hidden ? 'shown.done' : 'hidden.done'))
     else if (action === 'export') void act.go('/export', { ids: [person.id], format: 'vcard' })
     else if (action !== 'link') void carry(book, action === 'copy')
   }
@@ -70,6 +71,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
           { id: 'export', label: t('export.vcard'), icon: 'download' },
           { id: 'link', label: t('link.copy'), icon: 'link', copy: `/c/${person.id}` },
           ...moves,
+          { id: 'hide', label: t(person.hidden ? 'list.show' : 'list.hide') },
           ...(person.can_write ? [{ id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true }] : []),
         ]}
         onChoose={choose}

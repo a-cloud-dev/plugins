@@ -7,6 +7,8 @@ mod handlers {
     use crate::books::Books;
     use crate::change;
     use crate::contacted;
+    use crate::details;
+    use crate::hidden;
     use crate::history;
     use crate::inputs::*;
     use crate::labels;
@@ -53,7 +55,7 @@ mod handlers {
         let books = Books::load()?;
         show(&views::Others {
             frame: Frame::load(&books, &me()?.id)?,
-            circle: contacted::others(&books)?,
+            circle: contacted::others(&books, &me()?.id)?,
         })
     }
 
@@ -157,6 +159,24 @@ mod handlers {
     #[put("/star")]
     fn star(input: Json<StarInput>) -> Result<Answer> {
         person::star(&Books::load()?, &input.ids, input.on)?;
+        Ok(done())
+    }
+
+    #[put("/hidden")]
+    fn hide(input: Json<StarInput>) -> Result<Answer> {
+        hidden::set(&Books::load()?, &me()?.id, &input.ids, input.on)?;
+        Ok(done())
+    }
+
+    #[post("/details")]
+    fn add_detail(input: Json<DetailInput>) -> Result<Answer> {
+        details::add(&Books::load()?, input.id, &input.address)?;
+        Ok(done())
+    }
+
+    #[post("/details/dismiss")]
+    fn dismiss_detail(input: Json<DetailInput>) -> Result<Answer> {
+        details::dismiss(&Books::seen()?, &me()?.id, input.id, &input.address)?;
         Ok(done())
     }
 

@@ -6,6 +6,7 @@ use acloud::serde_json::json;
 
 use crate::books::Books;
 use crate::change;
+use crate::details::{self, Suits};
 use crate::list::{self, ListQuery};
 use crate::mailbox::{self, Contacted, Letter};
 use crate::mirror::ids_json;
@@ -21,6 +22,7 @@ pub struct Mailed {
     pub address: String,
     pub count: u64,
     pub last: Timestamp,
+    pub suits: Option<Suits>,
 }
 
 #[acloud::data]
@@ -78,6 +80,7 @@ fn circle(books: &Books, saved: bool) -> Result<Circle> {
             address: one.address,
             count: one.count,
             last: one.last,
+            suits: None,
         });
     }
     shown.sort_by_key(|one| std::cmp::Reverse((one.count, one.last)));
@@ -92,8 +95,10 @@ pub fn often(books: &Books) -> Result<Circle> {
     circle(books, true)
 }
 
-pub fn others(books: &Books) -> Result<Circle> {
-    circle(books, false)
+pub fn others(books: &Books, person: &str) -> Result<Circle> {
+    let mut found = circle(books, false)?;
+    details::suggest(books, person, &mut found.people)?;
+    Ok(found)
 }
 
 pub fn letters(books: &Books, id: Id) -> Result<Vec<Letter>> {

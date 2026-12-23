@@ -1,4 +1,7 @@
 #[cfg(test)]
+mod hidden;
+
+#[cfg(test)]
 mod history;
 
 #[cfg(test)]

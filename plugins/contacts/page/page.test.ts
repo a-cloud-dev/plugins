@@ -14,7 +14,7 @@ const row = (id: number, name: string): Row => ({ id, name, company: '', job: ''
 const query = { q: '', label: '', book: '', view: '', page: 0 }
 const found = { rows: [row(1, 'Ida Lund'), row(2, 'Tom Berg')], total: 2, page: 0, pages: 1, letters: [] }
 const fields = { ...NOTHING, name: 'Ida Lund', given: 'Ida', family: 'Lund', emails: [{ label: 'work', value: 'ida@example.com' }] }
-const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: 'r', damaged: false }
+const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: 'r', damaged: false, hidden: false }
 
 const words = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').flatMap((node) => node.children).join(' ')
 
@@ -114,7 +114,7 @@ test('a right this version does not know is shown and cannot be chosen', async (
   expect(page.all('Select')).toHaveLength(0)
 })
 
-const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z' }] }
+const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null }] }
 
 test('other contacts are saved with name and address', async () => {
   const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
@@ -173,4 +173,12 @@ test('a right that is gone is named', async () => {
   const page = await people({}, (visit) => (visit.method === 'get' ? {} : { errors: { call: 'failed 403' } }))
   await page.fire(page.find('Table', 'Contacts'), 'action', { id: '2', action: 'star' })
   expect(told(page)).toContain(en['failed.right'])
+})
+
+test('an address that suits a saved contact is added there with one click', async () => {
+  const suited = { ...circle.people[0], suits: { id: 1, name: 'Tom Berg' } }
+  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle: { known: true, people: [suited] } })) })
+  expect(page.all('Table')).toHaveLength(0)
+  await page.fire(page.find('ListItem', 'Tom Berg'), 'action', 'add')
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/details', data: { id: 1, address: 'tom@example.com' } })
 })

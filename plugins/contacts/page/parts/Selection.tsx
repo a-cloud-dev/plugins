@@ -45,13 +45,14 @@ function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | '
   )
 }
 
-function entries(t: Texts, others: Book[]) {
+function entries(t: Texts, others: Book[], hidden: boolean) {
   return [
     { id: 'mail', label: t('mail.write'), icon: 'inbox' as const },
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
     ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
     ...others.flatMap((book) => [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }, { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]),
+    { id: hidden ? 'show' : 'hide', label: t(hidden ? 'list.show' : 'list.hide') },
     { id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true },
   ]
 }
@@ -75,10 +76,11 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
     const [action, book] = item.split(':', 2)
     if (action === 'delete' || action === 'mail') return open(action)
     if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
+    if (action === 'hide' || action === 'show') return void act.run('put', '/hidden', { ids, on: action === 'hide' }, t(action === 'hide' ? 'hidden.done' : 'shown.done')).then(finish)
     if (action === 'export') return void act.go('/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
-  const items = entries(t, canMove ? others : [])
+  const items = entries(t, canMove ? others : [], query.view === 'hidden')
   return (
     <Stack gap={2}>
       <Row gap={2} wrap>

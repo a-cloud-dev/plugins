@@ -12,6 +12,12 @@ pub struct StarInput {
 }
 
 #[data]
+pub struct DetailInput {
+    pub id: Id,
+    pub address: String,
+}
+
+#[data]
 pub struct LabelsInput {
     pub ids: Vec<Id>,
     #[serde(default)]

@@ -80,6 +80,7 @@ fn chosen(books: &Books, wanted: &Wanted) -> Result<Vec<Id>> {
         &ListQuery {
             label: wanted.label.clone(),
             book: wanted.book.clone(),
+            view: list::EVERYONE.to_owned(),
             ..ListQuery::default()
         },
     )

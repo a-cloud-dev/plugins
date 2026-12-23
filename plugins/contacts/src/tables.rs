@@ -124,6 +124,16 @@ pub struct Label {
 }
 
 #[derive(Table)]
+#[table(unique(person, card))]
+pub struct Hidden {
+    pub id: Id,
+    pub person: String,
+    #[references(Card, on_delete = cascade)]
+    #[index]
+    pub card: Id,
+}
+
+#[derive(Table)]
 #[table(unique(person, pair))]
 pub struct Dismissed {
     pub id: Id,

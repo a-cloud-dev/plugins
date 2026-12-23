@@ -1,5 +1,5 @@
 {
-  "migration": 1,
+  "migration": 2,
   "floor": 0,
   "tables": [
     {
@@ -483,6 +483,34 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "hidden",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "card",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "card",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "card"
+        ]
       ]
     },
     {

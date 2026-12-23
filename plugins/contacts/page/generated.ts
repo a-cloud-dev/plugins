@@ -10,6 +10,8 @@ export type Dismissed = { id: number; person: string; pair: string }
 export type NewDismissed = { person: string; pair: string }
 export type Export = { id: number; person: string; format: string; cards: unknown; place: number; count: number; parts: unknown; blob: string; made_at: string }
 export type NewExport = { person: string; format: string; cards: unknown; place: number; count: number; parts: unknown; blob: string; made_at: string }
+export type Hidden = { id: number; person: string; card: number }
+export type NewHidden = { person: string; card: number }
 export type Import = { id: number; person: string; name: string; blob: string; collection: string; label: string; place: number; total: number; created: number; skipped: number; failed: unknown; step: string; done: boolean; made_at: string }
 export type NewImport = { person: string; name: string; blob: string; collection: string; label: string; place: number; total: number; created: number; skipped: number; failed: unknown; step: string; done?: boolean; made_at: string }
 export type Label = { id: number; person: string; name: string }
@@ -37,7 +39,7 @@ export type People = { frame: Frame; query: unknown; found: Found }
 export type Person = { frame: Frame; person: Shown }
 export type Frame = { books: Array<BookRow>; labels: Array<LabelRow>; prefs: Prefs; loading: boolean; total: number; undo: Undo | null }
 export type Events = { rows: Array<Event>; page: number; pages: number; total: number }
-export type Shown = { id: number; version: string; book: string; book_name: string; can_write: boolean; fields: unknown; photo: boolean; updated_at: string; reference: string; damaged: boolean }
+export type Shown = { id: number; version: string; book: string; book_name: string; can_write: boolean; fields: unknown; photo: boolean; updated_at: string; reference: string; damaged: boolean; hidden: boolean }
 export type State = { id: number; format: string; place: number; total: number; count: number; done: boolean }
 export type Deeds = { rows: Array<Deed>; page: number; pages: number; total: number }
 export type Report = { id: number; name: string; book: string; label: string; place: number; total: number; created: number; skipped: number; failed: Array<string>; step: string; done: boolean }
@@ -52,13 +54,14 @@ export type Undo = { step: string; action: string; count: number; name: string }
 export type Event = { id: number; card: number | null; name: string; kind: string; action: string; who: string | null; mine: boolean; at: string; book: string; restorable: boolean }
 export type Deed = { id: number; step: string; action: string; kind: string; count: number; name: string; card: number | null; who: string | null; mine: boolean; at: string; book: string; undone: boolean; writable: boolean }
 export type Member = { id: number; name: string; email: string; phone: string; company: string; book: string; fields: unknown; photo: boolean }
-export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string }
+export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: Suits | null }
 export type Row = { id: number; name: string; company: string; job: string; email: string; phone: string; city: string; labels: Array<string>; starred: boolean; book: string; birthday: string; photo: boolean }
 export type ShareRow = { id: string; kind: string; party: string; name: string; role: string }
+export type Suits = { id: number; name: string }
 
 export type GetPath = '/' | '/addresses' | '/bin' | '/books' | `/c/${string}` | `/c/${string}/edit` | `/c/${string}/history` | `/c/${string}/mail` | '/exchange' | `/export/${string}` | '/history' | `/history/${string}` | '/ids' | `/import/${string}` | '/merge' | '/merge/chosen' | '/new' | '/often' | '/others' | '/parties' | '/person'
-export type PostPath = '/books' | `/books/${string}/leave` | `/books/${string}/shares` | '/c' | '/delete' | '/export' | `/export/${string}/next` | '/import' | `/import/${string}/next` | '/labels' | '/many' | '/merge' | '/merge/all' | '/merge/chosen' | '/merge/dismiss' | '/move' | '/restore' | '/restore/time' | '/undo'
-export type PutPath = `/books/${string}` | `/c/${string}` | '/labels' | '/labels/apply' | '/prefs' | '/star'
+export type PostPath = '/books' | `/books/${string}/leave` | `/books/${string}/shares` | '/c' | '/delete' | '/details' | '/details/dismiss' | '/export' | `/export/${string}/next` | '/import' | `/import/${string}/next` | '/labels' | '/many' | '/merge' | '/merge/all' | '/merge/chosen' | '/merge/dismiss' | '/move' | '/restore' | '/restore/time' | '/undo'
+export type PutPath = `/books/${string}` | `/c/${string}` | '/hidden' | '/labels' | '/labels/apply' | '/prefs' | '/star'
 export type DeletePath = '/bin' | `/books/${string}` | `/books/${string}/shares/${string}` | '/labels' | '/merge/dismiss'
 
 export const get = (path: GetPath): GetPath => path

@@ -37,7 +37,7 @@ function useSearch(query: Query) {
 function placeOf(query: Query): { at: Place; chosen: string } {
   if (query.label !== '') return { at: 'label', chosen: query.label }
   if (query.book !== '') return { at: 'book', chosen: query.book }
-  return { at: query.view === 'starred' ? 'starred' : 'all', chosen: '' }
+  return { at: query.view === 'starred' || query.view === 'hidden' ? query.view : 'all', chosen: '' }
 }
 
 function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
@@ -56,6 +56,7 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
         </Row>
       </Empty>
     )
+  if (query.view === 'hidden') return <Empty icon="people" title={t('empty.hidden')} body={t('empty.hidden.body')} />
   if (query.view === 'starred') return <Empty icon="star" title={t('empty.starred')} body={t('empty.starred.body')} />
   if (query.label !== '') return <Empty icon="tag" title={t('empty.label')} body={t('empty.label.body')} />
   return (
@@ -79,11 +80,13 @@ function Letters({ found, onGo }: { found: Found; onGo: (page: number) => void }
 
 function View({ frame, act }: { frame: FrameData; act: Act }) {
   const t = useT()
+  const visit = useVisit()
   const { prefs } = frame
   const [arranging, arrange] = useState(false)
   const set = (changes: Partial<typeof prefs>) => void act.run('put', '/prefs', { ...prefs, ...changes })
   const choose = (item: string) => {
     if (item === 'arrange') return arrange(true)
+    if (item === 'hidden') return void visit('get', '/?view=hidden')
     if (item === 'first' || item === 'last') return set({ sort: item })
     set({ columns: prefs.columns.includes(item) ? prefs.columns.filter((one) => one !== item) : [...prefs.columns, item] })
   }
@@ -92,6 +95,7 @@ function View({ frame, act }: { frame: FrameData; act: Act }) {
     { id: 'last', label: t('sort.last'), checked: prefs.sort === 'last' },
     ...COLUMNS.map((key, index) => ({ id: key, label: t(`column.${key}`), checked: prefs.columns.includes(key), separator: index === 0 })),
     { id: 'arrange', label: t('columns.arrange'), separator: true },
+    { id: 'hidden', label: t('nav.hidden') },
   ]
   return (
     <>
@@ -115,6 +119,7 @@ function RowKeys({ id, onSelect, onStar }: { id: number; onSelect: () => void; o
 
 function placeName(t: Texts, frame: FrameData, { at, chosen }: { at: Place; chosen: string }): string {
   if (at === 'book') return frame.books.find((book) => book.id === chosen)?.name ?? ''
+  if (at === 'hidden') return t('nav.hidden')
   return chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : chosen
 }
 

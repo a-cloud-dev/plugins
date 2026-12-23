@@ -3,6 +3,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::books::Books;
+use crate::hidden;
 use crate::mirror::ids_json;
 use crate::prefs::Prefs;
 use crate::tally::{self, Counted};
@@ -10,6 +11,7 @@ use crate::text;
 
 pub const AT_ONCE: i64 = 100;
 const MOST_IDS: i64 = 1000;
+pub const EVERYONE: &str = "everyone";
 
 #[data]
 #[derive(Clone, Default, PartialEq)]
@@ -88,6 +90,7 @@ const ROWS: &str = "WITH chosen AS (
         AND ($4 = '' OR strpos(haystack, $4) > 0)
         AND ($5 = '[]' OR NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($5) w
                         WHERE strpos(haystack, w.value) = 0))
+        AND ($9 = 'all' OR ($9 = 'only') = (id IN (SELECT card FROM hidden WHERE person = $10)))
       ORDER BY place LIMIT $7 OFFSET $8)
     SELECT c.id, mirror, name, company, job, email, phone, city, labels, starred,
         birthday, birth_year, photo, total
@@ -120,7 +123,17 @@ fn shown(books: &Books, raw: Raw) -> Result<Row> {
 
 fn letters(mirrors: &[Id], by_last: bool) -> Result<Vec<Letter>> {
     let kind = if by_last { "last" } else { "first" };
-    let counted = tally::of(mirrors, &["starred", kind])?;
+    let mut counted = tally::of(mirrors, &["starred", kind])?;
+    for less in hidden::counted(&me()?.id, mirrors, by_last)? {
+        let place = counted.iter_mut().find(|one| {
+            let same_kind = (one.kind == "starred") == (less.kind == "starred");
+            one.mirror == less.mirror && same_kind && one.name == less.name
+        });
+        if let Some(place) = place {
+            place.count -= less.count;
+        }
+    }
+    counted.retain(|one| one.count > 0);
     let (starred, letters): (Vec<Counted>, Vec<Counted>) =
         counted.into_iter().partition(|one| one.kind == "starred");
     let mut before = tally::total(&starred);
@@ -138,6 +151,15 @@ fn letters(mirrors: &[Id], by_last: bool) -> Result<Vec<Letter>> {
     Ok(shown)
 }
 
+fn hidden_ones(query: &ListQuery) -> &'static str {
+    match query.view.as_str() {
+        "hidden" => "only",
+        EVERYONE => "all",
+        _ if !query.q.trim().is_empty() => "all",
+        _ => "none",
+    }
+}
+
 fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Vec<Raw>> {
     let words = text::words(&query.q);
     let longest = words.iter().max_by_key(|word| word.len());
@@ -151,6 +173,8 @@ fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Ve
         .bind(by_last)
         .bind(limit)
         .bind(query.page.max(0) * AT_ONCE)
+        .bind(hidden_ones(query).to_owned())
+        .bind(me()?.id)
         .rows()
 }
 

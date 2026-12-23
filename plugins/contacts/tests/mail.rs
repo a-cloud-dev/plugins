@@ -105,3 +105,41 @@ fn a_label_gives_the_addresses_of_its_contacts_only() {
     );
     assert_eq!(kit.ben().data(&both), json!([]));
 }
+
+#[test]
+fn an_address_missing_at_a_saved_contact_is_suggested_added_and_dismissed() {
+    let mut kit = Kit::start();
+    let id = mira(&mut kit);
+    let to = |address: &str| format!("Holm Mira <{address}>");
+    let (first, second) = ("mira@boat.example", "mira@choir.example");
+    writes(&mut kit, &[&to(first), &to(second)], "Tide");
+    let suits = |kit: &mut Kit| {
+        let people = kit.props("/others")["circle"]["people"].clone();
+        let rows = people.as_array().cloned().unwrap_or_default();
+        let mut found: Vec<(String, Value)> = rows
+            .iter()
+            .map(|one| {
+                let address = one["address"].as_str().unwrap_or_default();
+                (address.to_owned(), one["suits"]["id"].clone())
+            })
+            .collect();
+        found.sort_by(|a, b| a.0.cmp(&b.0));
+        found
+    };
+    let both = [
+        (first.to_owned(), json!(id)),
+        (second.to_owned(), json!(id)),
+    ];
+    assert_eq!(suits(&mut kit), both);
+    let detail = |address: &str| json!({"id": id, "address": address});
+    assert_eq!(
+        kit.ben().post("/details", detail(first)),
+        acloud::pages::Answer::Denied
+    );
+    kit.ada().post("/details", detail(first));
+    kit.post("/details/dismiss", detail(second));
+    assert_eq!(suits(&mut kit), [(second.to_owned(), Value::Null)]);
+    let emails = kit.person(id)["fields"]["emails"].clone();
+    assert_eq!(emails[2], json!({"label": "other", "value": first}));
+    assert_eq!(emails.as_array().map(Vec::len), Some(3));
+}

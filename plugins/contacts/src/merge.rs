@@ -74,7 +74,7 @@ fn writable(books: &Books) -> Vec<Id> {
     own.map(|book| book.mirror).collect()
 }
 
-fn dismissed(person: &str) -> Result<BTreeSet<String>> {
+pub fn dismissed(person: &str) -> Result<BTreeSet<String>> {
     let rows: Vec<(String,)> = statement("SELECT pair FROM dismissed WHERE person = $1 LIMIT 5000")
         .bind(person.to_owned())
         .rows()?;
@@ -376,6 +376,10 @@ pub fn dismiss(books: &Books, person: &str, ids: &[Id]) -> Result<()> {
     for (at, a) in ids.iter().enumerate() {
         pairs.extend(ids[at + 1..].iter().map(|b| pair(*a, *b)));
     }
+    keep_apart(person, &pairs)
+}
+
+pub fn keep_apart(person: &str, pairs: &[String]) -> Result<()> {
     statement(
         "INSERT INTO dismissed (person, pair)
          SELECT $1, value FROM jsonb_array_elements_text($2) ON CONFLICT DO NOTHING",

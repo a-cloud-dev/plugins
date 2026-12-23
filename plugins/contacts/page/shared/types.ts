@@ -65,6 +65,7 @@ export type Person = {
   updated_at: string
   reference: string
   damaged: boolean
+  hidden: boolean
 }
 
 export type Event = { id: number; card: number | null; name: string; kind: 'created' | 'changed' | 'removed'; action: string; who: string | null; mine: boolean; at: string; book: string; restorable: boolean }
@@ -110,6 +111,6 @@ export const canWrite = (book: Book | undefined): boolean => book !== undefined 
 export const canManage = (book: Book): boolean => book.role === 'manage' || book.role === 'owner'
 export const usual = (books: Book[]): Book | undefined => books.find((book) => book.usual && book.role === 'owner') ?? books.find(canWrite)
 
-export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string }
+export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null }
 export type Circle = { known: boolean; people: Mailed[] }
 export type Letter = { id: string; subject: string; sender: string; preview: string; at: string }
