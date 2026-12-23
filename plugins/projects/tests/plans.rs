@@ -192,3 +192,68 @@ fn the_sprints_of_all_projects_tell_what_waits_for_what() {
     assert_eq!(summaries(&program["issues"]), ["Quay of APP"]);
     assert_eq!(program["blockers"], json!([]));
 }
+
+#[test]
+fn scenarios_are_kept_for_one_plan_and_one_person() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("APP");
+    let site = epic(&mut w, "WEB", "Site");
+    let body = |name: &str, start: &str| {
+        json!({"back": "/plan", "scenario": {"name": name, "projects": "APP,WEB",
+            "shifts": [{"id": site, "start": start, "end": "2027-02-20"}]}})
+    };
+    let asked = |w: &mut World, method: Method, address: &str, body: &Value| {
+        matches!(w.app.visit(method, address, body), Answer::Redirect(_))
+    };
+    let route = "/plan/scenarios";
+    assert!(asked(
+        &mut w,
+        Method::Post,
+        route,
+        &body("Later", "2027-02-01")
+    ));
+    assert!(!asked(&mut w, Method::Post, route, &body("Wrong", "soon")));
+    assert!(!asked(
+        &mut w,
+        Method::Post,
+        route,
+        &body(" ", "2027-02-01")
+    ));
+    let held = plan(&mut w, "/plan?projects=WEB,APP")["scenarios"].clone();
+    assert_eq!(held.as_array().unwrap().len(), 1);
+    assert_eq!(held[0]["shifts"][0]["start"], "2027-02-01");
+    assert_eq!(plan(&mut w, "/plan?projects=WEB")["scenarios"], json!([]));
+    let one = format!("{route}/{}", held[0]["id"]);
+    assert!(asked(
+        &mut w,
+        Method::Put,
+        &one,
+        &body("Much later", "2027-02-10")
+    ));
+    w.member("WEB", BEN, "admin");
+    w.member("APP", BEN, "admin");
+    w.act(BEN);
+    assert_eq!(
+        plan(&mut w, "/plan?projects=WEB,APP")["scenarios"],
+        json!([])
+    );
+    let back = json!({"back": "/plan"});
+    assert!(!asked(
+        &mut w,
+        Method::Put,
+        &one,
+        &body("Mine", "2027-02-10")
+    ));
+    assert!(!asked(&mut w, Method::Delete, &one, &back));
+    w.act(ANNA);
+    let held = plan(&mut w, "/plan?projects=WEB,APP")["scenarios"].clone();
+    assert_eq!(held[0]["name"], "Much later");
+    let site = w.read(&format!("/issue/{site}"));
+    assert_eq!(site["issue"]["startDate"], Value::Null);
+    assert!(asked(&mut w, Method::Delete, &one, &back));
+    assert_eq!(
+        plan(&mut w, "/plan?projects=WEB,APP")["scenarios"],
+        json!([])
+    );
+}

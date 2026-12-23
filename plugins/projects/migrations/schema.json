@@ -1,5 +1,5 @@
 {
-  "migration": 29,
+  "migration": 30,
   "floor": 5,
   "tables": [
     {
@@ -1275,6 +1275,51 @@
         {
           "name": "name",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "plan_scenario",
+      "columns": [
+        {
+          "name": "owner_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "projects",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "shifts",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "changed_at",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,

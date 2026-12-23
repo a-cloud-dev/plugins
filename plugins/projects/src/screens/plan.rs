@@ -6,6 +6,7 @@ use crate::planning::calendar::{self, Calendar};
 use crate::planning::plan::{self, Plan};
 use crate::planning::program::{self, Program};
 use crate::planning::releases::{self, ReleaseView};
+use crate::planning::scenarios::ScenarioInput;
 use crate::project::config::{self, Looks};
 
 #[acloud::view]
@@ -52,6 +53,17 @@ pub struct PlanOpen {
     pub projects: String,
     #[serde(default)]
     pub issue: String,
+}
+
+#[acloud::data]
+pub struct ScenarioBody {
+    pub scenario: ScenarioInput,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct Leave {
+    pub back: String,
 }
 
 #[acloud::data]
@@ -117,9 +129,9 @@ pub mod pages {
     use acloud::pages::Answer;
     use acloud::prelude::*;
 
-    use super::{PlanOpen, Shifts};
+    use super::{Leave, PlanOpen, ScenarioBody, Shifts};
     use crate::once;
-    use crate::planning::plan;
+    use crate::planning::{plan, scenarios};
     use crate::screens::return_to;
 
     #[get("/plan")]
@@ -147,5 +159,23 @@ pub mod pages {
         let Shifts { shifts, back } = input.0;
         plan::apply(shifts)?;
         return_to(&back)
+    }
+
+    #[post("/plan/scenarios")]
+    fn keep_scenario(input: Json<ScenarioBody>) -> Result<Answer> {
+        scenarios::keep(input.0.scenario)?;
+        return_to(&input.0.back)
+    }
+
+    #[put("/plan/scenarios/{id}")]
+    fn change_scenario(id: i64, input: Json<ScenarioBody>) -> Result<Answer> {
+        scenarios::change(id, input.0.scenario)?;
+        return_to(&input.0.back)
+    }
+
+    #[delete("/plan/scenarios/{id}")]
+    fn remove_scenario(id: i64, input: Json<Leave>) -> Result<Answer> {
+        scenarios::remove(id)?;
+        return_to(&input.0.back)
     }
 }

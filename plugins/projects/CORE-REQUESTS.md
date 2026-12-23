@@ -27,6 +27,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Columns in a `List` | Epic, status and points should stand below each other, and titles should start at one place. Projects fills labels with spaces, measured for Inter (`page/columns.ts`); it goes when lists can do it. A `Table` has columns but no dragging and no entry line. | `List columns={[{ key, width }]}` for the marks of its rows |
 | `Section` with `facts` in a narrow window | At 375 px, `facts` and `actions` stay beside the heading and squeeze the hint to one word per line. A plugin sees the kind of device but not the width of the window. | `facts` below the heading when the section is narrow |
 | Lines between cards of a `Board` | The sprints of a plan say "HARB-14 comes later" on the card; Jira draws a line from card to card. | `links: [{ from, to, tone }]` |
+| `Timeline`: links of folded rows | A link between two folded children is drawn between their parents and turns red by the parents' dates, though the children fit. | colour by the rows the link names |
 | A `Section` that folds | "Details" of an issue opens and closes with an action at the right of its heading. | `folded`, `onFold`, arrow before the title |
 | New values in a `MultiSelectField` | A new label needs its own field. | `onCreate(text)` |
 | "From Projects" on every page | Says nothing to a person who just chose Projects. | only where content comes from another plugin |

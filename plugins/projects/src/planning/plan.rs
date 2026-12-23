@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use super::roadmap::{self, Roadmap};
+use super::scenarios::{self, ScenarioView};
 use crate::issue::patch::{self, Patch};
 use crate::project::directory::{self, ProjectView};
 use crate::{access, dates, fail};
@@ -39,9 +40,11 @@ pub struct Plan {
     pub roadmap: Roadmap,
     pub sprints: Vec<SprintLoad>,
     pub people: Vec<PersonLoad>,
+    pub scenarios: Vec<ScenarioView>,
 }
 
 #[acloud::data]
+#[derive(Clone)]
 pub struct Shift {
     pub id: i64,
     pub start: String,
@@ -123,17 +126,23 @@ pub fn of(keys: &str) -> Result<Plan> {
         roadmap: roadmap::of(&projects)?,
         sprints: sprints(&projects)?,
         people: people(&projects)?,
+        scenarios: scenarios::list(&projects)?,
         projects,
     })
 }
 
-pub fn apply(shifts: Vec<Shift>) -> Result<()> {
+pub fn not_too_many(shifts: &[Shift]) -> Result<()> {
     if shifts.len() > MOST_MOVES {
         return Err(fail::invalid(
             "At most 200 changes at once.",
             "Höchstens 200 Änderungen auf einmal.",
         ));
     }
+    Ok(())
+}
+
+pub fn apply(shifts: Vec<Shift>) -> Result<()> {
+    not_too_many(&shifts)?;
     for shift in shifts {
         let change = Patch {
             start_date: Some(Some(shift.start)),

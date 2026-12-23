@@ -1,4 +1,4 @@
-import { Button, Callout, Empty, List, ListItem, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Callout, Empty, List, ListItem, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -6,10 +6,11 @@ import { dayOf, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { PlanHead } from './plan-head.tsx'
 import { planLines, shiftedProject, tried, type Shift } from './plan-lines.ts'
+import { AS_PLANNED, ScenarioBar, ScenarioList, scenarioOf } from './plan-scenarios.tsx'
 import { ZOOMS } from './roadmap.tsx'
 import { TimelineNotes } from './timeline-notes.tsx'
 import { Shell } from './shell.tsx'
-import type { Frame, PanelData, PlanData, ProjectView, SprintLoad } from './types.ts'
+import type { Frame, PanelData, PlanData, ProjectView, Scenario, SprintLoad } from './types.ts'
 
 const rounded = (value: number) => Math.round(value * 10) / 10
 
@@ -66,6 +67,13 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
   const [open, setOpen] = useRemember(true, 'plan.open')
   const [trying, setTrying] = useRemember(false, 'plan.trying')
   const [shifts, setShifts] = useRemember<Shift[]>([], 'plan.shifts')
+  const [chosen, setChosen] = useRemember(0, 'plan.scenario')
+  const scenario = scenarioOf(plan.scenarios, chosen, shifts)
+  const load = (next: Scenario | null) => {
+    setChosen(next?.id ?? 0)
+    setShifts(next?.shifts ?? [])
+    if (next !== null) setTrying(true)
+  }
   const projects = frame.projects.filter((project) => plan.projects.includes(project.id))
   const base = asked === '' ? '/plan' : `/plan?projects=${asked}`
   const beside = (key: string) => `${base}${asked === '' ? '?' : '&'}issue=${key}`
@@ -89,7 +97,7 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
     if (keyOf(from) !== '' && keyOf(to) !== '') void act('post', post(`/issues/${from}/links`), { issue: keyOf(to), kind: 'blocks', back })
   }
   const apply = async () => {
-    if (await act('post', post('/plan'), { shifts, back })) setShifts([])
+    if (await act('post', post('/plan'), { shifts, back })) load(null)
   }
   const several = projects.length > 1
   const markers = roadmap.milestones.map(({ date, name, projectId }) => ({ date, label: several ? `${projects.find((project) => project.id === projectId)?.key ?? ''} ${name}` : name }))
@@ -102,16 +110,11 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
           <ToggleChip label={t('prj.roadmap.open')} pressed={open} onChange={setOpen} />
           <ToggleChip label={t('prj.plan.try')} pressed={trying} onChange={setTrying} />
         </Row>
-        {trying || shifts.length > 0 ? (
-          <Row gap={2} wrap>
-            <Text tone="muted">{shifts.length === 0 ? t('prj.plan.tryHint') : plural('prj.plan.tried', shifts.length)}</Text>
-            {shifts.length === 0 ? null : <Button variant="filled" onPress={() => void apply()}>{t('prj.plan.apply')}</Button>}
-            {shifts.length === 0 ? null : <Button variant="outlined" onPress={() => setShifts([])}>{t('prj.plan.discard')}</Button>}
-          </Row>
-        ) : null}
+        {trying || shifts.length > 0 ? <ScenarioBar shifts={shifts} scenario={scenario} asked={asked} back={back} act={act} onApply={() => void apply()} onDiscard={() => load(null)} /> : null}
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {roadmap.epics.length === 0 ? <Empty icon="bolt" title={t('prj.roadmap.empty')} body={t('prj.plan.emptyBody')} /> : <Timeline label={t('prj.nav.plan')} column={t('prj.report.col.issues')} scale={ZOOMS.find((id) => id === zoom) ?? 'month'} rows={rows} links={links} markers={markers} empty={t('prj.roadmap.allDone')} onOpen={openRow} onMove={move} onLink={link} />}
         <TimelineNotes overlaps={overlaps} undated={undated} onOpen={(key) => void visit('get', get(beside(key) as '/plan'))} />
+        <ScenarioList plan={plan} projects={projects} chosen={scenario?.id ?? (shifts.length === 0 ? AS_PLANNED : undefined)} onChoose={load} />
         <Capacity sprints={plan.sprints} projects={projects} />
         <Loads people={plan.people} />
       </Stack>

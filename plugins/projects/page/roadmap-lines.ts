@@ -40,7 +40,8 @@ export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Dated[], op
     return end === undefined || start === undefined ? 0 : Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS) + 1)
   }
   const shown = roadmap.links.map(({ source, target }) => ({ source: String(source), target: String(target) })).filter(({ source, target }) => places.has(source) && places.has(target))
-  const pairs = shown.map((link) => ({ link, days: late(link.source, link.target), first: bars.get(link.source), second: bars.get(link.target) }))
+  const hasDates = (id: string) => places.get(id)?.start !== undefined
+  const pairs = shown.filter(({ source, target }) => hasDates(source) && hasDates(target)).map((link) => ({ link, days: late(link.source, link.target), first: bars.get(link.source), second: bars.get(link.target) }))
   const over = pairs.filter(({ days, first, second }) => days > 0 && (first?.resolved || second?.resolved))
   return {
     rows,
