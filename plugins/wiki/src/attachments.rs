@@ -42,7 +42,7 @@ fn matches_signature(media_type: &str, head: &[u8]) -> bool {
     }
 }
 
-fn clean_name(name: &str) -> String {
+pub fn clean_name(name: &str) -> String {
     let base = name.rsplit(['/', '\\']).next().unwrap_or_default();
     let allowed = |c: &char| !c.is_control() && !"\"<>:|?*".contains(*c);
     let clean: String = base.chars().filter(allowed).take(200).collect();
@@ -88,13 +88,18 @@ pub fn rows(found: &[Attachment]) -> Vec<AttachmentRow> {
     shown.collect()
 }
 
-pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
+pub fn fits(file: &Blob) -> Result<()> {
     if file.size > MOST_BYTES {
         return Err(refuse(
             "A file can have at most 25 MB",
             "Eine Datei darf höchstens 25 MB haben",
         ));
     }
+    Ok(())
+}
+
+pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
+    fits(file)?;
     let count = Attachment::query()
         .filter(Attachment::PAGE.eq(page))
         .count()?;
@@ -143,6 +148,14 @@ pub fn take(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
     Ok(())
 }
 
+pub fn elsewhere(access: &Access, blob: &str) -> Result<Option<Attachment>> {
+    let found = Attachment::query()
+        .filter(Attachment::BLOB.eq(blob.to_owned()))
+        .all()?;
+    let mut seen = found.into_iter();
+    Ok(seen.find(|one| access.page(one.page, Role::View).is_ok()))
+}
+
 pub fn adopt(access: &Access, page: Id, doc: &Value, files: &[Blob]) -> Result<()> {
     let wanted = document::extract(doc).uploads;
     if wanted.is_empty() {
@@ -157,19 +170,14 @@ pub fn adopt(access: &Access, page: Id, doc: &Value, files: &[Blob]) -> Result<(
             keep(page, access.me(), file)?;
             continue;
         }
-        let elsewhere = Attachment::query()
-            .filter(Attachment::BLOB.eq(blob))
-            .first()?;
-        if let Some(found) = elsewhere
-            && access.page(found.page, Role::View).is_ok()
-        {
+        if let Some(found) = elsewhere(access, &blob)? {
             copy_one(&found, page)?;
         }
     }
     Ok(())
 }
 
-fn copy_one(from: &Attachment, page: Id) -> Result<Attachment> {
+pub fn copy_one(from: &Attachment, page: Id) -> Result<Attachment> {
     Attachment::insert(NewAttachment {
         page,
         owner: from.owner.clone(),
@@ -205,7 +213,7 @@ pub fn delete(access: &Access, id: Id) -> Result<Id> {
     Ok(page.id)
 }
 
-fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {
+pub fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {
     let used: Vec<(String,)> = statement(
         "SELECT DISTINCT blob FROM attachment WHERE blob IN (SELECT jsonb_array_elements_text($1))",
     )
@@ -213,6 +221,8 @@ fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {
     .rows()?;
     blobs.retain(|blob| used.iter().all(|(found,)| found != blob));
     crate::filed::forget(&blobs)?;
+    let lent = crate::templates::files::in_use(&blobs)?;
+    blobs.retain(|blob| !lent.contains(blob));
     if blobs.len() <= MOST_RELEASED {
         return blobs.iter().try_for_each(|blob| blobs::release(blob));
     }

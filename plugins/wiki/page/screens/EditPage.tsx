@@ -1,6 +1,7 @@
 import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, RichText, Row, Spacer, StatusChip, Text, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
+import { Newer } from '../page/Newer.tsx'
 import { PublishNote } from '../page/PublishNote.tsx'
 import { StatusLine } from '../page/StatusLine.tsx'
 import { Templates } from '../page/Templates.tsx'
@@ -23,21 +24,6 @@ function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () =>
         <Button onPress={onLook}>{t('publish.look')}</Button>
         <Button variant="danger" disabled={busy} onPress={onPublish}>
           {t('publish.overwrite')}
-        </Button>
-      </Row>
-    </Callout>
-  )
-}
-
-function Newer({ text }: { text: Writing }) {
-  const t = useT()
-  return (
-    <Callout tone="warning" title={t('newer.title')}>
-      <Text>{t('newer.help')}</Text>
-      <Row gap={2}>
-        <Button onPress={text.takeOther}>{t('newer.take')}</Button>
-        <Button variant="danger" onPress={text.keepMine}>
-          {t('newer.keep')}
         </Button>
       </Row>
     </Callout>
@@ -163,7 +149,7 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
       </AppHeader>
       {titled && asking === null ? <Hotkey keys="mod+enter" label={t('publish')} onPress={() => void text.publish()} /> : null}
       <Asking data={data} text={text} act={act} asking={asking} setAsking={setAsking} />
-      {text.newer ? <Newer text={text} /> : null}
+      {text.newer ? <Newer onTake={text.takeOther} onKeep={text.keepMine} /> : null}
       {text.conflict ? <Conflict busy={act.busy} onPublish={() => void text.overwrite()} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
       {draft.publish_at === null ? null : <Planned at={draft.publish_at} busy={act.busy} onCancel={() => void act.run('delete', `/pages/${id}/plan`)} />}
       {data.old === null ? null : <Old draft={data.old} busy={act.busy} onDelete={() => void act.run('delete', `/pages/${id}/draft/old`)} />}

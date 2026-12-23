@@ -28,7 +28,7 @@ export const moving = {
   'import.files': "Files or one zip archive",
   'import.help': "A zip archive becomes a whole tree of pages: exports of Confluence (XML or HTML), of this wiki, and folders of Markdown files. Single Word, Markdown, HTML or text files become one page each. Google Docs and LibreOffice save Word files, too.",
   'import.many': "Import {n} files",
-  'newer.help': "This draft was changed in another window. Your words here are not saved yet. Which text should stay?",
+  'newer.help': "This text was changed in another window. Your words here are not saved yet. Which text should stay?",
   'newer.keep': "Keep the text of this window",
   'newer.take': "Load the newer text",
   'newer.title': "Two texts",

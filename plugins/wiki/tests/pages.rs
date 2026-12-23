@@ -250,9 +250,9 @@ fn templates_make_pages_and_belong_to_one_space() {
     assert_eq!(wiki.post("/pages", foreign), Answer::NotFound);
     let path = format!("/spaces/ONE/templates/{id}");
     wiki.grant("ONE", "user", "2", "comment");
-    let new = json!({"title": "Standup"});
+    let new = json!({"title": "Standup", "emoji": "", "doc": crate::kit::text("x"), "force": true});
     assert_eq!(wiki.ben().put(&path, new.clone()), Answer::Denied);
-    assert_eq!(wiki.ada().put(&path, new), Answer::Done);
+    assert!(matches!(wiki.ada().put(&path, new), Answer::Redirect(_)));
     assert_eq!(wiki.data("/spaces/ONE/templates")[24]["title"], "Standup");
     assert_eq!(wiki.delete(&path), Answer::Done);
 }

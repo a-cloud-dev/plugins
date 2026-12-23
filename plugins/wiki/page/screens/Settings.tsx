@@ -1,4 +1,4 @@
-import { AppHeader, Avatar, Button, Form, IconButton, List, ListItem, Row, Section, Select, Spacer, Stack, Tag, TextField, useForm, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Avatar, Button, Form, IconButton, List, ListItem, Row, Section, Select, Spacer, Stack, Tag, TextField, useForm, useState, useT, useVisit } from '@a-cloud/ui'
 import { PeoplePicker } from '../dialogs/PeoplePicker.tsx'
 import { put } from '../generated.ts'
 import { useAct, type Act } from '../shared/act.ts'
@@ -69,34 +69,28 @@ function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
 
 function Templates({ space, templates, act }: { space: Space; templates: TemplateRow[]; act: Act }) {
   const t = useT()
-  const [editing, setEditing] = useState<number | null>(null)
+  const visit = useVisit()
   const [doomed, setDoomed] = useState<TemplateRow | null>(null)
   const path = (row: TemplateRow) => `/spaces/${space.key}/templates/${row.custom}`
   const remove = (row: TemplateRow) => void act.run('delete', path(row)).then(() => setDoomed(null))
-  const rename = async (row: TemplateRow, title: string) => {
-    if (await act.run('put', path(row), { title, description: row.description }, t('saved'))) setEditing(null)
-  }
   return (
-    <Section title={t('settings.templates')} hint={t('settings.templates.hint')}>
+    <Section title={t('settings.templates')} hint={t('settings.templates.hint')} actions={[{ id: 'new', label: t('template.new') }]} onAction={() => void visit('get', `/spaces/${space.key}/template`)}>
       {doomed ? <Confirm question={fill(t('settings.templates.sure'), { title: doomed.title })} action={t('settings.templates.delete')} busy={act.busy} onConfirm={() => remove(doomed)} onCancel={() => setDoomed(null)} /> : null}
       <List empty={t('settings.templates.empty')}>
-        {templates.map((row) =>
-          row.custom === editing ? (
-            <TextField key={row.id} label={t('page.title')} value={row.title} autoFocus onCommit={(title) => void rename(row, title)} />
-          ) : (
-            <ListItem
-              key={row.id}
-              title={row.title}
-              description={row.description}
-              leading={[{ kind: 'text', text: row.emoji || '📄' }]}
-              actions={[
-                { id: 'edit', icon: 'edit', label: t('settings.templates.edit') },
-                { id: 'delete', icon: 'trash', label: t('settings.templates.delete'), danger: true },
-              ]}
-              onAction={(action) => (action === 'edit' ? setEditing(row.custom) : setDoomed(row))}
-            />
-          ),
-        )}
+        {templates.map((row) => (
+          <ListItem
+            key={row.id}
+            title={row.title}
+            description={row.description}
+            leading={[{ kind: 'text', text: row.emoji || '📄' }]}
+            to={`${path(row)}/edit`}
+            actions={[
+              { id: 'edit', icon: 'edit', label: t('settings.templates.edit') },
+              { id: 'delete', icon: 'trash', label: t('settings.templates.delete'), danger: true },
+            ]}
+            onAction={(action) => (action === 'edit' ? void visit('get', `${path(row)}/edit`) : setDoomed(row))}
+          />
+        ))}
       </List>
     </Section>
   )

@@ -1,6 +1,6 @@
 # Wiki, 2026-12-23
 
-**Now:** a walk through what is used less found two losses, both mended: several files chosen at once in "Attach file" or in the import, of which only the first arrived, and comments not sent yet, which were gone when the panel closed or the page was left. The first one can hit every plugin with `FileField multiple`, see `CORE-REQUESTS.md`, section 8. The search now also finds words inside PDF, Excel, PowerPoint and OpenDocument files; the plugin reads them itself. The review of 09d08c7 had nothing to mend. Walked again on the server a2f98fe7: the ten tasks, two windows and comments, nothing failed; the wiki has no `Surface`.
+**Now:** own templates can be written and changed, text included; before, only their name. Three faults with pictures in them are mended: they were lost with the page they came from, did not come along from a restricted page, and were missing in a new page until it was published (migration 20 brings the old ones along). Before that: words inside PDF, Excel, PowerPoint and OpenDocument files are found, several files chosen at once all arrive, comments not sent yet are kept. The review of 09d08c7 had nothing to mend; walked on the server a2f98fe7.
 
 **Next:** marked words and ticked rows as soon as the pair is there.
 

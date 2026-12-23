@@ -1,4 +1,4 @@
-#[acloud::pages(with = [crate::exchange::handlers, crate::transfer::routes::handlers])]
+#[acloud::pages(with = [crate::exchange::handlers, crate::templates::routes::handlers, crate::transfer::routes::handlers])]
 mod handlers {
     use acloud::ErrorKind;
     use acloud::directory::PartyKind;
@@ -20,7 +20,7 @@ mod handlers {
     use crate::social::{self, Mark};
     use crate::spaces::{self, SpaceInput};
     use crate::tasks::{self, TaskFilter};
-    use crate::templates::{self, TemplateInput};
+    use crate::templates;
     use crate::{
         asking, attachments, blog, details, feed, moves, pages, planned, removal, search, tree,
         versions, views,
@@ -138,34 +138,6 @@ mod handlers {
             has_more,
         })?;
         Ok(crate::live::with_blog(answer, space.id))
-    }
-
-    #[get("/spaces/{key}/templates", read_only)]
-    fn space_templates(key: String, spoken: Query<Spoken>) -> Result<Answer> {
-        let access = Access::load()?.speaking(&spoken.language);
-        let space = frame::by_key(&access, &key)?;
-        data(&templates::list(&access, space.id)?)
-    }
-
-    #[get("/spaces/{key}/templates/{id}", read_only)]
-    fn preview_template(key: String, id: String, spoken: Query<Spoken>) -> Result<Answer> {
-        let access = Access::load()?.speaking(&spoken.language);
-        let space = frame::by_key(&access, &key)?;
-        data(&templates::preview(&access, space.id, &id)?)
-    }
-
-    #[put("/spaces/{key}/templates/{id}")]
-    fn rename_template(key: String, id: Id, input: Json<TemplateInput>) -> Result<Answer> {
-        let access = Access::load()?;
-        templates::rename(&access, frame::by_key(&access, &key)?.id, id, &input)?;
-        Ok(done())
-    }
-
-    #[delete("/spaces/{key}/templates/{id}")]
-    fn delete_template(key: String, id: Id) -> Result<Answer> {
-        let access = Access::load()?;
-        templates::delete(&access, frame::by_key(&access, &key)?.id, id)?;
-        Ok(done())
     }
 
     #[get("/spaces/{key}/settings", read_only)]
@@ -311,12 +283,6 @@ mod handlers {
     #[put("/pages/{id}/restrictions")]
     fn restrict(id: Id, input: Json<RestrictionInput>) -> Result<Answer> {
         restrictions::set(&Access::load()?, id, &input)?;
-        Ok(done())
-    }
-
-    #[post("/pages/{id}/template")]
-    fn save_template(id: Id, input: Json<TemplateInput>) -> Result<Answer> {
-        templates::save(&Access::load()?, id, &input)?;
         Ok(done())
     }
 

@@ -134,6 +134,7 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
         blog::make(&page, None)?;
     }
     social::add_labels(page.id, &template.labels)?;
+    templates::give(&input.template, page.id)?;
     Draft::insert(NewDraft {
         page: page.id,
         person: access.me().to_owned(),
@@ -165,6 +166,7 @@ pub fn use_template(access: &Access, id: Id, (template, values): (&str, &Values)
     let mut loaded = templates::load(access, page.space, template)?;
     loaded.fill(values);
     social::add_labels(id, &loaded.labels)?;
+    templates::give(template, id)?;
     WikiPage {
         emoji: loaded.emoji.clone(),
         ..page

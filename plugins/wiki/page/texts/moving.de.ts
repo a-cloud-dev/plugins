@@ -28,7 +28,7 @@ export const moving = {
   'import.files': "Dateien oder ein Zip-Archiv",
   'import.help': "Aus einem Zip-Archiv wird ein ganzer Seitenbaum: Exporte aus Confluence (XML oder HTML), aus diesem Wiki und Ordner mit Markdown-Dateien. Einzelne Word-, Markdown-, HTML- oder Textdateien werden je eine Seite. Auch Google Docs und LibreOffice speichern Word-Dateien.",
   'import.many': "{n} Dateien importieren",
-  'newer.help': "Dieser Entwurf wurde in einem anderen Fenster geändert. Deine Wörter hier sind noch nicht gespeichert. Welcher Text soll bleiben?",
+  'newer.help': "Dieser Text wurde in einem anderen Fenster geändert. Deine Wörter hier sind noch nicht gespeichert. Welcher Text soll bleiben?",
   'newer.keep': "Text aus diesem Fenster behalten",
   'newer.take': "Neueren Text laden",
   'newer.title': "Zwei Texte",

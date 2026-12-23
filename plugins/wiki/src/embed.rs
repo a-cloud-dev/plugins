@@ -47,9 +47,13 @@ fn walk(node: &mut Value, held: &[Attachment], budget: &mut Budget) -> Result<()
     Ok(())
 }
 
-pub fn pictures(page: Id, mut doc: Value, budget: &mut Budget) -> Result<Value> {
+pub fn drawn(held: &[Attachment], mut doc: Value, budget: &mut Budget) -> Result<Value> {
     if doc.is_object() {
-        walk(&mut doc, &attachments::of(page)?, budget)?;
+        walk(&mut doc, held, budget)?;
     }
     Ok(doc)
+}
+
+pub fn pictures(page: Id, doc: Value, budget: &mut Budget) -> Result<Value> {
+    drawn(&attachments::of(page)?, doc, budget)
 }

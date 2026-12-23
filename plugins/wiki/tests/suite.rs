@@ -10,6 +10,7 @@ mod digest;
 mod drafts;
 mod feed;
 mod fills;
+mod forms;
 mod kit;
 mod pages;
 mod papers;

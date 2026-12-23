@@ -1,3 +1,7 @@
+pub mod editing;
+pub mod files;
+pub mod routes;
+
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
@@ -6,7 +10,7 @@ use crate::builtins::BUILTINS;
 use crate::gaps::Values;
 use crate::language::{pick, refuse};
 use crate::tables::{NewTemplate, Template};
-use crate::{content, document as text, gaps, social};
+use crate::{attachments, content, document as text, gaps, social};
 
 #[data]
 pub struct Loaded {
@@ -91,7 +95,19 @@ pub fn custom(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
 
 pub fn preview(access: &Access, space: Id, id: &str) -> Result<Loaded> {
     access.require_space(space, Role::View)?;
-    load(access, space, id)
+    let mut loaded = load(access, space, id)?;
+    if let Some(number) = own(id) {
+        loaded.doc = files::drawn(number, loaded.doc)?;
+    }
+    Ok(loaded)
+}
+
+fn own(id: &str) -> Option<Id> {
+    id.strip_prefix("custom:")?.parse().ok()
+}
+
+pub fn give(id: &str, page: Id) -> Result<()> {
+    own(id).map_or(Ok(()), |number| files::give(number, page))
 }
 
 pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
@@ -110,8 +126,7 @@ pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
             Vec::new(),
         ));
     }
-    let number: Id = id.strip_prefix("custom:").unwrap_or_default().parse()?;
-    let found = in_space(space, number)?;
+    let found = in_space(space, own(id).ok_or_else(Error::not_found)?)?;
     let labels = found.labels.map(|labels| labels.0).unwrap_or_default();
     Ok(Loaded::new(
         &found.title,
@@ -145,34 +160,25 @@ pub fn save(access: &Access, page: Id, input: &TemplateInput) -> Result<Id> {
     let page = access.page(page, Role::Edit)?.page;
     access.require_open_space(page.space, Role::Edit)?;
     let (title, description) = clean(input)?;
+    let doc = content::shown_doc(access, &page)?;
     let made = Template::insert(NewTemplate {
         space: page.space,
         owner: access.me().to_owned(),
         title,
         emoji: page.emoji.clone(),
         description,
-        doc: Json(content::shown_doc(access, &page)?),
+        doc: Json(doc.clone()),
         created_at: Timestamp::now(),
         labels: Some(Json(social::labels_of(page.id)?)),
     })?;
+    files::borrow(made.id, &doc, &attachments::of(page.id)?)?;
     Ok(made.id)
-}
-
-pub fn rename(access: &Access, space: Id, id: Id, input: &TemplateInput) -> Result<()> {
-    access.require_open_space(space, Role::Edit)?;
-    let (title, description) = clean(input)?;
-    let found = in_space(space, id)?;
-    Template {
-        title,
-        description,
-        ..found
-    }
-    .update()?;
-    Ok(())
 }
 
 pub fn delete(access: &Access, space: Id, id: Id) -> Result<()> {
     access.require_open_space(space, Role::Edit)?;
     in_space(space, id)?;
-    Template::delete(id)
+    let left = files::of(id)?.into_iter().map(|one| one.blob).collect();
+    Template::delete(id)?;
+    attachments::release_if_unused(left)
 }
