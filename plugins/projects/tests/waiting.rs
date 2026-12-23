@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 fn say(w: &mut World, issue: i64, text: &str) {
     w.send(

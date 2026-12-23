@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::{Value, json};
-use common::*;
 use projects::signals::{ITEM_CHANGED, ITEM_REMOVED, PROJECT_REMOVED};
 
 #[test]

@@ -62,6 +62,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 
 | Seen | Effect |
 | --- | --- |
+| `#[event]` asks for a `///` sentence, `xtask verify --rules plugin` forbids every comment | A plugin with an event can never be green. `comments` could let the line above `#[event]` pass, or the sentence becomes `#[event("…")]`. |
 | Installing takes over 30 s while the machine is busy | `acloud-plugin dev` says "Server Error" although the install would finish. |
 | First view right after an install under load | "This app page stopped". It has not come back with the release server. |
 | The test kit has one organisation and one connection | Two people who change the same rank at the same time cannot be tested. |

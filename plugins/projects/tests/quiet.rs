@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::{ANNA, BEN, MIA, World, doc};
 use acloud::serde_json::json;
-use common::{ANNA, BEN, MIA, World, doc};
 
 fn told(w: &mut World, issue: i64, words: &str) -> usize {
     w.act(ANNA);

@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::{ANNA, BEN, World};
 use acloud::serde_json::{Value, json};
-use common::{ANNA, BEN, World};
 
 fn keys(issues: &Value) -> Vec<i64> {
     let rows = issues.as_array().unwrap().iter();

@@ -1,11 +1,7 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 const DAY: i64 = 86_400;
 const FRIDAY: i64 = 1_798_761_600 - 7 * DAY;

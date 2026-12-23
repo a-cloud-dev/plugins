@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 #[test]
 fn people_outside_a_project_cannot_see_it_or_its_keys() {

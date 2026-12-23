@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::{ANNA, BEN, MIA, World, doc};
 use acloud::serde_json::{Value, json};
-use common::{ANNA, BEN, MIA, World, doc};
 
 fn rights(comment: i32, others: i32) -> Value {
     json!({"rights": {"comment": comment, "sprints": others, "archive": others, "remove": others}})

@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 41 equal, 18 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 154 tests of the server and 58 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 41 equal, 18 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 162 tests of the server and 58 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 

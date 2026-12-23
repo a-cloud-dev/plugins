@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::json;
-use common::*;
 
 #[test]
 fn a_copy_takes_the_fields_the_links_and_the_subtasks() {

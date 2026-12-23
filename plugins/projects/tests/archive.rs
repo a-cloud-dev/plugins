@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::{ANNA, BEN, World};
 use acloud::serde_json::{Value, json};
-use common::{ANNA, BEN, World};
 
 fn found(w: &mut World, query: &str) -> Vec<String> {
     let query = query.replace(' ', "%20").replace('=', "%3D");
@@ -18,8 +14,13 @@ fn patch(w: &mut World, id: i64, change: &Value) -> u16 {
     w.app.patch(&format!("/issue/{id}"), change).status
 }
 
-#[test]
-fn an_archived_issue_leaves_lists_and_cannot_be_changed_until_restored() {
+struct Rope {
+    kept: i64,
+    gone: i64,
+    below: i64,
+}
+
+fn archived() -> (World, Rope) {
     let mut w = World::new();
     w.project("ARC");
     w.member("ARC", BEN, "member");
@@ -31,6 +32,12 @@ fn an_archived_issue_leaves_lists_and_cannot_be_changed_until_restored() {
     assert_eq!(patch(&mut w, gone, &json!({"archived": true})), 403);
     w.act(ANNA);
     assert_eq!(patch(&mut w, gone, &json!({"archived": true})), 200);
+    (w, Rope { kept, gone, below })
+}
+
+#[test]
+fn an_archived_issue_leaves_every_list_with_what_is_below_it() {
+    let (mut w, _) = archived();
     assert_eq!(found(&mut w, "project = ARC"), ["ARC-1"]);
     assert_eq!(found(&mut w, "text ~ rope"), Vec::<String>::new());
     assert_eq!(
@@ -48,6 +55,11 @@ fn an_archived_issue_leaves_lists_and_cannot_be_changed_until_restored() {
     assert_eq!(board["issues"].as_array().unwrap().len(), 1);
     assert_eq!(w.read("/ARC/backlog")["total"], 1);
     assert_eq!(w.read("/quick?q=rope"), json!([]));
+}
+
+#[test]
+fn an_archived_issue_cannot_be_changed_until_restored() {
+    let (mut w, Rope { kept, gone, below }) = archived();
     let shown = w.read(&format!("/issue/{gone}"));
     assert_eq!(
         (&shown["issue"]["archived"], &shown["mayEdit"]),

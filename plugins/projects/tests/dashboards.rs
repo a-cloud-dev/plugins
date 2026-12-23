@@ -1,11 +1,7 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::{ANNA, BEN, World};
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use common::{ANNA, BEN, World};
 
 fn titles(shown: &Value) -> Vec<String> {
     let list = shown.as_array().unwrap().iter();
@@ -21,8 +17,7 @@ fn gadget(title: &str, kind: &str, more: &Value) -> Value {
     made
 }
 
-#[test]
-fn a_dashboard_is_named_shared_and_changed_only_by_its_owner() {
+fn team() -> (World, i64) {
     let mut w = World::new();
     w.project("DBO");
     w.issue("DBO", "One");
@@ -40,6 +35,12 @@ fn a_dashboard_is_named_shared_and_changed_only_by_its_owner() {
             json!({"action": "addGadget", "dashboard": team, "gadget": made}),
         );
     }
+    (w, team)
+}
+
+#[test]
+fn a_dashboard_is_named_and_its_gadgets_are_moved_and_changed() {
+    let (mut w, team) = team();
     let path = format!("/dashboard?id={team}");
     let shown = w.read(&path);
     assert_eq!(titles(&shown), ["A", "B", "C"]);
@@ -57,7 +58,13 @@ fn a_dashboard_is_named_shared_and_changed_only_by_its_owner() {
     assert_eq!(titles(&shown), ["A", "Last", "B"]);
     assert_eq!(shown[1]["buckets"][0]["count"], 1);
     assert_eq!(titles(&w.read("/dashboard")), ["First"]);
+}
 
+#[test]
+fn a_shared_dashboard_is_changed_only_by_its_owner() {
+    let (mut w, team) = team();
+    let path = format!("/dashboard?id={team}");
+    let last = w.read(&path)[2]["gadget"]["id"].clone();
     w.act(BEN);
     assert_eq!(w.get(&path).status, 404);
     w.act(ANNA);

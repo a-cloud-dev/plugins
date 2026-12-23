@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 fn patch(w: &mut World, id: i64, body: Value) {
     let response = w.app.patch(&format!("/issue/{id}"), &body);
@@ -33,6 +29,59 @@ fn two_projects() -> (World, [i64; 2]) {
     (w, [a, b])
 }
 
+const FINDS: &[(&str, &[&str])] = &[
+    ("project = OPS", &["OPS-1"]),
+    ("statusCategory = done", &["WEB-2"]),
+    (
+        "labels = ui or key = OPS-1 order by key asc",
+        &["OPS-1", "WEB-1"],
+    ),
+    ("text ~ 'LOGIN' AND due < 2021-01-01", &["WEB-1"]),
+    (
+        "assignee is empty and project in (WEB) and type not in (Bug)",
+        &["WEB-2"],
+    ),
+    ("priority >= high", &["WEB-1"]),
+    ("assignee = Ben", &["WEB-1"]),
+    (
+        "resolution = unresolved order by key desc",
+        &["WEB-1", "OPS-1"],
+    ),
+    ("not (project = WEB or project = nowhere)", &["OPS-1"]),
+    (
+        "project = WEB order by assignee asc, key asc",
+        &["WEB-1", "WEB-2"],
+    ),
+    ("due is not empty", &["WEB-1"]),
+    ("labels = UI and labels = ui", &["WEB-1"]),
+    ("labels = ui and labels = api", &[]),
+    ("not labels = ui and project = WEB", &["WEB-2"]),
+    ("labels is empty order by key", &["OPS-1", "WEB-2"]),
+    ("due != 2020-01-01 order by key", &["OPS-1", "WEB-2"]),
+    ("not due > 2019-01-01 order by key", &["OPS-1", "WEB-2"]),
+    ("due >= 2020-01-01 and due <= 2020-01-01", &["WEB-1"]),
+    ("due > 2020-01-01", &[]),
+    ("priority in (highest, lowest)", &["WEB-1"]),
+    ("priority != highest order by key", &["OPS-1", "WEB-2"]),
+    (
+        "key in (WEB-2, OPS-1, WEB-99) order by key",
+        &["OPS-1", "WEB-2"],
+    ),
+    ("resolution != unresolved", &["WEB-2"]),
+    (
+        "text ~ page and text ~ login and text ~ broken and text ~ gin",
+        &["WEB-1"],
+    ),
+    (
+        "text ~ login or text ~ rotate order by key",
+        &["OPS-1", "WEB-1"],
+    ),
+    ("summary !~ login order by key", &["OPS-1", "WEB-2"]),
+    ("sprint in (openSprints(), futureSprints())", &[]),
+    ("sprint is empty and sprint is not empty", &[]),
+    ("points > 1", &[]),
+];
+
 #[test]
 fn the_query_language_filters_and_sorts() {
     let (mut w, _) = two_projects();
@@ -45,59 +94,8 @@ fn the_query_language_filters_and_sorts() {
     );
     assert!(w.found("project = OPS").is_empty());
     w.act(ANNA);
-    for (query, expected) in [
-        ("project = OPS", vec!["OPS-1"]),
-        ("statusCategory = done", vec!["WEB-2"]),
-        (
-            "labels = ui or key = OPS-1 order by key asc",
-            vec!["OPS-1", "WEB-1"],
-        ),
-        ("text ~ 'LOGIN' AND due < 2021-01-01", vec!["WEB-1"]),
-        (
-            "assignee is empty and project in (WEB) and type not in (Bug)",
-            vec!["WEB-2"],
-        ),
-        ("priority >= high", vec!["WEB-1"]),
-        ("assignee = Ben", vec!["WEB-1"]),
-        (
-            "resolution = unresolved order by key desc",
-            vec!["WEB-1", "OPS-1"],
-        ),
-        ("not (project = WEB or project = nowhere)", vec!["OPS-1"]),
-        (
-            "project = WEB order by assignee asc, key asc",
-            vec!["WEB-1", "WEB-2"],
-        ),
-        ("due is not empty", vec!["WEB-1"]),
-        ("labels = UI and labels = ui", vec!["WEB-1"]),
-        ("labels = ui and labels = api", vec![]),
-        ("not labels = ui and project = WEB", vec!["WEB-2"]),
-        ("labels is empty order by key", vec!["OPS-1", "WEB-2"]),
-        ("due != 2020-01-01 order by key", vec!["OPS-1", "WEB-2"]),
-        ("not due > 2019-01-01 order by key", vec!["OPS-1", "WEB-2"]),
-        ("due >= 2020-01-01 and due <= 2020-01-01", vec!["WEB-1"]),
-        ("due > 2020-01-01", vec![]),
-        ("priority in (highest, lowest)", vec!["WEB-1"]),
-        ("priority != highest order by key", vec!["OPS-1", "WEB-2"]),
-        (
-            "key in (WEB-2, OPS-1, WEB-99) order by key",
-            vec!["OPS-1", "WEB-2"],
-        ),
-        ("resolution != unresolved", vec!["WEB-2"]),
-        (
-            "text ~ page and text ~ login and text ~ broken and text ~ gin",
-            vec!["WEB-1"],
-        ),
-        (
-            "text ~ login or text ~ rotate order by key",
-            vec!["OPS-1", "WEB-1"],
-        ),
-        ("summary !~ login order by key", vec!["OPS-1", "WEB-2"]),
-        ("sprint in (openSprints(), futureSprints())", vec![]),
-        ("sprint is empty and sprint is not empty", vec![]),
-        ("points > 1", vec![]),
-    ] {
-        assert_eq!(w.found(query), expected, "{query}");
+    for (query, expected) in FINDS {
+        assert_eq!(w.found(query), *expected, "{query}");
     }
     assert_eq!(
         w.found("updated > -1d AND created >= startOfDay()").len(),

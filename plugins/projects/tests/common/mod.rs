@@ -1,5 +1,3 @@
-#![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
-
 use acloud::http::Response;
 use acloud::serde_json::{Value, json};
 use acloud::testing::TestApp;

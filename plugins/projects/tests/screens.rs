@@ -1,11 +1,7 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 fn open(w: &mut World, address: &str) -> (String, Value) {
     match w.app.visit(Method::Get, address, &json!({})) {

@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::{World, keys};
 use acloud::serde_json::{Value, json};
-use common::{World, keys};
 
 fn names(list: &Value) -> Vec<&str> {
     let list = list.as_array().unwrap();
@@ -56,7 +52,7 @@ fn many_issues_go_to_the_top_or_the_bottom_and_keep_their_order() {
         json!({"ids": [ids[2], ids[0]], "place": "bottom"}),
     );
     assert_eq!(order(&mut w), ["RNK-5", "RNK-2", "RNK-4", "RNK-3", "RNK-1"]);
-    w.act(common::BEN);
+    w.act(crate::common::BEN);
     let refused = w.send("/issue/bulk", json!({"ids": [ids[0]], "place": "top"}));
     assert_eq!(refused["failed"], 1);
 }

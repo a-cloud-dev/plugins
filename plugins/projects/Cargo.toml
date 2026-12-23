@@ -3,6 +3,11 @@ name = "projects"
 version = "3.0.0"
 edition = "2024"
 publish = false
+autotests = false
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
@@ -32,3 +37,13 @@ acloud = { path = "../../../sdk/crates/acloud" }
 [lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"

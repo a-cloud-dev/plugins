@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 fn change(w: &mut World, key: &str, body: Value) -> u16 {
     w.app.post(&format!("/{key}/config"), &body).status
@@ -212,8 +208,7 @@ fn a_flag_is_set_found_and_taken_away() {
     assert!(w.found("flagged is not empty").is_empty());
 }
 
-#[test]
-fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
+fn voyage() -> (World, i64, Vec<i64>) {
     let mut w = World::new();
     w.send("/", json!({"key": "REP", "name": "Pier", "kind": "scrum"}));
     let sprint = w.send("/REP/sprints", json!({}))["id"].as_i64().unwrap();
@@ -236,6 +231,12 @@ fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
     }
     let entry = json!({"minutes": 30, "workedOn": "2026-12-01", "note": ""});
     w.send(&format!("/issue/{}/worklogs", ids[0]), entry);
+    (w, sprint, ids)
+}
+
+#[test]
+fn the_sprint_report_tells_what_was_done_left_added_and_removed() {
+    let (mut w, sprint, ids) = voyage();
     let keys = |list: &Value| -> Vec<String> {
         let rows = list.as_array().unwrap().iter();
         rows.map(|row| row["key"].as_str().unwrap().to_owned())
@@ -261,7 +262,12 @@ fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
             .iter()
             .all(|key| open.contains(&(*key).to_owned()))
     );
+}
 
+#[test]
+fn reports_tell_how_long_work_takes_and_who_carries_it() {
+    let (mut w, sprint, _) = voyage();
+    w.send(&format!("/sprint/{sprint}/complete"), json!({}));
     let cycle = w.read("/REP/reports?kind=cycle")["cycle"].clone();
     assert_eq!(
         (&cycle["count"], &cycle["issues"][0]["key"]),
@@ -286,8 +292,7 @@ fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
     assert_eq!(w.get("/REP/reports?kind=loads").status, 404);
 }
 
-#[test]
-fn a_step_can_name_who_may_take_it_what_it_needs_and_who_gets_the_issue() {
+fn gated() -> (World, i64, i64) {
     let mut w = World::new();
     w.project("GAT");
     w.member("GAT", BEN, "member");
@@ -311,6 +316,12 @@ fn a_step_can_name_who_may_take_it_what_it_needs_and_who_gets_the_issue() {
     assert_eq!(gate(&mut w, done, wanted), 200);
     assert_eq!(gate(&mut w, started, json!({"assign": "me"})), 200);
     assert_eq!(gate(&mut w, done, json!({"needs": ["field:999"]})), 422);
+    (w, done, started)
+}
+
+#[test]
+fn a_step_can_name_who_may_take_it_what_it_needs_and_who_gets_the_issue() {
+    let (mut w, done, started) = gated();
     let id = w.issue("GAT", "Paint the mast");
     let subtask = w.named("GAT", "types", "Subtask");
     let below = json!({"typeId": subtask, "summary": "Buy paint", "parentId": id});

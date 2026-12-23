@@ -1,9 +1,5 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 fn patch(w: &mut World, id: i64, body: Value) -> Value {
     let response = w.app.patch(&format!("/issue/{id}"), &body);
@@ -34,6 +30,23 @@ fn custom_fields_stay_typed_and_configuration_needs_an_administrator() {
     );
     let wip = json!({"action": "setColumns", "columns": [{"name": "Only", "wipLimit": 2, "statusIds": []}]});
     assert_eq!(w.app.post("/WEB/config", &wip).status, 422);
+}
+
+fn the_sprint_is_reported(w: &mut World, sprint: i64) {
+    let report = w.read(&format!("/WEB/reports?sprint={sprint}"));
+    assert_eq!(report["velocity"].as_array().unwrap().len(), 1);
+    assert_eq!(report["velocity"][0]["completed"].as_f64(), Some(5.0));
+    assert!(!report["burndown"].as_array().unwrap().is_empty());
+    let flow = report["flow"].as_array().unwrap();
+    assert_eq!(flow.len(), 30);
+    let today = flow.last().unwrap();
+    assert_eq!((&today["todo"], &today["done"]), (&json!(1), &json!(1)));
+    assert_eq!(flow[0]["todo"], 0);
+    let today = report["throughput"].as_array().unwrap().last().unwrap();
+    assert_eq!(
+        (&today["created"], &today["resolved"]),
+        (&json!(2), &json!(1))
+    );
 }
 
 #[test]
@@ -71,20 +84,7 @@ fn sprints_start_once_and_completing_moves_open_issues_on() {
         second
     );
     assert_eq!(w.read(&format!("/issue/{one}"))["issue"]["sprintId"], first);
-    let report = w.read(&format!("/WEB/reports?sprint={first}"));
-    assert_eq!(report["velocity"].as_array().unwrap().len(), 1);
-    assert_eq!(report["velocity"][0]["completed"].as_f64(), Some(5.0));
-    assert!(!report["burndown"].as_array().unwrap().is_empty());
-    let flow = report["flow"].as_array().unwrap();
-    assert_eq!(flow.len(), 30);
-    let today = flow.last().unwrap();
-    assert_eq!((&today["todo"], &today["done"]), (&json!(1), &json!(1)));
-    assert_eq!(flow[0]["todo"], 0);
-    let today = report["throughput"].as_array().unwrap().last().unwrap();
-    assert_eq!(
-        (&today["created"], &today["resolved"]),
-        (&json!(2), &json!(1))
-    );
+    the_sprint_is_reported(&mut w, first);
 }
 
 #[test]
@@ -287,7 +287,7 @@ fn sprints_run_side_by_side_and_know_their_capacity() {
 fn a_sprint_is_planned_ahead_and_a_running_one_can_last_longer() {
     let mut w = World::new();
     w.project("DAY");
-    w.member("DAY", common::BEN, "member");
+    w.member("DAY", crate::common::BEN, "member");
     let issue = w.issue("DAY", "One");
     let id = w.send("/DAY/sprints", json!({}))["id"].clone();
     let path = format!("/sprint/{id}");
@@ -306,7 +306,7 @@ fn a_sprint_is_planned_ahead_and_a_running_one_can_last_longer() {
     assert_eq!(longer["endsAt"], json!(1_801_814_400));
     let bare = json!({"name": "Ropes", "span": null});
     assert_eq!(w.app.put(&path, &bare).status, 422);
-    w.act(common::BEN);
+    w.act(crate::common::BEN);
     let later = dated(1_800_000_000, 1_802_419_200);
     assert_eq!(w.app.put(&path, &later).status, 403);
     let same = dated(1_800_000_000, 1_801_814_400);
