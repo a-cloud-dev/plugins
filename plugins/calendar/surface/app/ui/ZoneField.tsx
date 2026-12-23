@@ -3,7 +3,7 @@ import { XIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { Combobox } from '@/ui/kit'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
-import { intervalFromDraft, zonesOf, type EditorDraft } from '../state/editorDraft'
+import { intervalFromDraft, isBackwards, zonesOf, type EditorDraft } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { zoneOptions } from '../state/zones'
 
@@ -29,7 +29,7 @@ function EndZone({ draft, onChange }: Props) {
     <div className="flex flex-wrap items-center gap-2">
       <Combobox label={t('cal.zone.end')} width={260} value={draft.endZone ?? zone} options={zoneOptions(ms, locale, fmt)} onChange={(next) => onChange(zonesOf(zone, next, displayZone))} />
       <IconButton small icon={XIcon} label={t('cal.zone.same')} onClick={close} />
-      {draft.endZone === null ? null : <Here ms={ms} />}
+      {draft.endZone === null || isBackwards(draft) ? null : <Here ms={ms} />}
     </div>
   )
 }
