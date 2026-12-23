@@ -28,6 +28,7 @@ const FAMILIES: Record<string, string[]> = {
   'pref.density.': ['roomy', 'normal', 'compact'],
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
+  'search.time.': ['7d', '1m', '6m', '1y'],
   'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions'],
 }
 

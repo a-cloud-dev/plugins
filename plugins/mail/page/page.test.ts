@@ -107,6 +107,20 @@ test('a search marks its words and is narrowed with a press', async () => {
   expect(page.visits.at(-1)?.path).toBe('/?q=boat')
 })
 
+test('a search is narrowed to a sender and a time, and widened again', async () => {
+  const menu = (page: Awaited<ReturnType<typeof mail>>, label: string) => page.find('Menu', label)
+  const page = await mail({ query: '"red keys" subject:(boat house)', list: { rows: [row('1', 'Keys'), row('2', 'Shed', { people: ['Lena', '', 'Tom'] })], next: null } })
+  const names = menu(page, 'From').props.items.map((item) => item.label)
+  expect(names).toEqual(['Lena Park', 'Tom'])
+  await page.fire(menu(page, 'From'), 'choose', String(names.indexOf('Lena Park')))
+  expect(decodeURIComponent(page.visits.at(-1)?.path ?? '')).toBe('/?q="red keys" subject:(boat house) from:"Lena Park"')
+  const narrowed = await mail({ query: 'von:"Lena Park" boat newer_than:7d' })
+  await narrowed.fire(menu(narrowed, 'Last 7 days'), 'choose', '1y')
+  expect(decodeURIComponent(narrowed.visits.at(-1)?.path ?? '')).toBe('/?q=von:"Lena Park" boat newer_than:1y')
+  await narrowed.fire(menu(narrowed, 'From: Lena Park'), 'choose', 'all')
+  expect(decodeURIComponent(narrowed.visits.at(-1)?.path ?? '')).toBe('/?q=boat newer_than:7d')
+})
+
 test('a search without results offers nothing to select', async () => {
   const page = await mail({ query: 'zebra', list: { rows: [], next: null } })
   expect(page.find('Empty', 'Nothing found')).toBeTruthy()

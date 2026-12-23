@@ -76,7 +76,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Operators: from, to, subject, has, is, in, before, after, older_than, larger, OR, -, "" (7190) | = | `search::operators_narrow_the_search`, unit tests of the parser |
 | 2 | Form for the search | = | walk |
 | 3 | The words looked for are set off in the results | = in sender, subject and preview, not inside the opened mail | `parser: words_that_are_looked_for_are_marked…`, `page: a search marks its words…`, walk on 5aec211c |
-| 2 | Narrowing results with a press | = attachments, unread, the last 7 days; ⬇ sender and other spans of time only in the form | `page: a search marks its words…`, walk on 5aec211c |
+| 2 | Narrowing results with a press | = sender, time, attachments, unread | `page: a search marks its words…`, `page: a search is narrowed to a sender and a time…`, walk on 5aec211c |
 | 1 | Operators in the language of the person | ⬆ `von:lena` works too | `search::operators_in_both_languages` |
 | 1 | Words inside attachments | ⬇ texts and tables as plain text, the first three of a message up to 1 MiB; not PDF and office files | `search::words_inside_a_text_attachment_are_found` |
 

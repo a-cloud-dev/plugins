@@ -96,7 +96,7 @@ export function ListBar({ view, box, teller, bar, forced, onFilter }: Props) {
       {chosen.length > 0 ? null : (
         <>
           {acts && view.query === '' ? <ToggleChip label={t('unread')} pressed={view.unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
-          {view.query === '' ? null : <QuickSearch query={view.query} />}
+          {view.query === '' ? null : <QuickSearch query={view.query} rows={rows} />}
           {view.query === '' ? null : <Button variant="text" onPress={onFilter}>{t('filter.new')}</Button>}
           {(place === 'spam' || place === 'trash') && rows.length > 0 ? <EmptyPlace view={view} teller={teller} box={box} /> : null}
         </>

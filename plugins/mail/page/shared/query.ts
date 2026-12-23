@@ -26,11 +26,26 @@ export function queryOf(asked: Asked): string {
   return parts.join(' ')
 }
 
-const termsOf = (query: string): string[] => query.split(/\s+/).filter(Boolean)
+const TERM = /[^\s:"(){}]+:(?:"[^"]*"|\([^)]*\)|\{[^}]*\}|[^\s"(){}]*)|"[^"]*"|\([^)]*\)|\{[^}]*\}|\S+/g
+
+const termsOf = (query: string): string[] => query.match(TERM) ?? []
+const isFor = (names: string[]) => (term: string) => names.some((name) => term.toLowerCase().startsWith(`${name}:`))
 
 export const hasTerm = (query: string, term: string): boolean => termsOf(query).includes(term)
 
 export function toggled(query: string, term: string): string {
-  if (!hasTerm(query, term)) return `${query.trim()} ${term}`.trim()
-  return query.trim().split(/(\s+)/).filter((part) => part !== term).join('').trim()
+  const terms = termsOf(query)
+  return (terms.includes(term) ? terms.filter((one) => one !== term) : [...terms, term]).join(' ')
+}
+
+export function valueOf(query: string, names: string[]): string {
+  const found = termsOf(query).find(isFor(names)) ?? ''
+  return found.slice(found.indexOf(':') + 1).replace(/^["(]|[")]$/g, '')
+}
+
+export function replaced(query: string, names: string[], value: string): string {
+  const [name = ''] = names
+  const rest = termsOf(query).filter((term) => !isFor(names)(term))
+  const plain = value.replace(/["(){}]/g, ' ').trim()
+  return (plain === '' ? rest : [...rest, `${name}:${/\s/.test(plain) ? `"${plain}"` : plain}`]).join(' ')
 }
