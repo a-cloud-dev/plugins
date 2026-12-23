@@ -70,7 +70,7 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
   const canEdit = calendar?.rights.mayWriteAll === true
   const title = occurrence.title || t('cal.noTitle')
   return (
-    <Card at={anchor} side={anchor.side} width={416} label={title} onClose={onClose}>
+    <Card at={anchor} side={anchor.side} width={416} label={title} focus="frame" onClose={onClose}>
       <div className="flex max-h-[min(80dvh,40rem)] flex-col gap-3 overflow-y-auto p-4">
         <div className="flex items-start gap-2">
           <h2 className={cn('flex min-w-0 flex-1 items-center gap-2 text-md font-semibold break-words', (occurrence.myStatus === 'declined' || occurrence.status === 'cancelled') && 'line-through')}>

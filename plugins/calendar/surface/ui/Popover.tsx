@@ -19,7 +19,7 @@ type Props = {
   align?: 'start' | 'center' | 'end'
   size?: 'fit' | 'match' | 'narrow' | 'menu' | 'panel' | 'wide'
   padding?: 'none' | 'list' | 'normal' | 'roomy'
-  focus?: 'move' | 'keep'
+  focus?: 'move' | 'keep' | 'frame'
   restoreFocus?: boolean
   role?: 'dialog' | 'listbox' | 'toolbar'
   id?: string
@@ -39,6 +39,11 @@ function rectOf(target: Exclude<PopoverTarget, null>): DOMRect {
 }
 
 const prevent = (event: Event) => event.preventDefault()
+
+function focusFrame(event: Event): void {
+  event.preventDefault()
+  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus()
+}
 
 export function Popover({ trigger, anchor, target, label, children, open, onOpenChange, side, align = 'start', size = 'fit', padding = 'normal', focus = 'move', restoreFocus = true, role = 'dialog', id, multiselectable, testId, width }: Props) {
   const keep = focus === 'keep'
@@ -61,7 +66,7 @@ export function Popover({ trigger, anchor, target, label, children, open, onOpen
         aria-multiselectable={multiselectable}
         data-testid={testId}
         collisionPadding={8}
-        onOpenAutoFocus={keep ? prevent : undefined}
+        onOpenAutoFocus={keep ? prevent : focus === 'frame' ? focusFrame : undefined}
         onCloseAutoFocus={finish}
         onInteractOutside={keep ? prevent : keepOpenOnToast}
         onEscapeKeyDown={keep ? prevent : undefined}

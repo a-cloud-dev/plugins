@@ -2,7 +2,6 @@ import type { Dispatch } from 'react'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { draftFromOccurrence } from '../state/editorDraft'
 import type { CalendarEnv } from '../state/env'
-import { usualMinutes } from '../state/reminders'
 import { stepAnchor, viewOfKey } from '../state/range'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { createActions } from './pageActions'
@@ -14,21 +13,18 @@ type Params = {
   dispatch: Dispatch<ViewAction>
   model: CalendarModel
   actions: ReturnType<typeof createActions>
-  centre: () => { x: number; y: number }
+  onCreate: () => void
+  onAddCalendar: () => void
   onGoto: () => void
   onSettings: () => void
 }
 
-export function usePageKeys({ env, view, dispatch, model, actions, centre, onGoto, onSettings }: Params) {
+export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onAddCalendar, onGoto, onSettings }: Params) {
   const isBusy = view.quick !== null || view.editor !== null || view.scope !== null || view.deleting !== null || view.shortcuts
   const step = (direction: 1 | -1) => dispatch({ type: 'goto', day: stepAnchor(view.view, view.anchorDay, direction) })
   const selected = () => {
     const occurrence = model.occurrenceMap.get(view.selectedId ?? view.popover?.occurrenceId ?? '')
     return occurrence && model.editableCalendars.has(occurrence.calendarId) ? occurrence : null
-  }
-  const create = () => {
-    const start = (model.days.includes(model.today) ? model.today : view.anchorDay) * 1440 + 9 * 60
-    actions.openQuick({ start, end: start + usualMinutes(env.prefs), allDay: false }, centre())
   }
   const edit = () => {
     const occurrence = selected()
@@ -44,7 +40,8 @@ export function usePageKeys({ env, view, dispatch, model, actions, centre, onGot
     n: () => step(1),
     k: () => step(-1),
     p: () => step(-1),
-    c: create,
+    c: onCreate,
+    '+': onAddCalendar,
     e: edit,
     g: onGoto,
     s: onSettings,

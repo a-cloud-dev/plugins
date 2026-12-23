@@ -16,6 +16,7 @@ import { YearView } from './YearView'
 
 type Props = {
   env: CalendarEnv
+  isLoaded: boolean
   view: ViewState
   dispatch: Dispatch<ViewAction>
   model: CalendarModel
@@ -25,7 +26,7 @@ type Props = {
   draftColor: Signal
 }
 
-export function ViewArea({ env, view, dispatch, model, actions, draft, draftTitle, draftColor }: Props) {
+export function ViewArea({ env, isLoaded, view, dispatch, model, actions, draft, draftTitle, draftColor }: Props) {
   const zone = env.displayZone
   if (view.view === 'year') {
     return <YearView anchorDay={view.anchorDay} today={model.today} onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })} onGotoMonth={(day) => dispatch({ type: 'gotoView', day, view: 'month' })} />
@@ -39,7 +40,7 @@ export function ViewArea({ env, view, dispatch, model, actions, draft, draftTitl
       timeZone={zone}
       secondTimeZone={view.secondZone}
       locale={env.locale}
-      labels={scheduleLabels(env.t)}
+      labels={{ ...scheduleLabels(env.t), ...(isLoaded ? {} : { empty: '' }) }}
       selectedKey={view.selectedId}
       draft={draft ? { ...spanOfInterval(draft, zone), title: draftTitle, color: draftColor } : null}
       suggestion={model.suggestionInterval ? spanOfInterval(model.suggestionInterval, zone) : null}

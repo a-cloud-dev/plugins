@@ -31,11 +31,11 @@ export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () 
     <Dialog open={open} onOpenChange={(next) => !next && onClose()} title={t('cal.shortcuts')} actions={<Button onClick={onClose}>{t('cal.close')}</Button>}>
       <dl>
         {ROWS.map(([keys, label], index) => (
-          <div key={`${keys}${index}`} className="flex min-h-row items-center gap-6 border-b border-border last:border-0">
-            <dt className="w-44 flex-none text-sm font-medium whitespace-nowrap">
+          <div key={`${keys}${index}`} className="flex min-h-row flex-col justify-center gap-x-6 border-b border-border py-1 last:border-0 sm:flex-row sm:items-center sm:justify-start">
+            <dt className="flex-none text-sm sm:w-44 font-medium whitespace-nowrap">
               <kbd className="font-sans">{keys}</kbd>
             </dt>
-            <dd className="m-0 text-sm text-muted-foreground">{t(label)}</dd>
+            <dd className="m-0 min-w-0 flex-1 text-sm text-muted-foreground">{t(label)}</dd>
           </div>
         ))}
       </dl>

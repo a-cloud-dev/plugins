@@ -21,18 +21,6 @@ export function useHotkeys(handler: (event: HotkeyEvent) => void, enabled = true
   }, [enabled])
 }
 
-export type KeyMap = Partial<Record<string, (event: HotkeyEvent) => void>>
-
-export function useKeyMap(map: KeyMap, enabled = true): void {
-  useHotkeys((event) => {
-    if (event.metaKey || event.ctrlKey || event.altKey) return
-    const action = map[event.key]
-    if (!action) return
-    event.preventDefault()
-    action(event)
-  }, enabled)
-}
-
 export function focusFirst(selector: string): boolean {
   const target = document.querySelector<HTMLElement>(selector)
   if (!target) return false

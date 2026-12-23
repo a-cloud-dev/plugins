@@ -15,14 +15,17 @@ import { dayNumberOf, MS_DAY, MS_MINUTE, ymdOfDay, zoneTable } from '../engine/t
 import { calendarTranslator } from '../messages'
 import * as parser from '../nlp/parse'
 import { CalendarEnvContext, type CalendarEnv } from '../state/env'
+import type { Loading } from '../state/loading'
 import type { CalendarPrefs } from '../state/prefs'
 import { isGridView, LOADED_MARGIN_DAYS, stepAnchor, type ViewKind } from '../state/range'
 import { usualMinutes } from '../state/reminders'
 import type { CalendarStore } from '../state/store'
 import { initialViewState, reduceView } from '../state/viewState'
+import { CalendarManager } from '../ui/CalendarManager'
 import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
 import { GoToDate } from '../ui/GoToDate'
 import { Header } from '../ui/Header'
+import { LoadNotice } from '../ui/LoadNotice'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 import { SettingsDialog } from '../ui/SettingsDialog'
 import { Sidebar } from '../ui/Sidebar'
@@ -47,6 +50,7 @@ export type CalendarPageProps = {
   path: string
   settings: CalendarSettings
   prefs: CalendarPrefs
+  loading: Loading
   reloadKey: number
   onReload: () => void
   onSettings: (settings: CalendarSettings) => void
@@ -74,6 +78,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [gotoOpen, setGotoOpen] = useState(false)
   const [sideOpen, setSideOpen] = useState(false)
+  const [isAdding, setAdding] = useState(false)
   const model = useCalendarModel(env, view)
   const { fromDay, toDay } = model.range
   const isYear = view.view === 'year'
@@ -93,7 +98,7 @@ export function CalendarPage(props: CalendarPageProps) {
   }
   const parse = (text: string) => parser.parseQuick(text, nowLocal, env.locale)
   const actions = createActions({ env, view, dispatch, occurrences: model.occurrenceMap, parse, nowLocal })
-  usePageKeys({ env, view, dispatch, model, actions, centre, onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true) })
+  usePageKeys({ env, view, dispatch, model, actions, onCreate: () => create(), onAddCalendar: () => setAdding(true), onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true) })
   const parsedQuick = view.quick?.title ? parse(view.quick.title) : null
   const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
   const quickColor = signalFor(model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR)
@@ -147,7 +152,9 @@ export function CalendarPage(props: CalendarPageProps) {
           onMenu={() => setSideOpen(!sideOpen)}
           onFound={find}
         />
+        {isYear ? null : <LoadNotice state={props.loading} onRetry={props.onReload} />}
         {gotoOpen ? <GoToDate day={anchorDay} onGo={goto} onClose={() => setGotoOpen(false)} /> : null}
+        {isAdding ? <CalendarManager target={{ kind: 'create' }} onClose={() => setAdding(false)} /> : null}
         {settingsOpen ? (
           <SettingsDialog
             settings={props.settings}
@@ -176,7 +183,7 @@ export function CalendarPage(props: CalendarPageProps) {
             />
           </SideColumn>
           <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
-            <ViewArea env={env} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
+            <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
             {phone && !view.quick ? (
               <div className="absolute right-4 bottom-4 z-10">
                 <Button variant="filled" large icon={PlusIcon} onClick={() => create()}>{t('cal.create')}</Button>

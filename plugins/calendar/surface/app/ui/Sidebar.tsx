@@ -6,7 +6,6 @@ import { FilePicker } from '@/ui/FilePicker'
 import type { MenuEntry } from '@/ui/Menu'
 import { SideList, type SideEntry } from '@/ui/SideList'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
-import { useKeyMap } from '@/ui/hooks/useHotkeys'
 import { Dot } from '@/ui/kit/Dot'
 import { calendarsApi } from '../data/calendars'
 import { icsOfCsv } from '../data/csv'
@@ -66,7 +65,6 @@ export function Sidebar(props: Props) {
   const { t } = useEnv()
   const { picker, start, take } = useImport()
   const [manage, patchManage] = useReducer(mergeManage, { target: null, sharing: null, reminding: null })
-  useKeyMap({ '+': () => patchManage({ target: { kind: 'create' } }) }, manage.target === null)
   const mine = props.calendars.filter((calendar) => calendar.owner === null)
   const others = props.calendars.filter((calendar) => calendar.owner !== null)
   const aim = (kind: 'edit' | 'delete' | 'leave', calendar: CalendarInfo) => () => patchManage({ target: { kind, calendar } })

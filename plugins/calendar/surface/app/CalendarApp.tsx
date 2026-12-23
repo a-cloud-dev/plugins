@@ -1,10 +1,8 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import type { CalendarSettings, Start } from '@/host/api'
-import { useLocale } from '@/host/i18n'
 import { hear } from '@/host/link'
 import { useDebouncedCallback } from '@/ui/hooks/useDebouncedCallback'
 import { useIsPhone } from '@/ui/hooks/useMediaQuery'
-import { notifyError } from '@/ui/hooks/snackbar'
 import { Toaster } from '@/ui/shadcn/sonner'
 import { calendarsApi } from './data/calendars'
 import { allIn, loadRange, type Range } from './data/loadRange'
@@ -12,7 +10,7 @@ import { loadBusy, loadDirectory } from './data/people'
 import { serverPort } from './data/port'
 import { settingsApi } from './data/settings'
 import type { BusyInterval, Person } from './engine/model'
-import { calendarTranslator } from './messages'
+import { createLatest, type Loading } from './state/loading'
 import { prefsOf } from './state/prefs'
 import { CalendarStore } from './state/store'
 import { workingHoursOf } from './state/work'
@@ -36,10 +34,11 @@ function storeOf(start: Start): CalendarStore {
 
 export function CalendarApp({ start }: { start: Start }) {
   const phone = useIsPhone()
-  const t = calendarTranslator(useLocale())
   const [shared, patch] = useReducer(mergeShared, { reloadKey: 0, directory: [], busy: new Map() })
   const [settings, setSettings] = useState<CalendarSettings>(start.settings)
   const [store] = useState(() => storeOf(start))
+  const [loading, setLoading] = useState<Loading>('loading')
+  const [load] = useState(() => createLatest(setLoading))
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const search = useDebouncedCallback((query: string) => void loadDirectory(zone, query).then((addPeople) => patch({ addPeople }), () => undefined), 250)
   const { me } = start
@@ -58,7 +57,7 @@ export function CalendarApp({ start }: { start: Start }) {
   const show = ({ fromMs, toMs }: Range) => {
     range.current = { fromMs, toMs }
     askBusy()
-    return loadRange(fromMs, toMs, (events) => store.mergeEvents(events)).catch(() => notifyError(t('cal.load.failed')))
+    return load(() => loadRange(fromMs, toMs, (events) => store.mergeEvents(events)))
   }
   useEffect(() => hear('changed', () => {
     void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
@@ -81,6 +80,7 @@ export function CalendarApp({ start }: { start: Start }) {
         }}
         settings={settings}
         prefs={prefsOf(settings, update)}
+        loading={loading}
         reloadKey={shared.reloadKey}
         onReload={reload}
         onSettings={setSettings}
