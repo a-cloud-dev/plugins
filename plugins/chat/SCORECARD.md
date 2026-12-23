@@ -1,108 +1,125 @@
 # Score card of the chat
 
-Yardstick: Slack, as described in its public help. State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd.
+Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd.
 
-**How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Slack: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. *Tried by eye* means it was only looked at in a picture. `CR n` is an entry in `CORE-REQUESTS.md`.
+**How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
-Runs and pictures were made with one correction in a private copy of the SDK: the unit of the times, `CR 1`. With the official SDK every message carries the year 9999 until that is fixed.
+Runs and pictures were made with one correction in a private copy of the SDK: the unit of the times, CR 2. With the official SDK every message carries the year 9999 until that is fixed.
 
-## 1. Functions
+## 1. Layout
 
-### Messages
+Pictures at 1440 and 375, light and dark: `pictures/`.
 
-| Weight | Function in Slack | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Write and send with Enter, shown at once | equal | run, `what_is_said_is_shown_once_to_everybody_in_the_room` |
-| 3 | Others see it without reloading | equal | run |
-| 3 | Open a channel and type at once | worse | one click into the field first: CR 2. Letters typed without focus do not act as shortcuts in a room, `a letter never leaves the room` |
-| 3 | Edit, also the last one with ↑ | equal | run, `only_the_author_edits_and_an_admin_may_delete` |
-| 3 | Delete, after a question | equal | same test |
-| 3 | React, three quick ones on hover, all by search | equal | run, `a_reaction_is_given_and_taken_back`. No own emoji |
-| 3 | Mention a person, @channel, @here | equal | run, `a_mention_counts_and_is_listed_under_activity` |
-| 3 | Bold, italic, struck, code, lists, quotes by signs, keys and buttons | worse | `words are formatted as they are written in Slack`. The signs stay visible while writing |
-| 3 | Files: choose, paste, drop; pictures shown in the text | worse | run for choosing, `a_file_is_sent_kept_and_offered`. Paste and drop not tried yet. Up to 20 MB, Slack 1 GB. Opening takes a dialog: CR 4 |
-| 3 | Links | worse | a dialog before leaving: CR 4. No preview of the page |
-| 3 | Who is typing | equal | run |
-| 2 | Seen by | better | Slack does not show it. Seen in a picture |
-| 2 | Quote a message in an answer | better | Slack only shares a link |
-| 2 | Forward with own words, to several | equal | `a_message_is_passed_on_with_its_author` |
-| 2 | Pin | equal | `pins_and_bookmarks_belong_to_the_room` |
-| 2 | Drafts, kept and listed | equal | `a_draft_waits_until_it_is_sent` |
-| 2 | Send later | missing | CR 6 |
-| 1 | Record sound or video | missing | not planned before the calls |
+| Point | State |
+| --- | --- |
+| Side bar holds only the five areas | done |
+| List column of 320 px, content beside it, one column at a time on a phone | done |
+| **One navigation instead of two (owner, 2026-12-23)** | **not done**: the plugin cannot narrow the side bar of the cloud. Requested as CR 1, first of all |
+| Chat list: picture, name, last line, time, unread bold with a dot, Pinned and Recent, filters Unread, Meetings, Muted | done |
+| Presence dot in the chat list | not done: the list does not say who the other person is, CR 10. The dot stands in the head and in the list of people |
+| No numbers in brackets | in the list done; the five areas still show them, CR 11 |
+| Bubbles: own at the right, others at the left with a picture, name and time once above a run | done |
+| Reactions at the lower edge, actions above the bubble, answer quotes in the bubble, no threads in a chat | done |
+| Small read sign at the last message, who is typing above the field | done |
+| Head: picture, name, tabs, video, call, people, details | done |
+| Teams with sign and channels, posts as cards, answers folded, New post, Meet now | done |
+| One rounded writing line, format bar on demand | done |
+| Formatting visible while writing | not done, next step |
+| Activity in the list, place beside it, message marked | done |
+| Meetings and calls as asked | done, without picture and sound: CR 15 |
+| Drafts in the list, saved messages in the menu of the person | done |
 
-### Threads
+Channels of a team show posts from the start, because subjects keep a busy channel readable. The running conversation can be chosen per channel under Details.
 
-| Weight | Function in Slack | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Answer beside the channel | equal | run, `an_answer_in_a_thread_reaches_those_who_follow_it` |
-| 3 | List of followed threads with new answers | worse | same test. Answers are opened, not written in the list |
-| 2 | Follow, stop following | equal | same test |
-| 2 | Also send to the channel | equal | `an_answer_also_sent_to_the_channel_stands_in_both` |
-| 2 | More than the newest answers of a long thread | missing | a note says so |
+## 2. Functions
 
-### Finding the way
+### Chat
 
-| Weight | Function in Slack | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Side bar with starred, channels, direct messages, counts | worse | counts stand in brackets: CR 10 |
-| 3 | Jump to a conversation by name | equal | run. Other key: CR 5 |
-| 3 | Unread in all conversations, mark all | equal | `reading_clears_the_count_and_unread_brings_it_back` |
-| 3 | "New" line, start where one stopped | equal | `messages of one person stand together and new ones get a line` |
-| 3 | Mentions | worse | only the newest messages of the newest rooms: CR 8 |
-| 3 | Search with from, in, has, before, after, on, is, "words", -word | worse | `the_modifiers_narrow_the_search`. No `during`, `with`, `rep*`, no order by relevance |
-| 2 | Own sections | equal | `conversations_are_starred_and_sorted_into_own_sections`. Moved by menu, not by dragging |
-| 2 | Save for later, archive, complete | equal | `a_message_is_kept_for_later_and_ticked_off` |
-| 2 | Reminders, at a message or free | better | `a_reminder_rings_once_and_only_for_its_owner`; also understands German, `reminders are read in both languages` |
-| 2 | Shortcuts, with a list of them | worse | those with Shift, Alt and ↑ as in Slack. Ctrl Shift T belongs to the browser, Ctrl K to the cloud |
-| 2 | Slash commands | worse | `commands_do_what_they_say`. 23 of them, no `/dnd`, `/collapse`, `/huddle` |
+| Weight | Function in Teams | State | Proof or gap | Help |
+| --- | --- | --- | --- | --- |
+| 3 | Write, Enter sends, Shift+Enter breaks, others see it at once | equal | run, `what_is_said_is_shown_once_to_everybody_in_the_room` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Open a chat and type at once | worse | one click into the field first: CR 3 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Edit, delete | equal | run, `only_the_author_edits_and_an_admin_may_delete`. No undo of a deletion | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | React | equal | run, `a_reaction_is_given_and_taken_back` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Answer with the message quoted | equal | run | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Mention a person or everybody | equal | run, `a_mention_counts_and_is_listed_under_activity` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
+| 3 | Format, seen while writing | worse | buttons and keys work, but the signs `*` and `_` stay visible while writing. Next step | [page](https://support.microsoft.com/en-us/teams/chat/format-a-message-in-microsoft-teams) |
+| 3 | Send files and pictures | worse | run for choosing. Up to 20 MB. Dropping and pasting not tried. Opening takes a dialog: CR 5 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Pin, mute, mark unread | equal | `conversations_are_starred_and_sorted_into_own_sections`, `commands_do_what_they_say`. A chat cannot be hidden | [page](https://support.microsoft.com/en-us/teams/chat/hide-unhide-mute-add-a-chat-to-favorites-or-mark-a-chat-as-unread-in-microsoft-teams) |
+| 3 | Seen marks | equal | seen in a picture. All names, not only the first 20 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 2 | Group chat with a name | equal | `people_are_invited_removed_and_written_to` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
+| 2 | Save a message and find it again | better | `a_message_is_kept_for_later_and_ticked_off`; also with a reminder at a time, `a_reminder_rings_once_and_only_for_its_owner` | [page](https://support.microsoft.com/en-us/teams/chat/save-a-chat-or-channel-message-in-microsoft-teams) |
+| 2 | Send later | missing | CR 7 | [page](https://support.microsoft.com/en-us/office/schedule-chat-messages-in-microsoft-teams-2fc5ea77-7bb4-4511-8f59-e62bac1c0f6a) |
+| 2 | Mark as important or urgent | missing | not built | [page](https://support.microsoft.com/en-us/teams/chat/mark-a-message-as-important-in-microsoft-teams) |
+| 2 | Add pages as tabs | equal | `pins_and_bookmarks_belong_to_the_room`. Opens outside, not inside | [page](https://support.microsoft.com/en-us/teams/chat-channels/use-a-tab-in-a-channel-or-chat-in-microsoft-teams) |
+| 1 | Parts edited by everybody in a message | missing | not planned | [page](https://support.microsoft.com/en-us/teams/apps-service/send-a-loop-component-in-microsoft-teams-chats) |
+| 2 | Commands | equal | `commands_do_what_they_say` | [page](https://support.microsoft.com/en-us/office/use-commands-in-microsoft-teams-88f61508-284d-417f-a53d-9e082164050b) |
 
-### Conversations and people
+### Teams and channels
 
-| Weight | Function in Slack | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Direct message, group | equal | `people_are_invited_removed_and_written_to` |
-| 2 | New channel with topic and people | equal | `a_listed_channel_is_found_and_entered_after_a_yes` |
-| 2 | Join a public channel | worse | somebody inside lets in: CR 7 |
-| 2 | Notifications: all, mentions, none | equal | `commands_do_what_they_say` |
-| 2 | Status with an end, away | equal | `a_status_is_seen_by_others_until_it_is_over` |
-| 2 | Invite, remove, roles, rename, topic | equal | `only_those_who_manage_a_room_change_it` |
-| 2 | Links on top of the channel | equal | `pins_and_bookmarks_belong_to_the_room` |
-| 1 | Do not disturb, own words that notify | missing | CR 13 |
-| 1 | Canvas, lists, workflows, apps, external channels | missing | other plugins or not planned |
-| 3 | Huddles and calls | missing | later, from `originals/calls` |
+| Weight | Function in Teams | State | Proof or gap | Help |
+| --- | --- | --- | --- | --- |
+| 3 | Teams with channels, General first | equal | `only_owners_change_a_team_and_who_is_removed_loses_its_channels` | [page](https://support.microsoft.com/en-us/teams/teams-channels/explore-the-new-chat-and-channels-experience-in-microsoft-teams) |
+| 3 | Posts with subject, answers folded | equal | run, `a_notice_opens_its_place_beside_the_list_and_a_post_names_who_answered` | [page](https://support.microsoft.com/en-gb/office/send-or-reply-to-a-channel-message-in-microsoft-teams-5c8131ce-eaad-4798-bc73-e33f4652a9c4) |
+| 2 | Choose between posts and a running conversation | equal | under Details, same test as above | [page](https://support.microsoft.com/en-us/teams/teams-channels/choose-your-channel-layout-in-microsoft-teams) |
+| 2 | Private channels | equal | `a_hidden_channel_cannot_be_wished_for` | [page](https://learn.microsoft.com/en-us/microsoftteams/teams-channels-overview) |
+| 1 | Channels shared with other organisations | missing | not planned | [page](https://learn.microsoft.com/en-us/microsoftteams/teams-channels-overview) |
+| 2 | Join by link or code | worse | only meetings have a code; a channel needs a yes from inside: CR 8 | [page](https://support.microsoft.com/en-us/teams/teams-channels/use-a-link-or-code-to-join-a-team-in-microsoft-teams) |
+| 2 | Notifications per channel | equal | `commands_do_what_they_say` | [page](https://support.microsoft.com/en-us/teams/teams-channels/manage-channel-notifications-in-microsoft-teams) |
+
+### Activity
+
+| Weight | Function in Teams | State | Proof or gap | Help |
+| --- | --- | --- | --- | --- |
+| 3 | Mentions, replies, reactions and missed calls in one list | equal | `activity_gathers_mentions_answers_reactions_and_missed_calls` | [page](https://support.microsoft.com/en-us/office/filter-your-activity-feed-02b9ece4-6086-4daa-b4c0-627beeacbf08) |
+| 3 | Open the place beside the list, message marked | equal | run | [page](https://support.microsoft.com/en-us/office/filter-your-activity-feed-02b9ece4-6086-4daa-b4c0-627beeacbf08) |
+| 2 | Filters, mark all as read | equal | run, `a notice leads to its place beside the list` | [page](https://support.microsoft.com/en-us/office/filter-your-activity-feed-02b9ece4-6086-4daa-b4c0-627beeacbf08) |
+
+### Meetings, calls and presence
+
+| Weight | Function in Teams | State | Proof or gap | Help |
+| --- | --- | --- | --- | --- |
+| 3 | Picture and sound | missing | waits for `CallRoom`: CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/use-meeting-controls-in-microsoft-teams) |
+| 3 | Join from the list or with a link or code | worse | run. No link in the calendar: CR 17 | [page](https://support.microsoft.com/en-us/teams/meetings/join-a-meeting-in-microsoft-teams) |
+| 3 | Meet now | worse | run, `meeting_now_opens_a_call_page`. Without picture and sound | [page](https://support.microsoft.com/en-us/teams/meetings/start-an-instant-meeting-in-microsoft-teams) |
+| 3 | Plan with people, repeat, in the calendar | equal | run, `a_meeting_is_refused_with_a_wrong_time_or_place`. No look at when people are free | [page](https://support.microsoft.com/en-us/teams/meetings/schedule-a-meeting-in-microsoft-teams) |
+| 2 | Waiting room | missing | CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/using-the-lobby-in-microsoft-teams-meetings) |
+| 2 | Chat of the meeting stays | equal | run | [page](https://support.microsoft.com/en-us/teams/meetings/access-meeting-chat-in-microsoft-teams) |
+| 3 | Ring, accept, decline, missed | worse | run, `a_call_nobody_answers_is_missed_and_strangers_do_not_get_in`. Without sound | [page](https://support.microsoft.com/en-us/teams/calls-devices/get-to-know-the-calling-experience-in-microsoft-teams) |
+| 2 | Call from a field for people, history, often called | equal | seen in a picture | [page](https://support.microsoft.com/en-us/teams/calls-devices/get-to-know-the-calling-experience-in-microsoft-teams) |
+| 3 | Presence by itself | worse | set by hand; only "in a call" sets itself: CR 16 | [page](https://learn.microsoft.com/en-us/microsoftteams/presence-admins) |
+| 2 | Status message with an end | equal | `a_status_is_seen_by_others_until_it_is_over` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/set-your-status-message-in-microsoft-teams) |
+| 2 | Keys | worse | the areas have 1 to 5, Ctrl with a digit belongs to the browser | [page](https://support.microsoft.com/en-us/accessibility/teams/keyboard-shortcuts-for-microsoft-teams) |
 
 ### Safety
 
 Strangers, removed people and encrypted rooms: `a_stranger_reaches_nothing_of_a_room`, `who_was_removed_loses_every_way_in`, `a_hidden_channel_cannot_be_wished_for`, `an_encrypted_room_is_shown_but_not_written`, `a_person_who_is_gone_leaves_nothing_behind`.
 
-## 2. Clicks and keys
+## 3. Clicks
 
-Counted from an open channel. Slack is counted from its public help, not measured beside ours.
+Ours are counted in the app. Those of Teams follow its help and were not measured beside ours.
 
-| Task | Slack | Chat |
+| Task | Teams | Chat |
 | --- | --- | --- |
-| Open another channel and say something | 1 click, text, Enter | 2 clicks, text, Enter: CR 2 |
-| Correct the last message | ↑, text, Enter | same |
+| Open another chat and say something | 1 click, text, Enter | 2 clicks, text, Enter: CR 3 |
 | React with a quick one | hover, 1 click | same |
-| Answer in a thread | hover, 1 click, text, Enter | same |
-| Mention somebody | @, two letters, Enter | same |
-| Jump by name | Ctrl K, letters, Enter | Ctrl J, letters, Enter |
-| Next conversation | Alt ↓ | same |
-| Save for later | hover, 1 click | same |
-| Remind tomorrow | hover, 3 clicks | same |
-| Open a link | 1 click | 2 clicks: CR 4 |
+| Answer a message in a chat | hover, 1 click, text, Enter | same |
+| Open what somebody mentioned me in | 2 clicks | same |
+| Remind me of a message tomorrow | not described in the help pages read | hover, 3 clicks |
+| Open a link | 1 click | 2 clicks: CR 5 |
 
-## 3. Speed
+## 4. Speed
 
-Not measured yet with 10,000 messages and a release build of the server. In the runs an own message stands on the own screen after 24 to 70 ms, on the other one after 0.8 s; that was a debug build.
+Not measured yet with 10,000 messages and a release build. In the runs, with a debug build, an own message stood on the own screen after 55 ms and on the other one after 0.2 to 0.9 s.
 
-## 4. Better than Slack
+## 5. Better than Teams
 
-1. Who has seen a message is shown.
-2. A message can be quoted in the answer, not only linked.
-3. Reminders are understood in German as well as in English.
+1. A saved message can ring at a chosen time, also in German words.
+2. Everyone who has seen a message is named, also in groups with more than 20 people.
+3. Search takes `from:`, `in:`, `has:`, `before:`, `after:`, `on:`, `is:` and `-word` together, `the_modifiers_narrow_the_search`.
 
-## 5. Open
+These three were compared with the help pages only.
 
-Weakest first: the focus (CR 2), the speed measurements, pictures of all screens at 768 px and of loading and error states, a run with a screen reader, paste and drop of files.
+## 6. Open
+
+Most costly first: picture and sound (CR 15), one navigation instead of two (CR 1), the focus (CR 3), formatting visible while writing, the speed measurements, dropping and pasting files, a run with a screen reader, pictures of loading and error states.

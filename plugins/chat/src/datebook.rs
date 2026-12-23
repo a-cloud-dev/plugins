@@ -101,13 +101,20 @@ fn quoted(name: &str) -> String {
     format!("\"{kept}\"")
 }
 
-pub fn written(event: &Planned<'_>) -> Result<String> {
+pub fn checked(zone: &str, start: &str, end: &str, repeat: &str) -> Result<()> {
     let is_zone = |letter: char| letter.is_ascii_alphanumeric() || "/_+-".contains(letter);
-    let is_fine =
-        !event.zone.is_empty() && event.zone.len() < 64 && event.zone.chars().all(is_zone);
-    if !is_fine || !is_local(event.start) || !is_local(event.end) {
+    let is_fine = !zone.is_empty() && zone.len() < 64 && zone.chars().all(is_zone);
+    if !is_fine || !is_local(start) || !is_local(end) {
         return Err(Error::invalid("problem.time"));
     }
+    if !["", "daily", "workdays", "weekly", "monthly"].contains(&repeat) {
+        return Err(Error::invalid("problem.state"));
+    }
+    own_calendar().map(drop)
+}
+
+pub fn written(event: &Planned<'_>) -> Result<String> {
+    checked(event.zone, event.start, event.end, event.repeat)?;
     let mut lines = vec![
         "BEGIN:VCALENDAR".to_owned(),
         "VERSION:2.0".to_owned(),

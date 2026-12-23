@@ -146,3 +146,7 @@ test('a notice leads to its place beside the list, a post names who answered', (
   expect(namesOf(['Ben', 'Cleo', 'Ada'], 'and', 'and others')).toBe('Ben, Cleo and Ada')
   expect(namesOf(['Ben', 'Cleo', 'Ada', 'Emma'], 'and', 'and others')).toBe('Ben, Cleo and others')
 })
+
+test('a short line shows the sign of an emoji, not its name', () => {
+  expect(plainOf('Done :white_check_mark: *now*')).toBe('Done ✅ now')
+})

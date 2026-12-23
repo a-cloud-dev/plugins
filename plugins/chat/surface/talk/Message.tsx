@@ -137,7 +137,7 @@ function ReadBy({ message }: { message: MessageView }) {
   const { data, t } = useLink()
   if (!message.mine || data.messages.at(-1)?.id !== message.id) return null
   const readers = data.seen.filter((one) => one.event === message.id).map((one) => one.name)
-  const told = readers.length === 0 ? t('seen.sent') : `${t('seen.by')} ${readers.slice(0, 20).join(', ')}`
+  const told = readers.length === 0 ? t('seen.sent') : `${t('seen.by')} ${readers.join(', ')}`
   return <span className={`read${readers.length > 0 ? ' by' : ''}`} role="img" title={told} aria-label={told}><Icon name={readers.length > 0 ? 'read' : 'check'} /></span>
 }
 

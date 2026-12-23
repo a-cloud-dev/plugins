@@ -6,50 +6,50 @@ en = "Chat"
 de = "Chat"
 
 [summaries]
-en = "Talk in channels, threads and direct messages."
-de = "Sprich in Channels, Threads und Direktnachrichten."
+en = "Chats, teams, meetings and calls in one place."
+de = "Chats, Teams, Besprechungen und Anrufe an einem Ort."
 
 [descriptions]
 en = """
-Keep every topic and every team in a channel, and write to one person or a few directly. Answer in a thread, so that the channel stays readable. React with an emoji, mention people, share files and pictures.
+Write to one person or a group, and see at a glance who answered and what is new. Answer with the message quoted, react with an emoji, share files and pictures.
 
-Pick up where you stopped: unread messages of all conversations in one list, threads you follow, mentions, drafts and what you saved for later. Let a message remind you tomorrow at nine.
+Give every team its channels. A post has a subject, and its replies stay folded until you open them. Activity gathers mentions, replies, reactions and missed calls, and opens the place beside the list.
 
-Sort the side bar into sections of your own, set a status, pin what matters, and find everything again with words such as from:, in:, has:file or before:. Everything works from the keyboard.
+Plan a meeting in your calendar or meet now, and ring people from any chat. Picture and sound follow with a later version.
 """
 de = """
-Halte jedes Thema und jedes Team in einem Channel zusammen und schreibe einer oder mehreren Personen direkt. Antworte in einem Thread, damit der Channel lesbar bleibt. Reagiere mit einem Emoji, erwähne Personen, teile Dateien und Bilder.
+Schreibe einer Person oder einer Gruppe und sieh auf einen Blick, wer geantwortet hat und was neu ist. Antworte mit der zitierten Nachricht, reagiere mit einem Emoji, teile Dateien und Bilder.
 
-Mach dort weiter, wo du aufgehört hast: ungelesene Nachrichten aller Unterhaltungen in einer Liste, Threads, denen du folgst, Erwähnungen, Entwürfe und was du dir für später gemerkt hast. Lass dich morgen um neun an eine Nachricht erinnern.
+Gib jedem Team seine Kanäle. Ein Beitrag hat einen Betreff, und seine Antworten bleiben eingeklappt, bis du sie öffnest. Die Aktivität sammelt Erwähnungen, Antworten, Reaktionen und verpasste Anrufe und öffnet die Stelle neben der Liste.
 
-Ordne die Seitenleiste in eigene Abschnitte, setze einen Status, hefte Wichtiges an und finde alles wieder mit Angaben wie from:, in:, has:file oder before:. Alles geht mit der Tastatur.
+Plane eine Besprechung in deinem Kalender oder besprich dich sofort, und rufe aus jedem Chat an. Bild und Ton folgen mit einer späteren Version.
 """
+
+[[screenshots]]
+file = "assets/chat.webp"
+
+[screenshots.alt]
+en = "A chat with bubbles, the list of chats beside it"
+de = "Ein Chat mit Sprechblasen, daneben die Liste der Chats"
 
 [[screenshots]]
 file = "assets/channel.webp"
 
 [screenshots.alt]
-en = "A channel with messages, reactions and a list, and a thread beside it"
-de = "Ein Channel mit Nachrichten, Reaktionen und einer Liste, daneben ein Thread"
-
-[[screenshots]]
-file = "assets/unread.webp"
-
-[screenshots.alt]
-en = "Unread messages of all conversations in one list"
-de = "Ungelesene Nachrichten aller Unterhaltungen in einer Liste"
+en = "A channel with posts, one of them opened with its replies"
+de = "Ein Kanal mit Beiträgen, einer davon mit seinen Antworten geöffnet"
 
 [[screenshots]]
 file = "assets/dark.webp"
 
 [screenshots.alt]
-en = "The same channel in the dark look with its members"
-de = "Derselbe Channel in der dunklen Ansicht mit seinen Mitgliedern"
+en = "Activity in the dark look, with the place opened beside the list"
+de = "Die Aktivität in der dunklen Ansicht, daneben die geöffnete Stelle"
 
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 
 [changelog.entries]
-en = ["Chat is a plugin of its own now, with channels, direct messages, threads, saved messages, reminders and search."]
-de = ["Der Chat ist jetzt ein eigenes Plugin, mit Channels, Direktnachrichten, Threads, gemerkten Nachrichten, Erinnerungen und Suche."]
+en = ["Chat is a plugin of its own now, with chats, teams and channels, activity, meetings, calls, saved messages and search."]
+de = ["Der Chat ist jetzt ein eigenes Plugin, mit Chats, Teams und Kanälen, Aktivität, Besprechungen, Anrufen, gespeicherten Nachrichten und Suche."]

@@ -96,6 +96,12 @@ pub fn plan(caller: &Caller, mut wanted: WantedMeeting) -> Result<Meeting> {
     if wanted.people.len() > 100 {
         return Err(Error::invalid("problem.state"));
     }
+    datebook::checked(
+        &wanted.zone,
+        &wanted.local_start,
+        &wanted.local_end,
+        &wanted.repeat,
+    )?;
     wanted.people.retain(|person| person.id != caller.id);
     let ids: Vec<String> = wanted.people.iter().map(|one| one.id.clone()).collect();
     let made = opened(caller, &title, ids.clone(), wanted.key)?;

@@ -279,6 +279,7 @@ fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
 #[test]
 fn a_meeting_is_refused_with_a_wrong_time_or_place() {
     let mut office = Office::start();
+    let before = office.props("/calls")["frame"]["rooms"].clone();
     for (name, wrong) in [
         ("ends_at", "2027-03-01T08:00:00Z"),
         ("zone", "Europe/Berlin\r\nX:1"),
@@ -289,6 +290,7 @@ fn a_meeting_is_refused_with_a_wrong_time_or_place() {
         wanted[name] = json!(wrong);
         assert_eq!(refused(&office.post("/meetings", wanted)), 422, "{name}");
     }
+    assert_eq!(office.props("/calls")["frame"]["rooms"], before);
     assert_eq!(
         refused(&office.post("/join", json!({"code": "abc-defg-hjk"}))),
         422
