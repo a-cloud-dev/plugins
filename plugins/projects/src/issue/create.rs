@@ -198,7 +198,9 @@ pub fn insert(project: &Project, draft: &Draft) -> Result<Issue> {
 
 pub fn begun(project: &Project, draft: &Draft) -> Result<Draft> {
     let start = layout::start(draft.type_id)?;
+    let keeper = fields::keeper(project.id.get(), &draft.component_ids)?;
     let person = match start.assignee.as_deref() {
+        _ if keeper.is_some() => keeper,
         Some("lead") => project.lead_id.clone(),
         Some(_) => Some(access::person()),
         None => None,

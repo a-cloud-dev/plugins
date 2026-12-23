@@ -7,18 +7,20 @@ import { ProjectHeader } from './header.tsx'
 import { useText } from './model.ts'
 import { Boards } from './settings-boards.tsx'
 import { Automation } from './settings-automation.tsx'
-import { Components, Fields } from './settings-lists.tsx'
+import { Components } from './settings-components.tsx'
+import { WorkingDays } from './settings-days.tsx'
+import { Fields } from './settings-lists.tsx'
 import { Types } from './settings-types.tsx'
 import { People, Permissions } from './settings-people.tsx'
 import { Security } from './settings-security.tsx'
 import { Notice, Sharing, UsedBy } from './settings-shared.tsx'
 import { Workflow } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
-import type { BoardRef, Config, Frame, Person, ProjectView, Rule, RuleLine, Shared } from './types.ts'
+import type { BoardRef, Config, DaysOff, Frame, Person, ProjectView, Rule, RuleLine, Shared } from './types.ts'
 
 export type Send = (method: 'post' | 'put' | 'delete', path: string, body?: object) => Promise<boolean>
 
-export type SettingsProps = { project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; people: Person[]; projects: ProjectView[]; shared: Shared; change: (change: object) => Promise<boolean>; send: Send }
+export type SettingsProps = { project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; people: Person[]; projects: ProjectView[]; shared: Shared; daysOff: DaysOff; change: (change: object) => Promise<boolean>; send: Send }
 
 const PARTS = ['details', 'members', 'workflow', 'boards', 'types', 'fields', 'components', 'rules'] as const
 type Part = (typeof PARTS)[number]
@@ -37,7 +39,8 @@ const COLOURS = [
   ['#5f6368', 'gray'],
 ] as const
 
-function Details({ project, people, projects, shared, change, send }: SettingsProps) {
+function Details(props: SettingsProps) {
+  const { project, people, projects, shared, change, send } = props
   const t = useText()
   const visit = useTurn()
   const [draft, setDraft] = useState({ name: project.name, description: project.description, color: project.color })
@@ -59,6 +62,7 @@ function Details({ project, people, projects, shared, change, send }: SettingsPr
         <Button variant="outlined" onPress={() => update({ archived: !project.archived })}>{t(project.archived ? 'prj.project.unarchive' : 'prj.project.archive')}</Button>
       </Row>
       <Sharing project={project} projects={projects} shared={shared} change={change} />
+      {project.kind === 'scrum' ? <WorkingDays {...props} /> : null}
       <Section title={t('prj.project.delete')}>
         <Row gap={2}><Button variant="danger" onPress={() => setAsking(true)}>{t('prj.delete')}</Button></Row>
       </Section>
@@ -95,9 +99,9 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
   return <Details {...props} />
 }
 
-type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; people: Person[]; shared: Shared }
+type ProjectSettingsProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; rules: Rule[]; runs: RuleLine[]; people: Person[]; shared: Shared; days_off: DaysOff }
 
-export function ProjectSettings({ frame, project, config, boards, rules, runs, people, shared }: ProjectSettingsProps) {
+export function ProjectSettings({ frame, project, config, boards, rules, runs, people, shared, days_off }: ProjectSettingsProps) {
   const t = useText()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -112,7 +116,7 @@ export function ProjectSettings({ frame, project, config, boards, rules, runs, p
       <Stack gap={4}>
         <Tabs label={t('prj.tab.settings')} active={part} onChange={setPart} items={PARTS.map((id) => ({ id, label: t(`prj.settings.${id}`) }))} />
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-        <Shown part={part} project={project} config={config} boards={boards} rules={rules} runs={runs} people={people} projects={frame.projects} shared={shared} change={change} send={send} />
+        <Shown part={part} project={project} config={config} boards={boards} rules={rules} runs={runs} people={people} projects={frame.projects} shared={shared} daysOff={days_off} change={change} send={send} />
       </Stack>
     </Shell>
   )

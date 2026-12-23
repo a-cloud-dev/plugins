@@ -9,6 +9,7 @@ pub mod layout;
 pub mod members;
 pub mod rights;
 pub mod sharing;
+pub mod workdays;
 pub mod workflow;
 
 use acloud::prelude::*;
@@ -55,6 +56,8 @@ pub struct UpdateProject {
     pub archived: Option<bool>,
     #[serde(default)]
     pub rights: Option<rights::Rights>,
+    #[serde(default)]
+    pub days_off: Option<workdays::DaysOff>,
 }
 
 fn key_of(text: &str) -> Result<String> {
@@ -114,6 +117,7 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
         archived_at: None,
         rights: None,
         follows_id: None,
+        days_off: None,
     })
 }
 
@@ -160,6 +164,9 @@ pub fn update(id: i64, input: UpdateProject) -> Result<Project> {
     }
     if let Some(rights) = input.rights {
         project.rights = Some(rights.checked()?);
+    }
+    if let Some(days) = input.days_off {
+        project.days_off = Some(days.checked()?);
     }
     if let Some(archived) = input.archived {
         project.archived_at = archived.then(dates::now);

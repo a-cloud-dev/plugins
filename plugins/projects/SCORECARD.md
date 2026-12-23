@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 29 equal, 27 worse and 10 missing. The page has 123,076 bytes when compressed, of 250 KB, the built plugin 3,734,139. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check` and `build` are green, 139 tests of the server and 48 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 30 equal, 27 worse and 9 missing. The page has 124,074 bytes when compressed, of 250 KB, the built plugin 3,771,050. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check` and `build` are green, 142 tests of the server and 50 of the page pass.
 
 **The most serious fault so far was found and fixed in round 6:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -42,14 +42,14 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Calendar, month. *What is the calendar*° | 2 | worse | B: bars over days, overdue in red, a day with too many says how many more. Nothing can be dragged or created in the month, and at 768 px the weekend needs scrolling (core, `Calendar`) |
 | Backlog. *Use your scrum backlog* | 3 | equal | `tests/screens.rs`, `tests/planning.rs`, B: also with 1,500 rows; Jira stops at 5,000, ours at 1,500 (core) |
 | Sprints: create, start, edit, several at once. *Enable parallel sprints* | 3 | equal | `tests/domain.rs`, B; capacity of a sprint is in it |
-| Complete a sprint into the backlog, another or a new one. *Complete a sprint*° | 3 | worse | `tests/views.rs`, B. Jira stops when a finished issue has open subtasks; ours does not check and moves the open subtask on alone |
+| Complete a sprint into the backlog, another or a new one. *Complete a sprint*° | 3 | equal | `tests/views.rs`, `tests/upkeep.rs`, B: refused with the keys as long as finished issues have open subtasks, as there |
 | Reopen a sprint. *Reopen a sprint*° | 1 | better | `tests/views.rs`, B: from the sprint report; the issues that were open come back by themselves, except from a running sprint |
 | Points per person. *Understand backlog insights in company-managed spaces* | 1 | worse | B: points per person in every sprint; no advice |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
 | Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, B: capacity, trying out before saving. No program board, no releases over projects, no calendar of a plan |
 | Releases. *Release a version*°, *Check the progress of a version*° | 2 | worse | `tests/workflow.rs`: open issues go to another release. No driver, no approvers, no related links |
-| Components. *Configure Jira components*°, *View a space's components*° | 1 | worse | `tests/domain.rs`: names only. No description, no lead, no person who gets new issues |
+| Components. *Configure Jira components*°, *View a space's components*° | 1 | worse | `tests/upkeep.rs`, `page/upkeep.test.ts`, B: description, lead, and the lead gets new issues without an assignee; a click lists the issues. They stand in the settings, so only administrators see them; no number of issues beside them |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
 
 ### Boards
@@ -84,12 +84,12 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Burndown, burnup, velocity. *View and understand the burndown chart* | 2 | worse | right numbers, `tests/workflow.rs`, B. The line slopes between days instead of stepping (core); working days are not set apart, see below |
+| Burndown, burnup, velocity. *View and understand the burndown chart* | 2 | worse | right numbers, `tests/workflow.rs`, B. The line slopes between days instead of stepping (core) |
 | Sprint report. *View and understand the sprint report* | 2 | equal | `tests/workflow.rs`, B |
 | Cycle time, flow. *View and understand the control chart* | 2 | worse | `tests/workflow.rs`, B: cycle time, time in status, flow, throughput. No rolling average |
 | Epic and version report. *View and understand the epic report* | 1 | equal | `tests/gathered.rs`, B: with the day it may be ready |
 | Epic and release burndown. *View and understand the epic burndown report*°, *What is the release burndown report*° | 1 | missing | can be built, next round |
-| Working days of a board. *Configure working days*° | 2 | missing | can be built, next round |
+| Working days. *Configure working days*° | 2 | worse | `tests/upkeep.rs`, `page/upkeep.test.ts`, B: days of the week and single holidays, the ideal line stays level on them. Per project instead of per board; cycle time and velocity still count every day |
 | Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | worse | `tests/dashboards.rs`, `page/ahead.test.ts`, B: shared, each sees only their own issues. Five kinds of gadget, Jira has many more |
 | Own work. *What is the For you page*° | 3 | worse | B: assigned and recent issues. What is due soon and where one is mentioned does not stand together there |
 | Notices and quiet kinds. *Customize notifications in team-managed spaces* | 3 | equal | `tests/surfaces.rs`, `tests/quiet.rs`, B |
@@ -154,9 +154,9 @@ Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), 
 | board with an open issue | 58 | 59 | 62 | 73 | 64 |
 | issue | 46 | 51 | 62 | 71 | 28 |
 | roadmap | 76 | 85 | 88 | 96 | 182 |
-| calendar, month | 68 | 98 | - | - | 202 |
-| calendar, week | 46 | 54 | - | - | 58 |
-| summary | 50 | 52 | - | - | 15 |
+| calendar, month | 68 | 98 | 87 | 114 | 202 |
+| calendar, week | 46 | 54 | 64 | 87 | 58 |
+| summary | 50 | 52 | 55 | 59 | 15 |
 | plan over four projects | 76 | 93 | 100 | 108 | 182 |
 | releases | 18 | 19 | 18 | 19 | 4 |
 | reports, burndown | 32 | 32 | 31 | 34 | 16 |
@@ -168,7 +168,7 @@ Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), 
 | goals | 19 | 21 | 20 | 20 | 4 |
 | small board | 29 | 29 | 26 | 29 | 12 |
 
-Calendar and summary were measured later, in one run. The month took 128 ms at first, with 1,000 issues; it now shows the 400 most important ones and says so.
+Calendar and summary were measured later, in two runs of their own; the slowest call of the month was 114 ms. The month took 128 ms at first, with 1,000 issues; it now shows the 400 most important ones and says so.
 
 Every median is at 100 ms or below, but not every call: the first call of "Your work" after a pause took 151 ms, the plan up to 108 and the dashboard up to 109. A third run, taken while the plugin was being built on the same machine, had the text search at 101 and the backlog at up to 104. Of the 99 ms of the text search 36 are one statement that reads all texts (full text search is announced for the core); of the dashboard 45 are statements of the platform for its 114 calls.
 
@@ -239,7 +239,7 @@ Changing 100 issues took 1,965 ms two rounds ago. It is sent in portions of 25 w
 
 Loading, a lost connection and a failing server were tried on the project pages: a bar at the top while the old page stays usable, "No connection to the server" and "Something went wrong", and the page stays as it was.
 
-Found in the calendar round and corrected: "due soon" led to a query that was refused (`0d`); moving many issues asked twice; on a phone the bar above the calendar took five rows. Pictures: `8-month-*`, `8-week-*`, `8-summary-*`.
+Found in the calendar round and corrected: "due soon" led to a query that was refused (`0d`); moving many issues asked twice; on a phone the bar above the calendar took five rows. Pictures: `8-month-*`, `8-week-*`, `8-summary-*`; settings `8-days`, `8-component`.
 
 Found this way and corrected: a wrong query named a position in a text nobody had typed; an empty project asked to change the filter; the button that deletes a status was cut off on the phone; the reason of a refused step was lost when it was taken with the key `s`; gadget buttons stood between title and content; on the phone the versions had lost their names; in finished rows everything but the title was struck through; an archived issue offered to write a comment; a long query could not be read. Open: at 768 px the summary in tables is cut short, that needs the core. At 768 px an open issue leaves the backlog about 90 px, so its titles disappear; the panel should cover the page there, which is the core's. An unknown address leads to "Go to my files" of the platform.
 
@@ -332,8 +332,8 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | --- | --- |
 | I am a member, not an administrator, and the backlog says "No access" | fixed in this round, see the top |
 | I cannot drag anything in the month | true, the week can; the month waits for the core |
-| My burndown counts the weekend | true, working days are next |
-| A component has no lead | true, next |
+| My burndown counts the weekend | fixed: working days in the settings of the project |
+| A component has no lead | fixed; the page for everyone is missing |
 | My subtasks stand twice, in the issue and as rows of the backlog | fixed in this round |
 | I cannot type into the cells of the time sheet | true, one click opens a line with the days; the cell waits for the core |
 | The empty description and the comment do not look like fields | true, waits for the core |
@@ -358,9 +358,9 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Stop at open subtasks when a sprint is completed. Working days in the burndown, burndown of an epic and of a release.
+1. Burndown of an epic and of a release; working days in the cycle time.
 2. "Your work" with what is due soon and where one is mentioned.
-3. Components with description, lead and the person who gets new issues; releases with a driver.
+3. A page of the components for everyone; releases with a driver.
 4. Changing own fields of many issues; cloning with attachments and comments.
 5. With the next SDK: drawn workflow, entry in the column, dots, then stage 5 (web requests, development links, forms, webhooks).
 6. Listen to a screen reader.

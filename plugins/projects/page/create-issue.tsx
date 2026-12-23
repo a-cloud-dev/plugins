@@ -64,7 +64,8 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const standard = String(options.security.find((level) => level.standard)?.id ?? '')
   const start = chosen?.layout?.start
   const extra = startedWith(draft.extra, start, options.fields)
-  const starter = start?.assignee === 'lead' ? project?.leadId : start?.assignee === 'me' ? options.me : null
+  const keeper = options.components.filter((entry) => draft.extra.componentIds.includes(entry.id)).find((entry) => entry.assigns)?.leadId
+  const starter = keeper ? keeper : start?.assignee === 'lead' ? project?.leadId : start?.assignee === 'me' ? options.me : null
   const assignee = draft.assignee ?? people.find((person) => person.id === starter)?.id ?? ''
   const priority = draft.priority || String(start?.priority ?? DEFAULT_PRIORITY)
   const isIssue = (chosen?.level ?? 1) === 1

@@ -34,19 +34,3 @@ export function Fields({ config, change }: SettingsProps) {
     </Section>
   )
 }
-
-export function Components({ config, change }: SettingsProps) {
-  const t = useText()
-  return (
-    <Section title={t('prj.settings.components')}>
-      <Stack gap={3}>
-        <List label={t('prj.settings.components')} empty={t('prj.settings.componentsNone')}>
-          {config.components.map((component) => (
-            <ListItem key={component.id} title={component.name} actions={dropAction(`${t('prj.delete')}: ${component.name}`)} onAction={() => void change({ action: 'deleteComponent', id: component.id })} />
-          ))}
-        </List>
-        <AddName label={t('prj.settings.componentName')} onAdd={(name) => change({ action: 'addComponent', name })} />
-      </Stack>
-    </Section>
-  )
-}

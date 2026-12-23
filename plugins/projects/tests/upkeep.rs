@@ -1,0 +1,127 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use acloud::http::Method;
+use acloud::pages::Answer;
+use acloud::serde_json::{Value, json};
+use common::*;
+
+const DAY: i64 = 86_400;
+const FRIDAY: i64 = 1_798_761_600 - 7 * DAY;
+
+fn ideal(w: &mut World, sprint: i64) -> Vec<f64> {
+    let report = w.read(&format!("/WEB/reports?sprint={sprint}"));
+    let points = report["burndown"].as_array().unwrap().clone();
+    points
+        .iter()
+        .map(|point| point["ideal"].as_f64().unwrap())
+        .collect()
+}
+
+fn days_off(w: &mut World, days: &Value) -> bool {
+    let sent = json!({"project": {"daysOff": days}, "back": "/WEB/settings"});
+    let answer = w.app.visit(Method::Put, "/projects/WEB", &sent);
+    matches!(answer, Answer::Redirect(_))
+}
+
+#[test]
+fn the_ideal_line_rests_on_days_off() {
+    let mut w = World::new();
+    w.project("WEB");
+    let issue = w.issue("WEB", "Work");
+    let points = w
+        .app
+        .patch(&format!("/issue/{issue}"), &json!({"points": 4}));
+    w.ok(points);
+    let sprint = w.send("/WEB/sprints", json!({}))["id"].as_i64().unwrap();
+    w.send(&format!("/issue/{issue}/move"), json!({"sprintId": sprint}));
+    let span = json!({"startsAt": FRIDAY, "endsAt": FRIDAY + 5 * DAY});
+    w.send(&format!("/sprint/{sprint}/start"), span);
+    let plain = ideal(&mut w, sprint);
+    assert_eq!(plain[..2], [4.0, 3.2]);
+
+    assert!(days_off(&mut w, &json!({"weekdays": [6, 5]})));
+    let rested = ideal(&mut w, sprint);
+    assert_eq!(rested[..3], [4.0, 4.0, 4.0]);
+    assert!((rested[3] - 8.0 / 3.0).abs() < 1e-9);
+    let monday = json!({"weekdays": [5, 6], "dates": ["2026-12-28"]});
+    assert!(days_off(&mut w, &monday));
+    assert_eq!(ideal(&mut w, sprint)[..6], [4.0, 4.0, 4.0, 4.0, 2.0, 0.0]);
+
+    for wrong in [
+        json!({"weekdays": [0, 1, 2, 3, 4, 5, 6]}),
+        json!({"weekdays": [7]}),
+        json!({"dates": ["Christmas"]}),
+    ] {
+        assert!(!days_off(&mut w, &wrong));
+    }
+    w.member("WEB", BEN, "member");
+    w.act(BEN);
+    assert!(!days_off(&mut w, &json!({"weekdays": []})));
+}
+
+#[test]
+fn a_component_hands_new_issues_to_its_lead() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    w.send(
+        "/WEB/config",
+        json!({"action": "addComponent", "name": "Pier"}),
+    );
+    let pier = w.named("WEB", "components", "Pier");
+    let edit = |lead: &str, assigns: bool| json!({"action": "editComponent", "id": pier, "name": "Pier", "description": "Planks", "leadId": lead, "assigns": assigns});
+    assert_eq!(
+        w.app.post("/WEB/config", &edit("mia", true)).status,
+        422,
+        "a stranger leads nothing"
+    );
+    w.send("/WEB/config", edit("ben", false));
+    let task = w.named("WEB", "types", "Task");
+    let born = |w: &mut World, assignee: Option<Value>| {
+        let mut draft = json!({"typeId": task, "summary": "New", "componentIds": [pier]});
+        if let Some(assignee) = assignee {
+            draft["assigneeId"] = assignee;
+        }
+        let id = w.send("/WEB/issues", draft)["id"].as_i64().unwrap();
+        w.read(&format!("/issue/{id}"))["issue"]["assigneeId"].clone()
+    };
+    assert_eq!(born(&mut w, None), Value::Null);
+    w.send("/WEB/config", edit("ben", true));
+    assert_eq!(born(&mut w, None), "ben");
+    assert_eq!(born(&mut w, Some(json!("anna"))), "anna");
+    assert_eq!(born(&mut w, Some(Value::Null)), Value::Null);
+    let shown = w.config("WEB")["components"][0].clone();
+    assert_eq!(
+        (&shown["description"], &shown["leadId"], &shown["assigns"]),
+        (&json!("Planks"), &json!("ben"), &json!(true))
+    );
+    w.act(BEN);
+    assert_eq!(w.app.post("/WEB/config", &edit("ben", false)).status, 403);
+}
+
+#[test]
+fn a_sprint_with_open_subtasks_below_finished_work_is_not_completed() {
+    let mut w = World::new();
+    w.project("WEB");
+    let parent = w.issue("WEB", "Parent");
+    let subtask = w.named("WEB", "types", "Subtask");
+    let child = json!({"typeId": subtask, "summary": "Child", "parentId": parent});
+    let child = w.send("/WEB/issues", child)["id"].as_i64().unwrap();
+    let sprint = w.send("/WEB/sprints", json!({}))["id"].as_i64().unwrap();
+    w.send(
+        &format!("/issue/{parent}/move"),
+        json!({"sprintId": sprint}),
+    );
+    let span = json!({"startsAt": 1_000_000, "endsAt": 2_209_600});
+    w.send(&format!("/sprint/{sprint}/start"), span);
+    let done = w.named("WEB", "statuses", "Done");
+    w.send(&format!("/issue/{parent}/move"), json!({"statusId": done}));
+    let complete = format!("/sprint/{sprint}/complete");
+    let refused = w.app.post(&complete, &json!({}));
+    assert_eq!(refused.status, 422);
+    assert!(String::from_utf8_lossy(&refused.body).contains("WEB-1"));
+    w.send(&format!("/issue/{child}/move"), json!({"statusId": done}));
+    assert_eq!(w.send(&complete, json!({}))["state"], "closed");
+}

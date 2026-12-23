@@ -103,6 +103,9 @@ pub struct Component {
     pub id: Id,
     pub project_id: i64,
     pub name: String,
+    pub description: Option<String>,
+    pub lead_id: Option<String>,
+    pub assigns: Option<bool>,
 }
 
 #[derive(Table)]

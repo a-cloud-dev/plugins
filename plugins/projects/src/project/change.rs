@@ -298,11 +298,19 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
         ConfigChange::AddComponent { name } => taken(Component::insert(NewComponent {
             project_id: project,
             name: input::name(&name, 60)?,
+            description: None,
+            lead_id: None,
+            assigns: None,
         }))
         .map(drop),
-        ConfigChange::DeleteComponent { id } => Component::delete(
-            owned(Component::find(Id::from(id))?.filter(|c| c.project_id == project))?.id,
-        ),
+        ConfigChange::EditComponent {
+            id,
+            name,
+            description,
+            lead_id,
+            assigns,
+        } => edit_component(project, id, (&name, &description), lead_id, assigns),
+        ConfigChange::DeleteComponent { id } => Component::delete(component_of(project, id)?.id),
         ConfigChange::AddField {
             name,
             kind,
@@ -313,6 +321,29 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
         ),
         other => release(project, other),
     }
+}
+
+fn component_of(project: i64, id: i64) -> Result<Component> {
+    owned(Component::find(Id::from(id))?.filter(|c| c.project_id == project))
+}
+
+fn edit_component(
+    project: i64,
+    id: i64,
+    (name, description): (&str, &str),
+    lead: Option<String>,
+    assigns: bool,
+) -> Result<()> {
+    let mut component = component_of(project, id)?;
+    component.name = input::name(name, 60)?;
+    component.description = Some(input::short(description, 500)?);
+    if component.lead_id != lead {
+        component.lead_id = lead
+            .map(|person| crate::issue::fields::assignee(project, &person))
+            .transpose()?;
+    }
+    component.assigns = Some(assigns && component.lead_id.is_some());
+    taken(component.update()).map(drop)
 }
 
 fn release(project: i64, change: ConfigChange) -> Result<()> {

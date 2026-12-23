@@ -215,7 +215,7 @@ test('every main screen shows its tab and its data', async () => {
     ProjectReleases: { frame, project, releases: [] },
     ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
-    ProjectSettings: { frame, project, config, boards: board.boards, rules: [], runs: [], shared: OWN, people: [] },
+    ProjectSettings: { frame, project, config, boards: board.boards, rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, people: [] },
   }
   for (const [view, data] of Object.entries(screens)) {
     const page = await openPage({ view, data })
@@ -314,7 +314,7 @@ test('the query field suggests own fields, relations and functions', () => {
 
 test('a security level is set up in place and chosen for a new issue', async () => {
   const people = [{ id: 'maya', name: 'Maya' }]
-  const settings = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [], runs: [], shared: OWN, people }, visit: () => ({}) })
+  const settings = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, people }, visit: () => ({}) })
   await settings.fire(settings.find('Tabs', 'Settings'), 'change', 'members')
   await settings.press(settings.find('Button', 'Add security level'))
   await settings.change(settings.find('TextField', 'Level name'), 'Salaries')
@@ -336,7 +336,7 @@ test('a security level is set up in place and chosen for a new issue', async () 
 
 test('a type gets its own workflow and new steps belong to it', async () => {
   const ways = [{ id: 20, typeId: null, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }]
-  const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], shared: OWN, people: [] }, visit: () => ({}) })
+  const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, people: [] }, visit: () => ({}) })
   const shared = await show(ways)
   await shared.fire(shared.find('Tabs', 'Settings'), 'change', 'workflow')
   await shared.change(shared.find('Select', 'Workflow of'), '1')
@@ -362,7 +362,7 @@ test('settings from another project are shown as such and can be left', async ()
   expect(own.visits.at(-1)?.data).toMatchObject({ change: { action: 'follow', project: 'OPS' } })
   own.close()
 
-  const page = await openPage({ view: 'ProjectSettings', data: { ...props, frame, shared: { from: 'Operations', key: 'OPS', with: [], hidden: 0 } }, visit: () => ({}) })
+  const page = await openPage({ view: 'ProjectSettings', data: { ...props, frame, shared: { from: 'Operations', key: 'OPS', with: [], hidden: 0 }, days_off: { weekdays: [], dates: [] } }, visit: () => ({}) })
   await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
   expect(page.all('Select').some((select) => select.props.label === 'Workflow of')).toBe(false)
   await page.press(page.find('Button', 'Use own settings'))

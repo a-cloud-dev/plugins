@@ -1,5 +1,5 @@
 {
-  "migration": 16,
+  "migration": 21,
   "floor": 5,
   "tables": [
     {
@@ -279,6 +279,30 @@
           "name": "name",
           "type": "text",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "description",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "lead_id",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "assigns",
+          "type": "bool",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null
@@ -1184,6 +1208,14 @@
         {
           "name": "follows_id",
           "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "days_off",
+          "type": "json",
           "nullable": true,
           "unique": false,
           "index": false,

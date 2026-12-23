@@ -14,6 +14,7 @@ use crate::project::config::{self, ConfigView, StatusView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
 use crate::project::sharing::{self, Shared};
+use crate::project::workdays::DaysOff;
 use crate::rules::{self, RuleView, RunView};
 use crate::search::run::{self, IssuePage};
 use crate::tables::Project;
@@ -106,6 +107,7 @@ pub struct ProjectSettings {
     pub rules: Vec<RuleView>,
     pub runs: Vec<RunView>,
     pub people: Vec<Person>,
+    pub days_off: DaysOff,
 }
 
 pub fn names_of<'a>(rows: impl IntoIterator<Item = &'a IssueRow>) -> Result<Names> {
@@ -145,14 +147,16 @@ pub fn found(typed: &str, query: Result<String>, offset: usize) -> Result<Found>
 
 pub fn settings(project: i64) -> Result<ProjectSettings> {
     crate::access::require(project, Level::Admin)?;
+    let held = Project::get(Id::from(project))?;
     Ok(ProjectSettings {
         frame: super::frame()?,
         project: directory::led(project)?,
         config: config::full(project)?,
-        shared: sharing::view(&Project::get(Id::from(project))?)?,
+        shared: sharing::view(&held)?,
         boards: setup::list(project)?,
         rules: rules::list(project)?,
         runs: rules::runs(project)?,
         people: members::people_who_may(project, "", Level::Member)?,
+        days_off: DaysOff::of(&held),
     })
 }

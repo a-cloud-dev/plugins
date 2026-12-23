@@ -83,6 +83,16 @@ pub enum ConfigChange {
     AddComponent {
         name: String,
     },
+    EditComponent {
+        id: i64,
+        name: String,
+        #[serde(default)]
+        description: String,
+        #[serde(default)]
+        lead_id: Option<String>,
+        #[serde(default)]
+        assigns: bool,
+    },
     DeleteComponent {
         id: i64,
     },

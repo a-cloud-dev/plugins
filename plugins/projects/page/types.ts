@@ -46,12 +46,16 @@ export type Shared = { from: string | null; key: string | null; with: string[]; 
 
 export type SecurityLevel = { id: number; name: string; standard: boolean; least: number | null; people: Person[] }
 
+export type Component = { id: number; name: string; description?: string | null; leadId?: string | null; assigns?: boolean | null }
+
+export type DaysOff = { weekdays: number[]; dates: string[] }
+
 export type Config = {
   types: IssueType[]
   statuses: Status[]
   transitions: { id: number; typeId: number | null; name: string; fromStatusId: number | null; toStatusId: number; gate: Gate | null }[]
   columns: Column[]
-  components: { id: number; name: string }[]
+  components: Component[]
   versions: { id: number; name: string; released: boolean; archived: boolean }[]
   members: Member[]
   fields: OwnField[]

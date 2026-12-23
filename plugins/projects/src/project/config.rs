@@ -60,9 +60,13 @@ pub struct ColumnView {
 
 #[acloud::data]
 #[derive(Clone)]
+#[serde(rename_all = "camelCase")]
 pub struct ComponentView {
     pub id: i64,
     pub name: String,
+    pub description: Option<String>,
+    pub lead_id: Option<String>,
+    pub assigns: Option<bool>,
 }
 
 #[acloud::data]
@@ -199,7 +203,7 @@ const CATALOGUE: &str = r#"SELECT jsonb_build_object(
   'transitions', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', w."id", 'name', w."name",
       'typeId', w."type_id", 'fromStatusId', w."from_status_id", 'toStatusId', w."to_status_id", 'gate', w."gate") ORDER BY w."id"), '[]'::jsonb)
     FROM "transition" w WHERE w."project_id" = $1),
-  'components', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c."id", 'name', c."name") ORDER BY c."name"), '[]'::jsonb)
+  'components', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c."id", 'name', c."name", 'description', c."description", 'leadId', c."lead_id", 'assigns', c."assigns") ORDER BY c."name"), '[]'::jsonb)
     FROM "component" c WHERE c."project_id" = $1),
   'versions', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', v."id", 'name', v."name",
       'startDate', v."start_date", 'releaseDate', v."release_date", 'description', v."description",

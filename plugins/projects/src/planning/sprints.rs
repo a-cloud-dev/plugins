@@ -233,6 +233,37 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
     Ok(sprint.into())
 }
 
+fn finished(project: i64, sprint: i64) -> Result<()> {
+    let ids = acloud::db::statement(HALF_DONE).bind(sprint);
+    let ids = super::ids(ids)?;
+    if ids.is_empty() {
+        return Ok(());
+    }
+    let held = Issue::query()
+        .filter(Issue::ID.is_in(ids.into_iter().map(Id::from)))
+        .order_by("number")
+        .all()?;
+    let key = Project::get(Id::from(project))?.key;
+    let all = held.len();
+    let known: Vec<String> = crate::secrecy::visible(held)?
+        .iter()
+        .take(5)
+        .map(|issue| format!("{key}-{}", issue.number))
+        .collect();
+    let named = match known.is_empty() {
+        true => all.to_string(),
+        false => known.join(", "),
+    };
+    Err(fail::invalid(
+        &format!(
+            "Finished, but with open subtasks: {named}. Finish the subtasks or open the issue again."
+        ),
+        &format!(
+            "Erledigt, aber mit offenen Unteraufgaben: {named}. Bitte die Unteraufgaben erledigen oder den Vorgang wieder öffnen."
+        ),
+    ))
+}
+
 fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
     let name = |id: i64| Sprint::get(Id::from(id)).map(|sprint| sprint.name);
     let (old, new) = (name(sprint)?, to.map(name).transpose()?);
@@ -249,6 +280,12 @@ fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
     }
     Ok(())
 }
+
+const HALF_DONE: &str = r#"SELECT i."id" FROM "issue" i
+    WHERE i."sprint_id" = $1 AND i."resolved_at" IS NOT NULL AND i."archived_at" IS NULL
+      AND EXISTS (SELECT 1 FROM "issue" k JOIN "issue_type" t ON t."id" = k."type_id"
+        WHERE k."parent_id" = i."id" AND t."level" > 1 AND k."resolved_at" IS NULL AND k."archived_at" IS NULL)
+    LIMIT 100"#;
 
 pub fn complete(id: i64, move_to: Option<i64>) -> Result<SprintView> {
     let mut sprint = managed(id)?;
@@ -268,6 +305,7 @@ pub fn complete(id: i64, move_to: Option<i64>) -> Result<SprintView> {
             ));
         }
     }
+    finished(sprint.project_id, id)?;
     sprint.completed_points = Some(points(id, true)?);
     sprint.completed_at = Some(dates::now());
     sprint.state = "closed".to_owned();

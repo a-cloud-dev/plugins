@@ -2,6 +2,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::project::rights::Rights;
+use crate::project::workdays::DaysOff;
 use crate::rules::Step;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
@@ -21,6 +22,7 @@ pub struct Project {
     pub archived_at: Option<i64>,
     pub rights: Option<Json<Rights>>,
     pub follows_id: Option<i64>,
+    pub days_off: Option<Json<DaysOff>>,
 }
 
 #[derive(Table)]

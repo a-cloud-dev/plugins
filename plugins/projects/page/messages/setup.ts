@@ -1,6 +1,19 @@
 import type { Texts } from './texts.ts'
 
 export const setup: Texts = {
+  component: {
+    assigns: ['Gets new issues without an assignee', 'Bekommt neue Vorgänge ohne Bearbeiter'],
+    gets: ['Gets new issues', 'Bekommt neue Vorgänge'],
+    lead: ['Lead', 'Leitung'],
+    name: ['Name', 'Name'],
+    noLead: ['No lead', 'Keine Leitung'],
+  },
+  days: {
+    add: ['Add a holiday', 'Freien Tag hinzufügen'],
+    hint: ['On days off the ideal line of the burndown stays level.', 'An freien Tagen bleibt die Ideallinie im Burndown gleich.'],
+    remove: ['Remove holiday', 'Freien Tag entfernen'],
+    title: ['Working days', 'Arbeitstage'],
+  },
   export: {
     action: ['Export CSV', 'CSV exportieren'],
     ready: ['The export is ready:', 'Der Export ist fertig:'],

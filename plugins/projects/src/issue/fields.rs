@@ -122,6 +122,21 @@ pub fn components(project: i64, ids: &[i64]) -> Result<Vec<(i64, String)>> {
         .collect())
 }
 
+pub fn keeper(project: i64, ids: &[i64]) -> Result<Option<String>> {
+    if ids.is_empty() {
+        return Ok(None);
+    }
+    let found = Component::query()
+        .filter(Component::PROJECT_ID.eq(project))
+        .filter(Component::ASSIGNS.eq(true))
+        .order_by("name")
+        .all()?;
+    Ok(found
+        .into_iter()
+        .filter(|c| ids.contains(&c.id.get()))
+        .find_map(|c| c.lead_id))
+}
+
 pub fn versions(project: i64, ids: &[i64]) -> Result<Vec<(i64, String)>> {
     let found = FixVersion::query()
         .filter(FixVersion::PROJECT_ID.eq(project))
