@@ -4,10 +4,10 @@ use acloud::serde_json::{Value, from_value, json};
 
 use crate::access::Access;
 use crate::comments::{self, Kept};
-use crate::language::refuse;
+use crate::language::{pick, refuse};
 use crate::pages::{self, Look, Place};
 use crate::transfer::alone as settle;
-use crate::word::{self, Outcome, Remark, Word};
+use crate::word::{self, MOST_REMARKS, Outcome, Remark, Word};
 use crate::{attachments, blocks, document, index, reader, shape, webpage};
 
 const MOST_BYTES: u64 = 512 * 1024;
@@ -100,9 +100,9 @@ fn day_of(told: &str) -> Option<Timestamp> {
     from_value(json!(format!("{told}Z"))).ok()
 }
 
-fn talked(access: &Access, page: Id, remarks: &[Remark]) -> Result<()> {
+fn talked(access: &Access, (page, file): (Id, &Blob), remarks: &[Remark]) -> Result<()> {
     let mut made: Vec<Id> = Vec::new();
-    for one in remarks {
+    for one in remarks.iter().take(MOST_REMARKS) {
         let mut left = MOST_SAID;
         let lines = one.lines.iter().map_while(|line| {
             let line: String = line.chars().take(left).collect();
@@ -120,6 +120,21 @@ fn talked(access: &Access, page: Id, remarks: &[Remark]) -> Result<()> {
             at: day_of(&one.day),
         })?;
         made.push(kept);
+    }
+    let left = remarks.len().saturating_sub(MOST_REMARKS);
+    if left > 0 {
+        let en = format!("The file has {left} more comments. They were not brought in.");
+        let de = format!("Die Datei hat {left} weitere Kommentare. Sie wurden nicht übernommen.");
+        comments::keep(Kept {
+            page,
+            parent: None,
+            importer: access.me(),
+            origin: file.name.chars().take(MOST_PERSON).collect(),
+            body: blocks::document(vec![blocks::p(pick(access.german(), &de, &en))]),
+            quote: "",
+            is_resolved: false,
+            at: None,
+        })?;
     }
     Ok(())
 }
@@ -152,7 +167,7 @@ pub fn files(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
         for picture in &found.pictures {
             attachments::keep(page, access.me(), picture)?;
         }
-        talked(access, page, &found.remarks)?;
+        talked(access, (page, file), &found.remarks)?;
         made.push(page);
     }
     index::refresh(&made)?;

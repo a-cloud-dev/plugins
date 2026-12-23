@@ -17,7 +17,7 @@ use crate::pixels;
 use crate::transfer::{Archive, Shown, last, media_type, open_archive, settle_with};
 use crate::webpage::{self, FILE};
 
-pub use remarks::Remark;
+pub use remarks::{MOST as MOST_REMARKS, Remark};
 
 const MOST_TEXT: u64 = 64 * 1024 * 1024;
 const MOST_SMALL: u64 = 4 * 1024 * 1024;

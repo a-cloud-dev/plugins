@@ -194,6 +194,28 @@ fn the_comments_of_a_word_document_come_along() {
 }
 
 #[test]
+fn a_word_document_with_too_many_comments_says_how_many_are_missing() {
+    let mut wiki = Wiki::start();
+    wiki.space("team", json!({}));
+    let one =
+        r#"<w:comment w:author="Nora Quay"><w:p><w:r><w:t>Why?</w:t></w:r></w:p></w:comment>"#;
+    let body = format!("<w:document><w:body>{}</w:body></w:document>", body());
+    let remarks = format!("<w:comments>{}</w:comments>", one.repeat(1003));
+    let file = zipped(&[
+        ("word/document.xml", body.as_bytes()),
+        ("word/comments.xml", remarks.as_bytes()),
+    ]);
+    assert!(matches!(
+        send(&mut wiki, "plan.docx", &file),
+        Answer::Redirect(_)
+    ));
+    let hits = wiki.props("/search?q=brought&kind=comment")["hits"].clone();
+    assert_eq!(hits[0]["editor"], "plan.docx");
+    let told = "The file has 3 more comments. They were not brought in.";
+    assert_eq!(hits[0]["excerpt"], told);
+}
+
+#[test]
 fn a_broken_word_document_is_refused_and_leaves_nothing() {
     let mut wiki = Wiki::start();
     wiki.space("team", json!({}));

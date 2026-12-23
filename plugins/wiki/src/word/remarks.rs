@@ -2,7 +2,7 @@ use std::collections::BTreeMap;
 
 use super::xml::{Step, each, local, value};
 
-const MOST: usize = 1000;
+pub const MOST: usize = 1000;
 const DEEPEST: usize = 50;
 
 #[derive(Default)]
@@ -20,7 +20,6 @@ pub struct Remark {
 pub fn read(text: &str, threads: &str, quotes: &BTreeMap<String, String>) -> Vec<Remark> {
     let mut found = said(text);
     found.retain(|one| !one.lines.is_empty());
-    found.truncate(MOST);
     for one in &mut found {
         one.quote = quotes.get(&one.id).cloned().unwrap_or_default();
     }
