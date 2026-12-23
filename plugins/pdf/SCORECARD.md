@@ -9,7 +9,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Open and read, scroll without end | yes | first page 0.75 s after the click on a kept engine, page load included, also with 1,000 pages | equal | tried; not measured against Acrobat |
 | Long files | not found | 500 pages: first page 0.5 to 0.6 s after the click, page load included; scrolling 16.7 ms for half of all frames, 18.5 ms for 95 %, 20.8 ms at worst; a jump far away is drawn after 63 ms. 1,000 pages: the same scrolling | equal | measured, 5 s of scrolling |
 | Everything with the keyboard | keys for all areas, many to be switched on | from the list to a saved highlight and comment without a mouse: F6 goes from area to area, arrow keys and Enter mark, draw and place, F7 chooses text | equal | tried |
-| Search | find bar and a list | list with context, all hits marked, 500 pages: first hit after 215 ms, all 1,090 after 319 ms, with 90 ms of waiting for the next key (now 50; goal 200) | equal | tried, measured |
+| Search | find bar and a list | list with context, all hits marked, 500 pages: first hit of a frequent word after 143 ms (goal 200); one that first stands 100 pages further on after 0.5 s; the whole file after 2.3 to 2.7 s, with a bar that shows how far | equal | tried, measured |
 | Select and copy text | yes | yes, small bar at the chosen text | equal | tried |
 | Highlight, underline, strike | tool, then drag; key U only after a setting | tool or key U, then drag; or drag first, then one click | better | tried, saved, opened again |
 | Comments with answers, done, search | yes | yes; no mentions of people | worse | tried |
@@ -40,11 +40,13 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
+| What the engine does not know stays in the file | not found | 17 invented strange things (keys, kinds of comments, layers, structure, threads, data of other programs) survive a comment, a changed text, turning and moving pages | equal | `fidelity.rs` |
+| Many opened files | not found | 10,000: listed in 6 ms, searched in 3 ms on the server (goal 100) | equal | measured, `tests/suite/visits.rs` |
 | Faulty files | not found | cut off: opened, with a warning; no PDF at all: a message, the file is not touched; protected: asks for the password | equal | tried |
 | Redact | the web edition writes a copy; at least 6 clicks | mark by drag, by word everywhere, or by kind; 4 clicks; always a copy, because Files keeps older versions | equal | marking tried; `redaction.rs` unpacks every stream of the saved bytes: text, pictures, partly covered pictures, notes, details, older versions |
 | Scripts inside a PDF | run | never run; the engine is built without them | better | `scripts.rs` |
 | Recognise text in scans | yes | no | missing | |
-| Certificate signatures, checking them | yes | known gap. A signed file warns before a change | missing | warning not tried |
+| Certificate signatures, checking them | yes | known gap: "not checked" is what it says. A signed file says so on opening and asks before the first change, with "Work on a copy"; a comment only adds to the signed bytes | missing | question tried; `fidelity.rs` |
 | Sharing, versions, review with others | yes | comes with the platform | missing | `CORE-REQUESTS.md` |
 | Accessibility check, preflight, Bates numbers | yes | no | missing | |
 

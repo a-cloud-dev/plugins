@@ -26,6 +26,7 @@ import { Quick } from './Quick.tsx'
 import { RailButtons, RailPanel } from './Rail.tsx'
 import { Search } from './Search.tsx'
 import type { Session } from './session.ts'
+import { SignedDialog } from './SignedDialog.tsx'
 import { SignatureDialog } from './SignatureDialog.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
 import { Modes, Title } from './Title.tsx'
@@ -96,6 +97,7 @@ function Frame({ goer }: { goer: Goer }) {
         <Middle goer={goer} />
       </main>
       <Told />
+      <SignedDialog />
       <LinkDialog />
       <MarkDialogs />
       {dialog === 'signature' ? <SignatureDialog /> : null}

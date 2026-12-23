@@ -81,8 +81,9 @@ export function Search() {
   const change = (part: Partial<Searching>) => host.frame.set({ search: { ...search, ...part } })
   useFinding(host, search)
   useEffect(() => void (search.open && field.current?.select()), [search.open])
+  const { hits, at, words, running, done } = search
+  const pages = useSession((state) => state.view.pages.length)
   if (!search.open) return null
-  const { hits, at, words, running } = search
   const count = hits.length > 0 ? `${at + 1} / ${hits.length}` : words && !running ? say(['Nothing found', 'Nichts gefunden']) : ''
   return (
     <section className="search" role="search" aria-label={say(['Search in this file', 'In dieser Datei suchen'])}>
@@ -102,6 +103,7 @@ export function Search() {
           }}
         />
         <output aria-live="polite">{count}</output>
+        {running && done > 0 && done < pages ? <progress max={pages} value={done} aria-label={say(['Searching', 'Suche läuft'])} /> : null}
         <IconButton icon={ChevronUp} words={['Previous', 'Voriger Treffer']} keys="Shift+Enter" off={hits.length === 0} onPress={() => step(host, -1)} />
         <IconButton icon={ChevronDown} words={['Next', 'Nächster Treffer']} keys="Enter" off={hits.length === 0} onPress={() => step(host, 1)} />
         <IconButton icon={X} words={['Close', 'Schließen']} onPress={() => change({ open: false })} />

@@ -1,6 +1,6 @@
 import { Engine } from '../core/engine.ts'
 import { Store } from '../core/store.ts'
-import { isWhole } from '../core/whole.ts'
+import { isSigned, isWhole } from '../core/facts.ts'
 import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, View } from './model.ts'
 
@@ -14,6 +14,8 @@ export class Session {
   onChange: () => void = () => undefined
   hasFields = false
   whole = true
+  signed = false
+  mayBreak: () => Promise<boolean> = () => Promise.resolve(true)
 
   private constructor(
     private engine: Engine,
@@ -25,10 +27,11 @@ export class Session {
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
-    const whole = isWhole(file.bytes)
+    const [whole, signed] = [isWhole(file.bytes), isSigned(file.bytes)]
     const view = await engine.call<View>('open', file.bytes, password)
     const session = new Session(engine, start, { ...file, password }, { ...view, fields: [] })
     session.whole = whole
+    session.signed = signed
     session.hasFields = view.fields.length > 0
     return session
   }
@@ -75,6 +78,10 @@ export class Session {
   }
 
   private async change(run: () => Promise<Acted>): Promise<Acted | null> {
+    if (this.signed) {
+      if (!(await this.mayBreak())) return null
+      this.signed = false
+    }
     try {
       const acted = await run()
       const { stamps, every, view } = this.store.get()

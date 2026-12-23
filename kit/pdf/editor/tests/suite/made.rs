@@ -90,3 +90,22 @@ pub fn has(bytes: &[u8], words: &str) -> bool {
         .windows(words.len())
         .any(|part| part == words.as_bytes())
 }
+
+pub fn unpacked(bytes: &[u8]) -> Vec<u8> {
+    let mut out = bytes.to_vec();
+    for at in 0..bytes.len().saturating_sub(8) {
+        if !bytes[at..].starts_with(b"stream") || bytes[..at].ends_with(b"end") {
+            continue;
+        }
+        let from = at
+            + 6
+            + bytes[at + 6..]
+                .iter()
+                .take_while(|byte| b"\r\n".contains(byte))
+                .count();
+        let plain = miniz_oxide::inflate::decompress_to_vec_zlib(&bytes[from..])
+            .unwrap_or_else(|broken| broken.output);
+        out.extend(plain);
+    }
+    out
+}

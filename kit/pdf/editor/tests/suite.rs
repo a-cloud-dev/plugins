@@ -5,6 +5,9 @@ mod comments;
 #[path = "suite/content.rs"]
 mod content;
 #[cfg(test)]
+#[path = "suite/fidelity.rs"]
+mod fidelity;
+#[cfg(test)]
 #[path = "suite/files.rs"]
 mod files;
 #[cfg(test)]

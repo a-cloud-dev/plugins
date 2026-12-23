@@ -58,13 +58,14 @@ export function Crashed() {
 
 export function Signed() {
   const say = useWords()
-  const signed = useSession(({ view }) => view.state?.signed === true)
+  const { session } = useHost()
+  const signed = useSession(({ view }) => session.signed || view.state?.signed === true)
   const [seen, setSeen] = useState(false)
   if (!signed || seen) return null
   return (
     <Bar>
       <ShieldAlert size={16} aria-hidden />
-      <p>{say(['This file carries a digital signature. A change can make it invalid. Signatures are not checked here.', 'Diese Datei trägt eine digitale Signatur. Eine Änderung kann sie ungültig machen. Signaturen werden hier nicht geprüft.'])}</p>
+      <p>{say(['This file carries a digital signature. It was not checked: PDF cannot do that yet. You are asked before a change.', 'Diese Datei trägt eine digitale Signatur. Sie wurde nicht geprüft, das kann PDF noch nicht. Vor einer Änderung wirst du gefragt.'])}</p>
       <button type="button" onClick={() => setSeen(true)}>
         {say(['Understood', 'Verstanden'])}
       </button>
