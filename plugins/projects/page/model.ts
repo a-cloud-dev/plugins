@@ -83,6 +83,8 @@ export function minutesText(minutes: number | null): string {
 export function parseMinutes(text: string): number | null | undefined {
   const trimmed = text.trim()
   if (trimmed === '') return null
+  const hours = /^(\d+)?(?:[.,](\d+))?\s*h?$/i.exec(trimmed)
+  if (hours && /\d/.test(trimmed)) return Math.round(Number(`${hours[1] ?? 0}.${hours[2] ?? 0}`) * 60)
   const parts = [...trimmed.matchAll(/(\d+)\s*([dhm])/gi)]
   if (parts.length === 0 || parts.map((part) => part[0]).join(' ').replace(/\s+/g, '') !== trimmed.replace(/\s+/g, '')) return undefined
   const factor = (unit: string | undefined) => (unit?.toLowerCase() === 'd' ? 480 : unit?.toLowerCase() === 'h' ? 60 : 1)

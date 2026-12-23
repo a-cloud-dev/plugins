@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira as its public documentation describes it. A line counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 116,658 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 135 tests of the server and 40 of the page.
+**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 117,850 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 135 tests of the server and 43 of the page.
 
 **The most serious fault so far was found and fixed in the last round:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -11,7 +11,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Function | Weight | State | Proof or what is missing |
 | --- | --- | --- | --- |
 | Create an issue in a dialog, "Create another" | 3 | done | B, `page/page.test.ts` |
-| Create in a line at the end of a list or for a column | 3 | done | B; on a board the line stands above the columns, the entry inside a column arrives with the next SDK |
+| Create in a line at the end of a list or for a column | 3 | done | B: typed in the backlog, in a sprint and with the plus of a column; on a board the line stands above the columns, the entry inside a column arrives with the next SDK |
 | Edit summary, description, assignee, priority, labels, points, dates, estimates, components, versions, own fields | 3 | done | `tests/domain.rs`, B |
 | Change status by drag, by choice, by key | 3 | done | `tests/workflow.rs`, `page/page.test.ts`; key `s`, B |
 | Comments with mentions | 3 | done | `tests/collaboration.rs` |
@@ -23,13 +23,13 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Archive an issue | 1 | done | `tests/archive.rs`, B: with its subtasks, by administrators, one or many; leaves boards, backlog, reports of open work and searches; can be read and restored; found with `archived is not empty` |
 | Board: columns, limits, swimlanes, card fields, quick filters | 3 | done | `tests/boards.rs`, B |
 | Board: filter by several people at once, type, epic, label; the address keeps it | 3 | done | `page/choice.test.ts`, B; first names instead of faces, a pressable face needs the core; `pictures/6-board-filter.webp` |
-| Several boards, boards over projects | 2 | done | `tests/boards.rs`, B |
-| Days in column | 1 | done | B: age on the card, beside the points |
+| Several boards, boards over projects | 2 | done | `tests/boards.rs`, B: "Create board" in the menu of the board, then "Include all projects you can open" and a quick filter |
+| Days in column | 1 | done | B: board of the example project opened, age on the card, beside the points |
 | Card colours | 1 | missing | core |
 | Backlog: create, start, change, complete, delete sprints | 3 | done | `tests/screens.rs`, `tests/domain.rs`, B: create, rename, start and change the dates of a running sprint, by mouse; dates can also be planned before the start |
 | Backlog: drag to a sprint and to another place, move to the top or bottom | 3 | done | `tests/planning.rs`, B: also with 1,500 rows |
 | Backlog: several sprints at once, capacity | 2 | done | `tests/domain.rs`; the board shows all running sprints or one |
-| Points per person in every sprint | 1 | done | B: one line under the name of the sprint |
+| Points per person in every sprint | 1 | done | B: added up by hand from the nine rows of a sprint; one line under the name of the sprint |
 | Project templates: Scrum, Kanban, bug tracking, simple tasks | 1 | done | `tests/templates.rs`, B: own types, statuses, columns; bugs start with a text to fill in |
 | Backlog: epic panel, filter by version | 1 | done | `tests/gathered.rs`, B: the panel is folded with "Epics"; versions are a choice, not a panel |
 | Issue list with columns, sorting, grouping, pages | 3 | done | `page/page.test.ts`, B |
@@ -68,7 +68,7 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 | Start a sprint | 2 clicks | 3 clicks |
 | Move an issue into a sprint | 1 drag, or 2 clicks | 1 drag |
 | Change the status of several checked issues | 3 clicks after checking | about 8 clicks |
-| Log work | 3 clicks; in the time sheet 1 click, then a time and Enter for each day | 2 to 3 clicks |
+| Log work | 3 clicks; in the time sheet 1 click on the row, then a time and Enter or Tab for each day; the field of today has the focus | 2 to 3 clicks |
 | Assign to me | key `i` | key `i` |
 | Comment | 1 click, `mod+enter` sends | key `m`, `mod+enter` sends, **better there without a mouse** |
 | Change priority, sprint, labels or points | field in sight | field in sight |
@@ -85,29 +85,31 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 
 ## Speed
 
-Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 23 sprints and 10,000 comments. Measured as the full round trip of the page request in a browser on that machine, 6 calls each, so the server's share is lower. The numbers move by about a third between runs; this is the last run, not the best one. The run before it was slower (text search 103, open issue 90); one statement instead of four for an issue explains 10 to 20 ms, the rest is the machine.
+Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 50 sprints (47 closed with 7,000 issues, one running, two planned) and 10,000 comments. Measured with `fetch` in a browser on that machine as the full round trip of the page request, 6 calls each, two runs one after the other, so the server's share is lower. Going from 23 to 50 sprints changed nothing that is larger than the spread between two runs.
 
-| Page | Median ms | Slowest ms | KB |
-| --- | --- | --- | --- |
-| work | 36 | 78 | 40 |
-| board | 30 | 32 | 40 |
-| backlog, first 100 rows and all sprints | 77 | 79 | 77 |
-| issues | 56 | 59 | 32 |
-| issues, text search | 85 | 90 | 31 |
-| issues, query | 50 | 55 | 31 |
-| board with an open issue | 58 | 64 | 64 |
-| issue | 53 | 54 | 28 |
-| roadmap | 82 | 92 | 182 |
-| plan over four projects | 88 | 94 | 182 |
-| releases | 18 | 19 | 4 |
-| reports, burndown | 32 | 34 | 11 |
-| settings | 30 | 31 | 7 |
-| dashboard, over all 10,000 issues | 87 | 90 | 8 |
-| search | 55 | 65 | 32 |
-| directory | 22 | 26 | 6 |
-| time sheet | 31 | 32 | 5 |
-| goals | 19 | 21 | 4 |
-| small board | 25 | 27 | 12 |
+| Page | Median ms, first run | Slowest | Median ms, second run | Slowest | KB |
+| --- | --- | --- | --- | --- | --- |
+| work | 35 | 77 | 44 | 151 | 40 |
+| board | 31 | 32 | 34 | 37 | 40 |
+| backlog, first 100 rows and all sprints | 85 | 88 | 79 | 83 | 77 |
+| issues | 60 | 63 | 68 | 77 | 32 |
+| issues, text search | 99 | 99 | 80 | 88 | 31 |
+| issues, query | 55 | 58 | 52 | 56 | 31 |
+| board with an open issue | 58 | 59 | 62 | 73 | 64 |
+| issue | 46 | 51 | 62 | 71 | 28 |
+| roadmap | 76 | 85 | 88 | 96 | 182 |
+| plan over four projects | 76 | 93 | 100 | 108 | 182 |
+| releases | 18 | 19 | 18 | 19 | 4 |
+| reports, burndown | 32 | 32 | 31 | 34 | 16 |
+| settings | 34 | 40 | 32 | 34 | 7 |
+| dashboard, over all 10,000 issues | 99 | 109 | 96 | 100 | 8 |
+| search | 48 | 55 | 57 | 60 | 32 |
+| directory | 25 | 27 | 24 | 27 | 6 |
+| time sheet | 34 | 38 | 32 | 35 | 5 |
+| goals | 19 | 21 | 20 | 20 | 4 |
+| small board | 29 | 29 | 26 | 29 | 12 |
+
+Every median is at 100 ms or below, but not every call: the first call of "Your work" after a pause took 151 ms, the plan up to 108 and the dashboard up to 109. A third run, taken while the plugin was being built on the same machine, had the text search at 101 and the backlog at up to 104. Of the 99 ms of the text search 36 are one statement that reads all texts (full text search is announced for the core); of the dashboard 45 are statements of the platform for its 114 calls.
 
 The same pages with 5,000 issues in one project (1,500 open), 11 calls each:
 
@@ -176,6 +178,8 @@ Loading, a lost connection and a failing server were tried on the project pages:
 
 Found this way and corrected: a wrong query named a position in a text nobody had typed; an empty project asked to change the filter; the button that deletes a status was cut off on the phone; the reason of a refused step was lost when it was taken with the key `s`; gadget buttons stood between title and content; on the phone the versions had lost their names; in finished rows everything but the title was struck through; an archived issue offered to write a comment; a long query could not be read. Open: at 768 px the summary in tables is cut short, that needs the core. At 768 px an open issue leaves the backlog about 90 px, so its titles disappear; the panel should cover the page there, which is the core's. An unknown address leads to "Go to my files" of the platform.
 
+**Wrong until this round:** the backlog on a phone was marked as looked at, but epic, status and points covered the titles, so no title could be read (`7-phone-before`). It was found with a real phone profile instead of a narrow window. Now a row has its title, below it key, status and points (`7-phone-after`). Seven screens were opened again with that profile. A narrow window on a computer still shows the wide row (core, `useNarrow`).
+
 ## Languages, keys, screen readers
 
 Every text exists in both languages, and none is unused: `page/messages.test.ts`. Nine screens were read in German on the real server. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g h`, `g d`, `g p`, `g r`, `g o`, `g t`, `mod+enter`. Tried in the browser: `j`, `s` with typing and Enter, `i`, `a`, `c` and Escape, `g d`, Tab to a row and Enter. On ten pages every button, field and link has a name and the headings are in order; no screen reader has been listened to.
@@ -223,15 +227,22 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | 4 | 9 Cards | done: epic strong with its colour, labels plain, points and age together at the right edge, at the top because the core has no place at the bottom | `4-cards` |
 | 4 | 10 This file | done | |
 | 4 | Host calls of the board below ten | done: 9 | |
-| 5 | 1 Details closed | done: open on a wide screen, closed on a phone, remembered per person and browser; labels and points stand there also when empty | `6-issue-details` |
-| 5 | 2 Time sheet | mostly: the week shows at once with the issues logged on in the last four weeks or in progress with the person; "Enter times" on a row opens one field per day, Enter logs it. Typing inside the cell needs the core. "Log work" starts with today | `6-timesheet` |
+| 5 | 1 Details closed | done: open on a wide screen, closed on a phone, remembered per person and browser; labels and points stand there also when empty | `7-details-before` |
+| 5 | 2 Time sheet | mostly: the week shows at once with the issues logged on in the last four weeks or in progress with the person; "Enter times" on a row opens one field per day, Enter logs it. Typing inside the cell needs the core. "Log work" starts with today | `7-timesheet-before` |
 | 5 | 3 Board filters | done, see above; people show only when others than oneself have issues on the board | `6-board-filter` |
-| 5 | 4 Issue on its own page | was there: the address in a notice and "Open as full page" lead to two columns, details right; B | `6-issue-page` |
+| 5 | 4 Issue on its own page | was there: the address in a notice and "Open as full page" lead to two columns, details right; B | `7-issue-page` |
 | 5 | 5 Finding the query language | done. Fields were offered before; values of labels and people, and all values in the search over projects, are new | `6-search-words` |
 | 5 | 6 Create dialog | done: the description is a line that opens, sprint, epic and labels behind "More fields" | `6-create` |
 | 5 | 7 Dashboard and goals | done: four gadgets with one click, an epic can be chosen with a new goal | `6-dashboard-ready` |
 | 5 | 8 Small things | done: the button says "Delete", a card shows two labels and "+2" | `6-board-filter` |
 | 5 | Against the original with 5,000 issues | half: measured here, see "Speed". The original in `originals/projects` is a selection of its files without a build file, and names no times, so it cannot be run or timed | |
+| 6 | `Grantee::Everyone` | half: no `match` names all cases any more, so the branch should build with both versions, which could not be tried because the coming SDK is not published. "Everyone" has its own mark `everyone` from the server, a name in both languages, a level that can be changed by the number of the share, and can be removed (`page/columns.test.ts`). Giving it the first time needs the new case and follows with the SDK | - |
+| 6 | 1 Time sheet | mostly: every empty day of the own week shows a plus, the row under the mouse is marked and a click on it opens the fields with the focus on today; Tab goes to the next day; `1h 30m`, `1.5`, `1,5`, `.5` and `90m` are understood; total at the end; "Weekend" is a switch that is remembered. With seven days the total moves below the title and Sunday needs scrolling at 1440 px. Typing in the cell itself and arrow keys need the core | `7-timesheet-before`, `-after` |
+| 6 | 2 Backlog rows | done: epic, status, points and person stand in columns of one width, also across sprints; long epics are cut. The width is filled with spaces measured for the font of the platform until lists have columns (core) | `7-backlog-before`, `-after` |
+| 6 | 3 "Details" | done: a heading with "Hide ▴" and "Show ▾" at its right; an arrow before the heading needs an icon of the core | `7-details-before`, `-after` |
+| 6 | 4 Issue on its own page | was there: `/apps/projects/HARB/issues/HARB-5`, also "Open as full page" in the menu of the panel and a click on a row of the search or of "Your work", all three tried; two columns, fields on the right | `7-issue-page` |
+| 6 | 5 People | half: one field finds persons and groups, and says so; everyone follows with the SDK, see above | `7-people` |
+| 6 | 6 Measured | done: 10,000 issues, 50 sprints, release build, two runs, see "Speed" | - |
 
 ## The issue, field by field
 

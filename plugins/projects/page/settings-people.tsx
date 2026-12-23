@@ -27,7 +27,8 @@ export function People({ project, config, send }: SettingsProps) {
     setWords('')
     setFound(NOBODY)
   }
-  const change = (member: Member, next: string) => void send('put', put(path), { member: { userId: member.userId, groupId: member.groupId, role: next } })
+  const change = (member: Member, next: string) => void send('put', put(path), { member: { id: member.id, role: next } })
+  const nameOf = (member: Member) => (member.everyone ? t('prj.member.everyone') : member.name || t('prj.deletedUser'))
   const mark = (name: string, isGroup: boolean) => (isGroup ? ({ kind: 'icon', icon: 'people', label: t('prj.member.group') } as const) : ({ kind: 'avatar', name } as const))
   return (
     <Section title={t('prj.settings.members')} hint={t('prj.settings.membersHint')}>
@@ -44,10 +45,10 @@ export function People({ project, config, send }: SettingsProps) {
         )}
         <Properties label={t('prj.settings.members')}>
           {config.members.map((member) => (
-            <Property key={member.id} label={member.groupId === null ? member.name : `${member.name} (${t('prj.member.group')})`}>
+            <Property key={member.id} label={member.groupId === null ? nameOf(member) : `${member.name} (${t('prj.member.group')})`}>
               <Row gap={2}>
-                <Select compact label={`${t('prj.member.role')}: ${member.name}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
-                <IconButton icon="close" label={`${t('prj.member.remove')}: ${member.name}`} onPress={() => void send('delete', remove(`${path}/${member.id}`))} />
+                <Select compact label={`${t('prj.member.role')}: ${nameOf(member)}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
+                <IconButton icon="close" label={`${t('prj.member.remove')}: ${nameOf(member)}`} onPress={() => void send('delete', remove(`${path}/${member.id}`))} />
               </Row>
             </Property>
           ))}

@@ -210,6 +210,22 @@ pub fn acting_as<T>(person: &str, work: impl FnOnce() -> T) -> T {
     result
 }
 
+pub fn party(grantee: &Grantee) -> (Option<String>, Option<String>) {
+    let user = match grantee {
+        Grantee::User(id) => Some(id.clone()),
+        _ => None,
+    };
+    let group = match grantee {
+        Grantee::Group(id) => Some(id.clone()),
+        _ => None,
+    };
+    (user, group)
+}
+
+pub fn is_everyone(grantee: &Grantee) -> bool {
+    party(grantee) == (None, None)
+}
+
 pub fn grantee(user: Option<String>, group: Option<String>) -> Result<Grantee> {
     match (user, group) {
         (Some(user), None) => Ok(Grantee::User(user)),

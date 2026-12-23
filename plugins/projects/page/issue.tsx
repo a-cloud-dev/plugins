@@ -1,4 +1,4 @@
-import { Button, Callout, Menu, Row, Stack, Tabs, Text, TitleField, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Menu, Row, Section, Stack, Tabs, Text, TitleField, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
@@ -68,10 +68,9 @@ function Details(props: IssueProps) {
   const t = useText()
   const [open, setOpen] = useRemember(!isPhone(), 'details-open')
   return (
-    <Stack gap={2}>
-      <Row gap={2}><ToggleChip label={t('prj.details')} pressed={open} onChange={setOpen} /></Row>
+    <Section title={t('prj.details')} actions={[{ id: 'fold', label: t(open ? 'prj.details.hide' : 'prj.details.show') }]} onAction={() => setOpen(!open)}>
       {open ? <Fields {...props} /> : null}
-    </Stack>
+    </Section>
   )
 }
 

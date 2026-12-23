@@ -21,6 +21,7 @@ pub struct ShareView {
     pub id: i64,
     pub user_id: Option<String>,
     pub group_id: Option<String>,
+    pub everyone: bool,
     pub name: String,
 }
 
@@ -40,7 +41,8 @@ fn owned(kind: &str, id: i64) -> Result<Resource> {
 
 pub fn list(kind: &str, id: i64) -> Result<Vec<ShareView>> {
     let shares = owned(kind, id)?.shares()?;
-    let wanted: Vec<Grantee> = shares.iter().map(|s| s.grantee.clone()).collect();
+    let wanted = shares.iter().map(|s| s.grantee.clone());
+    let wanted: Vec<Grantee> = wanted.filter(|who| !access::is_everyone(who)).collect();
     let parties = directory::lookup(&wanted)?;
     let named = |grantee: &Grantee| {
         let party = parties.iter().find(|party| party.grantee() == *grantee);
@@ -50,14 +52,12 @@ pub fn list(kind: &str, id: i64) -> Result<Vec<ShareView>> {
         .into_iter()
         .map(|share| {
             let name = named(&share.grantee);
-            let (user_id, group_id) = match share.grantee {
-                Grantee::User(id) => (Some(id), None),
-                Grantee::Group(id) => (None, Some(id)),
-            };
+            let (user_id, group_id) = access::party(&share.grantee);
             ShareView {
                 id: share.id,
                 user_id,
                 group_id,
+                everyone: access::is_everyone(&share.grantee),
                 name,
             }
         })

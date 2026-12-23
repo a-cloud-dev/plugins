@@ -48,8 +48,9 @@ export const setup: Texts = {
     templateHint: ['New issues of this type start with this text.', 'Neue Vorgänge dieses Typs beginnen mit diesem Text.'],
   },
   member: {
-    add: ['Add a person', 'Person hinzufügen'],
+    add: ['Add a person or a group', 'Person oder Gruppe hinzufügen'],
     choose: ['Choose a person', 'Person wählen'],
+    everyone: ['Everyone', 'Alle'],
     group: ['Group', 'Gruppe'],
     remove: ['Remove member', 'Mitglied entfernen'],
     role: ['Role', 'Rolle'],

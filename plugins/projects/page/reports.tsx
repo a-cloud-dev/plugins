@@ -6,7 +6,7 @@ import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
-import { dateOf, dayOf, useText } from './model.ts'
+import { dateOf, dayOf, usePlural, useText } from './model.ts'
 import { chartOf } from './report-charts.ts'
 import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
 import { Shell } from './shell.tsx'
@@ -16,6 +16,7 @@ const SPANS = ['14', '30', '90', '180']
 
 function Outcome({ report, names }: { report: Report; names: Names }) {
   const t = useText()
+  const plural = usePlural()
   const { outcome } = report
   if (outcome === null) return null
   const added = new Set(outcome.added)
@@ -28,7 +29,7 @@ function Outcome({ report, names }: { report: Report; names: Names }) {
   return (
     <Stack gap={4}>
       {parts.filter(([, issues]) => issues.length > 0).map(([part, issues]) => (
-        <Section key={part} title={`${t(`prj.report.outcome.${part}`)} (${issues.length})`} hint={t('prj.backlog.points', { points: rounded(issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)) })}>
+        <Section key={part} title={`${t(`prj.report.outcome.${part}`)} (${issues.length})`} hint={plural('prj.backlog.points', issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0))}>
           <IssueTable label={t(`prj.report.outcome.${part}`)} issues={issues} names={names} columns={['type', 'key', 'points', 'status', 'assignee']} />
         </Section>
       ))}

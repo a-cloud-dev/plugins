@@ -16,8 +16,11 @@ test('the time sheet hides an empty weekend and takes times typed for the days o
   const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null } })
   const table = page.find('Table', 'Time sheet')
 
-  expect(table.props.rows.map((row) => row.cells)).toEqual([['WEB-1  Site', '1h 30m', '1h 30m', '', '', '', ''], ['Total', '1h 30m', '1h 30m', '', '', '', '']])
-  await page.fire(table, 'action', { row: 'WEB-1', action: 'log' })
+  const empty = '+'
+  expect(table.props.rows.map((row) => row.cells)).toEqual([['WEB-1  Site', '1h 30m', empty, empty, empty, empty, '1h 30m'], ['Total', '1h 30m', '', '', '', '', '1h 30m']])
+  await page.change(page.find('ToggleChip', 'Weekend'), true)
+  expect(page.find('Table', 'Time sheet').props.columns).toHaveLength(8)
+  await page.fire(table, 'press', 'WEB-1')
   await page.fire(page.all('TextField').find((field) => String(field.props.label).includes('Tue'))!, 'commit', '45m')
 
   expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: '2026-03-03', note: '' }, back: '/timesheet?week=2026-03-02' } })

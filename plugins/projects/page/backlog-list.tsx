@@ -1,6 +1,8 @@
 import { Avatar, Button, List, ListItem, Row, Section, Spacer, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { atEnd, epicOf, filled, gap, pointsOf, type Columns } from './columns.ts'
 import { sharesOf } from './list-columns.ts'
 import { assigneeMark, dayOf, stateMarks, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { isPhone } from './screen.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
@@ -14,7 +16,7 @@ type StretchProps = {
   issues: IssueRow[]
   config: Config
   selected?: string
-  longest: number
+  columns: Columns
   canEdit: boolean
   canManage: boolean
   checked: number[]
@@ -33,30 +35,34 @@ export function targetOf(issues: IssueRow[], { items, list, before }: Moved): { 
   return { sprintId, afterId: issues.filter((issue) => issue.sprintId === sprintId && !items.includes(String(issue.id))).at(-1)?.id }
 }
 
-const DIGIT_SPACE = '\u2007'
+type LineProps = Pick<StretchProps, 'config' | 'selected' | 'columns' | 'onOpen'> & { issue: IssueRow }
 
-function IssueLine({ issue, config, selected, longest, onOpen }: Pick<StretchProps, 'config' | 'selected' | 'longest' | 'onOpen'> & { issue: IssueRow }) {
+function useMarks({ issue, config, columns }: LineProps) {
   const t = useText()
+  const plural = usePlural()
   const status = config.statuses.find((entry) => entry.id === issue.statusId)
+  const type = typeMark(config.types.find((entry) => entry.id === issue.typeId))
+  const person = assigneeMark(issue, t('prj.unassigned'))
+  if (isPhone()) {
+    const facts = [issue.key, status?.name, issue.points === null ? '' : plural('prj.backlog.points', issue.points)]
+    return { leading: [type], trailing: [...stateMarks(issue, t), person], description: facts.filter(Boolean).join(' · ') }
+  }
   const parent = parentMark(issue)
+  const leading: Mark[] = [type, priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
   const trailing: Mark[] = [
     ...stateMarks(issue, t),
-    ...(parent ? [parent] : []),
-    ...(status ? [{ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) } as const] : []),
-    { kind: 'text', text: issue.points === null ? '–' : String(issue.points), tone: 'muted' },
-    assigneeMark(issue, t('prj.unassigned')),
+    ...(parent?.kind === 'tag' ? [{ ...parent, label: filled(epicOf(issue), columns.epic) }] : gap(columns.epic)),
+    ...(status ? [{ kind: 'chip', label: filled(status.name, columns.status), signal: statusSignal(status, config.statuses) } as const] : []),
+    { kind: 'text', text: atEnd(pointsOf(issue), columns.points), tone: 'muted' },
+    person,
   ]
-  return (
-    <ListItem
-      id={String(issue.id)}
-      title={issue.summary}
-      struck={issue.resolved}
-      selected={selected === issue.key}
-      leading={[typeMark(config.types.find((type) => type.id === issue.typeId)), priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: issue.key.padEnd(longest, DIGIT_SPACE), tone: 'muted' }]}
-      trailing={trailing}
-      onPress={() => onOpen(issue.key)}
-    />
-  )
+  return { leading, trailing }
+}
+
+function IssueLine(props: LineProps) {
+  const { issue, selected, onOpen } = props
+  const marks = useMarks(props)
+  return <ListItem id={String(issue.id)} title={issue.summary} struck={issue.resolved} selected={selected === issue.key} {...marks} onPress={() => onOpen(issue.key)} />
 }
 
 function useHeadline({ sprint, issues, more }: Pick<StretchProps, 'sprint' | 'issues' | 'more'>) {
@@ -65,7 +71,7 @@ function useHeadline({ sprint, issues, more }: Pick<StretchProps, 'sprint' | 'is
   const points = more ? more.points : issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)
   const dates = sprint?.startsAt && sprint.endsAt ? [`${shortDate(dayOf(sprint.startsAt), t)} – ${shortDate(dayOf(sprint.endsAt), t)}`] : []
   const state = sprint ? [t(`prj.sprint.${sprint.state}`), ...dates] : []
-  const sum = sprint?.capacity ? t('prj.backlog.ofCapacity', { points, capacity: sprint.capacity }) : t('prj.backlog.points', { points })
+  const sum = sprint?.capacity ? t('prj.backlog.ofCapacity', { points, capacity: sprint.capacity }) : plural('prj.backlog.points', points)
   const over = sprint?.capacity ? Math.round((points - sprint.capacity) * 10) / 10 : 0
   const extra = over > 0 ? [plural('prj.sprint.tooMuch', over)] : []
   return [...state, plural('prj.backlog.issues', more ? more.total : issues.length), sum, ...extra].join(' · ')
@@ -111,7 +117,7 @@ export function Stretch(props: StretchProps) {
         empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')}
         {...(canEdit ? { selectable: true, selected: checked.filter((id) => here.has(id)).map(String), add: t('prj.issue.create'), onSelect: check, onMove: props.onMove, onAdd: props.onAdd } : {})}
       >
-        {issues.map((issue) => <IssueLine key={issue.id} issue={issue} config={props.config} selected={props.selected} longest={props.longest} onOpen={props.onOpen} />)}
+        {issues.map((issue) => <IssueLine key={issue.id} issue={issue} config={props.config} selected={props.selected} columns={props.columns} onOpen={props.onOpen} />)}
       </List>
       {more ? (
         <Row gap={2}>

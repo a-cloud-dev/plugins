@@ -17,6 +17,7 @@ pub struct MemberView {
     pub id: i64,
     pub user_id: Option<String>,
     pub group_id: Option<String>,
+    pub everyone: bool,
     pub name: String,
     pub role: String,
 }
@@ -24,6 +25,8 @@ pub struct MemberView {
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
 pub struct SetMember {
+    #[serde(default)]
+    pub id: Option<i64>,
     #[serde(default)]
     pub user_id: Option<String>,
     #[serde(default)]
@@ -48,15 +51,9 @@ fn level_of(share: &Share) -> Option<Level> {
     Level::of_actions(&share.actions)
 }
 
-fn key_of(grantee: &Grantee) -> (Option<String>, Option<String>) {
-    match grantee {
-        Grantee::User(id) => (Some(id.clone()), None),
-        Grantee::Group(id) => (None, Some(id.clone())),
-    }
-}
-
 fn views(shares: Vec<Share>) -> Result<Vec<MemberView>> {
-    let wanted: Vec<Grantee> = shares.iter().map(|s| s.grantee.clone()).collect();
+    let wanted = shares.iter().map(|s| s.grantee.clone());
+    let wanted: Vec<Grantee> = wanted.filter(|who| !access::is_everyone(who)).collect();
     let parties = directory::lookup(&wanted)?;
     let name_of = |grantee: &Grantee| {
         parties
@@ -67,11 +64,12 @@ fn views(shares: Vec<Share>) -> Result<Vec<MemberView>> {
     let mut views: Vec<MemberView> = shares
         .iter()
         .filter_map(|share| {
-            let (user_id, group_id) = key_of(&share.grantee);
+            let (user_id, group_id) = access::party(&share.grantee);
             Some(MemberView {
                 id: share.id,
                 user_id,
                 group_id,
+                everyone: access::is_everyone(&share.grantee),
                 name: name_of(&share.grantee),
                 role: level_of(share)?.word().to_owned(),
             })
@@ -99,23 +97,28 @@ fn keeps_an_administrator(shares: &[Share], leaving: &Grantee) -> Result<()> {
     ))
 }
 
-fn exists(grantee: &Grantee) -> Result<()> {
-    if directory::lookup(std::slice::from_ref(grantee))?.is_empty() {
+fn newcomer(user: Option<String>, group: Option<String>) -> Result<Grantee> {
+    let grantee = access::grantee(user, group)?;
+    if directory::lookup(std::slice::from_ref(&grantee))?.is_empty() {
         return Err(fail::invalid(
             "This person or group does not exist.",
             "Diese Person oder Gruppe gibt es nicht.",
         ));
     }
-    Ok(())
+    Ok(grantee)
 }
 
 pub fn set(project: i64, input: SetMember) -> Result<Vec<MemberView>> {
     access::require(project, Level::Admin)?;
     let level = Level::parse(&input.role)?;
-    let grantee = access::grantee(input.user_id, input.group_id)?;
-    exists(&grantee)?;
     let item = Project::item(project);
     let shares = item.shares()?;
+    let held = shares.iter().find(|share| Some(share.id) == input.id);
+    let grantee = match (held, input.id) {
+        (Some(share), _) => share.grantee.clone(),
+        (None, Some(_)) => return Err(fail::not_found()),
+        (None, None) => newcomer(input.user_id, input.group_id)?,
+    };
     if level != Level::Admin {
         keeps_an_administrator(&shares, &grantee)?;
     }

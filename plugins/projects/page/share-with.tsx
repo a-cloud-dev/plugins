@@ -38,6 +38,7 @@ export function ShareWith({ kind, id, title, hint, onClose }: ShareWithProps) {
     const { data } = await call('delete', remove(`${path}/${share.id}`))
     setShares((data as Share[] | undefined) ?? [])
   }
+  const nameOf = (share: Share) => (share.everyone ? t('prj.member.everyone') : share.name || t('prj.deletedUser'))
   const isNew = (person: Person) => shares.every((share) => share.userId !== person.id && share.groupId !== person.id)
   return (
     <Dialog title={title} open onClose={onClose}>
@@ -52,7 +53,7 @@ export function ShareWith({ kind, id, title, hint, onClose }: ShareWithProps) {
         <Text tone="muted">{t('prj.filter.sharedWith')}</Text>
         <List label={t('prj.filter.sharedWith')} empty={t('prj.filter.notShared')}>
           {shares.map((share) => (
-            <ListItem key={share.id} title={share.name} leading={[share.groupId === null ? { kind: 'avatar', name: share.name } : { kind: 'icon', icon: 'people', label: t('prj.member.group') }]} actions={[{ id: 'drop', icon: 'close', label: `${t('prj.filter.unshare')}: ${share.name}` }]} onAction={() => void drop(share)} />
+            <ListItem key={share.id} title={nameOf(share)} leading={[share.userId !== null ? { kind: 'avatar', name: nameOf(share) } : { kind: 'icon', icon: 'people', label: t('prj.member.group') }]} actions={[{ id: 'drop', icon: 'close', label: `${t('prj.filter.unshare')}: ${nameOf(share)}` }]} onAction={() => void drop(share)} />
           ))}
         </List>
       </Stack>

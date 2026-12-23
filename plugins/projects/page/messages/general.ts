@@ -6,6 +6,8 @@ export const general: Texts = {
     more: ['Add file, subtask, link …', 'Datei, Unteraufgabe, Link …'],
   },
   details: {
+    hide: ['Hide ▴', 'Ausblenden ▴'],
+    show: ['Show ▾', 'Einblenden ▾'],
     '': ['Details', 'Details'],
   },
   bulk: {

@@ -19,7 +19,7 @@ function Capacity({ sprints, projects }: { sprints: SprintLoad[]; projects: Proj
   if (sprints.length === 0) return null
   const words = (sprint: SprintLoad) => {
     const room = sprint.capacity ?? sprint.usual
-    const load = room === null ? t('prj.backlog.points', { points: rounded(sprint.points) }) : t('prj.backlog.ofCapacity', { points: rounded(sprint.points), capacity: rounded(room) })
+    const load = room === null ? plural('prj.backlog.points', sprint.points) : t('prj.backlog.ofCapacity', { points: rounded(sprint.points), capacity: rounded(room) })
     const over = room === null ? 0 : rounded(sprint.points - room)
     return [load, over > 0 ? plural('prj.plan.over', over) : '', sprint.unsizedIssues > 0 ? t('prj.plan.unsized', { n: sprint.unsizedIssues }) : ''].filter(Boolean).join(' · ')
   }
@@ -46,7 +46,7 @@ function Loads({ people }: Pick<PlanData, 'people'>) {
     <Section title={t('prj.plan.people')} hint={t('prj.plan.peopleHint')}>
       <List label={t('prj.plan.people')}>
         {people.map((person) => (
-          <ListItem key={person.id} title={person.name || t('prj.deletedUser')} leading={[{ kind: 'avatar', name: person.name }]} meta={[t('prj.backlog.points', { points: rounded(person.points) }), plural('prj.plan.issues', person.issues), person.late > 0 ? t('prj.plan.late', { n: person.late }) : ''].filter(Boolean).join(' · ')} />
+          <ListItem key={person.id} title={person.name || t('prj.deletedUser')} leading={[{ kind: 'avatar', name: person.name }]} meta={[plural('prj.backlog.points', person.points), plural('prj.plan.issues', person.issues), person.late > 0 ? t('prj.plan.late', { n: person.late }) : ''].filter(Boolean).join(' · ')} />
         ))}
       </List>
     </Section>

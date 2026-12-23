@@ -32,7 +32,7 @@ export type Column = { id: number; name: string; position: number; wipLimit: num
 
 export type Rights = { comment: number; sprints: number; archive: number; remove: number }
 
-export type Member = { id: number; userId: string | null; groupId: string | null; name: string; role: string }
+export type Member = { id: number; userId: string | null; groupId: string | null; everyone: boolean; name: string; role: string }
 
 export type Person = { id: string; name: string }
 
@@ -196,6 +196,6 @@ export type RuleStep = { scope: string; query: string; otherwise: boolean; actio
 export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; enabled: boolean }
 export type RuleLine = { id: number; ruleId: number; key: string; at: number; outcome: 'done' | 'none' | 'failed'; detail: string }
 
-export type Share = { id: number; userId: string | null; groupId: string | null; name: string }
+export type Share = { id: number; userId: string | null; groupId: string | null; everyone: boolean; name: string }
 
 export type Candidates = { people: Person[]; groups: Person[] }
