@@ -7,7 +7,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { pathOf } from '../shared/rooms.ts'
 
 const NEAR_MS = 15 * 60_000
-const FACES = 4
+const FACES = 3
 
 export const codeOf = (typed: string): string => /(?:\/join\/)?([a-z0-9-]+)\/?$/i.exec(typed.trim())?.[1]?.toLowerCase() ?? ''
 
@@ -80,13 +80,13 @@ function Next({ meeting, isLive, act }: ItemProps) {
   )
 }
 
-function Item({ meeting, isLive, act }: ItemProps) {
+function Item({ meeting, isLive }: Omit<ItemProps, 'act'>) {
   const t = useT()
   const { room, people } = meeting
   const isNow = Date.parse(meeting.start) <= Date.now() && Date.parse(meeting.end) > Date.now()
   const faces: Mark[] = people.slice(0, FACES).map((name) => ({ kind: 'avatar', name, label: name }))
   if (people.length > FACES) faces.push({ kind: 'text', text: `+${people.length - FACES}`, tone: 'muted' })
-  if (isLive) faces.push({ kind: 'tag', label: t('call.running'), signal: 'green', strong: true })
+  if (isLive) faces.push({ kind: 'tag', label: t('call.running'), signal: 'green', strong: true, to: `/call/${room}` })
   else if (isNow && !meeting.all_day) faces.push({ kind: 'tag', label: t('meeting.now'), signal: 'blue' })
   return (
     <ListItem
@@ -95,13 +95,11 @@ function Item({ meeting, isLive, act }: ItemProps) {
       leading={[{ kind: 'icon', icon: room === null ? 'calendar' : 'people', label: t(room === null ? 'meeting.entry' : 'meeting.one'), framed: true }]}
       trailing={faces}
       to={room === null ? undefined : pathOf(room)}
-      actions={room === null ? undefined : [{ id: 'join', icon: 'open', label: t('call.join') }, { id: 'chat', icon: 'comment', label: t('meeting.chat') }]}
-      onAction={(id) => act.go(id === 'join' ? `/call/${room}` : pathOf(room ?? ''))}
     />
   )
 }
 
-function Agenda({ meetings, live, act }: { meetings: MeetingLine[]; live: string[]; act: Act }) {
+function Agenda({ meetings, live }: { meetings: MeetingLine[]; live: string[] }) {
   const t = useT()
   return (
     <Stack gap={4}>
@@ -109,7 +107,7 @@ function Agenda({ meetings, live, act }: { meetings: MeetingLine[]; live: string
         const title = dayOf(day[0]?.start ?? '', t('locale'))
         return (
           <Section key={title} title={title}>
-            <List label={title}>{day.map((meeting) => <Item key={`${meeting.uid} ${meeting.start}`} meeting={meeting} isLive={meeting.room !== null && live.includes(meeting.room)} act={act} />)}</List>
+            <List label={title}>{day.map((meeting) => <Item key={`${meeting.uid} ${meeting.start}`} meeting={meeting} isLive={meeting.room !== null && live.includes(meeting.room)} />)}</List>
           </Section>
         )
       })}
@@ -138,10 +136,10 @@ export function Meetings({ frame, meetings, live }: Data) {
   return (
     <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools}>
       {meetings.length === 0 ? <Empty icon="calendar" title={t('meetings.empty')} body={t('meetings.about')} /> : null}
-      {next === undefined ? <Agenda meetings={meetings} live={live} act={act} /> : (
+      {next === undefined ? <Agenda meetings={meetings} live={live} /> : (
         <Stack gap={6} columns={2}>
           <Next meeting={next} isLive={next.room !== null && live.includes(next.room)} act={act} />
-          <Agenda meetings={meetings} live={live} act={act} />
+          <Agenda meetings={meetings} live={live} />
         </Stack>
       )}
       {opened === 'plan' ? <NewMeeting act={act} onClose={() => open(null)} /> : null}

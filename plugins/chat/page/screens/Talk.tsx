@@ -1,5 +1,5 @@
 import { Button, Callout, Empty, Row, Text, useState, useT, useVisit } from '@a-cloud/ui'
-import { post, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
+import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
 import { Area } from '../room/Area.tsx'
 import { Details } from '../room/Details.tsx'
 import { Address, Wishes, type Wished } from '../room/Wishes.tsx'
@@ -45,14 +45,14 @@ function Asked({ head, act }: { head: RoomHead; act: Act }) {
 
 const PANELS = new Set(['members', 'pins', 'about'])
 
-export function Desk({ frame, area, data, notices = null }: { frame: FrameData; area: Rail['area']; data: Data | null; notices?: NoticeLine[] | null }) {
+export function Desk({ frame, area, data, notices = null, calls = null }: { frame: FrameData; area: Rail['area']; data: Data | null; notices?: NoticeLine[] | null; calls?: CallLine[] | null }) {
   const t = useT()
   const visit = useVisit()
   const act = useAct()
   const [wished, wish] = useState<Wished>(null)
   const [address, setAddress] = useState<string | null>(null)
   const [pressed, press] = useState<Pressed>(null)
-  const place = notices ? 'activity' : area
+  const place = calls ? 'calls' : notices ? 'activity' : area
   const title = t(`nav.${place}`)
   const named = data ? titleOf(data.room, t('room.nameless')) : title
   if (data?.room.invited) return <Frame title={title} tabTitle={named} frame={frame} at={area} room={data.room.id} act={act}><Invited data={data} act={act} /></Frame>
@@ -60,7 +60,7 @@ export function Desk({ frame, area, data, notices = null }: { frame: FrameData; 
   return (
     <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} bare>
       {data ? <Asked head={data.head} act={act} /> : null}
-      <Area frame={frame} area={area} data={data} notices={notices} act={act} onWish={wish} onLink={setAddress} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
+      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onLink={setAddress} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
       <Wishes wished={wished} frame={frame} act={act} onClose={() => wish(null)} />
       {address === null ? null : <Address address={address} onClose={() => setAddress(null)} />}

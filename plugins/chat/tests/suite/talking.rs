@@ -162,3 +162,37 @@ fn a_message_is_passed_on_with_its_author() {
     let shown = office.props(&format!("/c/{other}"));
     assert_eq!(texts(&shown["messages"]), ["fyi\n> *ben*\n> Tide at six"]);
 }
+
+#[test]
+fn a_chat_i_have_answered_is_not_unread() {
+    let mut office = Office::start();
+    office.heard("ben", "Who brings the cake?");
+    let unread = |props: &acloud::serde_json::Value| props["frame"]["rooms"][0]["unread"].clone();
+    assert_eq!(unread(&office.props("/")), 1);
+    office.say("I do");
+    assert_eq!(unread(&office.props("/")), 0);
+    assert_eq!(office.app.badge().expect("a number"), 0);
+
+    let event = office.heard("ben", "Great");
+    office.does("unread", json!({"event": event}));
+    office.say("And candles");
+    let talk = office.talk();
+    assert_eq!(talk["head"]["flagged"], json!(null));
+    assert_eq!(talk["head"]["read_up_to"], talk["head"]["latest"]);
+    assert_eq!(talk["room"]["unread"], 0);
+}
+
+#[test]
+fn an_important_message_is_marked_for_everybody_until_it_is_deleted() {
+    let mut office = Office::start();
+    let sent = office.say_with("The pier is closed", json!({"level": "urgent"}));
+    let wrong = json!({"text": "x", "key": "w", "level": "loud"});
+    assert_eq!(refused(&office.act("say", wrong)), 422);
+    office.be("ben");
+    assert_eq!(office.talk()["messages"][0]["level"], "urgent");
+    assert_eq!(office.props("/")["frame"]["rooms"][0]["level"], "urgent");
+    office
+        .be("ada")
+        .does("remove", json!({"event": sent["event"], "key": "gone"}));
+    assert_eq!(office.talk()["messages"][0]["level"], "");
+}

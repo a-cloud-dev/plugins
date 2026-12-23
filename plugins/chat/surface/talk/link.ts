@@ -1,8 +1,8 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import type { AnswersView, BookmarkView, MessageView, NoticeLine, Quote, Talk } from '../../page/generated.ts'
+import type { AnswersView, BookmarkView, CallLine, MessageView, NoticeLine, Quote, Ringing, Talk } from '../../page/generated.ts'
 import type { Rail } from '../../page/shared/rail.ts'
 
-export type SharedWish = 'remind' | 'forward' | 'delete'
+export type SharedWish = 'remind' | 'forward'
 export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing' | 'panel' | 'meeting' | 'list'> & {
   room: string
   title: string
@@ -32,7 +32,7 @@ export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'threa
   files: MessageView[] | null
   inCall: { count: number; video: boolean } | null
 }
-export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null }
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null; calls: CallLine[] | null; ringing: Ringing | null }
 
 export const NOTHING: TalkData = {
   messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, channels: [],
@@ -40,11 +40,12 @@ export const NOTHING: TalkData = {
 }
 
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null } | null; reason: string }
-export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; again: () => void }
+export type Pending = { key: string; text: string; files: number; failed: string; thread: string | null; quote: string | null; level: string; again: () => void }
 
 export type Link = {
   data: TalkData
   rail: Rail
+  ringing: Ringing | null
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>

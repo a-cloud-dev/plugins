@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { freshFrom } from '../../page/shared/feed.ts'
+import { freshFrom, isSaid } from '../../page/shared/feed.ts'
 import { useLink } from './context.ts'
 
 function useVisible(): boolean {
@@ -19,6 +19,14 @@ export function useReading() {
   const [line, setLine] = useState(() => freshFrom(messages, readUpTo, flagged, unread))
   const [held, setHeld] = useState(false)
   const sent = useRef<string | null>(null)
+  const own = messages.findLast((message) => message.mine && isSaid(message))?.id
+  const answered = useRef(own)
+  useEffect(() => {
+    if (answered.current === own) return
+    answered.current = own
+    setHeld(false)
+    setLine(null)
+  }, [own])
   const seen = `/c/${data.room}/seen`
   useEffect(() => {
     if (held || newer !== null || latest === null || (unread === 0 && flagged === null)) return

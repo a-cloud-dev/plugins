@@ -42,6 +42,7 @@ pub mod kept {
     #[data]
     struct Placed {
         starred: Option<bool>,
+        hidden: Option<bool>,
         shelf: Option<Id>,
         #[serde(default)]
         moved: bool,
@@ -189,6 +190,9 @@ pub mod kept {
         let caller = caller()?;
         if let Some(on) = placed.starred {
             shelf::star(&caller, &room, on)?;
+        }
+        if let Some(on) = placed.hidden {
+            shelf::hide(&caller, &room, on)?;
         }
         if placed.moved {
             shelf::into_shelf(&caller, &room, placed.shelf)?;

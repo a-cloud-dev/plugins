@@ -6,7 +6,7 @@ import { Choices, type Choice } from './Popup.tsx'
 
 type Props = { title: string; filters: { id: string; label: string }[]; chosen: string[]; onFilter: (id: string) => void; make?: { label: string; does: string } }
 
-function Own() {
+export function Own() {
   const { t, tell, rail } = useLink()
   const [isOpen, setOpen] = useState(false)
   const place = useRef<HTMLDivElement>(null)

@@ -6,7 +6,7 @@ import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { newest, titleOf } from '../shared/rooms.ts'
 
-export type Wished = { wish: 'remind' | 'forward' | 'delete' | 'file'; message: MessageView } | null
+export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView } | null
 
 function OwnTime({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
@@ -106,17 +106,5 @@ export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame:
       />
     )
   }
-  if (wish === 'file') return <Opened message={message} onClose={onClose} />
-  const discard = async () => {
-    if (await act.run(post(`${at}/remove`), { event: message.id, key: newKey() })) onClose()
-  }
-  return (
-    <Dialog title={t('delete.title')} description={t('delete.about')} open onClose={onClose}>
-      <Text tone="muted">{message.text.slice(0, 300)}</Text>
-      <Row align="end" gap={2}>
-        <Button onPress={onClose}>{t('cancel')}</Button>
-        <Button variant="danger" onPress={() => void discard()}>{t('message.delete')}</Button>
-      </Row>
-    </Dialog>
-  )
+  return <Opened message={message} onClose={onClose} />
 }

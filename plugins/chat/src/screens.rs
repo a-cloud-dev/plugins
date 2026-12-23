@@ -75,10 +75,9 @@ struct Search {
 }
 
 pub fn newest(frame: &Frame, channels: bool) -> Option<RoomLine> {
-    let open = frame
-        .rooms
-        .iter()
-        .filter(|line| !line.invited && !line.entering && line.is_channel() == channels);
+    let open = frame.rooms.iter().filter(|line| {
+        !line.invited && !line.entering && !line.hidden && line.is_channel() == channels
+    });
     open.max_by_key(|line| line.at).cloned()
 }
 

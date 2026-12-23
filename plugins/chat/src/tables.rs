@@ -31,6 +31,17 @@ pub struct Placement {
     #[references(Shelf, on_delete = cascade)]
     pub shelf: Option<Id>,
     pub unread_from: Option<String>,
+    pub hidden_at: Option<String>,
+}
+
+#[derive(Table)]
+pub struct Urgency {
+    pub id: Id,
+    #[unique]
+    pub event: String,
+    #[index]
+    pub room: String,
+    pub level: String,
 }
 
 #[acloud::resource("view", "share")]

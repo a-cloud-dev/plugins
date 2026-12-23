@@ -44,7 +44,7 @@ function teams(frame: Frame, rooms: RoomLine[]): Shown[] {
 }
 
 export function sections(frame: Frame, area: 'chat' | 'teams', current?: string): Shown[] {
-  const own = frame.rooms.filter((room) => isChannel(room) === (area === 'teams') && (room.id === current || !isSilent(room)))
+  const own = frame.rooms.filter((room) => isChannel(room) === (area === 'teams') && (room.id === current || !(room.hidden || isSilent(room))))
   const rest = own.filter((room) => !room.starred)
   const all = [{ id: 'starred', title: '', rooms: own.filter((room) => room.starred).sort(area === 'teams' ? byName : byTime) }, ...(area === 'teams' ? teams(frame, rest) : chats(frame, rest))]
   return all.map((shown) => ({ ...shown, rooms: trimmed(shown.rooms, current) }))

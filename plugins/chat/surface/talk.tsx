@@ -6,10 +6,13 @@ import { en } from '../page/texts/en.ts'
 import { ActivityList } from './talk/ActivityList.tsx'
 import { LinkContext } from './talk/context.ts'
 import { callsOf, NOTHING, type DeskData, type Link } from './talk/link.ts'
+import { CallsArea } from './talk/CallsArea.tsx'
+import { Ring } from './talk/Ring.tsx'
 import { RailList } from './talk/Rail.tsx'
 import { Room } from './talk/Room.tsx'
 import './talk/talk.css'
 import './talk/rail.css'
+import './talk/calls.css'
 
 const EDGE = 16
 const PATIENCE = 600
@@ -47,7 +50,7 @@ function useHeight(surface: SurfaceArea<DeskData>): boolean {
 }
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
-  const [{ rail, open, resting, notices }, setData] = useState(surface.data)
+  const [{ rail, open, resting, notices, calls, ringing }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   const isFitted = useHeight(surface)
@@ -59,14 +62,15 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   }, [])
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = (key: string) => texts[key] ?? key
-  const link: Link = { ...fixed, data: open ?? NOTHING, rail, files, locale: texts.locale ?? 'en', t }
+  const link: Link = { ...fixed, data: open ?? NOTHING, rail, ringing, files, locale: texts.locale ?? 'en', t }
   const isShown = open !== null && !(resting && innerWidth <= 760)
   if (!isFitted) return null
   return (
     <LinkContext value={link}>
-      <div className={`desk${isShown ? ' opened' : ''}`}>
-        {notices ? <ActivityList notices={notices} /> : <RailList />}
-        {isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <main className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</main>}
+      <div className={`desk${isShown ? ' opened' : ''}${calls ? ' calling' : ''}`}>
+        {calls ? <CallsArea calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />}
+        {calls ? null : isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <main className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</main>}
+        <Ring />
       </div>
     </LinkContext>
   )

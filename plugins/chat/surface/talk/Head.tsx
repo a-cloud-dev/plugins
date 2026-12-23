@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { useLink, useRun } from './context.ts'
-import { RoomFace, TeamSign } from './Face.tsx'
+import { Faces, RoomFace, TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
 import { isChannelRoom } from './link.ts'
 import { Choices, type Choice } from './Popup.tsx'
@@ -71,11 +71,12 @@ export function Head() {
   const bar = useRef<HTMLElement>(null)
   const [isOpen, setOpen] = useState(false)
   const { items, choose } = useMore()
+  const others = data.people.filter((name) => name !== data.name)
   const people = `${t('panel.members')}: ${data.joined}`
   return (
     <header ref={bar} className="head-bar">
       <span className="only-small"><Tool icon="back" label={t('chat.back')} onPress={() => tell('go', data.list ? '/activity' : isChannelRoom(data) ? '/teams' : '/')} /></span>
-      {isChannelRoom(data) ? <TeamSign name={data.team || data.title} /> : <RoomFace name={data.title} kind={data.kind} />}
+      {isChannelRoom(data) ? <TeamSign name={data.team || data.title} /> : data.kind === 'group' && others.length > 1 ? <Faces names={others} /> : <RoomFace name={data.title} kind={data.kind} />}
       <div className="who">
         <h1>{data.title}</h1>
         {data.team === '' && data.about === '' ? null : <p title={data.about}>{[data.team, data.about].filter(Boolean).join(' · ')}</p>}

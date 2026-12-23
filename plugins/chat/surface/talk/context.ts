@@ -9,6 +9,14 @@ export function useLink(): Link {
   return link
 }
 
+export function useStartCall() {
+  const { tell } = useLink()
+  const run = useRun()
+  return async (room: string, audio: boolean): Promise<void> => {
+    if (await run(`/call/${room}/enter`, { audio })) tell('go', `/call/${room}${audio ? '?audio=true' : ''}`)
+  }
+}
+
 export function useRun() {
   const { call, tell, t } = useLink()
   return async (path: string, input: object, done = ''): Promise<boolean> => {

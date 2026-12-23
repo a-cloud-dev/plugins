@@ -9,7 +9,7 @@ import { spanFrom } from './dialogs/NewMeeting.tsx'
 import type { CallLine, Frame, RoomLine } from './generated.ts'
 import { deskOf } from './room/Area.tsx'
 import { codeOf, nearest } from './screens/Meetings.tsx'
-import { oftenOf } from './screens/Calls.tsx'
+import { oftenOf } from './shared/calls.ts'
 import { spanOf } from './shared/clock.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { railOf } from './shared/rail.ts'
@@ -18,7 +18,7 @@ import { readReminder } from './shared/remind.ts'
 import { suggestions } from './shared/suggest.ts'
 
 const PEOPLE = ['Ada Berg', 'Ada']
-const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, ...more })
+const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, level: '', ...more })
 const pressed = (key: string, more: object = {}) => ({ key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more })
 
 test('words are formatted by signs', () => {
@@ -67,6 +67,10 @@ test('messages of one person stand together and new ones get a line', () => {
   expect(linesOf(messages, 'c').map((line) => [line.head, line.day, line.fresh])).toEqual([[true, true, false], [false, false, false], [true, false, true], [true, true, false]])
   expect(freshFrom(messages, 'b', null, 2)).toBe('c')
   expect(freshFrom(messages, 'b', null, 0)).toBeNull()
+  const answered = [...messages, said('e', { mine: true }), said('f', { person: '2' })]
+  expect(freshFrom(answered, 'b', null, 3)).toBe('f')
+  expect(freshFrom(answered.slice(0, 5), 'b', null, 2)).toBeNull()
+  expect(freshFrom(answered, 'b', 'c', 1)).toBe('c')
 })
 
 test('a deleted message leaves only when nobody answered it', () => {
@@ -114,7 +118,7 @@ test('a post keeps its subject and stands alone', () => {
   expect(linesOf([said('a'), said('b')], null, true).map((line) => line.head)).toEqual([true, true])
 })
 
-const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
+const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, hidden: false, level: '', said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
 const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true }], ringing: null })
 
 test('the list puts pinned chats on top and channels below their team', () => {
@@ -129,6 +133,9 @@ test('chats without messages stand last, silent meetings not at all, invitations
   const shown = (current?: string) => railOf(frame(rooms), 'chat', 'You', current).groups.flatMap((group) => group.rows.map((row) => row.id))
   expect(shown()).toEqual(['asked', 'late', 'old', 'empty'])
   expect(shown('standup')).toContain('standup')
+  rooms.push(room('put away', { hidden: true }))
+  expect(shown()).not.toContain('put away')
+  expect(shown('put away')).toContain('put away')
 })
 
 test('what the surface gets never grows over its limit', () => {

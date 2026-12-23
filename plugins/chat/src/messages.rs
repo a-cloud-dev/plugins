@@ -55,6 +55,7 @@ pub struct MessageView {
     pub reactions: Vec<ReactionView>,
     pub saved: bool,
     pub pinned: bool,
+    pub level: String,
 }
 
 #[derive(Default)]
@@ -65,6 +66,7 @@ pub struct Around {
     pub addresses: HashMap<String, String>,
     pub saved: HashSet<String>,
     pub pinned: HashSet<String>,
+    pub levels: HashMap<String, String>,
     pub quoted: HashMap<String, Quote>,
 }
 
@@ -215,6 +217,7 @@ pub fn shown(entry: Entry, around: &Around) -> MessageView {
         reactions: reactions(&entry, around),
         saved: around.saved.contains(&entry.id),
         pinned: around.pinned.contains(&entry.id),
+        level: around.levels.get(&entry.id).cloned().unwrap_or_default(),
         key: entry
             .transaction
             .as_deref()

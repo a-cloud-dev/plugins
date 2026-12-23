@@ -299,6 +299,7 @@ pub fn around(caller: &Caller, details: &Details) -> Result<Around> {
         my_name: caller.name.clone(),
         saved: saved_events(&caller.id, Some(room))?,
         pinned,
+        levels: crate::urgency::of_room(room)?,
         ..Around::default()
     }
     .knowing(&details.members))

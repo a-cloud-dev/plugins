@@ -14,7 +14,7 @@ import { Choices, type Choice } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { Words } from './Words.tsx'
 
-export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void }
+export type Around = { inThread: boolean; editing: string | null; onEdit: (id: string | null) => void; onThread: (root: string) => void; onQuote: (quote: Quote) => void; onUnread: (message: MessageView) => void; leaving: string[]; onRemove: (message: MessageView) => void; onUndo: (id: string) => void }
 
 function choicesFor(message: MessageView, canThread: boolean): (Choice & { does: string; only?: boolean })[] {
   const isMine = message.mine && message.file === null
@@ -54,7 +54,8 @@ function useDoings(message: MessageView, around: Around) {
     else if (id === 'pin') void run(`${at}/pin`, { event: message.id, on: !message.pinned }, message.pinned ? 'pin.off' : 'pin.on')
     else if (id === 'link') copy(addressOf(pathOf(message.room, { at: message.thread ?? message.id, thread: message.thread })))
     else if (id === 'copy') copy(message.text)
-    else if (id === 'remind' || id === 'forward' || id === 'delete') wish(id, message)
+    else if (id === 'delete') around.onRemove(message)
+    else if (id === 'remind' || id === 'forward') wish(id, message)
   }
   return { items, react, choose }
 }
@@ -137,6 +138,17 @@ function Body({ message }: { message: MessageView }) {
   )
 }
 
+export function Level({ level }: { level: string }) {
+  const { t } = useLink()
+  if (level === '') return null
+  return <p className={`level ${level}`}><Icon name="important" /> {t(`level.${level}`)}</p>
+}
+
+function Leaving({ onUndo }: { onUndo: () => void }) {
+  const { t } = useLink()
+  return <p className="leaving" role="status">{t('message.leaving')} <button type="button" className="link" onClick={onUndo}>{t('message.undo')}</button></p>
+}
+
 function ReadBy({ message }: { message: MessageView }) {
   const { data, t } = useLink()
   if (!message.mine || data.messages.at(-1)?.id !== message.id) return null
@@ -153,7 +165,8 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
   const { message, head } = line
   const doings = useDoings(message, around)
   const [opened, setOpened] = useState<Opened>(null)
-  const isQuiet = message.kind === 'deleted' || message.kind === 'encrypted'
+  const isLeaving = around.leaving.includes(message.id)
+  const isQuiet = isLeaving || message.kind === 'deleted' || message.kind === 'encrypted'
   const time = timeOf(message.at, locale)
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet) return
@@ -177,11 +190,12 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
       <div className="content">
         {head ? <header><b>{message.name}</b> <time dateTime={message.at}>{time}</time></header> : null}
         <div className="bubble">
-          {around.editing === message.id ? <Editing message={message} onClose={() => around.onEdit(null)} /> : <Body message={message} />}
+          {isQuiet ? null : <Level level={message.level} />}
+          {isLeaving ? <Leaving onUndo={() => around.onUndo(message.id)} /> : around.editing === message.id ? <Editing message={message} onClose={() => around.onEdit(null)} /> : <Body message={message} />}
           {isQuiet || around.editing === message.id ? null : <Toolbar message={message} doings={doings} opened={opened} setOpened={setOpened} />}
         </div>
         {isQuiet ? null : <Reactions message={message} onReact={doings.react} />}
-        <ReadBy message={message} />
+        {isLeaving ? null : <ReadBy message={message} />}
         {message.replies > 0 && !around.inThread && !data.posts ? <button type="button" className="replies" onClick={() => around.onThread(message.id)}><Icon name="thread" /> {t(message.replies === 1 ? 'thread.one' : 'thread.many').replace('{count}', String(message.replies))}</button> : null}
       </div>
     </article>

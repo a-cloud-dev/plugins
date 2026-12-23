@@ -52,7 +52,8 @@ export function toldOf(folded: MessageView[]): Told[] {
 export function freshFrom(messages: MessageView[], readUpTo: string | null, flagged: string | null, unread: number): string | null {
   if (flagged !== null) return flagged
   if (unread === 0) return null
-  const at = messages.findIndex((message) => message.id === readUpTo)
+  const read = messages.findIndex((message) => message.id === readUpTo)
+  const at = Math.max(read, messages.findLastIndex((message) => message.mine && isSaid(message)))
   const others = messages.slice(at + 1).filter((message) => !message.mine && isSaid(message))
   return (at < 0 ? others.slice(-unread) : others)[0]?.id ?? null
 }

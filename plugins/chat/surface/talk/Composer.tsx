@@ -5,6 +5,7 @@ import { Emoji } from './Emoji.tsx'
 import { Icon, Tool, type IconName } from './icons.tsx'
 import type { Pending, Quote } from './link.ts'
 import { beforeCaret, format, formatsHere, newLine, replaceBefore, type as typeIn, type Format } from './editor.ts'
+import { Choices } from './Popup.tsx'
 import { RichField } from './RichField.tsx'
 import { useDropping } from './useDropping.ts'
 import { useWriting } from './useWriting.ts'
@@ -60,7 +61,22 @@ function useOffered(writing: Writing, field: Field) {
   return { offered, at, pick, onKey }
 }
 
-function Formats({ field, on, onChange }: { field: Field; on: Format[]; onChange: (on: Format[]) => void }) {
+const LEVELS = ['', 'important', 'urgent']
+
+function Weight({ writing }: { writing: Writing }) {
+  const { t } = useLink()
+  const [isOpen, setOpen] = useState(false)
+  const place = useRef<HTMLSpanElement>(null)
+  const items = LEVELS.map((id) => ({ id, label: t(id === '' ? 'level.normal' : `level.${id}`), checked: writing.level === id }))
+  return (
+    <span ref={place}>
+      <Tool icon="important" label={t('level.set')} pressed={writing.level !== ''} expanded={isOpen} onPress={() => setOpen(!isOpen)} />
+      {isOpen ? <Choices anchor={place} label={t('level.set')} items={items} onChoose={writing.setLevel} onClose={() => setOpen(false)} /> : null}
+    </span>
+  )
+}
+
+function Formats({ field, on, onChange, writing }: { field: Field; on: Format[]; onChange: (on: Format[]) => void; writing: Writing }) {
   const { t } = useLink()
   const tool = ([name, icon]: [Format, IconName]) => <Tool key={name} icon={icon} label={t(`write.${name}`)} pressed={on.includes(name)} onPress={() => within(field, () => { format(name); onChange(formatsHere()) })} />
   return (
@@ -68,6 +84,8 @@ function Formats({ field, on, onChange }: { field: Field; on: Format[]; onChange
       {STYLES.map(tool)}
       <i />
       {ROWS.map(tool)}
+      <i />
+      <Weight writing={writing} />
     </div>
   )
 }
@@ -159,7 +177,8 @@ export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast,
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
         {asPost ? <div className="subject-line"><input autoFocus value={subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => setSubject(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}
-        {formats || large ? <Formats field={field} on={on} onChange={setOn} /> : null}
+        {formats || large ? <Formats field={field} on={on} onChange={setOn} writing={writing} /> : null}
+        {writing.level === '' ? null : <div className={`level ${writing.level}`}><Icon name="important" /> {t(`level.${writing.level}`)}<Tool icon="close" label={t('level.drop')} onPress={() => writing.setLevel('')} /></div>}
         {quote ? <div className="quoted"><b>{quote.name}</b> <span>{quote.words}</span><Tool icon="close" label={t('quote.drop')} onPress={() => onQuote(null)} /></div> : null}
         <Files writing={writing} />
         <div className="line-in">

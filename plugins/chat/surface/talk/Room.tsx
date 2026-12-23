@@ -8,6 +8,7 @@ import { Tool } from './icons.tsx'
 import { useKeys } from './keys.ts'
 import { isChannelRoom, type Pending, type Quote } from './link.ts'
 import type { Around } from './Message.tsx'
+import { useLeaving } from './useLeaving.ts'
 import { useReading } from './useReading.ts'
 
 function Told() {
@@ -50,12 +51,16 @@ export function Room() {
   const { data, t, tell, call } = useLink()
   const reading = useReading()
   const pending = usePending()
+  const { leaving, remove, undo } = useLeaving()
   const [quote, setQuote] = useState<{ quote: Quote; inThread: boolean } | null>(null)
   const [editing, setEditing] = useState<string | null>(null)
   const last = data.messages.findLast((message) => message.mine && message.kind === 'text')
   const common = useMemo(
     () => ({
       editing,
+      leaving,
+      onRemove: remove,
+      onUndo: undo,
       onEdit: (id: string | null) => {
         setEditing(id)
         if (id === null) requestAnimationFrame(() => document.querySelector<HTMLElement>('.composer .rich')?.focus())
@@ -66,7 +71,7 @@ export function Room() {
         void call(`/c/${data.room}/unread`, { event: message.id }).then(({ ok, reason }) => tell('say', ok ? t('unread.done') : reason))
       },
     }),
-    [editing, data.room],
+    [editing, leaving, data.room],
   )
   const main: Around = { ...common, inThread: false, onQuote: (chosen) => setQuote({ quote: chosen, inThread: false }) }
   const side: Around = { ...common, inThread: true, onQuote: (chosen) => setQuote({ quote: chosen, inThread: true }) }
@@ -79,12 +84,14 @@ export function Room() {
       else main.onQuote({ event: lastOther.id, name: lastOther.name, words: lastOther.text.slice(0, 140) })
     },
   })
+  const waiting = pending.waiting.filter((one) => one.thread === null)
+  const isAnswering = waiting.some((one) => one.failed === '')
   const isOver = data.thread !== null && data.files === null
   return (
     <main className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
       <Head />
       {data.files === null ? <section className="pane main" aria-label={data.title}>
-        <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={reading.line} pending={pending.waiting.filter((one) => one.thread === null)} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
+        <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>
         {data.canSend ? <Composer thread={null} draft={data.draft} quote={quote && !quote.inThread ? quote.quote : null} onQuote={() => setQuote(null)} onPending={pending.change} onEditLast={() => (last ? setEditing(last.id) : undefined)} placeholder={t(data.posts ? 'post.write' : 'write.to').replace('{room}', data.title)} asPost={data.posts} /> : <p className="closed">{t(data.encrypted ? 'room.encrypted' : 'room.readOnly')}</p>}
       </section> : <FileList />}

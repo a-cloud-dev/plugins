@@ -43,6 +43,7 @@ The frame may neither open an address nor save a file. A link in a message and a
 **Missing:** only a request of a person reaches rooms. A job gets no access.
 **A user notices:** "Schedule message" does not exist.
 **Interface:** `chat::send_at(room, message, at)`, kept by the server, with a list and a way to take it back.
+The undo of a deletion needs the same: today the browser waits, and a closed tab loses the deletion. A deletion booked as the person with a delay of seconds, which can be called back, closes this.
 
 ## 8. Channels that anyone may join
 
@@ -126,3 +127,10 @@ Kinds of things this app has, what a card of each shows, and what it opens. A ca
 | `chat.tab` | a chat or channel | tabs of the head | the whole content |
 | `chat.details` | a chat, a channel or a person | side panel "Details" | 320 px wide, up to 240 px high |
 | `chat.meeting.side` | a running meeting | beside the picture | 320 px wide, full height |
+
+## 20. A card above the page
+
+Something that comes from outside and asks for an answer, such as a call, a reminder or a question of another person, needs a place above the page. `Callout` pushes the content down, `Toast` holds only text and no buttons, `Popover` opens only from its own button. In our surfaces we draw the card ourselves, on pages of the kit we cannot.
+**Interface:** `<Notice avatar title text actions onAction>`, at the top right, above everything, announced to screen readers, moving nothing. Calendar and tasks need the same for reminders.
+
+The kit also has no icons for video and phone and no size for `Avatar`. This is why the calls are drawn in the surface.

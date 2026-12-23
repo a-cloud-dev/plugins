@@ -261,6 +261,29 @@ pub fn mute(caller: &Caller, room: &str, on: bool) -> Result<()> {
     place(caller, room, |place| place.muted = on)
 }
 
+pub fn hide(caller: &Caller, room: &str, on: bool) -> Result<()> {
+    if !on {
+        return place(caller, room, |place| place.hidden_at = None);
+    }
+    let found = chat::summaries(&[room.to_owned()])?;
+    let latest = found
+        .into_iter()
+        .next()
+        .ok_or_else(Error::not_found)?
+        .latest
+        .map(|entry| entry.id);
+    if let Some(event) = &latest {
+        let mark = chat::Mark {
+            room: room.to_owned(),
+            event: event.clone(),
+        };
+        crate::writing::read_up_to(caller, vec![mark])?;
+    }
+    place(caller, room, |place| {
+        place.hidden_at = Some(latest.unwrap_or_default());
+    })
+}
+
 pub fn unread_from(caller: &Caller, room: &str, event: &str) -> Result<()> {
     place(caller, room, |place| {
         place.unread_from = Some(event.to_owned());

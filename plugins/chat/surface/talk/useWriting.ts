@@ -92,6 +92,7 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
   const { data, call, tell, t } = useLink()
   const [text, setText] = useState(draft)
   const [everywhere, setEverywhere] = useState(false)
+  const [level, setLevel] = useState('')
   const beats = useBeats(thread, draft)
   const chosen = useFiles()
   const write = (next: string) => {
@@ -104,6 +105,7 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
     setText('')
     chosen.clear()
     setEverywhere(false)
+    setLevel('')
     onQuote(null)
   }
   const local = useLocal(clear)
@@ -134,10 +136,10 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
       return true
     }
     const key = newKey()
-    const input = { text: said, thread, quote: quote?.event ?? null, everywhere, key }
-    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, again: () => void say(pending, input, files) }
+    const input = { text: said, thread, quote: quote?.event ?? null, everywhere, level, key }
+    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, level, again: () => void say(pending, input, files) }
     void say(pending, input, files)
     return true
   }
-  return { text, write, send, isReady, everywhere, setEverywhere, chosen }
+  return { text, write, send, isReady, everywhere, setEverywhere, level, setLevel, chosen }
 }

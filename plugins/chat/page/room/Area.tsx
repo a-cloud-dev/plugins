@@ -1,6 +1,6 @@
 import { Surface, useState, useSurface, useT, useVisit, type Json } from '@a-cloud/ui'
 import type { DeskData, TalkData } from '../../surface/talk/link.ts'
-import type { Frame, MessageView, NoticeLine, PostPath, Talk } from '../generated.ts'
+import type { CallLine, Frame, MessageView, NoticeLine, PostPath, Talk } from '../generated.ts'
 import type { Act, Outcome } from '../shared/act.ts'
 import type { Rail } from '../shared/rail.ts'
 import { startCall } from '../shared/keys.ts'
@@ -81,13 +81,14 @@ function talkOf(data: Talk, t: Say): TalkData {
   }
 }
 
-export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null): DeskData {
-  const rail = notices ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), data?.room.id)
+export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null, calls: CallLine[] | null = null): DeskData {
+  const rail = notices || calls ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), data?.room.id)
   const told = notices && first(notices, 60_000)
-  if (data === null) return { rail, open: null, resting: false, notices: told }
+  const { ringing } = frame
+  if (data === null) return { rail, open: null, resting: false, notices: told, calls: calls && first(calls, 60_000), ringing }
   const open = talkOf(data, t)
   const left = Math.min(MOST_MESSAGES, MOST_LETTERS - lengthOf(rail) - lengthOf(told) - lengthOf(open))
-  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told }
+  return { rail, open: { ...open, ...fitted(data.messages, data.older, left) }, resting: data.resting, notices: told, calls: null, ringing }
 }
 
 function filesOf(messages: MessageView[]): Record<string, string> {
@@ -97,7 +98,7 @@ function filesOf(messages: MessageView[]): Record<string, string> {
 
 type Called = { id: number; path: string; input: Record<string, Json>; files: string[] }
 type Heard = Record<string, (said: Json) => void>
-type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; act: Act; onWish: (wished: Wished) => void; onLink: (address: string) => void; onKey: (does: string, value?: string) => void }
+type Props = { frame: Frame; area: Rail['area']; data: Talk | null; notices: NoticeLine[] | null; calls: CallLine[] | null; act: Act; onWish: (wished: Wished) => void; onLink: (address: string) => void; onKey: (does: string, value?: string) => void }
 
 function useTalk({ data, act, onWish, onKey }: Props): Heard {
   const visit = useVisit()
@@ -124,7 +125,7 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
     newest: () => void visit('get', pathOf(room.id, { list: data.list })),
     file: (said) => wish('file', String(said)),
     wish: (said) => {
-      const { wish: what, message } = said as { wish: 'remind' | 'forward' | 'delete'; message: string }
+      const { wish: what, message } = said as { wish: 'remind' | 'forward'; message: string }
       wish(what, message)
     },
   }
@@ -136,7 +137,7 @@ export function Area(props: Props) {
   const t = useT()
   const [height, setHeight] = useState(known ?? UNMEASURED)
   const canvas = useSurface()
-  const { frame, area, data, notices, act } = props
+  const { frame, area, data, notices, calls, act } = props
   const talk = useTalk(props)
   const answer = async ({ id, path, input, files }: Called) => {
     const { ok, value, reason } = await act.ask<Outcome>(path as PostPath, input, files)
@@ -157,5 +158,5 @@ export function Area(props: Props) {
     shelf: (said) => props.onKey('shelf', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? [])] : []
-  return <Surface name="talk" height={height} label={data ? titleOf(data.room, t('room.nameless')) : t(`nav.${area}`)} surface={canvas} data={deskOf(frame, area, data, t, notices)} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <Surface name="talk" height={height} label={data ? titleOf(data.room, t('room.nameless')) : calls ? t('nav.calls') : t(`nav.${area}`)} surface={canvas} data={deskOf(frame, area, data, t, notices, calls)} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }

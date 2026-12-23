@@ -112,3 +112,40 @@ fn a_person_who_is_gone_leaves_nothing_behind() {
     assert_eq!(office.props("/later")["saved"], json!([]));
     assert_eq!(office.talk()["room"]["draft"], false);
 }
+
+#[test]
+fn a_hidden_chat_comes_back_with_the_next_message() {
+    let mut office = Office::start();
+    office.heard("ben", "Bye");
+    office.does("place", json!({"hidden": true}));
+    let line = |office: &mut Office| office.props("/")["frame"]["rooms"][0].clone();
+    let hidden = line(&mut office);
+    assert_eq!(
+        (&hidden["hidden"], &hidden["unread"]),
+        (&json!(true), &json!(0))
+    );
+    assert_eq!(line(office.be("ben"))["hidden"], false);
+
+    office.heard("ben", "One more thing");
+    let back = line(office.be("ada"));
+    assert_eq!(
+        (&back["hidden"], &back["unread"]),
+        (&json!(false), &json!(1))
+    );
+    office.does("place", json!({"hidden": true}));
+    office.does("place", json!({"hidden": false}));
+    assert_eq!(line(&mut office)["hidden"], false);
+}
+
+#[test]
+fn the_first_page_does_not_open_a_hidden_chat() {
+    let mut office = Office::start();
+    let started = value(office.post("/talk", json!({"people": ["ben"], "key": "t"})));
+    let way = started["go"].as_str().expect("a way").to_owned();
+    let words = json!({"text": "Hello", "key": "h"});
+    value(office.post(&format!("{way}/say"), words));
+    assert_eq!(office.props("/")["room"]["kind"], "direct");
+    let place = format!("{way}/place");
+    assert_eq!(office.post(&place, json!({"hidden": true})), Answer::Done);
+    assert!(office.props("/").get("room").is_none());
+}

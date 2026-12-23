@@ -1,5 +1,5 @@
 {
-  "migration": 3,
+  "migration": 4,
   "floor": 2,
   "tables": [
     {
@@ -602,6 +602,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "hidden_at",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [
@@ -889,6 +897,35 @@
           "team",
           "person"
         ]
+      ]
+    },
+    {
+      "name": "urgency",
+      "columns": [
+        {
+          "name": "event",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "room",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "level",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {

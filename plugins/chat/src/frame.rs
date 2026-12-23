@@ -7,6 +7,7 @@ use crate::calls::{self, Ringing};
 use crate::context::{Caller, shortened};
 use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, Teammate};
 use crate::teams::{self, TeamLine};
+use crate::urgency;
 
 const PER_PAGE: u32 = 100;
 const MOST_PAGES: usize = 5;
@@ -34,6 +35,8 @@ pub struct RoomLine {
     pub said: String,
     pub by: String,
     pub at: Option<Timestamp>,
+    pub hidden: bool,
+    pub level: String,
 }
 
 #[data]
@@ -136,6 +139,8 @@ fn every_room() -> Result<(Vec<Room>, bool)> {
 }
 
 struct Own {
+    me: String,
+    levels: HashMap<String, String>,
     places: HashMap<String, Placement>,
     drafts: HashSet<String>,
     channels: HashMap<String, Channel>,
@@ -157,12 +162,31 @@ fn own(me: &str) -> Result<Own> {
         .map(|draft| draft.room)
         .collect();
     Ok(Own {
+        me: me.to_owned(),
+        levels: HashMap::new(),
         places,
         drafts,
         channels: HashMap::new(),
         meetings: HashSet::new(),
         teams: HashSet::new(),
     })
+}
+
+fn others_unread(room: &Room, me: &str) -> (u32, u32) {
+    let is_answered = room
+        .latest
+        .as_ref()
+        .is_some_and(|entry| entry.person.as_deref() == Some(me));
+    if is_answered {
+        (0, 0)
+    } else {
+        (room.unread, room.mentions)
+    }
+}
+
+fn is_hidden(room: &Room, place: Option<&Placement>) -> bool {
+    let latest = room.latest.as_ref().map_or("", |entry| entry.id.as_str());
+    place.and_then(|found| found.hidden_at.as_deref()) == Some(latest)
 }
 
 fn line(room: Room, own: &Own) -> RoomLine {
@@ -182,7 +206,12 @@ fn line(room: Room, own: &Own) -> RoomLine {
         .filter(|team| own.teams.contains(team));
     let flagged = place.is_some_and(|found| found.unread_from.is_some());
     let latest = room.latest.as_ref();
+    let (unread, mentions) = others_unread(&room, &own.me);
     RoomLine {
+        hidden: is_hidden(&room, place),
+        level: latest
+            .and_then(|entry| own.levels.get(&entry.id).cloned())
+            .unwrap_or_default(),
         kind: kind.to_owned(),
         listed: channel.is_some_and(|found| found.listed),
         muted: place.is_some_and(|found| found.muted),
@@ -192,8 +221,8 @@ fn line(room: Room, own: &Own) -> RoomLine {
         said: latest.map_or_else(String::new, |entry| shortened(entry.text(), 90)),
         by: latest.map_or_else(String::new, |entry| entry.sender_name.clone()),
         at: latest.map(|entry| entry.at),
-        unread: room.unread.max(u32::from(flagged)),
-        mentions: room.mentions,
+        unread: unread.max(u32::from(flagged)),
+        mentions,
         encrypted: room.encrypted,
         invited: room.invited && team.is_none(),
         entering: room.invited && team.is_some(),
@@ -222,6 +251,12 @@ pub fn rooms(me: &str, teams: &[TeamLine]) -> Result<(Vec<RoomLine>, bool)> {
         .into_iter()
         .map(|channel| (channel.room.clone(), channel))
         .collect();
+    let latest: Vec<String> = found
+        .iter()
+        .filter(|room| room.unread > 0)
+        .filter_map(|room| room.latest.as_ref().map(|entry| entry.id.clone()))
+        .collect();
+    own.levels = urgency::of_events(&latest)?;
     let lines = found.into_iter().map(|room| line(room, &own)).collect();
     Ok((lines, more))
 }
@@ -283,7 +318,7 @@ pub fn waiting() -> Result<u32> {
     let (rooms, _) = every_room()?;
     let me = me()?.id;
     let own: Vec<Id> = Teammate::query()
-        .filter(Teammate::PERSON.eq(me))
+        .filter(Teammate::PERSON.eq(me.as_str()))
         .all()?
         .into_iter()
         .map(|mate| mate.team)
@@ -301,12 +336,13 @@ pub fn waiting() -> Result<u32> {
     Ok(rooms
         .iter()
         .map(|room| {
+            let (unread, mentions) = others_unread(room, &me);
             if room.invited {
                 u32::from(!entering.contains(&room.id))
             } else if is_direct(&room.kind) {
-                room.unread
+                unread
             } else {
-                room.mentions
+                mentions
             }
         })
         .sum())

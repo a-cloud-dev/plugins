@@ -27,8 +27,11 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | One rounded writing line, format bar on demand | done |
 | Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
-| Meetings: the next one with its people, Join and a link to copy beside the list of two weeks | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`. The week view waits for the calendar element |
-| Calls: people with buttons for video and audio beside the history, a call button in each row | done, picture and sound wait for the service |
+| Meetings: the next one with its people, Join and a link to copy beside the list of two weeks, each row with its people and state at the right | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`. The week view waits for the calendar element |
+| Calls: people with pictures of 36 px and icons for video and audio beside the history, filters from All, a call button in each row | done, picture and sound wait for the service |
+| Somebody is calling: a card at the top right that moves nothing | done in Activity, Chat, Teams and Calls. On Meetings, search and the other pages of the kit it is still a bar in the page, CR 20 |
+| Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
+| Head of a group: up to three pictures of its members | done; the list still shows the sign, it does not say who the members are, CR 10 |
 | Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
 | Drafts in the list, saved messages in the menu of the person | done |
 
@@ -42,18 +45,18 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | --- | --- | --- | --- | --- |
 | 3 | Write, Enter sends, Shift+Enter breaks, others see it at once | equal | run, `what_is_said_is_shown_once_to_everybody_in_the_room` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Open a chat and type at once | worse | one click into the field first: CR 3 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
-| 3 | Edit, delete | equal | run, `only_the_author_edits_and_an_admin_may_delete`. No undo of a deletion | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
+| 3 | Edit, delete | equal | run, `only_the_author_edits_and_an_admin_may_delete`. After deleting, "Deleting this message …" with Undo stands in place for five seconds (run); going to another chat deletes at once. Gap: whoever closes or reloads the tab within these seconds keeps the message (run), CR 7 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | React | equal | run, `a_reaction_is_given_and_taken_back` | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Answer with the message quoted | equal | run | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 3 | Mention a person or everybody | equal | run, `a_mention_counts_and_is_listed_under_activity` | [page](https://support.microsoft.com/en-us/teams/notifications-settings/use-mentions-to-get-someone-s-attention-in-microsoft-teams) |
 | 3 | Format, seen while writing | equal | run with 12 cases: keys, buttons, lists, quote, code, a part of a word, signs `*so*`, lists by `- ` and `1. `; `what is formatted in the field is sent with signs`. No tables, colours or headings | [page](https://support.microsoft.com/en-us/teams/chat/format-a-message-in-microsoft-teams) |
 | 3 | Send files and pictures | worse | run for choosing. Up to 20 MB. The conversation stays at its end while pictures load (four pages at once, three times). Dropping anywhere in the conversation and pasting tried with made events in a browser, not by hand from a desktop. Opening takes a dialog: CR 5 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
-| 3 | Pin, mute, mark unread | equal | `conversations_are_starred_and_sorted_into_own_sections`, `commands_do_what_they_say`. A chat cannot be hidden | [page](https://support.microsoft.com/en-us/teams/chat/hide-unhide-mute-add-a-chat-to-favorites-or-mark-a-chat-as-unread-in-microsoft-teams) |
+| 3 | Pin, mute, mark unread | equal | `conversations_are_starred_and_sorted_into_own_sections`, `commands_do_what_they_say`. A hidden chat comes back with the next message, `a_hidden_chat_comes_back_with_the_next_message` | [page](https://support.microsoft.com/en-us/teams/chat/hide-unhide-mute-add-a-chat-to-favorites-or-mark-a-chat-as-unread-in-microsoft-teams) |
 | 3 | Seen marks | equal | seen in a picture. All names, not only the first 20 | [page](https://support.microsoft.com/en-us/office/send-and-read-messages-in-microsoft-teams-b29e60ec-76af-4d97-8c3c-a4e36f2b64aa) |
 | 2 | Group chat with a name | equal | `people_are_invited_removed_and_written_to` | [page](https://support.microsoft.com/en-us/teams/chat/chat-with-others-in-microsoft-teams) |
 | 2 | Save a message and find it again | better | `a_message_is_kept_for_later_and_ticked_off`; also with a reminder at a time, `a_reminder_rings_once_and_only_for_its_owner` | [page](https://support.microsoft.com/en-us/teams/chat/save-a-chat-or-channel-message-in-microsoft-teams) |
 | 2 | Send later | missing | CR 7 | [page](https://support.microsoft.com/en-us/office/schedule-chat-messages-in-microsoft-teams-2fc5ea77-7bb4-4511-8f59-e62bac1c0f6a) |
-| 2 | Mark as important or urgent | missing | not built | [page](https://support.microsoft.com/en-us/teams/chat/mark-a-message-as-important-in-microsoft-teams) |
+| 2 | Mark as important or urgent | worse | `an_important_message_is_marked_for_everybody_until_it_is_deleted`. Urgent does not ring again until it is read | [page](https://support.microsoft.com/en-us/teams/chat/mark-a-message-as-important-in-microsoft-teams) |
 | 2 | Add pages as tabs | equal | `pins_and_bookmarks_belong_to_the_room`. Opens outside, not inside | [page](https://support.microsoft.com/en-us/teams/chat-channels/use-a-tab-in-a-channel-or-chat-in-microsoft-teams) |
 | 1 | Parts edited by everybody in a message | missing | not planned | [page](https://support.microsoft.com/en-us/teams/apps-service/send-a-loop-component-in-microsoft-teams-chats) |
 | 2 | Commands | equal | `commands_do_what_they_say` | [page](https://support.microsoft.com/en-us/office/use-commands-in-microsoft-teams-88f61508-284d-417f-a53d-9e082164050b) |

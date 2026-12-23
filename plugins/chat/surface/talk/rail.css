@@ -46,7 +46,10 @@
 .told-row .named{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .sign-box{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:7px;font-size:12px;font-weight:600;color:var(--background);background:color-mix(in srgb,var(--hue),var(--foreground) 24%)}
 h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-size:10px}
-.all{margin-left:36px;padding:3px 0 6px;font-size:13px}
+.more-row{display:flex;align-items:center;gap:8px;width:100%;margin-top:4px;padding:7px 10px;border-radius:8px;font-size:14px;text-align:left}
+.more-row:hover{background:var(--muted)}
+.weight{grid-column:3;justify-self:end;display:grid;color:var(--signal-red)}
+.weight+.dot{display:none}
 .flat .conv{grid-template-columns:minmax(0,1fr) auto;padding:5px 10px 5px 44px}
 .flat .dot{grid-column:2}
 .flat svg{width:13px;height:13px;margin-left:5px;vertical-align:-2px;color:var(--muted-foreground)}

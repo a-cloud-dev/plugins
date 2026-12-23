@@ -99,7 +99,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, bare
       {bare ? null : <AppHeader title={title}><Spacer />{tools}</AppHeader>}
       <NavAction label={t('message.new')} icon="edit" onPress={() => act.go('/people')} />
       <Areas frame={frame} at={at} />
-      <Ringing frame={frame} does={does} />
+      {bare ? null : <Ringing frame={frame} does={does} />}
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
       <Keys does={does} pressed={pressed} isRoom={room !== undefined} />

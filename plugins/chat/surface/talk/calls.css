@@ -1,0 +1,44 @@
+.ring{position:fixed;z-index:30;top:12px;right:12px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;width:min(340px,100vw - 24px);padding:14px;border:1px solid var(--border);border-radius:8px;color:var(--popover-foreground);background:var(--popover);box-shadow:0 8px 28px rgb(0 0 0/.2)}
+.ring-who{display:flex;flex-direction:column;justify-content:center;min-width:0}
+.ring-who>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ring-does{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ring .button{display:flex;align-items:center;justify-content:center;gap:6px;height:36px;font-size:14px}
+.level{display:flex;align-items:center;gap:4px;margin:0 0 2px;font-size:12px;font-weight:650;color:color-mix(in srgb,var(--signal-red),var(--foreground) 20%)}
+.level svg{width:14px;height:14px;margin-left:-3px}
+.field>.level{padding:4px 6px 0 12px}
+.level .tool{width:24px;height:24px}
+.level.urgent{letter-spacing:.02em}
+.bubble:has(>.level.urgent){box-shadow:inset 0 0 0 1.5px var(--signal-red)}
+.leaving{font-size:14px;color:var(--muted-foreground)}
+.people li{display:flex;align-items:center;padding-right:6px;border-radius:8px}
+.people li:hover{background:var(--muted)}
+.people .conv{flex:1;min-width:0;grid-template-columns:36px minmax(0,1fr);padding-block:6px}
+.people .conv .face{grid-row:1}
+.people .conv:hover{background:none}
+.dial .find{margin:2px 6px 8px}
+.dialled{padding:0 6px 8px;align-items:center}
+.dial>ul+section{margin-top:8px}
+.dial h2 .name{padding:6px 8px}
+.history{display:flex;flex-direction:column;min-width:0;min-height:0}
+.history .head-bar h2{font-size:16px;font-weight:650}
+.ways{display:flex;gap:4px;margin-left:8px}
+.ways button{height:28px;padding:0 12px;border-radius:8px;font-size:13px;color:var(--muted-foreground)}
+.ways button:hover{background:var(--muted)}
+.ways button[aria-pressed=true]{font-weight:600;color:var(--selected-foreground);background:var(--selected)}
+.history ul{flex:1;overflow-y:auto;padding:8px;list-style:none;scrollbar-width:thin}
+.history li{display:flex;align-items:center;gap:12px;padding:7px 12px;border-radius:8px}
+.history li:hover{background:var(--muted)}
+.past-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}
+.past-who .last{display:flex;align-items:center;gap:5px}
+.past-who svg{width:14px;height:14px}
+.missed .named,.missed .last{color:color-mix(in srgb,var(--signal-red),var(--foreground) 20%)}
+@media(max-width:760px){
+.head-bar>.heap{display:none}
+.calling{display:block;overflow-y:auto}
+.calling .groups{overflow:visible}
+.calling>.choose{display:block}
+.history .head-bar{flex-wrap:wrap;padding:8px 12px;row-gap:6px}
+.history ul{overflow:visible;padding:4px 0}
+.ways{margin:0 0 0 -8px}
+.ways button{padding:0 10px}
+}

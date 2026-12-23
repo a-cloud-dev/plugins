@@ -39,7 +39,11 @@ fn emote(caller: &Caller, room: &str, words: &Words, text: &str) -> Result<Outco
     let mut message = Message::text(room, text, words.key.clone());
     message.content = Content::Emote(text.to_owned());
     message.thread = words.thread.clone();
+    let is_main = message.thread.is_none();
     let sent = chat::send(&[message])?;
+    if is_main {
+        crate::writing::answered(caller, &[room.to_owned()], &sent)?;
+    }
     crate::writing::forget_draft(&caller.id, room, words.thread.as_deref())?;
     live::room_changed(room)?;
     Ok(Outcome {
@@ -79,6 +83,7 @@ fn message_to(caller: &Caller, words: &Words, rest: &str) -> Result<Outcome> {
             thread: None,
             quote: None,
             everywhere: false,
+            level: String::new(),
             key: words.key.clone(),
         };
         say(caller, &room, &sent, &[])?;
@@ -173,6 +178,7 @@ fn shrug(caller: &Caller, room: &str, words: &Words, rest: &str) -> Result<Outco
         thread: words.thread.clone(),
         quote: words.quote.clone(),
         everywhere: false,
+        level: words.level.clone(),
         key: words.key.clone(),
     };
     say(caller, room, &shrugged, &[])

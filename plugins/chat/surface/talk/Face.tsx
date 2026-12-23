@@ -22,4 +22,6 @@ export const RoomFace = ({ name, kind }: { name: string; kind: string }) => {
   return sign ? <span className="face sign" aria-hidden="true"><Icon name={sign} /></span> : <Face name={name} />
 }
 
+export const Faces = ({ names }: { names: string[] }) => <span className="heap" aria-hidden="true">{names.slice(0, 3).map((name) => <Face key={name} name={name} small />)}</span>
+
 export const TeamSign = ({ name }: { name: string }) => <span className={`sign-box ${hueOf(name)}`} aria-hidden="true">{initials(name)}</span>

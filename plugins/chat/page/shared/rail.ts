@@ -3,7 +3,7 @@ import { plainOf } from './plain.ts'
 import { isChannel, sections } from './rooms.ts'
 import { statusText } from './status.ts'
 
-export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; shelf: number | null }
+export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; shelf: number | null; level: string }
 export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[] }
 export type Own = { name: string; presence: string; words: string; due: number }
 export type Rail = { area: 'chat' | 'teams'; groups: RailGroup[]; shelves: { id: number; name: string }[]; more: boolean; own: Own }
@@ -31,6 +31,7 @@ const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
   locked: room.encrypted || (isChannel(room) && !room.listed),
   invited: room.invited,
   shelf: room.shelf,
+  level: room.unread > 0 ? room.level : '',
 })
 
 export const ownOf = ({ name, status, due }: Frame): Own => ({ name, presence: status.presence || 'available', words: statusText(status), due })
