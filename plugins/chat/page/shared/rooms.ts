@@ -19,14 +19,6 @@ const isSilent = (room: RoomLine): boolean => room.kind === 'meeting' && room.at
 
 export type Shown = { id: string; title: string; rooms: RoomLine[] }
 
-const MOST = 80
-
-const trimmed = (rooms: RoomLine[], current: string | undefined): RoomLine[] => {
-  if (rooms.length <= MOST) return rooms
-  const kept = new Set([...rooms].sort(byTime).slice(0, MOST).map((room) => room.id))
-  return rooms.filter((room) => kept.has(room.id) || room.unread > 0 || room.id === current)
-}
-
 function chats(frame: Frame, rooms: RoomLine[]): Shown[] {
   const known = new Set(frame.shelves.map((shelf) => shelf.id))
   return [
@@ -46,8 +38,7 @@ function teams(frame: Frame, rooms: RoomLine[]): Shown[] {
 export function sections(frame: Frame, area: 'chat' | 'teams', current?: string): Shown[] {
   const own = frame.rooms.filter((room) => isChannel(room) === (area === 'teams') && (room.id === current || !(room.hidden || isSilent(room))))
   const rest = own.filter((room) => !room.starred)
-  const all = [{ id: 'starred', title: '', rooms: own.filter((room) => room.starred).sort(area === 'teams' ? byName : byTime) }, ...(area === 'teams' ? teams(frame, rest) : chats(frame, rest))]
-  return all.map((shown) => ({ ...shown, rooms: trimmed(shown.rooms, current) }))
+  return [{ id: 'starred', title: '', rooms: own.filter((room) => room.starred).sort(area === 'teams' ? byName : byTime) }, ...(area === 'teams' ? teams(frame, rest) : chats(frame, rest))]
 }
 
 export function neighbour(frame: Frame, current: string | undefined, step: 1 | -1, onlyUnread: boolean): RoomLine | undefined {

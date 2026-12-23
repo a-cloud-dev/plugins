@@ -8,7 +8,7 @@ export type RailGroup = { id: string; title: string; team: number | null; owner:
 export type Own = { name: string; presence: string; words: string; due: number }
 export type Rail = { area: 'chat' | 'teams'; groups: RailGroup[]; shelves: { id: number; name: string }[]; more: boolean; own: Own }
 
-const MOST_ROWS = 200
+const WITH_WORDS = 200
 
 export const areaOf = (room: Pick<RoomLine, 'kind'>): Rail['area'] => (isChannel(room) ? 'teams' : 'chat')
 
@@ -19,7 +19,7 @@ const saidIn = (room: RoomLine, me: string, you: string): string => {
 
 const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
   id: room.id,
-  name: room.name,
+  name: room.name.slice(0, 100),
   kind: room.kind,
   words: isChannel(room) ? '' : saidIn(room, me, you),
   at: room.at,
@@ -37,12 +37,12 @@ const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
 export const ownOf = ({ name, status, due }: Frame): Own => ({ name, presence: status.presence || 'available', words: statusText(status), due })
 
 export function railOf(frame: Frame, area: Rail['area'], you: string, current?: string): Rail {
-  let left = MOST_ROWS
+  let before = 0
   const groups = sections(frame, area, current).map((shown) => {
-    const rooms = shown.rooms.slice(0, Math.max(0, left))
-    left -= rooms.length
+    const rows = shown.rooms.map((room, at) => (before + at < WITH_WORDS ? rowOf(room, frame.name, you) : { ...rowOf(room, frame.name, you), words: '' }))
+    before += rows.length
     const team = frame.teams.find((one) => shown.id === `team:${one.id}`)
-    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows: rooms.map((room) => rowOf(room, frame.name, you)) }
+    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows }
   })
   return { area, groups, shelves: frame.shelves, more: frame.more_rooms, own: ownOf(frame) }
 }

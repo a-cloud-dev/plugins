@@ -135,6 +135,15 @@ test('the list puts pinned chats on top and channels below their team', () => {
   expect(shown('teams')).toEqual([['starred', []], ['team:7', ['general', 'pier']], ['others', []]])
 })
 
+test('five hundred chats are all in the list and leave room for the messages', () => {
+  const rooms = Array.from({ length: 500 }, (_, at) => room(`!${String(at).padStart(45, '0')}`, { name: 'n'.repeat(400) }))
+  const rail = railOf(frame(rooms), 'chat', 'You')
+  const rows = rail.groups.flatMap((group) => group.rows)
+  expect(rows).toHaveLength(500)
+  expect([rows[0]?.words === '', rows[499]?.words]).toEqual([false, ''])
+  expect(JSON.stringify(rail).length).toBeLessThan(200_000)
+})
+
 test('chats without messages stand last, silent meetings not at all, invitations first', () => {
   const rooms = [room('empty', { at: null, said: '' }), room('old'), room('standup', { kind: 'meeting', at: null }), room('asked', { at: null, invited: true }), room('late', { at: '2026-05-04T12:00:00Z' })]
   const shown = (current?: string) => railOf(frame(rooms), 'chat', 'You', current).groups.flatMap((group) => group.rows.map((row) => row.id))
@@ -146,8 +155,8 @@ test('chats without messages stand last, silent meetings not at all, invitations
 })
 
 test('what the surface gets never grows over its limit', () => {
-  const rooms = Array.from({ length: 900 }, (_, at) => room(`!room-${at}:cloud.example`, { unread: at % 2, name: `Room number ${at}` }))
-  expect(JSON.stringify(deskOf(frame(rooms), 'chat', null, (key) => key)).length).toBeLessThan(80_000)
+  const rooms = Array.from({ length: 500 }, (_, at) => room(`!room-${at}:cloud.example`, { unread: at % 2, name: `Room number ${at}` }))
+  expect(JSON.stringify(deskOf(frame(rooms), 'chat', null, (key) => key)).length).toBeLessThan(150_000)
 })
 
 test('meetings and calls count time and codes', () => {

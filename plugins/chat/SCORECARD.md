@@ -115,7 +115,7 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 ## 4. Speed
 
-Measured on 2026-12-23 on the pair before the correction release (SDK d71ddcb, server 9628b4f1), with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other, 20 times each in three runs; the table gives the medians of the runs and the slowest answer of all. Not measured: many people at once, hundreds of chats, a slow line.
+Measured on 2026-12-23 on the pair before the correction release (SDK d71ddcb, server 9628b4f1), with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other, 20 times each in three runs; the table gives the medians of the runs and the slowest answer of all. Not measured: a slow line.
 
 | What | Median | Slowest | Before the new pair |
 | --- | --- | --- | --- |
@@ -127,6 +127,19 @@ Measured on 2026-12-23 on the pair before the correction release (SDK d71ddcb, s
 | Chat opened in a new tab until the messages stand there (6 times) | 547 ms | 562 ms | 508 ms |
 | Own message on the own screen (20 times) | 9 ms | 14 ms | 24 ms, measured more coarsely |
 | Message on the screen of the other person (20 times) | 337 ms | 362 ms | 306 ms, measured more coarsely |
+
+One person with 465 chats and channels, and many pages at once (same server, SDK 8e4924b):
+
+| What | Median | Slowest |
+| --- | --- | --- |
+| Open the big chat, answer of the server (30 times) | 122 to 133 ms | 190 ms |
+| Chat opened in a new tab until the messages stand there (5 times) | 558 ms | 585 ms |
+| A key until its letter is drawn, 463 rows in the list (32 keys) | 22 ms | 33 ms |
+| Finding a channel in the list | 30 ms | once |
+| 10 pages asked for at once, 7 seconds long | 300 ms, 34 pages a second | 631 ms |
+| 30 pages asked for at once, 7 seconds long | 883 ms, 36 pages a second | 1292 ms |
+
+No request was refused. A person sees the newest 500 chats and channels; the list says so when there are more.
 
 The server answers up to about 25 ms later (medians) than before the pair. Chat and server both changed in between, so the cause is not known. Of the 337 ms to the other person, 200 ms are the time the server gathers changes before it tells open pages.
 
