@@ -5,7 +5,8 @@ import type { Kept } from '../shared/types.ts'
 import type { Begun } from './windows.ts'
 import type { Writing } from './writing.ts'
 
-const PAUSE = 2000
+const PAUSE = 700
+const LONGEST = 2000
 
 type Stored = { draft: string; files: Kept[] }
 export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved'
@@ -101,9 +102,15 @@ function useSaving(held: Held, teller: Teller) {
 export function useDraft(teller: Teller, begun: Begun | null) {
   const held = useHeld(begun)
   const saving = useSaving(held, teller)
+  const since = useRef(0)
   useEffect(() => {
-    if (held.state !== 'dirty') return
-    const timer = setTimeout(() => void saving.save(), PAUSE)
+    if (held.state !== 'dirty') {
+      since.current = 0
+      return
+    }
+    since.current ||= Date.now()
+    const left = since.current + LONGEST - Date.now()
+    const timer = setTimeout(() => void saving.save(), Math.max(0, Math.min(PAUSE, left)))
     return () => clearTimeout(timer)
   }, [held.writing, held.state])
   return { ...held, ...saving, written }

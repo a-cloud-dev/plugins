@@ -184,3 +184,14 @@ test('a draft that is already open comes to the front instead of opening twice',
   await press()
   expect(page.all('DockWindow').map((one) => one.props.size)).toEqual(['normal'])
 })
+
+test('what is typed without a pause is saved while typing goes on', async () => {
+  const page = await mail({ compose: 'new' }, () => ({ value: { draft: '3', files: [] } }))
+  const until = Date.now() + 2600
+  while (Date.now() < until) {
+    await page.fire(page.find('RichText', 'Message'), 'change', doc(`At six ${Date.now()}`))
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  expect(found(page.visits, '/drafts').length).toBeGreaterThan(0)
+  await vi.waitFor(() => expect(page.find('DockWindow').props.unsaved).toBe(false), 2000)
+})

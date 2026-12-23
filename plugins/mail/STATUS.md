@@ -4,6 +4,6 @@
 
 **Next:** lines of weight 1. Full height of the list was tried and waits for a margin above a filled surface (12).
 
-**Waits for** (`CORE-REQUESTS.md`): the correction release for line breaks in `MailBody` and large counts; keys inside a window and Tab into the text (1), full text search under 100 ms (7), signs, paper clip, scrolling (12).
+**Waits for** (`CORE-REQUESTS.md`): the correction release for line breaks in `MailBody` and large counts; keys inside a window and Tab into the text (1), `unsaved` for a page, so that an answer typed and left within a second is not lost (14), full text search under 100 ms (7), signs, paper clip, scrolling (12).
 
 **Questions:** none. The answers of 18:40 are taken: letters stay with the list and the conversation, and a count above 9,999 is left out until the correction release.

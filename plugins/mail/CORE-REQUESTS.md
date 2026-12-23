@@ -38,6 +38,12 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **Letters:** a letter counts whenever the keyboard is not in a text. Tab after the subject goes to the tool bar of `RichText`, and whoever types on there archives and deletes mails. Mail registers no letters while a window is open; the list and the conversation still hear them when they have the keyboard.
 - **Wished:** a `Hotkey` inside a `DockWindow` counts while the keyboard is in that window, a letter of the page never counts there, and Tab from the field before a `RichText` goes into the text (the tool bar with Shift+Tab or Alt+F10).
 
+## 14. Leaving a page with unsaved words
+
+- **What:** only a `DockWindow` with `unsaved` holds a person back and keeps the plugin running. A page cannot: an answer below its message is lost when somebody types and goes to another app or reloads at once, without a question. Nothing on the page is told that it ends.
+- **What Mail does until then:** saves 0.7 seconds after the last letter and at the latest every 2 seconds, so at most the last words are lost.
+- **Wished:** `unsaved` on `Page`, with the same guard. General: every form.
+
 ## 2. The text of a mail
 
 - **Lost on the way:** `Draft::document` drops the font, the size and `code`, which `RichText` offers. A person sees them while writing, the receiver does not.
