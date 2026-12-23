@@ -14,11 +14,11 @@ function Day({ day, spans, onChange }: DayProps) {
   const last = spans[spans.length - 1]
   const edit = (at: number, change: Partial<WorkSpan>) => onChange(spans.map((span, index) => (index === at ? { ...span, ...change } : span)))
   return (
-    <div role="group" aria-label={name} className="flex min-h-row items-start gap-3 border-b border-border py-1.5 last:border-b-0">
-      <div className="w-32 shrink-0 pt-1">
+    <div role="group" aria-label={name} className="flex min-h-row flex-wrap items-start gap-x-3 gap-y-1 border-b border-border py-1.5 last:border-b-0">
+      <div className="flex-1 pt-1 sm:w-32 sm:flex-none">
         <Checkbox label={name} checked={spans.length > 0} onChange={(event) => onChange(event.target.checked ? [{ day, start: 540, end: 1020 }] : [])} />
       </div>
-      <div className="flex flex-1 flex-col gap-1">
+      <div className="order-last flex basis-full flex-col gap-1 pl-6 empty:hidden sm:order-none sm:flex-1 sm:basis-0 sm:pl-0 sm:empty:flex">
         {spans.map((span, at) => (
           <div key={at} className="flex items-center gap-1">
             <div className="w-24"><TimeField label={`${name} · ${t('cal.start')}`} value={span.start} onChange={(start) => edit(at, { start })} /></div>
