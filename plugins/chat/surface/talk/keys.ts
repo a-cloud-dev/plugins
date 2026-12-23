@@ -50,7 +50,7 @@ const HERE: Record<string, () => void> = {
   focusList: () => (document.querySelector<HTMLElement>('.conv[aria-current]') ?? document.querySelector<HTMLElement>('.conv'))?.focus(),
   focusMessages: () => focus('.main .message[data-id]'),
   focusWriting: () => focus('.composer textarea, .composer .start'),
-  unreadOnly: () => press('#only-unread[aria-pressed=false]'),
+  unreadOnly: () => dispatchEvent(new Event('only-unread')),
   clearFilter: () => press('.chip[aria-pressed=true]'),
   attach: () => press('.composer .attach input'),
   newest: () => press('.main .newest'),

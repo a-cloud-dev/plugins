@@ -23,8 +23,10 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 ## 4. The height of a surface
 
-The height is fixed: `100dvh - 12rem`, or a number of pixels. Below a channel without links about 90 pixels stay empty.
-**Interface:** `<Surface height="fill">`, as high as the page leaves room.
+The height is fixed: `100dvh - 12rem`, or a number of pixels. The owner did not accept the empty strip this left below a chat, so the plugin measures: it asks for a tall frame once, sees how much of it is visible, and asks for that number. This follows a window that gets smaller or changes its width. A window that only gets taller is not noticed until the page is loaded again.
+**Interface:** `<Surface height="fill">`, as high as the page leaves room. The measuring (`useHeight` in `surface/talk.tsx`) is deleted then.
+
+The title line of the page is left out in Chat, Teams and Activity by an empty `title`, because a second head stood above the one of the conversation. If that is not meant to work, please offer `<Page header={false}>`.
 
 ## 5. Links and downloads out of a surface
 

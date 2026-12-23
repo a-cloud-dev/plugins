@@ -6,6 +6,7 @@ import { plainOf } from '../../page/shared/plain.ts'
 import { useLink, useRun } from './context.ts'
 import { Face } from './Face.tsx'
 import { Icon, type IconName } from './icons.tsx'
+import { ListHead } from './ListHead.tsx'
 
 const KINDS = ['mention', 'answer', 'reaction', 'call'] as const
 const SIGNS: Record<string, IconName> = { mention: 'mention', answer: 'answer', call: 'phone' }
@@ -43,6 +44,8 @@ export function ActivityList({ notices }: { notices: NoticeLine[] }) {
   const [opened, setOpened] = useState<number | null>(null)
   const shown = chosen(notices, kind, onlyUnread)
   const known = notices.some((notice) => notice.id === opened)
+  const filters = [{ id: 'unread', label: t('rail.only.unread') }, ...KINDS.map((id) => ({ id, label: t(`activity.only.${id}`) }))]
+  const filter = (id: string) => (id === 'unread' ? setOnlyUnread(!onlyUnread) : setKind(kind === id ? '' : id))
   const isCurrent = (notice: NoticeLine) => (known ? notice.id === opened : notice.room === data.room && data.at !== null && (notice.root ?? notice.event) === data.at)
   const open = (notice: NoticeLine) => {
     setOpened(notice.id)
@@ -50,10 +53,7 @@ export function ActivityList({ notices }: { notices: NoticeLine[] }) {
   }
   return (
     <nav className="rail" aria-label={t('nav.activity')} onKeyDown={step}>
-      <div className="filters">
-        <button type="button" id="only-unread" className="chip" aria-pressed={onlyUnread} onClick={() => setOnlyUnread(!onlyUnread)}>{t('rail.only.unread')}</button>
-        {KINDS.map((one) => <button key={one} type="button" className="chip" aria-pressed={kind === one} onClick={() => setKind(kind === one ? '' : one)}>{t(`activity.only.${one}`)}</button>)}
-      </div>
+      <ListHead title={t('nav.activity')} filters={filters} chosen={[onlyUnread ? 'unread' : '', kind].filter((one) => one !== '')} onFilter={filter} />
       <div className="groups">
         <ul>{shown.map((notice) => <Row key={notice.id} notice={notice} current={isCurrent(notice)} onOpen={() => open(notice)} />)}</ul>
         {shown.length > 0 ? null : <p className="none">{t(kind !== '' || onlyUnread ? 'activity.nothing' : 'activity.about')}</p>}

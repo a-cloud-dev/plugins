@@ -70,13 +70,15 @@ export function Meetings({ frame, meetings, live }: Data) {
     if (!ok) act.say(reason)
     else if (value?.go) act.go(value.go)
   }
-  return (
-    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act}>
-      <Row gap={2} wrap>
+  const tools = (
+    <>
         <Button variant="filled" onPress={() => void now()}>{t('meeting.meetNow')}</Button>
         <Button onPress={() => open('plan')}>{t('meeting.new')}</Button>
         <Button onPress={() => open('join')}>{t('meeting.join')}</Button>
-      </Row>
+    </>
+  )
+  return (
+    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act} tools={tools}>
       {meetings.length === 0 ? <Empty icon="calendar" title={t('meetings.empty')} body={t('meetings.about')} /> : null}
       {days(meetings).map((day) => {
         const title = dayOf(day[0]?.start ?? '', t('locale'))

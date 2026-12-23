@@ -58,7 +58,7 @@ export function Desk({ frame, area, data, notices = null }: { frame: FrameData; 
   if (data?.room.invited) return <Frame title={title} tabTitle={named} frame={frame} at={area} room={data.room.id} act={act}><Invited data={data} act={act} /></Frame>
   const close = () => (data ? void visit('get', pathOf(data.room.id, { at: data.at, thread: data.thread?.root, list: data.list }), undefined, { background: true }) : undefined)
   return (
-    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} make={notices ? undefined : { label: t(area === 'chat' ? 'message.new' : 'team.new'), run: () => press({ does: area === 'chat' ? 'message' : 'team', count: (pressed?.count ?? 0) + 1 }) }}>
+    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} bare>
       {data ? <Asked head={data.head} act={act} /> : null}
       <Area frame={frame} area={area} data={data} notices={notices} act={act} onWish={wish} onLink={setAddress} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}

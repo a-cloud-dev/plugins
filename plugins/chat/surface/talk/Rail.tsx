@@ -5,6 +5,7 @@ import type { RailGroup, RailRow } from '../../page/shared/rail.ts'
 import { useLink, useRun } from './context.ts'
 import { RoomFace, TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
+import { ListHead } from './ListHead.tsx'
 import { Choices, type Choice } from './Popup.tsx'
 
 type Filter = 'unread' | 'meetings' | 'muted' | null
@@ -93,22 +94,14 @@ function step(event: KeyboardEvent<HTMLElement>) {
   all[Math.max(0, Math.min(all.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus()
 }
 
-function Filters({ filter, onFilter }: { filter: Filter; onFilter: (filter: Filter) => void }) {
-  const { t, rail } = useLink()
-  const offered = rail.area === 'chat' ? (['unread', 'meetings', 'muted'] as const) : (['unread'] as const)
-  return (
-    <div className="filters">
-      {offered.map((id) => <button key={id} id={id === 'unread' ? 'only-unread' : undefined} type="button" className="chip" aria-pressed={filter === id} onClick={() => onFilter(filter === id ? null : id)}>{t(`rail.only.${id}`)}</button>)}
-    </div>
-  )
-}
-
 export function RailList() {
   const { t, rail, data, tell } = useLink()
   const [typed, setTyped] = useState('')
   const [filter, setFilter] = useState<Filter>(null)
   const [going, setGoing] = useState<{ to: string; from: string } | null>(null)
   const current = going && going.from === data.room ? going.to : data.room
+  const isChat = rail.area === 'chat'
+  const offered = isChat ? (['unread', 'meetings', 'muted'] as const) : (['unread'] as const)
   const isFiltered = typed.trim() !== '' || filter !== null
   const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, typed.trim(), filter)) }))
   const rows = groups.flatMap((group) => group.rows)
@@ -119,16 +112,16 @@ export function RailList() {
   }
   return (
     <nav className="rail" aria-label={t(`nav.${rail.area}`)} onKeyDown={step}>
+      <ListHead title={t(`nav.${rail.area}`)} filters={offered.map((id) => ({ id, label: t(`rail.only.${id}`) }))} chosen={filter ? [filter] : []} onFilter={(id) => setFilter(filter === id ? null : (id as Filter))} make={isChat ? { label: t('message.new'), does: 'message' } : { label: t('team.new'), does: 'team' }} />
       <div className="find">
         <Icon name="search" />
         <input value={typed} placeholder={t(`rail.find.${rail.area}`)} aria-label={t(`rail.find.${rail.area}`)} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { const [first] = rows; if (event.key === 'Enter' && first) open(first.id); if (event.key === 'Escape' && typed !== '') { event.stopPropagation(); setTyped('') } }} />
       </div>
-      <Filters filter={filter} onFilter={setFilter} />
       <div className="groups">
         {groups.map((group) => <Group key={group.id} group={group} open={current} onOpen={open} isFiltered={isFiltered} />)}
         {rows.length === 0 ? <p className="none">{t(isFiltered ? 'rail.nothing' : `rail.empty.${rail.area}`)}</p> : null}
         {rail.more ? <p className="none">{t('home.more')}</p> : null}
-        {rail.area === 'teams' ? <button type="button" className="link" onClick={() => tell('go', '/channels')}>{t('nav.browse')}</button> : <button type="button" className="link" onClick={() => tell('key', 'shelf')}>{t('shelf.new')}</button>}
+        {rail.area === 'teams' ? <button type="button" className="link" onClick={() => tell('go', '/channels')}>{t('nav.browse')}</button> : null}
       </div>
     </nav>
   )

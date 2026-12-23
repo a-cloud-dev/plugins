@@ -199,4 +199,6 @@ export const areas = {
   'post.others': 'and others',
   'team.all': 'See all channels',
   'rail.only.muted': 'Muted',
+  'list.filter': 'Filter',
+  'list.unfilter': 'Remove filter',
 }

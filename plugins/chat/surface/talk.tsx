@@ -11,12 +11,46 @@ import { Room } from './talk/Room.tsx'
 import './talk/talk.css'
 import './talk/rail.css'
 
+const EDGE = 16
+const PATIENCE = 600
+
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf'>
+
+function useHeight(surface: SurfaceArea<DeskData>): boolean {
+  const [isFitted, setFitted] = useState(false)
+  useEffect(() => {
+    let told = 0
+    let width = innerWidth
+    const eye = new IntersectionObserver(([seen]) => {
+      const room = Math.floor(seen?.intersectionRect.height ?? 0) - EDGE
+      if (room < 240 || innerHeight - room <= EDGE) return setFitted(true)
+      if (Math.abs(room - told) < 2) return
+      told = room
+      surface.send('height', room)
+    }, { threshold: Array.from({ length: 101 }, (_, at) => at / 100) })
+    eye.observe(document.documentElement)
+    const late = setTimeout(() => setFitted(true), PATIENCE)
+    const again = () => {
+      if (innerWidth === width) return
+      width = innerWidth
+      told = 0
+      surface.send('height', null)
+    }
+    addEventListener('resize', again)
+    return () => {
+      eye.disconnect()
+      clearTimeout(late)
+      removeEventListener('resize', again)
+    }
+  }, [])
+  return isFitted
+}
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
   const [{ rail, open, resting, notices }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
+  const isFitted = useHeight(surface)
   useEffect(() => {
     surface.onData(setData)
     surface.onFiles(setFiles)
@@ -27,6 +61,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const t = (key: string) => texts[key] ?? key
   const link: Link = { ...fixed, data: open ?? NOTHING, rail, files, locale: texts.locale ?? 'en', t }
   const isShown = open !== null && !(resting && innerWidth <= 760)
+  if (!isFitted) return null
   return (
     <LinkContext value={link}>
       <div className={`desk${isShown ? ' opened' : ''}`}>

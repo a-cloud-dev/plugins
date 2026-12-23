@@ -50,10 +50,10 @@ function Dialling({ act }: { act: Act }) {
   return (
     <Stack gap={2}>
       <PeoplePicker label={t('calls.whom')} chosen={people} onChange={setPeople} act={act} />
-      <Row gap={2}>
-        <Button variant="filled" disabled={people.length === 0 || busy} onPress={() => void call(false)}>{t('call.video')}</Button>
-        <Button disabled={people.length === 0 || busy} onPress={() => void call(true)}>{t('call.audio')}</Button>
-      </Row>
+      {people.length === 0 ? null : <Row gap={2}>
+        <Button variant="filled" disabled={busy} onPress={() => void call(false)}>{t('call.video')}</Button>
+        <Button disabled={busy} onPress={() => void call(true)}>{t('call.audio')}</Button>
+      </Row>}
     </Stack>
   )
 }

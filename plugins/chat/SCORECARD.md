@@ -17,6 +17,7 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | **One navigation instead of two (owner, 2026-12-23)** | **not done**: the plugin cannot narrow the side bar of the cloud. Requested as CR 1, first of all |
 | Chat list: picture, name, last line, time, unread bold with a dot, Pinned and Recent, filters Unread, Meetings, Muted | done |
 | Presence dot in the chat list | not done: the list does not say who the other person is, CR 10. The dot stands in the head and in the list of people |
+| One head line instead of two, filters behind one button, no empty strip below (owner, 2026-12-23) | done |
 | No numbers in brackets | in the list done; the five areas still show them, CR 11 |
 | Bubbles: own at the right, others at the left with a picture, name and time once above a run | done |
 | Reactions at the lower edge, actions above the bubble, answer quotes in the bubble, no threads in a chat | done |
@@ -110,7 +111,7 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 ## 4. Speed
 
-Not measured yet with 10,000 messages and a release build. In the runs, with a debug build, an own message stood on the own screen after 55 ms and on the other one after 0.2 to 0.9 s.
+Not measured yet with 10,000 messages and a release build. In the runs, with a debug build, an own message stood on the own screen after 40 to 55 ms and on the other one after 0.2 to 0.9 s.
 
 ## 5. Better than Teams
 

@@ -4,11 +4,12 @@ import type { Frame, MessageView, NoticeLine, PostPath, Talk } from '../generate
 import type { Act, Outcome } from '../shared/act.ts'
 import type { Rail } from '../shared/rail.ts'
 import { startCall } from '../shared/keys.ts'
-import { railOf } from '../shared/rail.ts'
+import { ownOf, railOf } from '../shared/rail.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, statusText } from '../shared/status.ts'
 import type { Wished } from './Wishes.tsx'
 
+const UNMEASURED = 4000
 const MOST_PAGES = 5
 const MOST_LETTERS = 236_000
 const MOST_MESSAGES = 150_000
@@ -81,7 +82,7 @@ function talkOf(data: Talk, t: Say): TalkData {
 }
 
 export function deskOf(frame: Frame, area: Rail['area'], data: Talk | null, t: Say, notices: NoticeLine[] | null = null): DeskData {
-  const rail = notices ? { area, groups: [], shelves: frame.shelves, more: false } : railOf(frame, area, t('you.said'), data?.room.id)
+  const rail = notices ? { area, groups: [], shelves: frame.shelves, more: false, own: ownOf(frame) } : railOf(frame, area, t('you.said'), data?.room.id)
   const told = notices && first(notices, 60_000)
   if (data === null) return { rail, open: null, resting: false, notices: told }
   const open = talkOf(data, t)
@@ -129,8 +130,11 @@ function useTalk({ data, act, onWish, onKey }: Props): Heard {
   }
 }
 
+let known: number | undefined
+
 export function Area(props: Props) {
   const t = useT()
+  const [height, setHeight] = useState(known ?? UNMEASURED)
   const canvas = useSurface()
   const { frame, area, data, notices, act } = props
   const talk = useTalk(props)
@@ -140,6 +144,10 @@ export function Area(props: Props) {
   }
   const heard: Heard = {
     ...talk,
+    height: (said) => {
+      known = said === null ? undefined : Number(said)
+      setHeight(known ?? UNMEASURED)
+    },
     call: (said) => void answer(said as unknown as Called),
     say: (said) => act.say(String(said)),
     go: (said) => act.go(String(said)),
@@ -149,5 +157,5 @@ export function Area(props: Props) {
     shelf: (said) => props.onKey('shelf', String(said)),
   }
   const all = data ? [...data.messages, ...(data.thread?.messages ?? [])] : []
-  return <Surface name="talk" label={data ? titleOf(data.room, t('room.nameless')) : t(`nav.${area}`)} surface={canvas} data={deskOf(frame, area, data, t, notices)} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
+  return <Surface name="talk" height={height} label={data ? titleOf(data.room, t('room.nameless')) : t(`nav.${area}`)} surface={canvas} data={deskOf(frame, area, data, t, notices)} files={filesOf(all)} onMessage={({ type, data: said }) => heard[type]?.(said)} />
 }
