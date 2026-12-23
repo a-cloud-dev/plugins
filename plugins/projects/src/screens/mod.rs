@@ -11,8 +11,10 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::issue::detail::Detail;
+use crate::issue::picks::ParentChoice;
 use crate::planning::board::Board;
 use crate::planning::setup::{BoardRef, BoardView};
+use crate::planning::sprints::SprintView;
 use crate::project::config::{self, ConfigView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
@@ -28,6 +30,9 @@ pub struct Frame {
 
 #[acloud::data]
 pub struct CreateOptions {
+    pub epics: Vec<ParentChoice>,
+    pub labels: Vec<String>,
+    pub sprints: Vec<SprintView>,
     pub me: String,
     pub types: Vec<TypeView>,
     pub fields: Vec<config::FieldView>,
@@ -62,6 +67,7 @@ pub struct ProjectBoard {
     pub boards: Vec<BoardRef>,
     pub board: Board,
     pub quick: Vec<usize>,
+    pub only: String,
     pub panel: Option<Panel>,
 }
 

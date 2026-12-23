@@ -12,16 +12,15 @@ function ready(page: Awaited<ReturnType<typeof openPage>>) {
   return found.at(-1)!
 }
 
-test('the time sheet hides an empty weekend and starts a log on the row of an issue', async () => {
+test('the time sheet hides an empty weekend and takes times typed for the days of an issue', async () => {
   const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null } })
   const table = page.find('Table', 'Time sheet')
 
   expect(table.props.rows.map((row) => row.cells)).toEqual([['WEB-1  Site', '1h 30m', '1h 30m', '', '', '', ''], ['Total', '1h 30m', '1h 30m', '', '', '', '']])
   await page.fire(table, 'action', { row: 'WEB-1', action: 'log' })
-  await page.change(page.find('TextField', 'Time spent, such as 1h 30m'), '45m')
-  await page.press(ready(page))
+  await page.fire(page.all('TextField').find((field) => String(field.props.label).includes('Tue'))!, 'commit', '45m')
 
-  expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: null, note: '' }, back: '/timesheet?week=2026-03-02' } })
+  expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: '2026-03-03', note: '' }, back: '/timesheet?week=2026-03-02' } })
   page.close()
 })
 

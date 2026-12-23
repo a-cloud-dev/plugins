@@ -24,18 +24,7 @@ export function viewOf(board: BoardData, config: Config, shown: Pick<View, 'issu
   return { ...shown, config, columns: board.columns, types: [...config.types, ...board.types], setup: board.setup, placed: new Map(board.placed.map((place) => [place.issue, place])), since: new Map(board.since.map(({ issue, at }) => [issue, at])) }
 }
 
-const LABELS_ON_CARD = 3
-
-export function quickly(issues: IssueRow[], quick: { text: string; mine: boolean; recent: boolean }, me: string): IssueRow[] {
-  const words = quick.text.trim().toLowerCase()
-  const since = Date.now() / 1000 - DAY_SECONDS
-  return issues.filter(
-    (issue) =>
-      (!quick.mine || issue.assigneeId === me) &&
-      (!quick.recent || issue.updatedAt > since) &&
-      (words === '' || issue.summary.toLowerCase().includes(words) || issue.key.toLowerCase().includes(words)),
-  )
-}
+const LABELS_ON_CARD = 2
 
 function columnOf(view: View, issue: IssueRow): string | undefined {
   const own = view.columns.find((entry) => entry.statusIds.includes(issue.statusId))?.id
@@ -58,6 +47,12 @@ export function boardColumns(view: View) {
   }))
 }
 
+function labelMarks(labels: string[]): Mark[] {
+  const shown = labels.slice(0, LABELS_ON_CARD).map((label) => `#${label}`)
+  if (labels.length > shown.length) shown.push(`+${labels.length - shown.length}`)
+  return shown.map((text) => ({ kind: 'text', text, tone: 'muted' }))
+}
+
 type Look = Pick<View, 'types' | 't'> & { since?: ReadonlyMap<number, number>; fields?: readonly string[] }
 
 const BELOW = ['parent', 'priority', 'start', 'due', 'updated', 'labels']
@@ -74,7 +69,7 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
     due: date(issue.dueDate, ''),
     parent: parent === null ? [] : [parent],
     age: view.since === undefined || issue.resolved || days < 1 ? [] : [{ kind: 'tag', label: view.t('prj.card.days', { n: days }), icon: 'clock' }],
-    labels: issue.labels.slice(0, LABELS_ON_CARD).map((label) => ({ kind: 'text', text: `#${label}`, tone: 'muted' })),
+    labels: labelMarks(issue.labels),
     updated: [{ kind: 'text', text: shortDate(new Date(issue.updatedAt * 1000).toISOString().slice(0, 10), view.t), tone: 'muted' }],
   }
   const chosen = view.fields ?? PLAIN_FIELDS

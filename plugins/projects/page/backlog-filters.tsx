@@ -1,7 +1,7 @@
 import { Row, SearchField, Select, Spacer, ToggleChip, useEffect, useRemember } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
-import { quickly } from './board-model.ts'
+import { choiceOf, quickly } from './board-choice.ts'
 import { useText } from './model.ts'
 import type { BacklogData, Config, ProjectView } from './types.ts'
 
@@ -38,7 +38,7 @@ export function useFiltered(backlog: BacklogData, project: ProjectView, me: stri
     const timer = setTimeout(() => void visit('get', backlogAddress(project.key, { text, mine, epic, version, shown: 0 })), TYPING_PAUSE)
     return () => clearTimeout(timer)
   }, [text, mine, epic, version, isPart, isAsked])
-  const kept = quickly(loaded, { text, mine, recent: false }, me)
+  const kept = quickly(loaded, [], text, { ...choiceOf(''), people: mine ? [me] : [] })
   const issues = epic === '' ? kept : kept.filter((issue) => (epic === NO_EPIC ? issue.parentId === null : String(issue.parentId) === epic))
   return { issues, filters: { text, onText, mine, onMine, epic, onEpic, version, onVersion } }
 }

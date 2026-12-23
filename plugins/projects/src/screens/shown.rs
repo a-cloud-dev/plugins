@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use crate::access::Level;
 use crate::dashboard;
-use crate::issue::{self, attach};
+use crate::issue::{self, attach, picks};
 use crate::personal;
 use crate::planning::reports::ReportAsked;
 use crate::planning::{backlog, board, lean, releases, reports, setup};
@@ -168,6 +168,7 @@ pub fn show_board(project: &str, query: &BoardOpen) -> Result<Answer> {
         boards: setup::list(id)?,
         board: board::board(id, &asked)?,
         quick: asked.quick,
+        only: query.only.clone(),
         panel,
     })?;
     with_files(screen, issue)
@@ -227,6 +228,9 @@ pub fn create_options(project: &str) -> Result<Answer> {
     let id = resolve(project)?;
     let found = config::view(id)?;
     acloud::pages::data(&CreateOptions {
+        epics: picks::epics(Some(id))?,
+        labels: picks::labels(id)?,
+        sprints: found.sprints,
         me: crate::access::person(),
         types: found.types,
         fields: found.fields,

@@ -1,6 +1,7 @@
 import { Button, Callout, FileLink, Menu, Row, Select, Spacer, Stack, Table, Text, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
+import { DayLine } from './day-line.tsx'
 import { get, post } from './generated.ts'
 import { TimeDialog, type TimeEntry } from './issue-worklog.tsx'
 import { addDays, dateOf, dayOf, minutesText, shortDate, useText, weekday } from './model.ts'
@@ -35,6 +36,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
+  const [typing, setTyping] = useState('')
   const [logging, setLogging] = useState<string | null>(null)
   const person = sheet.everyone ? EVERYONE : sheet.person === frame.me ? '' : sheet.person
   const asked = { week: sheet.from, person, project: sheet.project }
@@ -44,13 +46,15 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const log = (entry: TimeEntry, issue: string) => act('post', post('/timesheet'), { issue, entry, back })
   const dates = Array.from({ length: DAYS }, (_, day) => addDays(sheet.from, day))
   const shown = dates.map((_, day) => day).filter((day) => day < WORKDAYS || (sheet.days[day] ?? 0) > 0)
+  const picked = sheet.lines.find((line) => line.key !== '' && line.key === typing)
+  const isNow = dates.includes(dayOf(Date.now() / 1000))
   const people = [
     { value: '', label: t('prj.time.mine') },
     { value: EVERYONE, label: t('prj.time.everyone') },
     ...(person === '' || sheet.everyone ? [] : [{ value: person, label: sheet.name || t('prj.deletedUser') }]),
   ]
-  const lines = sheet.lines.map((line) => ({ id: line.key || line.id, cells: [line.key === '' ? line.title || t('prj.deletedUser') : `${line.key}  ${line.title}`.slice(0, 500), minutesText(total(line.days)), ...shown.map((day) => cell(line.days[day] ?? 0))], ...(line.key === '' ? {} : { actions: [{ id: 'log', icon: 'clock' as const, label: `${t('prj.worklog.add')}: ${line.key}` }] }) }))
-  const sums = { id: 'sum', cells: [t('prj.time.total'), minutesText(total(sheet.days)), ...shown.map((day) => cell(sheet.days[day] ?? 0))] }
+  const lines = sheet.lines.map((line) => ({ id: line.key || line.id, cells: [line.key === '' ? line.title || t('prj.deletedUser') : `${line.key}  ${line.title}`.slice(0, 500), cell(total(line.days)), ...shown.map((day) => cell(line.days[day] ?? 0))], ...(line.key === '' ? {} : { actions: [{ id: 'log', icon: 'clock' as const, label: `${t('prj.time.enter')}: ${line.key}` }] }) }))
+  const sums = { id: 'sum', cells: [t('prj.time.total'), cell(total(sheet.days)), ...shown.map((day) => cell(sheet.days[day] ?? 0))] }
   const open = (id: string) => {
     if (id !== 'sum') go(sheet.everyone ? { person: id === frame.me ? '' : id } : { issue: id })
   }
@@ -61,7 +65,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           <Button variant="outlined" onPress={() => go({ week: addDays(sheet.from, -DAYS) })}>{t('prj.time.before')}</Button>
           <Text>{spanOf(sheet.from, t)}</Text>
           <Button variant="outlined" onPress={() => go({ week: addDays(sheet.from, DAYS) })}>{t('prj.time.after')}</Button>
-          {dates.includes(dayOf(Date.now() / 1000)) ? null : <Button variant="outlined" onPress={() => go({ week: '' })}>{t('prj.time.now')}</Button>}
+          {isNow ? null : <Button variant="outlined" onPress={() => go({ week: '' })}>{t('prj.time.now')}</Button>}
           <Spacer />
           <Select compact label={t('prj.time.whose')} value={person} options={people} onChange={(next) => go({ person: next })} />
           <Select compact label={t('prj.field.project')} value={sheet.project} options={[{ value: '', label: t('prj.time.allProjects') }, ...frame.projects.map((project) => ({ value: project.key, label: project.name }))]} onChange={(project) => go({ project })} />
@@ -75,6 +79,15 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           </Row>
         ) : null}
         {error === '' || logging !== null ? null : <Callout tone="danger">{error}</Callout>}
+        {picked ? (
+          <DayLine
+            key={picked.key + sheet.from}
+            title={`${picked.key}  ${picked.title}`}
+            days={shown.map((day) => ({ date: dates[day] ?? '', label: weekday(dates[day] ?? '', t), minutes: picked.days[day] ?? 0 }))}
+            onLog={(workedOn, minutes) => log({ minutes, workedOn, note: '' }, picked.key)}
+            onClose={() => setTyping('')}
+          />
+        ) : null}
         <Table
           label={t('prj.nav.time')}
           columns={[
@@ -85,10 +98,10 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           rows={lines.length === 0 ? [] : [...lines, sums]}
           empty={t('prj.time.empty')}
           onPress={open}
-          onAction={({ row }) => setLogging(row)}
+          onAction={({ row }) => setTyping(row)}
         />
       </Stack>
-      <TimeDialog key={logging} open={logging !== null} choosing={logging ?? ''} error={error} onClose={() => setLogging(null)} onLog={log} />
+      <TimeDialog key={logging} open={logging !== null} choosing={logging ?? ''} day={isNow ? undefined : sheet.from} error={error} onClose={() => setLogging(null)} onLog={log} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )

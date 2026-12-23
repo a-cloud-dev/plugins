@@ -292,3 +292,31 @@ fn functions_name_issues_versions_and_dates() {
         assert_eq!(w.found(query), expected, "{query}");
     }
 }
+
+fn words(w: &mut World, address: &str) -> Value {
+    match w.app.visit(acloud::http::Method::Get, address, &json!({})) {
+        acloud::pages::Answer::Data(text) => acloud::serde_json::from_str(&text).unwrap(),
+        other => panic!("not data: {other:?}"),
+    }
+}
+
+#[test]
+fn a_query_offers_the_words_of_the_projects_a_person_may_see() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("OPS");
+    let id = w.issue("WEB", "One");
+    let patch = json!({"labels": ["night"], "assigneeId": ANNA.0});
+    w.app.patch(&format!("/issue/{id}"), &patch);
+    let all = words(&mut w, "/words");
+    assert_eq!(all["project"], json!(["OPS", "WEB"]));
+    assert_eq!(all["labels"], json!(["night"]));
+    assert_eq!(all["people"], json!(["Anna"]));
+    let ops = words(&mut w, "/words?project=OPS");
+    assert_eq!(ops["labels"], json!([]));
+    w.act(MIA);
+    let none = words(&mut w, "/words");
+    assert_eq!(none["project"], json!([]));
+    assert_eq!(none["labels"], json!([]));
+    assert_eq!(none["status"], json!([]));
+}

@@ -1,7 +1,9 @@
 import { Board, Button, Callout, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
-import { besideKey, boardCards, boardColumns, moveOf, nextKey, quickly, viewOf } from './board-model.ts'
+import { besideKey, boardCards, boardColumns, moveOf, nextKey, viewOf } from './board-model.ts'
+import { optionsOf, quickly, type Choice } from './board-choice.ts'
+import { BoardFilter, useChoice } from './board-filter.tsx'
 import { NewBoard } from './board-new.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -17,7 +19,7 @@ import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from 
 const MOST_CARDS = 1000
 const ALL = 'all'
 
-type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; panel?: PanelData | null }
+type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; only: string; panel?: PanelData | null }
 
 type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
@@ -37,26 +39,27 @@ function BoardTools({ project, boards, board }: Pick<BoardProps, 'project' | 'bo
   )
 }
 
-export function ProjectBoard({ frame, project, config, boards, board, quick, panel }: BoardProps) {
+export function ProjectBoard({ frame, project, config, boards, board, quick, only, panel }: BoardProps) {
   const t = useText()
   const visit = useTurn()
   const { act, error } = useAct()
   const { setup } = board
   const [text, setText] = useRemember('', `text:${project.key}`)
-  const [mine, setMine] = useRemember(false, `mine:${project.key}`)
-  const [recent, setRecent] = useRemember(false, `recent:${project.key}`)
+  const { choice, written, keep } = useChoice(project.key, only)
   const [group, setGroup] = useRemember('', `lanes:${setup.id}`)
   const [chosen, setChosen] = useRemember(ALL, `sprint:${setup.id}`)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [writing, setWriting] = useState<string | null>(null)
-  const which = { board: boards[0]?.id === setup.id ? undefined : setup.id, quick }
+  const which = { board: boards[0]?.id === setup.id ? undefined : setup.id, quick, only: written }
   const base = boardAddress(project.key, which)
   const selected = panel?.detail.issue.key
   const back = boardAddress(project.key, { ...which, issue: selected })
   const canEdit = project.role >= ROLE.member
   const sprint = board.sprints.find((entry) => String(entry.id) === chosen)
   const target = sprint ?? board.sprints[0]
-  const issues = quickly(sprint ? board.issues.filter((issue) => issue.sprintId === sprint.id) : board.issues, { text, mine, recent }, frame.me)
+  const types = [...config.types, ...board.types]
+  const issues = quickly(sprint ? board.issues.filter((issue) => issue.sprintId === sprint.id) : board.issues, types, text, choice)
+  const choose = (next: Choice) => void visit('get', boardAddress(project.key, { ...which, only: keep(next), issue: selected }))
   const grouping = GROUPS.find((entry) => entry === (group === '' ? setup.settings.swimlane : group)) ?? 'none'
   const view = viewOf(board, config, { issues, grouping, t, canEdit })
   const open = (key: string) => void visit('get', boardAddress(project.key, { ...which, issue: key }))
@@ -80,8 +83,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
       <ProjectHeader project={project} active="board" back={back} />
       <Row gap={2} wrap>
         <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />
-        <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={setMine} />
-        <ToggleChip label={t('prj.filter.recent')} pressed={recent} onChange={setRecent} />
+        <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} />
         {setup.settings.quickFilters.map((filter, at) => (
           <ToggleChip key={at} label={filter.name} pressed={quick.includes(at)} onChange={(on) => narrow(at, on)} />
         ))}

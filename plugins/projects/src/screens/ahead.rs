@@ -106,6 +106,7 @@ pub mod pages {
     use super::{GoalBody, GoalsOpen, TimeBody, TimeOpen};
     use crate::issue::{self, worklogs};
     use crate::screens::return_to;
+    use crate::search::words::{self, KnownOpen};
     use crate::{goals, once};
 
     #[get("/timesheet")]
@@ -122,6 +123,16 @@ pub mod pages {
     #[get("/goals")]
     fn show_goals(query: Query<GoalsOpen>) -> Result<Answer> {
         once::during(|| super::show_all(&query))
+    }
+
+    #[get("/words", read_only)]
+    fn show_words(query: Query<KnownOpen>) -> Result<Answer> {
+        acloud::pages::data(&words::known(&query)?)
+    }
+
+    #[get("/epics", read_only)]
+    fn show_epics() -> Result<Answer> {
+        acloud::pages::data(&crate::issue::picks::epics(None)?)
     }
 
     #[post("/goals")]

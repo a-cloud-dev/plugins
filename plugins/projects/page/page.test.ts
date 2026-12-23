@@ -189,7 +189,7 @@ test('parent, label, watcher and reporter change in place and one stream tells w
 
   await page.fire(page.find('Select', 'Parent'), 'change', '4')
   await page.fire(page.find('Select', 'Reporter'), 'change', 'jonas')
-  await page.press(page.all('Button').find((button) => JSON.stringify(button).includes('More fields')) ?? page.find('Button', 'More fields'))
+  await page.press(page.all('Button').find((button) => JSON.stringify(button).includes('More fields (')) ?? page.find('Button', 'More fields'))
   await page.fire(page.find('MultiSelectField', 'Watchers'), 'change', ['jonas'])
   await page.fire(page.find('MultiSelectField', 'Labels'), 'change', [' new'])
   await page.fire(page.find('TextField', 'New label…'), 'commit', 'deck  night')
@@ -302,11 +302,11 @@ test('both languages hold the same texts', () => {
 
 test('the query field suggests own fields, relations and functions', () => {
   const own = { ...config, fields: [{ id: 1, name: 'Team size', kind: 'select', options: ['Small', 'Large'] }] }
-  const labels = (text: string) => suggest(text, own as never).map((entry) => entry.label)
+  const labels = (text: string) => suggest(text, { config: own as never }).map((entry) => entry.label)
   expect(labels('status ')).toContain('WAS')
   expect(labels('status was ')).toEqual(own.statuses.map((status) => status.name).slice(0, 6))
   expect(labels('"Team size" = S')).toEqual(['Small'])
-  expect(suggest('project = WEB AND "Team size" = S', own as never)[0]?.text).toBe('project = WEB AND "Team size" = Small ')
+  expect(suggest('project = WEB AND "Team size" = S', { config: own as never })[0]?.text).toBe('project = WEB AND "Team size" = Small ')
   expect(labels('due < startOfM')).toEqual(['startOfMonth()'])
   expect(ordered('a = b order by "Team size" DESC', 'key ASC')).toBe('a = b ORDER BY key ASC')
 })

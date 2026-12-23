@@ -4,8 +4,9 @@ import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
 import { usePlural, useText } from './model.ts'
+import { useKnown } from './picks.ts'
 import { ShareWith } from './share-with.tsx'
-import { suggest } from './suggest.ts'
+import { starters, suggest, type Suggestion } from './suggest.ts'
 import type { Config, FilterView, Found } from './types.ts'
 
 const FITTING = 24
@@ -13,7 +14,7 @@ const ARCHIVED = 'archived is not empty ORDER BY updated DESC'
 
 type Opened = 'save' | 'rename' | 'share' | null
 
-type QueryBarProps = { path: string; found: Found; filters: FilterView[]; config?: Config }
+type QueryBarProps = { path: string; found: Found; filters: FilterView[]; project?: string; config?: Config }
 
 function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; query: string; onDone: () => void; onClose: () => void }) {
   const t = useText()
@@ -30,15 +31,17 @@ function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; q
   return <AskName title={t(filter ? 'prj.filter.rename' : 'prj.filter.save')} label={t('prj.filter.name')} start={filter?.name} error={error} onSave={(name) => void submit(name)} onClose={onClose} />
 }
 
-export function QueryBar({ path, found, filters, config }: QueryBarProps) {
+export function QueryBar({ path, found, filters, project = '', config }: QueryBarProps) {
   const t = useText()
   const plural = usePlural()
   const visit = useTurn()
   const call = useCall()
   const [typed, setTyped] = useState({ base: found.q, text: found.q })
+  const [taken, setTaken] = useState(0)
   const [opened, setOpened] = useState<Opened>(null)
   const [said, setSaid] = useState('')
   const text = typed.base === found.q ? typed.text : found.q
+  const known = useKnown(project, text !== found.q)
   const saved = filters.find((filter) => filter.query === found.q && found.q !== '')
   const load = (q: string, exported = false) => visit('get', listAddress(path, { q, exported }))
   const done = () => {
@@ -56,7 +59,6 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
   const items = [
     { id: 'export', label: t('prj.export.action'), icon: 'download' } as const,
     { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
-    ...(found.q !== '' && !saved && found.error === null ? [{ id: 'save', label: t('prj.filter.save'), icon: 'bookmark' } as const] : []),
     ...(saved?.mine
       ? [
           { id: 'rename', label: t('prj.filter.renameAction'), icon: 'edit' } as const,
@@ -65,19 +67,27 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
         ]
       : []),
   ]
-  const hints = text === found.q ? [] : suggest(text, config)
+  const hints = text === '' ? starters(t) : text === found.q ? [] : suggest(text, { config, known })
+  const isWhole = (hint: Suggestion) => text === '' && !hint.text.endsWith('= ')
+  const take = (hint: Suggestion) => {
+    if (isWhole(hint)) return void load(hint.text.trim())
+    setTyped({ base: found.q, text: hint.text })
+    setTaken(taken + 1)
+  }
+  const canSave = found.q !== '' && !saved && found.error === null
   return (
     <Stack gap={2}>
       <Row gap={2}>
-        <SearchField label={t('prj.query.label')} placeholder={t('prj.query.placeholder')} value={text} onChange={(next) => setTyped({ base: found.q, text: next })} onSubmit={(next) => void load(next)} />
+        <SearchField key={taken} autoFocus={taken > 0} label={t('prj.query.label')} placeholder={t('prj.query.placeholder')} value={text} onChange={(next) => setTyped({ base: found.q, text: next })} onSubmit={(next) => void load(next)} />
         {found.error === null ? <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text> : null}
         <Spacer />
+        {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}
         <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => void choose(id)} />
       </Row>
       {found.q.length > FITTING ? <Text tone="muted">{found.q.slice(0, 500)}</Text> : null}
       {hints.length > 0 ? (
         <Row gap={1} wrap>
-          {hints.map((hint) => <Button key={hint.text} variant="outlined" onPress={() => setTyped({ base: found.q, text: hint.text })}>{hint.label}</Button>)}
+          {hints.map((hint) => <Button key={hint.text} variant="outlined" onPress={() => take(hint)}>{hint.label}</Button>)}
         </Row>
       ) : null}
       {found.error === null ? null : <Text tone="danger">{found.error}</Text>}

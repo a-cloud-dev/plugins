@@ -3,24 +3,25 @@ import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
 import { IssueSearch } from './issue-search.tsx'
 import { post, remove } from './generated.ts'
-import { dateOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
+import { dateOf, dayOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
 import type { PartProps } from './issue.tsx'
 
 const EMPTY = { time: '', date: '', note: '', issue: '' }
 
 export type TimeEntry = { minutes: number; workedOn: string | null; note: string }
 
-type TimeDialogProps = { open: boolean; choosing?: string; error: string; onClose: () => void; onLog: (entry: TimeEntry, issue: string) => Promise<boolean> }
+type TimeDialogProps = { open: boolean; choosing?: string; day?: string; error: string; onClose: () => void; onLog: (entry: TimeEntry, issue: string) => Promise<boolean> }
 
-export function TimeDialog({ open, choosing, error, onClose, onLog }: TimeDialogProps) {
+export function TimeDialog({ open, choosing, day, error, onClose, onLog }: TimeDialogProps) {
   const t = useText()
-  const [draft, setDraft] = useState({ ...EMPTY, issue: choosing ?? '' })
+  const fresh = { ...EMPTY, date: day ?? dayOf(Date.now() / 1000), issue: choosing ?? '' }
+  const [draft, setDraft] = useState(fresh)
   const minutes = parseMinutes(draft.time)
   const set = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
   const submit = async () => {
     if (!minutes) return
     if (!(await onLog({ minutes, workedOn: draft.date || null, note: draft.note }, draft.issue))) return
-    setDraft({ ...EMPTY, issue: choosing ?? '' })
+    setDraft(fresh)
     onClose()
   }
   return (

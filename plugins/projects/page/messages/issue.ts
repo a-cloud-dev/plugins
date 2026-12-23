@@ -119,6 +119,7 @@ export const issue: Texts = {
     flag: ['Flag', 'Markieren'],
     flagged: ['Flagged', 'Markiert'],
     linkCopied: ['Link copied', 'Link kopiert'],
+    more: ['More fields', 'Weitere Felder'],
     moreFields: ['More fields ({n})', 'Weitere Felder ({n})'],
     'noProject.body': ['Issues live in projects.', 'Vorgänge gehören zu einem Projekt.'],
     'noProject.title': ['Create a project first', 'Erstelle zuerst ein Projekt'],

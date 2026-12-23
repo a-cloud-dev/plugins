@@ -1,4 +1,4 @@
-import { Button, Callout, DateField, Dialog, Empty, Form, List, ListItem, Row, SidePanel, Spacer, Stack, TextField, ToggleChip, useState, type Mark } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Empty, Form, List, ListItem, Row, Select, SidePanel, Spacer, Stack, TextField, ToggleChip, useState, type Mark } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { Buttons } from './ask.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -7,10 +7,13 @@ import { GoalDetails } from './goal.tsx'
 import { GOAL_STATES } from './goal-states.ts'
 import { goalsAddress } from './address.ts'
 import { dateOf, useText } from './model.ts'
+import { useEpics } from './picks.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, GoalDetailData, GoalView, Person } from './types.ts'
 
 type GoalsProps = { frame: Frame; goals: GoalView[]; closed: boolean; detail?: GoalDetailData | null; people: Person[] }
+
+const NEW = { name: '', due: '', epic: '' }
 
 export function Goals({ frame, goals, closed, detail, people }: GoalsProps) {
   const t = useText()
@@ -18,14 +21,15 @@ export function Goals({ frame, goals, closed, detail, people }: GoalsProps) {
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [adding, setAdding] = useState(false)
-  const [draft, setDraft] = useState({ name: '', due: '' })
+  const [draft, setDraft] = useState(NEW)
+  const epics = useEpics(adding)
   const base = goalsAddress(closed)
   const back = goalsAddress(closed, detail?.goal.id)
   const change = (asked: object, to: string = back) => act('post', post('/goals'), { change: asked, back: to })
   const add = async () => {
-    if (await change({ op: 'add', name: draft.name.trim(), dueDate: draft.due || null })) {
+    if (await change({ op: 'add', name: draft.name.trim(), dueDate: draft.due || null, issue: draft.epic || null })) {
       setAdding(false)
-      setDraft({ name: '', due: '' })
+      setDraft(NEW)
     }
   }
   const words = (goal: GoalView) => [goal.ownerName ?? '', goal.dueDate === null ? '' : t('prj.release.due', { date: dateOf(goal.dueDate, t) })].filter(Boolean).join(' · ')
@@ -56,6 +60,7 @@ export function Goals({ frame, goals, closed, detail, people }: GoalsProps) {
         <Form error={error} onSubmit={() => void add()}>
           <TextField label={t('prj.goal.name')} required autoFocus maxLength={200} hint={t('prj.goal.seen')} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
           <DateField label={t('prj.goal.due')} value={draft.due} onChange={(due) => setDraft({ ...draft, due })} />
+          {epics.length > 0 ? <Select label={t('prj.goal.epic')} search value={draft.epic} options={[{ value: '', label: t('prj.goal.noEpic') }, ...epics.map(({ key, summary }) => ({ value: key, label: `${key} ${summary}`.slice(0, 500) }))]} onChange={(epic) => setDraft({ ...draft, epic })} /> : null}
           <Buttons label={t('prj.create')} disabled={draft.name.trim() === ''} onClose={() => setAdding(false)} />
         </Form>
       </Dialog>

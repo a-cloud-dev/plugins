@@ -59,6 +59,11 @@ export const general: Texts = {
     previous: ['Previous page', 'Vorige Seite'],
   },
   dashboard: {
+    ready: ['Start with a ready dashboard', 'Mit fertigem Dashboard beginnen'],
+    'ready.mine': ['My open issues', 'Meine offenen Vorgänge'],
+    'ready.sprint': ['Sprint progress', 'Sprint-Fortschritt'],
+    'ready.recent': ['Recently changed', 'Zuletzt geändert'],
+    'ready.load': ['Workload', 'Auslastung'],
     burndown: ['Burndown of a running sprint', 'Burndown eines laufenden Sprints'],
     noBurndown: ['No running sprint has story points', 'Kein laufender Sprint hat Story Points'],
     add: ['Add gadget', 'Gadget hinzufügen'],
@@ -177,11 +182,12 @@ export const general: Texts = {
     work: ['Your work', 'Deine Arbeit'],
   },
   query: {
-    help: ['For example: project = WEB AND assignee = currentUser() ORDER BY priority DESC', 'Zum Beispiel: project = WEB AND assignee = currentUser() ORDER BY priority DESC'],
     label: ['Query', 'Abfrage'],
-    placeholder: ['Search or enter a query', 'Suchen oder Abfrage eingeben'],
+    placeholder: ['Words, or status = Done', 'Wörter oder status = Done'],
     'results.one': ['1 result', '1 Ergebnis'],
     'results.other': ['{n} results', '{n} Ergebnisse'],
+    'start.mine': ['My open issues', 'Meine offenen Vorgänge'],
+    'start.recent': ['Changed this week', 'Diese Woche geändert'],
     suggestions: ['Query suggestions', 'Abfrage-Vorschläge'],
   },
   save: {

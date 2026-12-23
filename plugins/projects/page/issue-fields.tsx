@@ -139,6 +139,8 @@ function Choices({ data, change, full }: Rows & { full: boolean }) {
   )
 }
 
+const MAIN = ['labels', 'points']
+
 export function Fields({ data, back, full = false }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
@@ -159,7 +161,8 @@ export function Fields({ data, back, full = false }: IssueProps) {
     { id: 'watchers', empty: detail.watchers.every((person) => person.id === me), row: <WatcherRow key="watchers" data={data} back={back} act={act} /> },
     { id: 'type', empty: true, row: <TypeRow key="type" data={data} change={change} /> },
   ].filter((entry) => !entry.empty || !isHidden(entry.id))
-  const empty = entries.filter((entry) => entry.empty)
+  const isAside = (entry: Entry) => entry.empty && !(detail.mayEdit && MAIN.includes(entry.id))
+  const empty = entries.filter(isAside)
   return (
     <Stack gap={2}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
@@ -168,7 +171,7 @@ export function Fields({ data, back, full = false }: IssueProps) {
         <ParentRow data={data} picks={picks} change={change} />
         <SprintRow data={data} back={back} act={act} />
         <PersonRow data={data} label={t('prj.field.reporter')} value={issue.reporterId ?? ''} name={detail.reporterName} onChange={(reporterId) => change({ reporterId })} />
-        {entries.filter((entry) => !entry.empty).map((entry) => entry.row)}
+        {entries.filter((entry) => !isAside(entry)).map((entry) => entry.row)}
         {all ? empty.map((entry) => entry.row) : null}
       </Properties>
       {empty.length > 0 && detail.mayEdit ? <Row gap={2}><Button variant="text" onPress={() => setAll(!all)}>{all ? t('prj.issue.fewerFields') : t('prj.issue.moreFields', { n: empty.length })}</Button></Row> : null}

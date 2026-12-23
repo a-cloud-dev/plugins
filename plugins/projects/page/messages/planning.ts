@@ -16,6 +16,9 @@ export const planning: Texts = {
     title: ['Backlog', 'Backlog'],
   },
   board: {
+    narrow: ['Filter', 'Filter'],
+    narrowed: ['Filter ({n})', 'Filter ({n})'],
+    filterClear: ['Clear filters', 'Filter leeren'],
     allSprints: ['All sprints', 'Alle Sprints'],
     cardFields: ['Shown on a card', 'Auf der Karte'],
     configure: ['Configure board', 'Board einrichten'],
@@ -182,6 +185,8 @@ export const planning: Texts = {
     week: ['Week', 'Woche'],
   },
   goal: {
+    epic: ['Epic that leads there', 'Epic, das dorthin führt'],
+    noEpic: ['None yet', 'Noch keins'],
     closed: ['Show finished', 'Beendete zeigen'],
     due: ['Target date', 'Zieldatum'],
     empty: ['No goals yet', 'Noch keine Ziele'],
@@ -209,6 +214,8 @@ export const planning: Texts = {
     work: ['Linked work', 'Verknüpfte Arbeit'],
   },
   time: {
+    enter: ['Enter times', 'Zeiten eintragen'],
+    wrong: ['For example 1h 30m', 'Zum Beispiel 1h 30m'],
     after: ['Next', 'Weiter'],
     allProjects: ['All projects', 'Alle Projekte'],
     before: ['Previous', 'Zurück'],

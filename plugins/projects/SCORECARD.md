@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira as its public documentation describes it. A line counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 113,589 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 130 tests of the server and 34 of the page.
+**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 116,315 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 134 tests of the server and 39 of the page.
 
 **The most serious fault so far was found and fixed in the last round:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -22,6 +22,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Flag an issue | 2 | done | `tests/workflow.rs`; mark on card, row and page, query `flagged is not empty` |
 | Archive an issue | 1 | done | `tests/archive.rs`, B: with its subtasks, by administrators, one or many; leaves boards, backlog, reports of open work and searches; can be read and restored; found with `archived is not empty` |
 | Board: columns, limits, swimlanes, card fields, quick filters | 3 | done | `tests/boards.rs`, B |
+| Board: filter by several people at once, type, epic, label; the address keeps it | 3 | done | `page/choice.test.ts`, B; first names instead of faces, a pressable face needs the core; `pictures/6-board-filter.webp` |
 | Several boards, boards over projects | 2 | done | `tests/boards.rs`, B |
 | Days in column | 1 | done | B: age on the card, beside the points |
 | Card colours | 1 | missing | core |
@@ -32,7 +33,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Project templates: Scrum, Kanban, bug tracking, simple tasks | 1 | done | `tests/templates.rs`, B: own types, statuses, columns; bugs start with a text to fill in |
 | Backlog: epic panel, filter by version | 1 | done | `tests/gathered.rs`, B: the panel is folded with "Epics"; versions are a choice, not a panel |
 | Issue list with columns, sorting, grouping, pages | 3 | done | `page/page.test.ts`, B |
-| Query language with suggestions, saved and shared filters, export | 3 | done | `tests/queries.rs`, `surfaces.rs` |
+| Query language with suggestions, saved and shared filters, export | 3 | done | `tests/queries.rs`, `surfaces.rs`, `page/choice.test.ts`, B: the empty field offers two ready queries and five fields, then the names of projects, statuses, types, sprints, labels and people; "Save filter" stands beside the field; `pictures/6-search-words.webp` |
 | Query functions, `was`, `changed` with who and when, own fields compared and sorted | 2 | done | `tests/queries.rs`; no `membersOf`, the directory does not name the members of a group |
 | Bulk change: status, sprint, assignee, priority, version, label, order, archive, delete | 2 | done | `tests/workflow.rs`, B; 1000 at a time in the backlog, 200 per page of the list, as many as Jira |
 | Roadmap with bars, dependencies, progress, folding | 2 | done | `tests/planning.rs`, B: the end of a bar moved with the mouse; a dependency drawn with the mouse; overlaps are named in words, issues without dates counted and listed |
@@ -67,10 +68,10 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 | Start a sprint | 2 clicks | 3 clicks |
 | Move an issue into a sprint | 1 drag, or 2 clicks | 1 drag |
 | Change the status of several checked issues | 3 clicks after checking | about 8 clicks |
-| Log work | 3 clicks | 2 to 3 clicks |
+| Log work | 3 clicks; in the time sheet 1 click, then a time and Enter for each day | 2 to 3 clicks |
 | Assign to me | key `i` | key `i` |
 | Comment | 1 click, `mod+enter` sends | key `m`, `mod+enter` sends, **better there without a mouse** |
-| Change a field in "Details" | 1 click more the first time, remembered afterwards | field in sight, **better there once** |
+| Change priority, sprint, labels or points | field in sight | field in sight |
 | See which issue starts too early | 0, it is written below the plan | open the warnings of the plan |
 
 ## Clearly better than Jira
@@ -88,25 +89,39 @@ Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), 
 
 | Page | Median ms | Slowest ms | KB |
 | --- | --- | --- | --- |
-| work | 39 | 75 | 39 |
-| board | 37 | 40 | 40 |
-| backlog, first 100 rows and all sprints | 78 | 81 | 77 |
-| issues | 59 | 75 | 32 |
-| issues, text search | 81 | 83 | 31 |
-| issues, query | 56 | 60 | 31 |
-| board with an open issue | 69 | 72 | 59 |
-| issue | 43 | 49 | 23 |
-| roadmap | 62 | 65 | 181 |
-| plan over four projects | 67 | 69 | 182 |
-| releases | 17 | 20 | 4 |
-| reports, burndown | 28 | 31 | 10 |
-| settings | 30 | 32 | 6 |
-| dashboard, over all 10,000 issues | 71 | 91 | 8 |
-| search | 39 | 40 | 31 |
-| directory | 18 | 22 | 6 |
-| time sheet | 14 | 16 | 4 |
-| goals | 16 | 17 | 4 |
-| small board | 24 | 27 | 12 |
+| work | 36 | 78 | 40 |
+| board | 30 | 32 | 40 |
+| backlog, first 100 rows and all sprints | 77 | 79 | 77 |
+| issues | 56 | 59 | 32 |
+| issues, text search | 85 | 90 | 31 |
+| issues, query | 50 | 55 | 31 |
+| board with an open issue | 58 | 64 | 64 |
+| issue | 53 | 54 | 28 |
+| roadmap | 82 | 92 | 182 |
+| plan over four projects | 88 | 94 | 182 |
+| releases | 18 | 19 | 4 |
+| reports, burndown | 32 | 34 | 11 |
+| settings | 30 | 31 | 7 |
+| dashboard, over all 10,000 issues | 87 | 90 | 8 |
+| search | 55 | 65 | 32 |
+| directory | 22 | 26 | 6 |
+| time sheet | 31 | 32 | 5 |
+| goals | 19 | 21 | 4 |
+| small board | 25 | 27 | 12 |
+
+The same pages with 5,000 issues in one project (1,500 open), 11 calls each:
+
+| Page | Median ms | Slowest ms |
+| --- | --- | --- |
+| board | 37 | 72 |
+| backlog | 72 | 83 |
+| board with an open issue | 58 | 77 |
+| search for a word | 75 | 87 |
+| search with a query | 41 | 57 |
+| plan | 64 | 69 |
+| roadmap | 60 | 71 |
+
+What a page asks for later, with 10,000 issues: words for the search 28 (slowest 35), fields of the create dialog 37 (45), epics for a goal 21 (24).
 
 Host calls of a page, counted in the log of PostgreSQL: the board went from 26 to 9, which took it from 55 to about 35 ms. The backlog makes 15, the issue list 13, the roadmap 11; four of them find the people who may be assigned.
 
@@ -208,6 +223,15 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | 4 | 9 Cards | done: epic strong with its colour, labels plain, points and age together at the right edge, at the top because the core has no place at the bottom | `4-cards` |
 | 4 | 10 This file | done | |
 | 4 | Host calls of the board below ten | done: 9 | |
+| 5 | 1 Details closed | done: open on a wide screen, closed on a phone, remembered per person and browser; labels and points stand there also when empty | `6-issue-details` |
+| 5 | 2 Time sheet | mostly: the week shows at once with the issues logged on in the last four weeks or in progress with the person; "Enter times" on a row opens one field per day, Enter logs it. Typing inside the cell needs the core. "Log work" starts with today | `6-timesheet` |
+| 5 | 3 Board filters | done, see above; people show only when others than oneself have issues on the board | `6-board-filter` |
+| 5 | 4 Issue on its own page | was there: the address in a notice and "Open as full page" lead to two columns, details right; B | `6-issue-page` |
+| 5 | 5 Finding the query language | done. Fields were offered before; values of labels and people, and all values in the search over projects, are new | `6-search-words` |
+| 5 | 6 Create dialog | done: the description is a line that opens, sprint, epic and labels behind "More fields" | `6-create` |
+| 5 | 7 Dashboard and goals | done: four gadgets with one click, an epic can be chosen with a new goal | `6-dashboard-ready` |
+| 5 | 8 Small things | done: the button says "Delete", a card shows two labels and "+2" | `6-board-filter` |
+| 5 | Against the original with 5,000 issues | half: measured here, see "Speed". The original in `originals/projects` is a selection of its files without a build file, and names no times, so it cannot be run or timed | |
 
 ## The issue, field by field
 
@@ -232,7 +256,7 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | --- | --- |
 | I am a member, not an administrator, and the backlog says "No access" | fixed in this round, see the top |
 | My subtasks stand twice, in the issue and as rows of the backlog | fixed in this round |
-| Fields are hidden behind "Details" | asked for in the review; one click, remembered |
+| I cannot type into the cells of the time sheet | true, one click opens a line with the days; the cell waits for the core |
 | The empty description and the comment do not look like fields | true, waits for the core |
 | I cannot draw my workflow | true, `Graph` comes with the next SDK |
 | `status was` over a large project takes longer than it should | 83 to 92 ms now, single calls up to 103 |

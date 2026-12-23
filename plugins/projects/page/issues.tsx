@@ -78,7 +78,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
     <Shell frame={frame} title={project.name} active="issues" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="issues" back={back} />
       <Stack gap={3}>
-        <QueryBar path={path} found={found} filters={frame.filters} config={config} />
+        <QueryBar path={path} found={found} filters={frame.filters} project={project.key} config={config} />
         <Tools
           group={group as GroupId}
           onGroup={setGroup}

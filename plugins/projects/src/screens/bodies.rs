@@ -65,6 +65,8 @@ pub struct BoardOpen {
     pub board: Option<i64>,
     #[serde(default)]
     pub quick: String,
+    #[serde(default)]
+    pub only: String,
 }
 
 #[acloud::data]

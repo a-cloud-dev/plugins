@@ -60,7 +60,7 @@ function Details({ project, people, projects, shared, change, send }: SettingsPr
       </Row>
       <Sharing project={project} projects={projects} shared={shared} change={change} />
       <Section title={t('prj.project.delete')}>
-        <Row gap={2}><Button variant="danger" onPress={() => setAsking(true)}>{t('prj.project.delete')}</Button></Row>
+        <Row gap={2}><Button variant="danger" onPress={() => setAsking(true)}>{t('prj.delete')}</Button></Row>
       </Section>
       <Dialog title={`${t('prj.project.delete')}: ${project.name}`} description={t('prj.project.deleteHint', { key: project.key })} open={asking} onClose={() => setAsking(false)}>
         <TextField label={t('prj.project.key')} value={typed} onChange={setTyped} />

@@ -68,6 +68,8 @@ pub enum GoalChange {
         name: String,
         #[serde(default)]
         due_date: Option<String>,
+        #[serde(default)]
+        issue: Option<String>,
     },
     Edit {
         id: i64,
@@ -326,7 +328,17 @@ fn edit(goal: &mut Goal, change: GoalChange) -> Result<()> {
 
 pub fn change(change: GoalChange) -> Result<Option<i64>> {
     match change {
-        GoalChange::Add { name, due_date } => return add(&name, due_date.as_deref()).map(Some),
+        GoalChange::Add {
+            name,
+            due_date,
+            issue,
+        } => {
+            let made = add(&name, due_date.as_deref())?;
+            if let Some(key) = issue {
+                link(made, &key)?;
+            }
+            return Ok(Some(made));
+        }
         GoalChange::Edit { id, .. } => edit(&mut editable(id)?, change)?,
         GoalChange::Report { id, state, note } => report(id, &state, &note)?,
         GoalChange::Link { id, issue } => link(id, &issue)?,

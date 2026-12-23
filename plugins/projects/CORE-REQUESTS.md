@@ -35,6 +35,9 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Entry line inside a `Board` column and at the end of a `Table` | Quick entry stands above the board, not in the column that was pressed. | `onQuickAdd(column, text)` |
 | Colour on a card of `Board` | Card colours by type, priority or query. | `card.colour` |
 | Days in a column on a card | Dots for how long a card rests. | a `dots` mark |
+| Fields in the cells of a `Table` | A time sheet is filled by typing into the cell of a day. Now a row opens a line of fields above the table. | `cell: { edit: true, text }` and `onEdit({ row, column, text })` |
+| A face that can be pressed | People above a board are shown as their pictures, pressed to filter. `ToggleChip` has only words. | `ToggleChip mark={{ kind: 'avatar', … }}` |
+| Is this a narrow screen? | Details are open on a wide screen and closed on a phone. The page runs in a worker without `screen`, so it asks `navigator.userAgent` for a phone; a narrow window is not noticed. | `useNarrow()` |
 | Graph editor | Drawing a workflow. | `Graph nodes edges onMove onConnect` |
 | Columns that give way by room, not by window | `hideOnNarrow` works below 768 px only and every column has the same fixed width. At 768 px seven columns stay and the growing one, the summary, is cut to about 15 letters; the same happens in a table inside a half-wide section. | `hideOnNarrow` by the width of the table, a least width for the `grow` column, `width: 'small' \| 'normal'` per column |
 | An empty `MultiSelectField` in a form | In a dialog it is 32 px wide while nothing is chosen, the other fields fill the line. In a section it fills the line too. | same width as `Select` |

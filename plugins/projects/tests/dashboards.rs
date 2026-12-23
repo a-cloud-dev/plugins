@@ -2,6 +2,8 @@
 
 mod common;
 
+use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 use common::{ANNA, BEN, World};
 
@@ -178,4 +180,19 @@ fn a_gadget_shows_how_far_the_running_sprints_are() {
     let hidden = w.read("/dashboard");
     assert_eq!(hidden[0]["sprints"], json!([]));
     assert_eq!(hidden[1]["burndown"], json!([]));
+}
+
+#[test]
+fn a_ready_dashboard_comes_in_one_step() {
+    let mut w = World::new();
+    let gadgets = ["list", "sprint", "count"].map(|kind| gadget(kind, kind, &json!({})));
+    let change = json!({"action": "addGadgets", "gadgets": gadgets});
+    let body = json!({"change": change, "back": "/dashboard"});
+    let answer = w.app.visit(Method::Post, "/dashboard", &body);
+    assert!(matches!(answer, Answer::Redirect(_)));
+    let Answer::Page(screen) = w.app.visit(Method::Get, "/dashboard", &json!({})) else {
+        panic!("not a page")
+    };
+    let props: Value = acloud::serde_json::from_str(&screen.props).unwrap();
+    assert_eq!(props["gadgets"].as_array().unwrap().len(), 3);
 }

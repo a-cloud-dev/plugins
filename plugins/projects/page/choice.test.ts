@@ -1,0 +1,90 @@
+import { openPage, type Reply } from '@a-cloud/ui/testing'
+import { expect, test } from 'vitest'
+import './index.tsx'
+import { choiceOf, writtenOf } from './board-choice.ts'
+
+const project = { id: 1, key: 'WEB', name: 'Website', color: '#4f5bd5', kind: 'scrum', archived: false, role: 3, rights: {}, leadId: null }
+const frame = { me: 'maya', projects: [project], filters: [] }
+const types = [{ id: 1, name: 'Task', icon: 'task_alt', color: '#1a73e8', level: 1 }, { id: 2, name: 'Bug', icon: 'bug_report', color: '#d33', level: 1 }]
+const config = { types, statuses: [{ id: 10, name: 'To Do', category: 'todo', position: 0 }], components: [], versions: [], fields: [], transitions: [], members: [], sprints: [], security: [] }
+const issue = (id: number, changes: object) => ({ id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', createdAt: 0, summary: `Issue ${id}`, typeId: 1, statusId: 10, priority: 3, assigneeId: null, assigneeName: null, dueDate: null, startDate: null, points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, flagged: false, updatedAt: 0, ...changes })
+const issues = [
+  issue(1, { assigneeId: 'maya', assigneeName: 'Maya', labels: ['a', 'b', 'c', 'd'] }),
+  issue(2, { assigneeId: 'jonas', assigneeName: 'Jonas', typeId: 2 }),
+  issue(3, { assigneeId: 'aiko', assigneeName: 'Aiko' }),
+  issue(4, {}),
+]
+const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['labels'], quickFilters: [], lanes: [] } }
+const data = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], only: '', panel: null, board: { setup, types: [], placed: [], since: [], columns: [{ id: 100, name: 'To Do', position: 0, wipLimit: null, statusIds: [10] }], issues, sprints: [] } }
+
+type Page = Awaited<ReturnType<typeof openPage>>
+const cards = (page: Page) => page.find('Board', 'Website').props.cards.map((card) => card.id)
+
+test('several people narrow the board together and the address keeps the choice', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data })
+
+  await page.change(page.find('ToggleChip', 'Jonas'), true)
+  await page.change(page.find('ToggleChip', 'Aiko'), true)
+
+  expect(cards(page)).toEqual(['2', '3'])
+  expect(page.visits.at(-1)?.path).toBe(`/WEB/board?only=${encodeURIComponent('u:jonas,u:aiko')}`)
+  await page.fire(page.find('MultiSelectField', 'Type'), 'change', ['Bug'])
+  expect(cards(page)).toEqual(['2'])
+  await page.press(page.find('Button', 'Clear filters'))
+  expect(cards(page)).toHaveLength(4)
+  page.close()
+})
+
+test('a shared address narrows the board and a card shows two labels and the number of the rest', async () => {
+  const page = await openPage({ view: 'ProjectBoard', data: { ...data, only: 'l:c' } })
+
+  const [card] = page.find('Board', 'Website').props.cards
+  expect(cards(page)).toEqual(['1'])
+  expect(card?.marks?.map((mark) => 'text' in mark && mark.text)).toEqual(['#a', '#b', '+2'])
+  expect(choiceOf(writtenOf({ ...choiceOf(''), labels: ['x,y:z'], people: [''] }))).toMatchObject({ labels: ['x,y:z'], people: [''] })
+  page.close()
+})
+
+test('a new issue takes sprint, epic and labels from the further fields', async () => {
+  const options = { me: 'maya', types, people: [], epics: [{ id: 40, key: 'WEB-40', summary: 'Launch' }], labels: ['design'], sprints: [{ id: 7, name: 'Sprint 7' }] }
+  const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? options : { key: 'WEB-9' } }) })
+
+  await page.press(page.find('NavAction', 'Create issue'))
+  expect(page.all('RichText')).toHaveLength(0)
+  expect(page.all('Select').some((select) => select.props.label === 'Sprint')).toBe(false)
+  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.press(page.find('Button', 'More fields'))
+  await page.change(page.find('Select', 'Sprint'), '7')
+  await page.change(page.find('Select', 'Epic'), '40')
+  await page.fire(page.find('MultiSelectField', 'Labels'), 'change', ['design'])
+  await page.press(page.find('Hotkey', 'Create'))
+
+  expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ path: '/WEB/issues', data: { issue: { sprintId: 7, parentId: 40, labels: ['design'] } } })
+  page.close()
+})
+
+test('an empty dashboard is filled with one press', async () => {
+  const names = { projects: [], statuses: [], types: [], people: {} }
+  const page = await openPage({ view: 'Dashboard', data: { frame, names, gadgets: [], dashboards: [], chosen: null, wall: false } })
+
+  await page.press(page.find('Button', 'Start with a ready dashboard'))
+
+  const sent = page.visits.at(-1)?.data as unknown as { change: { action: string; gadgets: { kind: string }[] } }
+  expect(sent.change.action).toBe('addGadgets')
+  expect(sent.change.gadgets.map((gadget) => gadget.kind)).toEqual(['list', 'sprint', 'list', 'count'])
+  page.close()
+})
+
+test('the search offers a start, then the names of values it knows', async () => {
+  const known = { project: ['WEB'], status: ['To Do', 'Done'], kind: ['Task'], sprint: [], labels: ['night'], people: ['Jonas Brandt'] }
+  const found = { q: '', offset: 0, page: { issues: [], total: 0 }, error: null, exported: false }
+  const page = await openPage({ view: 'Search', data: { frame, names: { types: [], statuses: [] }, found }, visit: (): Reply => ({ value: known }) })
+
+  await page.press(page.find('Button', 'labels ='))
+  await page.press(page.find('Button', 'night'))
+  expect(page.find('SearchField', 'Query').props.value).toBe('labels = night ')
+  await page.change(page.find('SearchField', 'Query'), 'assignee = jon')
+  await page.press(page.find('Button', 'Jonas Brandt'))
+  expect(page.find('SearchField', 'Query').props.value).toBe('assignee = "Jonas Brandt" ')
+  page.close()
+})

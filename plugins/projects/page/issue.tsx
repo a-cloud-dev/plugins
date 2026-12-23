@@ -10,6 +10,7 @@ import { Worklog } from './issue-worklog.tsx'
 import type { Child } from './create-issue.tsx'
 import { useText } from './model.ts'
 import { Rich } from './rich.tsx'
+import { isPhone } from './screen.ts'
 import type { Doc, PanelData, ProjectView } from './types.ts'
 
 export type IssueProps = { data: PanelData; projects: ProjectView[]; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean }
@@ -65,7 +66,7 @@ function Description({ data, back }: IssueProps) {
 
 function Details(props: IssueProps) {
   const t = useText()
-  const [open, setOpen] = useRemember(false, 'details')
+  const [open, setOpen] = useRemember(!isPhone(), 'details-open')
   return (
     <Stack gap={2}>
       <Row gap={2}><ToggleChip label={t('prj.details')} pressed={open} onChange={setOpen} /></Row>

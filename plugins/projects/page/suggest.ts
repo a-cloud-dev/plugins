@@ -14,20 +14,26 @@ const quoted = (value: string): string => (/\s/.test(value) && !value.endsWith('
 
 const starts = (candidate: string, typed: string): boolean => candidate.toLowerCase().startsWith(typed.toLowerCase()) && candidate.toLowerCase() !== typed.toLowerCase()
 
-function valuesOf(field: string, config: Config | undefined): string[] {
+export type Known = { project: string[]; status: string[]; kind: string[]; sprint: string[]; labels: string[]; people: string[] }
+
+export type Source = { config?: Config; known?: Known }
+
+function valuesOf(field: string, { config, known: seen }: Source): string[] {
   const names = (entries: { name: string }[] | undefined) => (entries ?? []).map((entry) => entry.name)
   const known: Record<string, string[]> = {
-    status: names(config?.statuses),
+    project: seen?.project ?? [],
+    labels: seen?.labels ?? [],
+    status: seen?.status ?? names(config?.statuses),
     statuscategory: ['To Do', 'In Progress', 'Done'],
-    type: names(config?.types),
-    issuetype: names(config?.types),
+    type: seen?.kind ?? names(config?.types),
+    issuetype: seen?.kind ?? names(config?.types),
     priority: ['Highest', 'High', 'Medium', 'Low', 'Lowest'],
-    sprint: [...names(config?.sprints), 'openSprints()', 'futureSprints()', 'closedSprints()'],
+    sprint: [...(seen?.sprint ?? names(config?.sprints)), 'openSprints()', 'futureSprints()', 'closedSprints()'],
     fixversion: names(config?.versions.filter((version) => !version.archived)).concat('releasedVersions()', 'unreleasedVersions()'),
     component: names(config?.components),
     level: names(config?.security),
-    assignee: PEOPLE,
-    reporter: PEOPLE,
+    assignee: [...PEOPLE, 'EMPTY', ...(seen?.people ?? [])],
+    reporter: [...PEOPLE, ...(seen?.people ?? [])],
     watcher: PEOPLE,
     voter: PEOPLE,
     key: ISSUES,
@@ -42,39 +48,49 @@ function valuesOf(field: string, config: Config | undefined): string[] {
   return known[name] ?? own?.options ?? []
 }
 
-function inList(text: string, config: Config | undefined): Suggestion[] | null {
+function inList(text: string, source: Source): Suggestion[] | null {
   const [, field, inside] = /(\w+|"[^"]+")\s+(?:was\s+)?(?:not\s+)?in\s*\(([^)]*)$/i.exec(text) ?? []
   if (field === undefined || inside === undefined) return null
   const cut = inside.lastIndexOf(',') + 1
   const typed = inside.slice(cut).trim().replace(/^"/, '')
   const taken = inside.slice(0, cut).split(',').map((item) => item.trim().replace(/"/g, '').toLowerCase())
   const head = text.slice(0, text.length - inside.length + cut)
-  return valuesOf(field, config)
+  return valuesOf(field, source)
     .filter((candidate) => starts(candidate, typed) && !taken.includes(candidate.toLowerCase()))
     .map((candidate) => ({ label: candidate, text: `${head}${cut > 0 ? ' ' : ''}${quoted(candidate)}` }))
 }
 
-function afterOperator(text: string, config: Config | undefined): Suggestion[] | null {
+function afterOperator(text: string, source: Source): Suggestion[] | null {
   const [match, field, operator, typed] = /(\w+|"[^"]+")\s*(!=|!~|>=|<=|=|~|>|<|\bwas not\b|\bwas\b|\bchanged to\b|\bchanged from\b)\s*"?([^"\s]*)$/i.exec(text) ?? []
   if (match === undefined || field === undefined || typed === undefined) return null
   const head = text.slice(0, text.length - match.length)
-  return valuesOf(field, config)
+  return valuesOf(field, source)
     .filter((candidate) => starts(candidate, typed))
     .map((candidate) => ({ label: candidate, text: `${head}${field} ${operator} ${quoted(candidate)} ` }))
 }
 
-function words(text: string, config: Config | undefined): Suggestion[] {
+function words(text: string, source: Source): Suggestion[] {
   const word = /([A-Za-z]*)$/.exec(text)?.[1] ?? ''
   const head = text.slice(0, text.length - word.length)
   const between = word === '' && /[\w")]\s+$/.test(text)
   const isField = /(?:^|\(|\b(?:and|or|not)\s)\s*(?:\w+|"[^"]+")\s+$/i.test(text) && !/\b(?:and|or|not)\s+$/i.test(text)
-  const own = (config?.fields ?? []).map((entry) => quoted(entry.name))
+  const own = (source.config?.fields ?? []).map((entry) => quoted(entry.name))
   const pool = isField ? RELATIONS : between ? WORDS : word === '' ? [] : [...FIELDS, ...own, ...WORDS]
   return pool.filter((candidate) => starts(candidate, word)).map((candidate) => ({ label: candidate, text: `${head}${candidate} ` }))
 }
 
-export function suggest(text: string, config?: Config): Suggestion[] {
-  return (inList(text, config) ?? afterOperator(text, config) ?? words(text, config)).slice(0, MOST)
+export function suggest(text: string, source: Source = {}): Suggestion[] {
+  return (inList(text, source) ?? afterOperator(text, source) ?? words(text, source)).slice(0, MOST)
+}
+
+const STARTERS: { key: string; text: string }[] = [
+  { key: 'mine', text: 'assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC ' },
+  { key: 'recent', text: 'updated >= -7d ORDER BY updated DESC ' },
+]
+const FIRST_FIELDS = ['status', 'type', 'assignee', 'priority', 'labels']
+
+export function starters(t: (key: string) => string): Suggestion[] {
+  return [...STARTERS.map(({ key, text }) => ({ label: t(`prj.query.start.${key}`), text })), ...FIRST_FIELDS.map((field) => ({ label: `${field} =`, text: `${field} = ` }))]
 }
 
 const ORDER = /\s*order\s+by\s+(?:[^"]|"[^"]*")*$/i

@@ -12,9 +12,9 @@ export function issueAddress(projectKey: string, key: string) {
   return get(`/${projectKey}/issues/${key}`)
 }
 
-export function boardAddress(projectKey: string, asked: { board?: number; quick?: number[]; issue?: string }) {
+export function boardAddress(projectKey: string, asked: { board?: number; quick?: number[]; only?: string; issue?: string }) {
   const quick = asked.quick ?? []
-  const parts = [asked.board === undefined ? '' : `board=${asked.board}`, quick.length === 0 ? '' : `quick=${quick.join('.')}`, asked.issue === undefined ? '' : `issue=${asked.issue}`].filter(Boolean)
+  const parts = [asked.board === undefined ? '' : `board=${asked.board}`, quick.length === 0 ? '' : `quick=${quick.join('.')}`, asked.only ? `only=${encodeURIComponent(asked.only)}` : '', asked.issue === undefined ? '' : `issue=${asked.issue}`].filter(Boolean)
   return get((parts.length === 0 ? `/${projectKey}/board` : `/${projectKey}/board?${parts.join('&')}`) as `/${string}/board`)
 }
 

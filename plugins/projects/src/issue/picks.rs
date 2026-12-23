@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::load;
-use crate::access::{self, Level};
+use crate::access::{self, Level, Visible};
 
 #[acloud::data]
 pub struct ParentChoice {
@@ -34,22 +34,47 @@ const PARENTS: &str = concat!(
     ORDER BY i."resolved_at" IS NOT NULL, i."updated_at" DESC, i."id" LIMIT 450"#
 );
 
-pub fn of(id: i64) -> Result<Picks> {
-    let project = load(id, Level::Viewer)?.project.id.get();
-    let labels: Vec<(String,)> = acloud::db::statement(LABELS)
+const EPICS: &str = concat!(
+    r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary"
+    FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
+    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))
+      AND ($2 = 0 OR i."project_id" = $2) AND i."archived_at" IS NULL AND i."resolved_at" IS NULL
+      AND t."level" = 0"#,
+    seen!("i", "$1"),
+    r#" ORDER BY i."updated_at" DESC, i."id" LIMIT 450"#
+);
+
+fn choices(rows: Vec<(i64, String, String)>) -> Vec<ParentChoice> {
+    rows.into_iter()
+        .map(|(id, key, summary)| ParentChoice { id, key, summary })
+        .collect()
+}
+
+pub fn epics(project: Option<i64>) -> Result<Vec<ParentChoice>> {
+    acloud::db::statement(EPICS)
+        .bind(Visible::load()?.sight())
+        .bind(project.unwrap_or(0))
+        .rows()
+        .map(choices)
+}
+
+pub fn labels(project: i64) -> Result<Vec<String>> {
+    let found: Vec<(String,)> = acloud::db::statement(LABELS)
         .bind(project)
         .bind(access::sight()?)
         .rows()?;
+    Ok(found.into_iter().map(|(label,)| label).collect())
+}
+
+pub fn of(id: i64) -> Result<Picks> {
+    let project = load(id, Level::Viewer)?.project.id.get();
     let parents: Vec<(i64, String, String)> = acloud::db::statement(PARENTS)
         .bind(project)
         .bind(id)
         .bind(access::sight()?)
         .rows()?;
     Ok(Picks {
-        labels: labels.into_iter().map(|(label,)| label).collect(),
-        parents: parents
-            .into_iter()
-            .map(|(id, key, summary)| ParentChoice { id, key, summary })
-            .collect(),
+        labels: labels(project)?,
+        parents: choices(parents),
     })
 }

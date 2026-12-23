@@ -40,6 +40,11 @@ pub enum DashboardChange {
         dashboard: Option<i64>,
         gadget: GadgetInput,
     },
+    AddGadgets {
+        #[serde(default)]
+        dashboard: Option<i64>,
+        gadgets: Vec<GadgetInput>,
+    },
     EditGadget {
         id: i64,
         gadget: GadgetInput,
@@ -236,6 +241,11 @@ pub fn apply(change: DashboardChange) -> Result<Option<i64>> {
         }
         DashboardChange::AddGadget { dashboard, gadget } => {
             add_gadget(dashboard, &gadget)?;
+        }
+        DashboardChange::AddGadgets { dashboard, gadgets } => {
+            for gadget in &gadgets {
+                add_gadget(dashboard, gadget)?;
+            }
         }
         DashboardChange::EditGadget { id, gadget } => edit(id, &gadget)?,
         DashboardChange::MoveGadget { id, by } => shift(id, by)?,

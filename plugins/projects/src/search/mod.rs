@@ -5,6 +5,7 @@ mod lex;
 mod parse;
 pub mod run;
 mod values;
+pub mod words;
 
 use crate::access::Visible;
 

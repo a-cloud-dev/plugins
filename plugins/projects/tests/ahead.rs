@@ -150,3 +150,53 @@ fn others_see_a_goal_but_neither_change_it_nor_see_hidden_work() {
         json!({"op": "link", "id": id, "issue": "WEB-1"})
     ));
 }
+
+#[test]
+fn a_time_sheet_offers_the_issues_a_person_works_on_and_no_others() {
+    let mut w = World::new();
+    w.project("WEB");
+    let doing = w.issue("WEB", "Doing");
+    let waiting = w.issue("WEB", "Waiting");
+    let foreign = w.issue("WEB", "Of somebody else");
+    let progress = w.named("WEB", "statuses", "In Progress");
+    for id in [doing, foreign] {
+        let to = json!({"statusId": progress});
+        w.send(&format!("/issue/{id}/move"), to);
+    }
+    for id in [doing, waiting] {
+        let mine = json!({"assigneeId": ANNA.0});
+        w.app.patch(&format!("/issue/{id}"), &mine);
+    }
+    let sheet = page(&mut w, "/timesheet")["sheet"].clone();
+    let lines = sheet["lines"].as_array().unwrap();
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0]["key"], "WEB-1");
+    assert_eq!(sheet["days"], json!([0, 0, 0, 0, 0, 0, 0]));
+    let of_ben = format!("/timesheet?person={}", BEN.0);
+    assert_eq!(page(&mut w, &of_ben)["sheet"]["lines"], json!([]));
+}
+
+#[test]
+fn a_new_goal_takes_an_epic_at_once_and_only_one_a_person_may_see() {
+    let mut w = World::new();
+    w.project("WEB");
+    let epic = w.named("WEB", "types", "Epic");
+    let draft = json!({"typeId": epic, "summary": "New site"});
+    w.send("/WEB/issues", draft);
+    w.issue("WEB", "No epic");
+    let add = json!({"op": "add", "name": "Be found", "issue": "WEB-1"});
+    assert!(goal(&mut w, add.clone()));
+    let id = page(&mut w, "/goals")["goals"][0]["id"].clone();
+    let shown = page(&mut w, &format!("/goals?goal={id}"));
+    assert_eq!(shown["detail"]["work"][0]["key"], "WEB-1");
+    let epics = |w: &mut World| match w.app.visit(Method::Get, "/epics", &json!({})) {
+        Answer::Data(text) => acloud::serde_json::from_str::<Value>(&text).unwrap(),
+        other => panic!("not data: {other:?}"),
+    };
+    let found = epics(&mut w);
+    assert_eq!(found.as_array().unwrap().len(), 1);
+    assert_eq!(found[0]["key"], "WEB-1");
+    w.act(MIA);
+    assert_eq!(epics(&mut w), json!([]));
+    assert!(!goal(&mut w, add));
+}

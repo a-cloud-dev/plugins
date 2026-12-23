@@ -12,6 +12,7 @@ use crate::transfer::export;
 const MOST_LINES: usize = 500;
 const MOST_ENTRIES: i64 = 5_000;
 const DAYS: usize = 7;
+const LATELY_DAYS: i64 = 28;
 
 #[acloud::data]
 #[derive(Default)]
@@ -50,6 +51,18 @@ const ISSUES: &str = concat!(
       AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
     seen!("i", "$1"),
     r#" GROUP BY i."id", p."key", i."number", i."summary", w."worked_on" ORDER BY p."key", i."number""#
+);
+
+const LATELY: &str = concat!(
+    r#"SELECT cast(i."id" AS text), concat(p."key", '-', i."number"), i."summary"
+    FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "status" st ON st."id" = i."status_id"
+      LEFT JOIN (SELECT "issue_id", max("worked_on") AS "day" FROM "worklog"
+        WHERE "user_id" = $2 AND "worked_on" >= $3 GROUP BY "issue_id") w ON w."issue_id" = i."id"
+    WHERE (w."day" IS NOT NULL OR (i."assignee_id" = $2 AND st."category" = 'progress'))
+      AND i."archived_at" IS NULL AND ($4 = 0 OR i."project_id" = $4)
+      AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+    seen!("i", "$1"),
+    r#" ORDER BY w."day" DESC NULLS LAST, i."updated_at" DESC LIMIT 10"#
 );
 
 const PEOPLE: &str = concat!(
@@ -135,6 +148,28 @@ fn of_person(asked: &Asked) -> Result<Vec<SheetLine>> {
     Ok(lines)
 }
 
+fn worked_lately(asked: &Asked, lines: &mut Vec<SheetLine>) -> Result<()> {
+    let since = dates::date_text(dates::now() - LATELY_DAYS * DAY);
+    let found: Vec<(String, String, String)> = acloud::db::statement(LATELY)
+        .bind(Visible::load()?.sight())
+        .bind(asked.person.clone())
+        .bind(since)
+        .bind(asked.project)
+        .rows()?;
+    for (id, key, title) in found {
+        if lines.iter().all(|line| line.id != id) {
+            let days = vec![0; DAYS];
+            lines.push(SheetLine {
+                id,
+                key,
+                title,
+                days,
+            });
+        }
+    }
+    Ok(())
+}
+
 fn of_everyone(asked: &Asked) -> Result<Vec<SheetLine>> {
     let (from, until) = asked.ends();
     let found: Vec<(String, String, i64)> = acloud::db::statement(PEOPLE)
@@ -172,6 +207,9 @@ pub fn of(open: &SheetOpen) -> Result<Sheet> {
     } else {
         of_person(&asked)?
     };
+    if asked.person == access::person() {
+        worked_lately(&asked, &mut lines)?;
+    }
     let sum = |day: usize| lines.iter().map(|line| line.days[day]).sum();
     let days = (0..DAYS).map(sum).collect();
     lines.truncate(MOST_LINES);
