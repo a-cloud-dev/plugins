@@ -158,7 +158,7 @@ export const Message = memo(function Message({ line, around }: { line: Line; aro
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.target !== event.currentTarget || event.ctrlKey || event.metaKey || event.altKey || isQuiet) return
     const does = KEYS[event.key]
-    if (does === undefined && event.key !== 'r' && event.key !== 'Enter') return
+    if (does === undefined && event.key !== 'r' && event.key !== 'Enter' && event.key !== 'ContextMenu') return
     event.preventDefault()
     event.stopPropagation()
     if (event.key === 'r') setOpened('emoji')

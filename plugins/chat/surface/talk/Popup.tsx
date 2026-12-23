@@ -5,6 +5,7 @@ type PopupProps = { anchor: RefObject<HTMLElement | null>; label: string; onClos
 
 export function Popup({ anchor, label, onClose, children, role = 'dialog' }: PopupProps) {
   const box = useRef<HTMLDivElement>(null)
+  const [opener] = useState(() => document.activeElement)
   const [place, setPlace] = useState<{ left: number; top: number } | null>(null)
   useLayoutEffect(() => {
     const from = anchor.current?.getBoundingClientRect()
@@ -12,6 +13,12 @@ export function Popup({ anchor, label, onClose, children, role = 'dialog' }: Pop
     if (!from || !own) return
     const below = from.bottom + 4 + own.height <= innerHeight - 8
     setPlace({ left: Math.max(8, Math.min(from.right - own.width, innerWidth - own.width - 8)), top: Math.max(8, below ? from.bottom + 4 : from.top - own.height - 4) })
+  }, [])
+  useLayoutEffect(() => {
+    const own = box.current
+    return () => {
+      if (document.hasFocus() && own?.contains(document.activeElement) && opener instanceof HTMLElement) opener.focus({ preventScroll: true })
+    }
   }, [])
   useEffect(() => {
     const outside = (event: PointerEvent) => {
@@ -29,10 +36,9 @@ export function Popup({ anchor, label, onClose, children, role = 'dialog' }: Pop
     event.preventDefault()
     event.stopPropagation()
     onClose()
-    anchor.current?.focus()
   }
   return (
-    <div ref={box} className="popup" role={role} aria-label={label} style={place ?? { visibility: 'hidden', left: 0, top: 0 }} onKeyDown={onKeyDown}>
+    <div ref={box} className="popup" role={role} aria-label={label} style={place ?? { opacity: 0, left: 0, top: 0 }} onKeyDown={onKeyDown}>
       {children}
     </div>
   )

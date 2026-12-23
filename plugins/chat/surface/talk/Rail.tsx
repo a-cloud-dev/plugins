@@ -73,12 +73,12 @@ function Group({ group, open, onOpen, isFiltered }: { group: RailGroup; open: st
   if (group.rows.length === 0 && ((group.team === null && shelf === undefined) || isFiltered)) return null
   return (
     <section>
-      <h3>
+      <h2>
           <button type="button" className={`fold${isShut ? '' : ' down'}`} aria-expanded={!isShut} onClick={() => setShut(!isShut)}><Icon name="fold" />{group.team === null ? null : <TeamSign name={title} />}<span className="name">{title}</span>{isShut && news > 0 ? <span className="dot" role="img" aria-label={t('rail.unread').replace('{count}', String(news))} /> : null}</button>
           {group.team === null ? null : <Tool icon="plus" label={`${t('channel.new')}: ${title}`} onPress={() => tell('channelIn', String(group.team))} />}
           {group.team === null ? null : <Tool icon="more" label={`${t('team.about')}: ${title}`} onPress={() => tell('go', `/teams/${group.team}`)} />}
           {shelf === undefined ? null : <Tool icon="edit" label={`${t('shelf.edit')}: ${title}`} onPress={() => tell('shelf', shelf)} />}
-        </h3>
+        </h2>
       {isShut ? null : <ul>{group.rows.map((row) => <Row key={row.id} row={row} current={row.id === open} onOpen={onOpen} />)}</ul>}
       {!isShut && group.team !== null && !isFiltered ? <button type="button" className="link all" onClick={() => tell('go', `/teams/${group.team}`)}>{t('team.all')}</button> : null}
       {!isShut && group.rows.length === 0 ? <p className="none">{t(group.team === null ? 'shelf.empty' : 'team.noChannel')}</p> : null}

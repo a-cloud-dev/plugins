@@ -42,7 +42,7 @@ export function ListHead({ title, filters, chosen, onFilter, make }: Props) {
     <>
       <header className="list-head">
         <Own />
-        <h2>{title}</h2>
+        <h1>{title}</h1>
         <div ref={place}><Tool icon="filter" label={t('list.filter')} pressed={chosen.length > 0} expanded={isOpen} onPress={() => setOpen(!isOpen)} /></div>
         {make ? <Tool icon={make.does === 'message' ? 'edit' : 'plus'} label={make.label} onPress={() => tell('key', make.does)} /> : null}
         {isOpen ? <Choices anchor={place} label={t('list.filter')} items={filters.map((one) => ({ ...one, checked: chosen.includes(one.id) }))} onChoose={onFilter} onClose={() => setOpen(false)} /> : null}

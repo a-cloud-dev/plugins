@@ -2,7 +2,7 @@
 .choose{align-self:center;justify-self:center;padding:24px;text-align:center;color:var(--muted-foreground)}
 .rail{display:flex;flex-direction:column;min-height:0;min-width:0;border-right:1px solid var(--border)}
 .list-head{display:flex;align-items:center;gap:4px;height:56px;padding:0 8px 0 14px}
-.list-head h2{flex:1;margin-left:8px;font-size:17px;font-weight:650}
+.list-head h1{flex:1;margin-left:8px;font-size:17px;font-weight:650}
 .own{position:relative;display:block;border-radius:50%}
 .own .face{width:28px;height:28px;font-size:11px}
 .presence{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border:2px solid var(--background);border-radius:50%;background:var(--signal-green)}
@@ -16,13 +16,13 @@
 .chip{display:flex;align-items:center;gap:4px;height:26px;padding:0 8px 0 10px;border-radius:8px;font-size:12px;color:var(--selected-foreground);background:var(--selected)}
 .chip svg{width:12px;height:12px}
 .groups{flex:1;overflow-y:auto;padding:0 6px 12px;scrollbar-width:thin;scrollbar-color:var(--border) transparent}
-.groups h3{display:flex;align-items:center;margin:4px 0 2px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
-.groups h3 .fold{flex:1;display:flex;align-items:center;gap:2px;min-width:0;height:26px;text-align:left}
-.groups h3 .name{color:var(--foreground);font-size:13px}
-.groups h3 svg{width:14px;height:14px;flex:none}
-.groups h3 .tool{width:26px;height:26px;opacity:0}
-.groups h3 .tool svg{width:16px;height:16px}
-.groups h3:hover .tool,.groups h3:focus-within .tool{opacity:1}
+.groups h2{display:flex;align-items:center;margin:4px 0 2px;font-size:12px;font-weight:600;color:var(--muted-foreground)}
+.groups h2 .fold{flex:1;display:flex;align-items:center;gap:2px;min-width:0;height:26px;text-align:left}
+.groups h2 .name{color:var(--foreground);font-size:13px}
+.groups h2 svg{width:14px;height:14px;flex:none}
+.groups h2 .tool{width:26px;height:26px;opacity:0}
+.groups h2 .tool svg{width:16px;height:16px}
+.groups h2:hover .tool,.groups h2:focus-within .tool{opacity:1}
 .fold.down>svg{transform:rotate(90deg)}
 .groups ul{list-style:none;padding:0}
 .groups li{position:relative}
@@ -42,11 +42,10 @@
 .faced{position:relative;grid-row:1/3}
 .kind{position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;width:20px;height:20px;border:2px solid var(--background);border-radius:50%;font-size:11px;color:var(--muted-foreground);background:var(--muted)}
 .kind svg{width:12px;height:12px}
-.told-row.missed .kind{color:#fff;background:var(--signal-red)}
+.told-row.missed .kind{color:var(--background);background:color-mix(in srgb,var(--signal-red),var(--foreground) 12%)}
 .told-row .named{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.sign-box{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:7px;font-size:12px;font-weight:600;color:#fff;background:color-mix(in srgb,var(--hue),black 22%)}
-.dark .sign-box{color:var(--background);background:var(--hue)}
-h3 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-size:10px}
+.sign-box{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:7px;font-size:12px;font-weight:600;color:var(--background);background:color-mix(in srgb,var(--hue),var(--foreground) 24%)}
+h2 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-size:10px}
 .all{margin-left:36px;padding:3px 0 6px;font-size:13px}
 .flat .conv{grid-template-columns:minmax(0,1fr) auto;padding:5px 10px 5px 44px}
 .flat .dot{grid-column:2}
@@ -145,7 +144,6 @@ h3 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .doing{order:2}
 }
 @media(max-width:760px){
-.picture img{max-width:100%}
 .head-bar>.face,.head-bar>.sign-box,.joining .wide{display:none}
 .desk{grid-template-columns:minmax(0,1fr)}
 .opened .rail,.desk>.choose{display:none}
@@ -163,6 +161,6 @@ h3 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 @media(pointer:coarse){
 .act{display:none}
 .chip{height:32px;padding:0 12px}
-.groups h3 .tool{opacity:1}
+.groups h2 .tool{opacity:1}
 .find input{font-size:16px}
 }

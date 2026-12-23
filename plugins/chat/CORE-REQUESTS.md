@@ -78,6 +78,9 @@ Room kinds (`direct`, `room` instead of `dm`, `group`), the key of mentions in t
 
 - Shortcuts with `mod` and a letter, and `escape`, while typing.
 - Do not disturb for all plugins at once.
+- **A fault, every plugin with a surface:** `theme.dark` is `false` when a page is loaded in dark mode, until the person changes the mode. `resources/views/app.html` sets only `data-theme`, while `surfaceTheme()` asks for the class `dark`. A user notices light scroll bars and fields in a dark app, and wrong colours under `.dark`. Either `dataset.theme === 'dark'` there or the class in the page.
+- A `Surface` shows nothing until its frame has loaded, a white area on a slow line. A quiet sign of loading after half a second, drawn by the core.
+- For screen readers: a page with `<Page title="">` has no heading of the first level, and the frame `/plugin-realm` has no `lang`.
 
 ## 15. What the service for calls needs for meetings
 

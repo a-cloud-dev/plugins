@@ -66,7 +66,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
     <LinkContext value={link}>
       <div className={`desk${isShown ? ' opened' : ''}`}>
         {notices ? <ActivityList notices={notices} /> : <RailList />}
-        {isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <p className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</p>}
+        {isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <main className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</main>}
       </div>
     </LinkContext>
   )
