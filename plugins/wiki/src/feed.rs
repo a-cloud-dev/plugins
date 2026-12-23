@@ -80,20 +80,15 @@ fn popular(access: &Access) -> Result<Vec<Recent>> {
     let rows: Vec<Row> = access
         .ask(crate::visible_with!(
             "lively AS MATERIALIZED (
-                 SELECT v.page, count(*) AS people FROM visit v WHERE v.visited_at > $6
-                 GROUP BY v.page HAVING count(*) > 1),
-             read AS MATERIALIZED (
-                 SELECT p.id, p.title, p.emoji, s.name, s.id AS space, p.edited_at, p.editor, lively.people
-                 FROM lively JOIN wiki_page p ON p.id = lively.page JOIN space s ON s.id = p.space
-                 WHERE p.state = 'current' AND p.published IS NOT NULL AND s.archived_at IS NULL
-                   AND p.id IS DISTINCT FROM s.home_page AND ",
+                 SELECT page, person FROM reaction WHERE created_at > $6
+                 UNION SELECT page, author FROM comment WHERE created_at > $6 AND origin IS NULL)
+             SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+             FROM lively JOIN wiki_page p ON p.id = lively.page JOIN space s ON s.id = p.space
+             WHERE p.state = 'current' AND p.published IS NOT NULL AND s.archived_at IS NULL
+               AND lively.person <> p.owner AND ",
             crate::may_see!(),
-            " ORDER BY lively.people DESC, p.edited_at DESC, p.id DESC LIMIT 100)
-             SELECT id, title, emoji, name, space, edited_at, editor FROM read
-             ORDER BY people
-                 + 2 * (SELECT count(DISTINCT r.person) FROM reaction r WHERE r.page = read.id)
-                 + 2 * (SELECT count(DISTINCT c.author) FROM comment c WHERE c.page = read.id AND c.created_at > $6) DESC,
-               edited_at DESC, id DESC LIMIT $5"
+            " GROUP BY p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+             ORDER BY count(*) DESC, p.edited_at DESC, p.id DESC LIMIT $5"
         ))
         .bind(MOST_ROWS)
         .bind(Timestamp::now().minus(FORTNIGHT))

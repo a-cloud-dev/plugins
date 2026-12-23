@@ -45,26 +45,38 @@ fn nobody_follows_themselves_or_people_who_do_not_exist() {
 }
 
 #[test]
-fn popular_pages_come_by_readers_and_words_and_only_where_one_may_look() {
+fn popular_pages_come_by_reactions_and_comments_and_never_by_who_read_them() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({"default_role": "comment"}));
-    let quiet = wiki.page(space, None, "Quiet", "one");
+    let read = wiki.page(space, None, "Read", "one");
     let loved = wiki.page(space, None, "Loved", "one");
     let known = wiki.page(space, None, "Known", "one");
     let hidden = wiki.space("board", json!({}));
-    wiki.grant("BOARD", "user", "2", "view");
+    wiki.grant("BOARD", "user", "2", "comment");
     let secret = wiki.page(hidden, None, "Secret", "one");
-    wiki.ada().props(&format!("/pages/{quiet}"));
-    for page in [loved, known, secret] {
-        wiki.ada().props(&format!("/pages/{page}"));
-        wiki.ben().props(&format!("/pages/{page}"));
+    let say = |wiki: &mut Wiki, page: i64| {
+        let words = json!({"body": text("fine"), "parent": null});
+        let answer = wiki.post(&format!("/pages/{page}/comments"), words);
+        assert_eq!(answer, Answer::Done);
+    };
+    let like = |wiki: &mut Wiki, page: i64| {
+        let input = json!({"emoji": "👍", "on": true});
+        let answer = wiki.put(&format!("/pages/{page}/reaction"), input);
+        assert_eq!(answer, Answer::Done);
+    };
+    say(wiki.ada(), read);
+    for _ in 0..2 {
+        wiki.ben().props(&format!("/pages/{read}"));
+        wiki.cleo().props(&format!("/pages/{read}"));
     }
-    wiki.cleo().props(&format!("/pages/{known}"));
-    let words = json!({"body": text("fine"), "parent": null});
-    wiki.ben().post(&format!("/pages/{loved}/comments"), words);
+    like(wiki.ben(), loved);
+    say(wiki.cleo(), loved);
+    say(wiki.ben(), known);
+    say(wiki.ben(), known);
+    like(wiki.ben(), secret);
 
     assert_eq!(feed(wiki.cleo(), "popular"), ["Loved", "Known"]);
-    assert_eq!(feed(wiki.ben(), "popular"), ["Loved", "Known", "Secret"]);
+    assert_eq!(feed(wiki.ben(), "popular"), ["Loved", "Secret", "Known"]);
     wiki.ada().grant("BOARD", "user", "2", "none");
     assert_eq!(feed(wiki.ben(), "popular"), ["Loved", "Known"]);
 }

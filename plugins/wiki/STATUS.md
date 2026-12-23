@@ -6,7 +6,4 @@
 
 **Waits for** (since 2026-12-23): `guard` for writing together, `Hotkey` in the editor, passages, app blocks, marked words in `ListItem`, `render` for PDF and Word, `extract` for the search in files, a public page (CR 13).
 
-**Questions**
-1. More than 200 messages a second end a page and lose the last words (CR 3). Will the platform slow down instead? Until I hear otherwise: I leave it, people do not type that fast.
-2. Can somebody lend a real export of a Confluence space with invented content? Without one, the import stays "not proven" in the score card.
-3. Six files at the top of the repository still name the old wiki: `Cargo.toml`, `package.json`, `README.md`, `tools/plugin_ci.py`, `tools/plugin_smoke.mjs`, `tools/workspace_smoke.mjs`. I leave them to you.
+**Questions:** none. The three answers are taken; "popular" counts reactions and comments only.

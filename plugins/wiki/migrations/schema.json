@@ -1,5 +1,5 @@
 {
-  "migration": 12,
+  "migration": 13,
   "floor": 5,
   "tables": [
     {
@@ -190,7 +190,7 @@
           "type": "timestamp",
           "nullable": false,
           "unique": false,
-          "index": false,
+          "index": true,
           "references": null
         },
         {
@@ -716,6 +716,14 @@
           "nullable": false,
           "unique": false,
           "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": true,
           "references": null
         }
       ],
@@ -1382,7 +1390,7 @@
           "type": "timestamp",
           "nullable": false,
           "unique": false,
-          "index": true,
+          "index": false,
           "references": null
         },
         {

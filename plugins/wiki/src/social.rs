@@ -150,7 +150,7 @@ pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
     access.page(page, Role::View)?;
     check_reaction(emoji)?;
     let text = if on {
-        "INSERT INTO reaction (page, person, emoji) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
+        "INSERT INTO reaction (page, person, emoji, created_at) VALUES ($1, $2, $3, now()) ON CONFLICT DO NOTHING"
     } else {
         "DELETE FROM reaction WHERE page = $1 AND person = $2 AND emoji = $3"
     };

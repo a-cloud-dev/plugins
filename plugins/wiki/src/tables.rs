@@ -154,6 +154,8 @@ pub struct Reaction {
     pub page: Id,
     pub person: String,
     pub emoji: String,
+    #[index]
+    pub created_at: Option<Timestamp>,
 }
 
 #[derive(Table)]
@@ -194,7 +196,6 @@ pub struct Visit {
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
     pub person: String,
-    #[index]
     pub visited_at: Timestamp,
     pub visits: i32,
 }
@@ -214,6 +215,7 @@ pub struct Comment {
     pub block: Option<String>,
     pub resolved_at: Option<Timestamp>,
     pub resolved_by: Option<String>,
+    #[index]
     pub created_at: Timestamp,
     pub edited_at: Option<Timestamp>,
     pub origin: Option<String>,

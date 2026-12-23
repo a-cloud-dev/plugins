@@ -61,7 +61,7 @@ export const de: Record<keyof typeof en, string> = {
   'feed': "Was sich tut",
   'feed.empty.following': "In den letzten 30 Tagen nichts Neues von Personen, denen du folgst",
   'feed.empty.news': "Du hast alles gesehen, was andere geändert haben",
-  'feed.empty.popular': "In den letzten zwei Wochen haben nicht mehrere Personen dieselbe Seite gelesen",
+  'feed.empty.popular': "In den letzten zwei Wochen keine Reaktionen oder Kommentare von anderen",
   'feed.following': "Wem du folgst",
   'feed.news': "Neu für dich",
   'feed.popular': "Beliebt",

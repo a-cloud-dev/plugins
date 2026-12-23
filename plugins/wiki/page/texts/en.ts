@@ -59,7 +59,7 @@ export const en = {
   'feed': "What is going on",
   'feed.empty.following': "Nothing new from people you follow in the last 30 days",
   'feed.empty.news': "You have seen everything others changed",
-  'feed.empty.popular': "No page was read by several people in the last two weeks",
+  'feed.empty.popular': "No reactions or comments from others in the last two weeks",
   'feed.following': "People you follow",
   'feed.news': "New for you",
   'feed.popular': "Popular",
