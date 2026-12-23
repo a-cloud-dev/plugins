@@ -55,6 +55,23 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | For screen readers and keyboard | not found | every panel and dialog, light, dark and phone: no fault found by axe-core | equal | tried; not with a real screen reader |
 | Accessibility check, preflight | yes | no | missing | |
 
+## Ten things that disappoint someone who comes from Acrobat
+
+Walked on server `5aec211c`. What is mended was tried in the browser.
+
+| | What | Now |
+| --- | --- | --- |
+| 1 | A double click chose no word, three clicks no line | mended; tried, `under.test.ts` |
+| 2 | The right mouse button did nothing | a menu for text, comment, link or page, also with Shift+F10 |
+| 3 | No two pages side by side | two pages, also with the first one alone; turning goes pair by pair; `layout.test.ts` |
+| 4 | No reading view | Ctrl+H hides all tools, Escape brings them and the zoom back |
+| 5 | Two fingers made all of a.cloud larger, not the page | the page grows, tried at 375 px |
+| 6 | An export could only go to Files | also to the computer, since the new pair |
+| 7 | Arrow keys left and right did not turn pages | they do when the page fits the width |
+| 8 | No full screen (Ctrl+L) | open: the frame does not allow it, `CORE-REQUESTS.md` 2 |
+| 9 | Zoom with the wheel goes to the middle, not to the pointer | open |
+| 10 | Comments can only be sorted by page | open |
+
 ## Clearly better
 
 1. Nothing has to be saved, and nobody's change is overwritten.

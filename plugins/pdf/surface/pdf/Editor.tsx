@@ -24,6 +24,7 @@ import { MarkDialogs } from './MarkDialogs.tsx'
 import { Waiting } from './Where.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
 import { PrintDialog } from './PrintDialog.tsx'
+import { ReadingBar } from './Reading.tsx'
 import { Quick } from './Quick.tsx'
 import { RailButtons, RailPanel } from './Rail.tsx'
 import { Search } from './Search.tsx'
@@ -67,6 +68,7 @@ function Middle({ goer }: { goer: Goer }) {
         <Pages goer={goer} />
         <Quick />
         <Search />
+        <ReadingBar />
       </div>
       <RailPanel />
       <div className="edge">
@@ -97,6 +99,7 @@ function useOneSheet({ frame }: Host): void {
 function Frame({ goer }: { goer: Goer }) {
   const host = useHost()
   const dialog = useFrame((frame) => frame.dialog)
+  const reading = useFrame((frame) => frame.reading)
   useKeys(host)
   useOneSheet(host)
   useEffect(() => {
@@ -114,7 +117,7 @@ function Frame({ goer }: { goer: Goer }) {
     if (session.guarded || (host.file.writable && session.hasFields)) void session.ready()
   }, [host])
   return (
-    <div className="editor">
+    <div className={`editor ${reading ? 'reading' : ''}`}>
       <Title />
       <Modes />
       <Crashed />

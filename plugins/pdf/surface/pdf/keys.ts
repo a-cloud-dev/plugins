@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { APPLE } from '../core/words.ts'
-import { takeTool, type Host } from './host.ts'
+import { readIn, takeTool, turnTo, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
 import { nextArea } from './areas.ts'
 import { stepped } from './layout.ts'
@@ -26,6 +26,7 @@ function held(host: Host, key: string, shift: boolean): boolean {
     f: () => frame.set({ search: { ...frame.get().search, open: true } }),
     g: () => step(host, shift ? -1 : 1),
     a: all,
+    h: () => readIn(host, !frame.get().reading),
     '+': () => zoomed(host, 1),
     '=': () => zoomed(host, 1),
     '-': () => zoomed(host, -1),
@@ -39,19 +40,36 @@ function held(host: Host, key: string, shift: boolean): boolean {
   return true
 }
 
+const WAYS: Record<string, 1 | -1> = { PageDown: 1, PageUp: -1 }
+const ASIDE: Record<string, 1 | -1> = { ArrowRight: 1, ArrowLeft: -1 }
+
+function sideways(): boolean {
+  const pages = document.querySelector('.pages')
+  return !pages || document.activeElement !== pages || pages.scrollWidth > pages.clientWidth
+}
+
 function plain(host: Host, key: string): boolean {
   const { frame, session, go } = host
-  const { page, comment } = frame.get()
+  const { comment, reading } = frame.get()
   const last = session.store.get().view.pages.length - 1
   const chosen = session.store.get().view.comments.find((entry) => sameComment(entry, comment))
   if ((key === 'Delete' || key === 'Backspace') && chosen && host.file.writable) {
     removeComment(host, chosen)
     return true
   }
-  const goals: Record<string, number> = { PageDown: Math.min(last, page + 1), PageUp: Math.max(0, page - 1), Home: 0, End: last }
+  const way = WAYS[key] ?? (sideways() ? undefined : ASIDE[key])
+  if (way) {
+    turnTo(host, way)
+    return true
+  }
+  const goals: Record<string, number> = { Home: 0, End: last }
   const goal = goals[key]
   if (goal !== undefined) {
     go({ page: goal })
+    return true
+  }
+  if (key === 'Escape' && reading) {
+    readIn(host, false)
     return true
   }
   if (key === 'Escape') {

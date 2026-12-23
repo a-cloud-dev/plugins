@@ -13,7 +13,7 @@ const WAYS: Record<string, readonly [number, number]> = { ArrowLeft: [-1, 0], Ar
 
 function pressAt(box: HTMLDivElement, { x, y }: Spot): Press {
   const paper = box.firstElementChild?.getBoundingClientRect() ?? new DOMRect()
-  return { button: 0, target: box, clientX: paper.left + x, clientY: paper.top + y, pointerType: 'mouse', pointerId: BY_KEYS, detail: 1, movementX: 0, movementY: 0 }
+  return { button: 0, target: box, clientX: paper.left + x, clientY: paper.top + y, pointerType: 'mouse', pointerId: BY_KEYS, movementX: 0, movementY: 0 }
 }
 
 function middle(box: HTMLDivElement): Spot {

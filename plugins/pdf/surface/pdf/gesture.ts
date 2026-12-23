@@ -7,7 +7,7 @@ import { finish, place, type Drawn } from './strokes.ts'
 
 type Held = { from: Spot; last: Spot; tool: Tool; moved: boolean; pan: { x: number; y: number; left: number; top: number } | null; strokes: Point[][]; unit: 'letter' | 'word' | 'line' }
 
-export type Press = { button: number; target: EventTarget | null; clientX: number; clientY: number; pointerType: string; pointerId: number; detail: number; movementX: number; movementY: number }
+export type Press = { button: number; target: EventTarget | null; clientX: number; clientY: number; pointerType: string; pointerId: number; movementX: number; movementY: number }
 
 export const BY_KEYS = -1
 export const TEXTUAL = new Set<Tool>(['highlight', 'underline', 'strike', 'cover'])
@@ -15,7 +15,7 @@ const AREAS = new Set<Tool>(['rectangle', 'oval', 'field', 'addText', 'link', 'c
 const FREE = new Set<Tool>(['draw', 'erase'])
 export const POINTS = new Set<Tool>(['note', 'text', 'type', 'check', 'cross', 'dot', 'sign', 'stamp'])
 
-function spotOf(box: HTMLDivElement, event: { clientX: number; clientY: number }, host: Host, stay?: number): Spot | null {
+export function spotOf(box: Element, event: { clientX: number; clientY: number }, host: Host, stay?: number): Spot | null {
   const scale = host.frame.get().zoom * CSS_SCALE
   const under = stay === undefined ? document.elementsFromPoint(event.clientX, event.clientY).find((element) => element.matches('.sheet')) : box.querySelector(`[data-page="${stay}"]`)
   if (!(under instanceof HTMLElement)) return null
@@ -24,6 +24,13 @@ function spotOf(box: HTMLDivElement, event: { clientX: number; clientY: number }
 }
 
 export const spanned = (a: Point, b: Point): Box => [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1])]
+
+export type Clicks = { count: number; at: number; x: number; y: number }
+
+export function clicked(before: Clicks | null, x: number, y: number, at: number): Clicks {
+  const again = before !== null && at - before.at < 500 && Math.hypot(x - before.x, y - before.y) < 6
+  return { count: again ? before.count + 1 : 1, at, x, y }
+}
 
 const pointOf = ({ x, y }: Spot): Point => [x, y]
 
@@ -67,11 +74,14 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
   const held = useRef<Held | null>(null)
   const choosing = useRef<Selecting | null>(null)
   const pressed = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const clicks = useRef<Clicks | null>(null)
   const handlers = useMemo(() => {
     const down = (event: Press) => {
       const element = box.current
       if (!element || event.button > 1 || (event.target as Element).closest('input, select, textarea, button, a, .mini, .writer, [data-handle]')) return
       const spot = spotOf(element, event, host)
+      if (pressed.current) clearTimeout(pressed.current)
+      if (spot && host.frame.get().side !== 'one') host.frame.set({ page: spot.page })
       const tool = event.button === 1 ? 'hand' : host.frame.get().tool
       host.frame.set({ comment: null, writing: false })
       const touch = event.pointerType === 'touch'
@@ -80,7 +90,9 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       if (!spot && tool !== 'hand') return
       if (event.pointerId !== BY_KEYS) element.setPointerCapture(event.pointerId)
       const from = spot ?? { page: 0, x: 0, y: 0 }
-      const unit = event.detail >= 3 ? 'line' : event.detail === 2 ? 'word' : 'letter'
+      clicks.current = clicked(clicks.current, event.clientX, event.clientY, performance.now())
+      const { count } = clicks.current
+      const unit = event.pointerId === BY_KEYS || count === 1 ? 'letter' : count === 2 ? 'word' : 'line'
       const pan = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop }
       held.current = { from, last: from, tool, moved: false, pan: tool === 'hand' ? pan : null, strokes: FREE.has(tool) ? [[pointOf(from)]] : [], unit }
       if (tool !== 'select' && !TEXTUAL.has(tool)) return

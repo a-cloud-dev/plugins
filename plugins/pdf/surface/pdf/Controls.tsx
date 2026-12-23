@@ -1,10 +1,12 @@
-import { ChevronDown, ChevronUp, Maximize, Minus, MoveHorizontal, Plus, RotateCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { BookOpen, ChevronDown, ChevronUp, Maximize, Minus, MoveHorizontal, Plus, RotateCw } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { useWords } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
-import { useFrame, useHost, useMay, useSession } from './host.ts'
+import { turnTo, useFrame, useHost, useMay, useSession } from './host.ts'
 import { stepped, type Fit } from './layout.ts'
 import { Form } from '../ui/Form.tsx'
+import { Popup } from '../ui/Popup.tsx'
+import { DisplayItems } from './Reading.tsx'
 
 function PageNumber() {
   const host = useHost()
@@ -32,6 +34,22 @@ function PageNumber() {
   )
 }
 
+function Display() {
+  const say = useWords()
+  const button = useRef<HTMLButtonElement>(null)
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <IconButton ref={button} icon={BookOpen} words={['Page display', 'Seitenanzeige']} className="display" popup expanded={open} onPress={() => setOpen(!open)} />
+      {open ? (
+        <Popup anchor={button} label={say(['Page display', 'Seitenanzeige'])} onClose={() => setOpen(false)}>
+          <DisplayItems onDone={() => setOpen(false)} />
+        </Popup>
+      ) : null}
+    </>
+  )
+}
+
 export function Controls() {
   const host = useHost()
   const say = useWords()
@@ -43,9 +61,10 @@ export function Controls() {
   return (
     <div className="controls" role="toolbar" aria-orientation="vertical" aria-label={say(['Page and zoom', 'Seite und Zoom'])}>
       <PageNumber />
-      <IconButton icon={ChevronUp} words={['Previous page', 'Vorige Seite']} keys="PageUp" off={page === 0} onPress={() => host.go({ page: page - 1 })} />
-      <IconButton icon={ChevronDown} words={['Next page', 'Nächste Seite']} keys="PageDown" off={page >= pages - 1} onPress={() => host.go({ page: page + 1 })} />
+      <IconButton icon={ChevronUp} words={['Previous page', 'Vorige Seite']} keys="PageUp" off={page === 0} onPress={() => turnTo(host, -1)} />
+      <IconButton icon={ChevronDown} words={['Next page', 'Nächste Seite']} keys="PageDown" off={page >= pages - 1} onPress={() => turnTo(host, 1)} />
       <hr />
+      <Display />
       <IconButton icon={RotateCw} words={['Turn this page', 'Diese Seite drehen']} off={!may} onPress={() => void host.session.act({ on: 'sheet', do: 'turn', pages: [page], by: 90 })} />
       <IconButton icon={MoveHorizontal} words={['Fit width', 'Ganze Breite']} keys="Mod+2" pressed={fit === 'width'} onPress={() => fits('width')} />
       <IconButton icon={Maximize} words={['Fit page', 'Ganze Seite']} keys="Mod+0" pressed={fit === 'page'} onPress={() => fits('page')} />

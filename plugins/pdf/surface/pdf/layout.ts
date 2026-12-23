@@ -4,23 +4,48 @@ export const CSS_SCALE = 96 / 72
 export const GAP = 12
 export const EDGE = 16
 
-export type Placed = { top: number; width: number; height: number }
+export type Side = 'one' | 'two' | 'cover'
+export type Placed = { top: number; left: number; width: number; height: number }
 export type Layout = { sheets: Placed[]; width: number; height: number; zoom: number }
 
-export function arrange(pages: readonly SheetInfo[], zoom: number): Layout {
-  const scale = zoom * CSS_SCALE
-  let top = EDGE
-  let widest = 0
-  const sheets = pages.map((page) => {
-    const placed = { top, width: Math.round(page.width * scale), height: Math.round(page.height * scale) }
-    top += placed.height + GAP
-    widest = Math.max(widest, placed.width)
-    return placed
-  })
-  return { sheets, width: widest + 2 * EDGE, height: top - GAP + EDGE, zoom }
+const SEAM = 4
+
+export function rowOf(side: Side, page: number): number {
+  if (side === 'one') return page
+  return side === 'two' ? page - (page % 2) : Math.max(0, page - ((page + 1) % 2))
 }
 
-export function sheetAt(layout: Layout, y: number): number {
+export function turned(side: Side, page: number, way: 1 | -1, last: number): number {
+  const row = rowOf(side, page)
+  if (way < 0) return row === 0 ? 0 : rowOf(side, row - 1)
+  let next = page
+  while (next <= last && rowOf(side, next) === row) next += 1
+  return next > last ? page : next
+}
+
+export function arrange(pages: readonly SheetInfo[], zoom: number, side: Side = 'one'): Layout {
+  const scale = zoom * CSS_SCALE
+  const sizes = pages.map((page) => ({ width: Math.round(page.width * scale), height: Math.round(page.height * scale) }))
+  const widest = sizes.reduce((most, { width }) => Math.max(most, width), 0)
+  const middle = EDGE + widest + SEAM / 2
+  const inner = side === 'one' ? widest : 2 * widest + SEAM
+  let top = EDGE
+  let tallest = 0
+  const sheets = sizes.map((size, page) => {
+    const row = rowOf(side, page)
+    if (page > 0 && row === page) {
+      top += tallest + GAP
+      tallest = 0
+    }
+    tallest = Math.max(tallest, size.height)
+    const right = side === 'cover' ? page % 2 === 0 : page % 2 === 1
+    if (side === 'one') return { top, left: EDGE + (inner - size.width) / 2, ...size }
+    return { top, left: right ? middle + SEAM / 2 : middle - SEAM / 2 - size.width, ...size }
+  })
+  return { sheets, width: inner + 2 * EDGE, height: top + tallest + EDGE, zoom }
+}
+
+function lastAt(layout: Layout, y: number): number {
   let low = 0
   let high = layout.sheets.length - 1
   while (low < high) {
@@ -31,14 +56,20 @@ export function sheetAt(layout: Layout, y: number): number {
   return Math.max(0, low)
 }
 
+export function sheetAt(layout: Layout, y: number): number {
+  const last = lastAt(layout, y)
+  return last > 0 && layout.sheets[last - 1]?.top === layout.sheets[last]?.top ? last - 1 : last
+}
+
 export function visible(layout: Layout, top: number, height: number): readonly [first: number, last: number] {
-  return [sheetAt(layout, top), sheetAt(layout, top + height)]
+  return [sheetAt(layout, top), lastAt(layout, top + height)]
 }
 
 export type Fit = 'width' | 'page' | null
 
-export function fitted(fit: Exclude<Fit, null>, page: SheetInfo | undefined, widest: number, room: readonly [number, number]): number {
-  const wide = (room[0] - 2 * EDGE) / ((fit === 'width' ? widest : (page?.width ?? widest)) * CSS_SCALE)
+export function fitted(fit: Exclude<Fit, null>, page: SheetInfo | undefined, widest: number, room: readonly [number, number], side: Side = 'one'): number {
+  const broad = side === 'one' ? (fit === 'width' ? widest : (page?.width ?? widest)) : 2 * widest
+  const wide = (room[0] - 2 * EDGE - (side === 'one' ? 0 : SEAM)) / (broad * CSS_SCALE)
   const high = (room[1] - 2 * EDGE) / ((page?.height ?? 842) * CSS_SCALE)
   return Math.min(6.4, Math.max(0.1, fit === 'width' ? wide : Math.min(wide, high)))
 }

@@ -3,7 +3,7 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
 import { Store, useStore } from '../core/store.ts'
-import type { Fit } from './layout.ts'
+import { turned, type Fit, type Side } from './layout.ts'
 import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link } from './model.ts'
 import type { Session, State } from './session.ts'
 import type { OwnStamp } from './stamps.ts'
@@ -20,6 +20,8 @@ export type Frame = {
   rail: Rail
   zoom: number
   fit: Fit
+  side: Side
+  reading: { fit: Fit; zoom: number } | null
   page: number
   looks: Looks
   size: number
@@ -50,6 +52,8 @@ const FIRST: Frame = {
   rail: null,
   zoom: 1,
   fit: 'width',
+  side: 'one',
+  reading: null,
   page: 0,
   looks: {
     highlight: { color: '#ffd84d', opacity: 1 },
@@ -118,6 +122,21 @@ export function takeTool(host: Host, tool: Tool): void {
 
 export function openRail(host: Host, rail: Rail): void {
   host.frame.set({ rail, ...(narrow() ? { panel: null } : {}) })
+}
+
+export function turnTo(host: Host, way: 1 | -1): void {
+  const { page, side } = host.frame.get()
+  const to = turned(side, page, way, host.session.store.get().view.pages.length - 1)
+  if (to !== page) host.go({ page: to })
+}
+
+export function readIn(host: Host, reading: boolean): void {
+  const now = host.frame.get()
+  if (reading && !now.reading) {
+    takeTool(host, 'select')
+    host.frame.set({ reading: { fit: now.fit, zoom: now.zoom }, fit: 'page' })
+  } else if (!reading && now.reading) host.frame.set({ reading: null, ...now.reading })
+  document.querySelector<HTMLElement>('.pages')?.focus({ preventScroll: true })
 }
 
 const FIRST_TOOL: Partial<Record<Panel, Tool>> = { edit: 'content', redact: 'cover' }

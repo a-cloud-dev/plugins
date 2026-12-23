@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useWords } from '../core/words.ts'
 import { useFrame, useHost, useSession, type Host } from './host.ts'
-import { arrange, EDGE, fitted, sheetAt, stepped, visible, type Layout } from './layout.ts'
+import { arrange, EDGE, fitted, sheetAt, visible, type Layout } from './layout.ts'
+import { ContextMenu, useContextMenu } from './ContextMenu.tsx'
+import { usePinch, useWheelZoom } from './zooming.ts'
 import { Sheet } from './Sheet.tsx'
 import { useGesture } from './gesture.ts'
 import { Pointer, usePointer } from './Pointer.tsx'
@@ -26,11 +28,11 @@ function useRoom(box: RefObject<HTMLDivElement | null>): readonly [number, numbe
 function useLayout(room: readonly [number, number]): Layout {
   const host = useHost()
   const pages = useSession((state) => state.view.pages)
-  const { zoom, fit, page } = useFrame((frame) => frame)
+  const { zoom, fit, page, side } = useFrame((frame) => frame)
   const widest = useMemo(() => pages.reduce((most, sheet) => Math.max(most, sheet.width), 1), [pages])
-  const real = fit && room[0] > 0 ? fitted(fit, pages[page], widest, room) : zoom
+  const real = fit && room[0] > 0 ? fitted(fit, pages[page], widest, room, side) : zoom
   useEffect(() => void (real !== host.frame.get().zoom && host.frame.set({ zoom: real })), [host, real])
-  return useMemo(() => arrange(pages, real), [pages, real])
+  return useMemo(() => arrange(pages, real, side), [pages, real, side])
 }
 
 function useSteady(box: RefObject<HTMLDivElement | null>, layout: Layout): void {
@@ -48,22 +50,6 @@ function useSteady(box: RefObject<HTMLDivElement | null>, layout: Layout): void 
     if (element.scrollTop > 0) element.scrollTop = to.top + ((middle - from.top) / from.height) * to.height - element.clientHeight / 2
     element.scrollLeft = across * layout.width - element.clientWidth / 2
   }, [box, layout])
-}
-
-function useWheelZoom(box: RefObject<HTMLDivElement | null>, host: Host): void {
-  useEffect(() => {
-    const element = box.current
-    if (!element) return
-    const turn = (event: WheelEvent) => {
-      if (!event.ctrlKey && !event.metaKey) return
-      event.preventDefault()
-      const { zoom } = host.frame.get()
-      const next = Math.abs(event.deltaY) < 40 ? zoom * Math.exp(-event.deltaY / 200) : stepped(zoom, event.deltaY < 0 ? 1 : -1)
-      host.frame.set({ fit: null, zoom: Math.min(6.4, Math.max(0.1, next)) })
-    }
-    element.addEventListener('wheel', turn, { passive: false })
-    return () => element.removeEventListener('wheel', turn)
-  }, [box, host])
 }
 
 export type Goer = { current: (to: { page: number; y?: number; box?: readonly number[] }) => void }
@@ -92,6 +78,8 @@ export function Pages({ goer }: { goer: Goer }) {
   const dark = useSession((state) => state.view.pages.length === 0)
   useSteady(box, layout)
   useWheelZoom(box, host)
+  usePinch(box, host)
+  const menu = useContextMenu()
   goer.current = useCallback(
     ({ page, y = 0, box: spot }) => {
       const sheet = layout.sheets[page]
@@ -110,7 +98,8 @@ export function Pages({ goer }: { goer: Goer }) {
     if (!element) return
     setTop(element.scrollTop)
     const page = sheetAt(layout, element.scrollTop + element.clientHeight / 3)
-    if (page !== host.frame.get().page) host.frame.set({ page })
+    const now = host.frame.get().page
+    if (page !== now && layout.sheets[page]?.top !== layout.sheets[now]?.top) host.frame.set({ page })
   }
   const [first, last] = visible(layout, top, room[1])
   const shown = []
@@ -120,14 +109,15 @@ export function Pages({ goer }: { goer: Goer }) {
   const pointer = usePointer(box, gesture.handlers)
   useEffect(() => box.current?.focus(QUIETLY), [])
   return (
-    <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} onKeyDown={pointer.onKeyDown} onBlur={pointer.onBlur} {...gesture.handlers}>
+    <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} onKeyDown={pointer.onKeyDown} onBlur={pointer.onBlur} onContextMenu={menu.open} {...gesture.handlers}>
       <div className="paper" style={{ height: layout.height, width: Math.max(layout.width, room[0]) }}>
         {shown.map((page) => {
           const placed = layout.sheets[page]
-          return placed ? <Sheet key={page} page={page} placed={placed} scale={layout.zoom} window={[top - placed.top, room[1]]} near={Math.abs(page - host.frame.get().page)} left={(Math.max(layout.width, room[0]) - placed.width) / 2} live={gesture.live?.page === page ? gesture.live : null} /> : null
+          return placed ? <Sheet key={page} page={page} placed={placed} scale={layout.zoom} window={[top - placed.top, room[1]]} near={Math.abs(page - host.frame.get().page)} left={placed.left + Math.max(0, room[0] - layout.width) / 2} live={gesture.live?.page === page ? gesture.live : null} /> : null
         })}
         {pointer.spot ? <Pointer spot={pointer.spot} held={pointer.held} /> : null}
       </div>
+      {menu.at ? <ContextMenu key={`${menu.at.x}.${menu.at.y}`} at={menu.at} onClose={menu.close} /> : null}
     </div>
   )
 }
