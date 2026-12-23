@@ -81,17 +81,17 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Task | Wiki | Confluence, steps in its help |
 | --- | --- | --- |
 | Create a page | 1 (`c`) | 2 (Create, Page), or a shortcut |
-| Publish | 30 | 37 | 65 | 74 |
+| Publish | 1 | 2 (Publish, then Publish in the window) |
 | Edit | 1 (`e`) | 1 (`e`) |
-| Comment | 17 | 18 | 44 | 50 |
+| Comment | 3 (`m`, line, `Ctrl+Enter`) | not stated |
 | Add a label | 2 (label button, `Enter`) | not stated |
 | Search and open | 2 (`/`, result) | 2 (`/`, result) |
-| Move a page | 28 | 52 | 33 | 36 |
+| Move a page | 1 drag, or Shift and an arrow key; 4 with the dialog | 4 (menu, Move, target, Move) |
 | Restore an old version | 4 (menu, History, Restore, confirm) | not stated |
 | Lock a page for one person | 4 (menu, Restrict, person, Save) | 4 or more (Share, access, Restricted, person) |
 | Restore from the trash | 2 (Trash in the side column, Restore) | 5 (menu, settings, Content, Trash, Restore), administrators only |
 
-The comment was counted before the field took the focus when it opens; now the first key lands in it (run "menu").
+The comment takes one click less than before, because the field has the focus when it opens (run "menu").
 
 ## 3. Clearly better
 
