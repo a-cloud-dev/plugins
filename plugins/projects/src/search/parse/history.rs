@@ -3,7 +3,7 @@ use super::super::lex::Token;
 use super::{Parsed, Parser};
 
 impl Parser {
-    fn held(&mut self) -> Parsed<Value> {
+    pub fn held(&mut self) -> Parsed<Value> {
         if self.keyword("empty") || self.keyword("null") {
             return Ok(Value::Empty);
         }

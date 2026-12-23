@@ -55,7 +55,12 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   const page = await openPage({ view: 'ProjectSummary', data: { frame, project, config, overview } })
 
   const row = (title: string) => page.all('ListItem').find((item) => item.props.title === title)!
-  expect([row('To Do').props.meta, row('Unassigned').props.meta, row('High').props.meta]).toEqual(['4 · 50 %', '3 · 75 %', '4 · 100 %'])
+  const bars = (label: string) => page.all('Chart').find((chart) => chart.props.label === label)!
+  expect(row('Unassigned').props.meta).toBe('3 · 75 %')
+  expect(bars('Status').props.series.map((series) => [series.label, series.values, series.signal])).toEqual([['To Do', [4, null], 'gray'], ['Done', [null, 4], 'green']])
+  expect(bars('Priorities').props.series[0]!.values).toEqual([4])
+  await page.fire(bars('Status'), 'press', { series: '1', at: 0 })
+  expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('status = "To Do"')}`)
   await page.press(row('Maya'))
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('assignee = "Maya" AND resolved is empty')}`)
   page.close()

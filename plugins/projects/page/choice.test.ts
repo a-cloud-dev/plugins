@@ -2,6 +2,7 @@ import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { choiceOf, writtenOf } from './board-choice.ts'
+import { readQuery, writeQuery } from './narrowing.ts'
 
 const project = { id: 1, key: 'WEB', name: 'Website', color: '#4f5bd5', kind: 'scrum', archived: false, role: 3, rights: {}, leadId: null }
 const frame = { me: 'maya', projects: [project], filters: [] }
@@ -75,18 +76,47 @@ test('an empty dashboard is filled with one press', async () => {
   page.close()
 })
 
-test('the search offers a start, then the names of values it knows', async () => {
-  const known = { project: ['WEB'], status: ['To Do', 'Done'], kind: ['Task'], sprint: [], labels: ['night'], people: ['Jonas Brandt'] }
-  const found = { q: '', offset: 0, page: { issues: [], total: 0 }, error: null, exported: false }
-  const page = await openPage({ view: 'Search', data: { frame, names: { types: [], statuses: [] }, found }, visit: (): Reply => ({ value: known }) })
+const known = { project: ['WEB'], status: ['To Do', 'Done'], kind: ['Task'], sprint: [], labels: ['night'], people: ['Jonas Brandt'] }
+const foundBy = (q: string) => ({ q, offset: 0, page: { issues: [], total: 0 }, error: null, exported: false })
+const search = (q: string) => openPage({ view: 'Search', data: { frame, names: { types: [], statuses: [] }, found: foundBy(q) }, visit: (): Reply => ({ value: known }) })
+const asked = (page: Page) => decodeURIComponent(page.visits.at(-1)?.path ?? '')
 
-  await page.press(page.find('Button', 'labels ='))
+test('menus narrow the search, one tick each, and keep the words and the order', async () => {
+  const page = await search('text ~ "lamp" AND status = "To Do" ORDER BY priority DESC')
+  const tick = (label: string) => page.find('Checkbox', label)
+
+  expect(page.find('SearchField', 'Query').props.value).toBe('lamp')
+  expect(tick('To Do').props.checked).toBe(true)
+  await page.change(tick('Done'), true)
+  expect(asked(page)).toBe('/search?q=text ~ "lamp" AND status IN ("To Do", Done) ORDER BY priority DESC')
+  await page.change(tick('Me'), true)
+  expect(asked(page)).toBe('/search?q=text ~ "lamp" AND status = "To Do" AND assignee = currentUser() ORDER BY priority DESC')
+  await page.fire(page.find('SearchField', 'Query'), 'submit', 'buoy')
+  expect(asked(page)).toBe('/search?q=text ~ "buoy" AND status = "To Do" ORDER BY priority DESC')
+  page.close()
+})
+
+test('a written query is still written, with the names of values it knows', async () => {
+  const page = await search('')
+
+  await page.change(page.find('SearchField', 'Query'), 'labels = ')
   await page.press(page.find('Button', 'night'))
   expect(page.find('SearchField', 'Query').props.value).toBe('labels = night ')
   await page.change(page.find('SearchField', 'Query'), 'assignee = jon')
   await page.press(page.find('Button', 'Jonas Brandt'))
   expect(page.find('SearchField', 'Query').props.value).toBe('assignee = "Jonas Brandt" ')
   page.close()
+})
+
+test('a query is read into choices, words and what no menu can show', () => {
+  const back = (query: string) => writeQuery(readQuery(query))
+  expect(readQuery('light and dark').words).toBe('light and dark')
+  expect(readQuery('stock in the harbour').words).toBe('stock in the harbour')
+  expect(readQuery('assignee IN (currentUser(), EMPTY)').chosen.assignee).toEqual(['currentUser()', 'EMPTY'])
+  expect(readQuery('status = Done OR type = Bug')).toMatchObject({ rest: '(status = Done OR type = Bug)', chosen: { status: [] } })
+  expect(readQuery('status != Done AND type = Bug')).toMatchObject({ rest: 'status != Done', chosen: { type: ['Bug'] } })
+  expect(back('labels = "say \\"hi\\"" ORDER BY due ASC')).toBe('labels = "say \\"hi\\"" ORDER BY due ASC')
+  expect(back('due <= 7d AND (type = Bug OR type = Task) AND priority IN (high, highest)')).toBe('due <= 7d AND (type = Bug OR type = Task) AND priority IN (high, highest)')
 })
 
 test('the start value of an own field stands in the dialog and can be taken away', async () => {

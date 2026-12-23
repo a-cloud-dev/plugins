@@ -126,6 +126,7 @@ export const issue: Texts = {
     'noProject.body': ['Issues live in projects.', 'Vorgänge gehören zu einem Projekt.'],
     'noProject.title': ['Create a project first', 'Erstelle zuerst ein Projekt'],
     open: ['Open issue', 'Vorgang öffnen'],
+    path: ['Path', 'Pfad'],
     openFull: ['Open as full page', 'Als Seite öffnen'],
     relocate: ['Move to another project', 'In anderes Projekt verschieben'],
     'relocate.body': ['The old key still leads to the issue. Fields the other project lacks are left out.', 'Der alte Schlüssel führt weiter zum Vorgang. Felder, die dort fehlen, entfallen.'],

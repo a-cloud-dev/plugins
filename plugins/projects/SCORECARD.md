@@ -2,7 +2,9 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 33 equal, 25 worse and 8 missing. The page has 124,684 bytes when compressed, of 250 KB, the built plugin 3,800,477. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check` and `build` are green, 146 tests of the server and 51 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 35 equal, 23 worse and 8 missing. The page has 128,322 bytes when compressed, of 250 KB, the built plugin 3,853,089. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 149 tests of the server and 54 of the page pass.
+
+**Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
 **The most serious fault so far was found and fixed in round 6:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -15,7 +17,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
 | Create in a dialog, also several in a row. *Create a work item and a subtask* | 3 | equal | B, `page/page.test.ts` |
-| Create in a line of the backlog, a column, a day. *Create, edit, and delete work items on the board* | 3 | worse | B: typed in the backlog, in a sprint, with the plus of a column and of a day. The line stands above the board, not inside the column (core) |
+| Create in a line of the backlog, a column, a day. *Create, edit, and delete work items on the board* | 3 | equal | `page/page.test.ts`, B: typed in the backlog, in a sprint, at the foot of a column, with the plus of a day. The card stood there after 246 ms and the line keeps the focus |
 | Edit every field in place. *Create, edit, and delete work items on the board* | 3 | equal | `tests/domain.rs`, B |
 | Change the status. *Transition an issue*° | 3 | equal | `tests/workflow.rs`, B: by drag, choice and key `s`; a step can ask for fields |
 | Comment, edit, delete, mention. *Watch, share and comment on a Jira work item*° | 3 | worse | `tests/collaboration.rs`, B. No reaction to a comment, no thread, no key `m` (core) |
@@ -37,7 +39,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Summary. *What is the summary view*° | 2 | worse | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics. Every number opened its list and the list had the same count. Missing: the filters above it |
+| Summary. *What is the summary view*° | 2 | worse | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics. Every number and every bar opens its list. Missing: the filters above it and a ring for the status (core: `Chart` has none) |
 | Calendar, week. *Schedule work in your calendar*°, *Manage work items in your calendar*° | 2 | equal | `tests/views.rs`, `page/calendar.test.ts`, B: dragged by mouse and by keys, created on a day, issues without a date beside it, sprints and releases, start of the week can be chosen. About five of seven days fit in 1440 px |
 | Calendar, month. *What is the calendar*° | 2 | worse | B: bars over days, overdue in red, a day with too many says how many more. Nothing can be dragged or created in the month, and at 768 px the weekend needs scrolling (core, `Calendar`) |
 | Backlog. *Use your scrum backlog* | 3 | equal | `tests/screens.rs`, `tests/planning.rs`, B: also with 1,500 rows; Jira stops at 5,000, ours at 1,500 (core) |
@@ -60,8 +62,8 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Swimlanes, card fields, quick filters. *Configure swimlanes*, *Configure custom filters* | 2 | equal | `tests/boards.rs`, B |
 | Filter by person, type, epic, label. *Filter work items* | 3 | worse | `page/choice.test.ts`, B: several at once, the address keeps them. First names instead of faces (core) |
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
-| Days in column. *Customize cards* | 1 | equal | B; a number, no dots |
-| Card colours. *Customize cards* | 1 | missing | core |
+| Days in column. *Customize cards* | 1 | equal | B: dots, at most ten, with the days as their name |
+| Card colours. *Customize cards* | 1 | missing | can be built since this SDK |
 | Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | 1,000 on a board, then a note asks to filter |
 
 ### Find and change many
@@ -69,7 +71,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
 | Search in words. *Search and find your issues*° | 3 | equal | `tests/queries.rs`, B |
-| Query language, `was`, `changed`. *JQL fields*, *What is advanced search in Jira Cloud?* | 3 | worse | `tests/queries.rs`, `page/choice.test.ts`, B: suggests fields and values. No `membersOf`: the directory does not name the members of a group |
+| Query language, `was`, `changed`. *JQL fields*, *What is advanced search in Jira Cloud?* | 3 | worse | `tests/queries.rs`, `tests/queries.rs`, `page/choice.test.ts`, B: menus for status, type, assignee, priority and labels write the query, whoever wants to writes it; suggests fields and values. No `membersOf`: the directory does not name the members of a group |
 | Saved and shared filters. *Save your search as a filter* | 2 | equal | `tests/surfaces.rs`, B |
 | List with columns, sorting, groups. *What is the list?* | 3 | worse | `page/page.test.ts`, B. Cells cannot be edited in place (core) |
 | Colour rows by a rule. *What are format rules*° | 1 | missing | core |
@@ -98,7 +100,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Workflow per type with conditions. *What are the different workflow rule types?* | 2 | worse | `tests/workflow.rs`, `tests/workflow_types.rs`, B. No drawing of it (`Graph`, core) |
+| Workflow per type with conditions. *What are the different workflow rule types?* | 2 | equal | `tests/upkeep.rs`, `page/upkeep.test.ts`, `tests/workflow.rs`, `tests/workflow_types.rs`, B: as a drawing, moved and joined by mouse and keys, and as a table; `9-workflow` |
 | Types, own fields, needed and hidden fields. *Configure field layout in the work item* | 1 | equal | `tests/domain.rs`, `tests/layout.rs`, B |
 | Default values per type | 1 | equal | `tests/layout.rs`, `page/ahead.test.ts`, B |
 | Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, B: branches, otherwise, every day, twelve actions, log. No web requests, no rules over projects |
@@ -141,50 +143,35 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 
 ## Speed
 
-Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 50 sprints (47 closed with 7,000 issues, one running, two planned) and 10,000 comments. Measured with `fetch` in a browser on that machine as the full round trip of the page request, 6 calls each, two runs one after the other, so the server's share is lower. Going from 23 to 50 sprints changed nothing that is larger than the spread between two runs.
+Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 50 sprints and 10,000 comments. Measured with `fetch` in a browser on that machine as the full round trip of the page request, 8 calls each, two runs one after the other, so the server's share is lower.
 
 | Page | Median ms, first run | Slowest | Median ms, second run | Slowest | KB |
 | --- | --- | --- | --- | --- | --- |
-| work | 35 | 77 | 44 | 151 | 40 |
-| board | 31 | 32 | 34 | 37 | 40 |
-| backlog, first 100 rows and all sprints | 85 | 88 | 79 | 83 | 77 |
-| issues | 60 | 63 | 68 | 77 | 32 |
-| issues, text search | 99 | 99 | 80 | 88 | 31 |
-| issues, query | 55 | 58 | 52 | 56 | 31 |
-| board with an open issue | 58 | 59 | 62 | 73 | 64 |
-| issue | 46 | 51 | 62 | 71 | 28 |
-| roadmap | 76 | 85 | 88 | 96 | 182 |
-| calendar, month | 68 | 98 | 87 | 114 | 202 |
-| calendar, week | 46 | 54 | 64 | 87 | 58 |
-| summary | 50 | 52 | 55 | 59 | 15 |
-| plan over four projects | 76 | 93 | 100 | 108 | 182 |
-| releases | 18 | 19 | 18 | 19 | 4 |
-| reports, burndown | 32 | 32 | 31 | 34 | 16 |
-| settings | 34 | 40 | 32 | 34 | 7 |
-| dashboard, over all 10,000 issues | 99 | 109 | 96 | 100 | 8 |
-| search | 48 | 55 | 57 | 60 | 32 |
-| directory | 25 | 27 | 24 | 27 | 6 |
-| time sheet | 34 | 38 | 32 | 35 | 5 |
-| goals | 19 | 21 | 20 | 20 | 4 |
-| small board | 29 | 29 | 26 | 29 | 12 |
+| work | 62 | 88 | 51 | 78 | 43 |
+| board | 37 | 40 | 30 | 35 | 41 |
+| backlog, first 100 rows and all sprints | 110 | 120 | 80 | 91 | 78 |
+| backlog, search for a word | 83 | 86 | 83 | 91 | 78 |
+| issues | 58 | 79 | 66 | 78 | 33 |
+| issues, text search | 85 | 104 | 88 | 109 | 32 |
+| issues, query | 51 | 56 | 58 | 63 | 32 |
+| issues, word, two statuses, me or nobody | 65 | 70 | 70 | 80 | 7 |
+| board with an open issue | 53 | 68 | 61 | 69 | 64 |
+| issue | 51 | 53 | 50 | 61 | 29 |
+| roadmap | 69 | 84 | 70 | 87 | 183 |
+| calendar, month | 64 | 68 | 78 | 89 | 202 |
+| summary | 56 | 60 | 66 | 70 | 15 |
+| plan over four projects | 91 | 101 | 85 | 89 | 183 |
+| releases | 21 | 23 | 20 | 22 | 5 |
+| reports, burndown | 35 | 40 | 37 | 38 | 17 |
+| settings | 33 | 37 | 34 | 36 | 7 |
+| dashboard, over all 10,000 issues | 102 | 104 | 107 | 123 | 9 |
+| search | 58 | 64 | 61 | 62 | 32 |
+| directory | 24 | 28 | 26 | 29 | 8 |
+| time sheet | 37 | 38 | 42 | 50 | 6 |
+| goals | 21 | 22 | 25 | 29 | 5 |
+| small board | 28 | 30 | 28 | 31 | 14 |
 
-Calendar and summary were measured later, in two runs of their own; the slowest call of the month was 114 ms. The month took 128 ms at first, with 1,000 issues; it now shows the 400 most important ones and says so.
-
-Every median is at 100 ms or below, but not every call: the first call of "Your work" after a pause took 151 ms, the plan up to 108 and the dashboard up to 109. A third run, taken while the plugin was being built on the same machine, had the text search at 101 and the backlog at up to 104. Of the 99 ms of the text search 36 are one statement that reads all texts (full text search is announced for the core); of the dashboard 45 are statements of the platform for its 114 calls.
-
-The same pages with 5,000 issues in one project (1,500 open), 11 calls each:
-
-| Page | Median ms | Slowest ms |
-| --- | --- | --- |
-| board | 37 | 72 |
-| backlog | 72 | 83 |
-| board with an open issue | 58 | 77 |
-| search for a word | 75 | 87 |
-| search with a query | 41 | 57 |
-| plan | 64 | 69 |
-| roadmap | 60 | 71 |
-
-What a page asks for later, with 10,000 issues: words for the search 28 (slowest 35), fields of the create dialog 37 (45), epics for a goal 21 (24).
+**Two are over 100 ms:** the dashboard in both runs and the backlog in the first. The numbers below are from the round before, with a.cloud 49d1ecae.
 
 Host calls of a page, counted in the log of PostgreSQL: the board went from 26 to 9, which took it from 55 to about 35 ms. The backlog makes 15, the issue list 13, the roadmap 11; four of them find the people who may be assigned.
 
@@ -308,6 +295,14 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | 6 | 4 Issue on its own page | was there: `/apps/projects/HARB/issues/HARB-5`, also "Open as full page" in the menu of the panel and a click on a row of the search or of "Your work", all three tried; two columns, fields on the right | `7-issue-page` |
 | 6 | 5 People | half: one field finds persons and groups, and says so; everyone follows with the SDK, see above | `7-people` |
 | 6 | 6 Measured | done: 10,000 issues, 50 sprints, release build, two runs, see "Speed" | - |
+| 7 | 1 Example data | done: every example has its own days for being made, begun and finished, and activity, history, summary and reports tell the same (`tests/views.rs`) | `9-summary-before`, `-after` |
+| 7 | 2 Grey dash of "Medium" | done on cards and in backlog rows: a sign only when the priority is another one, its name on hover | `9-backlog-before`, `-after` |
+| 7 | 3 Key twice | done: "epic / key" once in the head, below it the title with "open as full page"; on its own page the epic is a link. "Copy link" is the third line of the menu, because an `IconButton` cannot copy (core) | `9-open-before`, `-after` |
+| 7 | 4 Backlog | done: points per person in the line of the sprint; chips as wide as their text and still below each other. Their colour is the dot, a coloured ground needs the core | `9-backlog-after` |
+| 7 | 5 Summary | half: bars for status, coloured by kind, and for priorities, a click leads to the issues, tried with both. The ring needs the core: `Chart` of this SDK knows line, bar, area and points | `9-summary-after` |
+| 7 | 6 Empty columns | comes with the next pair | |
+| 7 | 7 Phone | done: search, "Filter" and one menu in one line on board, backlog and issues; sprint and grouping are in the menu, also beside an open issue. A narrow window on a computer still wraps (core) | `9-phone-before`, `-after` |
+| 7 | 8 Issues list | done: menus with boxes to tick, words alone in the search field, "Write as a query" in the menu shows the query. A person or nobody can stand in one list now (`assignee IN (EMPTY, currentUser())`) | `9-issues-before`, `-after`, `9-issues-menu` |
 
 ## The issue, field by field
 
@@ -337,11 +332,11 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | My subtasks stand twice, in the issue and as rows of the backlog | fixed in this round |
 | I cannot type into the cells of the time sheet | true, one click opens a line with the days; the cell waits for the core |
 | The empty description and the comment do not look like fields | true, waits for the core |
-| I cannot draw my workflow | true, `Graph` comes with the next SDK |
+| I cannot draw my workflow | fixed, `9-workflow` |
 | `status was` over a large project takes longer than it should | 83 to 92 ms now, single calls up to 103 |
 | At tablet width an open issue pushes the list away | true, waits for the core |
-| A query does not fit into its field | the full query stands below; the field waits for the core |
-| All pages of a project have the same title in the browser tab | true, announced for the next SDK |
+| A query does not fit into its field | fixed: a written query has the whole line |
+| All pages of a project have the same title in the browser tab | fixed: "Backlog · Harbour website" |
 | No tool shows commits, no form takes requests from outside, no webhook | true, stage 5, needs the http client and secrets |
 
 ## What each role can do, tried on the real server
@@ -361,5 +356,5 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 1. Working days in the cycle time.
 2. A page of the components for everyone; releases with a driver.
 3. Changing own fields of many issues; cloning with attachments and comments.
-4. With the next SDK: drawn workflow, entry in the column, dots, then stage 5 (web requests, development links, forms, webhooks).
+4. Card colours, a file from Drive on an issue, then stage 5 (web requests, development links, forms, webhooks).
 5. Listen to a screen reader.

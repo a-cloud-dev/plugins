@@ -320,3 +320,27 @@ fn a_query_offers_the_words_of_the_projects_a_person_may_see() {
     assert_eq!(none["labels"], json!([]));
     assert_eq!(none["status"], json!([]));
 }
+
+#[test]
+fn a_list_of_people_may_hold_nobody() {
+    let mut w = World::new();
+    w.project("WEB");
+    let id = w.issue("WEB", "One");
+    w.issue("WEB", "Two");
+    let done = w.issue("WEB", "Three");
+    w.member("WEB", ("ben", "Ben"), "member");
+    patch(&mut w, id, json!({"assigneeId": ANNA.0}));
+    patch(&mut w, done, json!({"assigneeId": "ben"}));
+    for (query, expected) in [
+        ("assignee IN (Anna, EMPTY)", vec!["WEB-1", "WEB-2"]),
+        ("assignee IN (currentUser(), EMPTY)", vec!["WEB-1", "WEB-2"]),
+        ("assignee IN (EMPTY)", vec!["WEB-2"]),
+        ("assignee NOT IN (EMPTY, Anna)", vec!["WEB-3"]),
+    ] {
+        assert_eq!(
+            w.found(&format!("{query} ORDER BY key ASC")),
+            expected,
+            "{query}"
+        );
+    }
+}

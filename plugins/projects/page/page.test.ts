@@ -110,7 +110,7 @@ test('a planned sprint starts with the dates of the dialog', async () => {
 })
 
 const detail = {
-  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, goals: [], worklogs: [], componentIds: [], versionIds: [], values: {},
+  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, goals: [], sprintName: null, worklogs: [], componentIds: [], versionIds: [], values: {},
   links: [], watchers: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
 }
 const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }] }

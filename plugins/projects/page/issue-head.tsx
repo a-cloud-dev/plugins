@@ -1,10 +1,25 @@
-import { Callout, Dialog, Icon, Menu, Row, Stack, StatusChip, Tag, Text, Toast, useState } from '@a-cloud/ui'
+import { Callout, Crumbs, Dialog, Icon, IconButton, Menu, Row, Stack, StatusChip, Tag, TitleField, Toast, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
 import type { IssueProps } from './issue.tsx'
-import { labelSignal, may, typeLook, useText } from './model.ts'
+import { may, typeLook, useText } from './model.ts'
+
+function Title({ data, back }: Pick<IssueProps, 'data' | 'back'>) {
+  const t = useText()
+  const { act, error } = useAct()
+  const { issue, mayEdit } = data.detail
+  const save = (summary: string) => {
+    if (summary.trim() !== '') void act('patch', patch(`/issues/${issue.id}`), { patch: { summary }, back })
+  }
+  return (
+    <Stack gap={1}>
+      <TitleField label={t('prj.field.summary')} value={issue.summary} readOnly={!mayEdit} onCommit={save} />
+      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
+    </Stack>
+  )
+}
 
 export function Head({ data, projects, back, closed, full }: IssueProps) {
   const t = useText()
@@ -23,7 +38,6 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     { id: 'watch', label: t(detail.watching ? 'prj.issue.unwatch' : 'prj.issue.watch'), icon: 'eye', checked: detail.watching } as const,
     { id: 'vote', label: `${t(detail.voted ? 'prj.issue.unvote' : 'prj.issue.vote')} (${detail.votes})`, icon: 'star', checked: detail.voted } as const,
     { id: 'copy', label: t('prj.issue.copyLink'), icon: 'link', copy: get(page) } as const,
-    ...(full ? [] : [{ id: 'open', label: t('prj.issue.openFull'), icon: 'open' } as const]),
     ...(detail.mayEdit ? [
       { id: 'flag', label: t(detail.issue.flagged ? 'prj.issue.unflag' : 'prj.issue.flag'), icon: 'flag', checked: detail.issue.flagged } as const,
       { id: 'clone', label: t('prj.issue.clone'), icon: 'copy', separator: true } as const,
@@ -40,23 +54,33 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     if (id === 'flag') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { flagged: !detail.issue.flagged }, back })
     if (id === 'archive') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { archived: !detail.issue.archived }, back })
     if (id === 'copy') setCopied(copied + 1)
-    if (id === 'open') void visit('get', get(page))
     if (id === 'delete') setAsking(true)
   }
+  const menu = <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
   return (
     <Stack gap={2}>
-      <Row gap={2} align="between" wrap>
+      {full ? (
         <Row gap={2}>
-          {parent ? <Tag label={(detail.issue.parentSummary ?? parent).slice(0, 60)} signal={labelSignal(parent)} to={get(`/${project.key}/issues/${parent}`)} /> : null}
-          <Icon {...typeLook(type)} label={type?.name ?? ''} />
-          <Text tone="muted">{detail.issue.key}</Text>
+          <Crumbs label={t('prj.issue.path')} items={[...(parent ? [{ label: (detail.issue.parentSummary ?? parent).slice(0, 200), to: get(`/${project.key}/issues/${parent}`) }] : []), { label: detail.issue.key }]} />
+          {menu}
+        </Row>
+      ) : null}
+      <Row gap={2}>
+        <Icon {...typeLook(type)} label={type?.name ?? ''} />
+        <Title data={data} back={back} />
+        {full ? null : (
+          <>
+            <IconButton icon="open" label={t('prj.issue.openFull')} to={get(page)} />
+            {menu}
+          </>
+        )}
+      </Row>
+      {detail.issue.flagged || secret ? (
+        <Row gap={2}>
           {detail.issue.flagged ? <StatusChip label={t('prj.issue.flagged')} signal="red" /> : null}
           {secret ? <Tag label={secret.name} icon="lock" /> : null}
         </Row>
-        <Row gap={2}>
-          <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
-        </Row>
-      </Row>
+      ) : null}
       {detail.issue.archived ? <Callout>{t('prj.issue.isArchived')}</Callout> : null}
       {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
       {error ? <Callout tone="danger">{error}</Callout> : null}

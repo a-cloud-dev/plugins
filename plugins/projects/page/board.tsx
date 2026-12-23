@@ -1,43 +1,26 @@
-import { Board, Button, Callout, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Board, Button, Callout, Empty, Hotkey, Row, SearchField, Spacer, Text, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
 import { besideKey, boardCards, boardColumns, moveOf, nextKey, viewOf } from './board-model.ts'
 import { optionsOf, quickly, type Choice } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
-import { NewBoard } from './board-new.tsx'
+import { ALL, BoardTools } from './board-tools.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { useQuickIssue } from './quick-line.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
-import { SprintState } from './board-sprint.tsx'
+import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
 
 const MOST_CARDS = 1000
-const ALL = 'all'
 
 type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; only: string; panel?: PanelData | null }
 
 type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
-
-function BoardTools({ project, boards, board }: Pick<BoardProps, 'project' | 'boards' | 'board'>) {
-  const t = useText()
-  const visit = useTurn()
-  const [adding, setAdding] = useState(false)
-  const choose = (id: string) => (id === 'new' ? setAdding(true) : void visit('get', get(`/${project.key}/boards/${board.setup.id}`)))
-  return (
-    <>
-      {boards.length > 1 ? (
-        <Select label={t('prj.board.which')} compact search={boards.length > 8} value={String(board.setup.id)} options={boards.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(id) => void visit('get', boardAddress(project.key, { board: Number(id) }))} />
-      ) : null}
-      {project.role >= ROLE.admin ? <Menu label={t('prj.board.menu')} icon="more" items={[{ id: 'setup', label: t('prj.board.configure'), icon: 'settings' }, { id: 'new', label: t('prj.board.create'), icon: 'plus' }]} onChoose={choose} /> : null}
-      {adding ? <NewBoard project={project} onClose={() => setAdding(false)} /> : null}
-    </>
-  )
-}
 
 export function ProjectBoard({ frame, project, config, boards, board, quick, only, panel }: BoardProps) {
   const t = useText()
@@ -85,19 +68,11 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
   return (
     <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
-      <Row gap={2} wrap>
+      <Row gap={2} wrap={!isPhone()}>
         <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />
-        <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} />
-        {setup.settings.quickFilters.map((filter, at) => (
-          <ToggleChip key={at} label={filter.name} pressed={quick.includes(at)} onChange={(on) => narrow(at, on)} />
-        ))}
-        <Spacer />
-        {board.sprints.length > 1 ? (
-          <Select label={t('prj.field.sprint')} compact value={sprint ? chosen : ALL} options={[{ value: ALL, label: t('prj.board.allSprints') }, ...board.sprints.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={setChosen} />
-        ) : null}
-        {target ? <SprintState project={project} config={config} sprint={target} issues={board.issues} back={back} named={board.sprints.length === 1} /> : null}
-        <Select label={t('prj.board.group')} compact value={grouping} options={groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={setGroup} />
-        <BoardTools project={project} boards={boards} board={board} />
+        <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} ready={setup.settings.quickFilters.map((filter) => filter.name)} quick={quick} onQuick={narrow} />
+        {isPhone() ? null : <Spacer />}
+        <BoardTools project={project} config={config} boards={boards} board={board} back={back} target={target} chosen={sprint ? chosen : ALL} onSprint={setChosen} groups={groups} grouping={grouping} onGroup={setGroup} tight={selected !== undefined} />
       </Row>
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
       {board.issues.length >= MOST_CARDS ? <Text tone="muted">{t('prj.board.full', { n: MOST_CARDS })}</Text> : null}

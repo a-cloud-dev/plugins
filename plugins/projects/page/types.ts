@@ -136,6 +136,7 @@ export type Detail = {
   remainingEstimate: number | null
   timeSpent: number
   goals: { id: number; name: string; state: string }[]
+  sprintName: string | null
   worklogs: { id: number; userId: string; userName: string | null; minutes: number; workedOn: string; note: string }[]
   componentIds: number[]
   versionIds: number[]

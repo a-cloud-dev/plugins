@@ -158,7 +158,7 @@ export const general: Texts = {
     emptyBody: ['Change the filter or create a new issue.', 'Ändere den Filter oder erstelle einen neuen Vorgang.'],
     next: ['Next', 'Weiter'],
     none: ['No issues yet', 'Noch keine Vorgänge'],
-    noneBody: ['Create the first one, or import a CSV file with the button above.', 'Den ersten erstellen oder oben eine CSV-Datei importieren.'],
+    noneBody: ['Create the first one, or import a CSV file from the menu above.', 'Den ersten erstellen oder oben im Menü eine CSV-Datei importieren.'],
     order: ['Sort by', 'Sortieren nach'],
     'order.assignee': ['Assignee', 'Zuständig'],
     'order.created': ['Newest', 'Neueste'],
@@ -188,9 +188,13 @@ export const general: Texts = {
     time: ['Time sheet', 'Zeiterfassung'],
     work: ['Your work', 'Deine Arbeit'],
   },
+  narrow: {
+    me: ['Me', 'Ich'],
+  },
   query: {
     label: ['Query', 'Abfrage'],
     placeholder: ['Words, or status = Done', 'Wörter oder status = Done'],
+    write: ['Write as a query', 'Als Abfrage schreiben'],
     'results.one': ['1 result', '1 Ergebnis'],
     'results.other': ['{n} results', '{n} Ergebnisse'],
     'start.mine': ['My open issues', 'Meine offenen Vorgänge'],

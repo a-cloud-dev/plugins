@@ -1,6 +1,6 @@
 import type { Config } from './types.ts'
 
-const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level']
+export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level']
 const WORDS = ['AND', 'OR', 'ORDER BY']
 const PEOPLE = ['currentUser()']
 const DATES = ['startOfDay()', 'endOfDay()', 'startOfWeek()', 'endOfWeek()', 'startOfMonth()', 'endOfMonth()', 'startOfYear()', 'endOfYear()', 'now()']
@@ -87,10 +87,9 @@ const STARTERS: { key: string; text: string }[] = [
   { key: 'mine', text: 'assignee = currentUser() AND statusCategory != Done ORDER BY priority DESC ' },
   { key: 'recent', text: 'updated >= -7d ORDER BY updated DESC ' },
 ]
-const FIRST_FIELDS = ['status', 'type', 'assignee', 'priority', 'labels']
 
 export function starters(t: (key: string) => string): Suggestion[] {
-  return [...STARTERS.map(({ key, text }) => ({ label: t(`prj.query.start.${key}`), text })), ...FIRST_FIELDS.map((field) => ({ label: `${field} =`, text: `${field} = ` }))]
+  return STARTERS.map(({ key, text }) => ({ label: t(`prj.query.start.${key}`), text }))
 }
 
 const ORDER = /\s*order\s+by\s+(?:[^"]|"[^"]*")*$/i

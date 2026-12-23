@@ -2,7 +2,8 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use super::{boards, config};
-use crate::issue::{create, history};
+use crate::issue::create;
+use crate::tables::{Activity, NewActivity};
 use crate::tables::{Issue, IssueType, NewIssue, NewSprint, NewStatusLog, Project, Sprint, Status};
 use crate::tables::{IssueLink, NewIssueLink, StatusLog};
 use crate::{access, dates, fail, rank};
@@ -47,6 +48,16 @@ const fn example(
 }
 
 impl Example {
+    fn made(&self) -> i64 {
+        match (self.kind, self.when) {
+            ("Epic", _) => 21,
+            (_, When::Past) => 20,
+            (_, When::Now) => 8,
+            (_, When::Next) => 4,
+            (_, When::Backlog) => 2,
+        }
+    }
+
     const fn sized(mut self, points: f64, priority: i32) -> Self {
         self.points = Some(points);
         self.priority = priority;
@@ -195,7 +206,7 @@ fn sprint(project: &Project, number: i64, state: &str, starts: Option<i64>) -> R
         committed_points: starts.map(|_| if is_past { 10.0 } else { 13.0 }),
         completed_points: is_past.then_some(10.0),
         capacity: Some(15.0),
-        created_at: dates::now(),
+        created_at: starts.unwrap_or_else(dates::now) - dates::DAY,
     })?;
     Ok(made.id.get())
 }
@@ -219,6 +230,31 @@ struct Seed<'a> {
     sprints: Option<Sprints>,
 }
 
+const STEP: i64 = 17 * 60;
+
+struct Event {
+    issue: i64,
+    at: i64,
+    field: &'static str,
+    from: Option<String>,
+    to: Option<String>,
+}
+
+fn tell(mut events: Vec<Event>) -> Result<()> {
+    events.sort_by_key(|event| event.at);
+    for event in events {
+        Activity::insert(NewActivity {
+            issue_id: event.issue,
+            actor_id: access::person(),
+            at: event.at,
+            field: event.field.to_owned(),
+            old_value: event.from,
+            new_value: event.to,
+        })?;
+    }
+    Ok(())
+}
+
 impl Seed<'_> {
     fn status(&self, category: &str) -> Result<&Status> {
         self.statuses
@@ -237,9 +273,13 @@ impl Seed<'_> {
         }
     }
 
-    fn insert(&self, item: &Example, parent: Option<i64>, last: Option<&str>) -> Result<Issue> {
-        let now = dates::now();
-        let ago = |days: i64| now - days * dates::DAY;
+    fn insert(
+        &self,
+        item: &Example,
+        parent: Option<i64>,
+        last: Option<&str>,
+        ago: &dyn Fn(i64) -> i64,
+    ) -> Result<Issue> {
         let category = match (item.began, item.done) {
             (_, Some(_)) => "done",
             (Some(_), None) => "progress",
@@ -247,7 +287,7 @@ impl Seed<'_> {
         };
         let kind = self.types.iter().find(|kind| kind.name == item.kind);
         let me = access::person();
-        let issue = Issue::insert(NewIssue {
+        Issue::insert(NewIssue {
             project_id: self.project.id.get(),
             number: create::reserve_numbers(self.project.id.get(), 1)?,
             type_id: kind.ok_or_else(fail::not_found)?.id.get(),
@@ -268,32 +308,54 @@ impl Seed<'_> {
             sprint_id: self.sprint(item.when),
             rank: rank::between(last, None),
             labels: Json(vec![fail::pick("example", "beispiel")]),
-            created_at: ago(19),
-            updated_at: ago(item.done.or(item.began).unwrap_or(19)),
+            created_at: ago(item.made()),
+            updated_at: ago(item.done.or(item.began).unwrap_or(item.made())),
             resolved_at: item.done.map(ago),
             flagged_at: None,
             archived_at: None,
             security_id: None,
-        })?;
-        self.log(&issue, item, &ago)?;
-        history::activity(issue.id.get(), "created", None, None)?;
-        Ok(issue)
+        })
     }
 
-    fn log(&self, issue: &Issue, item: &Example, ago: &dyn Fn(i64) -> i64) -> Result<()> {
+    fn log(
+        &self,
+        issue: i64,
+        item: &Example,
+        ago: &dyn Fn(i64) -> i64,
+        events: &mut Vec<Event>,
+    ) -> Result<()> {
+        let mut event = |at, field, from, to| {
+            events.push(Event {
+                issue,
+                at,
+                field,
+                from,
+                to,
+            })
+        };
+        let mut before: Option<String> = None;
         let steps = [
-            ("todo", Some(19)),
+            ("todo", Some(item.made())),
             ("progress", item.began),
             ("done", item.done),
         ];
         for (category, days) in steps {
             let Some(days) = days else { continue };
+            let status = self.status(category)?;
             StatusLog::insert(NewStatusLog {
-                issue_id: issue.id.get(),
-                status_id: self.status(category)?.id.get(),
+                issue_id: issue,
+                status_id: status.id.get(),
                 category: category.to_owned(),
                 at: ago(days),
             })?;
+            let name = Some(status.name.clone());
+            match before.replace(status.name.clone()) {
+                None => event(ago(days), "created", None, None),
+                from => event(ago(days), "status", from, name),
+            }
+            if category == "done" {
+                event(ago(days), "resolution", None, Some("Done".to_owned()));
+            }
         }
         Ok(())
     }
@@ -307,12 +369,18 @@ pub fn fill(project: &Project) -> Result<()> {
         statuses: config::statuses(id)?,
         sprints: sprints(project)?,
     };
+    let now = dates::now();
     let mut made: Vec<Issue> = Vec::new();
-    for item in &EXAMPLES {
+    let mut events: Vec<Event> = Vec::new();
+    for (item, step) in EXAMPLES.iter().zip(0..) {
+        let ago = |days: i64| now - days * dates::DAY + step * STEP;
         let parent = item.parent.and_then(|at| made.get(at)).map(|p| p.id.get());
         let last = made.last().map(|issue| issue.rank.clone());
-        made.push(seed.insert(item, parent, last.as_deref())?);
+        let issue = seed.insert(item, parent, last.as_deref(), &ago)?;
+        seed.log(issue.id.get(), item, &ago, &mut events)?;
+        made.push(issue);
     }
+    tell(events)?;
     if let (Some(from), Some(to)) = (made.get(5), made.get(6)) {
         IssueLink::insert(NewIssueLink {
             from_id: from.id.get(),

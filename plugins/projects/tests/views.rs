@@ -165,3 +165,27 @@ fn many_issues_change_type_and_project_lose_a_label_and_are_watched() {
     there.sort();
     assert_eq!(there, ["APP-1", "APP-2"]);
 }
+
+#[test]
+fn the_examples_tell_one_history_on_every_screen() {
+    let mut w = World::new();
+    let body = json!({"key": "DEMO", "name": "Demo", "kind": "scrum", "examples": true});
+    w.send("/", body);
+    let summary = page(&mut w, "/DEMO/summary")["overview"].clone();
+    let created = summary["counts"]["created"].as_i64().unwrap();
+    let since = 7 * 86_400;
+    let told = |field: &str| {
+        let changes = summary["changes"].as_array().unwrap().clone();
+        let newest = changes[0]["change"]["at"].as_i64().unwrap();
+        changes
+            .iter()
+            .filter(|entry| entry["change"]["field"] == field)
+            .filter(|entry| newest + 86_400 - entry["change"]["at"].as_i64().unwrap() <= since)
+            .count() as i64
+    };
+    assert_eq!((created, told("created")), (5, 5));
+    let opened = w.read("/DEMO/issues/DEMO-3");
+    let first = opened["activity"].as_array().unwrap().last().unwrap();
+    assert_eq!(first["at"], opened["issue"]["createdAt"]);
+    assert_eq!(opened["sprintName"], "DEMO Sprint 1");
+}

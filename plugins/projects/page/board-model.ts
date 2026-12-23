@@ -1,6 +1,6 @@
 import type { Mark } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, stateMarks, DAY_SECONDS, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, stateMarks, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority } from './model.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -64,7 +64,7 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
   const parent = parentMark(issue)
   const days = Math.floor((Date.now() / 1000 - (view.since?.get(issue.id) ?? issue.createdAt)) / DAY_SECONDS)
   const marks: Record<string, Mark[]> = {
-    priority: [priorityMark(issue.priority, view.t(priorityOf(issue.priority).key))],
+    priority: unusualPriority(issue.priority, view.t),
     points: issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }],
     start: date(issue.startDate, '→ '),
     due: date(issue.dueDate, ''),

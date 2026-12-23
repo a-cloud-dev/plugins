@@ -1,4 +1,4 @@
-import { Button, List, ListItem, Row, Section, Stack, Text, useState, type Mark } from '@a-cloud/ui'
+import { Button, Chart, List, ListItem, Row, Section, Stack, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -17,7 +17,7 @@ const COUNTS = [
   { id: 'due', q: 'due >= 0d AND due <= 7d AND resolved is empty' },
 ] as const
 
-type Line = { key: string; title: string; count: number; q: string; mark: Mark }
+type Line = { key: string; title: string; count: number; q: string; mark: Mark; signal?: Signal }
 
 const quoted = (text: string) => `"${text.replaceAll('"', '\\"')}"`
 
@@ -34,6 +34,20 @@ function Shares({ title, hint, lines, onOpen }: { title: string; hint?: string; 
   )
 }
 
+const MOST_BARS = 8
+
+function Bars({ title, hint, lines, coloured = false, onOpen }: { title: string; hint?: string; coloured?: boolean; lines: Line[]; onOpen: (q: string) => void }) {
+  const t = useText()
+  if (lines.length === 0 || lines.length > MOST_BARS) return <Shares title={title} hint={hint} lines={lines} onOpen={onOpen} />
+  const counts = [{ id: 'issues', label: t('prj.tab.issues'), signal: 'blue' as const, values: lines.map((line) => line.count) }]
+  const series = !coloured ? counts : lines.map((line, at) => ({ id: line.key, label: line.title, signal: line.signal ?? 'blue', values: lines.map((_, other) => (other === at ? line.count : null)) }))
+  return (
+    <Section title={title} {...(hint ? { hint } : {})}>
+      <Chart label={title} kind="bar" stacked x={{ kind: 'words', label: title, values: lines.map((line) => line.title) }} series={series} onPress={({ at }) => { if (lines[at]) onOpen(lines[at].q) }} />
+    </Section>
+  )
+}
+
 function linesOf(cells: OverviewData['cells'], config: Config, t: ReturnType<typeof useText>) {
   const count = (fits: (cell: OverviewData['cells'][number]) => boolean) => cells.reduce((sum, cell) => (fits(cell) ? sum + cell.count : sum), 0)
   const done = new Set(config.statuses.filter((status) => status.category === 'done').map((status) => status.id))
@@ -41,8 +55,8 @@ function linesOf(cells: OverviewData['cells'], config: Config, t: ReturnType<typ
   const people = [...new Map(open.map((cell) => [cell.person, cell.name]))]
   const filled = (lines: Line[]) => lines.filter((line) => line.count > 0)
   return {
-    statuses: filled(config.statuses.map((status) => ({ key: String(status.id), title: status.name, count: count((cell) => cell.status === status.id), q: `status = ${quoted(status.name)}`, mark: { kind: 'icon', icon: 'check', label: t(`prj.summary.${status.category}`), signal: statusSignal(status, config.statuses) } }))),
-    priorities: filled(PRIORITIES.map(({ value, key }) => ({ key, title: t(key), count: open.reduce((sum, cell) => (cell.priority === value ? sum + cell.count : sum), 0), q: `priority = ${key.split('.').at(-1)} AND resolved is empty`, mark: priorityMark(value, t(key)) }))),
+    statuses: filled(config.statuses.map((status) => ({ key: String(status.id), title: status.name, count: count((cell) => cell.status === status.id), q: `status = ${quoted(status.name)}`, mark: { kind: 'icon', icon: 'check', label: t(`prj.summary.${status.category}`), signal: statusSignal(status, config.statuses) }, signal: statusSignal(status, config.statuses) }))),
+    priorities: filled(PRIORITIES.map(({ value, key, signal }) => ({ key, signal, title: t(key), count: open.reduce((sum, cell) => (cell.priority === value ? sum + cell.count : sum), 0), q: `priority = ${key.split('.').at(-1)} AND resolved is empty`, mark: priorityMark(value, t(key)) }))),
     types: filled(config.types.map((type) => ({ key: String(type.id), title: type.name, count: count((cell) => cell.kind === type.id), q: `type = ${quoted(type.name)}`, mark: typeMark(type) }))),
     people: filled(people.map(([person, name]): Line => ({ key: person, title: person === '' ? t('prj.unassigned') : (name ?? t('prj.deletedUser')), count: open.reduce((sum, cell) => (cell.person === person ? sum + cell.count : sum), 0), q: person === '' ? 'assignee is empty AND resolved is empty' : `assignee = ${quoted(name ?? person)} AND resolved is empty`, mark: { kind: 'avatar', ...(name ? { name } : {}), label: name ?? t('prj.unassigned') } }))).sort((a, b) => b.count - a.count).slice(0, MOST_PEOPLE),
   }
@@ -100,9 +114,9 @@ export function ProjectSummary({ frame, project, config, overview }: { frame: Fr
         </Row>
         <Stack gap={4} columns={2}>
           <Stack gap={4}>
-            <Shares title={t('prj.summary.statuses')} lines={statuses} onOpen={list} />
+            <Bars coloured title={t('prj.summary.statuses')} lines={statuses} onOpen={list} />
             <Shares title={t('prj.summary.people')} hint={t('prj.report.loads.hint')} lines={people} onOpen={list} />
-            <Shares title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
+            <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>
           <Stack gap={4}>
             <Lately projectKey={project.key} changes={overview.changes} />

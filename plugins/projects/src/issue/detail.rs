@@ -64,6 +64,7 @@ pub struct Detail {
     pub may_edit: bool,
     pub reporter_name: Option<String>,
     pub goals: Vec<GoalName>,
+    pub sprint_name: Option<String>,
 }
 
 pub fn values(issue: i64) -> Result<BTreeMap<String, Value>> {
@@ -173,6 +174,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         may_edit: level >= Level::Member && issue.archived_at.is_none(),
         reporter_name,
         goals: extras.goals,
+        sprint_name: extras.sprint,
     })
 }
 

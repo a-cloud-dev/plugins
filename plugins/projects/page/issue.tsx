@@ -1,4 +1,4 @@
-import { Button, Callout, Menu, Row, Section, Stack, Tabs, Text, TitleField, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Menu, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
@@ -18,21 +18,6 @@ export type IssueProps = { data: PanelData; projects: ProjectView[]; back: strin
 export type Part = 'files' | 'links' | 'worklog'
 
 export type PartProps = IssueProps & { adding: boolean; onAdding: (open: boolean) => void }
-
-function Title({ data, back }: IssueProps) {
-  const t = useText()
-  const { act, error } = useAct()
-  const { issue, mayEdit } = data.detail
-  const save = (summary: string) => {
-    if (summary.trim() !== '') void act('patch', patch(`/issues/${issue.id}`), { patch: { summary }, back })
-  }
-  return (
-    <Stack gap={1}>
-      <TitleField label={t('prj.field.summary')} value={issue.summary} readOnly={!mayEdit} onCommit={save} />
-      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-    </Stack>
-  )
-}
 
 function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => void }) {
   const t = useText()
@@ -83,7 +68,6 @@ export function Issue(props: IssueProps) {
   const opened = (name: Part) => ({ adding: part === name, onAdding: (open: boolean) => setPart(open ? name : null) })
   const body = (
     <Stack gap={4}>
-      <Title {...props} />
       <Row gap={2} wrap>
         <StatusChoice data={props.data} back={props.back} />
         {props.full ? null : <PersonChoice data={props.data} back={props.back} />}

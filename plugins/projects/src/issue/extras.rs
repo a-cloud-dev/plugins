@@ -18,6 +18,7 @@ pub struct Extras {
     pub values: Vec<(String, Value)>,
     pub voters: Vec<String>,
     pub goals: Vec<GoalName>,
+    pub sprint: Option<String>,
 }
 
 const EXTRAS: &str = r#"SELECT jsonb_build_object(
@@ -25,6 +26,7 @@ const EXTRAS: &str = r#"SELECT jsonb_build_object(
   'versions', (SELECT coalesce(jsonb_agg(v."version_id"), '[]'::jsonb) FROM "issue_version" v WHERE v."issue_id" = $1),
   'values', (SELECT coalesce(jsonb_agg(jsonb_build_array(cast(f."field_id" AS text), f."value")), '[]'::jsonb) FROM "issue_value" f WHERE f."issue_id" = $1),
   'voters', (SELECT coalesce(jsonb_agg(o."user_id"), '[]'::jsonb) FROM "vote" o WHERE o."issue_id" = $1),
+  'sprint', (SELECT s."name" FROM "issue" i JOIN "sprint" s ON s."id" = i."sprint_id" WHERE i."id" = $1),
   'goals', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', g."id", 'name', g."name", 'state', g."state") ORDER BY g."name"), '[]'::jsonb)
     FROM "goal_work" w JOIN "goal" g ON g."id" = w."goal_id" WHERE w."issue_id" = $1))"#;
 

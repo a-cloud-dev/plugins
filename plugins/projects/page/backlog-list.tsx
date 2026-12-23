@@ -1,13 +1,14 @@
-import { Avatar, Button, List, ListItem, Row, Section, Spacer, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
-import { atEnd, epicOf, filled, gap, pointsOf, type Columns } from './columns.ts'
+import { Button, List, ListItem, Row, Section, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { atEnd, epicOf, filled, gap, padded, pointsOf, type Columns } from './columns.ts'
 import { sharesOf } from './list-columns.ts'
-import { assigneeMark, dayOf, stateMarks, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { assigneeMark, dayOf, stateMarks, parentMark, shortDate, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
 import { isPhone } from './screen.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
 export const BACKLOG = 'backlog'
 const GROUP = 'issues'
+const MOST_SHARES = 8
 
 type Moved = Parameters<NonNullable<ComponentProps<'List'>['onMove']>>[0]
 
@@ -45,14 +46,15 @@ function useMarks({ issue, config, columns }: LineProps) {
   const person = assigneeMark(issue, t('prj.unassigned'))
   if (isPhone()) {
     const facts = [issue.key, status?.name, issue.points === null ? '' : plural('prj.backlog.points', issue.points)]
-    return { leading: [type], trailing: [...stateMarks(issue, t), person], description: facts.filter(Boolean).join(' · ') }
+    return { leading: [type], trailing: [...stateMarks(issue, t), ...unusualPriority(issue.priority, t), person], description: facts.filter(Boolean).join(' · ') }
   }
   const parent = parentMark(issue)
-  const leading: Mark[] = [type, priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
+  const leading: Mark[] = [type, { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
   const trailing: Mark[] = [
     ...stateMarks(issue, t),
-    ...(parent?.kind === 'tag' ? [{ ...parent, label: filled(epicOf(issue), columns.epic) }] : gap(columns.epic)),
-    ...(status ? [{ kind: 'chip', label: filled(status.name, columns.status), signal: statusSignal(status, config.statuses) } as const] : []),
+    ...unusualPriority(issue.priority, t),
+    ...(parent?.kind === 'tag' ? padded({ ...parent, label: epicOf(issue) }, columns.epic) : gap(columns.epic)),
+    ...(status ? padded({ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []),
     { kind: 'text', text: atEnd(pointsOf(issue), columns.points), tone: 'muted' },
     person,
   ]
@@ -77,28 +79,17 @@ function useHeadline({ sprint, issues, more }: Pick<StretchProps, 'sprint' | 'is
   return [...state, plural('prj.backlog.issues', more ? more.total : issues.length), sum, ...extra].join(' · ')
 }
 
-function Workload({ sprint, issues }: { sprint: Sprint; issues: IssueRow[] }) {
-  const nobody = useText()('prj.unassigned')
+function sharedPoints(issues: IssueRow[], nobody: string): Mark[] {
   const shares = sharesOf(issues, nobody)
-  if (shares.length < 2 && !sprint.goal) return null
-  return (
-    <Row gap={3} wrap>
-      {sprint.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
-      <Spacer />
-      {shares.length < 2 ? null : shares.map(([name, sum]) => (
-        <Row key={name} gap={1}>
-          <Avatar name={name === nobody ? undefined : name} label={name} />
-          <Text size="small">{String(sum)}</Text>
-        </Row>
-      ))}
-    </Row>
-  )
+  if (shares.length < 2) return []
+  return shares.slice(0, MOST_SHARES).flatMap(([name, sum]): Mark[] => [{ kind: 'avatar', ...(name === nobody ? {} : { name }), label: `${name}: ${sum}` }, { kind: 'text', text: String(sum), tone: 'muted' }])
 }
 
 export function Stretch(props: StretchProps) {
   const t = useText()
   const { sprint, issues, canEdit, canManage, checked, more, onAsk } = props
   const hint = useHeadline(props)
+  const facts = sprint && !isPhone() ? sharedPoints(issues, t('prj.unassigned')) : []
   const title = sprint?.name ?? t('prj.backlog.title')
   const here = new Set(issues.map((issue) => issue.id))
   const turn = sprint?.state === 'active' ? 'complete' : 'start'
@@ -108,8 +99,8 @@ export function Stretch(props: StretchProps) {
   const act = (id: string) => (sprint === null ? props.onCreateSprint() : onAsk({ kind: id as Asked['kind'], sprint }))
   const check = (ids: string[]) => props.onCheck([...checked.filter((id) => !here.has(id)), ...ids.map(Number)])
   return (
-    <Section title={title} hint={hint} {...(canEdit ? { actions, onAction: act } : {})}>
-      {sprint ? <Workload sprint={sprint} issues={issues} /> : null}
+    <Section title={title} hint={hint} {...(facts.length > 0 ? { facts } : {})} {...(canEdit ? { actions, onAction: act } : {})}>
+      {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
       <List
         id={String(sprint?.id ?? BACKLOG)}
         group={GROUP}

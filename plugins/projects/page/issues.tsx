@@ -1,4 +1,4 @@
-import { Button, Empty, IconButton, Menu, Row, Section, Select, Spacer, Stack, Toast, useRemember, useState } from '@a-cloud/ui'
+import { Button, Empty, Menu, Section, Select, Stack, Toast, useRemember, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { BulkBar } from './bulk-bar.tsx'
@@ -13,6 +13,7 @@ import { ROLE, useText } from './model.ts'
 import { Pager, paging } from './pager.tsx'
 import { Panel } from './panel.tsx'
 import { QueryBar } from './query-bar.tsx'
+import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { orderOf, ordered } from './suggest.ts'
 import type { Config, Found, Frame, PanelData, Person, ProjectView } from './types.ts'
@@ -21,9 +22,9 @@ type ProjectIssuesProps = { frame: Frame; project: ProjectView; config: Config; 
 
 const ORDERS = ['', 'key ASC', 'priority DESC', 'updated DESC', 'created DESC', 'due ASC', 'status ASC', 'assignee ASC']
 
-type ToolsProps = { group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void; onImport?: () => void }
+type ToolsProps = { group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void }
 
-function Tools({ group, onGroup, columns, onColumns, query, onOrder, onImport }: ToolsProps) {
+function Tools({ group, onGroup, columns, onColumns, query, onOrder }: ToolsProps) {
   const t = useText()
   const order = orderOf(query)
   const orders = ORDERS.some((entry) => entry.toLowerCase() === order.toLowerCase()) ? ORDERS : [...ORDERS, order]
@@ -31,13 +32,11 @@ function Tools({ group, onGroup, columns, onColumns, query, onOrder, onImport }:
   const label = (entry: string) => (entry === '' ? t('prj.list.order.default') : ORDERS.includes(entry) ? t(`prj.list.order.${entry.split(' ')[0]}`) : entry)
   const toggle = (id: string) => onColumns(COLUMNS.filter((column) => (column === id ? !columns.includes(id) : columns.includes(column))))
   return (
-    <Row gap={2} wrap>
+    <>
       <Select compact label={t('prj.board.group')} value={group} options={GROUPS.map((id) => ({ value: id, label: t(`prj.group.${id}`) }))} onChange={(next) => onGroup(next as GroupId)} />
       <Select compact label={t('prj.list.order')} value={chosen} options={orders.map((entry) => ({ value: entry, label: label(entry) }))} onChange={onOrder} />
-      <Menu label={t('prj.list.columns')} items={COLUMNS.map((id) => ({ id, label: t(`prj.col.${id}`), checked: columns.includes(id) }))} onChoose={toggle} />
-      <Spacer />
-      {onImport ? <IconButton icon="upload" label={t('prj.import.action')} onPress={onImport} /> : null}
-    </Row>
+      {isPhone() ? null : <Menu label={t('prj.list.columns')} items={COLUMNS.map((id) => ({ id, label: t(`prj.col.${id}`), checked: columns.includes(id) }))} onChoose={toggle} />}
+    </>
   )
 }
 
@@ -78,16 +77,16 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
     <Shell frame={frame} title={project.name} active="issues" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="issues" back={back} />
       <Stack gap={3}>
-        <QueryBar path={path} found={found} filters={frame.filters} project={project.key} config={config} />
-        <Tools
+        <QueryBar path={path} found={found} filters={frame.filters} project={project.key} config={config} onImport={canEdit ? () => setImporting(true) : undefined}>
+          <Tools
           group={group as GroupId}
           onGroup={setGroup}
           columns={columns}
           onColumns={(next) => setStored(next.join(','))}
           query={q}
           onOrder={(order) => void visit('get', listAddress(path, { q: ordered(q, order) }))}
-          onImport={canEdit ? () => setImporting(true) : undefined}
-        />
+          />
+        </QueryBar>
         {checked.length > 0 ? <BulkBar ids={checked} project={project} projects={frame.projects} config={config} people={people} onDone={done} onNone={() => setChecked([])} /> : null}
         {found.error !== null ? null : page.issues.length === 0 ? (
           <Empty icon={q === '' ? 'task' : 'search'} title={t(q === '' ? 'prj.list.none' : 'prj.list.empty')} body={t(q === '' ? 'prj.list.noneBody' : 'prj.list.emptyBody')}>

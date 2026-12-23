@@ -1,8 +1,9 @@
-import { Row, SearchField, Select, Spacer, ToggleChip, useEffect, useRemember } from '@a-cloud/ui'
+import { Popover, Row, SearchField, Select, Spacer, ToggleChip, useEffect, useRemember } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { choiceOf, quickly } from './board-choice.ts'
 import { useText } from './model.ts'
+import { isPhone } from './screen.ts'
 import type { BacklogData, Config, ProjectView } from './types.ts'
 
 export const NO_EPIC = 'none'
@@ -12,14 +13,35 @@ type FilterProps = { epics: BacklogData['epics']; epicsShown: boolean; onEpics: 
 
 export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine, epic, onEpic, version, onVersion, versions }: FilterProps) {
   const t = useText()
-  return (
-    <Row gap={2} wrap>
-      <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={onText} />
+  const phone = isPhone()
+  const search = <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={onText} />
+  const chosen = epic === '' || epicsShown ? null : <ToggleChip label={(epic === NO_EPIC ? t('prj.group.noEpic') : (epics.find((entry) => String(entry.id) === epic)?.summary ?? t('prj.backlog.epics'))).slice(0, 60)} pressed onChange={() => onEpic('')} />
+  const chips = (
+    <>
       <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={onMine} />
       {epics.length > 0 ? <ToggleChip label={t('prj.backlog.epics')} pressed={epicsShown} onChange={onEpics} /> : null}
-      {epic === '' || epicsShown ? null : <ToggleChip label={(epic === NO_EPIC ? t('prj.group.noEpic') : (epics.find((entry) => String(entry.id) === epic)?.summary ?? t('prj.backlog.epics'))).slice(0, 60)} pressed onChange={() => onEpic('')} />}
+      {chosen}
+    </>
+  )
+  const release = versions.length > 0 ? <Select compact={!phone} label={t('prj.field.versions')} value={String(version)} options={[{ value: '0', label: t('prj.backlog.allVersions') }, ...versions.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={(id) => onVersion(Number(id))} /> : null
+  const count = [mine, epic !== '', version !== 0].filter(Boolean).length
+  if (phone) {
+    return (
+      <Row gap={2}>
+        {search}
+        <Popover label={count === 0 ? t('prj.board.narrow') : t('prj.board.narrowed', { n: count })}>
+          <Row gap={2} wrap>{chips}</Row>
+          {release}
+        </Popover>
+      </Row>
+    )
+  }
+  return (
+    <Row gap={2} wrap>
+      {search}
+      {chips}
       <Spacer />
-      {versions.length > 0 ? <Select compact label={t('prj.field.versions')} value={String(version)} options={[{ value: '0', label: t('prj.backlog.allVersions') }, ...versions.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={(id) => onVersion(Number(id))} /> : null}
+      {release}
     </Row>
   )
 }

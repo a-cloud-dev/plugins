@@ -17,6 +17,37 @@ fn is_word(token: Option<&(Token, usize)>, keyword: &str) -> bool {
     matches!(token, Some((Token::Word(w), _)) if w.eq_ignore_ascii_case(keyword))
 }
 
+fn member(field: Field, values: Vec<Value>, negate: bool) -> Expr {
+    let count = values.len();
+    let values: Vec<Value> = values
+        .into_iter()
+        .filter(|value| *value != Value::Empty)
+        .collect();
+    if values.len() == count {
+        return Expr::In {
+            field,
+            values,
+            negate,
+        };
+    }
+    let empty = Expr::Empty {
+        field,
+        negate,
+    };
+    if values.is_empty() {
+        return empty;
+    }
+    let named = Box::new(Expr::In {
+        field,
+        values,
+        negate,
+    });
+    match negate {
+        true => Expr::And(named, Box::new(empty)),
+        false => Expr::Or(named, Box::new(empty)),
+    }
+}
+
 impl Parser {
     fn peek(&self) -> Option<&(Token, usize)> {
         self.tokens.get(self.index)
@@ -165,10 +196,10 @@ impl Parser {
             return Ok(vec![self.value()?]);
         }
         self.expect(&Token::Open, ("opening parenthesis", "Öffnende Klammer"))?;
-        let mut values = vec![self.value()?];
+        let mut values = vec![self.held()?];
         while matches!(self.peek(), Some((Token::Comma, _))) {
             self.index += 1;
-            values.push(self.value()?);
+            values.push(self.held()?);
             if values.len() > MAX_LIST {
                 return Err(QueryError::new(
                     "too many values in the list",
@@ -221,11 +252,7 @@ impl Parser {
             return self.changed(field);
         }
         if self.keyword("in") {
-            return Ok(Expr::In {
-                field,
-                values: self.list()?,
-                negate: false,
-            });
+            return Ok(member(field, self.list()?, false));
         }
         if self.keyword("is") {
             let negate = self.keyword("not");
@@ -240,11 +267,7 @@ impl Parser {
         }
         if is_word(self.peek(), "not") && is_word(self.tokens.get(self.index + 1), "in") {
             self.index += 2;
-            return Ok(Expr::In {
-                field,
-                values: self.list()?,
-                negate: true,
-            });
+            return Ok(member(field, self.list()?, true));
         }
         Err(QueryError::new(
             "expected an operator",

@@ -57,6 +57,12 @@ export function priorityMark(value: number, label: string): Mark {
   return { kind: 'icon', label, icon, signal, framed: true }
 }
 
+export const USUAL_PRIORITY = 3
+
+export function unusualPriority(value: number, t: (key: string) => string): Mark[] {
+  return value === USUAL_PRIORITY ? [] : [priorityMark(value, t(priorityOf(value).key))]
+}
+
 export function stateMarks(issue: IssueRow, t: (key: string) => string): Mark[] {
   return [
     ...(issue.flagged ? [{ kind: 'icon', icon: 'flag', label: t('prj.issue.flagged'), signal: 'red' } as const] : []),

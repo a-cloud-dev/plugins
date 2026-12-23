@@ -85,13 +85,15 @@ function SprintRow({ data, back, act }: { data: IssueProps['data']; back: string
   const issue = detail.issue
   const level = config.types.find((type) => type.id === issue.typeId)?.level
   if (data.project.kind !== 'scrum' || level !== 1) return null
+  const isClosed = issue.sprintId !== null && !config.sprints.some((sprint) => sprint.id === issue.sprintId)
+  const held = isClosed ? [{ value: String(issue.sprintId), label: detail.sprintName ?? '' }] : []
   return (
     <Property label={t('prj.field.sprint')}>
       <Select
         label={t('prj.field.sprint')}
         disabled={!detail.mayEdit}
         value={issue.sprintId === null ? '' : String(issue.sprintId)}
-        options={[{ value: '', label: t('prj.backlog.title') }, ...config.sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))]}
+        options={[{ value: '', label: t('prj.backlog.title') }, ...held, ...config.sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))]}
         onChange={(value) => void act('post', post(`/issues/${issue.id}/move`), { to: { sprintId: value === '' ? null : Number(value) }, back })}
       />
     </Property>

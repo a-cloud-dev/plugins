@@ -32,6 +32,11 @@ export function filled(text: string, width: number): string {
   return short + space(width - widthOf(short))
 }
 
+export function padded(mark: Extract<Mark, { kind: 'chip' | 'tag' }>, width: number): Mark[] {
+  const label = cut(mark.label, width)
+  return [{ ...mark, label }, { kind: 'text', text: space(width - widthOf(label)) }]
+}
+
 export type Columns = { key: number; epic: number; status: number; points: number }
 
 export const epicOf = (issue: IssueRow): string => issue.parentSummary ?? issue.parentKey ?? ''
@@ -49,7 +54,7 @@ export function columnsFor(issues: readonly IssueRow[], statuses: readonly Statu
 }
 
 export function gap(width: number): Mark[] {
-  return width === 0 ? [] : [{ kind: 'text', text: space(width + TAG_EDGE) }]
+  return width === 0 ? [] : [{ kind: 'text', text: space(width + TAG_EDGE) }, { kind: 'text', text: '' }]
 }
 
 export const atEnd = (text: string, width: number): string => space(width - widthOf(text)) + text
