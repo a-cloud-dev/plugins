@@ -73,7 +73,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(dayNumberOf(nowLocal), props.initialView, props.settings.secondZone))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [gotoOpen, setGotoOpen] = useState(false)
-  const [sideOpen, setSideOpen] = useState(!compact)
+  const [sideOpen, setSideOpen] = useState(false)
   const model = useCalendarModel(env, view)
   const { fromDay, toDay } = model.range
   const isYear = view.view === 'year'
@@ -105,7 +105,7 @@ export function CalendarPage(props: CalendarPageProps) {
   }
   useEffect(() => hear('create', () => create()))
   useEffect(() => hear('settings', () => setSettingsOpen(true)), [])
-  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, dispatch, centre, create })
+  const openLink = useDeepLink({ path: props.path, zone: displayZone, occurrences: model.occurrences, dispatch, centre, create, findTime: () => dispatch({ type: 'findTime', value: { open: true, picked: null } }) })
   const find = (found: Occurrence) => openLink(found.source.uid, found.startDay)
   const toggle = (id: string, visible: boolean) => {
     store.setCalendarVisible(id, visible)
@@ -132,6 +132,9 @@ export function CalendarPage(props: CalendarPageProps) {
       <div data-slot="calendar" className="flex h-full flex-col overflow-hidden bg-background text-foreground">
         <Header
           title={title}
+          anchorDay={anchorDay}
+          today={model.today}
+          onDay={goto}
           view={view.view}
           canUndo={model.state.undoStack.length > 0}
           canRedo={model.state.redoStack.length > 0}

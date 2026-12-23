@@ -4,6 +4,7 @@ import { Checkbox } from '@/ui/Fields'
 import { TimeField } from '@/ui/kit'
 import type { WorkSpan } from '@/host/api'
 import { useEnv } from '../state/env'
+import { clockOf } from './clock'
 import { spansOf, withDay } from '../state/work'
 
 type DayProps = { day: number; spans: readonly WorkSpan[]; onChange: (spans: WorkSpan[]) => void }
@@ -21,9 +22,9 @@ function Day({ day, spans, onChange }: DayProps) {
       <div className="order-last flex basis-full flex-col gap-1 pl-6 empty:hidden sm:order-none sm:flex-1 sm:basis-0 sm:pl-0 sm:empty:flex">
         {spans.map((span, at) => (
           <div key={at} className="flex items-center gap-1">
-            <div className="w-24"><TimeField label={`${name} · ${t('cal.start')}`} value={span.start} onChange={(start) => edit(at, { start })} /></div>
+            <div className="w-24"><TimeField {...clockOf(fmt)} label={`${name} · ${t('cal.start')}`} value={span.start} onChange={(start) => edit(at, { start })} /></div>
             <span aria-hidden>–</span>
-            <div className="w-24"><TimeField label={`${name} · ${t('cal.end')}`} value={span.end} onChange={(end) => edit(at, { end: end === 0 ? 1440 : end })} /></div>
+            <div className="w-24"><TimeField {...clockOf(fmt)} label={`${name} · ${t('cal.end')}`} value={span.end} onChange={(end) => edit(at, { end: end === 0 ? 1440 : end })} /></div>
             {at > 0 ? <IconButton small icon={XIcon} label={t('cal.work.remove')} onClick={() => onChange(spans.filter((_, index) => index !== at))} /> : null}
           </div>
         ))}

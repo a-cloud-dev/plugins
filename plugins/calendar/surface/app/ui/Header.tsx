@@ -1,15 +1,21 @@
-import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, MenuIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarCheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, MenuIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
+import { Popover } from '@/ui/Popover'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Select } from '@/ui/kit/Select'
 import { useEnv } from '../state/env'
 import { VIEW_KEY, VIEW_ORDER, type ViewKind } from '../state/range'
-import { SearchBox, type Pick } from './SearchBox'
+import { MiniMonth } from './MiniMonth'
+import { SearchBox, type Pick as Found } from './SearchBox'
 
 type Props = {
   title: string
+  anchorDay: number
+  today: number
+  onDay: (day: number) => void
   view: ViewKind
   canUndo: boolean
   canRedo: boolean
@@ -19,7 +25,7 @@ type Props = {
   onShortcuts: () => void
   onSettings: () => void
   onMenu: () => void
-  onFound: Pick
+  onFound: Found
 }
 
 function ViewChoice({ view, onView }: ViewProps) {
@@ -41,6 +47,34 @@ function ViewChoice({ view, onView }: ViewProps) {
 
 type ViewProps = { view: ViewKind; onView: (view: ViewKind) => void }
 
+function TitleMonth({ title, anchorDay, today, onDay }: Pick<Props, 'title' | 'anchorDay' | 'today' | 'onDay'>) {
+  const { t } = useEnv()
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover
+      label={t('cal.mini.label')}
+      open={open}
+      onOpenChange={setOpen}
+      width={256}
+      trigger={
+        <Button compact endIcon={ChevronDownIcon} aria-label={`${title}, ${t('cal.mini.label')}`}>
+          <span className="truncate text-base font-semibold text-foreground">{title}</span>
+        </Button>
+      }
+    >
+      <MiniMonth
+        anchorDay={anchorDay}
+        today={today}
+        onMonth={onDay}
+        onPick={(day) => {
+          setOpen(false)
+          onDay(day)
+        }}
+      />
+    </Popover>
+  )
+}
+
 export function Header(props: Props) {
   const { t, store } = useEnv()
   const phone = useIsPhone()
@@ -57,7 +91,9 @@ export function Header(props: Props) {
       )}
       <IconButton small icon={ChevronLeftIcon} label={t('cal.previous')} onClick={() => props.onStep(-1)} />
       <IconButton small icon={ChevronRightIcon} label={t('cal.next')} onClick={() => props.onStep(1)} />
-      <h1 aria-live="polite" className="min-w-0 truncate pl-1 text-base font-semibold">{props.title}</h1>
+      <h1 aria-live="polite" className="flex min-w-0 items-center">
+        <TitleMonth title={props.title} anchorDay={props.anchorDay} today={props.today} onDay={props.onDay} />
+      </h1>
       <div className="ml-auto flex shrink-0 items-center gap-1">
         <SearchBox onPick={props.onFound} />
         {phone ? null : <IconButton small icon={Undo2Icon} label={`${t('cal.undo')} (Ctrl+Z)`} disabled={!props.canUndo} onClick={() => store.undo()} />}

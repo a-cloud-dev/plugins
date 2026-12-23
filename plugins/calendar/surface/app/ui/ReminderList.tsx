@@ -4,6 +4,7 @@ import { Button, IconButton } from '@/ui/Button'
 import { InlineInput, Select, TimeField } from '@/ui/kit'
 import { useEnv } from '../state/env'
 import { dayReminderOf, minutesOfDay, reminderText } from '../state/reminders'
+import { clockOf } from './clock'
 
 type Props = { minutes: readonly number[]; allDay: boolean; most?: number; onChange: (minutes: number[]) => void }
 type RowProps = { value: number; allDay: boolean; onChange: (minutes: number) => void; onRemove: () => void }
@@ -33,13 +34,13 @@ function CustomTimed({ value, onChange }: Pick<RowProps, 'value' | 'onChange'>) 
 }
 
 function CustomDay({ value, onChange }: Pick<RowProps, 'value' | 'onChange'>) {
-  const { t } = useEnv()
+  const { t, fmt } = useEnv()
   const { days, at } = dayReminderOf(value)
   return (
     <div className="flex items-center gap-2">
       <InlineInput label={t('cal.reminder.daysAhead')} width={56} value={String(days)} onChange={(event) => onChange(minutesOfDay({ days: amountOf(event.target.value, 28), at }))} />
       <span className="text-sm text-muted-foreground">{t('cal.reminder.daysAhead')}</span>
-      <div className="w-24"><TimeField label={t('cal.time')} value={at} onChange={(time) => onChange(minutesOfDay({ days, at: time }))} /></div>
+      <div className="w-24"><TimeField {...clockOf(fmt)} label={t('cal.time')} value={at} onChange={(time) => onChange(minutesOfDay({ days, at: time }))} /></div>
     </div>
   )
 }

@@ -32,6 +32,21 @@ export function formatTimeText(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
 }
 
+const NOON_HOUR = 12
+
+export function parseClockText(text: string, hour12: boolean, near: number | null): number | null {
+  const found = /^(\d{1,2})(?:[:.]?(\d{2}))?\s*(?:([ap])\.?m?\.?)?$/i.exec(text.trim())
+  if (!found) return null
+  const hours = Number(found[1])
+  const minutes = Number(found[2] ?? 0)
+  const half = found[3]?.toLowerCase()
+  if (minutes >= 60 || hours >= 24 || (half && (hours < 1 || hours > NOON_HOUR))) return null
+  const isHalfOpen = !half && hour12 && hours >= 1 && hours <= NOON_HOUR
+  if (!half && !isHalfOpen) return hours * 60 + minutes
+  const isAfternoon = half ? half === 'p' : near !== null && near >= NOON_HOUR * 60
+  return ((hours % NOON_HOUR) + (isAfternoon ? NOON_HOUR : 0)) * 60 + minutes
+}
+
 export function parseTimeText(text: string): number | null {
   const found = /^(\d{1,2})(?::|\.)?(\d{2})?$/.exec(text.trim())
   if (!found) return null

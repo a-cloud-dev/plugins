@@ -89,7 +89,7 @@ export function CalendarApp({ start }: { start: Start }) {
         onRange={show}
       />
       <DueReminders zone={zone} myAddresses={me.addresses} calendars={start.calendars} />
-      <Toaster position={phone ? 'top-center' : 'bottom-left'} />
+      <Toaster visibleToasts={1} position={phone ? 'top-center' : 'bottom-left'} />
     </>
   )
 }

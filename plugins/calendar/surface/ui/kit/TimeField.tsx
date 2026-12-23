@@ -2,9 +2,9 @@ import { useId, useReducer } from 'react'
 import { TextField } from '../Fields'
 import { Popover, PopoverAnchor, PopoverContent } from '../shadcn/popover'
 import { cn } from '../shadcn/utils'
-import { formatTimeText, parseTimeText } from './dateText'
+import { parseClockText } from './dateText'
 
-type Props = { label: string; value: number | null; onChange: (minutes: number) => void; step?: number; error?: string | null }
+type Props = { label: string; value: number | null; onChange: (minutes: number) => void; format: (minutes: number) => string; hour12: boolean; step?: number; error?: string | null }
 
 type State = { open: boolean; text: string | null; moved: number | null }
 const merge = (state: State, change: Partial<State>): State => ({ ...state, ...change })
@@ -13,19 +13,20 @@ const closed: State = { open: false, text: null, moved: null }
 
 const reveal = (option: HTMLElement | null) => option?.scrollIntoView({ block: 'center' })
 
-export function TimeField({ label, value, onChange, step = 30, error }: Props) {
+export function TimeField({ label, value, onChange, format, hour12, step = 30, error }: Props) {
+  const read = (typed: string) => parseClockText(typed, hour12, value)
   const [state, patch] = useReducer(merge, closed)
   const listId = useId()
-  const text = state.text ?? (value === null ? '' : formatTimeText(value))
+  const text = state.text ?? (value === null ? '' : format(value))
   const times = Array.from({ length: Math.floor(1440 / step) }, (_, index) => index * step)
-  const wanted = state.text === null ? value : parseTimeText(state.text)
+  const wanted = state.text === null ? value : read(state.text)
   const active = state.moved ?? (wanted === null ? null : Math.min(times.length - 1, Math.floor(wanted / step)))
   const pick = (minutes: number) => {
     patch(closed)
     onChange(minutes)
   }
   const commit = () => {
-    const parsed = state.text === null ? null : parseTimeText(state.text)
+    const parsed = state.text === null ? null : read(state.text)
     patch(closed)
     if (parsed !== null) onChange(parsed)
   }
@@ -90,7 +91,7 @@ export function TimeField({ label, value, onChange, step = 30, error }: Props) {
             onClick={() => pick(minutes)}
             className={cn('flex min-h-dense w-full cursor-pointer items-center px-3 text-sm hover:bg-accent', index === active && 'bg-accent', minutes === value && 'font-medium')}
           >
-            {formatTimeText(minutes)}
+            {format(minutes)}
           </div>
         ))}
       </PopoverContent>

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { Button, IconButton } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { Switch } from '@/ui/Fields'
@@ -27,16 +27,25 @@ type Props = {
   onClose: () => void
 }
 
-const TIME_BOX = 'w-24 [&_[data-slot=menu-trigger]]:w-full [&_[data-slot=menu-trigger]>span]:w-full'
-const INPUT_BOX = 'w-full [&_input]:h-7'
+const TIME_BOX = 'w-28 [&_[data-slot=menu-trigger]]:w-full [&_[data-slot=menu-trigger]>span]:w-full'
+const CHOICE_WIDTH = 240
 const ALERT_PRESETS = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080]
 
 function alertOptions(current: number): number[] {
   return ALERT_PRESETS.includes(current) ? ALERT_PRESETS : [...ALERT_PRESETS, current].sort((a, b) => a - b)
 }
 
+function Choice<T extends string>(props: Omit<ComponentProps<typeof Select<T>>, 'field' | 'width'>) {
+  return (
+    <div className="w-60 max-w-full">
+      <Select {...props} field width={CHOICE_WIDTH} />
+    </div>
+  )
+}
+
 export function EventEditor({ draft, calendars, editing, onChange, onSave, onClose }: Props) {
-  const { t, locale, displayZone, myAddresses } = useEnv()
+  const { t, fmt, locale, displayZone, myAddresses } = useEnv()
+  const clock = { format: (minutes: number) => fmt.timeIn(Date.UTC(2024, 0, 1, 0, minutes), 'UTC'), hour12: fmt.hour12 }
   const set = (patch: Partial<EditorDraft>) => onChange({ ...draft, ...patch })
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const calendar = writable.find((item) => item.id === draft.calendarId)
@@ -54,15 +63,23 @@ export function EventEditor({ draft, calendars, editing, onChange, onSave, onClo
       </Button>
     </>
   )
+  const phoneBar = (
+    <>
+      <IconButton icon={XIcon} label={t('cal.cancel')} onClick={onClose} />
+      <Button variant="filled" onClick={onSave}>
+        {t('cal.save')}
+      </Button>
+    </>
+  )
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={editing ? t('cal.edit') : t('cal.details')} width={640} fullOnPhone actions={actions}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={editing ? t('cal.edit') : t('cal.details')} hideTitle width={640} fullOnPhone phoneBar={phoneBar} actions={actions}>
       <div
         role="form"
         aria-label={editing ? t('cal.edit') : t('cal.details')}
         className="flex flex-col gap-4"
         onKeyDown={onEnter(onSave)}
       >
-        <InlineInput autoFocus label={title} placeholder={title} variant="title" height={32} width="100%" value={draft.title} onChange={(event) => set({ title: event.target.value })} />
+        <InlineInput autoFocus label={title} placeholder={title} variant="title" height={40} width="100%" value={draft.title} onChange={(event) => set({ title: event.target.value })} />
         <Properties>
           <Property label={start}>
             <div className="flex flex-wrap items-center gap-2">
@@ -71,7 +88,7 @@ export function EventEditor({ draft, calendars, editing, onChange, onSave, onClo
               </div>
               {draft.allDay ? null : (
                 <div className={TIME_BOX}>
-                  <TimeField label={`${start} · ${t('cal.time')}`} value={parseTimeText(draft.startTime)} onChange={(minutes) => set({ startTime: formatTimeText(minutes) })} />
+                  <TimeField {...clock} label={`${start} · ${t('cal.time')}`} value={parseTimeText(draft.startTime)} onChange={(minutes) => set({ startTime: formatTimeText(minutes) })} />
                 </div>
               )}
             </div>
@@ -83,7 +100,7 @@ export function EventEditor({ draft, calendars, editing, onChange, onSave, onClo
               </div>
               {draft.allDay ? null : (
                 <div className={TIME_BOX}>
-                  <TimeField label={`${end} · ${t('cal.time')}`} value={parseTimeText(draft.endTime)} onChange={(minutes) => set({ endTime: formatTimeText(minutes) })} />
+                  <TimeField {...clock} label={`${end} · ${t('cal.time')}`} value={parseTimeText(draft.endTime)} onChange={(minutes) => set({ endTime: formatTimeText(minutes) })} />
                 </div>
               )}
               {draft.allDay ? null : <span className="text-sm text-subtle max-sm:hidden">{displayZone}</span>}
@@ -94,21 +111,20 @@ export function EventEditor({ draft, calendars, editing, onChange, onSave, onClo
           </Property>
           <Property label={t('cal.repeat')}>
             <div className="flex w-full flex-col">
-              <Select property label={t('cal.repeat')} value={draft.repeat} options={REPEAT_CHOICES.map((value) => ({ value, label: t(`cal.repeat.${value}`) }))} onChange={(repeat) => set({ repeat, recurrenceRule: ruleForChoice(repeat, draft.startDate, draft.recurrenceRule) })} />
+              <Choice label={t('cal.repeat')} value={draft.repeat} options={REPEAT_CHOICES.map((value) => ({ value, label: t(`cal.repeat.${value}`) }))} onChange={(repeat) => set({ repeat, recurrenceRule: ruleForChoice(repeat, draft.startDate, draft.recurrenceRule) })} />
               {draft.repeat === 'custom' && draft.recurrenceRule ? <RepeatFields rule={draft.recurrenceRule} date={draft.startDate} onChange={(recurrenceRule) => set({ recurrenceRule })} /> : null}
             </div>
           </Property>
           <Property label={t('cal.location')}>
             <div className="flex w-full items-center gap-2">
-              <div className={`min-w-0 flex-1 ${INPUT_BOX}`}>
-                <InlineInput variant="plain" width="100%" label={t('cal.location')} placeholder={t('cal.location.add')} value={draft.location} onChange={(event) => set({ location: event.target.value })} />
+              <div className="min-w-0 flex-1">
+                <InlineInput variant="outlined" width="100%" label={t('cal.location')} placeholder={t('cal.location.add')} value={draft.location} onChange={(event) => set({ location: event.target.value })} />
               </div>
             </div>
           </Property>
           <Property label={t('cal.calendar')}>
             <div className="flex w-full items-center gap-2">
-              <Select
-                property
+              <Choice
                 label={t('cal.calendar')}
                 value={draft.calendarId}
                 options={choices.map((item) => ({ value: item.id, label: item.name, text: item.name, icon: <Dot signal={signalFor(item.color)} /> }))}
@@ -123,22 +139,22 @@ export function EventEditor({ draft, calendars, editing, onChange, onSave, onClo
                 }
                 entries={[
                   { id: 'default', label: t('cal.color.default'), icon: <Dot signal={signalFor(calendar?.color ?? '')} />, checked: draft.color === null, onSelect: () => set({ color: null }) },
-                  ...CALENDAR_COLORS.map((color) => ({ id: color.signal, label: color.signal, icon: <Dot signal={color.signal} />, checked: draft.color !== null && signalFor(draft.color) === color.signal, onSelect: () => set({ color: color.hex }) })),
+                  ...CALENDAR_COLORS.map((color) => ({ id: color.signal, label: t(`cal.color.${color.signal}`), icon: <Dot signal={color.signal} />, checked: draft.color !== null && signalFor(draft.color) === color.signal, onSelect: () => set({ color: color.hex }) })),
                 ]}
               />
             </div>
           </Property>
           <Property label={t('cal.status')}>
-            <Select property label={t('cal.status')} value={draft.busy} options={[{ value: 'busy', label: t('cal.busy') }, { value: 'free', label: t('cal.free') }]} onChange={(busy) => set({ busy })} />
+            <Choice label={t('cal.status')} value={draft.busy} options={[{ value: 'busy', label: t('cal.busy') }, { value: 'free', label: t('cal.free') }]} onChange={(busy) => set({ busy })} />
           </Property>
           <Property label={t('cal.visibility')}>
-            <Select property label={t('cal.visibility')} value={draft.privacy} options={[{ value: 'public', label: t('cal.visibility.public') }, { value: 'private', label: t('cal.visibility.private') }, { value: 'secret', label: t('cal.visibility.secret') }]} onChange={(privacy) => set({ privacy })} />
+            <Choice label={t('cal.visibility')} value={draft.privacy} options={[{ value: 'public', label: t('cal.visibility.public') }, { value: 'private', label: t('cal.visibility.private') }, { value: 'secret', label: t('cal.visibility.secret') }]} onChange={(privacy) => set({ privacy })} />
           </Property>
           <Property label={t('cal.notification')}>
-            <div className="flex w-full flex-col">
+            <div className="flex w-full flex-col gap-1">
               {draft.alerts.map((minutes, index) => (
                 <div key={index} className="flex items-center gap-1">
-                  <Select property label={t('cal.notification')} value={String(minutes)} options={alertOptions(minutes).map((value) => ({ value: String(value), label: alertLabel(value, t) }))} onChange={(next) => set({ alerts: draft.alerts.map((current, at) => (at === index ? Number(next) : current)) })} />
+                  <Choice label={t('cal.notification')} value={String(minutes)} options={alertOptions(minutes).map((value) => ({ value: String(value), label: alertLabel(value, t) }))} onChange={(next) => set({ alerts: draft.alerts.map((current, at) => (at === index ? Number(next) : current)) })} />
                   <IconButton small icon={XIcon} label={t('cal.notification.remove')} onClick={() => set({ alerts: draft.alerts.filter((_, at) => at !== index) })} />
                 </div>
               ))}
@@ -150,7 +166,7 @@ export function EventEditor({ draft, calendars, editing, onChange, onSave, onClo
             </div>
           </Property>
           <Property label={t('cal.description')}>
-            <InlineInput variant="plain" multiline width="100%" height={64} label={t('cal.description')} placeholder={t('cal.description.add')} value={draft.description} onChange={(event) => set({ description: event.target.value })} />
+            <InlineInput variant="outlined" multiline width="100%" height={64} label={t('cal.description')} placeholder={t('cal.description.add')} value={draft.description} onChange={(event) => set({ description: event.target.value })} />
           </Property>
         </Properties>
         <section aria-label={t('cal.guests')} className="flex flex-col gap-2">

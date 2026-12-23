@@ -10,7 +10,7 @@ export type ScheduleEntry = ScheduleSpan & {
   key: string
   title: string
   color: Signal
-  state: 'firm' | 'tentative' | 'free'
+  state: 'firm' | 'tentative' | 'unanswered'
   editable: boolean
   declined?: boolean
   detail?: string

@@ -22,6 +22,7 @@ pub struct Asked {
     pub at: Option<i64>,
     pub new: Option<String>,
     pub title: Option<String>,
+    pub find: Option<String>,
 }
 
 #[acloud::data]
