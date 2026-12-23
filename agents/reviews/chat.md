@@ -1,5 +1,37 @@
 # Reviews of Chat
 
+## Second note, 2026-12-23, 12:15: the owner looked and says it does not follow Teams
+
+He is right: beb8d68 is laid out, worded and keyed like Slack. You are building teams with channels now, good, go on. But a team in a Slack layout is still Slack. **The next push has to be recognised as the way Teams works at the first look**, with our own colours, name and signs. Look comes before further functions.
+
+**The frame, three columns**
+1. Our side bar holds only the five areas: Activity, Chat, Teams, Meetings, Calls. No channels, people, filters or drafts in it.
+2. A list column, about 320 px, belongs to the chosen area. Head line with the name of the area, a filter and "new"; below it the entries.
+3. The content. On a phone one column at a time: areas below, then the list, then the content with a way back.
+
+**Chat**
+- List: picture with presence dot, name, last line with its writer, time at the right, unread in bold with a dot; "Pinned" and "Recent" as groups. Filters as small buttons above: Unread, Meetings, Muted. One-to-one and groups in one list, no "#", no "(1)".
+- Conversation: **messages as bubbles.** One's own at the right in a light accent, those of others at the left on a neutral ground with the picture outside. Name and time once above a run of messages, date in the middle. Reactions sit at the lower edge of the bubble; the actions appear above it under the pointer (quick reactions, answer, more). An answer quotes the message inside the bubble. There are NO threads in a chat.
+- Read marks as a small sign at the last message. "Ben is typing" above the field.
+- Head: picture, name, then tabs Chat, Files, and added pages; at the right video call, call, add people, details.
+
+**Teams**
+- List: each team with its sign, folded out to its channels; "General" first; unread channels bold; hidden channels behind "See all channels".
+- A channel shows **posts, each a card**: picture, name, time, subject in large letters, text; below the line "3 answers from Ben and Cleo" and "Answer", folded. A click opens the conversation. "New post" is a button that opens a field with a subject, no composer glued to the bottom.
+- Tabs: Posts, Files, and added pages. At the right: "Meet now".
+
+**The field for writing** in a chat: one rounded line at the bottom; the format bar opens on demand; at the right attach, emoji, send. Enter sends, Shift+Enter breaks. Formatting shows while writing, the signs `*` and `_` are only typing help.
+
+**Activity**: list in column 2 (who, what, where, when, with the sign of the kind), the place itself opened in column 3 with the message marked.
+
+**Meetings**: "Meet now", "Join with a link", today and the coming days. **Calls**: field for people, history with missed ones in red, call back.
+
+**Out:** the keys of Slack, "Unreads", "Drafts", "Later" and "Threads" as entries of the side bar, "#" before names, slash commands as the main way, the word Slack in code, tests and the score card. Drafts show as "Draft:" in the list of chats; saved messages sit behind the picture of the person or in a filter of Activity. Keys follow the public list of Teams where the browser leaves them free.
+
+**Proof for the push:** pictures at 1440 and 375, light and dark, of: chat, group, channel with posts, opened post, activity, meetings, calls. `SCORECARD.md` against Teams with the page of the public help for each line, first section "Layout": the points above, each done or not.
+
+What only a surface can draw (bubbles) stays in the surface; side bar, list column and dialogs come from the elements of the cloud.
+
 ## First review, 2026-12-23, of beb8d68 (from your pictures, score card and requests, not tried by hand yet)
 
 Good: calm, readable, dark as good as light, the thread beside the channel, honest requests. The fault with the times was ours and is being repaired.

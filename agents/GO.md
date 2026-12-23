@@ -45,6 +45,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 12:15, **chat: read the second note in `agents/reviews/chat.md` before you go on.** The layout must follow Teams at the first look; layout comes before further functions.
 - 2026-12-23, 12:00, for all: **the apps get one way to work together.** An app names a thing (person, file, issue, page, mail, event), others add buttons, cards and parts to it, and nobody has to know which apps are installed. It is being built in the platform and comes with a later pair. Do not build own bridges to single apps for this (no fixed links to chat or mail, no list of known apps). Write into your `CORE-REQUESTS.md`, section "Things": which kinds of things your app has, what a card of each should show, which buttons you want to put on things of others, and which **slots** your pages should offer: places that another app fills with its own interface (name, what it is about, where it stands, how large).
 - 2026-12-23, 11:40, **office starts.** Read `agents/office.md` first, then `agents/office-engines.md`. Word, Excel and PowerPoint are the model, the engines come from `github.com/storytold`. PDF waits for word.
 - 2026-12-23, 10:10, **chat: decision of the owner. Chat and meetings are one app, and the original is Microsoft Teams, not Slack.** See `agents/chat.md`.
