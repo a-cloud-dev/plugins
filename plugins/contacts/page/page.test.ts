@@ -4,6 +4,7 @@ import './index.tsx'
 import { didText } from './parts/EventList.tsx'
 import { waysTo } from './parts/Quick.tsx'
 import { en } from './texts/en.ts'
+import { inFields, mailToAll } from './shared/people.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 2, shares: [] }
@@ -106,4 +107,26 @@ test('a right this version does not know is shown and cannot be chosen', async (
   expect(words(page)).toContain('Everyone')
   expect(words(page)).toContain('Right this version does not know')
   expect(page.all('Select')).toHaveLength(0)
+})
+
+const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z' }] }
+
+test('other contacts are saved with name and address', async () => {
+  const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
+  await page.fire(page.find('Table', 'Other contacts'), 'action', { row: 'tom@example.com', action: 'save' })
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/many', data: { text: 'Berg  Tom <tom@example.com>' } })
+})
+
+test('without leave to read the mail the page says so', async () => {
+  const page = await openPage({ view: 'Often', data: JSON.parse(JSON.stringify({ frame, circle: { known: false, people: [] } })) })
+  expect(page.find('Empty', 'No mailbox to look into')).toBeTruthy()
+})
+
+test('a mail to many hides the addresses from each other and copies what is too long', () => {
+  expect(mailToAll(['a@example.com', 'b+c@example.com'])).toBe('mailto:?bcc=a%40example.com,b%2Bc%40example.com')
+  expect(mailToAll([])).toBeNull()
+  const many = Array.from({ length: 3000 }, (_, at) => `person${at}@example.com`)
+  expect(mailToAll(many)).toBeNull()
+  expect(inFields(many).length).toBeGreaterThan(1)
+  expect(inFields(many).join(', ').split(', ')).toEqual(many)
 })

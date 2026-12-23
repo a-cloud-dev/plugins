@@ -2,6 +2,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::books::Books;
+use crate::contacted::Circle;
 use crate::deeds::Deeds;
 use crate::exchange::export::State;
 use crate::exchange::import::Report;
@@ -105,6 +106,18 @@ pub struct History {
 pub struct Bin {
     pub frame: Frame,
     pub events: Events,
+}
+
+#[acloud::view]
+pub struct Often {
+    pub frame: Frame,
+    pub circle: Circle,
+}
+
+#[acloud::view]
+pub struct Others {
+    pub frame: Frame,
+    pub circle: Circle,
 }
 
 #[acloud::view]

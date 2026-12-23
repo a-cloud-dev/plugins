@@ -107,3 +107,7 @@ const WRITING: Role[] = ['edit', 'manage', 'owner']
 export const canWrite = (book: Book | undefined): boolean => book !== undefined && WRITING.includes(book.role)
 export const canManage = (book: Book): boolean => book.role === 'manage' || book.role === 'owner'
 export const usual = (books: Book[]): Book | undefined => books.find((book) => book.usual && book.role === 'owner') ?? books.find(canWrite)
+
+export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string }
+export type Circle = { known: boolean; people: Mailed[] }
+export type Letter = { id: string; subject: string; sender: string; preview: string; at: string }

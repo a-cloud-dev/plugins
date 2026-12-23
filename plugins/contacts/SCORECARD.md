@@ -1,13 +1,148 @@
-# Score card of the contacts
+# Score card: Contacts against Google Contacts
 
-Yardstick: Google Contacts on the web. Being built; this list is filled with proof as the parts are finished.
+State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-| Part | State |
-| --- | --- |
-| Reading and writing contact cards without loss | works, `src/vcard/tests.rs` |
-| Index of the address books, search, sorting, letters | works on the server, `tests/people.rs` |
-| Labels | works on the server, `tests/labels.rs` |
-| Undo, bin, history, return to an earlier time | works on the server, `tests/history.rs` |
-| Merging, import, export, birthdays | works on the server, `tests/tools.rs` |
-| Sharing, rights of others, revoked rights | works on the server, `tests/sharing.rs` |
-| Pages | not begun |
+The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
+
+**43 functions: 14 better, 17 equal, 8 worse, 4 missing.** Not finished: the worse and missing rows below stay open.
+
+## Function by function
+
+### Find and read
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| List of all contacts, sorted, with columns *(known)* | 3 | equal | `the_list_is_sorted_by_first_or_last_name_with_stars_on_top`, B. The list has pages of 100 with a jump to a letter; Google loads more while scrolling |
+| Choose the columns and their order *(known)* | 1 | worse | B: columns are switched on and off, birthday and city included. Their order is fixed |
+| Actions of a row: star, edit, delete under the pointer [7280886] | 3 | worse | B. They work, but stand in every row at all times (core request 3) |
+| Search by name, address, number while typing, key `/` [6174430] | 3 | better | `search_finds_every_field_without_accents_and_numbers_as_typed`, B: also in notes, dates, own fields and labels, without accents, a number in any spelling. What is not found is created from the same words |
+| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. A photo is large and round; without one there are small letters (core request 2), and the ways to reach somebody are links, not round buttons |
+| Write a mail, call, message, open the map from the contact | 3 | worse | B: mail, call, messenger and map. No short message to a mobile number (core request 1). A mail opens in the program for mail of the device |
+| Mail or call from the list | 2 | worse | the address is plain text there (core request 1) |
+| Copy an address or a number *(known)* | 2 | worse | by marking it (core request 4) |
+| Star, starred on top *(known)* | 2 | equal | `the_list_is_sorted_…`, B |
+| Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B with 3,000 invented mails. Counted from the 500 newest conversations in "Sent"; Google also counts other apps |
+| Recent mails and meetings with a person *(known)* | 2 | worse | `the_last_mails_with_a_person_are_found_and_stay_with_their_owner`, B: the five newest mails on the page of the contact. They cannot be opened from there (core request 9), meetings are missing |
+| Birthday with age, on the home page of the day [13748346, calendar] | 2 | equal | `birthdays_are_on_the_home_page_and_for_other_plugins`; other plugins can ask for them |
+| Print [6174430] | 1 | missing | the browser prints the page with its navigation (core request 12) |
+
+### Write
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| Create a contact [1069522] | 3 | better | `a_contact_is_made_shown_changed_and_deleted`, B: one click less, and "Save and create another" |
+| Create several at once [1069522] | 2 | better | `many_people_are_written_down_at_once`, B: one line each; name, address, number and company are recognised in any order, with a preview |
+| Change a contact [7280886] | 3 | equal | `editing sends only what changed…`, B. When two people change the same contact, both changes stay; only the same field asks. The help pages of Google say nothing about it |
+| Write a note [15147365] | 3 | better | B: on the page of the contact, without the form |
+| All fields: prefix, middle, suffix, phonetic, nickname, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, B. In addition messengers with their link. "File as" is missing |
+| Several values with a label, also an own label [15147365] | 3 | equal | the same |
+| Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. It is not shown in the list (core request 2) |
+| Up to 500 fields and 1,024 characters each [148779] | 1 | equal | 1,000 characters each; what is longer on a phone stays as it is |
+
+### Order
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| Create, rename, delete a label [30970] | 2 | equal | `labels_are_made_given_renamed_and_deleted`, `a_label_can_take_its_contacts_with_it`, B |
+| Label one or many contacts [30970] | 2 | better | the same, B: on the page of the contact without the form, and for many with a new label in the same panel |
+| Mail to everyone with a label [30970] | 2 | equal | `a_label_gives_the_addresses_of_its_contacts_only`, `a mail to many hides the addresses…`, B: for a label or the chosen ones, as blind copies. Above about 60 addresses they are copied, a link cannot hold more |
+| Number of contacts at each label *(known)* | 1 | worse | visible after opening the label (core request 11) |
+| Choose several, choose all [6174430] | 3 | equal | B: with shift for a range, also all of a search over all pages |
+| Several address books, move and copy between them | 1 | better | `contacts_move_between_books_and_back`, B. Google has one book for each account |
+
+### Duplicates
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| Suggestions, merge one, merge all [7078226] | 2 | better | `duplicates_are_suggested_and_merged_without_loss`, B: each says why, shows the result before, and can be put aside |
+| Merge chosen contacts [7078226] | 2 | better | `chosen_contacts_are_merged_with_the_chosen_name`, B: where they differ, one chooses |
+| Take a merge back | 2 | better | B: one click or `z`. In Google only by taking all contacts back to an earlier time [7078226] |
+| Suggestions to add missing details *(known)* | 1 | missing | Google takes them from profiles it knows; there is no such source here |
+
+### Bring along, take along
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| Import vCard and CSV [15147365] | 2 | better | `a_file_of_cards_is_taken_once_with_a_report`, `german_columns_and_semicolons_are_understood`, B: 10,000 at once (Google: 3,000), existing ones are skipped, a report names what failed, one click takes it back |
+| Export as Google CSV, Outlook CSV, vCard: all, a label, the chosen [7199294] | 2 | equal | `what_was_exported_for_google_comes_back_the_same`, `a_large_export_is_made_in_steps_and_loses_nothing`, B |
+| Sync with phones and computers [2753077] | 3 | equal | CardDAV of a.cloud; `what_a_phone_changes_is_there_at_the_next_visit`, `a_card_is_written_as_it_was_read`: unknown lines of a phone are kept |
+
+### Go back
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| Bin for 30 days, restore, delete for good [7280886] | 2 | better | `the_bin_also_holds_what_a_phone_deleted`, `the_bin_can_be_emptied`, B: also for what a phone deleted |
+| Undo the last action [6174430] | 3 | better | `the_last_action_can_be_taken_back`, B: `z` works after every action, and any older action of 30 days alone |
+| Return to a time in the last 30 days [7280886] | 1 | equal | `everything_can_go_back_to_an_earlier_time`, B. What somebody created later stays here; there it disappears |
+| History of one contact [7280886] | 1 | better | `a_contact_has_its_own_history`, B: who changed what, each version can be brought back |
+
+### Together
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| Give others access to the contacts [2590392] | 2 | better | `an_editor_changes_and_a_revoked_right_ends_at_once`, B with two people. For everyone, not only paid accounts; per address book; read, edit or manage; also for groups. Google: all or nothing, up to 25 people of the same domain |
+| Directory of the organisation [9310345, a/users] | 2 | missing | the directory of a.cloud has names only (core request 10) |
+| "Other contacts": who one has written to [1069522] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B: one click saves, several at once too. Newsletters do not get in, because only sent mail counts |
+| Block or hide a contact *(known)* | 1 | missing | belongs to mail and telephone |
+
+### Keys
+
+| Function | Weight | Ours | Proof, and what is missing |
+| --- | --- | --- | --- |
+| `/`, `j` `k`, `x`, `a`, open, save with `mod+enter`, `z`, Escape, list with `?` [6174430] | 2 | equal | B. The arrow keys do not move in the list, `j` and `k` do. In addition `c`, `e`, `s`, `g c`, `g s`, `g m`, `g b` |
+
+## Clearly better
+
+1. **Every single action can be taken back**, with one key, for 30 days, also what a phone did. Google knows only "all contacts back to a time".
+2. **Shared address books** with rights for people and groups, for everybody; who changed what stands in the history.
+3. **Merging** shows the result before, lets one choose where contacts differ, says why it suggests, and can be undone.
+4. **Import** of 10,000 contacts in one file, without doubles, with a report, undone with one click.
+5. **Notes and labels** are written on the page of the contact, without opening a form.
+
+## Steps of the main tasks
+
+Clicks without typing. Google: counted from its help pages, not operated. Ours: counted in the browser; the time is from the first click until the result stands, 80 contacts, measured by a script that types at once.
+
+| Task | Google | Ours | Ours, ms |
+| --- | --- | --- | --- |
+| Create a contact | 3 | 2 | 538 |
+| Find and open | search and 1 | search and 1 | 498 |
+| Change a field | 2 | 2 | 551 |
+| Write a note | 2 | 1 | 446 |
+| Label two chosen contacts | 5 | 5 | 711 |
+| Star | 1 | 1 | 244 |
+| Delete | 3 to 4 | 1 | 434, undo included |
+| Merge a suggestion | 2 | 2 | 235 |
+| Take a merge back | 4 | 1 | 279 |
+| Import a file | 3 | 3 | 966 |
+| Export | 3 | 3 to 4 | 288 |
+
+The seconds of Google are not measurable here.
+
+## Speed with 10,000 contacts
+
+Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HTTP from the browser on the same machine: 12 requests each, middle and second slowest, in ms. 3,000 invented mails. On the machine of the lead session the same list took 43 ms.
+
+| Page | Middle | Slow | Action | Middle | Slow |
+| --- | --- | --- | --- | --- | --- |
+| List, first page | 70 | 75 | Create | 64 | 70 |
+| List, page 60 | 68 | 70 | Change | 65 | 67 |
+| Search one letter | 63 | 66 | Star | 76 | 82 |
+| Search a name | 46 | 50 | Label one | 76 | 79 |
+| Search a number | 40 | 48 | Delete one | 61 | 67 |
+| A label | 55 | 58 | New label | 16 | 17 |
+| Open a contact | 39 | 41 | Merge two | 77 | 85 |
+| Form | 44 | 45 | **Label 100 at once** | **317** | **332** |
+| Frequently contacted | 65 | 72 | | | |
+| Other contacts | 61 | 64 | | | |
+| **Merge suggestions** | **104** | **111** | | | |
+| History | 63 | 67 | | | |
+| Bin | 40 | 45 | | | |
+
+Two are above 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards and reads each before (core request 7). Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
+
+## Checked
+
+`acloud-plugin check`, `test` (65 tests against PostgreSQL 17) and `build` are green, 18 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages so far only light, in 1440 and 375, in English.
+
+Still open: pictures of loading and error states, a run with a screen reader, pictures for the store.

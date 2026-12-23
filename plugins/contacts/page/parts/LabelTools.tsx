@@ -1,4 +1,5 @@
 import { Button, Dialog, Menu, NameField, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { WriteTo } from './WriteTo.tsx'
 import type { Act } from '../shared/act.ts'
 import { count, fill } from '../shared/format.ts'
 import { listPath, withQuery } from '../shared/paths.ts'
@@ -8,7 +9,7 @@ type Props = { name: string; count: number; act: Act }
 export function LabelTools({ name, count: held, act }: Props) {
   const t = useT()
   const visit = useVisit()
-  const [opened, open] = useState<'rename' | 'delete' | null>(null)
+  const [opened, open] = useState<'rename' | 'delete' | 'mail' | null>(null)
   const rename = async (wanted: string) => {
     if (wanted.trim() === '' || wanted === name) return open(null)
     if (await act.quiet('put', '/labels', { from: name, name: wanted })) await visit('get', listPath({ label: wanted.trim() }))
@@ -18,7 +19,7 @@ export function LabelTools({ name, count: held, act }: Props) {
   }
   const choose = (item: string) => {
     if (item === 'export') return void visit('get', withQuery('/exchange', { label: name }))
-    open(item === 'rename' ? 'rename' : 'delete')
+    if (item === 'rename' || item === 'mail' || item === 'delete') open(item)
   }
   if (opened === 'rename') return <NameField label={t('label.rename')} initial={name} onSave={(wanted) => void rename(wanted)} onCancel={() => open(null)} />
   return (
@@ -27,12 +28,14 @@ export function LabelTools({ name, count: held, act }: Props) {
         label={t('label.menu')}
         icon="tag"
         items={[
+          { id: 'mail', label: t('mail.write'), icon: 'inbox' },
           { id: 'rename', label: t('label.rename'), icon: 'edit' },
           { id: 'export', label: t('export'), icon: 'download' },
           { id: 'delete', label: t('label.delete'), icon: 'trash', danger: true, separator: true },
         ]}
         onChoose={choose}
       />
+      {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { label: name })} act={act} onClose={() => open(null)} /> : null}
       <Dialog title={fill(t('label.delete.title'), { name })} open={opened === 'delete'} onClose={() => open(null)}>
         <Stack gap={3}>
           <Text>{t('label.delete.body')}</Text>

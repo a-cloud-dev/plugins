@@ -51,11 +51,12 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - **What a person notices:** an address book for the whole house needs a group with everybody in it.
 - **Wanted:** `collections::grant(id, &Grantee::Everyone, role)`.
 
-## 9. Mail for contacts nobody saved
+## 9. Open a mail in the mail plugin
 
-- **What:** no plugin can see who mail was exchanged with, and when.
-- **What a person notices:** "Other contacts", "Frequently contacted" and the last interactions of Google Contacts are missing.
-- **Wanted:** from the mail plugin or the platform: `correspondents(since, limit) -> [{address, name, count, last}]` and `messages_with(address, limit) -> [{subject, at, link}]`, each only for the person signed in and only when they allow it.
+- **What:** `acloud::mail` gives the conversations with a person, and no address under which the mail plugin shows one.
+- **What a person notices:** the recent mails on the page of a contact can be read as a line and not opened; in Google Contacts one click opens them.
+- **Wanted:** `thread.path`, or an exported `mail::open(thread) -> path`. The same for "write to these people": a way into the mail plugin that takes hundreds of recipients, which a `mailto:` link cannot hold.
+- **Seen besides:** whoever has no mailbox and whoever did not allow it look the same to a plugin (`NotFound`, `Denied`), so the page can only name both.
 
 ## 10. More of the directory
 

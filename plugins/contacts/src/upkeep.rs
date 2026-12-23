@@ -28,8 +28,7 @@ pub mod handlers {
     #[get("/merge/chosen")]
     fn compare(query: Query<IdsQuery>) -> Result<Answer> {
         let books = Books::load()?;
-        let ids = query.ids.split(',').filter_map(|id| id.parse::<i64>().ok());
-        let ids: Vec<Id> = ids.map(Id::from).collect();
+        let ids = numbers(&query.ids);
         show(&views::MergeChosen {
             frame: Frame::load(&books, &me()?.id)?,
             group: merge::chosen(&books, &ids)?,

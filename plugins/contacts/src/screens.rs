@@ -5,6 +5,7 @@ mod handlers {
 
     use crate::books::Books;
     use crate::change;
+    use crate::contacted;
     use crate::history;
     use crate::inputs::*;
     use crate::labels;
@@ -34,6 +35,38 @@ mod handlers {
     #[get("/ids")]
     fn all_ids(query: Query<ListQuery>) -> Result<Answer> {
         data(&list::ids(&Books::seen()?, &query)?)
+    }
+
+    #[get("/often")]
+    fn often() -> Result<Answer> {
+        let books = Books::load()?;
+        show(&views::Often {
+            frame: Frame::load(&books, &me()?.id)?,
+            circle: contacted::often(&books)?,
+        })
+    }
+
+    #[get("/others")]
+    fn others() -> Result<Answer> {
+        let books = Books::load()?;
+        show(&views::Others {
+            frame: Frame::load(&books, &me()?.id)?,
+            circle: contacted::others(&books)?,
+        })
+    }
+
+    #[get("/addresses")]
+    fn addresses(query: Query<AddressQuery>) -> Result<Answer> {
+        data(&contacted::addresses(
+            &Books::seen()?,
+            &query.label,
+            &query.ids(),
+        )?)
+    }
+
+    #[get("/c/{id}/mail")]
+    fn letters(id: Id) -> Result<Answer> {
+        data(&contacted::letters(&Books::seen()?, id)?)
     }
 
     #[get("/person")]

@@ -6,7 +6,7 @@ import { count, fill } from './format.ts'
 import { listPath, withQuery } from './paths.ts'
 import { canWrite, type FrameData } from './types.ts'
 
-export type Place = 'all' | 'starred' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
+export type Place = 'all' | 'starred' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
 type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; children?: Children }
 
@@ -129,6 +129,8 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
+        <NavItem label={t('nav.often')} icon="comment" to="/often" active={at === 'often'} />
+        <NavItem label={t('nav.others')} icon="user" to="/others" active={at === 'others'} />
       </NavSection>
       <LabelNav frame={frame} at={at} chosen={chosen} onNew={() => setNaming(true)} />
       {frame.books.length > 1 ? (

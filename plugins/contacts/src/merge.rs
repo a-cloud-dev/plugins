@@ -14,7 +14,6 @@ use crate::vcard::{self, Fields, Labeled, Node};
 
 const MOST_MERGED: usize = 20;
 const MOST_WITH_KEY: usize = 6;
-type Shared = (String, Vec<Id>);
 
 const PER_PAGE: usize = 10;
 const AT_ONCE: usize = 40;
@@ -86,60 +85,69 @@ fn pair(a: Id, b: Id) -> String {
     format!("{}-{}", a.min(b), a.max(b))
 }
 
-fn shared_by_more(mirrors: &[Id], keys: &[&str]) -> Result<Vec<Shared>> {
-    if keys.is_empty() {
-        return Ok(Vec::new());
-    }
-    let rows: Vec<(String, Json<Vec<Id>>)> = statement(
-        "SELECT key, jsonb_agg(card) FROM card_key
-         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
-           AND key = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) GROUP BY key LIMIT 5000",
+fn numbers(joined: &str) -> Vec<Vec<Id>> {
+    let groups = joined.split(';').filter(|group| !group.is_empty());
+    let ids = |group: &str| {
+        let mut ids: Vec<Id> = group.split(',').filter_map(|id| id.parse().ok()).collect();
+        ids.sort_unstable();
+        ids
+    };
+    groups.map(ids).collect()
+}
+
+fn alike(mirrors: &[Id]) -> Result<Vec<Vec<Id>>> {
+    let row: Option<(String, Json<Vec<String>>)> = statement(
+        "SELECT coalesce(string_agg(a || ',' || b, ';') FILTER (WHERE n = 2), ''),
+           coalesce(jsonb_agg(key) FILTER (WHERE n > 2), '[]')
+         FROM (SELECT key, min(card) a, max(card) b, count(*) n FROM card_key
+           WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           GROUP BY key HAVING count(*) BETWEEN 2 AND $2 LIMIT 5000) found",
     )
     .bind(ids_json(mirrors))
-    .bind(Json(json!(keys)))
+    .bind(i64::try_from(MOST_WITH_KEY)?)
+    .one()?;
+    let (pairs, more) = row.map(|(pairs, more)| (pairs, more.0)).unwrap_or_default();
+    let mut found = numbers(&pairs);
+    if more.is_empty() {
+        return Ok(found);
+    }
+    let row: Option<(String,)> = statement(
+        "SELECT coalesce(string_agg(ids, ';'), '')
+         FROM (SELECT string_agg(card::text, ',') ids FROM card_key
+           WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+             AND key = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) GROUP BY key) found",
+    )
+    .bind(ids_json(mirrors))
+    .bind(Json(json!(more)))
+    .one()?;
+    found.extend(numbers(&row.map(|(ids,)| ids).unwrap_or_default()));
+    Ok(found)
+}
+
+fn keys_of(ids: &[Id]) -> Result<Vec<(String, BTreeSet<Id>)>> {
+    let rows: Vec<(String, Json<BTreeSet<Id>>)> = statement(
+        "SELECT key COLLATE \"C\", jsonb_agg(card) FROM card_key
+         WHERE card = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         GROUP BY 1 HAVING count(*) > 1 ORDER BY 1 LIMIT 5000",
+    )
+    .bind(ids_json(ids))
     .rows()?;
     Ok(rows.into_iter().map(|(key, ids)| (key, ids.0)).collect())
 }
 
-fn shared(mirrors: &[Id]) -> Result<Vec<Shared>> {
-    let rows: Vec<(String, Id, Id, i64)> = statement(
-        "SELECT key COLLATE \"C\", min(card), max(card), count(*) FROM card_key
-         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
-         GROUP BY 1 HAVING count(*) BETWEEN 2 AND $2 ORDER BY 1 LIMIT 5000",
-    )
-    .bind(ids_json(mirrors))
-    .bind(i64::try_from(MOST_WITH_KEY)?)
-    .rows()?;
-    let more: Vec<&str> = rows
-        .iter()
-        .filter(|row| row.3 > 2)
-        .map(|row| row.0.as_str())
-        .collect();
-    let mut found = shared_by_more(mirrors, &more)?;
-    let pairs = rows.into_iter().filter(|row| row.3 == 2);
-    found.extend(pairs.map(|(key, a, b, _)| (key, vec![a, b])));
-    found.sort();
-    Ok(found)
-}
-
-fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
-    let mut rows = shared(&writable(books))?;
+fn find(books: &Books, person: &str) -> Result<Vec<Vec<Id>>> {
+    let alike = alike(&writable(books))?;
     let dismissed = dismissed(person)?;
     let mut parents: BTreeMap<Id, Id> = BTreeMap::new();
-    let mut why: BTreeMap<Id, usize> = BTreeMap::new();
-    for (index, (_, ids)) in rows.iter_mut().enumerate() {
-        ids.sort_unstable();
+    for ids in &alike {
         let near = if dismissed.is_empty() { 1 } else { ids.len() };
         for (at, a) in ids.iter().enumerate() {
             for b in ids[at + 1..].iter().take(near) {
                 if !dismissed.is_empty() && dismissed.contains(&pair(*a, *b)) {
                     continue;
                 }
-                let (from, to) = (root(&mut parents, *b), root(&mut parents, *a));
-                parents.insert(from, to);
-                parents.entry(to).or_insert(to);
-                why.entry(*a).or_insert(index);
-                why.entry(*b).or_insert(index);
+                let (one, other) = (root(&mut parents, *a), root(&mut parents, *b));
+                parents.insert(one.max(other), one.min(other));
             }
         }
     }
@@ -149,19 +157,26 @@ fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
         let root = root(&mut parents, id);
         groups.entry(root).or_default().push(id);
     }
-    let shown = groups.into_values().filter(|ids| ids.len() > 1).map(|ids| {
-        let key = ids.iter().filter_map(|id| why.get(id)).min();
-        let key = key.and_then(|index| rows.get(*index));
+    let mut shown: Vec<Vec<Id>> = groups.into_values().filter(|ids| ids.len() > 1).collect();
+    shown.iter_mut().for_each(|ids| ids.truncate(MOST_MERGED));
+    Ok(shown)
+}
+
+fn explain(groups: &[Vec<Id>]) -> Result<Vec<Found>> {
+    let keys = keys_of(&groups.concat())?;
+    let found = groups.iter().map(|ids| {
+        let shared = |held: &BTreeSet<Id>| ids.iter().filter(|id| held.contains(id)).count() > 1;
+        let key = keys.iter().find(|(_, held)| shared(held));
         let (reason, shared) = key
             .and_then(|(key, _)| key.split_once(':'))
             .unwrap_or_default();
         Found {
             reason: reason.to_owned(),
             shared: shared.to_owned(),
-            ids: ids.into_iter().take(MOST_MERGED).collect(),
+            ids: ids.clone(),
         }
     });
-    Ok(shown.collect())
+    Ok(found.collect())
 }
 
 fn member(books: &Books, held: &Held) -> Result<Member> {
@@ -232,16 +247,14 @@ pub fn suggestions(books: &Books, person: &str, page: usize) -> Result<Groups> {
     let found = find(books, person)?;
     let pages = found.len().div_ceil(PER_PAGE);
     let page = page.min(pages.saturating_sub(1));
-    let shown = found.iter().skip(page * PER_PAGE).take(PER_PAGE);
-    let shown: Vec<Found> = shown
-        .map(|one| Found {
-            ids: one.ids.clone(),
-            reason: one.reason.clone(),
-            shared: one.shared.clone(),
-        })
+    let shown: Vec<Vec<Id>> = found
+        .iter()
+        .skip(page * PER_PAGE)
+        .take(PER_PAGE)
+        .cloned()
         .collect();
     Ok(Groups {
-        groups: grouped(books, &shown)?,
+        groups: grouped(books, &explain(&shown)?)?,
         total: found.len(),
         page,
         pages,
@@ -328,14 +341,14 @@ pub fn merge_all(books: &Books, person: &str) -> Result<usize> {
     let step = Step::new("merged")?;
     let mut merged = 0;
     for some in found.chunks(AT_ONCE).take(10) {
-        let ids: Vec<Id> = some.iter().flat_map(|one| one.ids.clone()).collect();
+        let ids: Vec<Id> = some.concat();
         let mut held: BTreeMap<Id, Held> = change::held(books, &ids)?
             .into_iter()
             .map(|one| (one.old.id, one))
             .collect();
         let mut plan = Plan::new();
         for one in some {
-            let members: Vec<Held> = one.ids.iter().filter_map(|id| held.remove(id)).collect();
+            let members: Vec<Held> = one.iter().filter_map(|id| held.remove(id)).collect();
             if members.len() < 2 || members.iter().any(|one| one.node().is_err()) {
                 continue;
             }

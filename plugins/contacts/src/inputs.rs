@@ -91,6 +91,25 @@ pub struct IdsQuery {
 }
 
 #[data]
+pub struct AddressQuery {
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub ids: String,
+}
+
+impl AddressQuery {
+    pub fn ids(&self) -> Vec<Id> {
+        numbers(&self.ids)
+    }
+}
+
+pub fn numbers(list: &str) -> Vec<Id> {
+    let found = list.split(',').filter_map(|id| id.parse::<i64>().ok());
+    found.map(Id::from).collect()
+}
+
+#[data]
 pub struct TextQuery {
     #[serde(default)]
     pub q: String,

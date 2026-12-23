@@ -1,5 +1,6 @@
 import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach } from '../parts/Details.tsx'
+import { Letters } from '../parts/Letters.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
 import { PersonHistory } from '../parts/PersonHistory.tsx'
 import { Portrait } from '../parts/Portrait.tsx'
@@ -98,6 +99,7 @@ export function Person({ frame, person }: PersonData) {
       <Reach fields={person.fields} />
       <More fields={person.fields} />
       <Notes person={person} act={act} />
+      {person.fields.emails.length > 0 ? <Letters id={person.id} act={act} /> : null}
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">
           {fill(t('person.book'), { book: person.book_name })}

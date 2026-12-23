@@ -73,3 +73,21 @@ export function changes(before: Fields, after: Fields): Partial<Fields> {
   const names = Object.keys(before) as (keyof Fields)[]
   return Object.fromEntries(names.filter((name) => JSON.stringify(before[name]) !== JSON.stringify(after[name])).map((name) => [name, after[name]]))
 }
+
+const MOST_IN_LINK = 1900
+const MOST_IN_FIELD = 15_000
+
+export function inFields(addresses: string[]): string[] {
+  const fields: string[] = []
+  for (const address of addresses) {
+    const last = fields.at(-1)
+    if (last === undefined || last.length + address.length > MOST_IN_FIELD) fields.push(address)
+    else fields[fields.length - 1] = `${last}, ${address}`
+  }
+  return fields
+}
+
+export function mailToAll(addresses: string[]): string | null {
+  const href = `mailto:?bcc=${addresses.map(encodeURIComponent).join(',')}`
+  return addresses.length === 0 || href.length > MOST_IN_LINK ? null : href
+}

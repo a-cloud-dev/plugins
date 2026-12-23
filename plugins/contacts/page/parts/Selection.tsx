@@ -1,4 +1,5 @@
 import { Button, Checkbox, IconButton, Menu, NameField, Popover, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { WriteTo } from './WriteTo.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import type { Act } from '../shared/act.ts'
 import { count, fill, type Texts } from '../shared/format.ts'
@@ -6,7 +7,7 @@ import { listPath, withQuery } from '../shared/paths.ts'
 import { canWrite, type Book, type FrameData, type Query, type Row as Person } from '../shared/types.ts'
 
 type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void }
-type Opened = 'delete' | null
+type Opened = 'delete' | 'mail' | null
 
 const FORMATS = ['vcard', 'google', 'outlook']
 
@@ -46,6 +47,7 @@ function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | '
 
 function entries(t: Texts, others: Book[]) {
   return [
+    { id: 'mail', label: t('mail.write'), icon: 'inbox' as const },
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
     ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
@@ -71,7 +73,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
   }
   const choose = (item: string) => {
     const [action, book] = item.split(':', 2)
-    if (action === 'delete') return open('delete')
+    if (action === 'delete' || action === 'mail') return open(action)
     if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
     if (action === 'export') return void act.run('post', '/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
@@ -91,6 +93,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
         {ids.length > 1 && ids.length <= 20 ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
         <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
       </Row>
+      {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { ids: ids.join(',') })} act={act} onClose={() => open(null)} /> : null}
       {opened === 'delete' ? (
         <Confirm
           question={fill(t(ids.length === 1 ? 'delete.sure.one' : 'delete.sure'), { n: count(t, ids.length) })}
