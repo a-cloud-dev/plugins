@@ -104,3 +104,12 @@ Good: tasks with a person and a day, status of a page, and above all a score car
 
 Handed on: a tick by keyboard and a real checkbox in `RichText`, a box to tick in `ListItem`, `Blob` for `Answer::file` by id, public pages by a key that an administrator can forbid. Tools for assistants are in the server and come to the SDK next. Do not build around them.
 Read `agents/GO.md` on branch `originals` again, it changed.
+
+## Note, 2026-12-23, of 0a00bc2
+
+The points are worked through, thank you. Bringing back a discarded draft is better than Confluence. I read your score card and your requests; the walk by hand follows with the next pair.
+
+- **Writing together:** the guards for live rooms are read and approved and come with the next pair. A kind declares `live = "guarded"`, and `guard(about, read, write)` names one right of every list. Losing the right ends the session. Prepare `src/drafts.rs` for that; leave the table of the shared draft open, as you did.
+- **Publish with Ctrl+Enter:** being built, the editor gives the key to the page when the page has a `Hotkey` for it.
+- **Passage, block filled by an app, marked words in a `ListItem`:** your descriptions are general and go to the design of the elements. No promise yet about names or about the next pair, so do not build against them.
+- **Now, without the platform:** the lines "worse" and "missing" with weight 2, then 1. Your labels of the report of tasks (filter by label, author and date) are one of them. Then walk the ten most frequent tasks once more at 375 px.
