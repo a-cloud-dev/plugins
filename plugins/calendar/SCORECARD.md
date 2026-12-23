@@ -26,7 +26,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Dark theme, density (15240542, 15619910) | 2 | equal | **B** both; compact shows a third more hours |
 | Without a connection (1340696) | 1 | missing | |
 | Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
-| How the time was spent (10738043) | 1 | worse | **B** the week by calendar, with others, beside the working hours, overlapping events counted once; `surface/app/state/spent.test.ts`. Not by colour, and not over a month |
+| How the time was spent (10738043) | 1 | equal | **B** a week or a month, by calendar or by colour, with others, beside the working hours, overlapping events counted once; `surface/app/state/spent.test.ts`. |
 
 ## Writing
 
