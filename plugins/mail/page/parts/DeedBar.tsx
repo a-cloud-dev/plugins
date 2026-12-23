@@ -12,7 +12,7 @@ export type Run = (act: Act, value?: string, name?: string) => void
 type Props = { frame: Frame; place: string; labels: string[]; unread: boolean; muted: boolean; asked: Asked; ask: (asked: Asked) => void; run: Run; teller: Teller; here: string; narrow: boolean }
 type MenuItems = Parameters<typeof Menu>[0]['items']
 
-const ICONS: Partial<Record<Act, IconName>> = { archive: 'package', trash: 'trash', delete: 'trash', inbox: 'inbox', unsnooze: 'inbox' }
+const ICONS: Partial<Record<Act, IconName>> = { archive: 'archive', trash: 'trash', delete: 'trash', inbox: 'inbox', unsnooze: 'inbox' }
 
 type Picking = Omit<Props, 'teller' | 'here' | 'unread' | 'muted' | 'narrow'>
 
@@ -78,7 +78,7 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
     ...(isAway || place === 'snoozed' ? [] : [{ id: 'snooze', label: t('act.snooze'), icon: 'clock' as const }]),
     { id: 'move', label: t('act.move'), icon: 'folder' },
     { id: 'label', label: t('act.label'), icon: 'tag' },
-    ...(isAway ? [] : [{ id: 'spam', label: t('act.spam'), icon: 'flag' as const }]),
+    ...(isAway ? [] : [{ id: 'spam', label: t('act.spam'), icon: 'spam' as const }]),
   ]
   const more: MenuItems = [
     ...(narrow ? picks : []),
@@ -92,7 +92,7 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
       {direct.map((act) => (
         <IconButton key={act} icon={ICONS[act] ?? 'check'} label={t(`act.${act}`)} onPress={() => run(act)} />
       ))}
-      {isAway || narrow ? null : <IconButton icon="flag" label={t('act.spam')} onPress={() => run('spam')} />}
+      {isAway || narrow ? null : <IconButton icon="spam" label={t('act.spam')} onPress={() => run('spam')} />}
       <IconButton icon="eye" label={unread ? t('act.read') : t('act.unread')} onPress={() => run(unread ? 'read' : 'unread')} />
       {isAway || narrow || place === 'snoozed' ? null : <SnoozeMenu run={run} ask={ask} />}
       {narrow ? null : <IconButton icon="folder" label={t('act.move')} pressed={asked === 'move'} onPress={() => ask(asked === 'move' ? '' : 'move')} />}

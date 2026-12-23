@@ -11,11 +11,11 @@ export const SPOTS: Spot[] = [
   { place: 'inbox', icon: 'inbox', count: unread('inbox') },
   { place: 'starred', icon: 'star' },
   { place: 'snoozed', icon: 'clock', count: (frame) => frame.snoozed },
-  { place: 'sent', icon: 'upload' },
+  { place: 'sent', icon: 'send' },
   { place: 'drafts', icon: 'edit', count: (frame) => total('drafts')(frame) },
   { place: 'scheduled', icon: 'calendar', count: (frame) => frame.scheduled },
   { place: 'all', icon: 'package' },
-  { place: 'spam', icon: 'flag', count: unread('spam') },
+  { place: 'spam', icon: 'spam', count: unread('spam') },
   { place: 'trash', icon: 'trash' },
 ]
 

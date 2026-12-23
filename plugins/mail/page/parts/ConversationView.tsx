@@ -96,7 +96,7 @@ function topOf(t: Texts, { frame, open, box }: Props): LettersTop {
 }
 
 export function ConversationView(props: Props) {
-  const { frame, open, box, teller, bar, narrow, written, onAnswer, onFilter, onSeen, onKey, onWidth } = props
+  const { frame, open, box, teller, bar, narrow, written, onAnswer, onFilter, onSeen, onKey } = props
   const t = useT()
   const { shut, setShut } = useOpened(open, box)
   const messages = open.messages.filter((message) => !written?.drafts.includes(message.id))
@@ -114,7 +114,7 @@ export function ConversationView(props: Props) {
     setShut(shut.filter((one) => one !== id))
     if (!message?.body) void box.show([...shownIds(open), id], false)
   }
-  const heard = { onKey, onWidth, on: { open: show, back: box.close, previous: () => box.open(box.beside(-1)), next: () => box.open(box.beside(1)) } }
+  const heard = { onKey, on: { open: show, back: box.close, previous: () => box.open(box.beside(-1)), next: () => box.open(box.beside(1)) } }
   const after = written && messages.some((message) => message.id === written.after && isOpen(message)) ? written.after : last
   return (
     <Stack gap={2}>
@@ -133,7 +133,7 @@ export function ConversationView(props: Props) {
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} teller={teller} onKey={onKey} onWidth={onWidth} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} teller={teller} onKey={onKey} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

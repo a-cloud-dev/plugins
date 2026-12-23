@@ -24,7 +24,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 2. The password goes only to this server, and the page of the administrator shows whether the last sign-in worked.
 3. Later the same for a mailbox elsewhere that is fetched by IMAP; there each person enters their own server.
 
-**A window that stays:** a message being written stays while the person looks something up in Files or the calendar; its text, its upload and the saving every 2 seconds go on; closing the tab asks when something is not saved. Webhooks: mail needs none.
+**A window that stays:** answered with `keep` on `DockWindow`, in use since 5aec211c. One wish left: the browser asks before every reload while a kept window is open, also when everything in it is saved; it should ask only for `unsaved`.
 
 ## 1. A key that belongs to one window
 
@@ -96,9 +96,9 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 ## 12. For the look of a mail program
 
 - **Frame of a conversation:** drawn in a surface of our own now (`letters`). A surface is at least 80 px high, so a line of 56 px has to be stretched. Wished: 32 px as the lowest height.
-- **Signs:** `archive`, `arrow-left`, `chevron-left`, `chevron-right`, `chevron-down`, `reply`, `reply-all`, `forward`. Until then archive is the parcel in the bar, and the arrows are drawn in the line of the subject.
+- **Signs:** answered, `archive`, `reply`, `reply-all`, `forward`, `send` and `spam` are in use.
 - **Bringing something into view:** a page cannot scroll to an element. An answer whose place was on the screen can still have "Send" below the window, measured at 780 px height. Wished: `scrollTo` for an element, or a row that stays at the lower edge.
-- **Width:** a page does not know whether it is on a phone; ours learns it from a surface after the first drawing. Wished: `useNarrow()`.
+- **Width:** answered, `useNarrow()` is in use.
 - **Small formatting bar:** `RichText` with a choice of tools. For mail: bold, italic, underline, colour, lists, quote, link, remove formatting, on one line, best placed below the text.
 - **Fields without a label above:** `TextField` with the name inside or at the left, still read out.
 - **Attach as a sign:** `FileField` draws a label and a wide button. Its label is empty here, so the group has no name for screen readers. Wished: a form of `IconButton` that opens the file choice.

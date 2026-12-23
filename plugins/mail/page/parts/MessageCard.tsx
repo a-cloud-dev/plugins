@@ -68,9 +68,9 @@ export function closedOf(t: Texts, message: Message): ClosedLetter {
 function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   const items: MenuItems = [
     ...(last ? [] : [{ id: 'fold', label: t('message.fold') }]),
-    { id: 'reply', label: t('reply') },
-    { id: 'all', label: t('reply.all') },
-    { id: 'forward', label: t('forward') },
+    { id: 'reply', label: t('reply'), icon: 'reply' },
+    { id: 'all', label: t('reply.all'), icon: 'reply-all' },
+    { id: 'forward', label: t('forward'), icon: 'forward' },
     { id: 'unread', label: t('act.unread.from'), icon: 'eye', separator: true },
     { id: message.kind === 'trash' ? 'delete' : 'trash', label: t(message.kind === 'trash' ? 'message.delete' : 'message.trash'), icon: 'trash' },
     { id: 'original', label: t('original'), icon: 'file' },
@@ -84,7 +84,7 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   ]
 }
 
-function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, onAct, onFold, onKey, onWidth }: Props & { facts: boolean; onFacts: () => void }) {
+function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void }) {
   const t = useT()
   const { from, mine } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me') : firstName(one)))
@@ -109,7 +109,7 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, o
   }
   return (
     <Row gap={1}>
-      <Letters data={{ top: null, closed: [], head, line: ruled ? 'above' : '' }} on={{ facts: onFacts, star: () => onAct('star'), answer: () => onAnswer(first) }} onKey={onKey} onWidth={onWidth} />
+      <Letters data={{ top: null, closed: [], head, line: ruled ? 'above' : '' }} on={{ facts: onFacts, star: () => onAct('star'), answer: () => onAnswer(first) }} onKey={onKey} />
       <Menu label={t('more')} icon="more" items={menuOf(t, message, last)} onChoose={choose} />
     </Row>
   )

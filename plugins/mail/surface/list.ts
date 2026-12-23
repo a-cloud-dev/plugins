@@ -1,6 +1,6 @@
 import './list.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { isKey, tellWidth } from './list/parts.ts'
+import { isKey } from './list/parts.ts'
 import { drawRow, heading } from './list/row.ts'
 import { swipes } from './list/swipe.ts'
 import type { ListData, Tell } from './list/types.ts'
@@ -107,7 +107,6 @@ export default function draw(surface: SurfaceArea<ListData>): void {
 
   list.addEventListener('scroll', look, { passive: true })
   followWidth()
-  tellWidth((type, data) => surface.send(type, data))
   hearKeys(tell)
   surface.onData((data) => {
     if (data.rows.length < asked) asked = 0

@@ -14,6 +14,7 @@ export function useWindows() {
   const [last, setLast] = useShared('windows.last', 0)
   const [inline, setInline] = useShared('windows.inline', false)
   const [stirred, setStirred] = useShared('windows.stirred', 0)
+  const [here, setHere] = useShared('windows.here', '/')
   const [gone, setGone] = useShared<Gone>('windows.gone', null)
 
   const change = (id: number, changes: Partial<Item>) => setItems((held) => held.map((one) => (one.id === id ? { ...one, ...changes } : one)))
@@ -33,9 +34,11 @@ export function useWindows() {
     last,
     stirred,
     gone,
+    here,
     isWriting: count > 0,
     isAlone: count === 1,
     setInline,
+    setHere,
     open,
     show,
     change,

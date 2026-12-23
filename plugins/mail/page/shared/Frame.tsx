@@ -102,9 +102,8 @@ export function Frame({ title, frame, place, here, teller, onCompose, tools, chi
   const t = useT()
   const [asked, setAsked] = useState<'label' | 'folder' | ''>('')
   const unread = frame.folders.find((folder) => folder.kind === 'inbox')?.unread ?? 0
-  const name = placeName(t, frame, place) || title
   return (
-    <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)}) – ${name}` : title} settings={setupPath('general')}>
+    <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')}>
       <AppHeader title={title}>{tools}</AppHeader>
       <NavAction label={t('compose')} icon="edit" onPress={onCompose} />
       <Spots frame={frame} place={place} />

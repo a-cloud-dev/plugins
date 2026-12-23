@@ -56,7 +56,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Attach files | = 20 MiB, Gmail 25 MB | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 3 | Undo send, 5 to 30 seconds (2819488) | = up to 30 seconds | `writing::it_is_too_late_once_it_left`, walk |
 | 3 | Ctrl+Enter sends | = from the text too; with several windows open it asks to press Send in the right one, core request 1 | `page: two messages are written side by side…`, walk |
-| 2 | Several messages at a time, small and full window | = the windows stay while one walks through Mail | `page: two messages are written side by side…`, `page: what is being written stays…`, `page: a draft that is already open…`, `pictures/windows-1440-light.png`, `pictures/windows-768-dark.png`, walk |
+| 2 | Several messages at a time, small and full window | ⬆ the windows stay while one walks through Mail, and one stays as a pill in every other app and leads back to the same place; in Gmail leaving the page ends writing | `page: two messages are written side by side…`, `page: a window stays while the person is in another app…`, walk on 5aec211c, `page: what is being written stays…`, `page: a draft that is already open…`, `pictures/windows-1440-light.png`, `pictures/windows-768-dark.png`, walk |
 | 2 | Send later (9214606) | = | `writing::a_message_waits_until_its_time` |
 | 2 | Question about a forgotten attachment or subject | = | `page: writing without a subject…`, walk |
 | 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |

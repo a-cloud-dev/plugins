@@ -26,6 +26,11 @@ test('an answer whose place was never in sight opens in a window', async () => {
   expect(chosen(page, 'To')).toEqual(['lena@example.com'])
 })
 
+test('a window stays while the person is in another app, and leads back to where they were', async () => {
+  const page = await mail({ compose: 'lena@example.com', place: 'starred' })
+  expect(page.find('DockWindow').props.keep).toEqual({ to: '/?in=starred' })
+})
+
 test('writing without a subject or a forgotten file asks first', async () => {
   const page = await mail({ compose: 'lena@example.com' }, (visit): Reply => (visit.path === '/send' ? { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } } : visit.path === '/drafts' ? { value: { draft: '3', line: 'l', files: [], split: false, lost: [] } } : {}))
   await page.fire(page.find('RichText', 'Message'), 'change', doc('The list is attached.'))

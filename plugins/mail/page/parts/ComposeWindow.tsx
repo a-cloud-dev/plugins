@@ -36,6 +36,7 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
       title={writing.subject || t(`compose.${writing.title}`)}
       size={size}
       unsaved={state === 'dirty' || state === 'saving'}
+      keep={{ to: windows.here }}
       onSize={(next) => windows.change(id, { size: next })}
       onClose={() => void compose.close().then((closed) => (closed ? done() : undefined))}
     >

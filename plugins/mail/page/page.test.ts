@@ -69,7 +69,7 @@ test('a label is given from the picker', async () => {
 test('a phone keeps the most used commands and puts the rest into the menu', async () => {
   const page = await mail({ open })
   expect(page.all('IconButton').map((button) => button.props.label)).toContain('Move to')
-  await page.fire(page.find('Surface', 'Messages in this conversation'), 'message', { type: 'narrow', data: true })
+  await page.resize(true)
   const names = page.all('IconButton').map((button) => button.props.label)
   expect(names).toContain('Archive')
   expect(names).not.toContain('Move to')
@@ -187,7 +187,7 @@ test('the navigation takes any count, and nothing unread shows none', async () =
   expect((await inbox(0))[0]).toBeUndefined()
   const [count, title] = await inbox(2500000)
   expect(count).toBe(2500000)
-  expect(title).toContain('(2,500,000)')
+  expect(title).toBe('Inbox (2,500,000)')
 })
 
 test('who is important can be said where the inbox is sorted by it', async () => {

@@ -1,4 +1,4 @@
-import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, Hotkey, Row, Stack, Text, useEffect, useNarrow, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { ComposeBelow } from '../parts/ComposeBelow.tsx'
 import { ConversationView } from '../parts/ConversationView.tsx'
 import { DeedBar, type Asked } from '../parts/DeedBar.tsx'
@@ -78,7 +78,7 @@ export function Mail(view: View) {
   const [help, setHelp] = useState(false)
   const [focus, setFocus] = useState(0)
   const [hear] = useState(listener)
-  const [narrow, onWidth] = useState(false)
+  const narrow = useNarrow()
   useLearning(frame.person)
 
   useArrival(view, opener, teller)
@@ -99,18 +99,19 @@ export function Mail(view: View) {
 
   const here = mailPath(box.where, { open: open?.id ?? '' })
   const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow && open !== null} />
+  useEffect(() => windows.setHere(here), [here])
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
-      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} onWidth={onWidth} />}
+      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
   const { writing } = compose
   const isBeside = !narrow && open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
   const toWindow = useInline({ frame, compose, windows, isBeside, open: open?.id ?? '', refresh: box.refresh })
   const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} onLeave={toWindow} /> } : null
-  const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onWidth={onWidth} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
+  const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
     <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => opener.begin(frame)} tools={narrow && open && !isSplit ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />}>

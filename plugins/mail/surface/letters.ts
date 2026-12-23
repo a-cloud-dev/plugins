@@ -1,7 +1,7 @@
 import './letters.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { icon, type Glyph } from './list/icons.ts'
-import { isKey, made, tagged, tellWidth } from './list/parts.ts'
+import { isKey, made, tagged } from './list/parts.ts'
 import type { ClosedLetter, LetterHead, LettersData, LettersTop } from './list/types.ts'
 
 type Send = (type: string, data?: string) => void
@@ -94,7 +94,6 @@ export default function draw(surface: SurfaceArea<LettersData>): void {
   addEventListener('keydown', (event) => {
     if (isKey(event) && event.key.length === 1) send('key', event.key)
   })
-  tellWidth((type, data) => surface.send(type, data))
   surface.onData(drawAll)
   drawAll(surface.data)
 }
