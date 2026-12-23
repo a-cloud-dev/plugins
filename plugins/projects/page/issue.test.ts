@@ -137,3 +137,31 @@ test('all files are fetched in one download', async () => {
   expect(packed.find('FileLink', 'WEB-1.zip').props.file).toBe('all-files')
   packed.close()
 })
+
+test('an issue is linked to a web page, whose address may miss its beginning', async () => {
+  const link = { id: 9, title: 'Handbook', url: 'https://example.org/handbook' }
+  const page = await openPage({ view: 'ProjectBoard', data: { ...board, panel: { ...panel, detail: { ...detail, webLinks: [link] } } } })
+  const row = page.all('ListItem').find((item) => item.props.title === 'Handbook')!
+  expect(row.props.to).toBe(link.url)
+  await page.press(page.find('Button', 'Link'))
+  await page.change(page.find('Select', 'Link type'), 'web')
+  await page.change(page.find('TextField', 'Address'), 'example.org/plan')
+  void page.fire(page.all('Form').at(-1)!, 'submit', null)
+  await expect.poll(() => page.visits.at(-1)).toMatchObject({ method: 'post', path: '/weblinks', data: { place: { issue: 1 }, link: { title: '', url: 'https://example.org/plan' } } })
+  await page.fire(row, 'action', 'remove')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'delete', path: '/weblinks/9' })
+  page.close()
+})
+
+test('shortcuts of a project stand on its summary and administrators change them', async () => {
+  const shortcuts = [{ id: 3, title: 'Tides', url: 'https://example.org/tides' }]
+  const overview = { components: [], cells: [], epics: [], changes: [] }
+  const page = await openPage({ view: 'ProjectSummary', data: { frame, project, config, overview, shortcuts } })
+  expect(page.find('Section', 'Shortcuts').props.actions?.[0]?.label).toBe('Change')
+  await page.fire(page.find('Section', 'Shortcuts'), 'action', 'change')
+  await page.fire(page.all('ListItem').find((item) => item.events.includes('action'))!, 'action', 'edit')
+  await page.change(page.find('TextField', 'Name (optional)'), 'High water')
+  void page.fire(page.all('Form').at(-1)!, 'submit', null)
+  await expect.poll(() => page.visits.at(-1)).toMatchObject({ method: 'put', path: '/weblinks/3', data: { link: { title: 'High water', url: 'https://example.org/tides' }, back: '/WEB/summary' } })
+  page.close()
+})

@@ -6,6 +6,7 @@ use crate::access::{self, Level};
 use crate::names::Names;
 use crate::project::config;
 use crate::tables::Approver;
+use crate::web_links::{self, WebLinkView};
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -30,6 +31,7 @@ pub struct ReleaseView {
     pub driver_id: Option<String>,
     pub driver: Option<String>,
     pub approvers: Vec<ApproverView>,
+    pub links: Vec<WebLinkView>,
 }
 
 #[acloud::data]
@@ -86,6 +88,8 @@ pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
         let approvers = approvers.map(|entry| entry.person.clone());
         approvers.chain(v.driver_id.clone())
     }))?;
+    let ids: Vec<i64> = versions.iter().map(|v| v.id.get()).collect();
+    let mut links = web_links::of_versions(&ids)?;
     let approver = |entry: Approver| ApproverView {
         name: names.get(&entry.person),
         id: entry.person,
@@ -97,6 +101,7 @@ pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
         .map(|v| {
             let (total, done) = counts.get(&v.id.get()).copied().unwrap_or_default();
             ReleaseView {
+                links: links.remove(&v.id.get()).unwrap_or_default(),
                 id: v.id.get(),
                 name: v.name,
                 start_date: v.start_date,

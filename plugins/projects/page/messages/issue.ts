@@ -195,6 +195,16 @@ export const issue: Texts = {
     relates: ['relates to', 'hängt zusammen mit'],
     'relates.in': ['relates to', 'hängt zusammen mit'],
     remove: ['Remove link', 'Verknüpfung entfernen'],
+    web: ['Web page', 'Webseite'],
+  },
+  web: {
+    address: ['Address', 'Adresse'],
+    change: ['Change', 'Ändern'],
+    edit: ['Edit link', 'Link bearbeiten'],
+    links: ['Web links', 'Weblinks'],
+    shortcuts: ['Shortcuts', 'Kurzverweise'],
+    shortcutsHint: ['Pages everybody in this project needs.', 'Seiten, die alle in diesem Projekt brauchen.'],
+    title: ['Name (optional)', 'Name (freiwillig)'],
   },
   links: {
     '': ['Linked issues', 'Verknüpfte Vorgänge'],

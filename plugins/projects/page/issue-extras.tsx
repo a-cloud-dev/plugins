@@ -6,6 +6,9 @@ import { assigneeMark, LINK_KINDS, statusSignal, typeMark, useText } from './mod
 import type { IssueProps, PartProps } from './issue.tsx'
 import { IssueSearch } from './issue-search.tsx'
 import type { IssueRow } from './types.ts'
+import { WebLinkForm, WebLinkRows } from './web-links.tsx'
+
+const WEB = 'web'
 
 export function Subtasks({ data, back, onSubtask }: IssueProps) {
   const t = useText()
@@ -70,7 +73,13 @@ export function Links({ data, back, adding, onAdding }: PartProps) {
   const form = useForm({ kind: 'relates', issue: '', back })
   useEffect(() => { if (adding) form.setData({ back }) }, [adding, back])
   const submit = () => form.post(post(`/issues/${detail.issue.id}/links`), { onSuccess: () => { form.reset(); onAdding(false) } })
-  if (detail.links.length === 0 && !adding) return null
+  const [isWeb, setWeb] = useState(false)
+  const kinds = [...LINK_KINDS.map((kind) => ({ value: kind, label: t(`prj.link.${kind}`) })), { value: WEB, label: t('prj.link.web') }]
+  const choose = (kind: string) => {
+    setWeb(kind === WEB)
+    if (kind !== WEB) form.setData({ kind })
+  }
+  if (detail.links.length + detail.webLinks.length === 0 && !adding) return null
   return (
     <Stack gap={2}>
       <Row gap={2} align="between">
@@ -78,7 +87,7 @@ export function Links({ data, back, adding, onAdding }: PartProps) {
         {detail.mayEdit ? <IconButton icon="plus" label={t('prj.link.add')} onPress={() => onAdding(true)} /> : null}
       </Row>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <List label={t('prj.links')}>
+      {detail.links.length === 0 ? null : <List label={t('prj.links')}>
         {detail.links.map((link) => (
           <ListItem
             key={link.id}
@@ -90,13 +99,16 @@ export function Links({ data, back, adding, onAdding }: PartProps) {
             onAction={() => void act('delete', remove(`/links/${link.id}`), { back })}
           />
         ))}
-      </List>
+      </List>}
+      {detail.webLinks.length === 0 ? null : <WebLinkRows label={t('prj.web.links')} links={detail.webLinks} mayEdit={detail.mayEdit} back={back} />}
       <Dialog title={t('prj.link.add')} open={adding} onClose={() => onAdding(false)}>
-        <Form error={form.error} onSubmit={submit}>
-          <Select label={t('prj.link.kind')} value={form.data.kind} options={LINK_KINDS.map((kind) => ({ value: kind, label: t(`prj.link.${kind}`) }))} onChange={(kind) => form.setData({ kind })} />
+        <Stack gap={3}>
+        <Select label={t('prj.link.kind')} value={isWeb ? WEB : form.data.kind} options={kinds} onChange={choose} />
+        {isWeb ? <WebLinkForm place={{ issue: detail.issue.id }} back={back} onDone={() => onAdding(false)} /> : <Form error={form.error} onSubmit={submit}>
           <IssueSearch label={t('prj.link.issue')} value={form.data.issue} error={form.errors.issue} without={detail.issue.key} onChange={(issue) => form.setData({ issue })} />
           <Button type="submit" variant="filled" disabled={form.processing || form.data.issue === ''}>{t('prj.add')}</Button>
-        </Form>
+        </Form>}
+        </Stack>
       </Dialog>
     </Stack>
   )

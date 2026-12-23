@@ -1,5 +1,5 @@
 {
-  "migration": 28,
+  "migration": 29,
   "floor": 5,
   "tables": [
     {
@@ -2087,6 +2087,70 @@
         {
           "name": "user_id",
           "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "web_link",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "issue",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "version_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "fix_version",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "title",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "url",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_by",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "created_at",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,

@@ -10,6 +10,7 @@ use crate::planning::timesheet::{self, Sheet, SheetOpen};
 use crate::project::config::{self, ConfigView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
+use crate::web_links::{self, Place, WebLinkInput, WebLinkView};
 
 #[acloud::view]
 pub struct Timesheet {
@@ -43,6 +44,7 @@ pub struct ProjectSummary {
     pub project: ProjectView,
     pub config: ConfigView,
     pub overview: Overview,
+    pub shortcuts: Vec<WebLinkView>,
 }
 
 #[acloud::data]
@@ -63,6 +65,19 @@ pub struct TimeOpen {
 pub struct TimeBody {
     pub issue: String,
     pub entry: WorklogInput,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct WebLinkBody {
+    pub place: Place,
+    pub link: WebLinkInput,
+    pub back: String,
+}
+
+#[acloud::data]
+pub struct WebLinkChange {
+    pub link: WebLinkInput,
     pub back: String,
 }
 
@@ -141,6 +156,7 @@ fn show_summary(project: &str) -> Result<Answer> {
         project: directory::view(id)?,
         config: config::view(id)?,
         overview: overview::of(id)?,
+        shortcuts: web_links::list(Place::Project(id))?,
     })
 }
 
@@ -167,6 +183,7 @@ pub mod pages {
     use acloud::prelude::*;
 
     use super::{Decision, FromDrive, GoalBody, GoalsOpen, KeysBody, TimeBody, TimeOpen};
+    use super::{WebLinkBody, WebLinkChange};
     use crate::issue::{self, attach, worklogs};
     use crate::planning::calendar::CalendarOpen;
     use crate::project::change;
@@ -174,7 +191,7 @@ pub mod pages {
     use crate::screens::bodies::Back;
     use crate::screens::{IssueOpen, return_to, shown};
     use crate::search::words::{self, KnownOpen};
-    use crate::{goals, once};
+    use crate::{goals, once, web_links};
 
     #[get("/timesheet")]
     fn show_timesheet(query: Query<TimeOpen>) -> Result<Answer> {
@@ -222,6 +239,24 @@ pub mod pages {
     #[post("/issues/{id}/attachments/drive")]
     fn attach_from_drive(id: i64, input: Json<FromDrive>) -> Result<Answer> {
         attach::attach_from_drive(id, &input.node)?;
+        return_to(&input.back)
+    }
+
+    #[post("/weblinks")]
+    fn add_web_link(input: Json<WebLinkBody>) -> Result<Answer> {
+        web_links::add(input.place, &input.link)?;
+        return_to(&input.back)
+    }
+
+    #[put("/weblinks/{id}")]
+    fn change_web_link(id: i64, input: Json<WebLinkChange>) -> Result<Answer> {
+        web_links::change(id, &input.link)?;
+        return_to(&input.back)
+    }
+
+    #[delete("/weblinks/{id}")]
+    fn remove_web_link(id: i64, input: Json<Back>) -> Result<Answer> {
+        web_links::remove(id)?;
         return_to(&input.back)
     }
 

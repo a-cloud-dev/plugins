@@ -121,6 +121,7 @@ type Translate = ReturnType<typeof useText>
 
 function linkText(value: string, t: Translate): string {
   const [kind = '', key = ''] = value.split(' ')
+  if (kind === 'web') return value.slice(kind.length + 1)
   return `${t(`prj.link.${kind}`)} ${key}`
 }
 

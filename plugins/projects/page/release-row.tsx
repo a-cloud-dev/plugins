@@ -4,11 +4,13 @@ import { listAddress } from './address.ts'
 import { dateOf, useText } from './model.ts'
 import type { ProjectView, Release } from './types.ts'
 
-type RowProps = { release: Release; project: ProjectView; me: string; onEdit?: () => void; onRelease?: () => void; onDecide: (state: string) => void }
+const SHOWN_LINKS = 2
+
+type RowProps = { release: Release; project: ProjectView; me: string; onEdit?: () => void; onRelease?: () => void; onLinks?: () => void; onDecide: (state: string) => void }
 
 type Action = NonNullable<ComponentProps<'ListItem'>['actions']>[number]
 
-export function ReleaseRow({ release, project, me, onEdit, onRelease, onDecide }: RowProps) {
+export function ReleaseRow({ release, project, me, onEdit, onRelease, onLinks, onDecide }: RowProps) {
   const t = useText()
   const visit = useTurn()
   const { name, approvers, driver } = release
@@ -18,6 +20,7 @@ export function ReleaseRow({ release, project, me, onEdit, onRelease, onDecide }
   const mine = approvers.find((entry) => entry.id === me)
   const approval: Mark[] = approvers.length === 0 ? [] : [{ kind: 'chip', label: declined.length > 0 ? t('prj.release.declinedBy', { names: declined.slice(0, 2).join(', ') }) : t('prj.release.approvals', { done: approved, total: approvers.length }), signal: declined.length > 0 ? 'red' : approved === approvers.length ? 'green' : 'amber' }]
   const trailing: Mark[] = [
+    ...release.links.slice(0, SHOWN_LINKS).map((link): Mark => ({ kind: 'tag', icon: 'link', label: link.title, to: link.url as `https://${string}` })),
     ...approval,
     { kind: 'progress', value: release.total === 0 ? 0 : release.done / release.total, label: progress },
     ...(release.archived || release.released ? [{ kind: 'chip', label: t(release.archived ? 'prj.release.archived' : 'prj.release.released'), signal: release.released ? 'green' : 'gray' } as const] : []),
@@ -28,10 +31,12 @@ export function ReleaseRow({ release, project, me, onEdit, onRelease, onDecide }
   const actions: Action[] = [
     ...(mine ? decisions : []),
     ...(onRelease ? [{ id: 'release', icon: 'rocket', label: `${t(release.released ? 'prj.version.unrelease' : 'prj.version.release')}: ${name}`, pressed: release.released } as const] : []),
+    ...(onLinks ? [{ id: 'links', icon: 'link', label: `${t('prj.web.links')}: ${name}` } as const] : []),
     ...(onEdit ? [{ id: 'edit', icon: 'edit', label: `${t('prj.release.edit')}: ${name}` } as const] : []),
   ]
   const choose = (id: string) => {
     if (id === 'edit') return onEdit?.()
+    if (id === 'links') return onLinks?.()
     if (id === 'release') return onRelease?.()
     onDecide(id)
   }

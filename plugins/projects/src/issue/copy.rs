@@ -117,6 +117,7 @@ pub fn run(id: i64, input: &CopyInput) -> Result<Loaded> {
     }
     if input.links {
         links(id, copy)?;
+        crate::web_links::copy(id, copy)?;
     }
     IssueLink::insert(NewIssueLink {
         from_id: copy,

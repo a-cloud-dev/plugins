@@ -142,6 +142,7 @@ export type Detail = {
   versionIds: number[]
   values: Record<string, unknown>
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
+  webLinks: WebLink[]
   watchers: Person[]
   watching: boolean
   votes: number
@@ -157,7 +158,9 @@ export type Detail = {
 
 export type PanelData = { me: string; detail: Detail; project: ProjectView; config: Config; people: Person[] }
 
-export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number; driverId: string | null; driver: string | null; approvers: Approver[] }
+export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number; driverId: string | null; driver: string | null; approvers: Approver[]; links: WebLink[] }
+
+export type WebLink = { id: number; title: string; url: string }
 
 export type Approver = { id: string; name: string | null; state: string; at: number | null }
 

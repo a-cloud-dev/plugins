@@ -1,14 +1,15 @@
-import { Chart, List, ListItem, Section, Stack, Surface, useState, type Mark, type Signal } from '@a-cloud/ui'
+import { Chart, List, ListItem, Section, Stack, Surface, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Changes } from './changes.tsx'
-import { priorityMark, PRIORITIES, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { priorityMark, PRIORITIES, ROLE, statusSignal, typeMark, usePlural, useText } from './model.ts'
 import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { fits, isNarrowed, narrowedQuery, NONE, SummaryFilter } from './summary-filter.tsx'
-import type { Config, Frame, OverviewData, ProjectView } from './types.ts'
+import type { Config, Frame, OverviewData, ProjectView, WebLink } from './types.ts'
+import { WebLinkDialog, WebLinkRows } from './web-links.tsx'
 
 const MOST_PEOPLE = 10
 const COUNTS = [
@@ -109,7 +110,20 @@ function Components({ components, onOpen }: { components: OverviewData['componen
   )
 }
 
-export function ProjectSummary({ frame, project, config, overview }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData }) {
+function Shortcuts({ project, shortcuts, back }: { project: ProjectView; shortcuts: WebLink[]; back: string }) {
+  const t = useText()
+  const [changing, setChanging] = useState(false)
+  const isAdmin = project.role >= ROLE.admin && !project.archived
+  if (shortcuts.length === 0 && !isAdmin) return null
+  return (
+    <Section title={t('prj.web.shortcuts')} {...(isAdmin ? { actions: [{ id: 'change', label: t(shortcuts.length === 0 ? 'prj.add' : 'prj.web.change') }], onAction: () => setChanging(true) } : {})}>
+      {shortcuts.length === 0 ? <Text tone="muted">{t('prj.web.shortcutsHint')}</Text> : <WebLinkRows label={t('prj.web.shortcuts')} links={shortcuts} mayEdit={false} back={back} />}
+      {changing ? <WebLinkDialog title={t('prj.web.shortcuts')} place={{ project: project.id }} links={shortcuts} back={back} onClose={() => setChanging(false)} /> : null}
+    </Section>
+  )
+}
+
+export function ProjectSummary({ frame, project, config, overview, shortcuts = [] }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData; shortcuts?: WebLink[] }) {
   const t = useText()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -119,6 +133,7 @@ export function ProjectSummary({ frame, project, config, overview }: { frame: Fr
   const counts = Object.fromEntries(COUNTS.map(({ id }) => [id, cells.reduce((sum, cell) => sum + cell[id], 0)])) as Counts
   const list = (q: string) => void visit('get', listAddress(`/${project.key}/issues`, { q: narrowedQuery(q, chosen, overview.cells, config.types) }))
   const { statuses, priorities, types, people } = linesOf(cells, config, t)
+  const own = <Shortcuts project={project} shortcuts={shortcuts} back={back} />
   return (
     <Shell frame={frame} title={project.name} active="summary" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="summary" back={back} />
@@ -131,12 +146,14 @@ export function ProjectSummary({ frame, project, config, overview }: { frame: Fr
             <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>
           <Stack gap={4}>
+            {shortcuts.length > 0 ? own : null}
             <Section title={t('prj.summary.changes')}>
               <Changes label={t('prj.summary.changes')} changes={overview.changes.filter((change) => fits(chosen, change))} />
             </Section>
             {isNarrowed(chosen) ? null : <Epics projectKey={project.key} epics={overview.epics} />}
             {isNarrowed(chosen) ? null : <Components components={overview.components} onOpen={list} />}
             <Shares title={t('prj.summary.types')} lines={types} onOpen={list} />
+            {shortcuts.length > 0 ? null : own}
           </Stack>
         </Stack>
       </Stack>

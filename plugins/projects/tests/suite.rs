@@ -57,6 +57,8 @@ mod views;
 #[cfg(test)]
 mod waiting;
 #[cfg(test)]
+mod web_links;
+#[cfg(test)]
 mod workflow;
 #[cfg(test)]
 mod workflow_types;

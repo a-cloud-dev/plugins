@@ -14,7 +14,6 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Missing | Why | Could look like |
 | --- | --- | --- |
 | A ring in `Chart` | The share of every status, as Jira shows it; asked for in review 7. The kinds are line, bar, area and points. | `kind: 'ring'` with one series, `press` per part |
-| **Fault:** `mod+enter` in `RichText` puts a page break into the text before it saves | Seen on 6496f3cd: a comment sent with the keys has a dashed line and an empty space below it, `data-page-break` is stored. The button "Save" is fine. | the save key wins over the page break in a field |
 | Buttons in the head of a `SidePanel`, a path instead of a name | "Open on its own page" and "copy link" belong beside the key; now they stand beside the title. | `actions` as in `Section`, `path: [{ label, to }]` |
 | An `IconButton` that copies an address | Only a `Menu` entry has `copy`. | `copy` on `IconButton` |
 | A chip with a coloured ground | The kind of a status is seen at once in Jira; here it is a dot of 8 px. | `StatusChip tinted` |

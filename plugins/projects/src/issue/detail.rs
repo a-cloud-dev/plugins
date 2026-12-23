@@ -16,6 +16,7 @@ use crate::names::Names;
 use crate::project::config::TransitionView;
 use crate::project::workflow;
 use crate::tables::{Activity, Issue, IssueValue, IssueView, NewIssueView};
+use crate::web_links::{self, Place, WebLinkView};
 
 const ACTIVITY_LIMIT: usize = 300;
 
@@ -52,6 +53,7 @@ pub struct Detail {
     pub version_ids: Vec<i64>,
     pub values: BTreeMap<String, Value>,
     pub links: Vec<LinkView>,
+    pub web_links: Vec<WebLinkView>,
     pub watchers: Vec<Who>,
     pub watching: bool,
     pub votes: i64,
@@ -162,6 +164,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         version_ids: extras.versions,
         values: extras.values.into_iter().collect(),
         links: links::list(id)?,
+        web_links: web_links::list(Place::Issue(id))?,
         watchers,
         watching,
         votes: extras.voters.len() as i64,

@@ -35,4 +35,5 @@ mod source;
 pub mod tables;
 mod transfer;
 mod waiting;
+mod web_links;
 mod work;

@@ -9,12 +9,14 @@ import { Shell } from './shell.tsx'
 import { ReleaseDialog, type Save } from './release-dialog.tsx'
 import { ReleaseRow } from './release-row.tsx'
 import type { Frame, Person, ProjectView, Release } from './types.ts'
+import { WebLinkDialog } from './web-links.tsx'
 
 export function ProjectReleases({ frame, project, releases, people }: { frame: Frame; project: ProjectView; releases: Release[]; people: Person[] }) {
   const t = useText()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [editing, setEditing] = useState<{ release: Release | null } | null>(null)
+  const [linking, setLinking] = useState<number | null>(null)
   const [dropping, setDropping] = useState<Release | null>(null)
   const [archived, setArchived] = useState(false)
   const back = get(`/${project.key}/releases`)
@@ -23,6 +25,7 @@ export function ProjectReleases({ frame, project, releases, people }: { frame: F
   const change: Save = (body) => act('post', post(`/${project.key}/config`), { change: body, back })
   const decide = (release: Release, state: string) => void act('put', put(`/${project.key}/releases/${release.id}/approval`), { state, back })
   const create = isAdmin ? <Button variant="filled" onPress={() => setEditing({ release: null })}>{t('prj.release.new')}</Button> : null
+  const linked = releases.find((release) => release.id === linking)
   return (
     <Shell frame={frame} title={project.name} active="releases" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="releases" back={back} />
@@ -44,11 +47,13 @@ export function ProjectReleases({ frame, project, releases, people }: { frame: F
               me={frame.me}
               onEdit={isAdmin ? () => setEditing({ release }) : undefined}
               onRelease={isAdmin ? () => void change({ action: 'releaseVersion', id: release.id, released: !release.released }) : undefined}
+              onLinks={isAdmin || release.links.length > 0 ? () => setLinking(release.id) : undefined}
               onDecide={(state) => decide(release, state)}
             />
           ))}
         </List>
       )}
+      {linked ? <WebLinkDialog title={`${t('prj.web.links')}: ${linked.name}`} place={{ version: linked.id }} links={linked.links} mayEdit={isAdmin} back={back} onClose={() => setLinking(null)} /> : null}
       {editing ? <ReleaseDialog people={people} release={editing.release} error={error} onSave={change} onDelete={() => { setDropping(editing.release); setEditing(null) }} onClose={() => setEditing(null)} /> : null}
       <Dialog title={`${t('prj.delete')}: ${dropping?.name ?? ''}`} description={t('prj.release.deleteHint')} open={dropping !== null} onClose={() => setDropping(null)}>
         <Buttons label={t('prj.delete')} danger onYes={() => { if (dropping) void change({ action: 'deleteVersion', id: dropping.id }); setDropping(null) }} onClose={() => setDropping(null)} />

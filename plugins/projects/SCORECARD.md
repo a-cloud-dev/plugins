@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 48 equal, 12 worse and 6 missing. The page has 139,668 bytes when compressed, of 250 KB, the built plugin 4,217,449. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 180 tests of the server and 76 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 140,803 bytes when compressed, of 250 KB, the built plugin 4,261,148. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 182 tests of the server and 78 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -52,7 +52,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
 | Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, B: capacity, trying out before saving. No program board, no releases over projects, no calendar of a plan |
-| Releases. *Release a version*°, *Check the progress of a version*° | 2 | worse | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. No related links: links to the web can be built now |
+| Releases. *Release a version*°, *Check the progress of a version*° | 2 | equal | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. Related pages stand as links on the release (`tests/web_links.rs`) |
 | Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
 
@@ -110,7 +110,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B: four, Jira has dozens; ours can bring an example |
 | Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files, questions that depend on an answer; somebody without access hands in, sees how it is doing and nothing else; `17-forms`, `17-forms-question`. Nobody without an account |
-| Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | missing | can be built |
+| Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | equal | `tests/web_links.rs`, `page/issue.test.ts`, B: administrators add, change and remove them, everybody finds them on the summary; `20-shortcuts`. There they stand in the side bar of the project |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
 | Webhooks, coding tools. *Integrate your work items and development tools* | 1 | missing | stage 5 |
 
@@ -122,7 +122,6 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Query, `membersOf` (3) | platform: members of a group |
 | Summary, ring (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
-| Releases, related links (2) | us |
 | Automation, web requests (2) | platform: servers an administrator adds |
 | Forms without an account (2) | platform: pages without sign-in |
 | Development panel (2) | platform: webhooks from outside |
@@ -130,7 +129,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
 | 5,000 on a board (1) | platform: longer messages |
-| Points per person, plan, export, import, templates, shortcuts, webhooks (1) | us |
+| Points per person, plan, export, import, templates (1) | us |
 
 ## Effort of the main tasks
 
