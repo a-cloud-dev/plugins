@@ -5,6 +5,8 @@ Decided by the owner on 2026-12-23: Microsoft Word, Excel and PowerPoint are the
 ## What you build
 One plugin `office` in `plugins/office`, branch `app/office`, with documents, sheets and slides. Layout, order of commands, dialogs, shortcuts and habits follow Microsoft Office, so that somebody who knows it finds everything at once: the title bar with name and state of saving, the ribbon with the tabs of the original (Home, Insert, Layout, References, Review, View; Formulas and Data; Design, Transitions, Animations, Slide Show), tabs that appear for a chosen picture, table or chart, ruler, formula bar, sheet tabs, slide list, notes, status bar with zoom and counts. Own name, own logo, own icons, own words: nothing of Microsoft is copied, neither code nor icons, texts, templates or fonts. The model is public documentation and the ISO 29500 standard.
 
+**`office-layout.md` beside this file says tab by tab and group by group where everything stands. It is binding.**
+
 ## Engines
 | App | Library | Commit |
 | --- | --- | --- |
@@ -23,7 +25,7 @@ One plugin `office` in `plugins/office`, branch `app/office`, with documents, sh
 ## Order
 1. `SCORECARD.md`: the functions of Word, Excel and PowerPoint by weight, from the public documentation of Microsoft, each worse, equal or better, with proof. Daily functions first.
 2. One thin line through everything, documents first: choose a DOCX, see it, type, save by `files::autosave`, open again, nothing lost. Then the same for XLSX and PPTX. Push after each.
-3. The frame of the suite, common to all three: ribbon, status bar, dialogs, commands, shortcuts, undo, zoom, phone.
+3. The frame of the suite, common to all three: ribbon, status bar, dialogs, commands, shortcuts, undo, zoom, phone, as in `office-layout.md`. Build it as soon as the thin line for DOCX stands, before XLSX and PPTX, so that all three are born in the right arrangement.
 4. The daily functions of each app by weight.
 5. Fidelity: open, save, compare. What the engine does not understand must survive saving; if it cannot, the person is told before the first save. Test files are generated or publicly licensed with their source noted.
 6. The hill climbing loop of `office-pdf.md`, against the numbers below.
