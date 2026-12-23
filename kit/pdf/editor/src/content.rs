@@ -291,7 +291,7 @@ impl PictureChange {
     fn edit(self, sheet: &PageInfo, payload: Payload) -> Result<ImageEdit, String> {
         Ok(match self {
             Self::Place { area: place } => ImageEdit::Move(area(sheet, place)),
-            Self::Turn { by } => ImageEdit::Rotate(by),
+            Self::Turn { by } => ImageEdit::Rotate(by / 90),
             Self::Flip { across } => ImageEdit::Flip { horizontal: across },
             Self::Crop { area: place } => ImageEdit::Crop(area(sheet, place)),
             Self::Uncrop => ImageEdit::RemoveCrop,

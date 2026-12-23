@@ -1,4 +1,4 @@
-use crate::made::{act, again, desk, found, pages};
+use crate::made::{act, again, ask, desk, found, pages, stream};
 use pdf_editor::Desk;
 use serde_json::json;
 
@@ -100,4 +100,20 @@ fn saving_is_known_by_its_stamp() {
     desk.kept(stamp);
     assert_eq!(desk.view().unwrap()["state"]["changed"], false);
     assert_eq!(desk.undo().unwrap()["view"]["state"]["changed"], true);
+}
+
+#[test]
+fn a_hit_keeps_its_distance_to_the_next_line() {
+    let page = stream(
+        "BT /F1 14 Tf 72 700 Td (Chapter 4) Tj ET BT /F1 11 Tf 72 670 Td (doors open early) Tj ET",
+    );
+    let mut desk = desk(crate::made::one_page(page));
+    let hits = ask(
+        &mut desk,
+        json!({ "ask": "find", "page": 0, "words": "Chapter 4" }),
+    );
+    let after = hits[0]["after"].as_str().unwrap();
+
+    assert_eq!(after.trim_start(), "doors open early");
+    assert!(after.starts_with(char::is_whitespace));
 }

@@ -109,3 +109,14 @@ pub fn unpacked(bytes: &[u8]) -> Vec<u8> {
     }
     out
 }
+
+pub fn one_page(content: String) -> Vec<u8> {
+    written(&[
+        "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+        "<< /Type /Pages /Kids [5 0 R] /Count 1 >>".to_string(),
+        "<< /Title (One page) >>".to_string(),
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 6 0 R /Resources << /Font << /F1 4 0 R >> >> >>".to_string(),
+        content,
+    ])
+}

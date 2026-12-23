@@ -1,4 +1,5 @@
 use crate::made::{act, again, ask, desk, found, pages};
+use pdf_editor::Desk;
 use serde_json::json;
 
 #[test]
@@ -48,4 +49,39 @@ fn an_emptied_text_and_a_removed_picture_are_gone() {
     let content = ask(&mut desk, json!({ "ask": "content", "page": 0 }));
     assert_eq!(content["blocks"].as_array().unwrap().len(), 0);
     assert_eq!(content["pictures"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn a_picture_is_turned_by_a_quarter() {
+    let mut desk = desk(crate::redaction::picture());
+    let size = |desk: &mut Desk| {
+        let content = ask(desk, json!({ "ask": "content", "page": 0 }));
+        let area = content["pictures"][0]["box"].clone();
+        (area[2].as_f64().unwrap(), area[3].as_f64().unwrap())
+    };
+    let turn = json!({ "on": "content", "do": "picture", "page": 0, "index": 0, "change": { "do": "turn", "by": 90 } });
+    act(
+        &mut desk,
+        json!({ "on": "content", "do": "picture", "page": 0, "index": 0, "change": { "do": "place", "area": [100, 100, 200, 50] } }),
+    );
+    let before = size(&mut desk);
+    act(&mut desk, turn);
+    let after = size(&mut desk);
+
+    assert_eq!((before.0.round(), before.1.round()), (200.0, 50.0));
+    assert_eq!((after.0.round(), after.1.round()), (50.0, 200.0));
+}
+
+#[test]
+fn pages_get_running_numbers_with_zeros() {
+    let mut desk = desk(pages(&["first", "second"]));
+    let texts = ["", "", "", "", "", "<<Bates Number#6#1##>>"];
+    act(
+        &mut desk,
+        json!({ "on": "mark", "do": "header", "pages": [0, 1], "texts": texts, "size": 9, "color": "#1d2433", "first": 1 }),
+    );
+    let mut again = again(&desk);
+
+    assert_eq!(found(&mut again, 0, "000001").len(), 1);
+    assert_eq!(found(&mut again, 1, "000002").len(), 1);
 }

@@ -114,13 +114,27 @@ impl Drawer {
     }
 }
 
+fn around(text: &PageText, range: &Range<usize>) -> [String; 3] {
+    let words = text.text_of(range.clone());
+    let start = range.start.saturating_sub(AROUND);
+    let end = (range.end + AROUND).min(text.glyphs.len());
+    let [before, after] = [
+        text.text_of(start..range.end)
+            .strip_suffix(&words)
+            .map(String::from),
+        text.text_of(range.start..end)
+            .strip_prefix(&words)
+            .map(String::from),
+    ];
+    [before.unwrap_or_default(), words, after.unwrap_or_default()]
+}
+
 fn hits(text: &PageText, ranges: Vec<Range<usize>>) -> Vec<Value> {
     ranges
-            .into_iter()
-            .map(|range| {
-                let before = text.text_of(range.start.saturating_sub(AROUND)..range.start);
-                let after = text.text_of(range.end..(range.end + AROUND).min(text.glyphs.len()));
-                json!({ "before": before, "words": text.text_of(range.clone()), "after": after, "boxes": boxes(text, range) })
-            })
-            .collect()
+        .into_iter()
+        .map(|range| {
+            let [before, words, after] = around(text, &range);
+            json!({ "before": before, "words": words, "after": after, "boxes": boxes(text, range) })
+        })
+        .collect()
 }

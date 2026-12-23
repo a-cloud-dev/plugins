@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")"
+command -v wasm-bindgen wasm-opt >/dev/null || { echo 'wasm-bindgen 0.2.130 and wasm-opt are needed' >&2; exit 1; }
 assets=../../plugins/pdf/surface/assets
 esbuild=${ESBUILD:-../../plugins/pdf/node_modules/@a-cloud/ui/node_modules/.bin/esbuild}
 engines=("$@")
 [ "$#" -gt 0 ] || engines=(view editor)
 packages=()
+optimisers=()
 for engine in "${engines[@]}"; do packages+=(-p "pdf-$engine"); done
 RUSTFLAGS="-C target-feature=+simd128" cargo build --locked --release --target wasm32-unknown-unknown "${packages[@]}"
 mkdir -p "$assets" target/glue
@@ -15,9 +17,10 @@ for engine in "${engines[@]}"; do
     --out-dir target/glue --out-name "$engine" "target/wasm32-unknown-unknown/release/pdf_$engine.wasm"
   wasm-opt "${LEVEL:--O3}" --enable-bulk-memory --enable-mutable-globals --enable-nontrapping-float-to-int --enable-sign-ext \
     --enable-reference-types --enable-multivalue --enable-simd -o "$assets/$engine.wasm" "target/glue/${engine}_bg.wasm" &
+  optimisers+=("$!")
   "$esbuild" "target/glue/$engine.js" --minify --target=es2023 --log-level=warning > "target/glue/$engine.min.js"
   cat "target/glue/$engine.min.js" target/glue/worker.js > "$assets/$engine.js"
 done
-wait
+for optimiser in "${optimisers[@]}"; do wait "$optimiser"; done
 python3 licences.py pdf-view,pdf-editor "$assets/licences.txt" ../../plugins/pdf/node_modules
 ls -l "$assets"
