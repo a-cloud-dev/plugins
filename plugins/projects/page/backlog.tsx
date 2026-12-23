@@ -14,6 +14,7 @@ import { may, ROLE, usualType, useText } from './model.ts'
 import { useBulk } from './moving.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
+import { adviceFor } from './sprint-advice.ts'
 import { SprintDialog, type Asked } from './sprint-dialog.tsx'
 import { fullBacklog } from './lean.ts'
 import type { Config, Frame, LeanBacklog, PanelData, Person, ProjectView } from './types.ts'
@@ -48,6 +49,8 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
   const shared = { config, selected, columns: columnsFor(issues, config.statuses), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const next = sprints.find((sprint) => sprint.state === 'planned')
+  const advice = next && canEdit && backlog.asked.version === 0 ? adviceFor(next, backlog.issues, backlog.usual) : null
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + Math.max(PORTION, waiting) }, selected))
@@ -80,7 +83,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
       <Stack gap={4} aside>
         <Stack gap={4}>
           {[...sprints, null].map((sprint) => (
-            <Stretch key={sprint?.id ?? 'backlog'} {...shared} more={sprint === null ? more : undefined} sprint={sprint} issues={ofSprint(sprint?.id ?? null)} onCreateSprint={createSprint} onMove={(moved) => void move(moved)} onAdd={(summary) => void add(sprint?.id, summary)} />
+            <Stretch key={sprint?.id ?? 'backlog'} {...shared} more={sprint === null ? more : undefined} sprint={sprint} advice={sprint !== null && sprint.id === next?.id ? advice : null} issues={ofSprint(sprint?.id ?? null)} onCreateSprint={createSprint} onMove={(moved) => void move(moved)} onAdd={(summary) => void add(sprint?.id, summary)} />
           ))}
         </Stack>
         {epicsShown ? <EpicPanel epics={backlog.epics} chosen={filters.epic} canEdit={canEdit} onChoose={filters.onEpic} onCreate={() => setCreating({ childLevel: 0 })} /> : null}

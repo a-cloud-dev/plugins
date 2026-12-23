@@ -2,6 +2,7 @@ import { Button, List, ListItem, Row, Section, Text, type ComponentProps, type M
 import { atEnd, epicOf, filled, gap, padded, pointsOf, type Columns } from './columns.ts'
 import { sharesOf } from './list-columns.ts'
 import { assigneeMark, dayOf, stateMarks, parentMark, shortDate, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
+import type { Advice } from './sprint-advice.ts'
 import { isPhone } from './screen.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
@@ -14,6 +15,7 @@ type Moved = Parameters<NonNullable<ComponentProps<'List'>['onMove']>>[0]
 
 type StretchProps = {
   sprint: Sprint | null
+  advice?: Advice | null
   issues: IssueRow[]
   config: Config
   selected?: string
@@ -85,6 +87,13 @@ function sharedPoints(issues: IssueRow[], nobody: string): Mark[] {
   return shares.slice(0, MOST_SHARES).flatMap(([name, sum]): Mark[] => [{ kind: 'avatar', ...(name === nobody ? {} : { name }), label: `${name}: ${sum}` }, { kind: 'text', text: String(sum), tone: 'muted' }])
 }
 
+function AdviceLine({ advice: { usual, points, verdict, by, unsized } }: { advice: Advice }) {
+  const t = useText()
+  const plural = usePlural()
+  const told = t(`prj.advice.${verdict}`, { n: usual.sprints, low: usual.low, high: usual.high, points, by })
+  return <Text tone={verdict === 'over' ? 'danger' : 'muted'}>{[told, unsized > 0 ? plural('prj.advice.unsized', unsized) : ''].filter(Boolean).join(' ')}</Text>
+}
+
 export function Stretch(props: StretchProps) {
   const t = useText()
   const { sprint, issues, canEdit, canManage, checked, more, onAsk } = props
@@ -101,6 +110,7 @@ export function Stretch(props: StretchProps) {
   return (
     <Section title={title} hint={hint} {...(facts.length > 0 ? { facts } : {})} {...(canEdit ? { actions, onAction: act } : {})}>
       {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
+      {props.advice ? <AdviceLine advice={props.advice} /> : null}
       <List
         id={String(sprint?.id ?? BACKLOG)}
         group={GROUP}

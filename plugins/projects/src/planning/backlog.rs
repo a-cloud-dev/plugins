@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use super::advice::{self, Usual};
 use super::ids;
 use super::sprints::SprintView;
 use crate::access::{self, Level};
@@ -37,6 +38,7 @@ pub struct Backlog {
     pub asked: BacklogAsked,
     pub total: i64,
     pub points: f64,
+    pub usual: Option<Usual>,
 }
 
 const IN_SPRINTS: &str = concat!(
@@ -44,24 +46,25 @@ const IN_SPRINTS: &str = concat!(
     JOIN "sprint" s ON s."id" = i."sprint_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$3"),
-    r#" AND t."level" = 1
+    r#" AND t."level" = 1 AND s."project_id" = $1 AND s."state" <> 'closed'
       AND (i."resolved_at" IS NULL OR s."state" = 'active')
       AND ($2 = 0 OR EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $2))
     ORDER BY i."rank", i."id" LIMIT 1000"#
 );
 
 const EPICS: &str = concat!(
-    r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary",
-      coalesce(c."total", 0), coalesce(c."done", 0)
-    FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id" JOIN "project" p ON p."id" = i."project_id"
-    LEFT JOIN (SELECT "parent_id", count(*) AS "total", count("resolved_at") AS "done" FROM "issue" k
-      WHERE "project_id" = $1 AND "archived_at" IS NULL"#,
-    seen!("k", "$2"),
-    r#" GROUP BY "parent_id") c ON c."parent_id" = i."id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    r#"WITH "high" AS MATERIALIZED (SELECT i."id", i."project_id", i."number", i."summary", i."rank" FROM "issue" i
+      WHERE i."type_id" = ANY(ARRAY(SELECT t."id" FROM "issue_type" t WHERE t."project_id" = $1 AND t."level" = 0))
+        AND i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
-    r#" AND t."level" = 0
-    ORDER BY i."rank", i."id" LIMIT 500"#
+    r#" ORDER BY i."rank", i."id" LIMIT 500)
+    SELECT h."id", concat(p."key", '-', h."number"), h."summary", coalesce(c."total", 0), coalesce(c."done", 0)
+    FROM "high" h JOIN "project" p ON p."id" = h."project_id"
+    LEFT JOIN (SELECT k."parent_id", count(*) AS "total", count(k."resolved_at") AS "done" FROM "issue" k
+      WHERE k."parent_id" = ANY(ARRAY(SELECT "id" FROM "high")) AND k."project_id" = $1 AND k."archived_at" IS NULL"#,
+    seen!("k", "$2"),
+    r#" GROUP BY k."parent_id") c ON c."parent_id" = h."id"
+    ORDER BY h."rank", h."id""#
 );
 
 const WAITING: &str = concat!(
@@ -146,5 +149,6 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
         asked,
         total,
         points,
+        usual: advice::usual(project)?,
     })
 }

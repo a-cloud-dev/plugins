@@ -130,3 +130,24 @@ fn a_long_backlog_reaches_the_page_in_lean_rows() {
     assert!(!row.contains_key("dueDate") && !row.contains_key("rank"));
     assert_eq!(w.read("/RUN/backlog")["issues"][0]["dueDate"], Value::Null);
 }
+
+#[test]
+fn the_backlog_knows_what_the_last_sprints_finished() {
+    let mut w = World::new();
+    w.project("RUN");
+    let done = w.named("RUN", "statuses", "Done");
+    for (round, points) in [8, 13, 5].into_iter().enumerate() {
+        assert_eq!(w.read("/RUN/backlog")["usual"], Value::Null, "{round}");
+        let sprint = w.send("/RUN/sprints", json!({}))["id"].as_i64().unwrap();
+        let id = w.issue("RUN", "Work");
+        let sized = json!({"points": points});
+        assert_eq!(w.app.patch(&format!("/issue/{id}"), &sized).status, 200);
+        w.send(&format!("/issue/{id}/move"), json!({"sprintId": sprint}));
+        let span = json!({"startsAt": 1_800_000_000, "endsAt": 1_801_000_000});
+        w.send(&format!("/sprint/{sprint}/start"), span);
+        w.send(&format!("/issue/{id}/move"), json!({"statusId": done}));
+        w.send(&format!("/sprint/{sprint}/complete"), json!({}));
+    }
+    let usual = w.read("/RUN/backlog")["usual"].clone();
+    assert_eq!(usual, json!({"low": 5.0, "high": 13.0, "sprints": 3}));
+}

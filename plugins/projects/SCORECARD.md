@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 142,667 bytes when compressed, of 250 KB, the built plugin 4,324,955. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 185 tests of the server and 80 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 143,288 bytes when compressed, of 250 KB, the built plugin 4,329,959. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 186 tests of the server and 82 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -48,7 +48,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Sprints: create, start, edit, several at once. *Enable parallel sprints* | 3 | equal | `tests/domain.rs`, B; capacity of a sprint is in it |
 | Complete a sprint into the backlog, another or a new one. *Complete a sprint*° | 3 | equal | `tests/views.rs`, `tests/upkeep.rs`, B: refused with the keys as long as finished issues have open subtasks, as there |
 | Reopen a sprint. *Reopen a sprint*° | 1 | better | `tests/views.rs`, B: from the sprint report; the issues that were open come back by themselves, except from a running sprint |
-| Points per person. *Understand backlog insights in company-managed spaces* | 1 | worse | B: points per person in every sprint; no advice |
+| Points per person. *Understand backlog insights in company-managed spaces* | 1 | worse | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`. No shares of the types of issues |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
 | Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`). No program board, no own scenarios to keep side by side |
@@ -169,6 +169,7 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 | work | 62 | 88 | 51 | 78 | 43 |
 | board | 37 | 40 | 30 | 35 | 41 |
 | backlog, first 100 rows and all sprints | 110 | 120 | 80 | 91 | 78 |
+| backlog² | 94 | 104 | - | - | 78 |
 | backlog, search for a word | 83 | 86 | 83 | 91 | 78 |
 | issues | 58 | 79 | 66 | 78 | 33 |
 | issues, text search | 85 | 104 | 88 | 109 | 32 |
@@ -191,6 +192,8 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 | time sheet | 37 | 38 | 42 | 50 | 6 |
 | goals | 21 | 22 | 25 | 29 | 5 |
 | small board | 28 | 30 | 28 | 31 | 14 |
+
+² Measured later on server 9628b4f1, two runs of 30 calls, 93 and 94 ms, the second number is the 90th percentile. Before the two slowest queries were rewritten the same measurement gave 159 ms, so the row above is from a quieter machine.
 
 ¹ Measured later on server 9628b4f1: one run of 30 calls on a warm server; the second number is the 90th percentile, not the slowest. Runs right after a restart, with 12 calls, gave medians between 74 and 132 ms for the calendar.
 
@@ -384,6 +387,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 ## Next, worst first
 
 1. Program board of a plan.
-2. A list of commands by key.
+2. Shares of the types of issues in the backlog.
 3. Web requests in rules, webhooks and the development panel wait for the platform.
 4. Listen to a screen reader.
