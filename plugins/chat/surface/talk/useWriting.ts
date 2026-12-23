@@ -1,0 +1,137 @@
+import { useEffect, useRef, useState } from 'react'
+import { whenOf } from '../../page/shared/clock.ts'
+import { withEmoji } from '../../page/shared/emoji.ts'
+import { readReminder } from '../../page/shared/remind.ts'
+import { useLink } from './context.ts'
+import { newKey, type Pending, type Quote } from './link.ts'
+
+const TYPING_MS = 4000
+const DRAFT_MS = 1200
+const MOST_FILES = 10
+const MOST_BYTES = 20 * 1024 * 1024
+
+export type Chosen = { key: string; name: string; id: string | null; failed: boolean }
+
+function useBeats(thread: string | null, saved: string) {
+  const { call, data } = useLink()
+  const typed = useRef(0)
+  const kept = useRef(saved)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const waiting = useRef<string | null>(null)
+  const at = `/c/${data.room}`
+  const keepNow = () => {
+    clearTimeout(timer.current)
+    const text = waiting.current
+    waiting.current = null
+    if (text === null || text === kept.current) return
+    kept.current = text
+    void call(`${at}/draft`, { thread, text })
+  }
+  useEffect(() => keepNow, [])
+  return {
+    typing: () => {
+      if (Date.now() - typed.current < TYPING_MS) return
+      typed.current = Date.now()
+      void call(`${at}/typing`, { on: true })
+    },
+    keep: (text: string) => {
+      clearTimeout(timer.current)
+      waiting.current = text
+      timer.current = setTimeout(keepNow, DRAFT_MS)
+    },
+    stop: () => {
+      clearTimeout(timer.current)
+      waiting.current = null
+      kept.current = ''
+      typed.current = 0
+    },
+  }
+}
+
+export function useFiles() {
+  const { upload, tell, t } = useLink()
+  const [files, setFiles] = useState<Chosen[]>([])
+  const add = (list: Iterable<File>) => {
+    for (const file of [...list].slice(0, MOST_FILES - files.length)) {
+      if (file.size > MOST_BYTES) {
+        tell('say', t('write.tooLarge'))
+        continue
+      }
+      const key = newKey()
+      const settle = (change: Partial<Chosen>) => setFiles((before) => before.map((one) => (one.key === key ? { ...one, ...change } : one)))
+      setFiles((before) => [...before, { key, name: file.name, id: null, failed: false }])
+      upload(file.name, file).then((id) => settle({ id }), () => settle({ failed: true }))
+    }
+  }
+  return { files, add, drop: (key: string) => setFiles((before) => before.filter((one) => one.key !== key)), clear: () => setFiles([]) }
+}
+
+type Asked = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void }
+
+function useLocal(clear: () => void) {
+  const { call, tell, t, locale } = useLink()
+  return (said: string): boolean => {
+    const [, name = '', rest = ''] = /^\/(remind|search|status|shortcuts)\b\s*([\s\S]*)$/i.exec(said) ?? []
+    if (name === '') return false
+    if (name === 'remind') {
+      const reminder = readReminder(rest)
+      if (!reminder) {
+        tell('say', t('remind.how'))
+        return true
+      }
+      void call('/reminders', { ...reminder, key: newKey() }).then(({ ok, reason }) => tell('say', ok ? t('remind.set').replace('{when}', whenOf(reminder.at, locale)) : reason))
+    } else if (name === 'search') tell('go', `/search?query=${encodeURIComponent(rest)}`)
+    else tell('key', name)
+    clear()
+    return true
+  }
+}
+
+export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) {
+  const { data, call, tell, t } = useLink()
+  const [text, setText] = useState(draft)
+  const [everywhere, setEverywhere] = useState(false)
+  const beats = useBeats(thread, draft)
+  const chosen = useFiles()
+  const write = (next: string) => {
+    setText(next)
+    if (next !== '' && !next.startsWith('/')) beats.typing()
+    beats.keep(next)
+  }
+  const clear = () => {
+    beats.stop()
+    setText('')
+    chosen.clear()
+    setEverywhere(false)
+    onQuote(null)
+  }
+  const local = useLocal(clear)
+
+  const say = async (pending: Pending, input: object, files: string[]) => {
+    onPending((before) => [...before.filter((one) => one.key !== pending.key), { ...pending, failed: '' }])
+    const { ok, reason } = await call(`/c/${data.room}/say`, input, files)
+    if (!ok) onPending((before) => before.map((one) => (one.key === pending.key ? { ...one, failed: reason } : one)))
+    else setTimeout(() => onPending((before) => before.filter((one) => one.key !== pending.key)), 4000)
+  }
+  const command = async (said: string, before: string) => {
+    const { ok, value, reason } = await call(`/c/${data.room}/say`, { text: said, thread, quote: null, everywhere: false, key: newKey() })
+    if (!ok) {
+      setText(before)
+      tell('say', reason)
+    } else if (value?.note) tell('say', t(value.note))
+    if (value?.go) tell('go', value.go)
+  }
+  const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null)
+  const send = () => {
+    const said = withEmoji(text.trim())
+    const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
+    if (!isReady || (files.length === 0 && local(said))) return
+    clear()
+    if (said.startsWith('/') && files.length === 0) return void command(said, text)
+    const key = newKey()
+    const input = { text: said, thread, quote: quote?.event ?? null, everywhere, key }
+    const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, again: () => void say(pending, input, files) }
+    void say(pending, input, files)
+  }
+  return { text, write, send, isReady, everywhere, setEverywhere, chosen }
+}

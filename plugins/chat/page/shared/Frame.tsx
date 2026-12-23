@@ -1,15 +1,16 @@
-import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useState, useT, useVisit } from '@a-cloud/ui'
+import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useEffect, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
 import { Shortcuts } from '../dialogs/Shortcuts.tsx'
 import { StatusDialog } from '../dialogs/StatusDialog.tsx'
 import type { Frame as FrameData, RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
-import { isChannel, neighbour, newest, pathOf, sections, titleOf, type Shown } from './rooms.ts'
+import { PAGE_KEYS, useDoes, type Opened } from './keys.ts'
+import { isChannel, newest, pathOf, sections, titleOf, type Shown } from './rooms.ts'
 
 export type Place = 'home' | 'unreads' | 'threads' | 'activity' | 'later' | 'drafts' | 'channels' | 'people' | 'search' | 'room'
-type Opened = 'jump' | 'channel' | 'status' | 'keys' | 'shelf' | number | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; children?: Parameters<typeof Page>[0]['children'] }
+export type Pressed = { does: string; count: number } | null
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; pressed?: Pressed; children?: Parameters<typeof Page>[0]['children'] }
 
 const iconOf = (room: RoomLine) => (room.encrypted ? 'lock' : room.kind === 'direct' ? 'user' : room.kind === 'group' ? 'people' : room.listed ? 'comment' : 'lock')
 
@@ -39,31 +40,12 @@ function RoomSection({ shown, current, onAdd, onEdit }: { shown: Shown; current?
   )
 }
 
-function Keys({ frame, room, onOpen }: { frame: FrameData; room?: string; onOpen: (what: Opened) => void }) {
+function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Record<string, () => void>; pressed: Pressed }) {
   const t = useT()
-  const visit = useVisit()
-  const go = (path: string) => void visit('get', path)
-  const step = (way: 1 | -1, onlyUnread: boolean) => {
-    const next = neighbour(frame, room, way, onlyUnread)
-    if (next) go(pathOf(next.id))
-  }
-  return (
-    <>
-      <Hotkey keys="k" label={t('keys.jump')} onPress={() => onOpen('jump')} />
-      <Hotkey keys="/" label={t('nav.search')} onPress={() => go('/search')} />
-      <Hotkey keys="c" label={t('message.new')} onPress={() => go('/people')} />
-      <Hotkey keys="?" label={t('keys.title')} onPress={() => onOpen('keys')} />
-      <Hotkey keys="n" label={t('keys.nextUnread')} onPress={() => step(1, true)} />
-      <Hotkey keys="j" label={t('keys.next')} onPress={() => step(1, false)} />
-      <Hotkey keys="h" label={t('keys.previous')} onPress={() => step(-1, false)} />
-      <Hotkey keys="y" label={t('status.set')} onPress={() => onOpen('status')} />
-      <Hotkey keys="g u" label={t('nav.unreads')} onPress={() => go('/unreads')} />
-      <Hotkey keys="g t" label={t('nav.threads')} onPress={() => go('/threads')} />
-      <Hotkey keys="g a" label={t('nav.activity')} onPress={() => go('/activity')} />
-      <Hotkey keys="g l" label={t('nav.later')} onPress={() => go('/later')} />
-      <Hotkey keys="g c" label={t('nav.browse')} onPress={() => go('/channels')} />
-    </>
-  )
+  useEffect(() => {
+    if (pressed) does[pressed.does]?.()
+  }, [pressed?.count])
+  return <>{PAGE_KEYS.filter(([keys]) => !isRoom || !/[a-z]/.test(keys)).map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
 }
 
 function Fixed({ frame, at }: { frame: FrameData; at: Place }) {
@@ -88,10 +70,11 @@ export function Jump({ rooms, open, title, onChoose, onClose }: { rooms: RoomLin
   return <CommandPicker label={title} open={open} placeholder={title} empty={t('jump.empty')} options={options} onChoose={onChoose} onClose={onClose} />
 }
 
-export function Frame({ title, tabTitle, frame, at, act, room, children }: Props) {
+export function Frame({ title, tabTitle, frame, at, act, room, pressed = null, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const close = () => open(null)
+  const does = useDoes(frame, room, open)
   const shelf = frame.shelves.find((one) => one.id === opened)
   const unread = frame.rooms.filter((one) => one.unread > 0).length
   const named = tabTitle ?? title
@@ -107,7 +90,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, children }: Props
       </NavSection>
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
-      <Keys frame={frame} room={room} onOpen={open} />
+      <Keys does={does} pressed={pressed} isRoom={at === 'room'} />
       <Jump rooms={newest(frame)} open={opened === 'jump'} title={t('keys.jump')} onChoose={(id) => act.go(pathOf(id))} onClose={close} />
       {opened === 'channel' ? <NewChannel act={act} onClose={close} /> : null}
       {opened === 'status' ? <StatusDialog status={frame.status} act={act} onClose={close} /> : null}

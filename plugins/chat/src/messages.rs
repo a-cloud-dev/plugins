@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use acloud::chat::{Entry, Member};
+use crate::messenger::{Entry, Member};
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 

@@ -14,6 +14,7 @@ const FAMILIES: Record<string, string[]> = {
   'kind.': ['channel', 'group'],
   'later.': ['open', 'archived', 'done'],
   'later.none.': ['open', 'archived', 'done'],
+  'message.': ['deleted', 'encrypted'],
   'nav.': ['starred', 'channels', 'direct'],
   'notify.': ['everything', 'mentions', 'nothing'],
   'panel.': ['members', 'pins', 'about'],
@@ -26,7 +27,7 @@ const FAMILIES: Record<string, string[]> = {
 
 const WORDS = new Set(['member', 'archived', 'done', 'open'])
 
-const page = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
+const page = import.meta.glob(['./**/*.{ts,tsx}', '../surface/**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(page).join('\n')
 const backend = Object.values(server).join('\n')
@@ -35,7 +36,7 @@ const calls = [...source.matchAll(/\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(
 const plain = calls.flatMap((call) => [...call.matchAll(/'([a-zA-Z][\w.]+)'/g)].map((found) => found[1] ?? ''))
 const composed = Object.entries(FAMILIES).flatMap(([start, ends]) => ends.map((end) => start + end))
 const told = [...backend.matchAll(/"((?:problem|note)\.\w+)"/g)].map((found) => found[1] ?? '')
-const listed = [...source.matchAll(/'(keys\.\w+)'/g)].map((found) => found[1] ?? '')
+const listed = [...source.matchAll(/'((?:keys|write|thread|message|save|pin|unread|remind|quote)\.\w+)'/g)].map((found) => found[1] ?? '')
 
 test('both languages have the same texts and none is empty', () => {
   expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())

@@ -1,4 +1,4 @@
-use acloud::chat::{self, Member};
+use crate::messenger::{self as chat, Member};
 use acloud::prelude::*;
 
 use crate::context::Caller;

@@ -1,5 +1,5 @@
+use crate::messenger::{self as chat, Mark, Member, Message};
 use acloud::blobs::Blob;
-use acloud::chat::{self, Mark, Member, Message};
 use acloud::prelude::*;
 
 use crate::context::Caller;
@@ -95,6 +95,7 @@ pub fn say(caller: &Caller, room: &str, words: &Words, files: &[Blob]) -> Result
         messages.push(again);
     }
     let sent = chat::send(&messages)?;
+    chat::set_typing(room, false)?;
     forget_draft(&caller.id, room, words.thread.as_deref())?;
     if let Some(root) = &words.thread {
         threads::answered(caller, room, root, &words.text, &members)?;

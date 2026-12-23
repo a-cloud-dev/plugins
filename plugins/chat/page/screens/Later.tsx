@@ -4,7 +4,8 @@ import { Reminding } from '../room/Wishes.tsx'
 import { newKey, useAct, type Act } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { pathOf } from '../shared/rooms.ts'
+import { plainOf } from '../shared/plain.ts'
+import { pathOf, titleOf } from '../shared/rooms.ts'
 
 const STATES = ['open', 'archived', 'done'] as const
 
@@ -41,7 +42,11 @@ export function Later({ frame, state, saved }: Data) {
     else if (id === 'drop') void act.drop(remove(`/later/${line.id}`))
     else void act.run(post(`/later/${line.id}`), { state: id })
   }
-  const aboutOf = (line: SavedLine) => [line.by, line.room_name, line.remind_at ? `${t('remind.at')} ${whenOf(line.remind_at, t('locale'))}` : ''].filter((part) => part !== '').join(' · ')
+  const placeOf = (line: SavedLine) => {
+    const room = frame.rooms.find((one) => one.id === line.room)
+    return room ? titleOf(room, t('room.nameless')) : line.room_name
+  }
+  const aboutOf = (line: SavedLine) => [line.by, placeOf(line), line.remind_at ? `${t('remind.at')} ${whenOf(line.remind_at, t('locale'))}` : ''].filter((part) => part !== '').join(' · ')
   return (
     <Frame title={t('nav.later')} frame={frame} at="later" act={act}>
       <Row align="between" gap={2}>
@@ -55,7 +60,7 @@ export function Later({ frame, state, saved }: Data) {
           {saved.map((line) => (
             <ListItem
               key={line.id}
-              title={line.words || t('message.deleted')}
+              title={plainOf(line.words) || t('message.deleted')}
               description={aboutOf(line) || undefined}
               struck={state === 'done'}
               leading={[line.room === '' ? { kind: 'icon', icon: 'clock', label: t('remind.at') } : { kind: 'avatar', name: line.by }]}

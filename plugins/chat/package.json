@@ -6,9 +6,13 @@
     "test": "tsc --noEmit -p page && vitest run page"
   },
   "dependencies": {
-    "@a-cloud/ui": "file:../../../sdk/ui"
+    "@a-cloud/ui": "file:../../../sdk/ui",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "typescript": "5.9.3",
     "vitest": "5.1.2"
   }

@@ -1,6 +1,6 @@
 #[acloud::pages(part)]
 pub mod kept {
-    use acloud::chat;
+    use crate::messenger as chat;
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 

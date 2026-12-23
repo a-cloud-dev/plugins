@@ -1,4 +1,4 @@
-use acloud::chat::{self, MembershipChange, Notify, Role, Settings};
+use crate::messenger::{self as chat, MembershipChange, Notify, Role, Settings};
 use acloud::prelude::*;
 
 use crate::channels::{self, channel_name};

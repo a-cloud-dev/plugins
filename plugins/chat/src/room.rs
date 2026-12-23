@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use acloud::chat::{self, Details, Entry, Notify, Position, Timeline};
+use crate::messenger::{self as chat, Details, Entry, Notify, Position, Timeline};
 use acloud::prelude::*;
 
 use crate::context::Caller;

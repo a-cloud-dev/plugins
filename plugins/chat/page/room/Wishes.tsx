@@ -1,14 +1,12 @@
-import { Button, CommandPicker, DateField, Dialog, Form, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, CommandPicker, DateField, Dialog, FileLink, Form, Image, RichText, Row, Text, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post, type Frame, type MessageView } from '../generated.ts'
 import { newKey, type Act } from '../shared/act.ts'
 import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
-import { EMOJI } from '../shared/emoji.ts'
 import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { newest, titleOf } from '../shared/rooms.ts'
-import type { Wish } from './Message.tsx'
 
-export type Wished = { wish: Wish; message: MessageView } | null
+export type Wished = { wish: 'remind' | 'forward' | 'delete' | 'file'; message: MessageView } | null
 
 function OwnTime({ onChoose, onClose }: { onChoose: (at: string) => void; onClose: () => void }) {
   const t = useT()
@@ -67,6 +65,30 @@ function Forwarding({ frame, message, act, onClose }: { frame: Frame; message: M
   )
 }
 
+const sizeOf = (bytes: number): string => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
+
+function Opened({ message, onClose }: { message: MessageView; onClose: () => void }) {
+  const t = useT()
+  const { file } = message
+  if (file === null) return null
+  const isPicture = message.kind === 'image' || file.media_type.startsWith('image/')
+  return (
+    <Dialog title={file.name} description={`${message.name} · ${whenOf(message.at, t('locale'))}`} open onClose={onClose}>
+      {isPicture ? <Image file={`i:${file.address}`} alt={file.name} /> : null}
+      <FileLink label={file.size > 0 ? `${t('file.load')} · ${sizeOf(file.size)}` : t('file.load')} file={`d:${file.address}`} />
+    </Dialog>
+  )
+}
+
+export function Address({ address, onClose }: { address: string; onClose: () => void }) {
+  const t = useT()
+  return (
+    <Dialog title={t('link.title')} description={t('link.about')} open onClose={onClose}>
+      <RichText label={t('link.title')} readOnly value={{ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: address, marks: [{ type: 'link', attrs: { href: address } }] }] }] }} />
+    </Dialog>
+  )
+}
+
 export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame: Frame; act: Act; onClose: () => void }) {
   const t = useT()
   if (wished === null) return null
@@ -84,23 +106,7 @@ export function Wishes({ wished, frame, act, onClose }: { wished: Wished; frame:
       />
     )
   }
-  if (wish === 'emoji') {
-    const options = EMOJI.map(({ sign, names }) => ({ id: sign, label: `${sign} ${names.join(' ')}` }))
-    return (
-      <CommandPicker
-        label={t('react.more')}
-        placeholder={t('react.find')}
-        open
-        options={options}
-        onClose={onClose}
-        onChoose={(reaction) => {
-          onClose()
-          void act.run(post(`${at}/react`), { event: message.id, reaction, key: newKey() })
-        }}
-      />
-    )
-  }
-  if (wish !== 'delete') return null
+  if (wish === 'file') return <Opened message={message} onClose={onClose} />
   const discard = async () => {
     if (await act.run(post(`${at}/remove`), { event: message.id, key: newKey() })) onClose()
   }

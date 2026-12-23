@@ -1,4 +1,4 @@
-use acloud::chat::{self, Entry, Position};
+use crate::messenger::{self as chat, Entry, Position};
 use acloud::prelude::*;
 
 use crate::context::Caller;

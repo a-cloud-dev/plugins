@@ -1,4 +1,4 @@
-use acloud::chat::{self, MembershipChange, NewRoom, Settings};
+use crate::messenger::{self as chat, MembershipChange, NewRoom, Settings};
 use acloud::prelude::*;
 
 use crate::context::Caller;

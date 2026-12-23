@@ -3,6 +3,7 @@ import { post, type Threads as Data } from '../generated.ts'
 import { useAct } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { plainOf } from '../shared/plain.ts'
 import { pathOf } from '../shared/rooms.ts'
 
 export function Threads({ frame, threads }: Data) {
@@ -17,8 +18,8 @@ export function Threads({ frame, threads }: Data) {
           {threads.map(({ message, room_name, direct, fresh }) => (
             <ListItem
               key={message.id}
-              title={message.text.slice(0, 400) || (message.file?.name ?? t('message.deleted'))}
-              description={`${message.name} · ${direct ? '' : '# '}${room_name || t('room.nameless')} · ${t(message.replies === 1 ? 'thread.one' : 'thread.many').replace('{count}', String(message.replies))}`}
+              title={plainOf(message.text).slice(0, 400) || (message.file?.name ?? t('message.deleted'))}
+              description={`${message.name} · ${direct ? '' : '#'}${room_name || t('room.nameless')} · ${t(message.replies === 1 ? 'thread.one' : 'thread.many').replace('{count}', String(message.replies))}`}
               meta={whenOf(message.at, t('locale'))}
               leading={[{ kind: 'avatar', name: message.name }]}
               trailing={fresh > 0 ? [{ kind: 'tag', label: t('thread.fresh').replace('{count}', String(fresh)), signal: 'red', strong: true }] : undefined}

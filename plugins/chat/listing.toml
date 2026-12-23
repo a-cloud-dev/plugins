@@ -3,16 +3,53 @@ icon = "assets/icon.svg"
 
 [names]
 en = "Chat"
+de = "Chat"
 
 [summaries]
-en = "Keep short notes and tick them off."
+en = "Talk in channels, threads and direct messages."
+de = "Sprich in Channels, Threads und Direktnachrichten."
 
 [descriptions]
-en = "Write down what you must not forget. Each note has a title and can be marked as done."
+en = """
+Keep every topic and every team in a channel, and write to one person or a few directly. Answer in a thread, so that the channel stays readable. React with an emoji, mention people, share files and pictures.
+
+Pick up where you stopped: unread messages of all conversations in one list, threads you follow, mentions, drafts and what you saved for later. Let a message remind you tomorrow at nine.
+
+Sort the side bar into sections of your own, set a status, pin what matters, and find everything again with words such as from:, in:, has:file or before:. Everything works from the keyboard.
+"""
+de = """
+Halte jedes Thema und jedes Team in einem Channel zusammen und schreibe einer oder mehreren Personen direkt. Antworte in einem Thread, damit der Channel lesbar bleibt. Reagiere mit einem Emoji, erwähne Personen, teile Dateien und Bilder.
+
+Mach dort weiter, wo du aufgehört hast: ungelesene Nachrichten aller Unterhaltungen in einer Liste, Threads, denen du folgst, Erwähnungen, Entwürfe und was du dir für später gemerkt hast. Lass dich morgen um neun an eine Nachricht erinnern.
+
+Ordne die Seitenleiste in eigene Abschnitte, setze einen Status, hefte Wichtiges an und finde alles wieder mit Angaben wie from:, in:, has:file oder before:. Alles geht mit der Tastatur.
+"""
+
+[[screenshots]]
+file = "assets/channel.webp"
+
+[screenshots.alt]
+en = "A channel with messages, reactions and a list, and a thread beside it"
+de = "Ein Channel mit Nachrichten, Reaktionen und einer Liste, daneben ein Thread"
+
+[[screenshots]]
+file = "assets/unread.webp"
+
+[screenshots.alt]
+en = "Unread messages of all conversations in one list"
+de = "Ungelesene Nachrichten aller Unterhaltungen in einer Liste"
+
+[[screenshots]]
+file = "assets/dark.webp"
+
+[screenshots.alt]
+en = "The same channel in the dark look with its members"
+de = "Derselbe Channel in der dunklen Ansicht mit seinen Mitgliedern"
 
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 
 [changelog.entries]
-en = ["First version."]
+en = ["Chat is a plugin of its own now, with channels, direct messages, threads, saved messages, reminders and search."]
+de = ["Der Chat ist jetzt ein eigenes Plugin, mit Channels, Direktnachrichten, Threads, gemerkten Nachrichten, Erinnerungen und Suche."]

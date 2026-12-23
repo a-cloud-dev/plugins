@@ -3,7 +3,6 @@ import { post, type Unreads as Data } from '../generated.ts'
 import { useAct } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { Hits } from '../shared/Hits.tsx'
-import { pathOf } from '../shared/rooms.ts'
 
 export function Unreads({ frame, unread }: Data) {
   const t = useT()
@@ -22,7 +21,7 @@ export function Unreads({ frame, unread }: Data) {
         const [first] = hits
         const name = first?.room_name || t('room.nameless')
         return (
-          <Section key={id} title={first?.direct ? name : `# ${name}`} actions={[{ id: 'read', label: t('unreads.read') }, { id: 'open', label: t('open') }]} onAction={(what) => (what === 'read' ? read([last(hits)]) : act.go(pathOf(id)))}>
+          <Section key={id} title={first?.direct ? name : `#${name}`} actions={[{ id: 'read', label: t('unreads.read') }]} onAction={() => read([last(hits)])}>
             <Hits hits={hits} label={name} withRoom={false} />
           </Section>
         )

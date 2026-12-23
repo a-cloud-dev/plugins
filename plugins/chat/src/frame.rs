@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-use acloud::chat::{self, Room};
+use crate::messenger::{self as chat, Room};
 use acloud::prelude::*;
 
 use crate::context::{Caller, shortened};

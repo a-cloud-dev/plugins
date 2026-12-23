@@ -1,8 +1,8 @@
 use std::collections::HashMap;
 use std::time::Duration;
 
+use crate::messenger as chat;
 use acloud::blobs::{self, Blob};
-use acloud::chat;
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 

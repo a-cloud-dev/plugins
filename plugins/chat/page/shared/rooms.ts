@@ -9,7 +9,7 @@ export const isChannel = (room: Pick<RoomLine, 'kind'>): boolean => room.kind ==
 
 export const titleOf = (room: Pick<RoomLine, 'kind' | 'name'>, nameless: string): string => {
   const name = room.name.trim() || nameless
-  return isChannel(room) ? `# ${name.replace(/^#\s*/, '')}` : name
+  return isChannel(room) ? `#${name.replace(/^#\s*/, '')}` : name
 }
 
 const byName = (one: RoomLine, other: RoomLine): number => one.name.localeCompare(other.name)

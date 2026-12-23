@@ -24,7 +24,7 @@ export function Channels({ frame, listed }: Data) {
           {open.map((channel) => (
             <ListItem
               key={channel.room}
-              title={`# ${channel.name}`}
+              title={`#${channel.name}`}
               description={channel.topic || undefined}
               trailing={channel.wished ? [{ kind: 'tag', label: t('channels.asked') }] : undefined}
               actions={channel.wished ? undefined : [{ id: 'ask', icon: 'plus', label: t('channels.ask') }]}

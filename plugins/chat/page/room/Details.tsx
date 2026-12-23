@@ -3,6 +3,7 @@ import { post, remove, type MemberView, type RoomHead, type RoomLine, type Talk 
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
+import { plainOf } from '../shared/plain.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
 import { statusText } from '../shared/status.ts'
 
@@ -78,7 +79,7 @@ function Pins({ room, head, pins, act }: Props) {
           {pins.map((message) => (
             <ListItem
               key={message.id}
-              title={message.text || (message.file?.name ?? '')}
+              title={plainOf(message.text) || (message.file?.name ?? '')}
               description={`${message.name} · ${whenOf(message.at, t('locale'))}`}
               to={pathOf(room.id, { at: message.thread ?? message.id, thread: message.thread })}
               actions={head.can_send ? [{ id: 'unpin', icon: 'close', label: t('pin.undo') }] : undefined}
@@ -124,7 +125,7 @@ function About({ room, head, act }: Props) {
       ) : (
         <Text tone={head.topic === '' ? 'muted' : undefined}>{head.topic === '' ? t('channel.noTopic') : head.topic}</Text>
       )}
-      <Row gap={2}>
+      <Row gap={2} wrap>
         <Button onPress={() => act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" has:file`)}`)}>{t('panel.files')}</Button>
         {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t('channel.leave')}</Button>}
       </Row>

@@ -3,6 +3,7 @@ import { post, type Drafts as Data } from '../generated.ts'
 import { useAct } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { plainOf } from '../shared/plain.ts'
 import { pathOf } from '../shared/rooms.ts'
 
 export function Drafts({ frame, drafts }: Data) {
@@ -17,8 +18,8 @@ export function Drafts({ frame, drafts }: Data) {
           {drafts.map((draft) => (
             <ListItem
               key={draft.id}
-              title={draft.words}
-              description={`${draft.direct ? '' : '# '}${draft.room_name || t('room.nameless')}${draft.thread === '' ? '' : ` · ${t('thread.title')}`}`}
+              title={plainOf(draft.words)}
+              description={`${draft.direct ? '' : '#'}${draft.room_name || t('room.nameless')}${draft.thread === '' ? '' : ` · ${t('thread.title')}`}`}
               meta={whenOf(draft.changed_at, t('locale'))}
               to={pathOf(draft.room, { thread: draft.thread })}
               actions={[{ id: 'drop', icon: 'trash', label: t('drafts.drop'), danger: true }]}

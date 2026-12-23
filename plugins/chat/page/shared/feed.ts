@@ -9,7 +9,7 @@ export type Line = { message: MessageView; day: boolean; fresh: boolean; head: b
 export const isSaid = (message: Pick<MessageView, 'kind'>): boolean => SAID.has(message.kind)
 
 export function linesOf(messages: MessageView[], freshFrom: string | null): Line[] {
-  const shown = messages.filter((message) => message.kind !== 'other')
+  const shown = messages.filter((message) => message.kind !== 'other' && (message.kind !== 'deleted' || message.replies > 0))
   return shown.map((message, at) => {
     const before = shown[at - 1]
     const day = before === undefined || !sameDay(before.at, message.at)

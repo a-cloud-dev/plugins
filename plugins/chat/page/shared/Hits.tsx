@@ -1,9 +1,10 @@
 import { List, ListItem, type Mark, useT } from '@a-cloud/ui'
 import type { Hit } from '../generated.ts'
 import { whenOf } from './clock.ts'
+import { plainOf } from './plain.ts'
 import { pathOf } from './rooms.ts'
 
-const wordsOf = (hit: Hit): string => hit.message.text || (hit.message.file?.name ?? '')
+const wordsOf = (hit: Hit): string => plainOf(hit.message.text) || (hit.message.file?.name ?? '')
 
 export function Hits({ hits, label, empty, withRoom = true }: { hits: Hit[]; label: string; empty?: string; withRoom?: boolean }) {
   const t = useT()
@@ -11,7 +12,7 @@ export function Hits({ hits, label, empty, withRoom = true }: { hits: Hit[]; lab
     <List label={label} empty={empty}>
       {hits.map((hit) => {
         const { message } = hit
-        const place = withRoom ? ` · ${hit.direct ? '' : '# '}${hit.room_name || t('room.nameless')}` : ''
+        const place = withRoom ? ` · ${hit.direct ? '' : '#'}${hit.room_name || t('room.nameless')}` : ''
         const marks: Mark[] = [
           ...(message.thread ? [{ kind: 'icon' as const, icon: 'comment' as const, label: t('thread.title') }] : []),
           ...(message.file ? [{ kind: 'icon' as const, icon: 'paperclip' as const, label: message.file.name }] : []),

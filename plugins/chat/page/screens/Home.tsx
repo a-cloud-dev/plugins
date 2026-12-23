@@ -4,6 +4,7 @@ import type { Home as Data, RoomLine } from '../generated.ts'
 import { useAct } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { plainOf } from '../shared/plain.ts'
 import { newest, pathOf, titleOf } from '../shared/rooms.ts'
 
 const MOST = 100
@@ -34,7 +35,7 @@ export function Home({ frame }: Data) {
             <ListItem
               key={room.id}
               title={titleOf(room, t('room.nameless'))}
-              description={room.said === '' ? room.topic || t('feed.empty') : `${room.by}: ${room.said}`}
+              description={room.said === '' ? room.topic || t('feed.empty') : `${room.by}: ${plainOf(room.said)}`}
               meta={room.at === null ? undefined : whenOf(room.at, t('locale'))}
               leading={[room.kind === 'direct' ? { kind: 'avatar', name: room.name } : { kind: 'icon', icon: room.kind === 'group' ? 'people' : 'comment', label: t(`kind.${room.kind}`), framed: true }]}
               trailing={marksOf(room, t)}

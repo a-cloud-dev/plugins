@@ -8,6 +8,7 @@ mod live;
 mod media;
 mod members;
 mod messages;
+mod messenger;
 mod people;
 mod room;
 mod rooms;

@@ -1,22 +1,47 @@
-import { Dialog, List, ListItem, Text, useT } from '@a-cloud/ui'
+import { Dialog, List, ListItem, Section, Text, useT } from '@a-cloud/ui'
 
-const KEYS: [string, string][] = [
-  ['K', 'keys.jump'],
-  ['C', 'message.new'],
-  ['/', 'nav.search'],
-  ['N', 'keys.nextUnread'],
-  ['J', 'keys.next'],
-  ['H', 'keys.previous'],
-  ['M', 'keys.write'],
+const EVERYWHERE: [string, string][] = [
+  ['Ctrl/⌘ J', 'keys.jump'],
+  ['Alt ↑', 'keys.previous'],
+  ['Alt ↓', 'keys.next'],
+  ['Alt ⇧ ↓', 'keys.nextUnread'],
   ['Esc', 'keys.read'],
-  ['Y', 'status.set'],
-  ['G U', 'nav.unreads'],
+  ['Ctrl/⌘ ⇧ K', 'message.new'],
+  ['Ctrl/⌘ ⇧ A', 'nav.unreads'],
+  ['Ctrl/⌘ ⇧ M', 'nav.activity'],
+  ['Ctrl/⌘ ⇧ S', 'nav.later'],
+  ['Ctrl/⌘ ⇧ L', 'nav.browse'],
+  ['Ctrl/⌘ ⇧ Y', 'status.set'],
+  ['Ctrl/⌘ F', 'keys.searchHere'],
+  ['Ctrl/⌘ .', 'keys.details'],
+  ['/', 'nav.search'],
   ['G T', 'nav.threads'],
-  ['G A', 'nav.activity'],
-  ['G L', 'nav.later'],
-  ['G C', 'nav.browse'],
+]
+const WRITING: [string, string][] = [
   ['Enter', 'keys.send'],
-  ['Ctrl/⌘ Enter', 'keys.sendLong'],
+  ['⇧ Enter', 'keys.line'],
+  ['↑', 'keys.editLast'],
+  ['Ctrl/⌘ B', 'write.bold'],
+  ['Ctrl/⌘ I', 'write.italic'],
+  ['Ctrl/⌘ E', 'write.code'],
+]
+const MESSAGE: [string, string][] = [
+  ['T', 'thread.answer'],
+  ['R', 'react.more'],
+  ['E', 'message.edit'],
+  ['F', 'forward'],
+  ['A', 'save.do'],
+  ['M', 'remind.do'],
+  ['P', 'pin.do'],
+  ['U', 'unread.do'],
+  ['L', 'message.link'],
+  ['C', 'message.copy'],
+  ['Del', 'message.delete'],
+]
+const GROUPS: [string, [string, string][]][] = [
+  ['keys.everywhere', EVERYWHERE],
+  ['keys.writing', WRITING],
+  ['keys.message', MESSAGE],
 ]
 
 export function Shortcuts({ onClose }: { onClose: () => void }) {
@@ -24,9 +49,13 @@ export function Shortcuts({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title={t('keys.title')} open onClose={onClose}>
       <Text tone="muted" size="small">{t('keys.about')}</Text>
-      <List label={t('keys.title')}>
-        {KEYS.map(([keys, label]) => <ListItem key={keys} title={t(label)} trailing={[{ kind: 'tag', label: keys }]} />)}
-      </List>
+      {GROUPS.map(([title, keys]) => (
+        <Section key={title} title={t(title)}>
+          <List label={t(title)}>
+            {keys.map(([pressed, label]) => <ListItem key={pressed} title={t(label)} trailing={[{ kind: 'tag', label: pressed }]} />)}
+          </List>
+        </Section>
+      ))}
     </Dialog>
   )
 }
