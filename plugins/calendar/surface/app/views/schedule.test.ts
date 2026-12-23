@@ -29,8 +29,8 @@ describe('events as schedule entries', () => {
     expect(entryOf({ start: '2026-06-17T00:00:00', duration: 'P2D', showWithoutTime: true, timeZone: null })).toMatchObject({ start: '2026-06-17', end: '2026-06-19', allDay: true })
   })
 
-  test('free and tentative events keep their own look and foreign calendars cannot be changed', () => {
-    expect(entryOf({ freeBusyStatus: 'free' }).state).toBe('free')
+  test('only an unsure event loses its filled look and foreign calendars cannot be changed', () => {
+    expect(entryOf({ freeBusyStatus: 'free' }).state).toBe('firm')
     expect(entryOf({ status: 'tentative' }).state).toBe('tentative')
     expect(entryOf({}, false).editable).toBe(false)
   })
@@ -44,7 +44,7 @@ describe('events as schedule entries', () => {
   test('an open invitation offers both answers', () => {
     const attendee: Participant = { email: 'me@example.org', name: 'Me', participationStatus: 'needs-action', roles: ['attendee'], kind: 'individual' }
     const entry = entryOf({ participants: { me: attendee } })
-    expect(entry.state).toBe('tentative')
+    expect(entry.state).toBe('unanswered')
     expect(entry.actions?.map((action) => action.id)).toEqual(['accepted', 'declined'])
     expect(entryOf({}).actions).toBeUndefined()
   })

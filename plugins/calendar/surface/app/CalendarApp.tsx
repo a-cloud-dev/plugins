@@ -74,7 +74,7 @@ export function CalendarApp({ start }: { start: Start }) {
         path={start.path}
         onRange={show}
       />
-      <Toaster position={phone ? 'top-center' : 'bottom-left'} />
+      <Toaster visibleToasts={1} position={phone ? 'top-center' : 'bottom-left'} />
     </>
   )
 }

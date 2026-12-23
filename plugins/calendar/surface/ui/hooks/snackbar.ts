@@ -2,6 +2,8 @@ import { toast } from 'sonner'
 
 type Options = { action?: { label: string; run: () => void }; tone?: 'neutral' | 'error'; durationMs?: number; id?: string }
 
+let shown: string | number | null = null
+
 export function dismissSnackbar(id?: string | number): void {
   toast.dismiss(id)
 }
@@ -9,8 +11,8 @@ export function dismissSnackbar(id?: string | number): void {
 export function notify(message: string, options: Options = {}): void {
   const { action, id, tone = 'neutral', durationMs = action ? 8000 : 5000 } = options
   const settings = { id, duration: durationMs, action: action ? { label: action.label, onClick: action.run } : undefined }
-  if (tone === 'error') toast.error(message, settings)
-  else toast(message, settings)
+  if (shown !== null) toast.dismiss(shown)
+  shown = tone === 'error' ? toast.error(message, settings) : toast(message, settings)
 }
 
 export function notifyError(message: string): void {

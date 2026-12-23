@@ -20,7 +20,7 @@ type Props<T extends string> = {
 }
 
 const MODES = {
-  bordered: 'justify-between border border-input bg-background px-2.5 text-foreground hover:bg-sidebar',
+  bordered: 'justify-between border border-input bg-background px-3 text-foreground hover:bg-sidebar',
   property: 'w-full justify-start px-2 text-foreground [&>svg:last-child]:ml-auto [&>svg:last-child]:opacity-0 hover:[&>svg:last-child]:opacity-100 focus-visible:[&>svg:last-child]:opacity-100',
 }
 

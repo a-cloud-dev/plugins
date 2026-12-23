@@ -8,6 +8,8 @@ type Props = {
   open: boolean
   onOpenChange: (open: boolean) => void
   title: string
+  hideTitle?: boolean
+  phoneBar?: ReactNode
   description?: string
   closeLabel?: string
   children?: ReactNode
@@ -18,8 +20,9 @@ type Props = {
   focusFirstField?: boolean
 }
 
-export function Dialog({ open, onOpenChange, title, description, closeLabel, children, actions, secondary, width, fullOnPhone, focusFirstField = true }: Props) {
+export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, description, closeLabel, children, actions, secondary, width, fullOnPhone, focusFirstField = true }: Props) {
   const full = useIsPhone() && fullOnPhone === true
+  const bar = full ? phoneBar : undefined
   const focus = useReturnFocus()
   return (
     <Root open={open} onOpenChange={onOpenChange}>
@@ -32,12 +35,13 @@ export function Dialog({ open, onOpenChange, title, description, closeLabel, chi
           if (!focusFirstField) event.preventDefault()
         }}
         onCloseAutoFocus={focus.restore} {...(description ? {} : { 'aria-describedby': undefined })}>
-        <DialogHeader>
+        {bar ? <div data-slot="dialog-bar" className="-mt-2 -ml-2 flex items-center justify-between gap-2">{bar}</div> : null}
+        <DialogHeader className={hideTitle ? 'sr-only' : undefined}>
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
         {children ? <div className="-mx-5 min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-1">{children}</div> : null}
-        {actions ? <DialogFooter>{secondary ? <div className="sm:mr-auto">{secondary}</div> : null}{actions}</DialogFooter> : null}
+        {actions && !bar ? <DialogFooter>{secondary ? <div className="sm:mr-auto">{secondary}</div> : null}{actions}</DialogFooter> : null}
       </DialogContent>
     </Root>
   )

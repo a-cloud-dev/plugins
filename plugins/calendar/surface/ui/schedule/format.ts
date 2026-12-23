@@ -14,6 +14,7 @@ function formatter(locale: string, zone: string, options: Intl.DateTimeFormatOpt
 export type Formatter = {
   time: (ms: number) => string
   timeIn: (ms: number, zone: string) => string
+  timeRange: (startMs: number, endMs: number) => string
   hourLabel: (hour: number) => string
   hourLabelIn: (ms: number, zone: string) => string
   weekdayShort: (day: number) => string
@@ -37,6 +38,8 @@ export function makeFormatter(locale: string, zone: string): Formatter {
   const hour12 = formatter(locale, zone, { hour: 'numeric' }).resolvedOptions().hour12 === true
   const time = (ms: number) => formatter(locale, zone, { hour: 'numeric', minute: '2-digit' }).format(ms)
   const timeIn = (ms: number, other: string) => formatter(locale, other, { hour: 'numeric', minute: '2-digit' }).format(ms)
+  const dateOf = (ms: number) => formatter(locale, zone, { dateStyle: 'short' }).format(ms)
+  const timeRange = (startMs: number, endMs: number) => (dateOf(startMs) === dateOf(endMs) ? formatter(locale, zone, { hour: 'numeric', minute: '2-digit' }).formatRange(startMs, endMs) : `${time(startMs)} – ${time(endMs)}`)
   const hourLabelIn = (ms: number, other: string) => formatter(locale, other, hour12 ? { hour: 'numeric' } : { hour: '2-digit', minute: '2-digit' }).format(ms)
   const monthYear = day({ month: 'long', year: 'numeric' })
   const monthLong = day({ month: 'long' })
@@ -44,6 +47,7 @@ export function makeFormatter(locale: string, zone: string): Formatter {
   return {
     time,
     timeIn,
+    timeRange,
     hourLabel: (hour) => hourLabelIn(Date.UTC(2024, 0, 1, hour), 'UTC'),
     hourLabelIn,
     weekdayShort: day({ weekday: 'short' }),

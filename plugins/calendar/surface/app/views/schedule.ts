@@ -13,8 +13,8 @@ import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 const iso = (ms: number) => new Date(ms).toISOString()
 
 function stateOf(occurrence: Occurrence): ScheduleEntry['state'] {
-  if (occurrence.myStatus === 'needs-action' || occurrence.myStatus === 'tentative' || occurrence.status === 'tentative') return 'tentative'
-  if (!occurrence.busy || occurrence.kind === 'travel' || occurrence.kind === 'focus') return 'free'
+  if (occurrence.myStatus === 'needs-action') return 'unanswered'
+  if (occurrence.myStatus === 'tentative' || occurrence.status === 'tentative') return 'tentative'
   return 'firm'
 }
 

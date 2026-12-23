@@ -30,10 +30,10 @@ type Props = {
 }
 
 const VARIANTS = {
-  outlined: 'border-input bg-background focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
-  filled: 'border-transparent bg-muted focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/25',
+  outlined: 'border-input bg-background px-3 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25',
+  filled: 'border-transparent bg-muted px-3 focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/25',
   plain: 'border-transparent hover:bg-accent focus-within:border-ring focus-within:bg-background focus-within:ring-3 focus-within:ring-ring/25 focus-within:hover:bg-background',
-  title: 'border-transparent px-0 text-xl font-semibold tracking-tight',
+  title: 'rounded-none border-x-0 border-t-0 border-input px-0 focus-within:border-primary text-xl font-semibold tracking-tight',
 }
 
 const CONTROL_HEIGHT = 32
@@ -56,9 +56,9 @@ export function InlineInput({ value, defaultValue, onChange, onKeyDown, onBlur, 
     >
       {startIcon}
       {multiline ? (
-        <textarea {...shared} ref={textareaRef} rows={1} className={cn(field, 'field-sizing-content resize-none', ALIGN[align])} />
+        <textarea {...shared} ref={textareaRef} rows={1} className={cn(field, 'field-sizing-content resize-none p-0', ALIGN[align])} />
       ) : (
-        <input {...shared} {...inputProps} className={cn(field, 'self-center', variant === 'title' && 'p-0', ALIGN[align])} />
+        <input {...shared} {...inputProps} className={cn(field, 'self-center p-0', ALIGN[align])} />
       )}
       {endAdornment}
     </div>

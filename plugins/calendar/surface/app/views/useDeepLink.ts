@@ -12,6 +12,7 @@ type Params = {
   dispatch: Dispatch<ViewAction>
   centre: () => { x: number; y: number }
   create: (title: string) => void
+  findTime: () => void
 }
 
 function dayOf(seconds: string | null, zone: string): number | null {
@@ -19,7 +20,7 @@ function dayOf(seconds: string | null, zone: string): number | null {
   return seconds === null || !Number.isFinite(instant) ? null : dayNumberOf(zoneTable(zone).instantToLocal(instant * 1000))
 }
 
-export function useDeepLink({ path, zone, occurrences, dispatch, centre, create }: Params): (uid: string, day: number | null) => void {
+export function useDeepLink({ path, zone, occurrences, dispatch, centre, create, findTime }: Params): (uid: string, day: number | null) => void {
   const [wanted, setWanted] = useState<Wanted | null>(null)
   const open = (uid: string, day: number | null) => {
     if (day !== null) dispatch({ type: 'goto', day })
@@ -30,6 +31,7 @@ export function useDeepLink({ path, zone, occurrences, dispatch, centre, create 
     const uid = params.get('event')
     const day = dayOf(params.get('at'), zone)
     if (params.get('new') === '1') create(params.get('title') ?? '')
+    if (params.has('find')) findTime()
     if (uid) open(uid, day)
     else if (day !== null) dispatch({ type: 'goto', day })
   }

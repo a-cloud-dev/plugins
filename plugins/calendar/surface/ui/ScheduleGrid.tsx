@@ -31,7 +31,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
   const { view, timeZone: zone, labels, weekStart = 1, hiddenWeekdays = NO_WEEKDAYS, selectedKey = null, newColor = 'blue', onCreate, onChange, onOpen } = props
   const anchor = dayOfIso(props.date)
   const today = dayNumberOf(zoneTable(zone).instantToLocal(now))
-  const items = itemsOf(props.entries, zone)
+  const items = itemsOf(props.entries, zone, now)
   const itemMap = new Map(items.map((item) => [item.key, item]))
   const text = { fmt: makeFormatter(props.locale, zone), labels, zone }
   const onItemKey = itemKeyHandler({ items, zone, registry, onSelect: props.onSelect, onOpen, onChange, onDelete: props.onDelete })

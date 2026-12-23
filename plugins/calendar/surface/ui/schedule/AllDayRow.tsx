@@ -6,7 +6,8 @@ import { RowButton } from '../kit/RowButton'
 import type { BarSegment } from './bars'
 import { useScheduleText } from './context'
 import { gutterColumns } from './geometry'
-import { chipClass, SignalBar } from './chip'
+import { chipClass } from './chip'
+import { entryColor } from '../theme/entryFill'
 
 export const LANE_HEIGHT = 22
 const COLLAPSED_LANES = 3
@@ -49,13 +50,12 @@ export const AllDayRow = memo(function AllDayRow({ second, days, bars, selectedI
                     ref={(element) => register(key, element)}
                     role="button"
                     tabIndex={tabbableId === key ? 0 : -1}
-                    className={cn(chipClass(entry, selectedId === key), 'h-5 truncate pr-1.5 pl-2.5 text-xs leading-5 font-medium whitespace-nowrap', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
-                    style={{ top: 4 + bar.lane * LANE_HEIGHT, left: `calc(${((bar.startDay - first) / count) * 100}% + 2px)`, width: `calc(${((bar.endDay - bar.startDay) / count) * 100}% - 4px)` }}
+                    className={cn(chipClass(bar.item, selectedId === key), 'h-5 truncate px-1.5 text-xs leading-5 font-medium whitespace-nowrap', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
+                    style={{ ...entryColor(entry.color), top: 4 + bar.lane * LANE_HEIGHT, left: `calc(${((bar.startDay - first) / count) * 100}% + 2px)`, width: `calc(${((bar.endDay - bar.startDay) / count) * 100}% - 4px)` }}
                     data-occ={key}
                     aria-label={`${title}, ${labels.allDay}`}
                     title={title}
                   >
-                    <SignalBar signal={entry.color} />
                     {title}
                   </div>
                 )

@@ -10,28 +10,30 @@ export type Item = {
   endMs: number
   startDay: number
   endDay: number
+  isPast: boolean
 }
 
 const MINUTES_PER_DAY = 1440
 
-export function itemOf(entry: ScheduleEntry, zone: string): Item | null {
+export function itemOf(entry: ScheduleEntry, zone: string, now: number): Item | null {
   const table = zoneTable(zone)
   if (entry.allDay) {
     const startDay = dayOfIso(entry.start)
     const endDay = Math.max(startDay + 1, dayOfIso(entry.end))
     if (!Number.isFinite(endDay)) return null
-    return { key: entry.key, entry, allDay: true, startMs: table.localToInstant(startDay * MS_DAY), endMs: table.localToInstant(endDay * MS_DAY), startDay, endDay }
+    const endMs = table.localToInstant(endDay * MS_DAY)
+    return { key: entry.key, entry, allDay: true, startMs: table.localToInstant(startDay * MS_DAY), endMs, startDay, endDay, isPast: endMs <= now }
   }
   const startMs = Date.parse(entry.start)
   const endMs = Math.max(startMs, Date.parse(entry.end))
   if (!Number.isFinite(endMs)) return null
   const startDay = dayNumberOf(table.instantToLocal(startMs))
   const endDay = Math.max(startDay + 1, dayNumberOf(table.instantToLocal(Math.max(startMs, endMs - 1))) + 1)
-  return { key: entry.key, entry, allDay: false, startMs, endMs, startDay, endDay }
+  return { key: entry.key, entry, allDay: false, startMs, endMs, startDay, endDay, isPast: endMs <= now }
 }
 
-export function itemsOf(entries: readonly ScheduleEntry[], zone: string): Item[] {
-  return entries.map((entry) => itemOf(entry, zone)).filter((item): item is Item => item !== null)
+export function itemsOf(entries: readonly ScheduleEntry[], zone: string, now: number): Item[] {
+  return entries.map((entry) => itemOf(entry, zone, now)).filter((item): item is Item => item !== null)
 }
 
 export function isBar(item: Item): boolean {
