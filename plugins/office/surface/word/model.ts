@@ -2,9 +2,19 @@ import type { Action } from '../ui/ribbon.ts'
 import type { Ink } from './ink.ts'
 import type { WordSession, WordState } from './session.ts'
 
-export type Style = { id: string; name: string; kind: string; quick: boolean }
+export type Style = {
+  id: string
+  name: string
+  kind: 'paragraph' | 'character' | 'table'
+  quick: boolean
+  hidden: boolean
+  builtin: boolean
+  next: string | null
+  look: { font: string; size: number; bold: boolean; italic: boolean; underline: string; color: string | null; caps: boolean; smallCaps: boolean }
+  lines: { align: string; before: number; after: number; lineSpacing: { rule: string; value: number } }
+}
 
-export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'accessibility'
+export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'accessibility' | 'styles'
 
 export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean; ink: Ink }
 

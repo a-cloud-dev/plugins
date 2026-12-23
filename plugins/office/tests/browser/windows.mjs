@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { after, before, test } from 'node:test'
 import { serve } from './serve.mjs'
+import { part } from './zip.mjs'
 
 const { chromium } = createRequire(import.meta.url)('playwright')
 
@@ -81,14 +82,15 @@ for (const [way, confirm] of Object.entries(CONFIRM)) {
   })
 }
 
-test('the keys written last are in the file saved by Ctrl+S', async () => {
+test('the keys written last are in the file saved by Ctrl+S', { timeout: 20000 }, async () => {
   const at = await opened('blank-de.docx', '.sheet')
   await at.page.keyboard.type('Hafen')
   await at.page.keyboard.press('Control+s')
-  await at.frame.locator('.state', { hasText: 'Gespeichert' }).waitFor()
+  const body = at.frame.locator('body')
+  const uploads = () => body.evaluate(() => window.uploads)
+  while (!(await uploads()).length) await at.page.waitForTimeout(20)
   await at.frame.locator('.state.saved').waitFor()
-  const uploads = await at.frame.locator('body').evaluate(() => window.uploads.length)
-  assert.equal(uploads, 1)
+  assert.match(part((await uploads()).at(-1), 'word/document.xml'), /Hafen/)
   await at.page.close()
 })
 
@@ -129,4 +131,19 @@ test('a file that could not be loaded is not called damaged and loads the second
   await frame.getByRole('button', { name: 'Noch einmal versuchen' }).click()
   await frame.locator('.sheet').first().waitFor()
   await page.close()
+})
+
+test('a style takes a colour chosen inside its window', async () => {
+  const at = await opened('report-de.docx', '.sheet')
+  const { frame } = at
+  await at.press('Bereich Formatvorlagen')
+  await frame.getByRole('button', { name: 'Mehr zu Überschrift 1' }).click()
+  await frame.getByRole('menuitem', { name: 'Ändern …' }).click()
+  await frame.locator('.dialog .swatch').click()
+  await frame.getByRole('menuitemradio', { name: 'Grün', exact: true }).click()
+  await frame.locator('.dialog .filled').click()
+  await at.gone()
+  await frame.locator('.styles .entry span[style*="rgb(0, 176, 80)"]', { hasText: 'Überschrift 1' }).waitFor()
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
 })

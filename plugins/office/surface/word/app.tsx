@@ -21,7 +21,7 @@ import { Properties } from './Properties.tsx'
 import { WordSession } from './session.ts'
 import { tabsOf } from './tabs/index.ts'
 
-const PANES = ['find', 'replace', 'comments', 'changes', 'spelling', 'accessibility'] as const
+const PANES = ['find', 'replace', 'comments', 'changes', 'spelling', 'accessibility', 'styles'] as const
 
 function useLists(session: WordSession) {
   const [styles, setStyles] = useState<readonly Style[]>([])
@@ -32,7 +32,7 @@ function useLists(session: WordSession) {
     void session.ask<{ families: string[] }>('font.list', { all: true }).then((list) => setFonts(list?.families ?? []))
     void session.ask<string[]>('design.themes').then((list) => setThemes(list ?? []))
   }, [session])
-  useEffect(() => void session.ask<Style[]>('styles.list').then((list) => setStyles((held) => (list && JSON.stringify(list) !== JSON.stringify(held) ? list : held))), [session, look])
+  useEffect(() => void session.ask<Style[]>('surface.styles').then((list) => setStyles((held) => (list && JSON.stringify(list) !== JSON.stringify(held) ? list : held))), [session, look])
   return { styles, fonts, themes }
 }
 
@@ -143,7 +143,7 @@ function useWord({ session, state, dark, readOnly, field, run, keep }: Setting<W
         {frame.navigation ? <Navigation model={model} onClose={() => setFrame({ navigation: false })} /> : null}
         <Pages model={model} zoom={frame.zoom} dark={dark && !frame.white} readOnly={readOnly} field={field} onPage={setPage} />
         <AloudBar speaker={speaker} />
-        <Side model={model} readOnly={readOnly} onChange={change} />
+        <Side model={model} dark={dark} readOnly={readOnly} onChange={change} />
       </main>
     ),
     status: <Status model={model} page={page} />,
@@ -151,7 +151,7 @@ function useWord({ session, state, dark, readOnly, field, run, keep }: Setting<W
     onZoom: (zoom) => setFrame({ zoom, fit: null }),
     properties: <Properties session={session} readOnly={readOnly} />,
     comments: frame.pane === 'comments',
-    form: (name) => (name === 'recipients' ? loadRecipients(model) : (DIALOGS[name]?.(model) ?? null)),
+    form: (name, params) => (name === 'recipients' ? loadRecipients(model) : (DIALOGS[name]?.(model, params) ?? null)),
     own: { ...ownActions(session, frame, setFrame), readAloud: () => void speaker.start() },
     pages: () => printed(session),
   }
@@ -178,6 +178,7 @@ export const WORD: App<WordSession> = {
     { key: 'k', id: 'ui.link' },
     { key: 'm', alt: true, id: 'ui.newComment' },
     { key: 'g', shift: true, id: 'ui.wordCount' },
+    { key: 's', shift: true, alt: true, id: 'ui.styles' },
   ],
   named: { insertPicture: 'picture' },
   use: useWord,

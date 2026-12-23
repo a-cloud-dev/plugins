@@ -73,6 +73,6 @@ export function Popup({ anchor, onClose, children, label, role = 'menu', focus =
     >
       {children}
     </div>,
-    document.body,
+    anchor.current?.closest('dialog') ?? document.body,
   )
 }

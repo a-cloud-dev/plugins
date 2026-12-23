@@ -51,7 +51,7 @@ const font: Make = (model) => {
       size: look.size ?? null,
       face: [look.bold && 'bold', look.italic && 'italic'].filter(Boolean).join(' ') || 'regular',
       underline: look.underline ? 'single' : 'none',
-      color: look.color && look.color !== 'auto' ? look.color : null,
+      color: look.color && look.color !== 'auto' ? look.color.replace('#', '') : null,
       spacing: Number(look.spacing ?? 0),
       ...Object.fromEntries(Object.keys(TOGGLES).map((key) => [key, look[key] === true])),
     },
@@ -73,13 +73,13 @@ const font: Make = (model) => {
   }
 }
 
-const ALIGNS: readonly (readonly [string, Words])[] = [
+export const ALIGNS: readonly (readonly [string, Words])[] = [
   ['left', ['Left', 'Links']],
   ['center', ['Centred', 'Zentriert']],
   ['right', ['Right', 'Rechts']],
   ['justify', ['Justified', 'Blocksatz']],
 ]
-const RULES: readonly (readonly [string, Words])[] = [
+export const RULES: readonly (readonly [string, Words])[] = [
   ['multiple', ['Multiple', 'Mehrfach']],
   ['atLeast', ['At least', 'Mindestens']],
   ['exactly', ['Exactly', 'Genau']],
@@ -153,12 +153,4 @@ const sort: Make = (model) => ({
   done: ({ order }) => send(model, 'para.sort', { descending: order === 'down' }),
 })
 
-const style: Make = (model) => ({
-  words: ['Create a style from this text', 'Formatvorlage aus diesem Text erstellen'],
-  submit: ['Create', 'Erstellen'],
-  start: { name: '' },
-  fields: [{ key: 'name', words: ['Name', 'Name'], type: 'text' }],
-  done: ({ name }) => send(model, 'styles.create', { name, fromSelection: true }),
-})
-
-export const textDialogs: Readonly<Record<string, Make>> = { font, paragraph, sort, style }
+export const textDialogs: Readonly<Record<string, Make>> = { font, paragraph, sort }

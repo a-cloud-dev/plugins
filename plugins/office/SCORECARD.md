@@ -24,7 +24,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Mini bar at a selection, and above the menu of the right click | stands |
 | `Alt` shows key tips | stands; the letters are taken from the words, not those of Word |
 | File opens a full page: New, Open, Info, Save a copy, Print, Export | stands; Options holds AutoCorrect in Word and PowerPoint, kept for each person (`options_are_kept_for_each_person_and_program`, `suite/options.test.ts`); Info in Word inspects the document before it is handed on (`what_the_inspection_removes_comes_back_with_undo`) |
-| Panes right (search, comments, changes, spelling), navigation left | stands; the pane for styles and for the format of a picture are missing |
+| Panes right (search, comments, changes, spelling), navigation left | stands, with the pane for styles in Word (pictures `styles-*`): every style in its real look, apply, change with colour and spacing, match to the selection, gallery, own ones new and deleted; `a_changed_style_keeps_its_new_look_in_the_file`, `a_style_of_ones_own_can_be_renamed_and_deleted`; the pane for the format of a picture is missing |
 | Phone: document first, ribbon as a sheet from below | stands; a document flows in reading size at the width of the screen, the page view is one tap away in the status bar. A picture or table wider than the screen is moved sideways |
 | A file that would lose something when saved | stands: a bar names what and how much before anything is written, with a copy as the first choice |
 

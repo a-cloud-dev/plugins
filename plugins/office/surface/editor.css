@@ -84,14 +84,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .card:hover { background: var(--muted); }
 .card[aria-pressed=true], .card[aria-checked=true] { box-shadow: inset 0 0 0 2px var(--tint); }
 .card span { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.card b { font-weight: 400; font-size: 14px; }
-.card .h1 { font-size: 18px; color: var(--tint); }
-.card .h2 { font-size: 16px; color: var(--tint); }
-.card .h3 { color: var(--tint); }
-.card .big { font-size: 21px; }
-.card .soft { color: var(--muted-foreground); }
-.card .slanted { font-style: italic; }
-.card .strong { font-weight: 700; }
+.card b { white-space: nowrap; line-height: 28px; }
 .cards { display: grid; grid-template-columns: repeat(auto-fill, 78px); width: min(480px, calc(100vw - 32px)); gap: 4px; }
 
 .pages { flex: 1; min-width: 0; overflow: auto; position: relative; background: var(--desk); cursor: text; touch-action: pan-x pan-y; }
@@ -201,6 +194,11 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .pane .outline, .pane .choices { gap: 0; }
 .pane .outline .entry { white-space: normal; border: 0; height: auto; }
 .pane .choices .entry { border: 0; }
+.pane .signed { display: flex; align-items: center; justify-content: center; gap: 6px; }
+.pane .styles li { display: flex; align-items: center; }
+.pane .styles .entry { flex: 1; min-width: 0; height: 34px; }
+.pane .styles .entry span { flex: 1; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pane .styles .entry[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--tint); }
 .thread { border: 1px solid var(--border); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .thread.done { opacity: 0.6; }
 .thread .jump { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 0 !important; border: 0 !important; height: auto !important; text-align: left; }

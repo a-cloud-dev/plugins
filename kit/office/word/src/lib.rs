@@ -8,6 +8,7 @@ mod link;
 mod made;
 mod press;
 mod quotes;
+mod styles;
 mod view;
 
 use office_bridge::{answer, parse};

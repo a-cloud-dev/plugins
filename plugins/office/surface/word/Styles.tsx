@@ -1,49 +1,21 @@
 import { ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useWords, type Words } from '../core/words.ts'
+import { useWords } from '../core/words.ts'
 import { Popup } from '../ui/Popup.tsx'
+import { lookOf } from './looks.ts'
 import type { Model, Style } from './model.ts'
+import { styleWords } from './styleNames.ts'
 
-const GERMAN: Record<string, string> = {
-  Normal: 'Standard',
-  'No Spacing': 'Kein Leerraum',
-  Title: 'Titel',
-  Subtitle: 'Untertitel',
-  Quote: 'Zitat',
-  'Intense Quote': 'Intensives Zitat',
-  Emphasis: 'Hervorhebung',
-  Strong: 'Fett',
-  'List Paragraph': 'Listenabsatz',
-  Caption: 'Beschriftung',
-  'Subtle Emphasis': 'Schwache Hervorhebung',
-  'Intense Emphasis': 'Intensive Hervorhebung',
-  'Subtle Reference': 'Schwacher Verweis',
-  'Intense Reference': 'Intensiver Verweis',
-  'Book Title': 'Buchtitel',
-}
-
-export const styleWords = (name: string): Words => [name, GERMAN[name] ?? name.replace(/^Heading (\d)$/, 'Überschrift $1')]
-
-const LOOKS: readonly (readonly [RegExp, string])[] = [
-  [/^Heading 1$/, 'h1'],
-  [/^Heading 2$/, 'h2'],
-  [/^Heading \d$/, 'h3'],
-  [/^Title$/, 'big'],
-  [/Subtitle/, 'soft'],
-  [/Quote|Emphasis/, 'slanted'],
-  [/Strong|Book/, 'strong'],
-]
-
-const lookOf = (name: string): string => LOOKS.find(([pattern]) => pattern.test(name))?.[1] ?? ''
+const MOST = 21
 
 const ORDER = ['Normal', 'No Spacing', 'Heading 1', 'Heading 2', 'Heading 3', 'Title', 'Subtitle']
 
 export function sorted(styles: readonly Style[]): Style[] {
   const rank = ({ name }: Style) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length)
-  return styles.filter(({ quick }) => quick).sort((one, other) => rank(one) - rank(other))
+  return styles.filter(({ quick, kind }) => quick && kind !== 'table').sort((one, other) => rank(one) - rank(other))
 }
 
-function Card({ style, model, onDone }: { style: Style; model: Model; onDone?: () => void }) {
+function Card({ style, model, dark, onDone }: { style: Style; model: Model; dark: boolean; onDone?: () => void }) {
   const say = useWords()
   const words = styleWords(style.name)
   const on = model.state.look.styleName === style.name
@@ -60,7 +32,7 @@ function Card({ style, model, onDone }: { style: Style; model: Model; onDone?: (
         model.run({ id: 'styles.apply', params: { style: style.id }, words })
       }}
     >
-      <b className={lookOf(style.name)} aria-hidden>
+      <b style={lookOf(style, dark, MOST)} aria-hidden>
         AaBb
       </b>
       <span>{say(words)}</span>
@@ -68,7 +40,7 @@ function Card({ style, model, onDone }: { style: Style; model: Model; onDone?: (
   )
 }
 
-export function Styles({ model }: { model: Model }) {
+export function Styles({ model, dark }: { model: Model; dark: boolean }) {
   const say = useWords()
   const anchor = useRef<HTMLButtonElement>(null)
   const [open, setOpen] = useState(false)
@@ -77,7 +49,7 @@ export function Styles({ model }: { model: Model }) {
     <div className="gallery">
       <div>
         {styles.map((style) => (
-          <Card key={style.id} style={style} model={model} />
+          <Card key={style.id} style={style} model={model} dark={dark} />
         ))}
       </div>
       <button ref={anchor} type="button" className="opener" aria-haspopup="menu" aria-expanded={open} aria-label={say(['All styles', 'Alle Formatvorlagen'])} onClick={() => setOpen(!open)}>
@@ -87,7 +59,7 @@ export function Styles({ model }: { model: Model }) {
         <Popup anchor={anchor} label={say(['Styles', 'Formatvorlagen'])} onClose={() => setOpen(false)}>
           <div className="cards">
             {styles.map((style) => (
-              <Card key={style.id} style={style} model={model} onDone={() => setOpen(false)} />
+              <Card key={style.id} style={style} model={model} dark={dark} onDone={() => setOpen(false)} />
             ))}
           </div>
         </Popup>

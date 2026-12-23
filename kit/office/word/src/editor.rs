@@ -14,6 +14,7 @@ use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::press::PRESS;
 use crate::quotes::INSERT;
+use crate::styles::STYLES;
 
 const ASKED: &[&str] = &["view.state"];
 const LOCAL: &[&str] = &["text.", "format.", "para.", "caret.", "select.", "list."];
@@ -57,6 +58,9 @@ impl Editor {
         }
         if id == SENTENCES {
             return Ok(self.sentences());
+        }
+        if id == STYLES {
+            return Ok(self.styles());
         }
         if id == FOLLOW {
             return self.follow();

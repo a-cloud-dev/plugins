@@ -196,7 +196,7 @@ const paragraph = (model: Model): Group => ({
   ],
 })
 
-const stylesBlock = (model: Model): Block => ({ wide: { kind: 'own', key: 'styles', words: ['Styles', 'Formatvorlagen'], icon: PaletteIcon, draw: () => <Styles model={model} /> } })
+const stylesBlock = (model: Model): Block => ({ wide: { kind: 'own', key: 'styles', words: ['Styles', 'Formatvorlagen'], icon: PaletteIcon, draw: () => <Styles model={model} dark={model.dark} /> } })
 
 const editing: Group = {
   key: 'editing',
@@ -220,6 +220,6 @@ const editing: Group = {
 export const home = (model: Model): Tab => ({
   key: 'home',
   words: ['Home', 'Start'],
-  groups: [clipboard(model), font(model), paragraph(model), { key: 'styles', words: ['Styles', 'Formatvorlagen'], icon: PaletteIcon, dialog: { id: 'ui.style', words: ['Change or create a style', 'Formatvorlage ändern oder erstellen'] }, blocks: [stylesBlock(model)] }, editing],
+  groups: [clipboard(model), font(model), paragraph(model), { key: 'styles', words: ['Styles', 'Formatvorlagen'], icon: PaletteIcon, dialog: { id: 'ui.styles', words: ['Styles pane', 'Bereich Formatvorlagen'] }, blocks: [stylesBlock(model)] }, editing],
 })
 

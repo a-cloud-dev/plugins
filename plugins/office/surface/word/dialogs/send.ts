@@ -2,7 +2,7 @@ import type { FormSpec } from '../../ui/FormDialog.tsx'
 import type { Model } from '../model.ts'
 import type { Params } from '../../core/session.ts'
 
-export type Make = (model: Model) => FormSpec | Promise<FormSpec>
+export type Make = (model: Model, params?: Params) => FormSpec | null | Promise<FormSpec | null>
 
 export const send = (model: Model, id: string, params: Params): Promise<string | null> => model.session.tried(id, params)
 
