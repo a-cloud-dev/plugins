@@ -7,17 +7,15 @@ import { ownKeys, useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import { kindOf, removeComment } from '../layers/Annotations.tsx'
 import { sameComment, type Comment } from '../model.ts'
+import { inOrder, ORDERS, timeOf, type Order } from '../sorting.ts'
 import { Form } from '../../ui/Form.tsx'
 
 const LISTED = 300
 const LEFT_OUT = new Set(['Popup', 'Link', 'Widget', 'Redact'])
 
 export function dateOf(pdf: string | null, locale: string): string {
-  const found = /^D:(\d{4})(\d\d)?(\d\d)?(\d\d)?(\d\d)?(\d\d)?(?:([+-])(\d\d)'?(\d\d)?|Z)?/.exec(pdf ?? '')
-  if (!found) return ''
-  const [, year, month = '01', day = '01', hour = '00', minute = '00', second = '00', way, ahead = '00', more = '00'] = found
-  const at = new Date(`${year}-${month}-${day}T${hour}:${minute}:${second}${way ? `${way}${ahead}:${more}` : 'Z'}`)
-  return Number.isNaN(at.getTime()) ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
+  const at = timeOf(pdf)
+  return at === null ? '' : new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(at)
 }
 
 function Writing({ start, words, onKeep, onLeave }: { start: string; words: readonly [string, string]; onKeep: (text: string) => void; onLeave: () => void }) {
@@ -141,6 +139,7 @@ export function Comments() {
   const [words, setWords] = useState('')
   const [open, setOpen] = useState(false)
   const [shown, setShown] = useState(LISTED)
+  const [order, setOrder] = useState<Order>('page')
   const threads = useMemo(() => {
     const answers = comments.filter((comment) => comment.answers && !comment.state)
     const wanted = words.trim().toLowerCase()
@@ -148,13 +147,29 @@ export function Comments() {
       .filter((comment) => !comment.answers && !LEFT_OUT.has(comment.kind) && !(open && comment.state === 'Completed'))
       .map((comment) => ({ comment, answers: answers.filter((answer) => sameComment(comment, answer.answers)) }))
       .filter(({ comment, answers: all }) => [comment, ...all].some(({ author, text }) => `${author} ${text}`.toLowerCase().includes(wanted)))
-      .sort((a, b) => a.comment.page - b.comment.page || a.comment.box[1] - b.comment.box[1])
-  }, [comments, words, open])
+      .sort((a, b) => inOrder(order)(a.comment, b.comment))
+  }, [comments, words, open, order])
+  const locale = say(['en', 'de'])
+  const headingOf = ({ page, author, kind, changed }: Comment): string => {
+    if (order === 'page') return say([`Page ${page + 1}`, `Seite ${page + 1}`])
+    if (order === 'kind') return say(kindOf(kind))
+    if (order === 'author') return author ?? say(['No name', 'Ohne Namen'])
+    const at = timeOf(changed)
+    return at === null ? say(['No date', 'Ohne Datum']) : new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(at)
+  }
+  const headings = threads.slice(0, shown).map(({ comment }) => headingOf(comment))
   if (threads.length === 0 && !words && !open) return <p className="empty">{say(['No comments yet. Choose a text and press “Highlight”, or press S and click on the page.', 'Noch keine Kommentare. Wähle einen Text und drücke „Hervorheben“, oder drücke S und klicke auf die Seite.'])}</p>
   return (
     <>
       <div className="filters">
         <input type="search" aria-label={say(['Search comments', 'Kommentare durchsuchen'])} placeholder={say(['Search comments', 'Kommentare durchsuchen'])} value={words} onChange={(event) => setWords(event.currentTarget.value)} onKeyDown={(event) => event.stopPropagation()} />
+        <select aria-label={say(['Order of the comments', 'Reihenfolge der Kommentare'])} value={order} onChange={(event) => setOrder(event.currentTarget.value as Order)}>
+          {ORDERS.map((entry) => (
+            <option key={entry.order} value={entry.order}>
+              {say(entry.words)}
+            </option>
+          ))}
+        </select>
         <label className="check">
           <input type="checkbox" checked={open} onChange={(event) => setOpen(event.currentTarget.checked)} />
           {say(['Hide what is done', 'Erledigtes ausblenden'])}
@@ -162,7 +177,7 @@ export function Comments() {
       </div>
       <ol className="threads">
         {threads.slice(0, shown).map(({ comment, answers }, at) => (
-          <Entry key={`${comment.page}.${comment.index}`} heading={comment.page !== threads[at - 1]?.comment.page ? say([`Page ${comment.page + 1}`, `Seite ${comment.page + 1}`]) : null}>
+          <Entry key={`${comment.page}.${comment.index}`} heading={headings[at] === headings[at - 1] ? null : (headings[at] ?? null)}>
             <Thread comment={comment} answers={answers} />
           </Entry>
         ))}

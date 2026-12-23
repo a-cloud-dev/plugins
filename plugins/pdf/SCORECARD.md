@@ -69,8 +69,8 @@ Walked on server `5aec211c`. What is mended was tried in the browser.
 | 6 | An export could only go to Files | also to the computer, since the new pair |
 | 7 | Arrow keys left and right did not turn pages | they do when the page fits the width |
 | 8 | No full screen (Ctrl+L) | open: the frame does not allow it, `CORE-REQUESTS.md` 2 |
-| 9 | Zoom with the wheel goes to the middle, not to the pointer | open |
-| 10 | Comments can only be sorted by page | open |
+| 9 | Zoom with the wheel went to the middle, not to the pointer | the place under the pointer or between two fingers stays; measured within 0.4 % of the page |
+| 10 | Comments could only be sorted by page | by page, date, person or kind; `sorting.test.ts` |
 
 ## Clearly better
 

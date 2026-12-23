@@ -3,7 +3,7 @@ import { useWords } from '../core/words.ts'
 import { useFrame, useHost, useSession, type Host } from './host.ts'
 import { arrange, EDGE, fitted, sheetAt, visible, type Layout } from './layout.ts'
 import { ContextMenu, useContextMenu } from './ContextMenu.tsx'
-import { usePinch, useWheelZoom } from './zooming.ts'
+import { usePinch, useWheelZoom, type Aim } from './zooming.ts'
 import { Sheet } from './Sheet.tsx'
 import { useGesture } from './gesture.ts'
 import { Pointer, usePointer } from './Pointer.tsx'
@@ -35,21 +35,24 @@ function useLayout(room: readonly [number, number]): Layout {
   return useMemo(() => arrange(pages, real, side), [pages, real, side])
 }
 
-function useSteady(box: RefObject<HTMLDivElement | null>, layout: Layout): void {
+function useSteady(box: RefObject<HTMLDivElement | null>, layout: Layout, aim: Aim): void {
   const before = useRef(layout)
   useLayoutEffect(() => {
     const element = box.current
     const held = before.current
     before.current = layout
     if (!element || held === layout) return
-    const middle = element.scrollTop + element.clientHeight / 2
+    const { x, y } = aim.current ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 }
+    const aimed = aim.current !== null
+    aim.current = null
+    const middle = element.scrollTop + y
     const page = Math.min(sheetAt(held, middle), layout.sheets.length - 1)
     const [from, to] = [held.sheets[page], layout.sheets[page]]
     if (!from || !to) return
-    const across = held.width > 0 ? (element.scrollLeft + element.clientWidth / 2) / held.width : 0.5
-    if (element.scrollTop > 0) element.scrollTop = to.top + ((middle - from.top) / from.height) * to.height - element.clientHeight / 2
-    element.scrollLeft = across * layout.width - element.clientWidth / 2
-  }, [box, layout])
+    const across = held.width > 0 ? (element.scrollLeft + x - Math.max(0, element.clientWidth - held.width) / 2) / held.width : 0.5
+    if (aimed || element.scrollTop > 0) element.scrollTop = to.top + ((middle - from.top) / from.height) * to.height - y
+    element.scrollLeft = across * layout.width - x
+  }, [box, layout, aim])
 }
 
 export type Goer = { current: (to: { page: number; y?: number; box?: readonly number[] }) => void }
@@ -76,9 +79,10 @@ export function Pages({ goer }: { goer: Goer }) {
   const [top, setTop] = useState(0)
   const tool = useFrame((frame) => frame.tool)
   const dark = useSession((state) => state.view.pages.length === 0)
-  useSteady(box, layout)
-  useWheelZoom(box, host)
-  usePinch(box, host)
+  const aim: Aim = useRef(null)
+  useSteady(box, layout, aim)
+  useWheelZoom(box, host, aim)
+  usePinch(box, host, aim)
   const menu = useContextMenu()
   goer.current = useCallback(
     ({ page, y = 0, box: spot }) => {
