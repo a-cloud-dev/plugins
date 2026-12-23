@@ -14,7 +14,7 @@ The ribbon is described as data in `surface/ui/ribbon.ts` and `surface/word/tabs
 
 ## What is missing, and what we wish for
 
-Here with SDK 0.65.2 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileActions`, `open`.
+Here with SDK 0.65.3 and in use: the page for one surface, the keyboard at the start, opening from Files, new files, `FileActions`, `open`.
 
 | | What | Why | Wished interface |
 | --- | --- | --- | --- |
