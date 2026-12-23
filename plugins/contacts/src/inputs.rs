@@ -1,0 +1,113 @@
+use acloud::prelude::*;
+
+#[data]
+pub struct IdsInput {
+    pub ids: Vec<Id>,
+}
+
+#[data]
+pub struct StarInput {
+    pub ids: Vec<Id>,
+    pub on: bool,
+}
+
+#[data]
+pub struct LabelsInput {
+    pub ids: Vec<Id>,
+    #[serde(default)]
+    pub add: Vec<String>,
+    #[serde(default)]
+    pub remove: Vec<String>,
+}
+
+#[data]
+pub struct MoveInput {
+    pub ids: Vec<Id>,
+    pub book: String,
+    #[serde(default)]
+    pub copy: bool,
+}
+
+#[data]
+pub struct ManyInput {
+    pub text: String,
+    #[serde(default)]
+    pub book: String,
+    #[serde(default)]
+    pub labels: Vec<String>,
+}
+
+#[data]
+pub struct NameInput {
+    pub name: String,
+}
+
+#[data]
+pub struct RenameInput {
+    pub from: String,
+    pub name: String,
+}
+
+#[data]
+pub struct LabelGone {
+    pub name: String,
+    #[serde(default)]
+    pub contacts: bool,
+}
+
+#[data]
+pub struct ImportInput {
+    #[serde(default)]
+    pub book: String,
+    #[serde(default)]
+    pub label: String,
+}
+
+#[data]
+pub struct StepInput {
+    pub step: String,
+}
+
+#[data]
+pub struct TimeInput {
+    pub at: Timestamp,
+}
+
+#[data]
+pub struct BinInput {
+    pub ids: Option<Vec<Id>>,
+}
+
+#[data]
+pub struct PageQuery {
+    #[serde(default)]
+    pub page: i64,
+}
+
+#[data]
+pub struct IdsQuery {
+    #[serde(default)]
+    pub ids: String,
+}
+
+#[data]
+pub struct TextQuery {
+    #[serde(default)]
+    pub q: String,
+}
+
+#[data]
+pub struct KeyQuery {
+    pub book: String,
+    pub uid: String,
+}
+
+#[data]
+pub struct NewQuery {
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub book: String,
+    #[serde(default)]
+    pub name: String,
+}

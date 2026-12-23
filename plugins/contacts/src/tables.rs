@@ -1,0 +1,137 @@
+use acloud::prelude::*;
+
+#[derive(Table)]
+#[table(unique(collection, view))]
+pub struct Mirror {
+    pub id: Id,
+    pub collection: String,
+    pub view: String,
+    pub token: String,
+    pub complete: bool,
+    pub round: i32,
+    #[index]
+    pub seen_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Photo {
+    pub id: Id,
+    #[unique]
+    pub hash: String,
+    pub blob: String,
+    pub media_type: String,
+    pub made_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(
+    unique(mirror, uid),
+    index(mirror, starred, first),
+    index(mirror, starred, last)
+)]
+pub struct Card {
+    pub id: Id,
+    #[references(Mirror, on_delete = cascade)]
+    pub mirror: Id,
+    pub uid: String,
+    pub etag: String,
+    pub round: i32,
+    pub name: String,
+    pub first: String,
+    pub last: String,
+    pub letter_first: String,
+    pub letter_last: String,
+    pub company: String,
+    pub department: String,
+    pub job: String,
+    pub email: String,
+    pub phone: String,
+    pub city: String,
+    pub starred: bool,
+    #[references(Photo)]
+    #[index]
+    pub photo: Option<Id>,
+    pub birthday: Option<i32>,
+    pub birth_year: Option<i32>,
+    pub labels: Json<Vec<String>>,
+    pub keys: Json<Vec<String>>,
+    pub haystack: String,
+    pub updated_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct CardText {
+    pub id: Id,
+    #[references(Card, on_delete = cascade)]
+    #[unique]
+    pub card: Id,
+    pub data: String,
+}
+
+#[derive(Table)]
+#[table(index(mirror, at), index(person, at))]
+pub struct Change {
+    pub id: Id,
+    #[references(Mirror, on_delete = cascade)]
+    pub mirror: Id,
+    #[index]
+    pub uid: String,
+    pub name: String,
+    pub kind: String,
+    pub before: Option<String>,
+    pub before_etag: String,
+    #[references(Photo)]
+    #[index]
+    pub photo: Option<Id>,
+    pub etag: String,
+    #[index]
+    pub step: String,
+    pub action: String,
+    pub person: String,
+    pub at: Timestamp,
+    pub undone: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, name))]
+pub struct Label {
+    pub id: Id,
+    pub person: String,
+    pub name: String,
+}
+
+#[derive(Table)]
+#[table(unique(person, pair))]
+pub struct Dismissed {
+    pub id: Id,
+    pub person: String,
+    pub pair: String,
+}
+
+#[derive(Table)]
+pub struct Preference {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub sort: String,
+    pub columns: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+pub struct Import {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub name: String,
+    pub blob: String,
+    pub collection: String,
+    pub label: String,
+    pub place: i64,
+    pub total: i64,
+    pub created: i64,
+    pub skipped: i64,
+    pub failed: Json<Vec<String>>,
+    pub step: String,
+    pub done: bool,
+    pub made_at: Timestamp,
+}

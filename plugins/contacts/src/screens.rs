@@ -1,0 +1,169 @@
+#[acloud::pages(with = [crate::upkeep::handlers])]
+mod handlers {
+    use acloud::pages::{Answer, Presentation, data, done, invalid, redirect, show};
+    use acloud::prelude::*;
+
+    use crate::books::Books;
+    use crate::change;
+    use crate::history;
+    use crate::inputs::*;
+    use crate::labels;
+    use crate::list::{self, ListQuery};
+    use crate::person::{self, Draft, Edit, Saved};
+    use crate::prefs::{self, Prefs};
+    use crate::views::{self, Frame};
+
+    #[get("/")]
+    fn people(query: Query<ListQuery>) -> Result<Answer> {
+        let books = Books::load()?;
+        let frame = Frame::load(&books, &me()?.id)?;
+        let query = ListQuery {
+            book: books
+                .by_id(&query.book)
+                .map(|book| book.held.id.clone())
+                .unwrap_or_default(),
+            ..query.0.clone()
+        };
+        show(&views::People {
+            found: list::find(&books, &frame.prefs, &query)?,
+            query,
+            frame,
+        })
+    }
+
+    #[get("/ids")]
+    fn all_ids(query: Query<ListQuery>) -> Result<Answer> {
+        data(&list::ids(&Books::seen()?, &query)?)
+    }
+
+    #[get("/person")]
+    fn by_key(query: Query<KeyQuery>) -> Result<Answer> {
+        let id = change::by_uid(&Books::load()?, &query.book, &query.uid)?;
+        Ok(redirect(format!("/c/{id}")))
+    }
+
+    #[get("/new")]
+    fn new_person(query: Query<NewQuery>) -> Result<Answer> {
+        let books = Books::load()?;
+        show(&views::EditPerson {
+            frame: Frame::load(&books, &me()?.id)?,
+            person: None,
+            label: query.label.clone(),
+            book: query.book.clone(),
+            name: query.name.clone(),
+        })
+    }
+
+    #[get("/c/{id}")]
+    fn person_page(id: Id) -> Result<Answer> {
+        let books = Books::load()?;
+        let answer = show(&views::Person {
+            frame: Frame::load(&books, &me()?.id)?,
+            person: person::show(&books, id)?,
+        })?;
+        with_photo(&books, id, answer)
+    }
+
+    fn with_photo(books: &Books, id: Id, answer: Answer) -> Result<Answer> {
+        Ok(match person::photo(books, id)? {
+            Some(blob) => answer.file("photo", &blob, Presentation::Inline),
+            None => answer,
+        })
+    }
+
+    #[get("/c/{id}/edit")]
+    fn edit_page(id: Id) -> Result<Answer> {
+        let books = Books::load()?;
+        let shown = person::show(&books, id)?;
+        if !shown.can_write {
+            return Ok(redirect(format!("/c/{id}")));
+        }
+        let answer = show(&views::EditPerson {
+            frame: Frame::load(&books, &me()?.id)?,
+            person: Some(shown),
+            label: String::new(),
+            book: String::new(),
+            name: String::new(),
+        })?;
+        with_photo(&books, id, answer)
+    }
+
+    #[get("/c/{id}/history")]
+    fn person_history(id: Id) -> Result<Answer> {
+        data(&history::of_card(&Books::seen()?, id)?)
+    }
+
+    #[post("/c")]
+    fn create(input: Json<Draft>) -> Result<Answer> {
+        let id = person::create(&Books::load()?, &input)?;
+        Ok(if input.more {
+            done()
+        } else {
+            redirect(format!("/c/{id}"))
+        })
+    }
+
+    #[put("/c/{id}")]
+    fn save(id: Id, input: Json<Edit>) -> Result<Answer> {
+        Ok(match person::edit(&Books::load()?, id, &input)? {
+            Saved::Done => done(),
+            Saved::Clash(fields) => invalid("conflict", fields.join(",")),
+        })
+    }
+
+    #[post("/many")]
+    fn create_many(input: Json<ManyInput>) -> Result<Answer> {
+        person::create_many(&Books::load()?, &input.book, &input.text, &input.labels)?;
+        Ok(done())
+    }
+
+    #[put("/star")]
+    fn star(input: Json<StarInput>) -> Result<Answer> {
+        person::star(&Books::load()?, &input.ids, input.on)?;
+        Ok(done())
+    }
+
+    #[post("/delete")]
+    fn remove(input: Json<IdsInput>) -> Result<Answer> {
+        person::delete(&Books::load()?, &input.ids)?;
+        Ok(done())
+    }
+
+    #[post("/move")]
+    fn relocate(input: Json<MoveInput>) -> Result<Answer> {
+        person::relocate(&Books::load()?, &input.ids, &input.book, input.copy)?;
+        Ok(done())
+    }
+
+    #[put("/labels/apply")]
+    fn apply_labels(input: Json<LabelsInput>) -> Result<Answer> {
+        let step = change::Step::new("labelled")?;
+        let books = Books::load()?;
+        labels::put(&books, &step, &input.ids, &input.add, &input.remove)?;
+        Ok(done())
+    }
+
+    #[post("/labels")]
+    fn create_label(input: Json<NameInput>) -> Result<Answer> {
+        labels::create(&me()?.id, &input.name)?;
+        Ok(done())
+    }
+
+    #[put("/labels")]
+    fn rename_label(input: Json<RenameInput>) -> Result<Answer> {
+        labels::rename(&Books::load()?, &me()?.id, &input.from, &input.name)?;
+        Ok(done())
+    }
+
+    #[delete("/labels")]
+    fn delete_label(input: Json<LabelGone>) -> Result<Answer> {
+        labels::delete(&Books::load()?, &me()?.id, &input.name, input.contacts)?;
+        Ok(done())
+    }
+
+    #[put("/prefs")]
+    fn save_prefs(input: Json<Prefs>) -> Result<Answer> {
+        prefs::save(&me()?.id, &input)?;
+        Ok(done())
+    }
+}

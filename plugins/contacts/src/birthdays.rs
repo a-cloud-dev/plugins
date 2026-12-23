@@ -1,0 +1,79 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::shell::AgendaEntry;
+
+use crate::books::Books;
+use crate::dates::{DAY, Date, Yearly};
+use crate::language::german;
+use crate::mirror::ids_json;
+
+const MOST_DAYS: i64 = 800;
+
+#[acloud::data]
+pub struct Birthday {
+    pub contact: Id,
+    pub book: String,
+    pub uid: String,
+    pub name: String,
+    pub date: String,
+    pub age: Option<i64>,
+}
+
+pub fn between(books: &Books, from: Date, to: Date) -> Result<Vec<Birthday>> {
+    if to < from || to.number() - from.number() > MOST_DAYS {
+        return Err(Error::invalid("use a range of at most 800 days"));
+    }
+    let rows: Vec<(Id, Id, String, String, i32, Option<i32>)> = statement(
+        "SELECT id, mirror, uid, name, birthday, birth_year FROM card
+         WHERE birthday IS NOT NULL
+           AND mirror IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) LIMIT 5000",
+    )
+    .bind(ids_json(&books.mirrors()))
+    .rows()?;
+    let mut found = Vec::new();
+    for (contact, mirror, uid, name, day, year) in rows {
+        let (month, day) = (u32::try_from(day / 100)?, u32::try_from(day % 100)?);
+        let yearly = Yearly {
+            year: year.map(i64::from),
+            month,
+            day,
+        };
+        for (date, age) in yearly.within(from, to) {
+            found.push(Birthday {
+                contact,
+                book: books.by_mirror(mirror)?.held.id.clone(),
+                uid: uid.clone(),
+                name: name.clone(),
+                date: date.to_string(),
+                age: age.filter(|age| *age > 0),
+            });
+        }
+    }
+    found.sort_by(|a, b| (&a.date, &a.name).cmp(&(&b.date, &b.name)));
+    Ok(found)
+}
+
+fn detail(age: Option<i64>) -> String {
+    match (german(), age) {
+        (true, Some(age)) => format!("Geburtstag, wird {age}"),
+        (true, None) => "Geburtstag".to_owned(),
+        (false, Some(age)) => format!("Birthday, turns {age}"),
+        (false, None) => "Birthday".to_owned(),
+    }
+}
+
+pub fn agenda(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEntry>> {
+    let books = Books::seen()?;
+    let last = Date::of(end.minus(std::time::Duration::from_secs(1)));
+    let first = Date::of(start);
+    let last = last.max(first).min(Date::of(start.plus(DAY * 30)));
+    let found = between(&books, first, last)?.into_iter();
+    let shown = found.take(usize::try_from(limit)?).map(|one| AgendaEntry {
+        about: Subject::new("contact", one.contact),
+        title: one.name,
+        detail: detail(one.age),
+        path: format!("/c/{}", one.contact),
+        starts_at: Date::parse(&one.date).map(Date::start),
+    });
+    Ok(shown.collect())
+}

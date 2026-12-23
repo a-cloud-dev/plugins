@@ -1,0 +1,58 @@
+use acloud::blobs;
+use acloud::db::statement;
+use acloud::prelude::*;
+use sha2::{Digest, Sha256};
+
+use crate::tables::{NewPhoto, Photo};
+use crate::vcard::Picture;
+
+pub const MOST_BYTES: usize = 600 * 1024;
+
+fn hash(bytes: &[u8]) -> String {
+    let digest = Sha256::digest(bytes);
+    digest.iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn extension(media_type: &str) -> &str {
+    media_type.rsplit('/').next().unwrap_or("jpeg")
+}
+
+pub fn keep(picture: &Picture) -> Result<Id> {
+    let hash = hash(&picture.bytes);
+    let known = Photo::query()
+        .filter(Photo::HASH.eq(hash.clone()))
+        .first()?;
+    if let Some(known) = known {
+        return Ok(known.id);
+    }
+    let name = format!("photo.{}", extension(picture.media_type));
+    let blob = blobs::store(&name, picture.media_type, &picture.bytes)?;
+    blob.keep()?;
+    let made = Photo::insert(NewPhoto {
+        hash,
+        blob: blob.id,
+        media_type: picture.media_type.to_owned(),
+        made_at: Timestamp::now(),
+    })?;
+    Ok(made.id)
+}
+
+pub fn read(id: Id) -> Result<Option<Picture>> {
+    let photo = Photo::get(id)?;
+    Ok(Picture::new(blobs::get(&photo.blob)?.bytes()?))
+}
+
+pub fn blob(id: Id) -> Result<blobs::Blob> {
+    blobs::get(&Photo::get(id)?.blob)
+}
+
+pub fn release_unused() -> Result<()> {
+    let gone: Vec<(String,)> = statement(
+        "DELETE FROM photo p WHERE p.made_at < now() - interval '1 day'
+           AND NOT EXISTS (SELECT 1 FROM card c WHERE c.photo = p.id)
+           AND NOT EXISTS (SELECT 1 FROM change h WHERE h.photo = p.id)
+         RETURNING p.blob",
+    )
+    .rows()?;
+    gone.iter().try_for_each(|(blob,)| blobs::release(blob))
+}

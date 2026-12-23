@@ -1,0 +1,31 @@
+[package]
+name = "contacts"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+acloud = { path = "../../../sdk/crates/acloud" }
+base64 = "0.23"
+csv = "1.4"
+serde = { version = "1", features = ["derive"] }
+sha2 = { version = "0.10", default-features = false }
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
+
+[profile.release]
+panic = "abort"
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = "debuginfo"
+
+[profile.release.package.zmij]
+opt-level = "s"
+
+[workspace]
