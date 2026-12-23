@@ -15,7 +15,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = | walk |
 | 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, `inbox::unread_mail_beyond_the_first_section_is_not_lost`, walk |
-| 1 | Priority inbox (18522) | ⬇ important is unread mail from people one wrote to in the last 100 sent conversations, and from senders marked important; marking counts for the sender, not for one conversation; it does not learn from opening | `inbox::whoever_was_marked_important…`, `page: who is important…`, `inbox::important_mail_comes_first_then_starred_then_the_rest`, `pictures/priority-1440-light.png` |
+| 1 | Priority inbox (18522) | ⬇ important is unread mail from people one wrote to in the last 100 sent conversations, and from senders marked important; marking counts for the sender of the last message, not for one conversation; it does not learn from opening | `inbox::whoever_was_marked_important…`, `only_who_wrote_last…`, `page: who is important…`, `inbox::important_mail_comes_first_then_starred_then_the_rest`, `pictures/priority-1440-light.png` |
 | 1 | Several inboxes side by side (18522) | – | |
 | 2 | Categories as tabs, with the number of unread mail (3094499) | = Rules by sender, words and way out; people one wrote to stay in the first tab | `inbox::new_mail_is_sorted_into_tabs`, `inbox::people_i_wrote_to_stay_in_the_first_tab`, `pictures/promotions-1440-light.png` |
 | 2 | Correct a category by moving, for later mail too | = Gmail asks a second time, here the undo takes it back | `inbox::moving_a_message_teaches_its_sender_and_is_undone` |
