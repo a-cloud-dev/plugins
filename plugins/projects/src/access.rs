@@ -153,6 +153,10 @@ pub fn person() -> String {
         .unwrap_or_default()
 }
 
+pub fn is_acting() -> bool {
+    ACTING.with_borrow(Option::is_some)
+}
+
 pub fn acting_as<T>(person: &str, work: impl FnOnce() -> T) -> T {
     ACTING.set(Some(person.to_owned()));
     let result = work();

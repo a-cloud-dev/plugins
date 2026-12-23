@@ -1,4 +1,7 @@
+use acloud::http::Json;
 use acloud::prelude::*;
+
+use crate::rules::Step;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
 #[derive(Table)]
@@ -47,8 +50,24 @@ pub struct Rule {
     pub name: String,
     pub event: String,
     pub to_status_id: Option<i64>,
-    pub action: String,
-    pub argument: String,
     pub created_by: String,
     pub created_at: i64,
+    pub enabled: bool,
+    pub field: Option<String>,
+    pub query: String,
+    pub steps: Json<Vec<Step>>,
+}
+
+#[derive(Table)]
+#[table(index(project_id, at))]
+pub struct RuleLog {
+    pub id: Id,
+    pub project_id: i64,
+    #[references(Rule, on_delete = cascade)]
+    pub rule_id: i64,
+    #[references(Issue, on_delete = cascade)]
+    pub issue_id: i64,
+    pub at: i64,
+    pub outcome: String,
+    pub detail: String,
 }

@@ -1,65 +1,84 @@
-import { Button, Form, List, ListItem, Row, Section, Select, Stack, TextField, useState } from '@a-cloud/ui'
-import { post, remove } from './generated.ts'
-import { PRIORITIES, priorityOf, useText } from './model.ts'
+import { Button, List, ListItem, Row, Section, Stack, Text, useState } from '@a-cloud/ui'
+import { issueAddress } from './address.ts'
+import { post, put, remove } from './generated.ts'
+import { dateTime, useText } from './model.ts'
+import { RuleEditor } from './rule-editor.tsx'
+import { describe, EMPTY, templates, type Draft } from './rules.ts'
 import type { SettingsProps } from './settings.tsx'
-import type { Rule } from './types.ts'
+import type { Rule, RuleLine } from './types.ts'
 
-const EVENTS = ['created', 'moved']
-const ACTIONS = ['assign', 'priority', 'label', 'comment']
-const EMPTY = { name: '', event: 'created', status: '', action: 'label', argument: '' }
+const SIGNALS = { done: 'green', none: 'gray', failed: 'red' } as const
 
-function useDescription({ config, people }: SettingsProps) {
+function Runs({ runs, rules, projectKey }: { runs: RuleLine[]; rules: Rule[]; projectKey: string }) {
   const t = useText()
-  return (rule: Rule) => {
-    const status = config.statuses.find((entry) => entry.id === rule.toStatusId)?.name ?? t('prj.rule.anyStatus')
-    const event = rule.event === 'created' ? t('prj.rule.created') : `${t('prj.rule.moved')}: ${status}`
-    const values: Record<string, string> = {
-      assign: people.find((person) => person.id === rule.argument)?.name ?? t('prj.deletedUser'),
-      priority: t(priorityOf(Number(rule.argument)).key),
-    }
-    return t('prj.rule.summary', { event, action: t(`prj.rule.${rule.action}`), argument: values[rule.action] ?? rule.argument }).slice(0, 500)
-  }
+  if (runs.length === 0) return null
+  const detail = (run: RuleLine) => (run.outcome === 'done' ? run.detail.split(',').map((kind) => t(`prj.rule.${kind}`)).join(', ') : run.detail)
+  return (
+    <Section title={t('prj.rule.runs')} hint={t('prj.rule.runsHint')}>
+      <List label={t('prj.rule.runs')}>
+        {runs.map((run) => (
+          <ListItem
+            key={run.id}
+            to={issueAddress(projectKey, run.key)}
+            title={`${run.key}  ${rules.find((rule) => rule.id === run.ruleId)?.name ?? ''}`}
+            description={[dateTime(run.at, t), detail(run)].filter(Boolean).join(' · ')}
+            trailing={[{ kind: 'chip', label: t(`prj.rule.outcome.${run.outcome}`), signal: SIGNALS[run.outcome] }]}
+          />
+        ))}
+      </List>
+    </Section>
+  )
 }
 
-export function Automation(props: SettingsProps) {
+export function Automation({ project, config, rules, runs, people, send }: SettingsProps) {
   const t = useText()
-  const { project, config, rules, people, send } = props
-  const describe = useDescription(props)
-  const [draft, setDraft] = useState(EMPTY)
-  const set = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })
-  const submit = async () => {
-    const { name, event, status, action, argument } = draft
-    const rule = { name, event, action, argument, toStatusId: event === 'moved' && status !== '' ? Number(status) : null }
-    if (await send('post', post(`/${project.key}/rules`), { rule })) setDraft({ ...EMPTY, event, action })
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [choosing, setChoosing] = useState(false)
+  const ready = templates(config)
+  const save = ({ id, ...rule }: Draft) => (id === undefined ? send('post', post(`/${project.key}/rules`), { rule }) : send('put', put(`/rules/${id}`), { rule }))
+  const start = (id: string) => {
+    setChoosing(false)
+    setDraft({ ...EMPTY, ...(ready[id] ?? {}), name: ready[id] ? t(`prj.rule.template.${id}`) : '' })
   }
-  const choices: Record<string, { value: string; label: string }[]> = {
-    assign: people.map((person) => ({ value: person.id, label: person.name })),
-    priority: PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) })),
-  }
-  const options = choices[draft.action]
+  const act = (rule: Rule, id: string) => void (id === 'drop' ? send('delete', remove(`/rules/${rule.id}`)) : save({ ...rule, enabled: !rule.enabled }))
+  if (draft !== null) return <RuleEditor start={draft} config={config} people={people} onSave={save} onClose={() => setDraft(null)} />
+  const choice = (
+    <List label={t('prj.rule.new')}>
+      {[...Object.keys(ready), 'empty'].map((id) => <ListItem key={id} title={t(`prj.rule.template.${id}`)} leading={[{ kind: 'icon', icon: id === 'empty' ? 'plus' : 'bolt', label: t('prj.rule.new'), signal: id === 'empty' ? 'gray' : 'amber' }]} onPress={() => start(id)} />)}
+    </List>
+  )
   return (
-    <Section title={t('prj.settings.rules')} hint={t('prj.settings.rulesHint')}>
-      <Stack gap={4}>
-        <List label={t('prj.settings.rules')} empty={t('prj.rule.none')}>
-          {rules.map((rule) => (
-            <ListItem key={rule.id} title={rule.name} description={describe(rule)} leading={[{ kind: 'icon', icon: 'bolt', label: t('prj.settings.rules'), signal: 'amber' }]} actions={[{ id: 'drop', icon: 'trash', label: `${t('prj.delete')}: ${rule.name}`, danger: true }]} onAction={() => void send('delete', remove(`/rules/${rule.id}`))} />
-          ))}
-        </List>
-        <Form label={t('prj.rule.new')} onSubmit={() => void submit()}>
-          <TextField label={t('prj.rule.name')} required maxLength={100} value={draft.name} onChange={(name) => set({ name })} />
-          <Select label={t('prj.rule.event')} value={draft.event} options={EVENTS.map((id) => ({ value: id, label: t(`prj.rule.${id}`) }))} onChange={(event) => set({ event })} />
-          {draft.event === 'moved' ? <Select label={t('prj.rule.status')} value={draft.status} options={[{ value: '', label: t('prj.rule.anyStatus') }, ...config.statuses.map((status) => ({ value: String(status.id), label: status.name }))]} onChange={(status) => set({ status })} /> : null}
-          <Select label={t('prj.rule.action')} value={draft.action} options={ACTIONS.map((id) => ({ value: id, label: t(`prj.rule.${id}`) }))} onChange={(action) => set({ action, argument: '' })} />
-          {options ? (
-            <Select label={t('prj.rule.argument')} value={draft.argument} options={[{ value: '', label: '—' }, ...options]} onChange={(argument) => set({ argument })} />
-          ) : (
-            <TextField label={t('prj.rule.argument')} maxLength={1000} value={draft.argument} onChange={(argument) => set({ argument })} />
-          )}
-          <Row gap={2}>
-            <Button type="submit" variant="outlined" disabled={draft.name.trim() === '' || draft.argument.trim() === ''}>{t('prj.rule.add')}</Button>
-          </Row>
-        </Form>
-      </Stack>
-    </Section>
+    <Stack gap={6}>
+      <Section title={t('prj.settings.rules')} hint={t('prj.settings.rulesHint')}>
+        {rules.length === 0 ? (
+          <Stack gap={3}>
+            <Text>{t('prj.rule.noneBody')}</Text>
+            {choice}
+          </Stack>
+        ) : (
+          <Stack gap={2}>
+            <List label={t('prj.settings.rules')}>
+              {rules.map((rule) => (
+                <ListItem
+                  key={rule.id}
+                  title={rule.name}
+                  description={describe(rule, config, people, t)}
+                  leading={[{ kind: 'icon', icon: 'bolt', label: t('prj.settings.rules'), signal: rule.enabled ? 'amber' : 'gray' }]}
+                  trailing={rule.enabled ? [] : [{ kind: 'tag', label: t('prj.rule.off') }]}
+                  actions={[
+                    { id: 'switch', icon: rule.enabled ? 'close' : 'check', label: `${t(rule.enabled ? 'prj.rule.turnOff' : 'prj.rule.turnOn')}: ${rule.name}` },
+                    { id: 'drop', icon: 'trash', label: `${t('prj.delete')}: ${rule.name}`, danger: true },
+                  ]}
+                  onPress={() => setDraft(rule)}
+                  onAction={(id) => act(rule, id)}
+                />
+              ))}
+            </List>
+            {choosing ? choice : <Row><Button variant="outlined" onPress={() => setChoosing(true)}>{t('prj.rule.new')}</Button></Row>}
+          </Stack>
+        )}
+      </Section>
+      <Runs runs={runs} rules={rules} projectKey={project.key} />
+    </Stack>
   )
 }

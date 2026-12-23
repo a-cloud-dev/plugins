@@ -37,7 +37,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Epic report and version report as reports | 1 | missing | their progress is on the roadmap and in the releases |
 | Dashboard with gadgets | 2 | partly | `tests/surfaces.rs`; no sharing, few gadgets |
 | Notifications, reminders | 3 | done | `tests/surfaces.rs`, `agenda` |
-| Rules (automation) | 2 | partly | `tests/surfaces.rs`; two triggers, no branches, no log |
+| Rules (automation) | 2 | done | `tests/automation.rs`, `tests/surfaces.rs`, B: created, moved, field changed, commented, every day; conditions in the search language; “otherwise”; branches to parent, subtasks and linked issues; twelve actions; words filled in; templates; on and off; log. Rules do not set off other rules. Missing: triggers for sprints and releases, web requests (waits for the http client) |
 | Workflow: statuses and allowed steps | 2 | done | `tests/workflow.rs`; no conditions, validators or post functions |
 | Issue types, own fields, components | 1 | done | `tests/domain.rs`; the same for every type |
 | Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs`; no rights per action, no security levels |
@@ -142,5 +142,5 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 ## Next, worst first
 
 1. All screens in all sizes and states.
-2. Rules with branches and a log.
+2. Workflow: conditions, required fields and what happens after a move.
 3. Then stages 3 to 5 of the plan.

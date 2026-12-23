@@ -1,6 +1,6 @@
 {
-  "migration": 4,
-  "floor": 0,
+  "migration": 5,
+  "floor": 5,
   "tables": [
     {
       "name": "activity",
@@ -1031,22 +1031,6 @@
           "references": null
         },
         {
-          "name": "action",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "argument",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
           "name": "created_by",
           "type": "text",
           "nullable": false,
@@ -1061,7 +1045,100 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "enabled",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "field",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "query",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "steps",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
+      ]
+    },
+    {
+      "name": "rule_log",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "rule_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "rule",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "issue",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "outcome",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "detail",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "index": [
+        [
+          "project_id",
+          "at"
+        ]
       ]
     },
     {

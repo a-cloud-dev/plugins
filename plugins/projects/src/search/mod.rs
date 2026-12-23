@@ -47,6 +47,10 @@ impl From<QueryError> for acloud::Error {
     }
 }
 
+pub fn is_ordered(query: &str) -> acloud::Result<bool> {
+    Ok(!parse::parse(query)?.order.is_empty())
+}
+
 pub fn check(query: &str) -> acloud::Result<()> {
     compile::compile(&parse::parse(query)?, &Visible::load()?)?;
     Ok(())

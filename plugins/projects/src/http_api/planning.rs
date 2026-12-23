@@ -8,7 +8,7 @@ use crate::planning::reports::{self, Report, ReportAsked};
 use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
 use crate::planning::sprints::{self, Renaming, SprintStart, SprintView};
 use crate::project::directory::resolve;
-use crate::rules::{self, RuleInput, RuleView};
+use crate::rules::{self, RuleInput, RuleView, RunView};
 use crate::transfer::import::{self, ImportResult};
 
 #[acloud::data]
@@ -135,6 +135,16 @@ fn list_rules(project: String) -> Result<Json<Vec<RuleView>>> {
 #[post("/{project}/rules")]
 fn add_rule(project: String, input: Json<RuleInput>) -> Result<Json<RuleView>> {
     rules::add(resolve(&project)?, &input).map(Json)
+}
+
+#[put("/rules/{id}")]
+fn change_rule(id: i64, input: Json<RuleInput>) -> Result<Json<RuleView>> {
+    rules::change(id, &input).map(Json)
+}
+
+#[get("/{project}/rules/runs", read_only)]
+fn list_runs(project: String) -> Result<Json<Vec<RunView>>> {
+    rules::runs(resolve(&project)?).map(Json)
 }
 
 #[delete("/rules/{id}")]

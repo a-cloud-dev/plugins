@@ -174,7 +174,7 @@ test('every main screen shows its tab and its data', async () => {
     ProjectReleases: { frame, project, releases: [] },
     ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
-    ProjectSettings: { frame, project, config, boards: board.boards, rules: [], people: [] },
+    ProjectSettings: { frame, project, config, boards: board.boards, rules: [], runs: [], people: [] },
   }
   for (const [view, data] of Object.entries(screens)) {
     const page = await openPage({ view, data })

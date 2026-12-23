@@ -119,8 +119,7 @@ fn settings_change_details_people_versions_and_rules() {
     sent(&mut w, Method::Put, "/WEB/members", ben);
     let version = json!({"change": {"action": "addVersion", "name": "1.0"}, "back": back});
     sent(&mut w, Method::Post, "/WEB/config", version);
-    let rule =
-        json!({"name": "Greet", "event": "created", "action": "comment", "argument": "Hello"});
+    let rule = json!({"name": "Greet", "event": "created", "steps": [{"actions": [{"kind": "comment", "argument": "Hello"}]}]});
     let rule = json!({"rule": rule, "back": back});
     sent(&mut w, Method::Post, "/WEB/rules", rule);
     let (_, props) = open(&mut w, back);

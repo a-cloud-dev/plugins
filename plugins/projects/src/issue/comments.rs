@@ -7,7 +7,7 @@ use super::{Loaded, load, watch};
 use crate::access::{self, Level};
 use crate::names::Names;
 use crate::tables::{Comment, Issue, NewComment};
-use crate::{dates, fail, rich, signals};
+use crate::{dates, fail, rich, rules, signals};
 
 const COMMENT_LIMIT: usize = 500;
 
@@ -144,6 +144,7 @@ pub fn write(loaded: &Loaded, body: &Value, audience: Option<i32>) -> Result<i64
     issue.update()?;
     announce(loaded, &mentions, audience)?;
     signals::issue_changed(&issue, &loaded.project.key)?;
+    rules::queue(&issue, "commented")?;
     Ok(comment.id.get())
 }
 

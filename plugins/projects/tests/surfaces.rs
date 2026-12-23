@@ -90,11 +90,15 @@ fn an_export_from_elsewhere_keeps_people_status_and_parents() {
     assert!(text.trim_end().ends_with("2026-12-24,MOV-3"), "{text}");
 }
 
+fn does(kind: &str, argument: &str) -> Value {
+    json!({"actions": [{"kind": kind, "argument": argument}]})
+}
+
 fn add_rules(w: &mut World, done: i64) {
     for rule in [
-        json!({"name": "Triage", "event": "created", "action": "label", "argument": "triage"}),
-        json!({"name": "Urgent", "event": "created", "action": "priority", "argument": "5"}),
-        json!({"name": "Thanks", "event": "moved", "toStatusId": done, "action": "comment", "argument": "Shipped, thank you"}),
+        json!({"name": "Triage", "event": "created", "steps": [does("label", "triage")]}),
+        json!({"name": "Urgent", "event": "created", "steps": [does("priority", "5")]}),
+        json!({"name": "Thanks", "event": "moved", "toStatusId": done, "steps": [does("comment", "Shipped, thank you")]}),
     ] {
         w.send("/AUTO/rules", rule);
     }
@@ -107,7 +111,7 @@ fn rules_act_on_created_and_moved_issues_and_only_administrators_manage_them() {
     w.member("AUTO", BEN, "member");
     let done = w.named("AUTO", "statuses", "Done");
     add_rules(&mut w, done);
-    let bad = json!({"name": "Bad", "event": "created", "action": "priority", "argument": "9"});
+    let bad = json!({"name": "Bad", "event": "created", "steps": [does("priority", "9")]});
     assert_eq!(w.app.post("/AUTO/rules", &bad).status, 422);
     w.act(BEN);
     assert_eq!(w.get("/AUTO/rules").status, 403);

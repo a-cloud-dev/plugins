@@ -10,7 +10,7 @@ use crate::access::Level;
 use crate::input::nullable;
 use crate::names::Names;
 use crate::tables::{Issue, IssueType};
-use crate::{dates, fail, rich, signals};
+use crate::{dates, fail, rich, rules, signals};
 
 #[acloud::data]
 #[derive(Default, Clone)]
@@ -217,9 +217,11 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     }
     issue.updated_at = dates::now();
     issue.update()?;
+    let fields = changes.fields();
     changes.save(issue.id.get())?;
     tell(&issue, &loaded.project.key, reassigned)?;
     signals::issue_changed(&issue, &loaded.project.key)?;
+    rules::queue_edit(&issue, fields)?;
     loaded.issue = issue;
     Ok(())
 }

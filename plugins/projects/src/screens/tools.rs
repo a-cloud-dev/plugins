@@ -13,7 +13,7 @@ use crate::planning::sprints::SprintView;
 use crate::project::config::{self, ConfigView, StatusView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
-use crate::rules::{self, RuleView};
+use crate::rules::{self, RuleView, RunView};
 use crate::search::run::{self, IssuePage};
 
 pub const PAGE_ROWS: usize = 50;
@@ -98,6 +98,7 @@ pub struct ProjectSettings {
     pub config: ConfigView,
     pub boards: Vec<BoardRef>,
     pub rules: Vec<RuleView>,
+    pub runs: Vec<RunView>,
     pub people: Vec<Person>,
 }
 
@@ -144,6 +145,7 @@ pub fn settings(project: i64) -> Result<ProjectSettings> {
         config: config::view(project)?,
         boards: setup::list(project)?,
         rules: rules::list(project)?,
+        runs: rules::runs(project)?,
         people: members::people_who_may(project, "", Level::Member)?,
     })
 }

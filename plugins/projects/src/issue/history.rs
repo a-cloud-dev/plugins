@@ -39,6 +39,13 @@ impl Changes {
         self.0.is_empty()
     }
 
+    pub fn fields(&self) -> Vec<String> {
+        self.0
+            .iter()
+            .map(|(field, ..)| (*field).to_owned())
+            .collect()
+    }
+
     pub fn save(self, issue: i64) -> Result<()> {
         for (field, old, new) in self.0 {
             activity(issue, field, old, new)?;

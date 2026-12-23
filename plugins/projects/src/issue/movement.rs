@@ -181,11 +181,14 @@ pub fn apply(loaded: &mut Loaded, to: &MoveTo) -> Result<()> {
     }
     issue.update()?;
     let is_change = !changes.is_empty();
+    let mut fields = changes.fields();
+    fields.retain(|field| field == "sprint");
     changes.save(issue.id.get())?;
     if let Some(status) = &entered {
         history::entered(issue.id.get(), status)?;
     }
     finish(&issue, &loaded.project.key, is_change, entered.is_some())?;
+    rules::queue_edit(&issue, fields)?;
     loaded.issue = issue;
     Ok(())
 }

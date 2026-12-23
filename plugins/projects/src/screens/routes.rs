@@ -168,6 +168,12 @@ mod pages {
         return_to(&input.back)
     }
 
+    #[put("/rules/{id}")]
+    fn change_rule(id: i64, input: Json<RuleBody>) -> Result<Answer> {
+        rules::change(id, &input.rule)?;
+        return_to(&input.back)
+    }
+
     #[delete("/rules/{id}")]
     fn delete_rule(id: i64, input: Json<Back>) -> Result<Answer> {
         rules::remove(id)?;

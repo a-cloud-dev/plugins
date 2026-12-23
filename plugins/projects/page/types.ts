@@ -139,7 +139,10 @@ export type Gadget = { id: number; title: string; kind: string; query: string; g
 
 export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; error: string | null }
 
-export type Rule = { id: number; name: string; event: string; toStatusId: number | null; action: string; argument: string }
+export type RuleAction = { kind: string; argument: string }
+export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }
+export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; enabled: boolean }
+export type RuleLine = { id: number; ruleId: number; key: string; at: number; outcome: 'done' | 'none' | 'failed'; detail: string }
 
 export type Share = { id: number; userId: string | null; groupId: string | null; name: string }
 

@@ -107,6 +107,23 @@ pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Re
     Ok(())
 }
 
+pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
+    if to.is_empty() {
+        return Ok(());
+    }
+    Notification::new(
+        "rule",
+        &Project::item(issue.project_id),
+        path(project_key, issue.number),
+    )
+    .about(issue)
+    .argument("rule", rule)
+    .argument("key", format!("{project_key}-{}", issue.number))
+    .argument("summary", issue.summary.clone())
+    .send(to)?;
+    Ok(())
+}
+
 pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<()> {
     Notification::new(
         "due",
