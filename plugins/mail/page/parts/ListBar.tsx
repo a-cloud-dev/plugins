@@ -87,7 +87,7 @@ export function ListBar({ view, box, teller, bar, forced, onFilter }: Props) {
     <Stack gap={2}>
     {kinds}
     <Row gap={1} wrap>
-      {acts ? <Checkbox label={chosen.length > 0 ? many(t, 'chosen', chosen.length) : t('choose.all')} checked={all} onChange={(on) => box.choose(on ? rows.map((row) => row.id) : [])} /> : null}
+      {acts && rows.length > 0 ? <Checkbox label={chosen.length > 0 ? many(t, 'chosen', chosen.length) : t('choose.all')} checked={all} onChange={(on) => box.choose(on ? rows.map((row) => row.id) : [])} /> : null}
       {acts && (forced || chosen.length > 0) ? bar : null}
       {all && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
       {chosen.length > 0 ? null : (

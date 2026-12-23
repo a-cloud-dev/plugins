@@ -92,6 +92,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Keys (6594): j k o u x e # ! r a f c / ? s b l v z g+… *+… | ⬇ `#`, `!`, `*` and capitals only in the list, core request 8 | `page: keys of the list…`, walk |
 | 3 | Phone: swipe to archive | = names what it will do while the finger moves | walk with touch at 375 px |
 | 3 | Dark | = | pictures of the walk |
+| 3 | Empty, nothing found, gone, failed, loading | = a failed action puts the row back and says so | `page: a refused action…`, `pictures/state-…` |
 | 2 | Two languages | = | `texts.test.ts` |
 
 ## With 10,000 messages
@@ -156,4 +157,5 @@ Waiting for elements, all in core request 12: arrows and the archive sign withou
 
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
 - Searching for a word with 10,000 messages takes 160 to 250 ms on the server, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
+- Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
 - Screen reader: names and roles are set, no walk with one yet.

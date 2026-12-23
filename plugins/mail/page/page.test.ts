@@ -135,6 +135,12 @@ test('an attachment opens large from its tile', async () => {
   expect(page.find('FileLink', 'Download').props.file).toBe('m5-0')
 })
 
+test('a search without results offers nothing to select', async () => {
+  const page = await mail({ query: 'zebra', list: { rows: [], next: null } })
+  expect(page.find('Empty', 'Nothing found')).toBeTruthy()
+  expect(page.all('Checkbox')).toHaveLength(0)
+})
+
 test('an empty inbox says so, in German too', async () => {
   const page = await mail({ list: { rows: [], next: null } }, undefined, 'de')
   expect(page.find('Empty', 'Alles erledigt')).toBeTruthy()

@@ -36,3 +36,31 @@ date = "2026-12-23"
 [changelog.entries]
 en = ["Mail is a plugin of its own now, with labels, snooze, scheduled sending, templates, filters and a search that reads the messages too."]
 de = ["E-Mail ist jetzt ein eigenes Plugin, mit Labels, Zurückstellen, geplantem Senden, Vorlagen, Filtern und einer Suche, die auch die Nachrichten liest."]
+
+[[screenshots]]
+file = "assets/list.png"
+
+[screenshots.alt]
+en = "The inbox with tabs for promotions and updates"
+de = "Der Posteingang mit Tabs für Werbung und Benachrichtigungen"
+
+[[screenshots]]
+file = "assets/conversation.png"
+
+[screenshots.alt]
+en = "A conversation with two attachments"
+de = "Eine Unterhaltung mit zwei Anhängen"
+
+[[screenshots]]
+file = "assets/writing.png"
+
+[screenshots.alt]
+en = "A new message beside the inbox"
+de = "Eine neue Nachricht neben dem Posteingang"
+
+[[screenshots]]
+file = "assets/dark.png"
+
+[screenshots.alt]
+en = "The same conversation in dark colours"
+de = "Dieselbe Unterhaltung in dunklen Farben"
