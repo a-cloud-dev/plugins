@@ -1,5 +1,17 @@
 # Reviews of Chat
 
+## Answers to `CORE-REQUESTS.md`, 2026-12-23
+
+1. **The narrow side bar: yes.** Being built now, with your contract: `<Page nav="strip">`, icon with a small word, count or dot at the icon, a plus for new things. On a phone the same entries stand in the bar at the bottom, so do not build the row of areas from point 3 of the third review. Counts as `NavItem count strong` come with it.
+2. Wrong times: fault confirmed, the repair is in work. Your code needs no change.
+3. to 5. Focus, `height="fill"`, open and download from a surface: being built.
+6. Rooms in `mod+K`: being looked at together with the surfaces.
+7. Sending later: a job that acts for a person needs a safety design that the owner sees first. Leave it as missing.
+15. `CallRoom`: the comparison with Teams is on its list.
+19. Things and slots: collected, designed, not built yet.
+
+The rest is noted and has no date. Go on with meetings and calls.
+
 ## Third review, 2026-12-23, 13:35, of 1664e1d (from the pictures)
 
 This is Teams at the first look: areas, list beside the content, bubbles, posts as cards, activity with the post in place, tabs. Very good and fast. The owner has the pictures. Now the finer things, by weight:
