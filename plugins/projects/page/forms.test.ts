@@ -35,6 +35,17 @@ test('a form asks in its own words, waits for required answers and shows the own
   done.close()
 })
 
+test('files go along with the answers and a required file is waited for', async () => {
+  const form = { ...asked, fields: [], questions: [{ field: 'summary', title: 'What?', needed: true }, { field: 'files', title: 'A picture', needed: true }] }
+  const page = await openPage({ view: 'FillForm', data: { frame, form, sent: false }, visit: () => ({}) })
+  await page.change(page.find('TextField', 'What?'), 'Welcome')
+  expect(page.find('Button', 'Send').props.disabled).toBe(true)
+  await page.fire(page.find('FileField', 'A picture (required)'), 'change', [{ id: 'up1', name: 'quay.png', size: 5 }])
+  await page.fire(page.find('Form', 'Order a sign'), 'submit', null)
+  expect(page.visits.at(-1)).toMatchObject({ path: '/forms/7', data: { answers: { summary: 'Welcome' } }, files: ['up1'] })
+  page.close()
+})
+
 test('a form is put together from questions and saved', async () => {
   const data = { frame, project, config: { ...config, fields: asked.fields }, boards: [], rules: [], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }
   const page = await openPage({ view: 'ProjectSettings', data, visit: () => ({}) })

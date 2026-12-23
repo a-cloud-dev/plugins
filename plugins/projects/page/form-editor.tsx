@@ -4,7 +4,7 @@ import type { Config, FormView, Question } from './types.ts'
 
 export type FormDraft = Omit<FormView, 'id' | 'entries'> & { id?: number }
 
-export const PLAIN: Record<string, string> = { summary: 'prj.field.summary', description: 'prj.description', priority: 'prj.field.priority', dueDate: 'prj.field.dueDate', component: 'prj.form.component' }
+export const PLAIN: Record<string, string> = { summary: 'prj.field.summary', description: 'prj.description', priority: 'prj.field.priority', dueDate: 'prj.field.dueDate', component: 'prj.form.component', files: 'prj.attachments' }
 
 export function startOf(config: Config): FormDraft {
   const type = usualType(config.types)

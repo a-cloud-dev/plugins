@@ -15,7 +15,7 @@ import { Rich } from './rich.tsx'
 import { isPhone } from './screen.ts'
 import type { Doc, PanelData, ProjectView } from './types.ts'
 
-export type IssueProps = { data: PanelData; projects: ProjectView[]; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean }
+export type IssueProps = { data: PanelData; projects: ProjectView[]; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean; packed?: boolean }
 
 export type Part = 'files' | 'links' | 'worklog'
 

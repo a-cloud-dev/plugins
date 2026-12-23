@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 16 worse and 6 missing. The page has 137,361 bytes when compressed, of 250 KB, the built plugin 4,166,109. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 173 tests of the server and 66 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 16 worse and 6 missing. The page has 137,572 bytes when compressed, of 250 KB, the built plugin 4,181,869. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 175 tests of the server and 68 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -24,7 +24,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Restrict a comment to a role | 2 | equal | `tests/collaboration.rs`: not found by the search and not told to others |
 | Watch, vote, share | 2 | equal | `tests/collaboration.rs`, B; sharing is copying the address, there too |
 | Activity: comments, history, work log. *What are the different types of activity on an issue*° | 2 | equal | `tests/domain.rs`, B; also all in one stream. Runs of rules are in the log of the project, not on the issue |
-| Attachments. *Add an attachment to a work item* | 2 | equal | `tests/collaboration.rs`, `page/issue.test.ts`, B: several files at once, from the computer or from the Drive (an own copy, tried on the server), as tiles or as a list, by date, name or size; `14-files`. No download of all at once |
+| Attachments. *Add an attachment to a work item* | 2 | equal | `tests/collaboration.rs`, `page/issue.test.ts`, B: several files at once, from the computer or from the Drive (an own copy, tried on the server), as tiles or as a list, by date, name or size; `14-files`; all of up to 100 MB together in one download, opened with `unzip` on the server's own file |
 | Links and subtasks. *Link work items* | 2 | equal | `tests/collaboration.rs`, B |
 | Log time, estimates. *Log time on a work item* | 2 | better | `tests/workflow.rs`, `tests/ahead.rs`, B: with a time sheet for the week, which there needs an app |
 | Clone. *Clone a work item*° | 2 | equal | `tests/relocation.rs`, B: subtasks, links, sprint, files and comments, each by choice. The files are own copies; comments the cloner may not read are left out; `12-clone` |
@@ -107,7 +107,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B: four, Jira has dozens; ours can bring an example |
-| Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label; somebody without access hands in, sees how it is doing and nothing else; `17-forms`. No files, no sections that depend on an answer, nobody without an account |
+| Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files; somebody without access hands in, sees how it is doing and nothing else; `17-forms`. No sections that depend on an answer, nobody without an account |
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | missing | can be built |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
 | Webhooks, coding tools. *Integrate your work items and development tools* | 1 | missing | stage 5 |
@@ -125,9 +125,9 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
 | Automation, web requests (2) | platform: servers an administrator adds |
-| Forms, files and dependent questions (2) | us |
+| Forms, dependent questions (2) | us |
 | Forms without an account (2) | platform: pages without sign-in |
-| Development panel (2) | by hand: us; from the tools: platform |
+| Development panel (2) | platform: webhooks from outside, links to the web |
 | Colour rows by a rule (1) | element: `Table` |
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
@@ -382,7 +382,7 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. All files of an issue in one download.
+1. Questions of a form that depend on an answer.
 2. A list of commands by key.
-3. Stage 5: development links by hand, files in forms. Web requests in rules and webhooks wait for the platform.
+3. Web requests in rules, webhooks and the development panel wait for the platform.
 4. Listen to a screen reader.

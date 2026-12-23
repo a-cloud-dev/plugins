@@ -11,6 +11,7 @@ pub mod fields;
 pub mod history;
 pub mod links;
 pub mod movement;
+pub mod pack;
 pub mod patch;
 pub mod picks;
 pub mod reactions;

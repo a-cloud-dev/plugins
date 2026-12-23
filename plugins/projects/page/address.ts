@@ -12,6 +12,10 @@ export function issueAddress(projectKey: string, key: string) {
   return get(`/${projectKey}/issues/${key}`)
 }
 
+export function packAddress(key: string) {
+  return get(`/${key.replace(/-\d+$/, '')}/issues/${key}?pack=true` as `/${string}/issues/${string}`)
+}
+
 export function boardAddress(projectKey: string, asked: { board?: number; quick?: number[]; only?: string; issue?: string }) {
   const quick = asked.quick ?? []
   const parts = [asked.board === undefined ? '' : `board=${asked.board}`, quick.length === 0 ? '' : `quick=${quick.join('.')}`, asked.only ? `only=${encodeURIComponent(asked.only)}` : '', asked.issue === undefined ? '' : `issue=${asked.issue}`].filter(Boolean)

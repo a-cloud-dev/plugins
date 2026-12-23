@@ -5,7 +5,7 @@ use acloud::files;
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 
-use super::{history, load};
+use super::{history, load, pack};
 use crate::access::{self, Level};
 use crate::names::Names;
 use crate::tables::{Attachment, NewAttachment};
@@ -67,6 +67,19 @@ pub fn with_files(mut answer: Answer, issue: i64) -> Result<Answer> {
     Ok(answer)
 }
 
+pub fn packed(answer: Answer, issue: i64, key: &str) -> Result<Answer> {
+    let files: Vec<Blob> = of(issue)?.into_iter().map(|one| one.file.0).collect();
+    if files.is_empty() || !pack::fits(&files) {
+        return Err(fail::invalid(
+            "Only files of up to 100 MB together fit into one download.",
+            "Nur Dateien bis zusammen 100 MB passen in einen Download.",
+        ));
+    }
+    let made = pack::of(&format!("{key}.zip"), &files)?;
+    crate::transfer::export::kept_for_now(&made)?;
+    Ok(answer.file("all-files", &made, Presentation::Download))
+}
+
 pub fn attach(issue: i64, files: Vec<Blob>) -> Result<()> {
     let loaded = load(issue, Level::Member)?;
     if files.is_empty() {
@@ -81,6 +94,11 @@ pub fn attach(issue: i64, files: Vec<Blob>) -> Result<()> {
             "Ein Vorgang hat höchstens 50 Dateien.",
         ));
     }
+    stored(issue, files)?;
+    signals::issue_changed(&loaded.issue, &loaded.project.key)
+}
+
+pub fn stored(issue: i64, files: Vec<Blob>) -> Result<()> {
     for file in files {
         file.keep()?;
         history::activity(issue, "attachment", None, Some(file.name.clone()))?;
@@ -91,7 +109,7 @@ pub fn attach(issue: i64, files: Vec<Blob>) -> Result<()> {
             created_at: dates::now(),
         })?;
     }
-    signals::issue_changed(&loaded.issue, &loaded.project.key)
+    Ok(())
 }
 
 pub fn attach_from_drive(issue: i64, node: &str) -> Result<()> {

@@ -237,11 +237,6 @@ mod pages {
         return_to(&input.back)
     }
 
-    #[get("/{project}/issues/{key}")]
-    fn show_issue(project: String, key: String) -> Result<Answer> {
-        once::during(|| shown::show_issue(&project, &key))
-    }
-
     #[get("/{project}/backlog")]
     fn backlog_of(project: String, query: Query<BacklogOpen>) -> Result<Answer> {
         once::during(|| shown::backlog_of(&project, &query))

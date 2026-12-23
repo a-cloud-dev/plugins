@@ -172,7 +172,7 @@ pub mod pages {
     use crate::project::change;
     use crate::project::directory::resolve;
     use crate::screens::bodies::Back;
-    use crate::screens::return_to;
+    use crate::screens::{IssueOpen, return_to, shown};
     use crate::search::words::{self, KnownOpen};
     use crate::{goals, once};
 
@@ -185,6 +185,11 @@ pub mod pages {
     fn log_time(input: Json<TimeBody>) -> Result<Answer> {
         worklogs::add(issue::by_key(&input.issue)?, &input.entry)?;
         return_to(&input.back)
+    }
+
+    #[get("/{project}/issues/{key}")]
+    fn show_issue(project: String, key: String, query: Query<IssueOpen>) -> Result<Answer> {
+        once::during(|| shown::show_issue(&project, &key, query.pack))
     }
 
     #[get("/{project}/calendar")]

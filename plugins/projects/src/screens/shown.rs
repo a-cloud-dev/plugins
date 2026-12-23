@@ -196,7 +196,7 @@ fn moved(key: &str, to: &str) -> Result<Answer> {
     Ok(redirect(signals::path(to, found.0.number)))
 }
 
-pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
+pub fn show_issue(project: &str, key: &str, pack: bool) -> Result<Answer> {
     let id = resolve(project)?;
     if let Some((_, now)) = issue::find_by_key(key)?.filter(|(_, now)| now.id.get() != id) {
         return moved(key, &now.key);
@@ -207,8 +207,13 @@ pub fn show_issue(project: &str, key: &str) -> Result<Answer> {
         frame: frame()?,
         project: directory::view(id)?,
         panel: open,
+        packed: pack,
     })?;
-    attach::with_files(screen, issue)
+    let screen = attach::with_files(screen, issue)?;
+    if pack {
+        return attach::packed(screen, issue, key);
+    }
+    Ok(screen)
 }
 
 pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {

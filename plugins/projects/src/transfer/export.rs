@@ -77,10 +77,14 @@ pub fn table<const N: usize>(rows: &[[String; N]]) -> Option<String> {
 
 pub fn kept(name: &str, text: &str) -> Result<Blob> {
     let made = acloud::blobs::store(name, "text/csv", text.as_bytes())?;
+    kept_for_now(&made)?;
+    Ok(made)
+}
+
+pub fn kept_for_now(made: &Blob) -> Result<()> {
     made.keep()?;
     let gone = Timestamp::from_unix_seconds(dates::now() + KEPT_SECONDS);
-    jobs::DROP_EXPORT.at(gone).enqueue(&made.id)?;
-    Ok(made)
+    jobs::DROP_EXPORT.at(gone).enqueue(&made.id)
 }
 
 pub fn file(query: &str) -> Result<Blob> {

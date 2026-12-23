@@ -30,27 +30,35 @@ fn first_form(w: &mut World, key: &str) -> i64 {
     settings["forms"][0]["id"].as_i64().unwrap()
 }
 
-#[test]
-fn a_stranger_hands_something_in_and_sees_only_how_it_is_doing() {
-    let mut w = World::new();
+fn handed_in_by_a_stranger(w: &mut World) -> String {
     w.project("WEB");
     let questions = json!([
         asked("summary", true),
         asked("description", false),
-        asked("dueDate", true)
+        asked("dueDate", true),
+        asked("files", true)
     ]);
-    let body = form(&mut w, "WEB", &questions, true);
-    assert!(sent(&mut w, Method::Post, "/WEB/forms", &body));
-    let id = first_form(&mut w, "WEB");
+    let body = form(w, "WEB", &questions, true);
+    assert!(sent(w, Method::Post, "/WEB/forms", &body));
+    let id = first_form(w, "WEB");
     let path = format!("/forms/{id}");
 
     w.act(BEN);
     assert_eq!(
-        open(&mut w, "/directory").unwrap()["forms"][0]["name"],
+        open(w, "/directory").unwrap()["forms"][0]["name"],
         "Order a sign"
     );
     let answers = json!({"answers": {"summary": "Mind the step", "description": "Two lines\nof text", "dueDate": "2027-03-01", "priority": 5}});
-    assert!(sent(&mut w, Method::Post, &path, &answers));
+    assert!(!sent(w, Method::Post, &path, &answers));
+    w.app.stand_ins().attach("quay.png", "image/png", b"drawn");
+    assert!(sent(w, Method::Post, &path, &answers));
+    path
+}
+
+#[test]
+fn a_stranger_hands_something_in_and_sees_nothing_of_the_project() {
+    let mut w = World::new();
+    let path = handed_in_by_a_stranger(&mut w);
     let lacking = json!({"answers": {"summary": "No date", "dueDate": " "}});
     assert!(!sent(&mut w, Method::Post, &path, &lacking));
     let page = open(&mut w, &path).unwrap()["form"].clone();
@@ -64,7 +72,12 @@ fn a_stranger_hands_something_in_and_sees_only_how_it_is_doing() {
 
     w.act(MIA);
     assert_eq!(open(&mut w, &path).unwrap()["form"]["entries"], json!([]));
+}
 
+#[test]
+fn what_a_stranger_hands_in_is_complete_and_its_state_is_told() {
+    let mut w = World::new();
+    let path = handed_in_by_a_stranger(&mut w);
     w.act(ANNA);
     let found = w.read("/search?q=labels%20%3D%20signs")["issues"].clone();
     assert_eq!(keys(&found), ["WEB-1"]);

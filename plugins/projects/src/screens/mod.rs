@@ -99,6 +99,13 @@ pub struct ProjectIssue {
     pub frame: Frame,
     pub project: ProjectView,
     pub panel: Panel,
+    pub packed: bool,
+}
+
+#[acloud::data]
+pub struct IssueOpen {
+    #[serde(default)]
+    pub pack: bool,
 }
 
 fn frame() -> Result<Frame> {

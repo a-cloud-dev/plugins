@@ -126,3 +126,14 @@ test('an answer stands below its comment, a reaction is given and taken back', a
   expect(sent[2]!.path).toMatch(/answers$/)
   page.close()
 })
+
+test('all files are fetched in one download', async () => {
+  const file = (id: number) => ({ id, name: `plan${id}.txt`, mediaType: 'text/plain', size: 5, preview: false, addedBy: 'Maya', createdAt: 0 })
+  const data = { frame, project, panel: { ...panel, detail: { ...detail, attachments: [file(1), file(2)] } } }
+  const page = await openPage({ view: 'ProjectIssue', data })
+  expect(page.find('IconButton', 'Download all files').props.to).toContain('/WEB/issues/WEB-1?pack=true')
+  page.close()
+  const packed = await openPage({ view: 'ProjectIssue', data: { ...data, packed: true } })
+  expect(packed.find('FileLink', 'WEB-1.zip').props.file).toBe('all-files')
+  packed.close()
+})

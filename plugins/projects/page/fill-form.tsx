@@ -1,5 +1,5 @@
-import { AppHeader, Button, Callout, DateField, Form, List, ListItem, Menu, Row, Section, Select, Stack, Text, TextField, Toast, useState } from '@a-cloud/ui'
-import { useAct } from './act.ts'
+import { AppHeader, Button, Callout, DateField, FileField, Form, List, ListItem, Menu, Row, Section, Select, Stack, Text, TextField, Toast, useState } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { PLAIN } from './form-editor.tsx'
 import { get, post } from './generated.ts'
@@ -27,13 +27,15 @@ function Input({ form, question, value, onChange }: { form: AskedForm; question:
   if (own) return <OwnInput field={{ ...own, name: label }} value={value} people={[]} onChange={onChange} />
   if (field === 'priority') return <Select label={label} value={text} options={[none, ...PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))]} onChange={(next) => onChange(next === '' ? null : Number(next))} />
   if (field === 'component') return <Select label={label} value={text} options={[none, ...form.components.map(({ id, name }) => ({ value: String(id), label: name }))]} onChange={(next) => onChange(next === '' ? null : Number(next))} />
+  if (field === 'files') return <FileField label={label} multiple onChange={(picked) => onChange(picked.map((file) => file.id))} />
   if (field === 'dueDate') return <DateField label={label} value={text} onChange={onChange} />
   return <TextField label={label} multiline={field === 'description'} required={needed} maxLength={field === 'description' ? 10000 : 255} value={text} onChange={onChange} />
 }
 
 export function FillForm({ frame, form, sent }: { frame: Frame; form: AskedForm; sent: boolean }) {
   const t = useText()
-  const { act, error } = useAct()
+  const visit = useTurn()
+  const [error, setError] = useState('')
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [answers, setAnswers] = useState<Answers>({})
   const [busy, setBusy] = useState(false)
@@ -43,7 +45,11 @@ export function FillForm({ frame, form, sent }: { frame: Frame; form: AskedForm;
   const submit = async () => {
     if (busy) return
     setBusy(true)
-    if (await act('post', post(`/forms/${form.id}`), { answers })) {
+    const { files, ...told } = answers
+    const errors = await visit('post', post(`/forms/${form.id}`), { answers: told }, Array.isArray(files) ? { files } : {})
+    const refused = Object.values(errors)[0] ?? ''
+    setError(refused)
+    if (refused === '') {
       setAnswers({})
       setAgain(false)
     }

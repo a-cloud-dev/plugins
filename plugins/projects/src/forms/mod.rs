@@ -13,7 +13,14 @@ pub use hand::{Asked, asked, hand_in};
 
 const MOST_FORMS: i64 = 50;
 const MOST_QUESTIONS: usize = 30;
-const PLAIN: [&str; 5] = ["summary", "description", "priority", "dueDate", "component"];
+const PLAIN: [&str; 6] = [
+    "summary",
+    "description",
+    "priority",
+    "dueDate",
+    "component",
+    "files",
+];
 
 #[acloud::data]
 #[derive(Clone)]

@@ -1,6 +1,6 @@
 use crate::common::*;
 use acloud::http::Method;
-use acloud::pages::Answer;
+use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, json};
 use acloud::sharing::Grantee;
 
@@ -309,4 +309,39 @@ fn a_comment_is_answered_and_gets_reactions() {
             .iter()
             .all(|c| c["answersId"].is_null())
     );
+}
+
+#[test]
+fn all_files_come_in_one_download_and_none_overwrites_another() {
+    let mut w = World::new();
+    w.project("ATT");
+    let id = w.issue("ATT", "with files");
+    let address = "/ATT/issues/ATT-1?pack=true";
+    let empty = w.app.visit(Method::Get, address, &json!({}));
+    assert!(matches!(empty, Answer::Invalid(_)), "{empty:?}");
+    for (name, bytes) in [
+        ("note.txt", "123456789"),
+        ("NOTE.txt", "second"),
+        ("pläne/a", ""),
+    ] {
+        w.app
+            .stand_ins()
+            .attach(name, "text/plain", bytes.as_bytes());
+    }
+    let back = json!({"back": "/ATT/issues/ATT-1"});
+    w.app
+        .visit(Method::Post, &format!("/issues/{id}/attachments"), &back);
+    let Answer::Page(screen) = w.app.visit(Method::Get, address, &json!({})) else {
+        panic!("no page");
+    };
+    let shown = screen.files.iter().find(|file| file.key == "all-files");
+    let FileSource::Blob(blob) = &shown.unwrap().source else {
+        panic!("no blob");
+    };
+    let bytes = w.app.run(|| acloud::blobs::get(blob)?.bytes()).unwrap();
+    let holds = |part: &[u8]| bytes.windows(part.len()).filter(|at| *at == part).count();
+    assert_eq!(holds(b"PK\x03\x04"), 3);
+    assert_eq!(holds(&0xCBF4_3926_u32.to_le_bytes()), 2);
+    assert_eq!(holds(b"NOTE (2).txt"), 2);
+    assert_eq!(holds("pläne_a".as_bytes()), 2);
 }

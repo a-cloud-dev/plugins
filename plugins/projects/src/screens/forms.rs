@@ -41,7 +41,7 @@ fn shown(id: i64, sent: bool) -> Result<Answer> {
 
 #[acloud::pages(part)]
 pub mod pages {
-    use acloud::pages::Answer;
+    use acloud::pages::{Answer, files};
     use acloud::prelude::*;
 
     use super::{Answers, FormBody, FormOpen};
@@ -57,7 +57,7 @@ pub mod pages {
 
     #[post("/forms/{id}")]
     fn hand_in_form(id: i64, input: Json<Answers>) -> Result<Answer> {
-        forms::hand_in(id, &input.answers)?;
+        forms::hand_in(id, &input.answers, files())?;
         return_to(&format!("/forms/{id}?sent=true"))
     }
 

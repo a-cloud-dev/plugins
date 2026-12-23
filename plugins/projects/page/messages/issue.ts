@@ -55,6 +55,7 @@ export const issue: Texts = {
   },
   attachments: {
     '': ['Files', 'Dateien'],
+    all: ['Download all files', 'Alle Dateien herunterladen'],
     list: ['Show as a list', 'Als Liste zeigen'],
     order: ['Order of the files', 'Reihenfolge der Dateien'],
     'order.added': ['Newest first', 'Neueste zuerst'],

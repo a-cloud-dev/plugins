@@ -43,7 +43,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | An empty `MultiSelectField` in a form | In a dialog it is 32 px wide while nothing is chosen, the other fields fill the line. In a section it fills the line too. | same width as `Select` |
 | Focus for a `RichText` from the page | Key `m` to comment, as in the yardstick. | `autoFocus` or `open` |
 | Sign that a tab bar goes on, on a phone | The tabs are cut without a hint. | in the host |
-| Pages somebody opens without an account | A form for customers and a booking page need them; today every page of a plugin asks for a sign-in. Forms work for everybody signed in until then. | a route marked as open, with a limit of calls per address |
+| Pages somebody opens without an account | A form for customers and a booking page need them; the SDK has `visitor()` and `is_anonymous`, but the server of our pair always hands over none (`page_wire.rs`). Forms work for everybody signed in until then. | a route marked as open, with a limit of calls per address |
 | Hover text on a `ToggleChip` | Who gave a reaction; asked for in the review of bf202ba. Until then the names stand in the menu "React". | `hint` on `ToggleChip` |
 | `RichText` in the letter of the page | The text of a comment runs in another letter than everything around it; the element draws it, the plugin cannot set it. | the letter of the page in fields and in read-only text |
 

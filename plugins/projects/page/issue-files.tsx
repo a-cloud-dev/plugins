@@ -1,5 +1,6 @@
 import { Button, FileField, FileLink, FilePicker, Form, IconButton, Image, Row, Select, Stack, Text, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
+import { packAddress } from './address.ts'
 import { post, remove } from './generated.ts'
 import type { PartProps } from './issue.tsx'
 import { dateTime, useText } from './model.ts'
@@ -50,7 +51,7 @@ function File({ file, tile, onRemove }: { file: Attached; tile: boolean; onRemov
   )
 }
 
-export function Files({ data, back, full, adding, onAdding }: PartProps) {
+export function Files({ data, back, full, packed = false, adding, onAdding }: PartProps) {
   const t = useText()
   const { act, error } = useAct()
   const visit = useTurn()
@@ -84,9 +85,11 @@ export function Files({ data, back, full, adding, onAdding }: PartProps) {
         <Row gap={1}>
           {files.length > 1 ? <Select label={t('prj.attachments.order')} compact value={order} onChange={setOrder} options={[{ value: 'added', label: t('prj.attachments.order.added') }, { value: 'name', label: t('prj.attachments.order.name') }, { value: 'size', label: t('prj.attachments.order.size') }]} /> : null}
           {files.length > 0 ? <IconButton icon={tile ? 'list' : 'board'} label={t(tile ? 'prj.attachments.list' : 'prj.attachments.strip')} onPress={() => setLook(tile ? 'list' : 'strip')} /> : null}
+          {files.length > 1 && !packed ? <IconButton icon="download" label={t('prj.attachments.all')} to={packAddress(detail.issue.key)} /> : null}
           {detail.mayEdit && !adding ? <IconButton icon="plus" label={t('prj.attachment.add')} onPress={() => onAdding(true)} /> : null}
         </Row>
       </Row>
+      {packed ? <Row gap={2}><Text>{t('prj.export.ready')}</Text><FileLink label={`${detail.issue.key}.zip`} file="all-files" /></Row> : null}
       {error || failed ? <Text tone="danger">{error || failed}</Text> : null}
       {pictures.length > 0 ? <Stack gap={3} columns={full ? 3 : 2}>{pictures.map(shown)}</Stack> : null}
       {files.filter((file) => !pictures.includes(file)).map(shown)}
