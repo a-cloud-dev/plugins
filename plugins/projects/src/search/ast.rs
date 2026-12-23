@@ -26,6 +26,9 @@ pub enum Field {
     Watcher,
     Rank,
     Flagged,
+    Voter,
+    Comment,
+    Own(usize),
 }
 
 impl Field {
@@ -57,6 +60,8 @@ impl Field {
             "watcher" => Self::Watcher,
             "rank" => Self::Rank,
             "flagged" => Self::Flagged,
+            "voter" => Self::Voter,
+            "comment" => Self::Comment,
             _ => return None,
         })
     }
@@ -81,10 +86,20 @@ pub enum Func {
     StartOfDay,
     EndOfDay,
     StartOfWeek,
+    EndOfWeek,
     StartOfMonth,
+    EndOfMonth,
+    StartOfYear,
+    EndOfYear,
     OpenSprints,
     FutureSprints,
     ClosedSprints,
+    ReleasedVersions,
+    UnreleasedVersions,
+    LinkedIssues,
+    WatchedIssues,
+    VotedIssues,
+    IssueHistory,
 }
 
 impl Func {
@@ -95,10 +110,20 @@ impl Func {
             "startofday" => Self::StartOfDay,
             "endofday" => Self::EndOfDay,
             "startofweek" => Self::StartOfWeek,
+            "endofweek" => Self::EndOfWeek,
             "startofmonth" => Self::StartOfMonth,
+            "endofmonth" => Self::EndOfMonth,
+            "startofyear" => Self::StartOfYear,
+            "endofyear" => Self::EndOfYear,
             "opensprints" => Self::OpenSprints,
             "futuresprints" => Self::FutureSprints,
             "closedsprints" => Self::ClosedSprints,
+            "releasedversions" => Self::ReleasedVersions,
+            "unreleasedversions" => Self::UnreleasedVersions,
+            "linkedissues" => Self::LinkedIssues,
+            "watchedissues" => Self::WatchedIssues,
+            "votedissues" => Self::VotedIssues,
+            "issuehistory" => Self::IssueHistory,
             _ => return None,
         })
     }
@@ -107,7 +132,15 @@ impl Func {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Text(String),
-    Func(Func),
+    Func(Func, String),
+    Empty,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct When {
+    pub from: Option<(Value, bool)>,
+    pub until: Option<(Value, bool)>,
+    pub by: Vec<Value>,
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -129,6 +162,18 @@ pub enum Expr {
         field: Field,
         negate: bool,
     },
+    Was {
+        field: Field,
+        values: Vec<Value>,
+        negate: bool,
+        when: When,
+    },
+    Changed {
+        field: Field,
+        from: Vec<Value>,
+        to: Vec<Value>,
+        when: When,
+    },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -139,6 +184,7 @@ pub struct Order {
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Query {
+    pub own: Vec<String>,
     pub filter: Option<Expr>,
     pub order: Vec<Order>,
 }

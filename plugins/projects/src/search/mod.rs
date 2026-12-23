@@ -88,7 +88,7 @@ pub fn read(typed: &str) -> String {
     let words = typed.trim();
     let is_query = words.contains(['=', '~', '<', '>', '"', '('])
         || order_at(words) < words.len()
-        || parse::parse(words).is_ok();
+        || parse::parse(words).is_ok_and(|query| query.own.is_empty());
     if words.is_empty() || is_query {
         return words.to_owned();
     }

@@ -1,3 +1,4 @@
+import { ordered, suggest } from './suggest.ts'
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
@@ -228,4 +229,15 @@ test('an issue dropped into a sprint is planned between its neighbours', async (
 
 test('both languages hold the same texts', () => {
   expect(Object.keys({ ...de, ...deTools }).sort()).toEqual(Object.keys({ ...en, ...enTools }).sort())
+})
+
+test('the query field suggests own fields, relations and functions', () => {
+  const own = { ...config, fields: [{ id: 1, name: 'Team size', kind: 'select', options: ['Small', 'Large'] }] }
+  const labels = (text: string) => suggest(text, own as never).map((entry) => entry.label)
+  expect(labels('status ')).toContain('WAS')
+  expect(labels('status was ')).toEqual(own.statuses.map((status) => status.name).slice(0, 6))
+  expect(labels('"Team size" = S')).toEqual(['Small'])
+  expect(suggest('project = WEB AND "Team size" = S', own as never)[0]?.text).toBe('project = WEB AND "Team size" = Small ')
+  expect(labels('due < startOfM')).toEqual(['startOfMonth()'])
+  expect(ordered('a = b order by "Team size" DESC', 'key ASC')).toBe('a = b ORDER BY key ASC')
 })

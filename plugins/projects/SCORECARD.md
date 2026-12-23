@@ -28,8 +28,8 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Backlog: epic and version panel | 1 | partly | filter by epic; no filter by version |
 | Issue list with columns, sorting, grouping, pages | 3 | done | `page/page.test.ts`, B |
 | Query language with suggestions, saved and shared filters, export | 3 | done | `tests/queries.rs`, `surfaces.rs` |
-| Query functions, `was`, `changed` | 2 | missing | stage 2 |
-| Bulk change: status, sprint, assignee, priority, version, label, delete | 2 | done | `tests/workflow.rs`, B; 200 at a time, Jira 1000 |
+| Query functions, `was`, `changed` with who and when, own fields compared and sorted | 2 | done | `tests/queries.rs`; no `membersOf`, the directory does not name the members of a group |
+| Bulk change: status, sprint, assignee, priority, version, label, delete | 2 | done | `tests/workflow.rs`, B; 1000 at a time in the backlog, 200 per page of the list, as many as Jira |
 | Roadmap with dates | 2 | partly | months as a board; bars and dependencies need the core |
 | Releases with progress | 2 | done | `tests/workflow.rs` |
 | Burndown, velocity, flow, throughput | 2 | partly | right numbers, `tests/workflow.rs`; shown as lists, no chart |
@@ -90,6 +90,18 @@ Release build of a.cloud 2f877ebd without link-time optimisation, PostgreSQL 16 
 
 The list with a search text is over the limit of 100 ms: 112 ms in this series, 79 ms on its own; its statement takes about 30 ms, 50 ms of the request are in the database.
 
+Queries, measured the same way with 30,000 status changes added:
+
+| Query | Median ms | Slowest ms |
+| --- | --- | --- |
+| `status was "To Do"` | 87 | 181, the first call |
+| `status was not Done before -1d` | 111 | 116 |
+| `status changed to Done after -30d` | 49 | 53 |
+| `assignee was currentUser()` | 58 | 60 |
+| `text ~ ladder` | 66 | 69 |
+
+`was` with a time is over the limit.
+
 Not measured yet: actions, each on its own. In the browser an action with the new page behind it took 0.3 to 0.9 s by script, waits of the script included.
 
 ## Screens looked at
@@ -127,7 +139,6 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 
 ## Next, worst first
 
-1. Query functions, history (`was`, `changed`) and sorting by own fields.
-2. All screens in all sizes and states.
-3. CSV import with people, status and parent.
-4. Then stages 3 to 5 of the plan.
+1. All screens in all sizes and states.
+2. CSV import with people, status and parent.
+3. Then stages 3 to 5 of the plan.

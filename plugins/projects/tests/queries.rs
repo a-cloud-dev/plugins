@@ -162,3 +162,133 @@ fn quick_search_finds_keys_and_words() {
             .all(|hit| hit["key"].as_str().unwrap().starts_with("WEB-"))
     );
 }
+
+#[test]
+fn the_history_of_a_field_is_searched() {
+    let (mut w, [a, b]) = two_projects();
+    let review = w.named("WEB", "statuses", "In Review");
+    w.send(&format!("/issue/{a}/move"), json!({"statusId": review}));
+    for (query, expected) in [
+        (
+            "status was 'To Do' order by key",
+            vec!["OPS-1", "WEB-1", "WEB-2"],
+        ),
+        ("status was 'in review'", vec!["WEB-1"]),
+        ("status was not in (Done, 'In Review')", vec!["OPS-1"]),
+        ("status was Done by anna", vec!["WEB-2"]),
+        ("status was Done by ben", vec![]),
+        ("status was Done before -1d", vec![]),
+        ("status was Done during (-1d, now())", vec!["WEB-2"]),
+        ("status changed order by key", vec!["WEB-1", "WEB-2"]),
+        ("status changed from 'To Do' to Done", vec!["WEB-2"]),
+        ("status changed to Done after startOfYear(+1)", vec![]),
+        ("not status changed", vec!["OPS-1"]),
+        (
+            "assignee was empty order by key",
+            vec!["OPS-1", "WEB-1", "WEB-2"],
+        ),
+        ("assignee changed to Ben", vec!["WEB-1"]),
+        ("assignee was not ben order by key", vec!["OPS-1", "WEB-2"]),
+        ("priority was highest", vec!["WEB-1"]),
+        ("priority was medium and key = WEB-1", vec!["WEB-1"]),
+        ("due changed", vec!["WEB-1"]),
+    ] {
+        assert_eq!(w.found(query), expected, "{query}");
+    }
+    w.act(BEN);
+    assert_eq!(
+        w.found("status was 'To Do' order by key"),
+        ["WEB-1", "WEB-2"]
+    );
+    assert_eq!(w.found(&format!("key = WEB-{}", b - a + 1)), ["WEB-2"]);
+}
+
+#[test]
+fn own_fields_are_compared_and_sorted() {
+    let (mut w, [a, b]) = two_projects();
+    let mut ids = Vec::new();
+    for (name, kind) in [
+        ("Team size", "number"),
+        ("Berth", "text"),
+        ("Launch", "date"),
+        ("Tide", "multiselect"),
+        ("Pilot", "user"),
+    ] {
+        let options = if kind == "multiselect" {
+            json!(["High", "Low"])
+        } else {
+            json!([])
+        };
+        w.send(
+            "/WEB/config",
+            json!({"action": "addField", "name": name, "kind": kind, "options": options}),
+        );
+        ids.push(w.named("WEB", "fields", name).to_string());
+    }
+    patch(
+        &mut w,
+        a,
+        json!({"values": {&ids[0]: 12, &ids[1]: "North pier", &ids[2]: "2027-03-01", &ids[3]: ["High"], &ids[4]: "ben"}}),
+    );
+    patch(
+        &mut w,
+        b,
+        json!({"values": {&ids[0]: 3, &ids[1]: "South pier"}}),
+    );
+    for (query, expected) in [
+        ("'Team size' > 3", vec!["WEB-1"]),
+        ("'team size' <= 3", vec!["WEB-2"]),
+        ("'Team size' = 12", vec!["WEB-1"]),
+        ("Berth ~ pier order by 'Team size'", vec!["WEB-2", "WEB-1"]),
+        ("Berth ~ pier order by Berth desc", vec!["WEB-2", "WEB-1"]),
+        ("Berth = 'north pier'", vec!["WEB-1"]),
+        ("Berth is empty", vec!["OPS-1"]),
+        ("Launch >= 2027-01-01", vec!["WEB-1"]),
+        ("Launch < 2027-03-01", vec![]),
+        ("Tide in (high, low)", vec!["WEB-1"]),
+        ("Tide != high order by key", vec!["OPS-1", "WEB-2"]),
+        ("Pilot = Ben", vec!["WEB-1"]),
+    ] {
+        assert_eq!(w.found(query), expected, "{query}");
+    }
+    let path = format!("/search?q={}", encoded("Berth > 3"));
+    assert_eq!(w.get(&path).status, 422);
+    w.act(MIA);
+    let path = format!("/search?q={}", encoded("Berth = x"));
+    assert_eq!(w.get(&path).status, 422);
+}
+
+#[test]
+fn functions_name_issues_versions_and_dates() {
+    let (mut w, [a, b]) = two_projects();
+    w.send(
+        &format!("/issue/{a}/links"),
+        json!({"issue": "WEB-2", "kind": "blocks"}),
+    );
+    w.put(&format!("/issue/{b}/vote"), json!({"voted": true}));
+    let secret = json!({"body": doc("tidal gauge"), "audience": 3});
+    w.send(
+        &format!("/issue/{a}/comments"),
+        json!({"body": doc("ask the pilot")}),
+    );
+    w.send(&format!("/issue/{a}/comments"), secret);
+    for (query, expected) in [
+        ("key in linkedIssues(WEB-1)", vec!["WEB-2"]),
+        (
+            "key in (votedIssues(), OPS-1) order by key",
+            vec!["OPS-1", "WEB-2"],
+        ),
+        ("voter = currentUser()", vec!["WEB-2"]),
+        ("comment ~ pilot", vec!["WEB-1"]),
+        ("comment ~ gauge", vec![]),
+        (
+            "created >= startOfYear() and created <= endOfYear() and key = WEB-1",
+            vec!["WEB-1"],
+        ),
+        ("created < startOfMonth(-1)", vec![]),
+        ("created > endOfWeek(-1w) and key = WEB-1", vec!["WEB-1"]),
+        ("fixVersion in unreleasedVersions()", vec![]),
+    ] {
+        assert_eq!(w.found(query), expected, "{query}");
+    }
+}

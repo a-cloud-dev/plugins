@@ -42,7 +42,12 @@ pub fn category_of(text: &str) -> Result<&'static str, QueryError> {
 pub fn text_of(value: &Value) -> Result<&str, QueryError> {
     match value {
         Value::Text(text) => Ok(text),
-        Value::Func(_) => Err(QueryError::new(
+        Value::Empty => Err(QueryError::new(
+            "empty does not fit here",
+            "empty passt hier nicht",
+            0,
+        )),
+        Value::Func(..) => Err(QueryError::new(
             "a function does not fit this field",
             "Eine Funktion passt nicht zu diesem Feld",
             0,
@@ -59,7 +64,7 @@ pub fn number_of(value: &Value) -> Result<f64, QueryError> {
 }
 
 pub fn people_of(value: &Value) -> Result<Vec<String>, QueryError> {
-    if matches!(value, Value::Func(Func::CurrentUser)) {
+    if matches!(value, Value::Func(Func::CurrentUser, _)) {
         return Ok(vec![access::person()]);
     }
     let name = text_of(value)?.to_owned();
@@ -92,27 +97,58 @@ fn relative(text: &str, now: i64) -> Option<i64> {
     Some(now + sign * amount.min(100_000) * seconds)
 }
 
-pub fn moment(value: &Value, now: i64) -> Result<i64, QueryError> {
-    let midnight = now.div_euclid(DAY) * DAY;
-    match value {
-        Value::Func(Func::Now) => Ok(now),
-        Value::Func(Func::StartOfDay) => Ok(midnight),
-        Value::Func(Func::EndOfDay) => Ok(midnight + DAY - 1),
-        Value::Func(Func::StartOfWeek) => Ok(dates::start_of_week(now)),
-        Value::Func(Func::StartOfMonth) => Ok(dates::start_of_month(now)),
-        Value::Func(_) => Err(QueryError::new(
+fn started(func: Func, now: i64, shift: i64) -> Option<(i64, bool)> {
+    let day = now.div_euclid(DAY) * DAY;
+    let week = dates::start_of_week(now);
+    let month = |by: i64| dates::start_of_month(now, by);
+    let year = |by: i64| dates::start_of_month(now, by * 12 - dates::month_of(now) + 1);
+    Some(match func {
+        Func::Now => (now, false),
+        Func::StartOfDay => (day + shift * DAY, false),
+        Func::EndOfDay => (day + (shift + 1) * DAY, true),
+        Func::StartOfWeek => (week + shift * 7 * DAY, false),
+        Func::EndOfWeek => (week + (shift + 1) * 7 * DAY, true),
+        Func::StartOfMonth => (month(shift), false),
+        Func::EndOfMonth => (month(shift + 1), true),
+        Func::StartOfYear => (year(shift), false),
+        Func::EndOfYear => (year(shift + 1), true),
+        _ => return None,
+    })
+}
+
+fn bad_date(text: &str) -> QueryError {
+    QueryError::new(
+        format!("{text} is not a date, use YYYY-MM-DD or -7d"),
+        format!("{text} ist kein Datum, bitte JJJJ-MM-TT oder -7d verwenden"),
+        0,
+    )
+}
+
+fn by_function(func: Func, argument: &str, now: i64) -> Result<i64, QueryError> {
+    let steps = argument.trim_start_matches('+').parse::<i64>().ok();
+    let shift = steps.unwrap_or(0).clamp(-10_000, 10_000);
+    let (at, is_end) = started(func, now, shift).ok_or_else(|| {
+        QueryError::new(
             "this function does not give a date",
             "Diese Funktion liefert kein Datum",
             0,
-        )),
-        Value::Text(text) => relative(text, now)
-            .or_else(|| dates::parse_date(text))
-            .ok_or_else(|| {
-                QueryError::new(
-                    format!("{text} is not a date, use YYYY-MM-DD or -7d"),
-                    format!("{text} ist kein Datum, bitte JJJJ-MM-TT oder -7d verwenden"),
-                    0,
-                )
-            }),
+        )
+    })?;
+    let at = if is_end { at - 1 } else { at };
+    if argument.is_empty() || steps.is_some() {
+        return Ok(at);
+    }
+    relative(argument, at).ok_or_else(|| bad_date(argument))
+}
+
+pub fn moment(value: &Value, now: i64) -> Result<i64, QueryError> {
+    match value {
+        Value::Func(func, argument) => by_function(*func, argument, now),
+        value => {
+            let text = text_of(value)?;
+            relative(text, now)
+                .or_else(|| dates::parse_date(text))
+                .ok_or_else(|| bad_date(text))
+        }
     }
 }

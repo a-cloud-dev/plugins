@@ -6,6 +6,8 @@ use super::super::QueryError;
 use super::super::ast::{Field, Func, Op, Value};
 use super::super::values::{category_of, moment, number_of, people_of, priority_of, text_of};
 use super::atom::{Atom, Bound, Slot};
+use super::keys;
+use super::own::Own;
 use super::scope::{Named, Scope};
 use super::{Clauses, cross, one};
 use crate::dates::{self, DAY};
@@ -16,6 +18,7 @@ pub struct Leaf<'a> {
     pub scope: &'a Scope<'a>,
     pub now: i64,
     pub negated: bool,
+    pub own: &'a [String],
 }
 
 struct Span {
@@ -35,7 +38,7 @@ fn words(values: &[Value]) -> Result<Vec<String>> {
     Ok(found?)
 }
 
-fn pattern(text: &str) -> String {
+pub fn pattern(text: &str) -> String {
     let short: String = text.chars().take(CONTAINS_CHARS).collect();
     let mut found = String::from("%");
     for letter in short.to_lowercase().chars() {
@@ -55,7 +58,13 @@ fn unfit(english: &str, german: &str) -> acloud::Error {
 impl Leaf<'_> {
     pub fn equal(&self, field: Field, values: &[Value]) -> Result<Clauses> {
         match field {
-            Field::Text | Field::Summary | Field::Description => self.contains(field, values),
+            Field::Own(at) => {
+                let found = self.own_field(at)?.equal(values, self.now)?;
+                Ok(self.set("id", found))
+            }
+            Field::Text | Field::Comment | Field::Summary | Field::Description => {
+                self.contains(field, values)
+            }
             Field::Points
             | Field::Created
             | Field::Updated
@@ -71,6 +80,25 @@ impl Leaf<'_> {
         }
     }
 
+    fn own_field(&self, at: usize) -> Result<Own> {
+        Own::find(self.scope, self.own.get(at).map_or("", String::as_str))
+    }
+
+    fn versions(&self, values: &[Value]) -> Result<BTreeSet<String>> {
+        let mut names = Vec::new();
+        let mut released = Vec::new();
+        for value in values {
+            match value {
+                Value::Func(Func::ReleasedVersions, _) => released.push("true".to_owned()),
+                Value::Func(Func::UnreleasedVersions, _) => released.push("false".to_owned()),
+                other => names.push(text_of(other)?.to_lowercase()),
+            }
+        }
+        let mut found = self.scope.ids(Named::Version, &names)?;
+        found.extend(self.scope.ids(Named::Released, &released)?);
+        Ok(found)
+    }
+
     fn listed(&self, field: Field, values: &[Value]) -> Result<Clauses> {
         let named = |named: Named| self.scope.ids(named, &words(values)?);
         let (slot, set) = match field {
@@ -78,8 +106,9 @@ impl Leaf<'_> {
             Field::Type => ("type", named(Named::Type)?),
             Field::Status => ("status", named(Named::Status)?),
             Field::Component => ("component", named(Named::Component)?),
-            Field::FixVersion => ("fixversion", named(Named::Version)?),
-            Field::Key => ("id", self.scope.issues(&words(values)?)?),
+            Field::FixVersion => ("fixversion", self.versions(values)?),
+            Field::Voter => ("id", keys::voted(values)?),
+            Field::Key => ("id", keys::keys(self.scope, values)?),
             Field::Parent => ("parent", self.scope.issues(&words(values)?)?),
             Field::Labels => ("label", words(values)?.into_iter().collect()),
             Field::StatusCategory => ("status", self.categories(values)?),
@@ -92,7 +121,7 @@ impl Leaf<'_> {
         Ok(self.set(slot, set))
     }
 
-    fn set(&self, slot: Slot, set: BTreeSet<String>) -> Clauses {
+    pub fn set(&self, slot: Slot, set: BTreeSet<String>) -> Clauses {
         match (self.negated, set.is_empty()) {
             (false, _) => one(Atom::In(slot, set)),
             (true, false) => one(Atom::Out(slot, set)),
@@ -113,9 +142,9 @@ impl Leaf<'_> {
         let mut states = Vec::new();
         for value in values {
             match value {
-                Value::Func(Func::OpenSprints) => states.push("active".to_owned()),
-                Value::Func(Func::FutureSprints) => states.push("planned".to_owned()),
-                Value::Func(Func::ClosedSprints) => states.push("closed".to_owned()),
+                Value::Func(Func::OpenSprints, _) => states.push("active".to_owned()),
+                Value::Func(Func::FutureSprints, _) => states.push("planned".to_owned()),
+                Value::Func(Func::ClosedSprints, _) => states.push("closed".to_owned()),
                 other => names.push(text_of(other)?.to_lowercase()),
             }
         }
@@ -163,6 +192,16 @@ impl Leaf<'_> {
     }
 
     pub fn contains(&self, field: Field, values: &[Value]) -> Result<Clauses> {
+        if matches!(field, Field::Own(_) | Field::Comment) {
+            let mut found = BTreeSet::new();
+            for value in values {
+                found.extend(match field {
+                    Field::Own(at) => self.own_field(at)?.contains(value)?,
+                    _ => keys::said(value)?,
+                });
+            }
+            return Ok(self.set("id", found));
+        }
         let mut atoms = Vec::new();
         for value in values {
             let pattern = pattern(text_of(value)?);
@@ -188,6 +227,10 @@ impl Leaf<'_> {
     }
 
     pub fn ordered(&self, field: Field, op: Op, value: &Value) -> Result<Clauses> {
+        if let Field::Own(at) = field {
+            let found = self.own_field(at)?.ordered(op, value, self.now)?;
+            return Ok(self.set("id", found));
+        }
         if field == Field::Priority {
             return self.priority(op, value);
         }
@@ -224,6 +267,14 @@ impl Leaf<'_> {
     }
 
     pub fn empty(&self, field: Field) -> Result<Clauses> {
+        if let Field::Own(at) = field {
+            let filled = self.own_field(at)?.filled()?;
+            let opposite = Leaf {
+                negated: !self.negated,
+                ..*self
+            };
+            return Ok(opposite.set("id", filled));
+        }
         let slot = match field {
             Field::Assignee => "assignee",
             Field::Reporter => "reporter",
@@ -251,7 +302,7 @@ impl Leaf<'_> {
     }
 }
 
-fn is_day(value: &Value) -> bool {
+pub fn is_day(value: &Value) -> bool {
     matches!(value, Value::Text(t) if t.len() == 10 && !t.starts_with(['-', '+']))
 }
 

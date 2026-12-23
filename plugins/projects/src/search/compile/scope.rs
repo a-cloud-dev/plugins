@@ -15,6 +15,7 @@ pub enum Named {
     Version,
     Sprint,
     SprintState,
+    Released,
 }
 
 impl Named {
@@ -56,6 +57,11 @@ impl Named {
                 WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
+            Self::Released => {
+                r#"SELECT cast("id" AS text) FROM "fix_version"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND cast("released" AS text) IN (SELECT jsonb_array_elements_text($2))"#
+            }
             Self::SprintState => {
                 r#"SELECT cast("id" AS text) FROM "sprint"
                 WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
@@ -63,6 +69,12 @@ impl Named {
             }
         }
     }
+}
+
+pub fn set_of(asked: acloud::db::Statement) -> Result<BTreeSet<String>> {
+    let found: Option<(Json<Vec<i64>>,)> = asked.one()?;
+    let ids = found.map(|(Json(ids),)| ids).unwrap_or_default();
+    Ok(ids.into_iter().map(|id| id.to_string()).collect())
 }
 
 const KEYS: &str = r#"SELECT cast(i."id" AS text) FROM "issue" i
@@ -78,6 +90,10 @@ pub struct Scope<'a> {
 impl<'a> Scope<'a> {
     pub fn new(visible: &'a Visible) -> Self {
         Self { visible }
+    }
+
+    pub fn projects(&self) -> Json<acloud::serde_json::Value> {
+        self.visible.parameter()
     }
 
     pub fn ids(&self, named: Named, names: &[String]) -> Result<BTreeSet<String>> {

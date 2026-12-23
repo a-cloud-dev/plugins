@@ -2,7 +2,10 @@ use super::ast::{Expr, Field, Func, Op, Order, Query, Value};
 use super::lex::{Token, tokens};
 use super::{MAX_DEPTH, MAX_LIST, MAX_ORDER, QueryError};
 
+mod history;
+
 struct Parser {
+    own: Vec<String>,
     tokens: Vec<(Token, usize)>,
     index: usize,
     end: usize,
@@ -83,25 +86,37 @@ impl Parser {
         self.condition()
     }
 
+    fn own_field(&mut self, name: &str) -> Field {
+        let name = name.to_lowercase();
+        let known = self.own.iter().position(|held| *held == name);
+        Field::Own(known.unwrap_or_else(|| {
+            self.own.push(name);
+            self.own.len() - 1
+        }))
+    }
+
     fn field(&mut self) -> Parsed<Field> {
         let position = self.position();
-        match self.peek() {
+        match self.peek().cloned() {
             Some((Token::Word(name), _)) | Some((Token::Quoted(name), _)) => {
-                let field = Field::lookup(name).ok_or_else(|| {
-                    QueryError::new(
-                        format!("unknown field {name}"),
-                        format!("Unbekanntes Feld {name}"),
-                        position,
-                    )
-                })?;
                 self.index += 1;
-                Ok(field)
+                Ok(Field::lookup(&name).unwrap_or_else(|| self.own_field(&name)))
             }
             _ => Err(QueryError::new(
                 "expected a field name",
                 "Feldname erwartet",
                 position,
             )),
+        }
+    }
+
+    fn argument(&mut self) -> String {
+        match self.peek().cloned() {
+            Some((Token::Word(text) | Token::Quoted(text), _)) => {
+                self.index += 1;
+                text
+            }
+            _ => String::new(),
         }
     }
 
@@ -116,6 +131,7 @@ impl Parser {
                 self.index += 1;
                 if matches!(self.peek(), Some((Token::Open, _))) {
                     self.index += 1;
+                    let argument = self.argument();
                     self.expect(
                         &Token::Close,
                         ("closing parenthesis", "Schließende Klammer"),
@@ -127,7 +143,7 @@ impl Parser {
                             position,
                         )
                     })?;
-                    return Ok(Value::Func(func));
+                    return Ok(Value::Func(func, argument));
                 }
                 Ok(Value::Text(word))
             }
@@ -139,7 +155,15 @@ impl Parser {
         }
     }
 
+    fn calls(&self) -> bool {
+        matches!(self.peek(), Some((Token::Word(_), _)))
+            && matches!(self.tokens.get(self.index + 1), Some((Token::Open, _)))
+    }
+
     fn list(&mut self) -> Parsed<Vec<Value>> {
+        if !matches!(self.peek(), Some((Token::Open, _))) && self.calls() {
+            return Ok(vec![self.value()?]);
+        }
         self.expect(&Token::Open, ("opening parenthesis", "Öffnende Klammer"))?;
         let mut values = vec![self.value()?];
         while matches!(self.peek(), Some((Token::Comma, _))) {
@@ -189,6 +213,12 @@ impl Parser {
         if let Some(op) = op {
             self.index += 1;
             return self.compared(field, op, position);
+        }
+        if self.keyword("was") {
+            return self.was(field);
+        }
+        if self.keyword("changed") {
+            return self.changed(field);
         }
         if self.keyword("in") {
             return Ok(Expr::In {
@@ -263,6 +293,7 @@ impl Parser {
 pub fn parse(source: &str) -> Result<Query, QueryError> {
     let tokens = tokens(source)?;
     let mut parser = Parser {
+        own: Vec::new(),
         tokens,
         index: 0,
         end: source.len(),
@@ -280,7 +311,8 @@ pub fn parse(source: &str) -> Result<Query, QueryError> {
             parser.position(),
         ));
     }
-    Ok(Query { filter, order })
+    let own = parser.own;
+    Ok(Query { own, filter, order })
 }
 
 fn operator(token: &Token) -> Option<Op> {

@@ -40,9 +40,14 @@ pub fn date_text(seconds: i64) -> String {
     format!("{year:04}-{month:02}-{day:02}")
 }
 
-pub fn start_of_month(seconds: i64) -> i64 {
+pub fn month_of(seconds: i64) -> i64 {
+    civil_from_days(seconds.div_euclid(DAY)).1
+}
+
+pub fn start_of_month(seconds: i64, shift: i64) -> i64 {
     let (year, month, _) = civil_from_days(seconds.div_euclid(DAY));
-    days_from_civil(year, month, 1) * DAY
+    let months = year * 12 + month - 1 + shift;
+    days_from_civil(months.div_euclid(12), months.rem_euclid(12) + 1, 1) * DAY
 }
 
 pub fn start_of_week(seconds: i64) -> i64 {
@@ -91,7 +96,7 @@ mod tests {
         }
         assert_eq!(date_text(start_of_week(0)), "1969-12-29");
         assert_eq!(
-            date_text(start_of_month(parse_date("2026-12-22").unwrap_or(0))),
+            date_text(start_of_month(parse_date("2026-12-22").unwrap_or(0), 0)),
             "2026-12-01"
         );
     }

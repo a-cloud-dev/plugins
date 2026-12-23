@@ -18,7 +18,7 @@ pub enum Token {
 }
 
 fn word_char(c: char) -> bool {
-    c.is_alphanumeric() || matches!(c, '_' | '-' | '.' | '@' | ':')
+    c.is_alphanumeric() || matches!(c, '_' | '-' | '+' | '.' | '@' | ':')
 }
 
 fn quoted(

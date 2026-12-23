@@ -7,12 +7,17 @@ use crate::access::Visible;
 use crate::dates;
 
 mod atom;
+mod history;
+mod keys;
 mod leaf;
+mod own;
 mod scope;
 
 use atom::Atom;
 pub use atom::Clause;
+use history::History;
 use leaf::Leaf;
+use own::Own;
 use scope::Scope;
 
 const MAX_CLAUSES: usize = 64;
@@ -68,6 +73,7 @@ fn either(mut left: Clauses, right: Clauses) -> Result<Clauses> {
 struct Compiler<'a> {
     scope: Scope<'a>,
     now: i64,
+    own: &'a [String],
 }
 
 impl Compiler<'_> {
@@ -76,6 +82,14 @@ impl Compiler<'_> {
             scope: &self.scope,
             now: self.now,
             negated,
+            own: self.own,
+        }
+    }
+
+    fn history(&self) -> History<'_> {
+        History {
+            scope: &self.scope,
+            now: self.now,
         }
     }
 
@@ -108,6 +122,24 @@ impl Compiler<'_> {
                 negate,
             } => self.leaf(negated != *negate).equal(*field, values),
             Expr::Empty { field, negate } => self.leaf(negated != *negate).empty(*field),
+            Expr::Was {
+                field,
+                values,
+                negate,
+                when,
+            } => {
+                let found = self.history().was(*field, values, when)?;
+                Ok(self.leaf(negated != *negate).set("id", found))
+            }
+            Expr::Changed {
+                field,
+                from,
+                to,
+                when,
+            } => {
+                let found = self.history().changed(*field, (from, to), when)?;
+                Ok(self.leaf(negated).set("id", found))
+            }
         }
     }
 }
@@ -147,6 +179,7 @@ pub fn compile(query: &Query, visible: &Visible) -> Result<Compiled> {
     let compiler = Compiler {
         scope: Scope::new(visible),
         now: dates::now(),
+        own: &query.own,
     };
     let clauses = match &query.filter {
         Some(filter) => compiler.clauses(filter, false)?,
@@ -155,7 +188,13 @@ pub fn compile(query: &Query, visible: &Visible) -> Result<Compiled> {
     let mut order = Vec::new();
     for item in &query.order {
         let direction = if item.descending { "desc" } else { "asc" };
-        order.push(json!([sort_name(item.field)?, direction]));
+        order.push(match item.field {
+            Field::Own(at) => {
+                let field = Own::find(&compiler.scope, &query.own[at])?;
+                json!(["own", direction, field.parameter().0])
+            }
+            field => json!([sort_name(field)?, direction]),
+        });
     }
     Ok(Compiled {
         clauses: clauses

@@ -16,6 +16,10 @@ macro_rules! by_number {
       WHEN 'status' THEN cast(st.\"position\" AS double precision)
       WHEN 'type' THEN cast(ty.\"position\" AS double precision)
       WHEN 'assignee' THEN cast($4 ->> i.\"assignee_id\" AS double precision)
+      WHEN 'own' THEN (SELECT cast(v.\"value\" #>> '{}' AS double precision)
+        FROM \"issue_value\" v JOIN \"custom_field\" f ON f.\"id\" = v.\"field_id\" AND f.\"kind\" = 'number' WHERE v.\"issue_id\" = i.\"id\" AND v.\"field_id\" IN (SELECT cast(jsonb_array_elements_text($3 -> ",
+            $at,
+            " -> 2) AS bigint)) LIMIT 1)
     END END) ",
             $word,
             " NULLS LAST,\n    "
@@ -37,6 +41,10 @@ macro_rules! by_text {
       WHEN 'start' THEN i.\"start_date\"
       WHEN 'summary' THEN lower(i.\"summary\")
       WHEN 'rank' THEN i.\"rank\"
+      WHEN 'own' THEN (SELECT lower(v.\"value\" #>> '{}') FROM \"issue_value\" v
+        WHERE v.\"issue_id\" = i.\"id\" AND v.\"field_id\" IN (SELECT cast(jsonb_array_elements_text($3 -> ",
+            $at,
+            " -> 2) AS bigint)) LIMIT 1)
       WHEN 'key' THEN concat(p.\"key\", '-', to_char(i.\"number\", 'FM0000000000'))
     END END) COLLATE \"C\" ",
             $word,

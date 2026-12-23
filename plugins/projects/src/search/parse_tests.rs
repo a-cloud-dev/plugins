@@ -33,7 +33,9 @@ fn malformed_input_is_refused_with_a_position() {
     for bad in [
         "project =",
         "status ==",
-        "foo = 1",
+        "status was",
+        "status was not in Done",
+        "status changed until 2026-01-01",
         "status = 'x",
         "(status = Done",
         "status in ()",
