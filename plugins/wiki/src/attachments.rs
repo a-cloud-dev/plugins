@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::blobs::{self, Blob};
 use acloud::db::statement;
@@ -10,6 +10,7 @@ use crate::document;
 use crate::jobs::FileWork;
 use crate::jobs::work::RELEASE_FILES;
 use crate::language::refuse;
+use crate::names::{Names, PersonRef};
 use crate::tables::{Attachment, NewAttachment};
 
 pub const MOST_BYTES: u64 = 250 * 1024 * 1024;
@@ -26,6 +27,17 @@ pub struct AttachmentRow {
     pub size: i64,
     pub blob: String,
     pub picture: bool,
+    pub person: PersonRef,
+    pub created_at: Timestamp,
+    pub older: Vec<OlderFile>,
+}
+
+#[data]
+pub struct OlderFile {
+    pub id: Id,
+    pub size: i64,
+    pub person: PersonRef,
+    pub created_at: Timestamp,
 }
 
 pub fn is_picture(media_type: &str) -> bool {
@@ -76,14 +88,33 @@ pub fn of(page: Id) -> Result<Vec<Attachment>> {
         .all()
 }
 
-pub fn rows(found: &[Attachment]) -> Vec<AttachmentRow> {
-    let shown = found.iter().map(|one| AttachmentRow {
+fn older(found: &[Attachment], newest: Id, names: &Names) -> Vec<OlderFile> {
+    let mut older: Vec<OlderFile> = found
+        .iter()
+        .filter(|one| one.newest == Some(newest))
+        .map(|one| OlderFile {
+            id: one.id,
+            size: one.size,
+            person: names.person(&one.owner),
+            created_at: one.created_at,
+        })
+        .collect();
+    older.reverse();
+    older
+}
+
+pub fn rows(found: &[Attachment], names: &Names) -> Vec<AttachmentRow> {
+    let current = found.iter().filter(|one| one.newest.is_none());
+    let shown = current.map(|one| AttachmentRow {
         id: one.id,
         name: one.name.clone(),
         media_type: one.media_type.clone(),
         size: one.size,
         blob: one.blob.clone(),
         picture: is_picture(&one.media_type),
+        person: names.person(&one.owner),
+        created_at: one.created_at,
+        older: older(found, one.id, names),
     });
     shown.collect()
 }
@@ -121,7 +152,31 @@ pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
         size: i64::try_from(file.size)?,
         blob: file.id.clone(),
         created_at: Timestamp::now(),
+        newest: None,
     })
+}
+
+fn replace(made: &Attachment) -> Result<()> {
+    let held = of(made.page)?;
+    let same = |one: &&Attachment| one.id != made.id && one.newest.is_none();
+    let before = held.iter().filter(same).find(|one| one.name == made.name);
+    let Some(before) = before else {
+        return Ok(());
+    };
+    statement("UPDATE attachment SET newest = $1 WHERE page = $2 AND (id = $3 OR newest = $3)")
+        .bind(made.id)
+        .bind(made.page)
+        .bind(before.id)
+        .execute()?;
+    if !is_picture(&made.media_type) {
+        return Ok(());
+    }
+    statement("UPDATE wiki_page SET cover = $2 WHERE id = $1 AND cover = $3")
+        .bind(made.page)
+        .bind(format!("{COVER_PREFIX}{}", made.id))
+        .bind(format!("{COVER_PREFIX}{}", before.id))
+        .execute()?;
+    Ok(())
 }
 
 pub fn attach(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
@@ -130,7 +185,8 @@ pub fn attach(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
         return Err(refuse("Choose a file", "Wähle eine Datei"));
     }
     for file in files {
-        keep(page, access.me(), file)?;
+        let made = keep(page, access.me(), file)?;
+        replace(&made)?;
     }
     crate::live::text_changed(page)
 }
@@ -186,13 +242,24 @@ pub fn copy_one(from: &Attachment, page: Id) -> Result<Attachment> {
         size: from.size,
         blob: from.blob.clone(),
         created_at: from.created_at,
+        newest: None,
     })
 }
 
 pub fn copy_all(from: Id, to: Id, cover: &str) -> Result<String> {
     let mut new_cover = cover.to_owned();
-    for one in of(from)? {
+    let mut held = of(from)?;
+    held.sort_by_key(|one| one.newest.is_some());
+    let mut now: BTreeMap<Id, Id> = BTreeMap::new();
+    for one in held {
         let made = copy_one(&one, to)?;
+        now.insert(one.id, made.id);
+        if let Some(newest) = one.newest.and_then(|newest| now.get(&newest)) {
+            statement("UPDATE attachment SET newest = $2 WHERE id = $1")
+                .bind(made.id)
+                .bind(*newest)
+                .execute()?;
+        }
         if cover == format!("{COVER_PREFIX}{}", one.id) {
             new_cover = format!("{COVER_PREFIX}{}", made.id);
         }
@@ -203,8 +270,13 @@ pub fn copy_all(from: Id, to: Id, cover: &str) -> Result<String> {
 pub fn delete(access: &Access, id: Id) -> Result<Id> {
     let found = Attachment::get(id)?;
     let page = access.editable(found.page)?.page;
-    Attachment::delete(id)?;
-    release_if_unused(vec![found.blob])?;
+    let gone: Vec<(String,)> = statement(
+        "DELETE FROM attachment WHERE page = $1 AND (id = $2 OR newest = $2) RETURNING blob",
+    )
+    .bind(page.id)
+    .bind(id)
+    .rows()?;
+    release_if_unused(gone.into_iter().map(|(blob,)| blob).collect())?;
     statement("UPDATE wiki_page SET cover = '' WHERE id = $1 AND cover = $2")
         .bind(page.id)
         .bind(format!("{COVER_PREFIX}{id}"))

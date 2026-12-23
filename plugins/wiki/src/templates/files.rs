@@ -29,6 +29,7 @@ pub struct TemplateFile {
 impl TemplateFile {
     fn lent(self) -> Attachment {
         Attachment {
+            newest: None,
             id: self.id,
             page: self.template,
             owner: self.owner,

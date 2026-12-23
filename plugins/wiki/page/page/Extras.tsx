@@ -1,7 +1,6 @@
-import { DropArea, FileField, FileLink, Hotkey, IconButton, List, ListItem, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { Hotkey, IconButton, List, ListItem, Row, Section, Stack, Tag, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
-import { fill, size, when } from '../shared/format.ts'
-import type { Attachment, PageInfo, Reaction } from '../shared/types.ts'
+import type { PageInfo, Reaction } from '../shared/types.ts'
 import { Reactions } from './Reactions.tsx'
 
 type LabelProps = { page: PageInfo; labels: string[]; space: string; reactions: Reaction[]; canEdit: boolean; act: Act }
@@ -39,47 +38,6 @@ export function Labels({ page, labels, space, reactions, canEdit, act }: LabelPr
         </Row>
       ) : null}
     </Stack>
-  )
-}
-
-type FileProps = { page: PageInfo; attachments: Attachment[]; adding: boolean; canEdit: boolean; act: Act }
-
-export function Attachments({ page, attachments, adding, canEdit, act }: FileProps) {
-  const t = useT()
-  const visit = useVisit()
-  const [error, setError] = useState<string | undefined>()
-  const sent = useRef(new Set<string>())
-  const line = useRef<Promise<unknown>>(Promise.resolve())
-  const send = async (files: string[]) => {
-    const [failure] = Object.values(await visit('post', `/pages/${page.id}/attachments`, {}, { files }))
-    setError(failure)
-  }
-  const attach = (files: readonly { id: string }[]) => {
-    const fresh = files.map((file) => file.id).filter((id) => !sent.current.has(id))
-    if (fresh.length === 0) return
-    fresh.forEach((id) => sent.current.add(id))
-    line.current = line.current.then(() => send(fresh))
-  }
-  const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={attach} /> : null
-  if (attachments.length === 0 && !adding && error === undefined) return drop
-  return (
-    <Section title={fill(t('attach.count'), { n: attachments.length })}>
-      <Stack gap={2}>
-        {drop}
-        {error !== undefined && !adding ? <Text tone="danger">{error}</Text> : null}
-        {attachments.map((one) => (
-          <Row key={one.id} gap={3}>
-            <FileLink label={one.name} file={`file-${one.id}`} />
-            <Text tone="muted" size="small">
-              {size(t, one.size)}
-            </Text>
-            <Spacer />
-            {canEdit ? <IconButton icon="trash" label={fill(t('attach.delete'), { name: one.name })} onPress={() => void act.run('delete', `/attachments/${one.id}`)} /> : null}
-          </Row>
-        ))}
-        {canEdit && adding ? <FileField label={t('attach.add')} multiple error={error} onChange={attach} /> : null}
-      </Stack>
-    </Section>
   )
 }
 

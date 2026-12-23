@@ -182,7 +182,10 @@ fn pack_one(
         return Ok(Some(0));
     };
     let page = found.page;
-    let held = attachments::of(page.id)?;
+    let doc = content::published_doc(&page)?.unwrap_or_default();
+    let mut held = attachments::of(page.id)?;
+    let shown = crate::document::extract(&doc).uploads;
+    held.retain(|one| one.newest.is_none() || shown.contains(&one.blob));
     let begun = held.get(item.progress.packed);
     item.progress.require(begun.map(|one| one.blob.as_str()))?;
     let paths = paths_of(page.id, &held);
@@ -207,7 +210,6 @@ fn pack_one(
             return Ok(None);
         }
     }
-    let doc = content::published_doc(&page)?.unwrap_or_default();
     let mut doc = crate::fills::portable(access, doc)?;
     let writer = Writer {
         form: &transfer.form,

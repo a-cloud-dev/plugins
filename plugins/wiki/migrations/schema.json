@@ -1,5 +1,5 @@
 {
-  "migration": 20,
+  "migration": 21,
   "floor": 5,
   "tables": [
     {
@@ -110,6 +110,14 @@
           "name": "created_at",
           "type": "timestamp",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "newest",
+          "type": "i64",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

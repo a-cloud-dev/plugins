@@ -9,6 +9,7 @@ mod content;
 mod digest;
 mod drafts;
 mod feed;
+mod files;
 mod fills;
 mod forms;
 mod heavy;

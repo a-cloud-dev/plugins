@@ -326,6 +326,7 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
         .into_iter()
         .flatten();
     let own = own.chain(with.iter().map(|(_, person)| person));
+    let own = own.chain(held.iter().map(|one| &one.owner));
     let names = Names::of(remarks.people().chain(own))?;
     social::record_visit(id, access.me())?;
     let banner = banner_of(&frame, &page)?;
@@ -342,7 +343,7 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
         labels: standing.labels,
         reactions: standing.reactions,
         backlinks: backlinks(access, id)?,
-        attachments: attachments::rows(&held),
+        attachments: attachments::rows(&held, &names),
         comments_cut: remarks.are_cut,
         comments: remarks.shown(&names, access.me()),
         commenting: comments,

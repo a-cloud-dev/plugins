@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, IconButton, List, ListItem, Section, Stack, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, List, ListItem, Section, Stack, useState, useT } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { when } from '../shared/format.ts'
@@ -87,7 +87,7 @@ export function Home({ frame, tasks, visited, starred, show, feed, followed, me,
   const create = <Button onPress={() => setCreating(true)}>{t('space.new')}</Button>
   return (
     <Frame title={t('home.title')} frame={frame} at="overview" act={act}>
-      <AppHeader title={t('home.title')}>{frame.spaces.length === 0 ? null : <IconButton icon="plus" label={t('space.new')} onPress={() => setCreating(true)} />}</AppHeader>
+      <AppHeader title={t('home.title')} />
       {frame.spaces.length === 0 ? (
         <Empty icon="note" title={t('home.empty')} body={t('home.empty.body')}>
           {create}
@@ -102,7 +102,7 @@ export function Home({ frame, tasks, visited, starred, show, feed, followed, me,
             <Pages title={t('home.drafts')} pages={drafts} edit />
           </Stack>
           <Stack gap={6}>
-            <Section title={t('home.spaces')}>
+            <Section title={t('home.spaces')} actions={[{ id: 'new', label: t('space.new') }]} onAction={() => setCreating(true)}>
               <List label={t('home.spaces')}>
                 {frame.spaces.slice(0, 8).map((space) => (
                   <ShortRow key={space.id} space={space} />

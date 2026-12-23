@@ -74,7 +74,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 2 | Watch a page or a space | j | equal | one key, `w`, as there |
 | 2 | Labels | l | equal | run 6 |
 | 2 | Reactions | o | equal | six kinds, on pages and on comments, for everyone who may read them: `whoever_reads_a_comment_can_react_to_it` |
-| 2 | Attachments | b | equal | run "attach". A file can be dropped on the page. Five files chosen at once arrive, all of them, run "several". A file can have 250 MB, there 100 unless an administrator changes it; one of 200 MB took 1.5 s in the same machine, run "large" |
+| 2 | Attachments | b | equal | run "attach". A file can be dropped on the page. A file of the same name becomes a new version, the older ones stay with person and day, can be opened and deleted, and stay out of search and export: `a_file_of_the_same_name_becomes_a_new_version_of_it`, `a_cover_shows_the_newest_version_and_pasted_pictures_stay_apart`, run "versions of a file". Deleting asks first; there it goes to the trash, here it is gone. A picture inside the text keeps the version it was put in with, there it follows. Five files chosen at once arrive, all of them, run "several". A file can have 250 MB, there 100 unless an administrator changes it; one of 200 MB took 1.5 s in the same machine, run "large" |
 | 1 | Reading time | u | equal | from two minutes on, `page/page.test.ts` |
 | 1 | Who has seen a page, and how often | u | **missing on purpose** | it watches colleagues while they read. There it needs a paid plan |
 

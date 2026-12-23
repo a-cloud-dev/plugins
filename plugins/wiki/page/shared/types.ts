@@ -64,7 +64,8 @@ export type Fill = { key: string; name: string; links: { title: string; path: st
 export type Offer = { key: string; name: string }
 export type Picture = { src: string; file: string }
 export type Reaction = { emoji: string; count: number; mine: boolean }
-export type Attachment = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean }
+export type Attachment = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean; person: Person; created_at: string; older: OlderFile[] }
+export type OlderFile = { id: number; size: number; person: Person; created_at: string }
 
 export type Remark = {
   id: number

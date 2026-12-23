@@ -1,7 +1,7 @@
 export type AccessRequest = { id: number; page: number; person: string; words: string; asked_at: string; is_open: boolean }
 export type NewAccessRequest = { page: number; person: string; words: string; asked_at: string; is_open?: boolean }
-export type Attachment = { id: number; page: number; owner: string; name: string; media_type: string; size: number; blob: string; created_at: string }
-export type NewAttachment = { page: number; owner: string; name: string; media_type: string; size: number; blob: string; created_at: string }
+export type Attachment = { id: number; page: number; owner: string; name: string; media_type: string; size: number; blob: string; created_at: string; newest: number | null }
+export type NewAttachment = { page: number; owner: string; name: string; media_type: string; size: number; blob: string; created_at: string; newest?: number | null }
 export type Comment = { id: number; page: number; parent: number | null; author: string; body: unknown; quote: string | null; block: string | null; resolved_at: string | null; resolved_by: string | null; created_at: string; edited_at: string | null; origin: string | null; said: string | null; words: string | null }
 export type NewComment = { page: number; parent?: number | null; author: string; body: unknown; quote?: string | null; block?: string | null; resolved_at?: string | null; resolved_by?: string | null; created_at: string; edited_at?: string | null; origin?: string | null; said?: string | null; words?: string | null }
 export type CommentReaction = { id: number; comment: number; person: string; emoji: string }
@@ -113,13 +113,14 @@ export type Removed = { id: number; title: string; emoji: string; state: string;
 export type PageInfo = { id: number; title: string; emoji: string; cover: string; cover_at: number | null; state: string; published: boolean; version: number; owner: PersonRef; editor: PersonRef | null; with: Array<PersonRef>; edited_at: string | null; posted_at: string | null; role: Role; starred: boolean; watching: boolean; following: boolean | null; restricted: boolean; draft: boolean; news_since: number | null; status: Status | null; me: PersonRef }
 export type Node = { id: number; parent: number | null; title: string; emoji: string; published: boolean; children: boolean }
 export type ReactionRow = { emoji: string; count: number; mine: boolean }
-export type AttachmentRow = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean }
+export type AttachmentRow = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean; person: PersonRef; created_at: string; older: Array<OlderFile> }
 export type CommentRow = { id: number; parent: number | null; author: PersonRef; body: unknown; quote: string | null; block: string | null; resolved_by: string | null; resolved_at: string | null; created_at: string; edited: boolean; mine: boolean; origin: string | null; reactions: Array<ReactionRow> }
 export type SpaceHome = { description: string; changed: Array<Recent>; keepers: Array<string> }
 export type AskRow = { id: number; person: string; words: string; asked_at: string; space: string | null; pages: Array<string> }
 export type Crumb = { label: string; path: string }
 export type FillLink = { title: string; path: string; note: string }
 export type DiffLine = { kind: string; parts: Array<DiffPart>; looks: Array<LookChange> }
+export type OlderFile = { id: number; size: number; person: PersonRef; created_at: string }
 export type DiffPart = { kind: string; text: string }
 export type LookChange = { change: string; what: string; text: string }
 

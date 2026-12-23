@@ -302,6 +302,7 @@ pub struct Attachment {
     #[index]
     pub blob: String,
     pub created_at: Timestamp,
+    pub newest: Option<Id>,
 }
 
 #[derive(Table)]
