@@ -1,6 +1,7 @@
+use crate::content::Face;
 use crate::desk::Desk;
 use crate::drawing::{added, together};
-use crate::measures::{Area, color, quad};
+use crate::measures::{Area, Point, color, quad};
 use crate::orders::{Payload, needed};
 use pdfcraft_engine::{
     Background, Edit, FontFamily, HeaderFooter, MarkFile, MarkKind, OverlayLook, RedactPattern,
@@ -34,6 +35,8 @@ pub enum MarkOrder {
         first: u32,
         #[serde(default)]
         shrink: bool,
+        face: Option<Face>,
+        margins: Option<[f64; 4]>,
     },
     Watermark {
         pages: Vec<usize>,
@@ -44,6 +47,8 @@ pub enum MarkOrder {
         turned: f64,
         #[serde(default)]
         behind: bool,
+        #[serde(default)]
+        offset: Point,
     },
     WatermarkPicture {
         pages: Vec<usize>,
@@ -53,6 +58,8 @@ pub enum MarkOrder {
         turned: f64,
         #[serde(default)]
         behind: bool,
+        #[serde(default)]
+        offset: Point,
     },
     Background {
         pages: Vec<usize>,
@@ -83,15 +90,18 @@ impl MarkOrder {
                 color: tint,
                 first,
                 shrink,
+                face,
+                margins,
             } => Edit::AddHeaderFooter {
                 pages,
                 settings: HeaderFooter {
                     text: texts,
-                    font: FontFamily::Helvetica,
+                    font: face.map_or(FontFamily::Helvetica, Into::into),
                     font_size: size.clamp(4.0, 72.0),
                     color: color(&tint).unwrap_or([0.0; 3]),
                     start_number: first,
                     shrink,
+                    margins: margins.unwrap_or(HeaderFooter::default().margins),
                     ..HeaderFooter::default()
                 },
                 replace: true,
@@ -104,6 +114,7 @@ impl MarkOrder {
                 opacity,
                 turned,
                 behind,
+                offset,
             } => Edit::AddWatermark {
                 pages,
                 settings: Watermark {
@@ -113,6 +124,7 @@ impl MarkOrder {
                     opacity,
                     rotation: turned,
                     behind,
+                    offset,
                     ..Watermark::default()
                 },
                 replace: true,
@@ -131,6 +143,7 @@ impl MarkOrder {
                 opacity,
                 turned,
                 behind,
+                offset,
             } => Edit::AddWatermark {
                 pages,
                 settings: Watermark {
@@ -138,6 +151,7 @@ impl MarkOrder {
                     opacity,
                     rotation: turned,
                     behind,
+                    offset,
                     ..Watermark::default()
                 },
                 replace: true,

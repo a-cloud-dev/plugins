@@ -85,3 +85,38 @@ fn pages_get_running_numbers_with_zeros() {
     assert_eq!(found(&mut again, 0, "000001").len(), 1);
     assert_eq!(found(&mut again, 1, "000002").len(), 1);
 }
+
+#[test]
+fn a_header_keeps_its_margins_and_a_watermark_its_place() {
+    let left_and_top = |order: serde_json::Value, words: &str| {
+        let mut desk = desk(pages(&["first"]));
+        act(&mut desk, order);
+        let place = found(&mut again(&desk), 0, words)[0].clone();
+        (place[0].as_f64().unwrap(), place[1].as_f64().unwrap())
+    };
+    let header = |margins: [f64; 4]| {
+        let texts = ["Lindholm", "", "", "", "", ""];
+        let order = json!({ "on": "mark", "do": "header", "pages": [0], "texts": texts, "size": 9, "color": "#1d2433", "first": 1, "face": "serif", "margins": margins });
+        left_and_top(order, "Lindholm")
+    };
+    let mark = |offset: [f64; 2]| {
+        let order = json!({ "on": "mark", "do": "watermark", "pages": [0], "text": "DRAFT", "size": 40, "color": "#d92d20", "opacity": 0.3, "turned": 0, "offset": offset });
+        left_and_top(order, "DRAFT")
+    };
+    let (near, far) = (
+        header([36.0, 36.0, 72.0, 72.0]),
+        header([56.0, 36.0, 102.0, 72.0]),
+    );
+    let (middle, moved) = (mark([0.0, 0.0]), mark([30.0, 50.0]));
+
+    assert!((far.0 - near.0 - 30.0).abs() < 1.0, "{near:?} {far:?}");
+    assert!((far.1 - near.1 - 20.0).abs() < 1.0, "{near:?} {far:?}");
+    assert!(
+        (moved.0 - middle.0 - 30.0).abs() < 1.0,
+        "{middle:?} {moved:?}"
+    );
+    assert!(
+        (middle.1 - moved.1 - 50.0).abs() < 1.0,
+        "{middle:?} {moved:?}"
+    );
+}

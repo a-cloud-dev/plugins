@@ -117,6 +117,8 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .dialog h2 { font-size: 15px; font-weight: 600; }
 .dialog .entries { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
 .dialog .entries > * { position: static; }
+.dialog summary { cursor: pointer; width: fit-content; color: var(--muted-foreground); }
+.dialog details .entries { margin-top: 12px; }
 .facts { display: grid; gap: 4px; margin: 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .facts > div { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }
 .facts dt { color: var(--muted-foreground); }
