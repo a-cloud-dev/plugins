@@ -8,6 +8,24 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
 - Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
 
+## 0. What mail needs of the four general pieces
+
+Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud today (`crates/mail`), which would have to become possible in a plugin.
+
+**A part that keeps running, with ports**
+
+1. Ports: 25, 465, 587 and 143, 993, some with TLS from the start, some switched to TLS in the middle (STARTTLS), with a certificate the administrator gives; the address of the other side for SPF and blocking; 200 connections for receiving, 10 per address, IMAP open and idle up to 29 minutes, a message up to 50 MiB in pieces, never whole in memory.
+2. Outwards: connections to port 25 of any server on the internet, and DNS with MX, TXT and PTR, not only A and AAAA; without these three there is no delivery, no SPF, no DKIM and no DMARC.
+3. In between: `#[step]` for the person who signed in with an app password, many short ones in one connection; a wake-up from a page or another connection within a second, so that IDLE tells of new mail; a stop with 10 seconds to finish, because a message is confirmed only when it is stored.
+
+**Servers an administrator enters**
+
+1. One relay: name, port 465 or 587, user and password, reached by SMTP with TLS and not by HTTP.
+2. The password goes only to this server, and the page of the administrator shows whether the last sign-in worked.
+3. Later the same for a mailbox elsewhere that is fetched by IMAP; there each person enters their own server.
+
+**A window that stays:** a message being written stays while the person looks something up in Files or the calendar; its text, its upload and the saving every 2 seconds go on; closing the tab asks when something is not saved. Webhooks: mail needs none.
+
 ## 1. Mod+Enter in the editor
 
 - **What:** in `RichText`, Mod+Enter inserts a page break and never reaches a `Hotkey` of the page (`ui/RichText/engine/keymap.ts`). Mod+Shift+Enter is swallowed too.

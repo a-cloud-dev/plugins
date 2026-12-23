@@ -4,6 +4,7 @@ use acloud::search::{self, Entry};
 use crate::bin;
 use crate::category::Sorter;
 use crate::mailbox::{self, Folders, Letter, Narrow};
+use crate::peek;
 use crate::people::Me;
 use crate::prefs;
 use crate::subscriptions;
@@ -14,6 +15,8 @@ const TALKS_A_STEP: u32 = 10;
 const NEWS_A_STEP: u32 = 40;
 const LONGEST: usize = 16 * 1024;
 const LONGEST_TITLE: usize = 280;
+const FILES_READ: usize = 3;
+const LARGEST_FILE: u64 = 1024 * 1024;
 
 pub struct Hit {
     pub message: String,
@@ -57,6 +60,20 @@ fn cut(text: &str, most: usize) -> &str {
     &text[..end]
 }
 
+fn inside(letter: &Letter) -> String {
+    let texts = letter
+        .parts
+        .iter()
+        .filter(|part| part.size <= LARGEST_FILE && peek::is_text(&part.name, &part.media_type))
+        .take(FILES_READ)
+        .filter_map(|part| mailbox::part(&letter.head.id, part.index).ok())
+        .filter_map(|blob| peek::read(&blob).ok());
+    texts
+        .map(|peek| peek.text)
+        .collect::<Vec<String>>()
+        .join("\n")
+}
+
 fn entry(about: &Subject, letter: &Letter) -> Entry {
     let mut text = format!("{} {}\n", letter.from.name, letter.from.address);
     for part in &letter.parts {
@@ -66,6 +83,8 @@ fn entry(about: &Subject, letter: &Letter) -> Entry {
         text.push('\n');
     }
     text.push_str(crate::doc::split(&letter.text).0);
+    text.push('\n');
+    text.push_str(&inside(letter));
     let title = cut(&letter.head.subject, LONGEST_TITLE);
     Entry {
         id: letter.head.id.clone(),

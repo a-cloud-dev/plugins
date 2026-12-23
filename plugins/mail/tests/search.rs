@@ -41,6 +41,20 @@ fn words_inside_a_message_are_found() {
 }
 
 #[test]
+fn words_inside_a_text_attachment_are_found() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Seats", "See the list.");
+    post.arrive("tom@example.com", "Lunch", "At noon.");
+    let mut held = post.app.stand_ins();
+    held.add_mail_attachment("1", &id, "seats.csv", "text/csv", b"row;name\nA;Marigold");
+    drop(held);
+    post.learn();
+
+    assert_eq!(asked(&mut post, "marigold"), ["Seats"]);
+    assert_eq!(asked(&mut post, "marigold from:tom"), Vec::<String>::new());
+}
+
+#[test]
 fn operators_narrow_the_search() {
     let mut post = filled();
     assert_eq!(asked(&mut post, "from:tom"), ["Lunch", "Trip map"]);
