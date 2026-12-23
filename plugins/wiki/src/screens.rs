@@ -357,6 +357,7 @@ mod handlers {
             frame: Frame::plain(&access)?,
             hits: search::search(&access, &filter)?,
             labels: social::known_labels(&access, None)?,
+            editors: search::editors(&access)?,
             filter: filter.0,
         })
     }

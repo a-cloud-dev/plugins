@@ -49,11 +49,13 @@ fn an_edit_restriction_lets_others_read_and_comment_but_not_change() {
     let mut wiki = Wiki::start();
     let space = open_team(&mut wiki);
     let page = wiki.page(space, None, "Policy", "x");
+    let below = wiki.page(space, Some(page), "Details", "y");
     let input = json!({"edit": [{"kind": "group", "id": "20"}]});
     assert_eq!(restrict(&mut wiki, page, input), Answer::Done);
     let edit = format!("/pages/{page}/edit");
     assert!(matches!(wiki.ben().get(&edit), Answer::Page(_)));
     assert_eq!(wiki.cleo().get(&edit), Answer::Denied);
+    assert_eq!(wiki.get(&format!("/pages/{below}/edit")), Answer::Denied);
     assert_eq!(
         wiki.props(&format!("/pages/{page}"))["page"]["role"],
         "comment"

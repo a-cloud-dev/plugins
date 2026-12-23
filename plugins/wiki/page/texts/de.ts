@@ -210,6 +210,8 @@ export const de: Record<keyof typeof en, string> = {
   saved: "Gespeichert",
   'search.date': "Bearbeitet",
   'search.date.all': "Jederzeit",
+  'search.editor': "Bearbeitet von",
+  'search.editor.all': "Alle Personen",
   'search.empty': "Keine Seiten gefunden",
   'search.empty.body': "Prüfe die Schreibweise oder entferne einen Filter.",
   'search.label': "Wiki durchsuchen",

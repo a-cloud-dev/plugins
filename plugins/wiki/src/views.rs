@@ -130,6 +130,7 @@ pub struct Search {
     pub filter: Filter,
     pub hits: Vec<Hit>,
     pub labels: Vec<String>,
+    pub editors: Vec<PersonRef>,
 }
 
 #[acloud::view]

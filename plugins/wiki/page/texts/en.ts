@@ -208,6 +208,8 @@ export const en = {
   saved: "Saved",
   'search.date': "Edited",
   'search.date.all': "Any time",
+  'search.editor': "Edited by",
+  'search.editor.all': "Anyone",
   'search.empty': "No pages found",
   'search.empty.body': "Check the spelling or remove a filter.",
   'search.label': "Search the wiki",

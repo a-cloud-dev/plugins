@@ -4,10 +4,11 @@ use acloud::prelude::*;
 
 use crate::access::Access;
 use crate::index;
-use crate::names::Names;
+use crate::names::{Names, PersonRef};
 
 const MOST_HITS: i64 = 50;
 const TERMS: usize = 6;
+const MOST_EDITORS: i64 = 100;
 
 #[data]
 #[derive(Clone, Default)]
@@ -191,4 +192,25 @@ pub fn by_title(access: &Access, query: &str) -> Result<Vec<Found>> {
         space_id,
     });
     Ok(shown.collect())
+}
+
+pub fn editors(access: &Access) -> Result<Vec<PersonRef>> {
+    let rows: Vec<(String,)> = access
+        .ask(crate::visible!(
+            "SELECT p.editor FROM wiki_page p
+             WHERE p.editor IS NOT NULL AND p.state = 'current' AND p.published IS NOT NULL AND ",
+            crate::may_see!(),
+            " GROUP BY p.editor ORDER BY count(*) DESC, p.editor LIMIT $5"
+        ))
+        .bind(MOST_EDITORS)
+        .rows()?;
+    let ids: Vec<String> = rows.into_iter().map(|(id,)| id).collect();
+    let names = Names::of(&ids)?;
+    let mut people: Vec<PersonRef> = ids
+        .iter()
+        .filter(|id| *id != access.me())
+        .map(|id| names.person(id))
+        .collect();
+    people.sort_by_key(|person| person.name.to_lowercase());
+    Ok(people)
 }
