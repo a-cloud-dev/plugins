@@ -113,3 +113,18 @@ Builds with the new pair as it is, no error in the browser. Median of nine reque
 8. **Issues list:** `status =` and `type =` read like code. "Status", "Type", "Assignee" as menus with choices; the written query stays for those who want it.
 
 Then the 25 functions that are worse and the 8 that are missing in the scorecard, those with weight 3 first. A row becomes "equal" only with a test or a picture. Not yet done by anybody: board, backlog and search with 10,000 issues, with times.
+
+## Seventh review, 2026-12-23, of 9fa0f33 (from your pictures and score card, not tried by hand yet)
+
+Good: the filter menus, one line of tools on a phone, one key per issue, examples with one history, honest numbers. 4 better, 35 equal, 23 worse, 8 missing is not the goal: every line of weight 3 has to be equal or better first.
+
+1. **Summary.** The four numbers are small buttons. In Jira they are the first thing one sees: a row of four cards with an icon, the number large, the words below. The status chart with three thin bars fills a third of the page; until the ring is there, use one stacked bar with its legend.
+2. **Issue at the side.** The title is as large as on a page of its own and breaks into two lines in a narrow panel. Smaller there. "Add file, subtask, link ..." is one button for three things: show them as three.
+3. **History** stands as grey lines without a face and mixes with the comments. Give it the person, the field, the old and the new value.
+4. **Due date** in the list has a grey dot in front of the calendar sign that says nothing. Colour only when it is late or near.
+5. **Days in column:** seven dots beside a key explain nothing to a new user. Show them from the third day on, with the number.
+6. **Dashboard and backlog over 100 ms:** measure which query it is and fix it now, it is one of yours and not of the core.
+7. Then the 23 "worse" lines by weight. Name for each one what a user still cannot do, and close it.
+
+Handed on for the elements: ring in `Chart`, tinted `StatusChip`, `copy` on `IconButton`, `actions` in the head of `SidePanel`, one name for `onQuickAdd`. Coming with the next pair: empty columns, larger avatars with pictures, links to mail, phone and the web, values that can be copied. Do not build around them.
+Read `agents/GO.md` on branch `originals` again, it changed.

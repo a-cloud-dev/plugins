@@ -90,3 +90,17 @@ What still separates it from Confluence:
 6. **Measure** with 10,000 pages, a tree six levels deep and a release build; put the numbers into SCORECARD.md.
 
 Coming with the next round and therefore nothing to build yourself: writing together in one page, comments on a passage, ticking tasks while reading, own blocks in the slash menu.
+
+## Review of 554f8b8, 2026-12-23 (from your score card, not tried by hand yet)
+
+Good: tasks with a person and a day, status of a page, and above all a score card that says where every line comes from and what was not tried.
+
+1. **Writing together** stays the largest gap. The guards for live rooms are being tested now. Prepare everything on your side that does not need them, so that it takes a day and not a week.
+2. **Comment from a selection**, words marked in the text: daily use, weight 3, worse. Say exactly what the editor must hand you (range, anchor that survives edits), as one general interface.
+3. **Tasks:** a report by space, person and state is there. Confluence lets one put it into a page. Write down what the text needs for that.
+4. **Search** counts as equal although found words are not marked in the results. Mark them, or call it worse.
+5. **Status:** "two things differ" belongs into the column "worse" if a user notices them.
+6. The pictures of the store show the old look. New ones with the next pair.
+
+Handed on: a tick by keyboard and a real checkbox in `RichText`, a box to tick in `ListItem`, `Blob` for `Answer::file` by id, public pages by a key that an administrator can forbid. Tools for assistants are in the server and come to the SDK next. Do not build around them.
+Read `agents/GO.md` on branch `originals` again, it changed.
