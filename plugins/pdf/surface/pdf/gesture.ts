@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject } from 'react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useHost, type Host } from './host.ts'
 import { CSS_SCALE } from './layout.ts'
 import type { LiveShape } from './layers/Live.tsx'
@@ -7,10 +7,13 @@ import { finish, place, type Drawn } from './strokes.ts'
 
 type Held = { from: Spot; last: Spot; tool: Tool; moved: boolean; pan: { x: number; y: number; left: number; top: number } | null; strokes: Point[][]; unit: 'letter' | 'word' | 'line' }
 
+export type Press = { button: number; target: EventTarget | null; clientX: number; clientY: number; pointerType: string; pointerId: number; detail: number; movementX: number; movementY: number }
+
+export const BY_KEYS = -1
 export const TEXTUAL = new Set<Tool>(['highlight', 'underline', 'strike', 'cover'])
 const AREAS = new Set<Tool>(['rectangle', 'oval', 'field', 'addText', 'link', 'crop'])
 const FREE = new Set<Tool>(['draw', 'erase'])
-const POINTS = new Set<Tool>(['note', 'text', 'type', 'check', 'cross', 'dot', 'sign', 'stamp'])
+export const POINTS = new Set<Tool>(['note', 'text', 'type', 'check', 'cross', 'dot', 'sign', 'stamp'])
 
 function spotOf(box: HTMLDivElement, event: { clientX: number; clientY: number }, host: Host, stay?: number): Spot | null {
   const scale = host.frame.get().zoom * CSS_SCALE
@@ -65,7 +68,7 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
   const choosing = useRef<Selecting | null>(null)
   const pressed = useRef<ReturnType<typeof setTimeout> | null>(null)
   const handlers = useMemo(() => {
-    const down = (event: PointerEvent<HTMLDivElement>) => {
+    const down = (event: Press) => {
       const element = box.current
       if (!element || event.button > 1 || (event.target as Element).closest('input, select, textarea, button, a, .mini, .writer, [data-handle]')) return
       const spot = spotOf(element, event, host)
@@ -75,7 +78,7 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       if (touch && (tool === 'select' || tool === 'hand')) return void (spot && (pressed.current = setTimeout(() => void host.session.select(spot, spot, 'word'), 450)))
       host.session.clear()
       if (!spot && tool !== 'hand') return
-      element.setPointerCapture(event.pointerId)
+      if (event.pointerId !== BY_KEYS) element.setPointerCapture(event.pointerId)
       const from = spot ?? { page: 0, x: 0, y: 0 }
       const unit = event.detail >= 3 ? 'line' : event.detail === 2 ? 'word' : 'letter'
       const pan = { x: event.clientX, y: event.clientY, left: element.scrollLeft, top: element.scrollTop }
@@ -84,7 +87,7 @@ export function useGesture(box: RefObject<HTMLDivElement | null>) {
       choosing.current = new Selecting(host, from, unit)
       if (unit !== 'letter') void choosing.current.to(from)
     }
-    const move = (event: PointerEvent<HTMLDivElement>) => {
+    const move = (event: Press) => {
       const element = box.current
       const now = held.current
       if (event.pointerType === 'touch' && pressed.current && (Math.abs(event.movementX) > 3 || Math.abs(event.movementY) > 3)) clearTimeout(pressed.current)

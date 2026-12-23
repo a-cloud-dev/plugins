@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { takeTool, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
+import { nextArea } from './areas.ts'
 import { stepped } from './layout.ts'
 import { sameComment, type Tool } from './model.ts'
 import { step } from './Search.tsx'
@@ -19,7 +20,7 @@ function held(host: Host, key: string, shift: boolean): boolean {
     z: () => (shift ? session.redo() : session.undo()),
     y: () => session.redo(),
     s: () => saving.now(),
-    p: print,
+    p: () => (session.store.get().view.state?.allows.print ?? true) && print(),
     f: () => frame.set({ search: { ...frame.get().search, open: true } }),
     g: () => step(host, shift ? -1 : 1),
     a: all,
@@ -70,6 +71,10 @@ export function useKeys(host: Host): void {
       const inField = inside(event, 'input:not(.tick), textarea, select')
       const key = event.key.toLowerCase()
       const mod = event.ctrlKey || event.metaKey
+      if (event.key === 'F6') {
+        event.preventDefault()
+        return nextArea(event.shiftKey ? -1 : 1)
+      }
       const done = mod ? (!inField || ['p', 's', 'f'].includes(key)) && held(host, key, event.shiftKey) : !inField && !event.altKey && plain(host, event.key)
       if (done) event.preventDefault()
     }
@@ -79,9 +84,15 @@ export function useKeys(host: Host): void {
       event.preventDefault()
       event.clipboardData?.setData('text/plain', chosen.text)
     }
+    const onLeft = ({ target }: FocusEvent) =>
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body && target instanceof Element && !target.isConnected) document.querySelector<HTMLElement>('.pages')?.focus({ preventScroll: true })
+      })
+    addEventListener('focusout', onLeft)
     addEventListener('keydown', onKeyDown)
     addEventListener('copy', onCopy)
     return () => {
+      removeEventListener('focusout', onLeft)
       removeEventListener('keydown', onKeyDown)
       removeEventListener('copy', onCopy)
     }

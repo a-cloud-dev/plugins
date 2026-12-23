@@ -7,17 +7,18 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
 | Open and read, scroll without end | yes | first page 0.75 s after the click on a kept engine, page load included, also with 1,000 pages | equal | tried; not measured against Acrobat |
-| Long files | not found | 1,000 pages: half of all frames 16.7 ms, 95 % under 19 ms; a jump far away is drawn after 50 ms | equal | measured, 5 s of scrolling |
-| Search | find bar and a list | list with context, all hits marked, first hit after 270 ms (goal 200 ms) | equal | tried, measured |
-| Select and copy text | yes | yes, small bar at the chosen text | equal | tried; copying itself not tried |
+| Long files | not found | 500 pages: first page 0.5 to 0.6 s after the click, page load included; scrolling 16.7 ms for half of all frames, 18.5 ms for 95 %, 20.8 ms at worst; a jump far away is drawn after 63 ms. 1,000 pages: the same scrolling | equal | measured, 5 s of scrolling |
+| Everything with the keyboard | keys for all areas, many to be switched on | from the list to a saved highlight and comment without a mouse: F6 goes from area to area, arrow keys and Enter mark, draw and place, F7 chooses text | equal | tried |
+| Search | find bar and a list | list with context, all hits marked, 500 pages: first hit after 215 ms, all 1,090 after 319 ms, with 90 ms of waiting for the next key (now 50; goal 200) | equal | tried, measured |
+| Select and copy text | yes | yes, small bar at the chosen text | equal | tried |
 | Highlight, underline, strike | tool, then drag; key U only after a setting | tool or key U, then drag; or drag first, then one click | better | tried, saved, opened again |
 | Comments with answers, done, search | yes | yes; no mentions of people | worse | tried |
 | Draw, shapes, text, stamps | yes, own stamps too | yes, no own stamps | worse | tried |
 | Fill in forms | yes | text, ticks, choices, lists | equal | tried; `editor/tests/suite/forms.rs` |
 | Drawn or typed signature | yes, kept for next time | yes, kept for next time if wanted, seen by its person only | equal | tried; `tests/suite/visits.rs` |
-| Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | turning tried; the rest `sheets.rs` |
+| Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | tried; `sheets.rs` |
 | Combine, split | yes, from many places | from Files or the computer, order can be changed, one undo each | equal | combining tried; `sheets.rs` |
-| Print | yes, with many settings | the browser prints all pages | worse | pages for printing tried, not on paper |
+| Print | yes, with many settings | all, this one or chosen pages, each on paper of its size; no booklet, no several on one sheet | worse | tried up to the window of the browser, not on paper |
 | Saving | by hand on the desktop | by itself; a change by somebody else is never overwritten | better | tried; `tests/suite/visits.rs`, `surface/tests/saving.test.ts` |
 
 ## Weekly
@@ -25,10 +26,10 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
 | Edit text on the page | paragraphs flow | click twice and write; font, size, colour, alignment | equal | tried; `content.rs` |
-| Edit pictures | yes | move, size, turn, mirror, replace, delete | equal | deleting: `content.rs`; the rest not tried |
+| Edit pictures | yes | add, move, size, turn, mirror, replace, delete | equal | adding tried; deleting: `content.rs`; the rest not tried |
 | Links, crop, header, page numbers, watermark | yes, many settings | yes, fewer settings | worse | header, watermark tried |
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
-| Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | `files.rs`; not tried in the browser |
+| Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | tried; `files.rs` |
 | Protect with a password | yes | yes, also limits for others | equal | `files.rs` |
 | Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | no Excel, no pictures | worse | Word and text: `files.rs` |
 | Compare | only in the dearer editions | choose the older version, list and marks | equal | tried |

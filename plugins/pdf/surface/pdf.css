@@ -99,7 +99,8 @@ ul, ol { list-style: none; }
   html, body { height: auto; overflow: visible; background: #fff; }
   #pdf, .popup { display: none; }
   .printed { display: block; }
-  .printed canvas { display: block; break-after: page; max-width: 100%; }
+  .printed img { display: block; break-after: page; }
+  .printed img:last-of-type { break-after: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .turning { animation: none; } }
 .piece { position: absolute; }
@@ -115,3 +116,10 @@ ul, ol { list-style: none; }
 .marks .difference.inserted { background: rgb(31 157 85 / 26%); }
 .marks .difference.deleted { background: rgb(217 45 32 / 26%); }
 .marks .difference.now { outline: 2px solid #d9480f; }
+.pointer { position: absolute; z-index: 9; width: 0; height: 0; pointer-events: none; }
+.pointer::before, .pointer::after { content: ''; position: absolute; background: #1855ee; box-shadow: 0 0 0 1px #fff; }
+.pointer::before { left: -10px; top: -1px; width: 21px; height: 2px; }
+.pointer::after { left: -1px; top: -10px; width: 2px; height: 21px; }
+.pointer.held::before, .pointer.held::after { background: #d92d20; }
+.pages:focus-visible { box-shadow: inset 0 0 0 2px var(--tint); }
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

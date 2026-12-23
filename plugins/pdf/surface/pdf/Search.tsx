@@ -5,7 +5,7 @@ import { IconButton } from '../ui/Button.tsx'
 import { useFrame, useHost, useSession, type Host, type Searching } from './host.ts'
 import type { Hit } from './model.ts'
 
-const REST_MS = 90
+const REST_MS = 50
 const LISTED = 400
 
 const later = (a: Hit, b: Hit): number => a.page - b.page

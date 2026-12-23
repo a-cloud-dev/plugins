@@ -3,9 +3,9 @@ use acloud::files;
 use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
-use crate::{Opened, model};
+use crate::model;
 
-const SHOWN: u32 = 100;
+const SHOWN: i64 = 100;
 
 #[data]
 pub struct Recent {
@@ -20,22 +20,14 @@ pub struct Start {
     pub recent: Vec<Recent>,
 }
 
-pub fn screen() -> Result<Answer> {
-    let recent = Opened::query()
-        .filter(Opened::PERSON.eq(me()?.id))
-        .order_by_desc("pinned")
-        .order_by_desc("seen")
-        .page(Page {
-            limit: SHOWN,
-            ..Page::default()
-        })
-        .all()?
+pub fn screen(words: &str) -> Result<Answer> {
+    let recent = model::found(words, SHOWN)?
         .into_iter()
-        .map(|opened| Recent {
-            file: opened.file,
-            name: opened.name,
-            seen: opened.seen,
-            pinned: opened.pinned,
+        .map(|held| Recent {
+            file: held.file,
+            name: held.name,
+            seen: held.seen,
+            pinned: held.pinned,
         })
         .collect();
     show(&Start { recent })

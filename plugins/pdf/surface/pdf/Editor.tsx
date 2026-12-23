@@ -21,7 +21,7 @@ import { ProtectPanel } from './panels/ProtectPanel.tsx'
 import { BlackDialog, RedactPanel } from './panels/RedactPanel.tsx'
 import { MarkDialogs } from './MarkDialogs.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
-import { printed } from './print.ts'
+import { PrintDialog } from './PrintDialog.tsx'
 import { Quick } from './Quick.tsx'
 import { RailButtons, RailPanel } from './Rail.tsx'
 import { Search } from './Search.tsx'
@@ -47,7 +47,7 @@ function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
       if (to && 'url' in to) return host.frame.set({ link: to.url })
       session.refuse('link_refused')
     },
-    print: () => void printed(host),
+    print: () => host.frame.set({ dialog: 'print' }),
   }
   return host
 }
@@ -99,6 +99,7 @@ function Frame({ goer }: { goer: Goer }) {
       <LinkDialog />
       <MarkDialogs />
       {dialog === 'signature' ? <SignatureDialog /> : null}
+      {dialog === 'print' ? <PrintDialog /> : null}
       {dialog === 'black' ? <BlackDialog /> : null}
     </div>
   )

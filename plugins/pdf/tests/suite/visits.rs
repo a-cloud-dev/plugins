@@ -1,3 +1,5 @@
+use std::time::{Duration, Instant};
+
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::{Value, from_str, json};
@@ -262,5 +264,41 @@ fn a_signature_is_kept_for_its_person_only() -> acloud::Result<()> {
     assert_eq!(kept, "second");
     assert!(matches!(refused, Answer::Invalid(_)));
     assert_eq!(shown(&mut app), Value::Null);
+    Ok(())
+}
+
+#[test]
+fn ten_thousand_files_are_searched_within_a_tenth_of_a_second() -> acloud::Result<()> {
+    const MOST: Duration = Duration::from_millis(100);
+    let mut app = started()?;
+    app.run(|| {
+        acloud::db::statement(
+            r#"WITH digits(n) AS (VALUES (0), (1), (2), (3), (4), (5), (6), (7), (8), (9))
+               INSERT INTO "opened" ("person", "file", "name", "seen", "pinned")
+               SELECT '1', at::text, 'Report ' || at || '.pdf',
+                      now() - at * interval '1 minute', at % 5000 = 0
+               FROM (SELECT 1 + a.n + 10 * b.n + 100 * c.n + 1000 * d.n AS at
+                     FROM digits a CROSS JOIN digits b
+                     CROSS JOIN digits c CROSS JOIN digits d) AS numbers"#,
+        )
+        .execute()
+    })?;
+    let mut timed = |words: &str| {
+        let begun = Instant::now();
+        let shown = props(app.visit(Method::Get, &format!("/?words={words}"), &json!({})));
+        (shown["recent"].clone(), begun.elapsed())
+    };
+
+    timed("");
+    let (all, listing) = timed("");
+    let (found, searching) = timed("REPORT%209999");
+    let (none, _) = timed("%25");
+
+    println!("listing {listing:?}, searching {searching:?}");
+    assert_eq!(all.as_array().map(Vec::len), Some(100));
+    assert_eq!(all[0]["pinned"], true);
+    assert_eq!(found[0]["name"], "Report 9999.pdf");
+    assert_eq!(none, json!([]));
+    assert!(listing < MOST && searching < MOST);
     Ok(())
 }

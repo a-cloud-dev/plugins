@@ -15,6 +15,11 @@ mod screens {
     use crate::{model, start, work};
 
     #[data]
+    struct Wanted {
+        words: Option<String>,
+    }
+
+    #[data]
     struct Chosen {
         file: String,
     }
@@ -46,8 +51,8 @@ mod screens {
     }
 
     #[get("/", read_only)]
-    fn home() -> Result<Answer> {
-        start::screen()
+    fn home(wanted: Query<Wanted>) -> Result<Answer> {
+        start::screen(wanted.words.as_deref().unwrap_or_default())
     }
 
     #[post("/open")]

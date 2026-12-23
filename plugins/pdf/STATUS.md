@@ -2,7 +2,7 @@
 
 **Now:** all daily and weekly tools stand and were driven in a real a.cloud. The engine is 2.0 MB (reading) and 7.0 MB (changing), packed.
 
-**Next:** try what the score card calls "not tried", tests that a saved file keeps what the engine does not know, 10,000 entries, pictures for the listing.
+**Next:** try what the score card calls "not tried", tests that a saved file keeps what the engine does not know, the last lines "not tried", pictures for the listing.
 
 **Waits for:** the pair of this evening (`Page fill`, height and focus of a surface, `open`, `download`).
 
@@ -10,5 +10,5 @@
 
 **Questions**
 
-1. The engine stays untouched. I replace three of its crates through `[patch]`: signatures (no `rsa`), scripts and text recognition. If nobody replies: I keep it.
-2. Who removes `plugins/pdf-editor`? It is outside my folder. If nobody replies: I leave it.
+1. `download`: the bytes are made in the surface, so `download(name)` for one of `files` is not enough. Wished: `surface.download(name, blob)`, as `upload` takes it. If nobody replies: exports keep going to Files.
+2. Reasons for the replaced crates are in `kit/pdf/docs/replacements.md`, not in `docs/`, which is outside my folders. If nobody replies: they stay there.

@@ -30,6 +30,24 @@ pub struct Signature {
     pub drawing: String,
 }
 
+pub fn found(words: &str, limit: i64) -> Result<Vec<Opened>> {
+    let plain = words
+        .trim()
+        .to_lowercase()
+        .replace('\\', r"\\")
+        .replace('%', r"\%")
+        .replace('_', r"\_");
+    statement(
+        r#"SELECT "id", "person", "file", "name", "seen", "pinned" FROM "opened"
+           WHERE "person" = $1 AND lower("name") LIKE $2
+           ORDER BY "pinned" DESC, "seen" DESC, "id" DESC LIMIT $3"#,
+    )
+    .bind(me()?.id)
+    .bind(format!("%{plain}%"))
+    .bind(limit)
+    .rows()
+}
+
 pub fn remember(entry: &Entry) -> Result<()> {
     statement(
         r#"INSERT INTO "opened" ("person", "file", "name", "seen", "pinned")

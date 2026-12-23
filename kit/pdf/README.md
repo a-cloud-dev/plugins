@@ -1,6 +1,6 @@
 # The PDF engine for the browser
 
-Two modules with the same interface, built from the engine crates of [pdfcraft](https://github.com/storytold/pdfcraft) (AGPL-3.0) and [craft-libs](https://github.com/storytold/craft-libs), at fixed commits:
+Two modules with the same interface, built from the engine crates of [pdfcraft](https://github.com/storytold/pdfcraft) (MIT OR Apache-2.0) and [craft-libs](https://github.com/storytold/craft-libs), at fixed commits:
 
 | Folder | What |
 | --- | --- |
@@ -12,7 +12,7 @@ Two modules with the same interface, built from the engine crates of [pdfcraft](
 | `recognition` | in place of `pdfcraft-ocr`: no recogniser, no models |
 | `worker` | the worker around a module |
 
-The three replacements come in through `[patch]` in `Cargo.toml`; the engine itself is unchanged. With them `rsa`, the script machine and the recogniser are not part of what ships. When the engine moves to a newer commit, change it in `Cargo.toml` and in `recognition/Cargo.toml`.
+The three replacements come in through `[patch]` in `Cargo.toml`; the engine itself is unchanged. The reasons are in [docs/replacements.md](docs/replacements.md). With them `rsa`, the script machine and the recogniser are not part of what ships. When the engine moves to a newer commit, change it in `Cargo.toml` and in `recognition/Cargo.toml`.
 
 ```bash
 cargo test

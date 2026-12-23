@@ -4,6 +4,7 @@ import { useFrame, useHost, useSession, type Host } from './host.ts'
 import { arrange, EDGE, fitted, sheetAt, stepped, visible, type Layout } from './layout.ts'
 import { Sheet } from './Sheet.tsx'
 import { useGesture } from './gesture.ts'
+import { Pointer, usePointer } from './Pointer.tsx'
 
 const AHEAD = 1
 
@@ -101,14 +102,16 @@ export function Pages({ goer }: { goer: Goer }) {
   const shown = []
   for (let page = Math.max(0, first - AHEAD); page <= Math.min(layout.sheets.length - 1, last + AHEAD); page += 1) shown.push(page)
   const gesture = useGesture(box)
+  const pointer = usePointer(box, gesture.handlers)
   useEffect(() => box.current?.focus({ preventScroll: true }), [])
   return (
-    <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} {...gesture.handlers}>
+    <div ref={box} className={`pages tool-${tool}`} tabIndex={0} role="region" aria-label={say(['Pages', 'Seiten'])} aria-busy={dark} onScroll={scrolled} onKeyDown={pointer.onKeyDown} onBlur={pointer.onBlur} {...gesture.handlers}>
       <div className="paper" style={{ height: layout.height, width: Math.max(layout.width, room[0]) }}>
         {shown.map((page) => {
           const placed = layout.sheets[page]
           return placed ? <Sheet key={page} page={page} placed={placed} scale={layout.zoom} window={[top - placed.top, room[1]]} near={Math.abs(page - host.frame.get().page)} left={(Math.max(layout.width, room[0]) - placed.width) / 2} live={gesture.live?.page === page ? gesture.live : null} /> : null
         })}
+        {pointer.spot ? <Pointer spot={pointer.spot} held={pointer.held} /> : null}
       </div>
     </div>
   )
