@@ -1,6 +1,6 @@
-import type { Mark } from '@a-cloud/ui'
+import type { Mark, Signal } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, dueSignal, stateMarks, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority } from './model.ts'
+import { assigneeMark, dueSignal, labelSignal, priorityOf, stateMarks, typeLook, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority } from './model.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -91,12 +91,24 @@ export function cardOf(view: Look, issue: IssueRow) {
   }
 }
 
+export const COLOURS = ['none', 'type', 'priority', 'assignee', 'query'] as const
+
+export function colourOf(view: Pick<View, 'types' | 'setup' | 'placed'>, issue: IssueRow): Signal | undefined {
+  const { colourBy, colours } = view.setup.settings
+  if (colourBy === 'type') return typeLook(view.types.find((type) => type.id === issue.typeId)).signal
+  if (colourBy === 'priority') return priorityOf(issue.priority).signal
+  if (colourBy === 'assignee') return issue.assigneeId === null ? undefined : labelSignal(issue.assigneeId)
+  const name = colourBy === 'query' ? view.placed.get(issue.id)?.colour : undefined
+  const signal = name ? colours.find((entry) => entry.name === name)?.signal : undefined
+  return signal ? (signal as Signal) : undefined
+}
+
 export function boardCards(view: View) {
   const look = { types: view.types, t: view.t, since: view.since, fields: view.setup.settings.cardFields }
   return view.issues.flatMap((issue) => {
     const column = columnOf(view, issue)
     if (column === undefined) return []
-    return [{ ...cardOf(look, issue), column, lane: view.grouping === 'none' ? undefined : laneOf(view, issue).id }]
+    return [{ ...cardOf(look, issue), signal: colourOf(view, issue), column, lane: view.grouping === 'none' ? undefined : laneOf(view, issue).id }]
   })
 }
 

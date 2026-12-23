@@ -149,3 +149,31 @@ fn a_board_is_changed_removed_and_checked() {
     assert_eq!(w.app.delete(&own).status, 204);
     assert_eq!(w.read("/WEB/boards").as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn cards_take_the_colour_of_the_first_query_that_fits() {
+    let mut w = World::new();
+    w.project("WEB");
+    let one = w.issue("WEB", "Urgent ferry");
+    w.issue("WEB", "Other");
+    let colours = json!([
+        {"name": "Urgent", "query": "summary ~ urgent", "signal": "red"},
+        {"name": "Ferry", "query": "summary ~ ferry", "signal": "blue"}
+    ]);
+    let made = w.send(
+        "/WEB/boards",
+        board(
+            "Colours",
+            "",
+            json!({"colourBy": "query", "colours": colours}),
+        ),
+    );
+    let shown = w.read(&format!("/WEB/board?board={}", made["id"]));
+    let placed = shown["placed"].as_array().unwrap();
+    assert_eq!(placed.len(), 1);
+    assert_eq!(placed[0]["issue"], json!(one));
+    assert_eq!(placed[0]["colour"], "Urgent");
+    let wrong = json!({"colours": [{"name": "X", "query": "summary ~ x", "signal": "plaid"}]});
+    let own = format!("/WEB/boards/{}", made["id"]);
+    assert_eq!(w.app.put(&own, &board("X", "", wrong)).status, 422);
+}

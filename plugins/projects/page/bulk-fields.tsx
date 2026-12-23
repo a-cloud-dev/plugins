@@ -7,6 +7,7 @@ import type { Config, Person } from './types.ts'
 
 const MANY = 12
 const OWN = 'own:'
+const NEVER_EMPTY = ['status', 'type', 'priority']
 const TYPED = ['text', 'number']
 
 type Draft = Record<string, OwnValue>
@@ -65,13 +66,14 @@ export function BulkFields({ config, people, scrum, onApply, onClose }: FieldsPr
     return <TextField key={id} label={label} maxLength={2000} value={value} onChange={(next) => set(id, next)} />
   }
   const change = changeOf(chosen, draft, config)
+  const isOpen = chosen.some((id) => NEVER_EMPTY.includes(id) && (draft[id] ?? '') === '')
   return (
     <Dialog title={t('prj.bulk.fields')} open onClose={onClose}>
       <Form onSubmit={() => onApply(change)}>
         <MultiSelectField label={t('prj.bulk.fields.which')} values={chosen} options={offered} onChange={setChosen} />
         {chosen.map(input)}
         {chosen.length > 0 ? <Text tone="muted" size="small">{t('prj.bulk.fields.hint')}</Text> : null}
-        <Buttons label={t('prj.bulk.apply')} disabled={Object.keys(change).length === 0} onClose={onClose} />
+        <Buttons label={t('prj.bulk.apply')} disabled={isOpen || Object.keys(change).length === 0} onClose={onClose} />
       </Form>
     </Dialog>
   )

@@ -113,15 +113,15 @@ export type GoalWork = { id: number; key: string; summary: string; resolved: boo
 
 export type GoalDetailData = { goal: GoalView; work: GoalWork[]; notes: { id: number; userName: string | null; at: number; state: string; note: string }[] }
 
-export type NamedQuery = { name: string; query: string }
+export type NamedQuery = { name: string; query: string; signal?: string | null }
 
-export type BoardSettings = { everywhere: boolean; swimlane: string; cardFields: string[]; quickFilters: NamedQuery[]; lanes: NamedQuery[] }
+export type BoardSettings = { everywhere: boolean; swimlane: string; cardFields: string[]; quickFilters: NamedQuery[]; lanes: NamedQuery[]; colourBy: string; colours: NamedQuery[] }
 
 export type BoardSetup = { id: number; name: string; kind: string; query: string; settings: BoardSettings }
 
 export type BoardRef = { id: number; name: string; kind: string }
 
-export type Placed = { issue: number; column: number | null; lane: string | null }
+export type Placed = { issue: number; column: number | null; lane: string | null; colour: string | null }
 
 export type BoardData = { since: { issue: number; at: number }[]; setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprints: Sprint[] }
 

@@ -27,7 +27,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Attachments. *Add an attachment to a work item* | 2 | worse | `tests/collaboration.rs`, B. No choice between strip and list, no file from Drive (core) |
 | Links and subtasks. *Link work items* | 2 | equal | `tests/collaboration.rs`, B |
 | Log time, estimates. *Log time on a work item* | 2 | better | `tests/workflow.rs`, `tests/ahead.rs`, B: with a time sheet for the week, which there needs an app |
-| Clone. *Clone a work item*° | 2 | worse | `tests/relocation.rs`, B: takes subtasks, links and sprint. Attachments and comments cannot be taken along |
+| Clone. *Clone a work item*° | 2 | equal | `tests/relocation.rs`, B: subtasks, links, sprint, files and comments, each by choice. The files are own copies; comments the cloner may not read are left out; `12-clone` |
 | Move, convert to a subtask and back | 2 | better | `tests/relocation.rs`, B: one dialog; the old key keeps leading to the issue |
 | Flag. *Flag a work item* | 2 | equal | `tests/workflow.rs`; also a query |
 | Archive and restore. *Archive a work item* | 1 | equal | `tests/archive.rs`, B |
@@ -63,7 +63,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Filter by person, type, epic, label. *Filter work items* | 3 | worse | `page/choice.test.ts`, B: several at once, the address keeps them. First names instead of faces (core) |
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
 | Days in column. *Customize cards* | 1 | equal | B: dots, at most ten, with the days as their name |
-| Card colours. *Customize cards* | 1 | missing | can be built since this SDK |
+| Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B: by type, priority, person or own queries with ten colours. A dot instead of a strip |
 | Up to 5,000 issues. *Issue limits in company-managed projects*° | 1 | worse | 1,000 on a board, then a note asks to filter |
 
 ### Find and change many
@@ -75,7 +75,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Saved and shared filters. *Save your search as a filter* | 2 | equal | `tests/surfaces.rs`, B |
 | List with columns, sorting, groups. *What is the list?* | 3 | worse | `page/page.test.ts`, B. Cells cannot be edited in place (core) |
 | Colour rows by a rule. *What are format rules*° | 1 | missing | core |
-| Change many at once. *Edit multiple issues*° | 2 | worse | `tests/workflow.rs`, `tests/views.rs`, B: three clicks instead of a wizard with four pages, up to 1,000. Jira changes several fields in one go, and every own field; ours one field at a time, no own fields |
+| Change many at once. *Edit multiple issues*° | 2 | equal | `tests/workflow.rs`, `tests/views.rs`, `page/upkeep.test.ts`, B: three clicks for one field; several fields and every own field in one dialog, up to 1,000 issues; `12-fields` |
 | Move many, change their type. *Move multiple work items*°, *Change the issue type for multiple issues*° | 2 | better | `tests/views.rs`, B: one dialog; type, status, components and releases are found by name. Jira asks for each in a wizard |
 | Watch many. *Watch multiple work items*° | 1 | equal | `tests/views.rs`, B |
 | Export. *Export search results*° | 1 | worse | `tests/surfaces.rs`: CSV only, no Excel, Word or XML |
@@ -91,7 +91,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Cycle time, flow. *View and understand the control chart* | 2 | equal | `tests/workflow.rs`, `page/page.test.ts`, B: cycle time with a rolling average, time in status, flow, throughput |
 | Epic and version report. *View and understand the epic report* | 1 | equal | `tests/gathered.rs`, B: with the day it may be ready |
 | Epic and release burndown. *View and understand the epic burndown report*°, *What is the release burndown report*° | 1 | equal | `tests/upkeep.rs`, B: per sprint what was done and what was left, in the report of the epic and of the release; 68 ms with 10,000 issues, slowest 86; `8-epic-burndown` |
-| Working days. *Configure working days*° | 2 | worse | `tests/upkeep.rs`, `page/upkeep.test.ts`, B: days of the week and single holidays, the ideal line stays level on them. Per project instead of per board; cycle time and velocity still count every day |
+| Working days. *Configure working days*° | 2 | equal | `tests/upkeep.rs`, `src/project/workdays.rs`, B: days of the week and single holidays; the ideal line stays level on them, cycle and lead time leave them out. Per project instead of per board |
 | Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | worse | `tests/dashboards.rs`, `page/ahead.test.ts`, B: shared, each sees only their own issues. Five kinds of gadget, Jira has many more |
 | Own work. *What is the For you page*° | 3 | equal | `tests/waiting.rs`, `page/upkeep.test.ts`, B as another person: comments waiting for an answer, overdue and due within 7 days, assigned, recently viewed; `8-your-work`. No approvals, there are none here |
 | Notices and quiet kinds. *Customize notifications in team-managed spaces* | 3 | equal | `tests/surfaces.rs`, `tests/quiet.rs`, B |

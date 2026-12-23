@@ -33,6 +33,8 @@ pub struct Board {
 pub struct NamedQuery {
     pub name: String,
     pub query: String,
+    #[serde(default)]
+    pub signal: Option<String>,
 }
 
 #[acloud::data]
@@ -44,6 +46,8 @@ pub struct BoardSettings {
     pub card_fields: Vec<String>,
     pub quick_filters: Vec<NamedQuery>,
     pub lanes: Vec<NamedQuery>,
+    pub colour_by: String,
+    pub colours: Vec<NamedQuery>,
 }
 
 impl Default for BoardSettings {
@@ -56,6 +60,8 @@ impl Default for BoardSettings {
                 .to_vec(),
             quick_filters: Vec::new(),
             lanes: Vec::new(),
+            colour_by: "none".to_owned(),
+            colours: Vec::new(),
         }
     }
 }

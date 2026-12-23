@@ -9,7 +9,7 @@ use crate::access::Visible;
 use crate::issue::rows::IssueRow;
 use crate::project::config::{self, ColumnView};
 use crate::search::{self, run};
-use crate::tables::{Board, Project, Status};
+use crate::tables::{Board, NamedQuery, Project, Status};
 
 const MOST_CARDS: usize = 1000;
 
@@ -19,6 +19,7 @@ pub struct Placed {
     pub issue: i64,
     pub column: Option<i64>,
     pub lane: Option<String>,
+    pub colour: Option<String>,
 }
 
 const RANKED: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
@@ -62,24 +63,24 @@ pub fn issues(
     ids(acloud::db::statement(RANKED).bind(Json(json!(found))))
 }
 
-fn lanes(
+fn matched(
+    queries: &[NamedQuery],
     board: &Board,
     project: &Project,
     issues: &[IssueRow],
     visible: &Visible,
 ) -> Result<HashMap<i64, String>> {
-    let settings = &board.settings.0;
     let mut found: HashMap<i64, String> = HashMap::new();
-    if settings.swimlane != "query" || issues.is_empty() {
+    if issues.is_empty() {
         return Ok(found);
     }
     let shown: HashSet<i64> = issues.iter().map(|issue| issue.id).collect();
-    for lane in &settings.lanes {
+    for entry in queries {
         let mut parts = own(board, project);
-        parts.push(lane.query.clone());
+        parts.push(entry.query.clone());
         for id in run::every(&search::all_of(&parts), visible)? {
             if shown.contains(&id) {
-                found.entry(id).or_insert_with(|| lane.name.clone());
+                found.entry(id).or_insert_with(|| entry.name.clone());
             }
         }
     }
@@ -110,7 +111,13 @@ pub fn placed(
     issues: &[IssueRow],
 ) -> Result<Vec<Placed>> {
     let visible = Visible::load()?;
-    let lanes = lanes(board, project, issues, &visible)?;
+    let settings = &board.settings.0;
+    let chosen = |by: &str, queries: &[NamedQuery]| match by {
+        "query" => matched(queries, board, project, issues, &visible),
+        _ => Ok(HashMap::new()),
+    };
+    let lanes = chosen(&settings.swimlane, &settings.lanes)?;
+    let colours = chosen(&settings.colour_by, &settings.colours)?;
     let home = project.id.get();
     let mut others: Vec<i64> = issues.iter().map(|issue| issue.project_id).collect();
     others.sort_unstable();
@@ -134,8 +141,9 @@ pub fn placed(
             issue: issue.id,
             column: column(issue),
             lane: lanes.get(&issue.id).cloned(),
+            colour: colours.get(&issue.id).cloned(),
         })
-        .filter(|place| place.column.is_some() || place.lane.is_some())
+        .filter(|place| place.column.is_some() || place.lane.is_some() || place.colour.is_some())
         .take(MOST_CARDS)
         .collect())
 }

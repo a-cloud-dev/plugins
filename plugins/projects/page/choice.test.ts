@@ -1,7 +1,9 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { colourOf } from './board-model.ts'
 import { choiceOf, writtenOf } from './board-choice.ts'
+import type { IssueRow } from './types.ts'
 import { readQuery, writeQuery } from './narrowing.ts'
 
 const project = { id: 1, key: 'WEB', name: 'Website', color: '#4f5bd5', kind: 'scrum', archived: false, role: 3, rights: {}, leadId: null }
@@ -15,7 +17,7 @@ const issues = [
   issue(3, { assigneeId: 'aiko', assigneeName: 'Aiko' }),
   issue(4, {}),
 ]
-const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['labels'], quickFilters: [], lanes: [] } }
+const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['labels'], quickFilters: [], lanes: [], colourBy: 'none', colours: [] } }
 const data = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], only: '', panel: null, board: { setup, types: [], placed: [], since: [], columns: [{ id: 100, name: 'To Do', position: 0, wipLimit: null, statusIds: [10] }], issues, sprints: [] } }
 
 type Page = Awaited<ReturnType<typeof openPage>>
@@ -132,4 +134,16 @@ test('the start value of an own field stands in the dialog and can be taken away
 
   expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ data: { issue: { values: { 4: null, 5: 'Calm' } } } })
   page.close()
+})
+
+test('a card takes its colour from the chosen rule', () => {
+  const placed = new Map([[2, { issue: 2, column: null, lane: null, colour: 'Ours' }]])
+  const by = (colourBy: string, at: number) => colourOf({ types, placed, setup: { ...setup, settings: { ...setup.settings, colourBy, colours: [{ name: 'Ours', query: 'x', signal: 'teal' }] } } }, issues[at]! as unknown as IssueRow)
+
+  expect(by('none', 0)).toBeUndefined()
+  expect(by('query', 1)).toBe('teal')
+  expect(by('query', 0)).toBeUndefined()
+  expect(by('priority', 0)).toBe('amber')
+  expect(by('assignee', 3)).toBeUndefined()
+  expect(by('type', 0)).not.toBe(by('type', 1))
 })

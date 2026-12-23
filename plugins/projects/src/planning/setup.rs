@@ -11,6 +11,10 @@ use crate::{fail, input};
 const MOST_BOARDS: usize = 20;
 const MOST_QUERIES: usize = 10;
 const LANES: [&str; 6] = ["none", "assignee", "priority", "epic", "parent", "query"];
+const COLOURS: [&str; 5] = ["none", "type", "priority", "assignee", "query"];
+const SIGNALS: [&str; 10] = [
+    "red", "orange", "amber", "green", "teal", "blue", "indigo", "violet", "pink", "gray",
+];
 const CARD_FIELDS: [&str; 8] = [
     "priority", "points", "start", "due", "parent", "labels", "age", "updated",
 ];
@@ -66,6 +70,13 @@ pub fn list(project: i64) -> Result<Vec<BoardRef>> {
         .collect())
 }
 
+fn unknown() -> Error {
+    fail::invalid(
+        "This board setting does not exist.",
+        "Diese Board-Einstellung gibt es nicht.",
+    )
+}
+
 fn named(queries: Vec<NamedQuery>) -> Result<Vec<NamedQuery>> {
     if queries.len() > MOST_QUERIES {
         return Err(fail::invalid(
@@ -76,10 +87,15 @@ fn named(queries: Vec<NamedQuery>) -> Result<Vec<NamedQuery>> {
     queries
         .into_iter()
         .map(|entry| {
+            let signal = entry.signal.as_deref();
+            if signal.is_some_and(|signal| !SIGNALS.contains(&signal)) {
+                return Err(unknown());
+            }
             search::check(&entry.query)?;
             Ok(NamedQuery {
                 name: input::name(&entry.name, 60)?,
                 query: entry.query,
+                signal: entry.signal,
             })
         })
         .collect()
@@ -89,15 +105,13 @@ fn checked(wanted: BoardInput) -> Result<BoardInput> {
     let settings = wanted.settings;
     let known = ["scrum", "kanban"].contains(&wanted.kind.as_str())
         && LANES.contains(&settings.swimlane.as_str())
+        && COLOURS.contains(&settings.colour_by.as_str())
         && settings
             .card_fields
             .iter()
             .all(|field| CARD_FIELDS.contains(&field.as_str()));
     if !known {
-        return Err(fail::invalid(
-            "This board setting does not exist.",
-            "Diese Board-Einstellung gibt es nicht.",
-        ));
+        return Err(unknown());
     }
     if !wanted.query.trim().is_empty() {
         search::check(&wanted.query)?;
@@ -109,6 +123,7 @@ fn checked(wanted: BoardInput) -> Result<BoardInput> {
         settings: BoardSettings {
             quick_filters: named(settings.quick_filters)?,
             lanes: named(settings.lanes)?,
+            colours: named(settings.colours)?,
             ..settings
         },
     })
