@@ -115,18 +115,20 @@ Ours are counted in the app. Those of Teams follow its help and were not measure
 
 ## 4. Speed
 
-Measured on 2026-12-23 before the new pair, with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other. Not measured: many people at once, hundreds of chats, a slow line.
+Measured on 2026-12-23 on the new pair (SDK d71ddcb, server 9628b4f1), with a release server on 4 cores, server and browser on the same machine, one chat of three people with 10,000 messages. The messages were written into the test database directly, the pages were asked for one after the other, 20 times each in three runs; the table gives the medians of the runs and the slowest answer of all. Not measured: many people at once, hundreds of chats, a slow line.
 
-| What | Median | Slowest |
-| --- | --- | --- |
-| Open the chat with 10,000 messages, answer of the server (20 times) | 63 ms | 75 ms |
-| Jump to message 500 (20 times) | 51 ms | 66 ms |
-| Search one word (20 times) | 55 ms | 65 ms |
-| Search `from:` and a word (20 times) | 72 ms | 87 ms |
-| Activity, Teams, Meetings, Calls (20 times each) | 34 to 52 ms | 62 ms |
-| Chat opened in a new tab until the messages stand there (6 times) | 508 ms | 555 ms |
-| Own message on the own screen (8 times) | 24 ms | 35 ms |
-| Message on the screen of the other person (8 times) | 306 ms | 342 ms |
+| What | Median | Slowest | Before the new pair |
+| --- | --- | --- | --- |
+| Open the chat with 10,000 messages, answer of the server | 69 to 82 ms | 139 ms | 63 ms |
+| Jump to message 500 | 60 to 72 ms | 122 ms | 51 ms |
+| Search one word | 74 to 77 ms | 179 ms | 55 ms |
+| Search `from:` and a word | 81 to 98 ms | 114 ms | 72 ms |
+| Activity, Teams, Meetings, Calls | 39 to 72 ms | 94 ms | 34 to 52 ms |
+| Chat opened in a new tab until the messages stand there (6 times) | 547 ms | 562 ms | 508 ms |
+| Own message on the own screen (20 times) | 9 ms | 14 ms | 24 ms, measured more coarsely |
+| Message on the screen of the other person (20 times) | 337 ms | 362 ms | 306 ms, measured more coarsely |
+
+The server answers up to about 25 ms later (medians) than before the pair. Chat and server both changed in between, so the cause is not known. Of the 337 ms to the other person, 200 ms are the time the server gathers changes before it tells open pages.
 
 ## 5. Better than Teams
 

@@ -4,7 +4,9 @@
 
 **Now:** the fifth review is done, points 1 to 4, with pictures (`unread`, `meetings`, `calls`). Found by myself since: a room hands out the newest 16 files, an older one was not to be had (now fetched when asked for); the ninth of nine files chosen at once failed (now in turn). Before that: Taken up: the narrow side bar with counts, full height without the white strip, typing at once, links and downloads with one click, the calendar as work week, week, day or list, the field for people. The four things of the third review that waited for the pair are done.
 
-**Next:** measure the speed again with the new server, then the strict pass as a reviewer.
+**Speed** is measured on the new pair (score card, 4): a chat with 10,000 messages opens in 69 to 82 ms, a message is with the other person after 337 ms. Pages answer a little later than before the pair. Ready for your walk.
+
+**Next:** the strict pass as a reviewer.
 
 **Waits for** the service for picture and sound (CR 15), sending later (CR 7), the card above the page (CR 20), the kept window (CR 21). I build nothing on `CallRoom`.
 
