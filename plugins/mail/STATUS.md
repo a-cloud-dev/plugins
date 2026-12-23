@@ -1,6 +1,6 @@
 # Status of Mail, 2026-12-23
 
-**Now:** on SDK 8e4924b and a.cloud a2f98fe7, all tests green, all eight forms walked by click and by Enter, walked in a real a.cloud in three sizes: mails keep their line breaks and 12,345 unread show as 12K. Mails are drawn by `MailBody`, recipients are chips, `Ctrl+Enter` sends from the text, several messages are written in windows that stay while walking through Mail, undo stands in the toast, counts in the navigation, `#`, `!`, `*` and capitals work everywhere. Senders can be marked important or not for the inbox sorted by it.
+**Now:** on SDK caa4e90 and a.cloud 5aec211c, all tests green, all eight forms walked by click and by Enter, walked in a real a.cloud in three sizes: mails keep their line breaks and 12,345 unread show as 12K. Mails are drawn by `MailBody`, recipients are chips, `Ctrl+Enter` sends from the text, several messages are written in windows that stay while walking through Mail, undo stands in the toast, counts in the navigation, `#`, `!`, `*` and capitals work everywhere. Senders can be marked important or not for the inbox sorted by it.
 
 **Next:** ready for your walk. Everything daily or weekly that is still worse than Gmail waits for the core (below); what I can build goes on with lines of weight 1. Since your last review: drafts with half a recipient, with a hidden copy only, or open in two windows are never lost.
 
