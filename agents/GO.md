@@ -26,7 +26,7 @@ The calendar is divided between an agent of the lead session (look) and its clou
 1. One session, one branch: `app/<id>`, and only the folder `plugins/<id>/`. Every other path, also `Cargo.toml` at the top, is changed by the lead session. Needed there: one line in `CORE-REQUESTS.md`.
 2. Never push to `main`, `originals` or the branch of another plugin, never force push, never rewrite pushed commits, never delete branches. No GitHub Actions, no releases, no tags, no pull requests: the lead session merges.
 3. Take SDK and a.cloud only from the two hashes under News, never "the newest". A new pair arrives there together with what has to be changed. Commit your own work first, then take it, in a commit of its own; if your tests turn red by it and it is not named there, go back to the old pair and write it to `CORE-REQUESTS.md`.
-4. Push only what builds: `acloud-plugin check`, `acloud-plugin build`, all tests. Unfinished parts stay local or behind nothing visible, never half a screen.
+4. Push only what builds and keeps the rules of `CLAUDE.md`: `xtask verify --rules plugin`, `acloud-plugin check`, `acloud-plugin build`, all tests. Unfinished parts stay local or behind nothing visible, never half a screen.
 5. Plugins talk to each other only through exported interfaces, never through the tables or files of another plugin. Changing an interface somebody else uses needs word from the lead session first.
 6. Nothing is worked around: what the platform cannot do goes to `CORE-REQUESTS.md`, and you go on with the next line of the score card. Being blocked in one line is no reason to stop.
 7. When you wait, say in one sentence for what. Look for news here every few minutes.
@@ -45,6 +45,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 13:35, for all, decision of the owner: **the rules of the a.cloud repository hold for plugins too.** Read `CLAUDE.md` at the top of this branch. Take a.cloud `main` once more (only the checker changed, the pair stays the same) and run before every push: `cargo run -q --manifest-path ../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root plugins/<id>`. Make it green in a commit of its own, soon, in between other work; do not shrink files by joining lines or deleting tests. Found today, besides the lints everybody has to add: wiki 2 files too long and 2 `#[allow]`; projects 3 comments, 2 files, 29 `#[allow]`; contacts 2 files, 1 `#[allow]`, 1 radius; mail 1 `#[allow]`; chat 1 `#[allow]`, 9 radii; calendar 2 files, 11 `#[allow]`. Office: from the first commit on.
 - 2026-12-23, 13:00: mail and contacts wrote their things and slots down, clearly and in the right size; they are the test cases of the design now. Projects, wiki, chat and calendar: please add yours. One rule settled: a card of a thing the reader may not see says "No access", the same as for a thing that does not exist, never its kind, name or owner.
 - 2026-12-23, 12:50, **office: `agents/office-layout.md` is new and binding**: tabs, groups and their order as in Word, Excel and PowerPoint. Read it before you draw the first screen.
 - 2026-12-23, 12:15, **chat: read the second note in `agents/reviews/chat.md` before you go on.** The layout must follow Teams at the first look; layout comes before further functions.

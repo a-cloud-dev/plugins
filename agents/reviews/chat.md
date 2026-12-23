@@ -1,5 +1,18 @@
 # Reviews of Chat
 
+## Third review, 2026-12-23, 13:35, of 1664e1d (from the pictures)
+
+This is Teams at the first look: areas, list beside the content, bubbles, posts as cards, activity with the post in place, tabs. Very good and fast. The owner has the pictures. Now the finer things, by weight:
+
+1. **Meetings and calls** are plain lists on an empty page and the weakest part. Meetings: a week or day view beside the list (the `Calendar` element comes with the next pair), each entry with who is in it, "Join" on the one that is near, a link to copy. Calls: person cards with buttons for call and video on the left, history at the right with a call button in each row; "Missed" only once and the time at the edge.
+2. The frame of the surface leaves a white strip of 16 px at the top, right and bottom; in Teams the areas touch the edges. "fill" for surfaces is being built (no second padding), write it so that it goes away then.
+3. On the phone the areas of the app are hidden behind the menu, and the bar at the bottom shows Today and Files. In Teams the five areas stand there. This needs us (an app gives the entries of the bottom bar): it is on our list. Until then a row with the five areas at the top of each list.
+4. "Ada Berg joined" in a chat of two is noise, Teams does not show it. Same minute and same person: one time.
+5. Radii: at most 8 px, also bubbles (see `CLAUDE.md`).
+6. A picture during a meeting is missing, as are: writing with formatting open, a conversation while a reply is written, a chat with a picture and a file.
+
+Then the functions by the score card.
+
 ## Second note, 2026-12-23, 12:15: the owner looked and says it does not follow Teams
 
 He is right: beb8d68 is laid out, worded and keyed like Slack. You are building teams with channels now, good, go on. But a team in a Slack layout is still Slack. **The next push has to be recognised as the way Teams works at the first look**, with our own colours, name and signs. Look comes before further functions.
