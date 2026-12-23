@@ -1,6 +1,6 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK d71ddcb, a.cloud 9628b4f1. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts).
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 8e4924b, a.cloud 7d7c1397. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts).
 
 **After the rule of 2026-12-23, 13:30** (only general pieces that a second app would use too):
 
