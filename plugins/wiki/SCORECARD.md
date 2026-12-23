@@ -147,7 +147,7 @@ Every screen was looked at in pictures: start, spaces, all pages, page, editor, 
 
 States: empty (trash, new page, templates), missing page, lost connection while writing and publishing, slow connection (the page before stays until the next one is there).
 
-Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search and trash at 1440 light. All controls there are reached with Tab and have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
+Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search and trash at 1440 light. The first 45 stops of Tab on each of them all have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
 
 Found this way and corrected: red and green in the comparison that were too pale to read, a raw "failed 0" when the connection was lost, saving that did not start again after a failed publish, cut lines in the comparison, exports without their pictures, numbered lists exported without numbers.
 
@@ -156,6 +156,7 @@ Found this way and corrected: red and green in the comparison that were too pale
 - "I cannot see my colleague type." True, and the largest gap: CR 9.
 - "I have to reload to see an answer to my comment." True: CR 2.
 - "The tree does not show where I am when I come from the search." True: CR 4.
+- "The text comes after the frame of the page, and pushes the child pages down." On a first visit up to 0.6 s later, measured in four openings: CR 3.
 - "I tick my tasks on the page." Not here yet: CR 3.
 - "Reading does not look exactly like writing." Title, column, tables and warnings are the same now; the success panel has the colour of a hint, and the editor keeps its tool bar above the text: CR 3.
 

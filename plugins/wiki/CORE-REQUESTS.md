@@ -20,6 +20,7 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 - **A tone for success** in `Callout`; it has information, warning and danger only.
 - **One look for reading and writing.** The reading mode has a smaller schema than the live editor: panel, expandable part, contents, code, mention, status and due date make the whole document blank. The plugin splits documents and draws these parts with elements of the library. Wanted: `RichText` without `onChange` shows everything the live editor can write, with the same spacing, table header and code style.
+- **The text at once.** `RichText readOnly` appears after the rest of the page, on a first visit up to 0.6 s later, and a second one on the same page later still. What stands below jumps. Wanted: loaded with the page, or its height kept free.
 - **Uploaded pictures in tables and panels** in reading mode.
 - **The compact comment field takes the focus when it opens.** After the first click the next key goes to the shortcuts of the page.
 - **Mentions stay mentions in the compact field.** They become plain text; the plugin finds the people again by name.
