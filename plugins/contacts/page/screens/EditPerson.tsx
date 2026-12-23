@@ -9,6 +9,7 @@ import { reasonOf, useAct } from '../shared/act.ts'
 import { EXTRAS, cleaned, filled, heading, isEmpty, patchOf, started, type Extra } from '../shared/draft.ts'
 import { fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
+import { acted } from '../shared/undo.ts'
 import { useWritten, type Written } from '../shared/unsaved.tsx'
 import { canWrite, usual, type Fields, type FrameData, type Person } from '../shared/types.ts'
 
@@ -54,6 +55,7 @@ function useDraft(data: EditPersonData) {
   const [busy, setBusy] = useState(false)
   const back = person ? `/c/${person.id}` : withQuery('/', { label })
   const send = async (force: boolean) => {
+    acted()
     const { data, errors } = person
       ? await call('put', `/c/${person.id}`, { patch: patchOf(before, fields), photo, version, force })
       : await call('post', '/c', { fields: cleaned(fields), photo, book: target })
@@ -144,7 +146,7 @@ function Editing(data: EditPersonData) {
     void visit('get', draft.back)
   }
   return (
-    <Frame title={title} heading={heading(draft.fields) || title} frame={{ ...frame, undo: null }} at="person" act={draft.act} here={here} readable>
+    <Frame title={title} heading={heading(draft.fields) || title} frame={frame} at="person" act={draft.act} here={here} readable quiet>
       <Bar>
         <Button onPress={cancel}>{t('cancel')}</Button>
         {single ? (

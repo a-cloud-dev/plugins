@@ -4,12 +4,13 @@ import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
 import { count, fill } from './format.ts'
 import { listPath, withQuery } from './paths.ts'
+import { useUndoShown } from './undo.ts'
 import { Unsaved } from './unsaved.tsx'
 import { canWrite, type FrameData } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -58,7 +59,6 @@ function Keys({ frame }: { frame: FrameData }) {
 
 const QUIET: Place[] = ['exchange', 'books', 'history']
 const LONG_WAIT = 200
-const UNDO_SHOWN = 20_000
 
 function Loading({ frame, here }: { frame: FrameData; here: string }) {
   const t = useT()
@@ -77,28 +77,12 @@ function Loading({ frame, here }: { frame: FrameData; here: string }) {
   )
 }
 
-const first = { step: '', here: '' }
-
-function useUndoShown(step: string, here: string): boolean {
-  const [over, end] = useState('')
-  if (step !== first.step) Object.assign(first, { step, here })
-  useEffect(() => {
-    if (step === '') return
-    const timer = setTimeout(() => {
-      first.here = ''
-      end(step)
-    }, UNDO_SHOWN)
-    return () => clearTimeout(timer)
-  }, [step])
-  return step !== '' && step !== over && first.here === here
-}
-
-function UndoLine({ frame, act, here }: { frame: FrameData; act: Act; here: string }) {
+function UndoLine({ frame, act, here, quiet }: { frame: FrameData; act: Act; here: string; quiet: boolean }) {
   const t = useT()
   const visit = useVisit()
   const { undo } = frame
   const shown = useUndoShown(undo?.step ?? '', here)
-  if (!undo) return null
+  if (!undo || quiet) return null
   const back = async () => {
     const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))
     if (done) await visit('get', undo.action === 'created' && here.startsWith('/c/') ? '/' : here)
@@ -118,7 +102,7 @@ function UndoLine({ frame, act, here }: { frame: FrameData; act: Act; here: stri
   )
 }
 
-export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const [naming, setNaming] = useState(false)
@@ -150,7 +134,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
       <Unsaved here={here} />
       <Loading frame={frame} here={here} />
-      {QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1) ? null : <UndoLine frame={frame} act={act} here={here} />}
+      <UndoLine frame={frame} act={act} here={here} quiet={quiet || QUIET.includes(at) || (at === 'person' && frame.undo?.count !== 1)} />
       {children}
       {act.message === '' ? null : <Toast message={act.message} />}
       <Keys frame={frame} />

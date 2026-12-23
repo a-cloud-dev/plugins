@@ -3,9 +3,10 @@ import { expect, test } from 'vitest'
 import './index.tsx'
 import { moved } from './parts/Columns.tsx'
 import { didText } from './parts/EventList.tsx'
-import { waysTo } from './parts/Quick.tsx'
+import { waysTo } from './shared/ways.ts'
 import { en } from './texts/en.ts'
 import { inFields, mailToAll } from './shared/people.ts'
+import { acted } from './shared/undo.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
 const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 2, shares: [] }
@@ -76,6 +77,7 @@ test('what was searched for becomes a name, an email or a number', async () => {
 })
 
 test('an undo asks the server and stays on the page', async () => {
+  acted()
   const undo = { step: 's1', action: 'deleted', count: 1, name: 'Ida Lund' }
   const page = await people({ frame: { ...frame, undo } }, (visit) => (visit.path === '/undo' ? { value: { restored: 1, skipped: 0 } } : {}))
   expect(words(page)).toContain('Deleted Ida Lund')
@@ -185,6 +187,7 @@ test('a contact gets a new label on its own page, even as the first one', async 
 
 test('a long action goes on by itself and adds up what was done', async () => {
   const answers: Reply['value'][] = [{ restored: 40, skipped: 1, rest: { step: 's', again: 'a', ids: [7, 8] } }, { restored: 2, skipped: 0 }]
+  acted()
   const page = await openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo: { step: 's', action: 'deleted', count: 42, name: '' } }, query, found })), visit: (visit) => (visit.path === '/undo' ? { value: answers.shift() } : {}) })
   await page.press(page.find('Button', 'Undo'))
   expect(written(page).map((visit) => visit.data)).toEqual([{ step: 's' }, { step: 's', again: 'a', ids: [7, 8] }])
@@ -271,4 +274,18 @@ test('an empty merge page offers the dismissed ones only when there are some', a
   const page = await open(true)
   await page.press(page.find('Button', 'Show dismissed suggestions again'))
   expect(page.visits).toContainEqual(expect.objectContaining({ method: 'delete', path: '/merge/dismiss' }))
+})
+
+test('an undo is offered only on the page it happened on, and only for what was done in this window', async () => {
+  const offers = async (id: number, step: string) => {
+    const undo = { step, action: 'created', count: 1, name: 'Ida Lund' }
+    const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame: { ...frame, undo }, person: { ...person, id } })) })
+    return words(page).includes('Created Ida Lund')
+  }
+  await offers(1, 'before')
+  acted()
+  await offers(2, 'before')
+  expect(await offers(2, 'elsewhere')).toBe(false)
+  acted()
+  expect([await offers(1, 'mine'), await offers(2, 'mine'), await offers(1, 'mine')]).toEqual([true, false, true])
 })

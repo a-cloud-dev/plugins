@@ -2,6 +2,7 @@ import { Properties, Property, Section, Text, useT } from '@a-cloud/ui'
 import { ageOn, chatPath, labelName, lines, mailPath, mapPath, phonePath, shownDay, sitePath } from '../shared/people.ts'
 import { fill } from '../shared/format.ts'
 import type { Fields, Labeled } from '../shared/types.ts'
+import { waysAsMarks, waysTo } from '../shared/ways.ts'
 import { Linked } from './Linked.tsx'
 
 type Texts = ReturnType<typeof useT>
@@ -32,8 +33,9 @@ function birthdayText(t: Texts, birthday: string): string {
 export function Reach({ fields }: { fields: Fields }) {
   const t = useT()
   if (!hasReach(fields)) return null
+  const ways = waysTo(t, fields)
   return (
-    <Section title={t('section.reach')}>
+    <Section title={t('section.reach')} facts={ways.length > 0 ? waysAsMarks(ways) : undefined}>
       <Properties label={t('section.reach')}>
         <Values base="field.email" entries={fields.emails} href={({ value }) => mailPath(value)} />
         <Values base="field.phone" entries={fields.phones} href={({ value }) => phonePath(value)} />

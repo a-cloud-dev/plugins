@@ -49,6 +49,8 @@ Delivered with this pair and in use here: links to mail addresses, numbers and w
 
 ## 8. Small ones
 
+- `IconButton` and `Button` with a `to` that leads outside (`mailto:`, `tel:`, `https:`), as marks have it, so that Email, Call and Chat are the round buttons of an address book. Today they are `Tag` marks in the `facts` of a `Section`, 22 pixels high, which is small for a finger. `Tag` as an element refuses such an address, and the page falls over with "link leaves the plugin", where the guide says such an address is drawn as text.
+- `facts` of a `Section` do not wrap: with a fourth one the last was cut off at 375 pixels.
 - Two `index(…)` in one `#[table(…)]` that share a column make clippy warn about a "duplicated attribute". It is a false alarm, and with `allow_attributes` denied a plugin cannot answer it.
 - `Hotkey` with `escape` does nothing while a field has the focus, so a form cannot be left by a key while typing. Wanted: `global` for keys of a plugin, as for `mod+enter`, or the first `escape` leaves the field.
 - Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.

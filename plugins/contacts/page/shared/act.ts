@@ -1,4 +1,5 @@
 import { useCall, useRef, useState, useT, useVisit, type Json, type VisitOptions } from '@a-cloud/ui'
+import { acted } from './undo.ts'
 
 type Rest = { rest?: object } | null | undefined
 
@@ -36,6 +37,7 @@ export function useAct(): Act {
   const place = useRef('/')
   const isBegun = useRef(false)
   const call: typeof once = async (method, path, data) => {
+    if (method !== 'get') acted()
     isBegun.current = false
     let answer = await once(method, path, data)
     const sums: Record<string, number> = {}
@@ -87,6 +89,7 @@ export function useAct(): Act {
     return data === undefined ? otherwise : (data as typeof otherwise)
   }
   const go: Act['go'] = async (path, data) => {
+    acted()
     setBusy(true)
     say('')
     const errors = await visit('post', path, data)

@@ -117,7 +117,6 @@ export const people: Record<string, string> = {
   'field.custom': 'Eigenes Feld',
   'field.notes': 'Notizen',
   'notes.add': '+ Notizen',
-  'way.all': 'Kontakt aufnehmen',
   'way.mail': 'E-Mail',
   'way.call': 'Anrufen',
   'way.chat': 'Chat',

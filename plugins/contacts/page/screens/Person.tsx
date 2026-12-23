@@ -3,7 +3,6 @@ import { More, Reach } from '../parts/Details.tsx'
 import { Letters } from '../parts/Letters.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
 import { PersonHistory } from '../parts/PersonHistory.tsx'
-import { Quick } from '../parts/Quick.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
@@ -28,7 +27,6 @@ function Head({ frame, person, title, act, children }: HeadProps) {
           <TitleField readOnly label={t('column.name')} value={title} />
           {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
           <Labels frame={frame} person={person} act={act} />
-          <Quick fields={person.fields} />
         </Stack>
       </Row>
       <Spacer />
