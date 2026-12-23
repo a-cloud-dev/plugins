@@ -49,6 +49,7 @@ pub struct WikiPage {
     pub created_at: Timestamp,
     pub is_post: bool,
     pub posted_at: Option<Timestamp>,
+    pub cover_at: Option<i32>,
 }
 
 #[derive(Table)]

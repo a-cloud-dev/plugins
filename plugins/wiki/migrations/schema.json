@@ -1,5 +1,5 @@
 {
-  "migration": 18,
+  "migration": 19,
   "floor": 5,
   "tables": [
     {
@@ -1704,6 +1704,14 @@
         {
           "name": "posted_at",
           "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "cover_at",
+          "type": "i32",
           "nullable": true,
           "unique": false,
           "index": false,

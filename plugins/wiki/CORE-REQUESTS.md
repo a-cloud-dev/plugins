@@ -46,6 +46,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 `Page width` and `TitleField` arrived. Left:
 
+- **Moving a cover with the keys.** After "Move" the slider of `Banner` does not get the focus (`autoFocus` on a `div` in `ui/Banner.tsx`), so the arrow keys do nothing until one clicks into the picture. With the mouse it works.
 - **A card** as a tile that leads somewhere (icon, title, second line, `to`). The overview uses a `List` with one entry for each, which looks the same but is read out as six lists.
 - **`Button` with `to` and an icon.**
 - **Room for the title bar beside a side panel.** At 768 pixels the panel is 480 wide and the buttons of the bar can run into it. Wanted: the panel as an overlay below 1024 pixels.

@@ -65,6 +65,10 @@ fn true_type(file: &Blob) -> Result<String> {
     })
 }
 
+pub fn is_real_picture(file: &Blob) -> Result<bool> {
+    Ok(is_picture(&true_type(file)?))
+}
+
 pub fn of(page: Id) -> Result<Vec<Attachment>> {
     Attachment::query()
         .filter(Attachment::PAGE.eq(page))

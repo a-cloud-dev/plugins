@@ -39,6 +39,7 @@ export type PageInfo = {
   title: string
   emoji: string
   cover: string
+  cover_at: number | null
   state: 'current' | 'archived' | 'trashed'
   published: boolean
   version: number

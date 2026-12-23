@@ -45,7 +45,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 2 | Lists inside the text: child pages, tasks, pages with a label, changed last; another page inside this one; link to a page | b, t | equal | from the slash menu, `[[` and a few letters for a link. Everybody sees in them only what they may see: `tests/fills.rs`. An archive, a Markdown file and the import from Confluence keep them. Run "blocks" |
 | 1 | Excerpts, layouts in columns | b | **missing** | CR 3 |
 | 1 | Folders | m | equal | a page with pages below does the same; there is no kind of its own without a text |
-| 1 | Emoji, cover, full width | q | equal | `the_look_and_marks_of_a_page_are_kept`, run "cover" |
+| 1 | Emoji, cover, full width | q | equal | `the_look_and_marks_of_a_page_are_kept`, `a_cover_is_uploaded_moved_and_copied_by_those_who_may_edit`; in the browser a picture was uploaded, moved with the mouse and stood there after a reload. Moving with the keys needs a click first, see `CORE-REQUESTS.md` |
 | 1 | Publish at a set time | a | equal | `a_draft_is_published_at_the_planned_time`, `a_planned_draft_waits_when_the_page_or_the_right_changed`. Any minute, as there |
 | 1 | Blog posts in a space | d | equal | a blog in every space, by month, newest first, with own drafts and a mark for what is new. Posts have comments, labels, versions and restrictions like pages and stay out of the tree: `posts_stand_in_the_blog_by_day_and_not_in_the_tree`, `others_see_new_posts_marked_but_no_drafts_and_nothing_restricted`, `a_post_never_gets_into_the_tree_but_a_copy_of_it_can`, `the_day_of_a_post_is_set_by_hand_but_never_ahead` |
 | 1 | Ask the assistant: find, read, list tasks, draft a page, comment | – | equal | it does what the person may do and nothing more, and a draft stays a draft until the person publishes it: `tests/assistant.rs`. Not tried with a real assistant |
@@ -267,7 +267,7 @@ The reviews of the lead session, what is open:
 | Third | the edge of the comment field (CR 3) |
 | Fourth | nothing. Writing together is built as agreed, section 8 |
 | Fifth | nothing. "Quote words from the page" is gone, comments start from the selection |
-| Sixth, of 554f8b8 | the search counts as worse until words can be marked, with the next version. The pictures of the store are taken again with the next pair |
+| Sixth, of 554f8b8 | the search counts as worse until words can be marked, with the next version. The pictures of the store were taken again after writing together was built |
 | Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved survive loading the page again. The rights of a session are in use, section 8 |
 
 ## 7. Verdict

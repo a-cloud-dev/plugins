@@ -113,7 +113,7 @@ export function WikiPage(data: WikiPageData) {
       <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => setPanel(!panel)} />
       <Gone page={page} act={act} />
       <Asks asks={data.asks} act={act} />
-      <Cover page={page} attachments={attachments} drawn={data.banner} />
+      <Cover page={page} attachments={attachments} drawn={data.banner} home={data.home !== null} canEdit={canEdit} act={act} />
       <TitleField label={t('page.title')} value={page.title || t('untitled')} mark={page.emoji || undefined} readOnly />
       {data.home && data.home.description !== '' ? <Text size="large">{data.home.description}</Text> : null}
       <Byline page={page} doc={doc} onStatus={canEdit && data.home === null ? () => setTool('status') : undefined} />

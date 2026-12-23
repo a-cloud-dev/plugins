@@ -213,9 +213,10 @@ fn copy_one(access: &Access, page: &WikiPage, place: Place, title: Option<String
         blog::make(&WikiPage::get(made)?, Some(Timestamp::now()))?;
     }
     let cover = attachments::copy_all(page.id, made, &page.cover)?;
-    statement("UPDATE wiki_page SET cover = $2 WHERE id = $1")
+    statement("UPDATE wiki_page SET cover = $2, cover_at = $3 WHERE id = $1")
         .bind(made)
         .bind(cover)
+        .bind(page.cover_at)
         .execute()?;
     let labels = PageLabel::query()
         .filter(PageLabel::PAGE.eq(page.id))

@@ -12,9 +12,10 @@ pub mod handlers {
     use crate::fills::{self, KeysInput};
     use crate::frame;
     use crate::inputs::{
-        BodyInput, DayInput, LabelInput, On, ReactionInput, RoomInput, RoomQuery, Saved,
-        TogetherInput,
+        BodyInput, CoverInput, DayInput, LabelInput, On, ReactionInput, RoomInput, RoomQuery,
+        Saved, TogetherInput,
     };
+    use crate::pages;
     use crate::rooms;
     use crate::search::{self, Filter};
     use crate::social::{self, Mark};
@@ -107,6 +108,18 @@ pub mod handlers {
     #[post("/pages/{id}/room/here")]
     fn stay(id: Id, input: Json<RoomQuery>) -> Result<Answer> {
         together::stay(&Access::load()?, id, input.room)?;
+        Ok(done())
+    }
+
+    #[put("/pages/{id}/cover")]
+    fn move_cover(id: Id, input: Json<CoverInput>) -> Result<Answer> {
+        pages::move_cover(&Access::load()?, id, input.at)?;
+        Ok(done())
+    }
+
+    #[post("/pages/{id}/cover")]
+    fn hang_cover(id: Id) -> Result<Answer> {
+        pages::hang_cover(&Access::load()?, id, &files())?;
         Ok(done())
     }
 

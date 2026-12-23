@@ -307,3 +307,40 @@ fn a_page_says_when_others_changed_it_since_the_last_visit() {
     assert_eq!(news(wiki.ben()), 1);
     assert_eq!(news(wiki.ben()), Value::Null);
 }
+
+#[test]
+fn a_cover_is_uploaded_moved_and_copied_by_those_who_may_edit() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "view"}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let cover = format!("/pages/{page}/cover");
+    let mut hang = |wiki: &mut Wiki, bytes: &[u8]| {
+        wiki.app.stand_ins().attach("pier.png", "image/png", bytes);
+        wiki.post(&cover, json!({}))
+    };
+    assert!(is_refused(&hang(&mut wiki, b"<script>")));
+    assert_eq!(hang(&mut wiki, b"\x89PNG\r\n\x1a\n0000"), Answer::Done);
+    let shown = wiki.props(&format!("/pages/{page}"));
+    let id = shown["attachments"][0]["id"].clone();
+    assert_eq!(shown["page"]["cover"], format!("attachment:{id}"));
+    assert_eq!(shown["page"]["cover_at"], Value::Null);
+    assert_eq!(wiki.put(&cover, json!({"at": 20})), Answer::Done);
+    assert_eq!(wiki.put(&cover, json!({"at": 101})), Answer::NotFound);
+    assert_eq!(wiki.ben().put(&cover, json!({"at": 5})), Answer::Denied);
+    assert_eq!(wiki.ben().post(&cover, json!({})), Answer::Denied);
+    let shown = wiki.ada().props(&format!("/pages/{page}"));
+    assert_eq!(shown["page"]["cover_at"], 20);
+    let Answer::Redirect(to) = wiki.post(&format!("/pages/{page}/copy"), json!({"space": space}))
+    else {
+        panic!("the copy opens");
+    };
+    let copy = wiki.props(&to);
+    let its_own = copy["attachments"][0]["id"].clone();
+    assert_ne!(its_own, id);
+    assert_eq!(copy["page"]["cover"], format!("attachment:{its_own}"));
+    assert_eq!(copy["page"]["cover_at"], 20);
+    let look = |cover: Value| json!({"emoji": "", "cover": cover});
+    wiki.put(&format!("/pages/{page}/look"), look(json!("sky")));
+    let shown = wiki.props(&format!("/pages/{page}"));
+    assert_eq!(shown["page"]["cover_at"], Value::Null);
+}

@@ -43,8 +43,8 @@ de = "Die Startseite eines Bereichs mit Titelbild, seinen Seiten und den letzten
 file = "assets/write.webp"
 
 [screenshots.alt]
-en = "The same page while writing, with the tool bar above the text"
-de = "Dieselbe Seite beim Schreiben, mit der Werkzeugleiste über dem Text"
+en = "Two people write on the same page, with the cursor of the other in the text"
+de = "Zwei Personen schreiben an derselben Seite, mit dem Cursor der anderen im Text"
 
 [[screenshots]]
 file = "assets/history.webp"

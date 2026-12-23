@@ -1,3 +1,4 @@
+use acloud::blobs::Blob;
 use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -7,7 +8,7 @@ use crate::gaps::Values;
 use crate::language::refuse;
 use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
 use crate::templates::Loaded;
-use crate::{blog, covers, document, guards, social, templates, versions};
+use crate::{attachments, blog, covers, document, guards, social, templates, versions};
 
 const MOST_TITLE: usize = 250;
 #[derive(Clone, Copy)]
@@ -73,6 +74,7 @@ pub fn insert(person: &str, place: Place, look: Look) -> Result<WikiPage> {
         edited_at: None,
         created_at: Timestamp::now(),
         is_post: false,
+        cover_at: None,
         posted_at: None,
     })?;
     if place.parent.is_some() {
@@ -182,12 +184,47 @@ pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()>
     }
     WikiPage {
         emoji: emoji.trim().to_owned(),
+        cover_at: page.cover_at.filter(|_| page.cover == cover),
         cover: cover.to_owned(),
         ..page
     }
     .update()?;
     crate::live::text_changed(id)?;
     crate::live::tree_changed(space)
+}
+
+pub fn move_cover(access: &Access, id: Id, at: i32) -> Result<()> {
+    let page = access.editable(id)?.page;
+    if !(0..=100).contains(&at) {
+        return Err(Error::not_found());
+    }
+    WikiPage {
+        cover_at: Some(at),
+        ..page
+    }
+    .update()?;
+    crate::live::text_changed(id)
+}
+
+pub fn hang_cover(access: &Access, id: Id, files: &[Blob]) -> Result<()> {
+    let page = access.editable(id)?.page;
+    let [file] = files else {
+        return Err(refuse("Choose one picture", "Wähle ein Bild"));
+    };
+    if !attachments::is_real_picture(file)? {
+        return Err(refuse(
+            "A cover is a PNG, JPEG, GIF or WebP picture",
+            "Ein Titelbild ist ein Bild als PNG, JPEG, GIF oder WebP",
+        ));
+    }
+    let made = attachments::keep(id, access.me(), file)?;
+    WikiPage {
+        cover: format!("{}{}", attachments::COVER_PREFIX, made.id),
+        cover_at: None,
+        ..page
+    }
+    .update()?;
+    crate::live::text_changed(id)
 }
 
 pub fn blank_if_missing(doc: Option<Value>) -> Value {

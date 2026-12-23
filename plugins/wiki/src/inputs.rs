@@ -52,6 +52,11 @@ pub struct LookInput {
 }
 
 #[data]
+pub struct CoverInput {
+    pub at: i32,
+}
+
+#[data]
 pub struct LabelInput {
     pub labels: Vec<String>,
 }
