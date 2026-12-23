@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use crate::access::{Access, Role};
 use crate::tables::{Space, WikiPage};
-use crate::tree::{Node, TreeRow, ancestors, open_tree};
+use crate::tree::{Node, ancestors, open_tree};
 
 const MOST_SPACES: i64 = 300;
 
@@ -36,7 +36,7 @@ pub struct Frame {
     pub spaces: Vec<SpaceView>,
     pub space: Option<SpaceView>,
     pub page: Option<Id>,
-    pub tree: Vec<TreeRow>,
+    pub tree: Vec<Node>,
     pub crumbs: Vec<Crumb>,
 }
 
@@ -141,7 +141,7 @@ impl Frame {
         Ok(frame)
     }
 
-    pub fn on_page(access: &Access, page: &WikiPage, fold: bool) -> Result<Self> {
+    pub fn on_page(access: &Access, page: &WikiPage) -> Result<Self> {
         let mut frame = Self::plain(access)?;
         if frame.enter(access, page.space, false).is_err() {
             frame.enter(access, page.space, true)?;
@@ -154,9 +154,7 @@ impl Frame {
         }));
         if page.state == "current" {
             let mut open: Vec<Id> = above.iter().map(|node| node.id).collect();
-            if !fold {
-                open.push(page.id);
-            }
+            open.push(page.id);
             frame.tree = open_tree(access, page.space, &open)?;
         }
         Ok(frame)

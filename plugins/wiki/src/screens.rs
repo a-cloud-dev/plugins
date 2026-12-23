@@ -30,7 +30,7 @@ mod handlers {
             frame: Frame::plain(&access)?,
             visited: home::visited(&access, 8)?,
             starred: home::starred(&access, 20)?,
-            updated: home::updated(&access, 12)?,
+            updated: home::updated(&access, 6)?,
             drafts: home::drafts(&access, 8)?,
         })
     }
@@ -102,16 +102,8 @@ mod handlers {
         let space = frame::by_key(&access, &key)?;
         let answer = show(&views::SpacePages {
             frame: Frame::in_space(&access, &space)?,
-            nodes: tree::children(&access, space.id, None)?,
         })?;
-        Ok(answer.watch(Subject::new("space", space.id), &["frame", "nodes"]))
-    }
-
-    #[get("/spaces/{key}/children/{parent}", read_only)]
-    fn children(key: String, parent: Id) -> Result<Answer> {
-        let access = Access::load()?;
-        let space = frame::by_key(&access, &key)?;
-        data(&tree::children(&access, space.id, Some(parent))?)
+        Ok(answer.watch(Subject::new("space", space.id), &["frame"]))
     }
 
     #[get("/spaces/{key}/templates", read_only)]
@@ -176,8 +168,13 @@ mod handlers {
     }
 
     #[get("/pages/{id}")]
-    fn page(id: Id, query: Query<TreeQuery>) -> Result<Answer> {
-        views::page(&Access::load()?, id, query.fold)
+    fn page(id: Id) -> Result<Answer> {
+        views::page(&Access::load()?, id)
+    }
+
+    #[put("/pages/{id}/open")]
+    fn open_branch(id: Id) -> Result<Answer> {
+        data(&tree::open(&Access::load()?, id)?)
     }
 
     #[delete("/pages/{id}")]

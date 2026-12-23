@@ -20,10 +20,9 @@ export type Space = {
   watching: boolean
 }
 
-export type TreeRow = { id: number; title: string; emoji: string; depth: number; open: boolean; children: boolean; published: boolean }
 export type Node = { id: number; parent: number | null; title: string; emoji: string; published: boolean; children: boolean }
 export type Crumb = { label: string; path: string }
-export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: TreeRow[]; crumbs: Crumb[] }
+export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: Node[]; crumbs: Crumb[] }
 
 export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null }
 

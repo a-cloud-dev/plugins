@@ -136,7 +136,6 @@ pub struct Search {
 #[acloud::view]
 pub struct SpacePages {
     pub frame: Frame,
-    pub nodes: Vec<Node>,
 }
 
 #[acloud::view]
@@ -252,11 +251,10 @@ fn backlinks(access: &Access, page: Id) -> Result<Vec<Backlink>> {
     Ok(shown.collect())
 }
 
-pub fn page(access: &Access, id: Id, fold: bool) -> Result<Answer> {
+pub fn page(access: &Access, id: Id) -> Result<Answer> {
     let found = access.page(id, Role::View)?;
     let page = found.page;
-    tree::set_open(access, id, !fold)?;
-    let frame = Frame::on_page(access, &page, fold)?;
+    let frame = Frame::on_page(access, &page)?;
     let held = attachments::of(id)?;
     let children = if page.state == "current" {
         tree::children(access, page.space, Some(id))?
@@ -286,7 +284,7 @@ pub fn edit(access: &Access, id: Id) -> Result<Answer> {
     let others = content::other_drafts(id, access.me())?;
     let names = Names::of(others.iter().map(|(person, _)| person))?;
     let answer = show(&EditPage {
-        frame: Frame::on_page(access, &page, false)?,
+        frame: Frame::on_page(access, &page)?,
         id,
         draft: content::edit_state(access, &page)?,
         published: page.published.is_some(),

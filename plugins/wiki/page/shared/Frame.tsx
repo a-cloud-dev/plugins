@@ -1,25 +1,20 @@
 import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Text, Toast, useState, useT, useVisit } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
+import { PageTree, type Typed } from './PageTree.tsx'
 import type { Act } from './act.ts'
 import { named } from './format.ts'
-import { reaches, type FrameData, type TreeRow } from './types.ts'
+import { reaches, type FrameData, type Crumb } from './types.ts'
 
 type Place = 'overview' | 'spaces' | 'search' | 'pages' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
-type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; children?: Parameters<typeof Page>[0]['children'] }
 
-const INDENT = '\u2003'
-
-function branch(row: TreeRow, untitled: string): string {
-  const sign = row.children ? (row.open ? '▾' : '▸') : INDENT
-  return `${INDENT.repeat(Math.min(row.depth, 6))}${sign} ${row.title || untitled}`
-}
-
-function SpaceNav({ frame, at, onAdd }: { frame: FrameData; at: Place; onAdd?: () => void }) {
+function SpaceNav({ frame, at, act, typed, onAdd }: Pick<Props, 'frame' | 'at' | 'act' | 'typed'> & { onAdd: (parent: number | null) => void }) {
   const t = useT()
   const { space, tree, page } = frame
   if (!space) return null
   const base = `/spaces/${space.key}`
+  const canAdd = reaches(space.role, 'edit') && !space.archived
   return (
     <>
       <NavSection title={named(space.emoji, space.name)}>
@@ -28,10 +23,8 @@ function SpaceNav({ frame, at, onAdd }: { frame: FrameData; at: Place; onAdd?: (
         {reaches(space.role, 'admin') ? <NavItem label={t('space.settings')} icon="settings" to={`${base}/settings`} active={at === 'settings'} /> : null}
       </NavSection>
       {tree.length > 0 ? (
-        <NavSection title={t('nav.pages')} action={onAdd ? t('page.new') : undefined} onAction={onAdd}>
-          {tree.map((row) => (
-            <NavItem key={row.id} label={branch(row, t('untitled'))} icon="note" to={`/pages/${row.id}${row.id === page && row.open ? '?fold=true' : ''}`} active={row.id === page} />
-          ))}
+        <NavSection title={t('nav.pages')} action={canAdd ? t('page.new') : undefined} onAction={canAdd ? () => onAdd(null) : undefined}>
+          <PageTree frame={frame} act={act} typed={typed} onAdd={onAdd} />
         </NavSection>
       ) : null}
     </>
@@ -51,15 +44,15 @@ function Keys({ onCreate }: { onCreate?: () => void }) {
   )
 }
 
-export function Frame({ title, lead, frame, at, act, children }: Props) {
+export function Frame({ title, lead, frame, at, act, readable = false, typed, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   const here = frame.space && !frame.space.archived && reaches(frame.space.role, 'edit') ? frame.space : null
   const canCreate = writable.length > 0
-  const start = (space: number) => {
+  const start = (space: number, parent = here?.id === space ? frame.page : null) => {
     open(null)
-    void act.run('post', '/pages', { space, parent: here?.id === space ? frame.page : null, title: '', template: '' })
+    void act.run('post', '/pages', { space, parent, title: '', template: '' })
   }
   const create = () => {
     const only = here ?? (writable.length === 1 ? writable[0] : undefined)
@@ -69,14 +62,14 @@ export function Frame({ title, lead, frame, at, act, children }: Props) {
   const settings = reaches(frame.space?.role, 'admin') ? `/spaces/${frame.space?.key}/settings` : undefined
   const primary = canCreate ? t('page.new') : t('space.new')
   return (
-    <Page title={title} lead={lead} settings={settings}>
+    <Page title={title} lead={lead} settings={settings} width={readable ? 'readable' : 'full'}>
       <NavAction label={primary} icon="plus" onPress={() => (canCreate ? create() : open('space'))} />
       <NavSection>
         <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
         <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />
       </NavSection>
-      <SpaceNav frame={frame} at={at} onAdd={here ? create : undefined} />
+      <SpaceNav frame={frame} at={at} act={act} typed={typed} onAdd={(parent) => (here ? start(here.id, parent) : undefined)} />
       {children}
       {act.message === '' ? null : <Toast message={act.message} />}
       <Keys onCreate={canCreate ? create : undefined} />
@@ -92,6 +85,8 @@ export function Frame({ title, lead, frame, at, act, children }: Props) {
     </Page>
   )
 }
+
+export const placeOf = (crumbs: Crumb[]): string => crumbs.map((crumb) => crumb.label).join(' / ').slice(0, 500)
 
 export function Loading() {
   return <Text tone="muted">{useT()('loading')}</Text>

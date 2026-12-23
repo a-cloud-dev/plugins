@@ -21,7 +21,10 @@ fn a_new_page_is_private_until_published_and_each_publish_makes_a_version() {
     let page = wiki.draft(space, None, "Plan");
     let path = format!("/pages/{page}");
     assert_eq!(wiki.ben().get(&path), Answer::NotFound);
-    assert_eq!(titles(&wiki.props("/spaces/TEAM/pages")["nodes"]), ["Home"]);
+    assert_eq!(
+        titles(&wiki.props("/spaces/TEAM/pages")["frame"]["tree"]),
+        ["Home"]
+    );
     wiki.ada();
     assert!(matches!(
         save(&mut wiki, page, "Plan B", text("first")),

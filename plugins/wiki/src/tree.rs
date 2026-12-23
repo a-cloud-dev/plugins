@@ -8,7 +8,7 @@ use crate::access::{Access, Role};
 
 const MOST_CHILDREN: i64 = 1000;
 const MOST_OPEN: i64 = 200;
-const MOST_ROWS: i64 = 3000;
+const MOST_ROWS: i64 = 2000;
 
 #[data]
 #[derive(Clone, Debug)]
@@ -19,18 +19,6 @@ pub struct Node {
     pub emoji: String,
     pub published: bool,
     pub children: bool,
-}
-
-#[data]
-#[derive(Clone, Debug)]
-pub struct TreeRow {
-    pub id: Id,
-    pub title: String,
-    pub emoji: String,
-    pub depth: i32,
-    pub open: bool,
-    pub children: bool,
-    pub published: bool,
 }
 
 type Row = (Id, Option<Id>, String, String, bool, bool);
@@ -93,19 +81,17 @@ fn opened(access: &Access, space: Id) -> Result<BTreeSet<Id>> {
     Ok(rows.into_iter().map(|(page,)| page).collect())
 }
 
-pub fn set_open(access: &Access, page: Id, open: bool) -> Result<()> {
-    let text = if open {
+pub fn open(access: &Access, page: Id) -> Result<Vec<Node>> {
+    let found = access.page(page, Role::View)?.page;
+    statement(
         "INSERT INTO page_mark (page, person, kind, created_at) VALUES ($1, $2, 'open', $3)
-         ON CONFLICT DO NOTHING"
-    } else {
-        "DELETE FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'open' AND $3::timestamptz IS NOT NULL"
-    };
-    statement(text)
-        .bind(page)
-        .bind(access.me().to_owned())
-        .bind(Timestamp::now())
-        .execute()?;
-    Ok(())
+         ON CONFLICT DO NOTHING",
+    )
+    .bind(page)
+    .bind(access.me().to_owned())
+    .bind(Timestamp::now())
+    .execute()?;
+    children(access, found.space, Some(page))
 }
 
 fn levels(
@@ -135,26 +121,17 @@ fn levels(
     Ok(levels)
 }
 
-pub fn open_tree(access: &Access, space: Id, path: &[Id]) -> Result<Vec<TreeRow>> {
+pub fn open_tree(access: &Access, space: Id, path: &[Id]) -> Result<Vec<Node>> {
     let mut open = opened(access, space)?;
     open.extend(path);
     let mut levels = levels(access, space, &open)?;
-    let mut rows = Vec::new();
-    let roots = levels.remove(&None).unwrap_or_default();
-    let mut waiting: Vec<(Node, i32)> = roots.into_iter().rev().map(|node| (node, 0)).collect();
-    while let Some((node, depth)) = waiting.pop() {
+    let mut waiting = levels.remove(&None).unwrap_or_default();
+    waiting.reverse();
+    let mut nodes = Vec::new();
+    while let Some(node) = waiting.pop() {
         let below = levels.remove(&Some(node.id));
-        rows.push(TreeRow {
-            id: node.id,
-            title: node.title,
-            emoji: node.emoji,
-            depth,
-            open: below.is_some(),
-            children: node.children,
-            published: node.published,
-        });
-        let below = below.into_iter().flatten().rev();
-        waiting.extend(below.map(|child| (child, depth + 1)));
+        waiting.extend(below.into_iter().flatten().rev());
+        nodes.push(node);
     }
-    Ok(rows)
+    Ok(nodes)
 }

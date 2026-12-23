@@ -1,5 +1,4 @@
-import { AppHeader, Button, Empty, List, ListItem, RichText, Row, Section, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
-import { Crumbs } from '../page/Header.tsx'
+import { AppHeader, Button, Empty, List, ListItem, RichText, Row, Section, Spacer, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { changes } from '../shared/changes.ts'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
@@ -84,9 +83,9 @@ export function History({ frame, id, title, role, current, versions, shown, comp
   return (
     <Frame title={fill(t('history.title'), { title })} frame={frame} at="page" act={act}>
       <AppHeader title={fill(t('history.title'), { title })}>
+        <Spacer />
         <Button onPress={() => void visit('get', `/pages/${id}`)}>{t('history.back')}</Button>
       </AppHeader>
-      <Crumbs crumbs={frame.crumbs} />
       {versions.length === 0 ? <Empty icon="clock" title={t('history.empty')} /> : null}
       {versions.length > 1 ? (
         <Row gap={2} wrap>

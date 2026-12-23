@@ -1,14 +1,9 @@
-import { Icon, Image, List, ListItem, RichText, Row, Section, Stack, useT, type Doc, type IconName, type Signal } from '@a-cloud/ui'
+import { Callout, Image, List, ListItem, RichText, Section, useT, type Doc } from '@a-cloud/ui'
 import { reading, type Part } from '../shared/reading.ts'
 import type { Node, Picture } from '../shared/types.ts'
 import { Children } from './Children.tsx'
 
-const PANELS: Record<string, { icon: IconName; signal: Signal }> = {
-  info: { icon: 'note', signal: 'blue' },
-  note: { icon: 'bookmark', signal: 'violet' },
-  warning: { icon: 'flag', signal: 'amber' },
-  success: { icon: 'check', signal: 'green' },
-}
+const TONES: Record<string, 'info' | 'warning'> = { warning: 'warning' }
 
 type Props = { label: string; doc: Doc | null; images?: Picture[]; pages?: Node[] }
 
@@ -28,13 +23,7 @@ function Piece({ part, label, pages }: { part: Part; label: string; pages: Node[
   }
   const inner = part.parts.map((one, at) => <Piece key={at} part={one} label={label} pages={pages} />)
   if (part.kind === 'expand') return <Section title={part.title.slice(0, 500) || '…'}>{inner}</Section>
-  const look = PANELS[part.tone] ?? { icon: 'note' as const, signal: 'blue' as const }
-  return (
-    <Row gap={3}>
-      <Icon icon={look.icon} label={t(`panel.${part.tone}`)} signal={look.signal} framed />
-      <Stack gap={1}>{inner}</Stack>
-    </Row>
-  )
+  return <Callout tone={TONES[part.tone] ?? 'info'}>{inner}</Callout>
 }
 
 export function Reader({ label, doc, images = [], pages = [] }: Props) {

@@ -10,8 +10,8 @@ fn a_new_space_makes_its_creator_admin_and_gets_a_home_page() {
     wiki.space("team", json!({"starter": "team"}));
     let props = wiki.props("/spaces/TEAM/pages");
     assert_eq!(props["frame"]["space"]["role"], "admin");
-    assert_eq!(titles(&props["nodes"]), ["Home"]);
-    assert_eq!(props["nodes"][0]["children"], true);
+    assert_eq!(titles(&props["frame"]["tree"]), ["Home"]);
+    assert_eq!(props["frame"]["tree"][0]["children"], true);
     let home = wiki.home("TEAM");
     assert_eq!(
         wiki.get("/spaces/TEAM"),

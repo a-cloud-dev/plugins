@@ -5,7 +5,14 @@ use acloud::serde_json::{Value, json};
 use kit::{Wiki, is_refused, titles};
 
 fn roots(wiki: &mut Wiki, key: &str) -> Vec<String> {
-    wiki.titles(&format!("/spaces/{key}/pages"), "nodes")
+    let tree = wiki.props(&format!("/spaces/{key}/pages"))["frame"]["tree"].clone();
+    let nodes = tree.as_array().cloned().unwrap_or_default();
+    titles(&json!(
+        nodes
+            .into_iter()
+            .filter(|node| node["parent"].is_null())
+            .collect::<Vec<_>>()
+    ))
 }
 
 fn state(page: i64, wiki: &mut Wiki, target: &str) -> Answer {
@@ -22,7 +29,7 @@ fn the_tree_opens_the_way_to_a_page_and_pages_reorder() {
     let deeper = wiki.page(space, Some(deep), "Deeper", "e");
     let frame = wiki.props(&format!("/pages/{deeper}"))["frame"].clone();
     assert_eq!(titles(&frame["tree"]), ["Home", "A", "Deep", "Deeper", "B"]);
-    assert_eq!(frame["tree"][3]["depth"], 2);
+    assert_eq!(frame["tree"][3]["parent"], json!(deep));
     let crumbs: Vec<&str> = frame["crumbs"]
         .as_array()
         .unwrap()
@@ -292,20 +299,26 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
 }
 
 #[test]
-fn the_tree_stays_open_where_it_was_and_folds_on_request() {
+fn the_tree_holds_the_way_to_the_page_and_the_branches_opened_before() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));
     let a = wiki.page(space, None, "A", "a");
     let b = wiki.page(space, None, "B", "b");
-    wiki.page(space, Some(a), "Under A", "x");
+    let under = wiki.page(space, Some(a), "Under A", "x");
+    wiki.page(space, Some(under), "Deep", "x");
     wiki.page(space, Some(b), "Under B", "y");
-    wiki.props(&format!("/pages/{a}"));
-    let shown = wiki.props(&format!("/pages/{b}"))["frame"]["tree"].clone();
-    assert_eq!(titles(&shown), ["Home", "A", "Under A", "B", "Under B"]);
-    let folded = wiki.props(&format!("/pages/{b}?fold=true"))["frame"]["tree"].clone();
-    assert_eq!(titles(&folded), ["Home", "A", "Under A", "B"]);
-    let later = wiki.props("/spaces/TEAM/pages")["frame"]["tree"].clone();
-    assert_eq!(titles(&later), ["Home", "A", "Under A", "B"]);
+    let tree = |wiki: &mut Wiki, path: &str| wiki.props(path)["frame"]["tree"].clone();
+    let shown = tree(&mut wiki, &format!("/pages/{under}"));
+    assert_eq!(titles(&shown), ["Home", "A", "Under A", "Deep", "B"]);
+    assert_eq!(shown[2]["parent"], json!(a));
+    let plain = tree(&mut wiki, "/spaces/TEAM/pages");
+    assert_eq!(titles(&plain), ["Home", "A", "B"]);
+    let Answer::Data(below) = wiki.put(&format!("/pages/{b}/open"), json!({})) else {
+        panic!("no branch");
+    };
+    assert!(below.contains("Under B") && !below.contains("Under A"));
+    let later = tree(&mut wiki, "/spaces/TEAM/pages");
+    assert_eq!(titles(&later), ["Home", "A", "B", "Under B"]);
 }
 
 #[test]

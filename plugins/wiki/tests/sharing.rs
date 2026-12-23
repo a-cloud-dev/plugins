@@ -34,10 +34,13 @@ fn a_view_restriction_hides_the_page_and_everything_below_it() {
         assert_eq!(cleo.get(&format!("/pages/{id}")), Answer::NotFound);
     }
     assert!(cleo.found("q=harbour").is_empty());
-    assert_eq!(titles(&cleo.props("/spaces/TEAM/pages")["nodes"]), ["Home"]);
     assert_eq!(
-        cleo.data(&format!("/spaces/TEAM/children/{page}")),
-        json!([])
+        titles(&cleo.props("/spaces/TEAM/pages")["frame"]["tree"]),
+        ["Home"]
+    );
+    assert_eq!(
+        cleo.put(&format!("/pages/{page}/open"), json!({})),
+        Answer::NotFound
     );
     assert!(!titles(&cleo.props("/")["updated"]).contains(&"Later".to_owned()));
     let entry = wiki.app.stand_ins().search[&later.to_string()].clone();

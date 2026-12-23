@@ -89,12 +89,6 @@ pub struct PartyHit {
 }
 
 #[data]
-pub struct TreeQuery {
-    #[serde(default)]
-    pub fold: bool,
-}
-
-#[data]
 pub struct TemplateChoice {
     pub template: String,
 }
