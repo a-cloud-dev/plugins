@@ -16,6 +16,7 @@ mod handlers {
     use crate::search::Filter;
     use crate::social::{self, Mark};
     use crate::spaces::{self, SpaceInput};
+    use crate::tasks::{self, TaskFilter};
     use crate::templates::{self, TemplateInput};
     use crate::{
         attachments, details, home, moves, pages, planned, removal, search, tree, versions, views,
@@ -30,11 +31,23 @@ mod handlers {
         let access = Access::load()?;
         show(&views::Home {
             frame: Frame::plain(&access)?,
+            tasks: tasks::list(&access, &TaskFilter::default(), 6)?,
             visited: home::visited(&access, 6)?,
             starred: home::starred(&access, 20)?,
             news: home::news(&access, 8)?,
             begun: home::is_begun(&access)?,
             drafts: home::drafts(&access, 8)?,
+        })
+    }
+
+    #[get("/tasks", read_only)]
+    fn all_tasks(filter: Query<TaskFilter>) -> Result<Answer> {
+        let access = Access::load()?;
+        show(&views::Tasks {
+            frame: Frame::plain(&access)?,
+            tasks: tasks::list(&access, &filter, 200)?,
+            people: tasks::people(&access)?,
+            filter: filter.0,
         })
     }
 

@@ -114,11 +114,18 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
         emoji: row.2,
         space: row.3,
         file: row.4,
-        excerpt: row.5,
+        excerpt: from_a_word(row.5),
         editor: row.6.map(|person| names.name(&person)),
         edited_at: row.7,
     });
     Ok(shown.collect())
+}
+
+fn from_a_word(cut: String) -> String {
+    match cut.strip_prefix('…').and_then(|rest| rest.split_once(' ')) {
+        Some((_, whole)) => format!("… {whole}"),
+        None => cut,
+    }
 }
 
 macro_rules! below {
@@ -166,7 +173,8 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
              CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 0 OR h.rank > 0 THEN NULL
                  ELSE (SELECT a.name FROM attachment a
                        WHERE a.page = h.id AND strpos(lower(a.name), $11::jsonb ->> 0) > 0 LIMIT 1) END,
-             substr(t.body, greatest(strpos(lower(t.body), $11::jsonb ->> 0) - 60, 1), 220),
+             CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 61 THEN '…' ELSE '' END ||
+                 substr(t.body, greatest(strpos(lower(t.body), $11::jsonb ->> 0) - 60, 1), 220),
              h.editor, h.edited_at, h.rank
          FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id
          ORDER BY h.rank DESC, h.edited_at DESC, h.id"
@@ -288,4 +296,16 @@ pub fn editors(access: &Access) -> Result<Vec<PersonRef>> {
         .collect();
     people.sort_by_key(|person| person.name.to_lowercase());
     Ok(people)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::from_a_word;
+
+    #[test]
+    fn an_excerpt_starts_with_a_whole_word() {
+        assert_eq!(from_a_word("…nch the ship".to_owned()), "… the ship");
+        assert_eq!(from_a_word("The ship".to_owned()), "The ship");
+        assert_eq!(from_a_word("…ship".to_owned()), "…ship");
+    }
 }

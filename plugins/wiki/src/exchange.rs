@@ -8,6 +8,7 @@ pub mod handlers {
     use crate::frame;
     use crate::inputs::{BodyInput, LabelInput, On, ReactionInput};
     use crate::social::{self, Mark};
+    use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
 
     #[get("/spaces/{key}/labels", read_only)]
@@ -39,6 +40,19 @@ pub mod handlers {
     fn comment(id: Id, input: Json<CommentInput>) -> Result<Answer> {
         comments::add(&Access::load()?, id, input.0)?;
         Ok(done())
+    }
+
+    #[put("/pages/{id}/status")]
+    fn set_status(id: Id, input: Json<Status>) -> Result<Answer> {
+        status::set(&Access::load()?, id, &input)?;
+        Ok(done())
+    }
+
+    #[get("/spaces/{key}/statuses", read_only)]
+    fn known_statuses(key: String) -> Result<Answer> {
+        let access = Access::load()?;
+        let space = frame::by_key(&access, &key)?.id;
+        data(&status::known(&access, space)?)
     }
 
     #[put("/pages/{id}/tick")]

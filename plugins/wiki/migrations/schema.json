@@ -1,5 +1,5 @@
 {
-  "migration": 5,
+  "migration": 6,
   "floor": 5,
   "tables": [
     {
@@ -386,6 +386,36 @@
       ]
     },
     {
+      "name": "page_status",
+      "columns": [
+        {
+          "name": "page",
+          "type": "i64",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": "wiki_page",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "colour",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
       "name": "page_text",
       "columns": [
         {
@@ -748,6 +778,70 @@
         [
           "person",
           "kind"
+        ]
+      ]
+    },
+    {
+      "name": "task",
+      "columns": [
+        {
+          "name": "page",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "wiki_page",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "item",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "text",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "due",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "is_done",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "index": [
+        [
+          "person",
+          "is_done"
+        ],
+        [
+          "page",
+          "item"
         ]
       ]
     },

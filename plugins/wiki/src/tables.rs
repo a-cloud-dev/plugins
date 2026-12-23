@@ -306,3 +306,26 @@ pub struct CoverPicture {
     pub colour: String,
     pub blob: String,
 }
+
+#[derive(Table)]
+#[table(index(person, is_done), index(page, item))]
+pub struct Task {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    pub item: i32,
+    pub text: String,
+    pub person: Option<String>,
+    pub due: Option<String>,
+    pub is_done: bool,
+}
+
+#[derive(Table)]
+pub struct PageStatus {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    #[unique]
+    pub page: Id,
+    pub text: String,
+    pub colour: String,
+}

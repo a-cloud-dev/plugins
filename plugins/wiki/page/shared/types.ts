@@ -29,6 +29,9 @@ export type Recent = { id: number; title: string; emoji: string; space: string; 
 
 export type SpaceHome = { description: string; changed: Recent[]; keepers: string[] }
 
+export type Status = { text: string; colour: string }
+export type TaskRow = { id: number; page: number; title: string; space: string; version: number; item: number; text: string; person: Person | null; due: string | null; done: boolean; editable: boolean }
+
 export type PageInfo = {
   id: number
   title: string
@@ -46,6 +49,7 @@ export type PageInfo = {
   restricted: boolean
   draft: boolean
   news_since: number | null
+  status: Status | null
   me: string
 }
 

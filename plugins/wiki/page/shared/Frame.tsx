@@ -5,7 +5,7 @@ import type { Act } from './act.ts'
 import { named } from './format.ts'
 import { hasPersonal, reaches, type FrameData } from './types.ts'
 
-type Place = 'overview' | 'spaces' | 'search' | 'pages' | 'trash' | 'settings' | 'page'
+type Place = 'overview' | 'spaces' | 'tasks' | 'search' | 'pages' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
 type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; children?: Parameters<typeof Page>[0]['children'] }
 
@@ -41,6 +41,7 @@ function Keys({ onCreate }: { onCreate?: () => void }) {
       <Hotkey keys="/" label={t('nav.search')} onPress={() => void visit('get', '/search')} />
       <Hotkey keys="g d" label={t('nav.overview')} onPress={() => void visit('get', '/')} />
       <Hotkey keys="g s" label={t('nav.spaces')} onPress={() => void visit('get', '/spaces')} />
+      <Hotkey keys="g t" label={t('nav.tasks')} onPress={() => void visit('get', '/tasks')} />
       {onCreate ? <Hotkey keys="c" label={t('page.new')} onPress={onCreate} /> : null}
     </>
   )
@@ -70,6 +71,7 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, ch
       <NavSection>
         <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
+        <NavItem label={t('nav.tasks')} icon="checklist" to="/tasks" active={at === 'tasks'} />
         <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />
       </NavSection>
       <SpaceNav frame={frame} at={at} act={act} typed={typed} onRelocate={relocate.open} onAdd={(parent) => (here ? start(here.id, parent) : undefined)} />

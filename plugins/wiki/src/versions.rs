@@ -6,7 +6,7 @@ use crate::access::Access;
 use crate::document::{Extract, extract};
 use crate::names::{Names, PersonRef};
 use crate::tables::{NewPageLink, NewPageVersion, PageLink, PageVersion, WikiPage};
-use crate::{content, index};
+use crate::{content, index, tasks};
 
 pub const RESTORED: &str = "restored:";
 pub const IMPORTED: &str = "imported:";
@@ -62,6 +62,7 @@ pub fn write(
     .bind(now)
     .execute()?;
     write_links(page.id, &found)?;
+    tasks::write(page.id, doc, number == 1)?;
     index::write_text(page.id, title, &found.text)?;
     Ok((number, found))
 }

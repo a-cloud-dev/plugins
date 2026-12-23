@@ -4,9 +4,10 @@ import { useAct, type Act } from '../shared/act.ts'
 import { named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { ShortRow } from '../shared/SpaceRow.tsx'
-import { hasPersonal, reaches, type FrameData, type Recent, type Space } from '../shared/types.ts'
+import { TaskItem } from '../shared/TaskItem.tsx'
+import { hasPersonal, reaches, type FrameData, type Recent, type Space, type TaskRow } from '../shared/types.ts'
 
-export type HomeData = { frame: FrameData; visited: Recent[]; starred: Recent[]; news: Recent[]; drafts: Recent[]; begun: boolean }
+export type HomeData = { frame: FrameData; tasks: TaskRow[]; visited: Recent[]; starred: Recent[]; news: Recent[]; drafts: Recent[]; begun: boolean }
 
 function NextSteps({ space, act }: { space: Space; act: Act }) {
   const t = useT()
@@ -15,6 +16,21 @@ function NextSteps({ space, act }: { space: Space; act: Act }) {
       <List label={t('next')}>
         <ListItem title={t('next.write')} description={t('next.write.body')} leading={[{ kind: 'icon', icon: 'edit', label: t('page') }]} onPress={() => void act.run('post', '/pages', { space: space.id, parent: null, title: '', template: '' })} />
         {reaches(space.role, 'admin') && !space.personal ? <ListItem title={t('next.people')} description={t('next.people.body')} leading={[{ kind: 'icon', icon: 'people', label: t('people.group') }]} to={`/spaces/${space.key}/settings`} /> : null}
+      </List>
+    </Section>
+  )
+}
+
+function MyTasks({ tasks, act }: { tasks: TaskRow[]; act: Act }) {
+  const t = useT()
+  if (tasks.length === 0) return null
+  return (
+    <Section title={t('home.tasks')}>
+      <List label={t('home.tasks')}>
+        {tasks.slice(0, 5).map((task) => (
+          <TaskItem key={task.id} task={task} act={act} />
+        ))}
+        {tasks.length > 5 ? <ListItem title={t('home.allTasks')} to="/tasks" /> : null}
       </List>
     </Section>
   )
@@ -84,7 +100,7 @@ function LeftOff({ pages }: { pages: Recent[] }) {
   )
 }
 
-export function Home({ frame, visited, starred, news, drafts, begun }: HomeData) {
+export function Home({ frame, tasks, visited, starred, news, drafts, begun }: HomeData) {
   const t = useT()
   const act = useAct()
   const [creating, setCreating] = useState(false)
@@ -102,6 +118,7 @@ export function Home({ frame, visited, starred, news, drafts, begun }: HomeData)
           <Stack gap={6}>
             {!begun && first ? <NextSteps space={first} act={act} /> : null}
             <LeftOff pages={visited} />
+            <MyTasks tasks={tasks} act={act} />
             <News pages={news} />
             <Pages title={t('home.drafts')} pages={drafts} edit />
           </Stack>

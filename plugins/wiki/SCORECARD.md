@@ -1,81 +1,101 @@
 # Score card of the wiki
 
-Yardstick: Confluence Cloud, as described in Atlassian's public help. State of 2026-12-23.
+Yardstick: Confluence Cloud, the real product, as its public help describes it. State of 2026-12-23.
 
-**How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. *Works* needs a proof: a test in `tests/` (real PostgreSQL, no mocks of own code), a test in `page/`, or a **run**, a scripted browser session on a real a.cloud. *Part* and *missing* say what is not there. `CR n` is an entry in `CORE-REQUESTS.md`.
+**How to read it.** Every line names a function of Confluence. Weight 3 is used daily, 2 weekly, 1 rarely. *Better*, *equal* and *worse* compare what a user can do and how many steps it takes. A proof is a test in `tests/` (real PostgreSQL, no mocks of own code), a test in `page/`, or a **run**, a scripted browser session on a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`.
 
-Pages of the public help that were read: create, edit and publish; delete, restore or purge; restrictions; move, copy and hide; search; shortcuts and autocomplete. Everything else about Confluence below comes from the titles of its help index and from general knowledge of the product, and is not checked line by line.
+**What the comparison rests on.** There was no Confluence account, so nothing was tried or timed there. The letter in the column *Help* names the page of `support.atlassian.com/confluence-cloud/docs/` a line comes from. A line with **–** is not covered by a page that was read; it comes from titles in the help index or from general knowledge, and its verdict is an estimate.
+
+| | Page of the help | | Page of the help |
+| --- | --- | --- | --- |
+| a | create-edit-and-publish-a-page | k | restore-archived-pages-to-the-page-tree |
+| b | insert-elements-into-a-page | l | use-labels-to-organize-your-content |
+| c | keyboard-shortcuts-markdown-and-autocomplete | m | use-folders-to-organize-your-work |
+| d | comment-on-pages-and-blog-posts | n | add-a-status-to-your-page-or-blog |
+| e | search-for-pages-and-posts | o | add-a-reaction-to-any-content |
+| f | delete-restore-or-purge-a-page | p | use-home-to-jump-into-work-and-see-whats-happening |
+| g | move-copy-and-hide-pages, archive-pages | q | set-up-your-space-homepage |
+| h | add-or-remove-page-restrictions | r | create-a-page-from-a-template, create-a-template |
+| i | share-content-outside-your-space-with-access-links, make-a-space-public-with-anonymous-access | s | import-content-into-confluence-cloud, export-content-to-word-pdf-html-and-xml |
+| j | watch-pages-spaces-and-blogs, subscribe-to-email-notifications | t | insert-the-task-report-macro, add-action-items-and-mentions |
+| | | u | view-insights-on-pages |
 
 ## 1. Functions
 
 ### Pages
 
-| Weight | Function | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Create a page, empty at once, cursor in the title | works | run 1, `a_new_page_opens_empty_and_takes_a_template_until_it_is_published` |
-| 3 | Write: headings, lists, checklist, table, panel, expand, code, contents, status, date, picture by paste or drop | works | runs 2 and "picture in text", `pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown` |
-| 3 | Draft saved by itself, private to its author | works | run 2, `drafts_are_private_and_publishing_over_a_newer_version_asks_first` |
-| 3 | Lost connection: the text stays and is saved when it returns | works | run "states", `page/draft.test.ts` |
-| 3 | Publish, publish with a note, without notifying watchers | works | runs 3 and 4 |
-| 3 | Edit together at the same moment with cursors | **missing** | CR 9, plan in section 8. Instead: own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`, run "conflict" |
-| 3 | Page tree: levels, emoji, stays open, new page inside, menu per page, drag to move or reorder, arrow keys | works | runs "tree" and "menu", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
-| 2 | Move, reorder, move to another space | works | runs 8 and "tree", `pages_move_with_their_children_only_with_edit_rights_on_both_sides`. On a phone pages move with the dialog, which puts them last |
-| 2 | Copy, also with child pages | works | `copying_takes_children_labels_and_files_along` |
-| 2 | Templates: twelve built in, in both languages, in groups (meetings, planning, decisions, guides, own), with a search and a preview of the page beside the list; own ones per space | works | `templates_make_pages_and_belong_to_one_space`, `page/page.test.ts`, run "tpl" |
-| 2 | Tick a checklist item while reading | **missing** | CR 3. Edit, tick, publish. The server is ready: `PUT /pages/{id}/tick` changes the page without a version and without telling anybody, `a_tick_changes_the_page_but_makes_no_version_and_tells_nobody` |
-| 2 | Archive, trash, restore, delete for good | works | run 10, `trash_and_archive_take_the_subtree_along_and_restore_brings_it_back`, `old_trash_is_emptied_every_day` |
-| 2 | Child pages in the text, link to a page | part | `page/page.test.ts`. The search for a page is a dialog from the menu, not in the slash menu: CR 3 |
-| 1 | Emoji, cover, full width | works | `the_look_labels_reactions_and_marks_of_a_page_are_kept`, run "cover". A cover is an own drawing in one of eight colours or a picture attached to the page |
-| 1 | Publish at a set time | works | done in a running a.cloud: planned 8 seconds ahead, published on time in the name of the author. `a_draft_is_published_at_the_planned_time`, `a_planned_draft_waits_when_the_page_or_the_right_changed`, `a_plan_can_be_taken_back_and_lies_in_the_future`. A restart of the server can stop it: CR 10 |
-| 1 | Blog posts | **missing** | was not in the former app; a space for news does the same job for small teams |
-| 1 | Whiteboards, databases, automation | **missing** | products of their own; a.cloud has diagrams, tables and flows as other plugins |
+| Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
+| --- | --- | --- | --- | --- |
+| 3 | Create a page | a | **better** | one key or one click, empty at once, cursor in the title; there two steps. Run 1, `a_new_page_opens_empty_and_takes_a_template_until_it_is_published` |
+| 3 | Write: headings, lists, action items, table, panel, expand, code, quote, contents, status, date, emoji, pictures | b, c | equal | runs 2 and "picture in text", `pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown`. Decision items, layouts in columns and charts from a table are missing |
+| 3 | Draft saves itself | a | equal | run 2, `drafts_are_private_and_publishing_over_a_newer_version_asks_first`. After a lost connection the text stays and is saved later: run "states", `page/draft.test.ts` |
+| 3 | Publish with a note, with or without telling watchers | a | **better** | one click, the note is optional; there a window with place and access comes first. Runs 3 and 4 |
+| 3 | Publish with `Ctrl+Enter` | c | **worse** | the text keeps that key: CR 3 |
+| 3 | Up to 30 people write in one page at once | a | **worse** | the largest gap. Own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`. Waits for CR 9, plan in section 8 |
+| 3 | Page tree: levels, emoji, stays open, new page inside, drag | g | equal | runs "tree" and "menu", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
+| 3 | Tick an action item while reading | t | equal | one click, 82 ms until it is saved, no new version, nobody is told. Run "tick" (six fast clicks on two items all kept), `a_tick_changes_the_page_but_makes_no_version_and_tells_nobody`. With the mouse only: CR 3 |
+| 2 | Tasks: who does it, by when, a list of the own ones, a report by space, person and state | t | equal | mention a person in an item and add a date. "Tasks" lists the own ones, or everybody's, by day, late ones in red, and ticks them on the spot; the first five stand on the overview. `a_task_belongs_to_the_person_in_its_line_and_the_earliest_day_comes_first`, `tasks_on_pages_one_may_not_see_stay_hidden`, run "tasks". There the report also filters by label, author and date and can stand inside a page |
+| 2 | Status of a page with a colour, ready ones and own ones | n | equal | two clicks. Four ready ones, own ones up to 24 letters, offered again in the space. `a_status_is_set_by_those_who_may_edit_and_offered_again_in_the_space`, run "tasks". Two things differ: here everybody in the space is offered own ones, there only the author; there it is set while writing |
+| 2 | Move, reorder, to another space | g | **better** | one drag, or Shift and an arrow key, for whoever may edit on both sides; there about five steps with the window and rights of an administrator. `pages_move_with_their_children_only_with_edit_rights_on_both_sides` |
+| 2 | Copy, also with child pages | g | equal | `copying_takes_children_labels_and_files_along` |
+| 2 | Templates | r | equal | twelve in two languages, in groups, with search and preview; own ones per space, saved from a page by whoever may edit, there by administrators. There are many more ready ones, variables, and labels in a template. `templates_make_pages_and_belong_to_one_space` |
+| 2 | Archive and restore | g, k | **better** | with everything below; there only in the Premium plan. `trash_and_archive_take_the_subtree_along_and_restore_brings_it_back` |
+| 2 | Trash: restore, delete for good | f | **better** | whoever may edit restores, with the child pages, in the old place; there an administrator does, and the page returns to the top of the space without the rights it had from above. Run 10, `a_page_never_comes_back_without_the_restriction_from_above` |
+| 2 | List of child pages, link to a page, inside the text | b | **worse** | from a menu, not from the slash menu: CR 3. Excerpts, included pages, and lists by label are missing: CR 3 |
+| 1 | Folders | m | equal | a page with pages below does the same; there is no kind of its own without a text |
+| 1 | Emoji, cover, full width | q | equal | `the_look_labels_reactions_and_marks_of_a_page_are_kept`, run "cover" |
+| 1 | Publish at a set time | a | equal | `a_draft_is_published_at_the_planned_time`, `a_planned_draft_waits_when_the_page_or_the_right_changed` |
+| 1 | Blog posts, whiteboards, databases, automation | – | **missing** | a space for news does the work of a blog for small teams. The others are products of their own; a.cloud has them as other plugins |
+| 1 | Write without a connection | – | **worse** | only a page that is open already goes on |
 
 ### Versions
 
-| Weight | Function | State | Proof or gap |
-| --- | --- | --- | --- |
-| 2 | List of versions, look at one | works | run 9 |
-| 2 | Compare two versions | works | word by word, `a_changed_paragraph_shows_its_changed_words`, `long_unchanged_stretches_are_folded`, `page/changes.test.ts`. Formatting and pictures are not compared |
-| 1 | See on the page that others changed it since the last visit, with a way to the changes | works | `a_page_says_when_others_changed_it_since_the_last_visit` |
-| 2 | Restore a version | works | run 9, `restoring_a_version_publishes_it_again` |
+| Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
+| --- | --- | --- | --- | --- |
+| 2 | List of versions, look at one | a | equal | run 9. Deleting a single version is missing |
+| 2 | Compare two versions | a | equal | word by word, `a_changed_paragraph_shows_its_changed_words`, `page/changes.test.ts`. Formatting and pictures are not compared |
+| 2 | Restore a version as a new one | a | equal | run 9, `restoring_a_version_publishes_it_again` |
+| 2 | See what changed since the last visit | – | **better** | a mark on the page and on the overview leads straight to the comparison. No page of the help that was read has it. `a_page_says_when_others_changed_it_since_the_last_visit` |
 
 ### Working with others
 
-| Weight | Function | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Comments, replies, resolve, reopen, edit, delete | works | run 5, `comments_form_threads_that_are_resolved_and_reopened` |
-| 3 | Comment on a passage | part | a comment can quote words of the page; it does not start from the selection and the words are not marked: CR 3 |
-| 3 | Mention people | works | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
-| 3 | Notifications | part | reach people with a grant of their own; in a space open to everyone nobody else: CR 1 |
-| 3 | New comments and versions appear by themselves | works | run "live": comment, version, title in the tree and label of someone else after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Whoever loses the right while reading gets an unclear message: CR 2 |
-| 2 | Watch a page or space, star, reactions, labels | works | run 6, `the_look_labels_reactions_and_marks_of_a_page_are_kept` |
-| 2 | Attachments with download | works | run "attach". Dropping a file beside the text: CR 6 |
-| 1 | Reading time | works | shown from two minutes on, `page/page.test.ts` |
-| 1 | Views, who has seen a page | **missing on purpose** | see the fifth review in section 6 |
+| Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
+| --- | --- | --- | --- | --- |
+| 3 | Comments with replies, resolve, reopen, edit, delete | d | equal | run 5, `comments_form_threads_that_are_resolved_and_reopened` |
+| 3 | Comment on a passage, also on a picture | d | **worse** | a comment can quote words of the page; it does not start from the selection and the words are not marked: CR 3 |
+| 3 | Mention people | t | equal | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
+| 3 | Notifications of mentions, tasks and watched pages | j | equal | also for people who are in only because the space is open to everyone: `whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others`. A summary once a day is missing |
+| 3 | Changes of others appear by themselves | a | equal | run "live": comment, version, title in the tree and label after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Text appears when it is published, there while it is typed |
+| 2 | Watch a page or a space | j | equal | one key, `w`, as there |
+| 2 | Labels | l | equal | run 6 |
+| 2 | Reactions | o | equal | six kinds, on pages. On comments they are missing |
+| 2 | Attachments | b | equal | run "attach". Dropping a file beside the text: CR 6 |
+| 1 | Reading time | u | equal | from two minutes on, `page/page.test.ts` |
+| 1 | Who has seen a page, and how often | u | **missing on purpose** | it watches colleagues while they read. There it needs a paid plan |
 
 ### Finding
 
-| Weight | Function | State | Proof or gap |
-| --- | --- | --- | --- |
-| 3 | Search titles and texts while typing, by beginnings of words | works | run 7, `search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first` |
-| 3 | Filter by space, label, time, person, titles only | works | `search_filters_and_ignores_trash_and_drafts` |
-| 2 | Filter by part of the tree; find a page by the name of a file on it | works | `search_stays_below_a_page_and_knows_the_names_of_files` |
-| 1 | Search inside files | **missing** | waits for CR 8 |
-| 3 | Start page: the pages visited last as cards with space and time, then what others changed since the own last visit, a click leads to the comparison, then drafts; spaces and starred pages beside it | works | `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else`, pictures in 1440, 768 and 375 |
-| 3 | Home page of a space: cover, description, pages, recently changed, who looks after it | works | `the_home_page_shows_the_space_its_changes_and_who_looks_after_it`. People who are in only because the space is open to everyone do not see who looks after it: CR 1 |
-| 2 | Pages in the search of the whole cloud | part | run "global search"; not for people without a grant of their own: CR 1 |
+| Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
+| --- | --- | --- | --- | --- |
+| 3 | Search while typing | e | equal | run 7, `search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first`. When it finds little, other forms of the word count too ("ships" finds "ship"): run "forms". There the words found are marked in the result |
+| 3 | Filters: space, person, label, time, below a page, titles only | e | equal | `search_filters_and_ignores_trash_and_drafts`, `search_stays_below_a_page_and_knows_the_names_of_files`. There several people or labels at once, and kinds of content |
+| 3 | Home: go on where one stopped, news, drafts, starred | p, e | equal | visited pages with space and time, own tasks, then what others changed, drafts, starred pages. `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else`. What is popular and following people are missing |
+| 3 | Home page of a space | q | **better** | cover, description, pages, recently changed and who looks after it stand there at once; there one builds it from macros. `the_home_page_shows_the_space_its_changes_and_who_looks_after_it`. There it is freer |
+| 2 | Search over the whole site | e | equal | run "global search", also for those who are in through everyone |
+| 1 | Search inside files | e | **missing** | waits for CR 8 |
 
 ### Spaces and rights
 
-| Weight | Function | State | Proof or gap |
-| --- | --- | --- | --- |
-| 2 | Create, change, archive, delete a space; personal space | works | `tests/spaces.rs` |
-| 3 | Roles for people, groups and "Everyone", who stands in the list of access like a person; a revoked right ends at once | works | `people_groups_and_everyone_get_the_role_they_were_given`, `a_revoked_right_ends_at_once` |
-| 3 | Restrict reading or editing of a page and all below it | works | run "restrict", `a_view_restriction_hides_the_page_and_everything_below_it`, `an_edit_restriction_lets_others_read_and_comment_but_not_change`, `everyone_in_a_restriction_opens_the_page_again` |
-| 1 | Ask for access to a locked page | **missing** | the page answers as if it did not exist, on purpose |
-| 2 | Export a page, a branch or a space | part | a zip archive with one file per page in folders like the tree, pictures and files beside them, links that still work, as web pages or Markdown: `a_space_leaves_as_an_archive_and_comes_back_whole`, `only_a_branch_and_only_visible_pages_leave`; checked with `unzip -t`. Also one long file for reading and printing, 200 pages in a file. PDF and Word wait for CR 8 |
-| 2 | Import a whole space | works, see below | zip archives of this wiki, folders of Markdown (`an archive of 2,000 pages`, section 4), the HTML export and the XML export of a Confluence space |
-| 1 | Import single files | works | Markdown, HTML and text, several at once: `markdown_files_become_pages_for_those_who_may_write`. Word waits for CR 8 |
+| Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
+| --- | --- | --- | --- | --- |
+| 3 | Rights for people, groups and everyone | i | equal | four roles, `people_groups_and_everyone_get_the_role_they_were_given`, `a_revoked_right_ends_at_once`. Own roles are missing |
+| 3 | Restrict who sees or edits a page | h | **better** | reading *and* editing hold for everything below; there editing does not, and the free plan has none of it. `a_view_restriction_hides_the_page_and_everything_below_it`, `an_edit_restriction_lets_others_read_and_comment_but_not_change` |
+| 2 | Links for people without a right or an account | i | **missing** | a plugin cannot offer a public page: CR 13. There it needs a paid plan |
+| 1 | Ask for access | h | **missing** | a locked page answers as if it did not exist, so nobody learns its name |
+| 2 | Create, change, archive, delete a space; personal space | – | equal | `tests/spaces.rs` |
+| 2 | Export | s | **worse** | a zip archive of web pages or Markdown, with folders like the tree, pictures, files and working links, for whoever may read; there for administrators. `a_space_leaves_as_an_archive_and_comes_back_whole`. PDF and Word wait for CR 8 |
+| 2 | Import of documents | s | **worse** | Markdown, HTML and text, several at once: `markdown_files_become_pages_for_those_who_may_write`. Word and Google Docs are missing: CR 8 |
+| 1 | Move a whole space in | s | equal | a zip of this wiki, folders of Markdown, the HTML and the XML export of a Confluence space, see below |
 
 **What the import from Confluence takes over:** tree and order, titles, texts, headings, lists, task lists, tables with joined cells, code, info, tip, note and warning boxes, panels, expand, status, dates, table of contents, child pages, links between pages, links to old addresses with a page number, pictures, attached files (up to 25 MB each) and, from XML, labels. **Not taken over:** comments, old versions, restrictions, mentions of people. Blog posts become ordinary pages at the top, other macros keep only their text. Macros, mentions and pictures that did not come along are listed by page at the end, with a link to the page; comments, old versions and restrictions are not listed. A text that is too long for one page goes on in pages below. The import can be taken back with one step. Nobody is notified, and the pages do not fill the overview of others.
 Proof: `a_web_export_of_confluence_is_brought_in`, `an_xml_export_of_confluence_is_brought_in`, `a_very_large_export_is_unpacked_in_steps`, `a_right_that_was_taken_away_stops_the_work`, `broken_markup_never_makes_a_broken_page`, `what_is_no_archive_or_holds_no_pages_is_named`.
@@ -83,7 +103,7 @@ Proof: `a_web_export_of_confluence_is_brought_in`, `an_xml_export_of_confluence_
 
 ## 2. The ten most frequent tasks
 
-Clicks and keys, without the typing of the text itself. Ours are counted from the scripts of the runs. The help of Confluence gives steps but no counts, so its column counts the steps the help names; *not stated* where the page read does not name them. Seconds in Confluence could not be measured, there is no account to measure with.
+Clicks and keys, without the typing of the text itself. Ours are counted from the scripts of the runs. The right column counts the steps the help names; *not stated* where the page read does not name them.
 
 | Task | Wiki | Confluence, steps in its help |
 | --- | --- | --- |
@@ -98,18 +118,19 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Lock a page for one person | 4 (menu, Restrict, person, Save) | 4 or more (Share, access, Restricted, person) |
 | Restore from the trash | 2 (Trash in the side column, Restore) | 5 (menu, settings, Content, Trash, Restore), administrators only |
 
-The comment takes one click less than before, because the field has the focus when it opens (run "menu").
+| Tick an item | 1 | 1 |
+| Give a page a status | 2 (Add status, choice) | 2, while writing |
+
+No task takes more steps than there, where the help states them.
 
 ## 3. Clearly better
 
-1. **Publishing and creating take one step** each, where the yardstick asks for a place and access in a window first.
-2. **Whoever may edit a page can bring it back from the trash**, with its child pages and in its old place, as long as the page above it is there. In the yardstick only administrators can, and the page returns to the top of the space.
-   Proof: run 10, `trash_and_archive_take_the_subtree_along_and_restore_brings_it_back`.
-3. **Restrictions on editing hold for everything below a page.** In the yardstick only those on reading do.
-   Proof: `an_edit_restriction_lets_others_read_and_comment_but_not_change`.
-4. **A space leaves as an archive that comes back whole.** The web pages open in every browser without a server, links and pictures included, the same archive can be imported into another space, and an import can be taken back with one step.
-   Proof: `a_space_leaves_as_an_archive_and_comes_back_whole`, run "zip".
+1. **Creating and publishing take one step** each, where Confluence asks for the kind of page, and for a place and access, first.
+2. **Whoever may edit a page brings it back from the trash,** with its child pages and in its old place. In Confluence an administrator has to, and it returns to the top of the space. Proof: run 10.
+3. **Restrictions on editing hold for everything below a page.** In Confluence only those on reading do. Proof: `an_edit_restriction_lets_others_read_and_comment_but_not_change`.
+4. **A space leaves as an archive that comes back whole,** for everyone who may read it, and an import can be taken back with one step. Proof: `a_space_leaves_as_an_archive_and_comes_back_whole`, run "zip".
 5. **A page moves with Shift and an arrow key** in the tree, without a window. Proof: run "tree".
+6. **One click shows what others changed since the last visit.** Proof: `a_page_says_when_others_changed_it_since_the_last_visit`.
 
 ## 4. Speed
 
@@ -143,6 +164,10 @@ First view, from the address until the page can be used: middle 0.3 to 0.6 s, sl
 Opening a page took 81 before. One query now asks for marks, labels, reactions, draft and news together, the child pages come from the tree, the names are looked up once, and the known labels are loaded when labels are edited. That is 167 statements in the database, counted with those of the platform, instead of 263.
 
 **Not reached:** every middle is below 100 ms, but the second slowest call of restricting a page with 20 below it takes 166 ms. The first view after a restart of the plugin takes longer than a second.
+
+### Tasks
+
+Measured on 2026-12-23 with 20,000 tasks on 10,000 pages, on a build of `acloud-plugin dev` with a.cloud 6496f3cd, 15 calls each, middle and second slowest in milliseconds. A member: overview 89 and 100, own tasks 56 and 62, everybody's 65 and 69, done ones 55 and 61. An administrator: overview 50 and 59, own tasks 34 and 43, everybody's 72 and 81. The other tables of this section were measured before the move to 6496f3cd.
 
 ### A large space: 10,000 pages, six levels deep
 
@@ -193,20 +218,23 @@ Every screen was looked at in pictures: start, spaces, all pages, page, editor, 
 | 768 | all | all, German |
 | 375 | all | all, German |
 
+The new screen of tasks was looked at with 1440 light in English, 768 dark and 375 dark in German; the status at 1440 light and 375 dark.
+
 States: empty (trash, new page, templates), missing page, lost connection while writing and publishing, slow connection (the page before stays until the next one is there).
 
-Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search, trash, export and the result of an import at 1440 light; start, home page of a space, settings and a page with comments were checked again after the fifth review. The first 45 stops of Tab on each of them all have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
+Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search, trash, export and the result of an import at 1440 light; start, home page of a space, settings and a page with comments were checked again after the fifth review, start, home page, tasks and a page with comments after the move to a.cloud 6496f3cd. The first 45 stops of Tab on each of them all have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
 
 Found this way and corrected: red and green in the comparison that were too pale to read, a raw "failed 0" when the connection was lost, saving that did not start again after a failed publish, cut lines in the comparison, exports without their pictures, numbered lists exported without numbers.
 
 ## 6. What a strict reviewer who prefers Confluence would say
 
 - "I cannot see my colleague type." True, and the largest gap: CR 9.
+- "I select a sentence and cannot comment on it." True: CR 3.
 - "I cannot publish with Ctrl+Enter." True, the text and the title keep that key: CR 3.
+- "Where are my macros?" Child pages, contents, panels and expand are there. Excerpts, included pages, lists by label and columns are not: CR 3.
+- "I cannot send a page to a customer." True: CR 13. An export is a file, not a link.
 - "The tree does not show where I am when I come from the search." True: CR 4.
-- "The text comes after the frame of the page, and pushes the child pages down." Up to 0.3 s later, measured in four openings: CR 3.
-- "I tick my tasks on the page." Not here yet: CR 3.
-- "Reading does not look exactly like writing." It does now, for every kind of block; only the tool bar moves the text by some lines.
+- "I cannot tick a task with the keyboard." On the page not, in the list of tasks yes: CR 3.
 
 A strict reviewer also read the whole code without knowing its reasons and found 15 faults. All are corrected, most with a test in `tests/branches.rs`:
 
@@ -220,53 +248,17 @@ A strict reviewer also read the whole code without knowing its reasons and found
 - A comment on a private page told its title to the person mentioned. `a_note_on_a_private_page_tells_nobody`
 - **Without a test of their own:** the nightly emptying of the trash failed on restricted pages (the test app does not refuse what the server refuses to jobs); two moves at the same moment could make a circle; more than 300 spaces; lost answers that looked like empty lists; typing after a refused discard.
 
-Third review (2026-12-23), point by point:
+The reviews of the lead session, what is open:
 
-| Point | State | Proof |
-| --- | --- | --- |
-| 1. The tree shows where I am | part | pages below the home page stand on the first level, marked and in view after creating, also after a reload; deeper pages wait for the platform (CR 4). Run "r3", `front.test.ts` |
-| 2. Comments start at the text | open | waits for the selection and marks in `RichText` (CR 3) |
-| 3. The comment field looks like a field | part | picture of the person beside it, on top of the panel, newest comment below it, `Ctrl+Enter` sends; the edge is missing (CR 3) |
-| 4. Phone | done | an address shows the page, a tap opens the panel, "back" closes it. Run "r3" at 375 |
-| 5. "Home" once | done | the bar names the space, the pages above are links over the title, the home page stands in the tree only |
-| 6. Texts, news | done | all texts read again, 20 taken out, 13 rewritten; the overview shows twelve changes of others with "New" or "Changed" since the own last visit. `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else` |
-| 7. Speed of a page | done | 81 to 40 ms, section 4 |
-
-Fourth review (2026-12-23), point by point:
-
-| Point | State | Proof |
-| --- | --- | --- |
-| 1. Comments at a passage | prepared | a comment keeps its words and its block, the page gets both back. Left for the day the element arrives: hand `passages` to `RichText`, take the choice of words out of the panel |
-| 2. Ticking while reading | prepared | `PUT /pages/{id}/tick` with version, number of the item and state; who ticked what is kept in a table of its own. Left: connect `onCheck` |
-| 3. Link while typing `[[` | prepared | `GET /find/pages?q=` answers with title and space in 37 ms (middle of 15, up to 61), the dialog uses it already. Left: connect `onPagesearch` |
-| 4. Writing together | planned | section 8 |
-| 5. Share with everyone, search, `db::attempt` | waits | CR 1 and 7 |
-| 6. Overview | done | section 1, *Finding* |
-| 7. Templates | done | twelve, with a preview |
-| 8. Import and export | done, without a real export | section 1, *Spaces and rights* |
-| 9. Large | measured | section 4; search is at the limit |
-
-Fifth review (2026-12-23), point by point:
-
-| Point | State | Proof |
-| --- | --- | --- |
-| "Everyone" as a real case | done, but not built with the coming SDK | "Everyone" stands in the list of access of a space, with a role that can be changed or taken away, and in the restrictions of a page. `Grantee::Everyone` is not in the public SDK (25bc533), so the case is caught by a branch for unknown grantees that should build with both; **that was not tried**. Left: hand it to the platform as a real share, then notifications and search reach these people too (CR 1) |
-| 1. Overview | done | section 1, *Finding*; pictures at 1440 light, 768 dark, 375 |
-| 2. Templates | done | groups, search, preview |
-| 3. Comments panel | done, half waits | one heading. "Quote words from the page" goes when comments on a passage arrive |
-| 4. Home page of a space | done | section 1, *Finding* |
-| 5. Reading | decided, below | |
-| 6. Measured with 10,000 pages, six levels | done | section 4 |
-
-**What is worth showing while reading:**
-
-- **Reading time: yes,** from two minutes on. It answers "now or later?" before one starts. On short pages it would only be one more line. 200 words a minute, counted in the browser from the text.
-- **Number of views: no.** It says nothing about whether a page is right or still needed, and it was taken out after the third review for that reason. The search needs no such number either, it ranks by title and by the date of the change.
-- **Who has seen a page: no.** It watches colleagues while they read, and in Germany a works council would have a say in it. Whoever needs to know that somebody read a page can mention the person, or ask for a reaction. For instructions that must be confirmed, an own function with a visible "I have read this" would be the honest way; it was not in the former app.
+| Review | Open point |
+| --- | --- |
+| Third | deeper pages in the tree (CR 4), comments from the text and the edge of the comment field (CR 3) |
+| Fourth | comments at a passage and links while typing `[[` are prepared on the server and wait for the element (CR 3); writing together is planned in section 8 |
+| Fifth | "Quote words from the page" goes when comments on a passage arrive. "Everyone" is a real share since a.cloud 6496f3cd |
 
 ## 7. Verdict
 
-Not finished. All functions of the former app but PDF and Word work. What is open with weight 3 waits for the platform: writing together, comments from the selection, notifications in spaces open to everyone.
+Not finished. Of the 50 functions above, counted without weight: 8 better, 30 equal, 7 worse, 5 missing. Worse with weight 3 are three, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`.
 
 ## 8. Plan: writing together
 

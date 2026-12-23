@@ -18,9 +18,13 @@ pub struct TickInput {
     pub done: bool,
 }
 
+pub fn is_done(node: &Value) -> Option<bool> {
+    let mark = node["attrs"]["list"]["text"].as_str()?;
+    (mark == OPEN || DONE.contains(&mark)).then_some(mark != OPEN)
+}
+
 fn find<'a>(node: &'a mut Value, left: &mut usize) -> Option<&'a mut Value> {
-    let mark = node["attrs"]["list"]["text"].as_str().unwrap_or_default();
-    if mark == OPEN || DONE.contains(&mark) {
+    if is_done(node).is_some() {
         if *left == 0 {
             return Some(node);
         }
@@ -45,13 +49,13 @@ pub fn tick(access: &Access, id: Id, input: &TickInput) -> Result<()> {
     let mut version = versions::find(id, input.version)?;
     let mut left = input.item;
     let item = find(&mut version.doc.0, &mut left).ok_or_else(Error::not_found)?;
-    let is_done = item["attrs"]["list"]["text"] != OPEN;
-    if is_done == input.done {
+    if is_done(item) == Some(input.done) {
         return Ok(());
     }
     item["attrs"]["list"]["text"] = json!(if input.done { DONE[0] } else { OPEN });
     let text = text_of(item).chars().take(MOST_TEXT).collect();
     version.update()?;
+    crate::tasks::ticked(id, input.item, input.done)?;
     crate::tables::Tick::insert(NewTick {
         page: id,
         version: input.version,

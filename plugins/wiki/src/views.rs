@@ -17,7 +17,9 @@ use crate::removal::Removed;
 use crate::search::{Filter, Hit};
 use crate::social::{self, ReactionRow};
 use crate::standing::{self, Standing};
+use crate::status::Status;
 use crate::tables::{Attachment, WikiPage};
+use crate::tasks::{TaskFilter, TaskRow};
 use crate::templates::TemplateRow;
 use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
@@ -27,7 +29,16 @@ use crate::{covers, document, tree};
 const MOST_FIRST: usize = 100;
 
 #[acloud::view]
+pub struct Tasks {
+    pub frame: Frame,
+    pub filter: TaskFilter,
+    pub tasks: Vec<TaskRow>,
+    pub people: Vec<PersonRef>,
+}
+
+#[acloud::view]
 pub struct Home {
+    pub tasks: Vec<TaskRow>,
     pub frame: Frame,
     pub visited: Vec<Recent>,
     pub starred: Vec<Recent>,
@@ -62,6 +73,7 @@ pub struct PageInfo {
     pub restricted: bool,
     pub draft: bool,
     pub news_since: Option<i32>,
+    pub status: Option<Status>,
     pub me: String,
 }
 
@@ -242,6 +254,7 @@ fn info(
         restricted: standing.restricted,
         draft: standing.draft,
         news_since: standing.news_since,
+        status: standing.status.clone(),
         me: access.actor.name.clone(),
     }
 }

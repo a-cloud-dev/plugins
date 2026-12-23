@@ -1,7 +1,8 @@
-import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Avatar, Button, Icon, IconButton, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Look } from '../dialogs/Look.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
+import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { SaveTemplate } from '../dialogs/SaveTemplate.tsx'
 import { AboutSpace, Cover } from '../page/Banner.tsx'
 import { Comments } from '../page/Comments.tsx'
@@ -12,6 +13,7 @@ import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
 import { fill, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { signalOf, statusLabel } from '../shared/status.ts'
 import { reaches, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
@@ -31,7 +33,7 @@ export type WikiPageData = {
   home: SpaceHome | null
 }
 
-function Byline({ page, doc }: { page: PageInfo; doc: Doc | null }) {
+function Byline({ page, doc, onStatus }: { page: PageInfo; doc: Doc | null; onStatus?: () => void }) {
   const t = useT()
   const long = minutes(doc)
   const edited = page.editor && page.edited_at ? fill(t('page.edited'), { name: page.editor.name, when: when(t, page.edited_at) }) : ''
@@ -41,6 +43,13 @@ function Byline({ page, doc }: { page: PageInfo; doc: Doc | null }) {
       <Text tone="muted" size="small">
         {[edited, long < 2 ? '' : fill(t('page.minutes'), { n: long })].filter(Boolean).join(' · ')}
       </Text>
+      {page.status ? <StatusChip label={statusLabel(t, page.status)} signal={signalOf(page.status)} /> : null}
+      {onStatus && page.status ? <IconButton icon="edit" label={t('status.change')} onPress={onStatus} /> : null}
+      {onStatus && !page.status ? (
+        <Button variant="text" onPress={onStatus}>
+          {t('status.add')}
+        </Button>
+      ) : null}
       {page.restricted ? <Icon icon="lock" label={t('page.restricted')} signal="amber" /> : null}
       {page.news_since === null ? null : <StatusChip label={t('page.news')} signal="blue" to={`/pages/${page.id}/history?from=${page.news_since}&to=${page.version}`} />}
       {page.published ? null : <StatusChip label={t('page.unpublished')} signal="amber" />}
@@ -84,7 +93,7 @@ export function WikiPage(data: WikiPageData) {
       <Cover page={page} attachments={attachments} drawn={data.banner} />
       <TitleField label={t('page.title')} value={page.title || t('untitled')} mark={page.emoji || undefined} readOnly />
       {data.home && data.home.description !== '' ? <Text size="large">{data.home.description}</Text> : null}
-      <Byline page={page} doc={doc} />
+      <Byline page={page} doc={doc} onStatus={canEdit && data.home === null ? () => setTool('status') : undefined} />
       <Stack gap={6} aside={data.home !== null}>
         <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} onTick={canEdit && page.version > 0 ? tick : undefined} />
         {data.home ? <AboutSpace home={data.home} /> : null}
@@ -94,6 +103,7 @@ export function WikiPage(data: WikiPageData) {
       <Backlinks pages={data.backlinks} />
       {panel ? <Comments page={page} doc={doc} comments={comments} cut={data.comments_cut} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
+      {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}
       {tool === 'look' ? <Look page={page} home={data.home !== null} attachments={attachments} act={act} onClose={close} /> : null}
