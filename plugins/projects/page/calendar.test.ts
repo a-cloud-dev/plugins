@@ -57,9 +57,12 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   const row = (title: string) => page.all('ListItem').find((item) => item.props.title === title)!
   const bars = (label: string) => page.all('Chart').find((chart) => chart.props.label === label)!
   expect(row('Unassigned').props.meta).toBe('3 · 75 %')
-  expect(bars('Status').props.series.map((series) => [series.label, series.values, series.signal])).toEqual([['To Do', [4, null], 'gray'], ['Done', [null, 4], 'green']])
+  const shown = page.find('Surface', 'Summary')
+  expect(shown.props.data).toMatchObject({ numbers: [{ id: 'completed', count: 2 }, { count: 5 }, { count: 4 }, { count: 1 }], parts: [{ name: 'To Do', count: 4, share: '50 %', signal: 'gray' }, { name: 'Done', count: 4, signal: 'green' }] })
   expect(bars('Priorities').props.series[0]!.values).toEqual([4])
-  await page.fire(bars('Status'), 'press', { series: '1', at: 0 })
+  await page.fire(shown, 'message', { type: 'open', data: 'due' })
+  expect(page.visits.at(-1)?.path).toContain(encodeURIComponent('due >= 0d'))
+  await page.fire(shown, 'message', { type: 'open', data: '1' })
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('status = "To Do"')}`)
   await page.press(row('Maya'))
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('assignee = "Maya" AND resolved is empty')}`)

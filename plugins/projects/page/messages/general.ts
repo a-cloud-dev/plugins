@@ -3,7 +3,10 @@ import type { Texts } from './texts.ts'
 export const general: Texts = {
   add: {
     '': ['Add', 'Hinzufügen'],
-    more: ['Add file, subtask, link …', 'Datei, Unteraufgabe, Link …'],
+    file: ['Add file', 'Datei'],
+    link: ['Link', 'Verknüpfen'],
+    subtask: ['Subtask', 'Unteraufgabe'],
+    time: ['Log time', 'Zeit'],
   },
   details: {
     hide: ['Hide ▴', 'Ausblenden ▴'],

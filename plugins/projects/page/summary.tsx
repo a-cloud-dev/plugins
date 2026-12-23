@@ -1,20 +1,21 @@
-import { Button, Chart, List, ListItem, Row, Section, Stack, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
+import { Chart, List, ListItem, Section, Stack, Surface, useState, type Mark, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { ProjectHeader } from './header.tsx'
 import { together, told } from './issue-comments.tsx'
 import { dateTime, priorityMark, PRIORITIES, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import type { Config, Frame, OverviewData, ProjectView } from './types.ts'
 
 const MOST_PEOPLE = 10
 const MOST_CHANGES = 8
 const COUNTS = [
-  { id: 'completed', q: 'resolved >= -7d' },
-  { id: 'updated', q: 'updated >= -7d' },
-  { id: 'created', q: 'created >= -7d' },
-  { id: 'due', q: 'due >= 0d AND due <= 7d AND resolved is empty' },
+  { id: 'completed', sign: 'done', signal: 'green', q: 'resolved >= -7d' },
+  { id: 'updated', sign: 'edit', signal: 'blue', q: 'updated >= -7d' },
+  { id: 'created', sign: 'new', signal: 'violet', q: 'created >= -7d' },
+  { id: 'due', sign: 'due', signal: 'orange', q: 'due >= 0d AND due <= 7d AND resolved is empty' },
 ] as const
 
 type Line = { key: string; title: string; count: number; q: string; mark: Mark; signal?: Signal }
@@ -36,16 +37,35 @@ function Shares({ title, hint, lines, onOpen }: { title: string; hint?: string; 
 
 const MOST_BARS = 8
 
-function Bars({ title, hint, lines, coloured = false, onOpen }: { title: string; hint?: string; coloured?: boolean; lines: Line[]; onOpen: (q: string) => void }) {
+function Bars({ title, hint, lines, onOpen }: { title: string; hint?: string; lines: Line[]; onOpen: (q: string) => void }) {
   const t = useText()
   if (lines.length === 0 || lines.length > MOST_BARS) return <Shares title={title} hint={hint} lines={lines} onOpen={onOpen} />
-  const counts = [{ id: 'issues', label: t('prj.tab.issues'), signal: 'blue' as const, values: lines.map((line) => line.count) }]
-  const series = !coloured ? counts : lines.map((line, at) => ({ id: line.key, label: line.title, signal: line.signal ?? 'blue', values: lines.map((_, other) => (other === at ? line.count : null)) }))
+  const series = [{ id: 'issues', label: t('prj.tab.issues'), signal: 'blue' as const, values: lines.map((line) => line.count) }]
   return (
     <Section title={title} {...(hint ? { hint } : {})}>
-      <Chart label={title} kind="bar" stacked x={{ kind: 'words', label: title, values: lines.map((line) => line.title) }} series={series} onPress={({ at }) => { if (lines[at]) onOpen(lines[at].q) }} />
+      <Chart label={title} kind="bar" x={{ kind: 'words', label: title, values: lines.map((line) => line.title) }} series={series} onPress={({ at }) => { if (lines[at]) onOpen(lines[at].q) }} />
     </Section>
   )
+}
+
+const HEIGHT = { phone: 420, wide: 210 }
+
+function Overview({ counts, statuses, onOpen }: { counts: OverviewData['counts']; statuses: Line[]; onOpen: (q: string) => void }) {
+  const t = useText()
+  const [height, setHeight] = useState(isPhone() ? HEIGHT.phone : HEIGHT.wide)
+  const all = statuses.reduce((sum, line) => sum + line.count, 0)
+  const queries = new Map<string, string>([...COUNTS.map(({ id, q }) => [id, q] as const), ...statuses.map((line) => [line.key, line.q] as const)])
+  const data = {
+    numbers: COUNTS.map(({ id, sign, signal }) => ({ id, sign, signal, count: counts[id], words: t(`prj.summary.${id}`) })),
+    title: t('prj.summary.statuses'),
+    parts: statuses.map(({ key, title, signal = 'gray', count }) => ({ id: key, name: title, signal, count, share: `${Math.round((count / Math.max(1, all)) * 100)} %` })),
+  }
+  const heard = ({ type, data: value }: { type: string; data: unknown }) => {
+    if (type === 'height' && typeof value === 'number') setHeight(Math.min(4000, Math.max(80, value)))
+    const q = type === 'open' && typeof value === 'string' ? queries.get(value) : undefined
+    if (q) onOpen(q)
+  }
+  return <Surface name="overview" label={t('prj.tab.summary')} height={height} data={data} onMessage={heard} />
 }
 
 function linesOf(cells: OverviewData['cells'], config: Config, t: ReturnType<typeof useText>) {
@@ -108,13 +128,9 @@ export function ProjectSummary({ frame, project, config, overview }: { frame: Fr
     <Shell frame={frame} title={project.name} active="summary" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="summary" back={back} />
       <Stack gap={4}>
-        <Row gap={2} wrap>
-          {COUNTS.map(({ id, q }) => <Button key={id} variant="outlined" onPress={() => list(q)}>{t(`prj.summary.${id}`, { n: overview.counts[id] })}</Button>)}
-          <Text tone="muted">{t('prj.summary.span')}</Text>
-        </Row>
+        <Overview counts={overview.counts} statuses={statuses} onOpen={list} />
         <Stack gap={4} columns={2}>
           <Stack gap={4}>
-            <Bars coloured title={t('prj.summary.statuses')} lines={statuses} onOpen={list} />
             <Shares title={t('prj.summary.people')} hint={t('prj.report.loads.hint')} lines={people} onOpen={list} />
             <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>

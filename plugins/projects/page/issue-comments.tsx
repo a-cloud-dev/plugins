@@ -1,10 +1,10 @@
-import { Avatar, Callout, IconButton, Row, Select, Stack, Tag, Text, useState } from '@a-cloud/ui'
+import { Avatar, Callout, IconButton, Row, Select, Stack, StatusChip, Tag, Text, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, put, remove } from './generated.ts'
-import { dateTime, may, ROLE, useText } from './model.ts'
+import { dateTime, may, priorityOf, ROLE, statusSignal, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
 import { Rich } from './rich.tsx'
-import type { Comment, Doc, PanelData } from './types.ts'
+import type { Comment, Doc, PanelData, Status } from './types.ts'
 
 const EVERYONE = '0'
 const TOGETHER_SECONDS = 60
@@ -91,9 +91,50 @@ export function told(entry: PanelData['detail']['activity'][number], t: Translat
   return t('prj.activity.edited', { field: name })
 }
 
-function Changes({ who, at, lines }: { who: string; at: number; lines: string[] }) {
+const TITLES: Record<string, string> = { description: 'prj.description', fixVersions: 'prj.field.versions', originalEstimate: 'prj.field.estimate', remainingEstimate: 'prj.field.remaining' }
+const SENTENCES = new Set(['created', 'attachment', 'archive', 'flag', 'link'])
+
+function Side({ entry, value, statuses }: { entry: Told; value: string | null; statuses: Status[] }) {
   const t = useText()
-  return <Text tone="muted" size="small">{`${who} ${lines.join(', ')} · ${dateTime(at, t)}`}</Text>
+  if (!value) return <Text tone="subtle">{t('prj.activity.empty')}</Text>
+  if (entry.field === 'priority') return <Text>{/^\d$/.test(value) ? t(priorityOf(Number(value)).key) : value}</Text>
+  if (entry.field !== 'status') return <Text>{value}</Text>
+  const status = statuses.find(({ name }) => name === value)
+  return <StatusChip label={value} signal={status ? statusSignal(status, statuses) : 'gray'} />
+}
+
+function Change({ entry, statuses }: { entry: Told; statuses: Status[] }) {
+  const t = useText()
+  const { field, oldValue, newValue } = entry
+  if (SENTENCES.has(field)) return <Text>{told(entry, t)}</Text>
+  const key = TITLES[field] ?? `prj.field.${field}`
+  const title = t(key)
+  return (
+    <Row gap={2} wrap>
+      <Text tone="muted">{title === key ? field : title}</Text>
+      {oldValue || newValue ? (
+        <>
+          <Side entry={entry} value={oldValue} statuses={statuses} />
+          <Text tone="subtle">→</Text>
+          <Side entry={entry} value={newValue} statuses={statuses} />
+        </>
+      ) : <Text>{t('prj.activity.reworked')}</Text>}
+    </Row>
+  )
+}
+
+function Changes({ group, statuses }: { group: Told[]; statuses: Status[] }) {
+  const t = useText()
+  const { actorName, at } = group[0]!
+  return (
+    <Stack gap={1}>
+      <Row gap={2}>
+        <Avatar name={actorName ?? t('prj.deletedUser')} showName />
+        <Text tone="muted" size="small">{dateTime(at, t)}</Text>
+      </Row>
+      {group.toReversed().map((entry) => <Change key={entry.id} entry={entry} statuses={statuses} />)}
+    </Stack>
+  )
 }
 
 type Told = PanelData['detail']['activity'][number]
@@ -116,14 +157,14 @@ export function Stream({ shown, oldest, ...props }: IssueProps & { shown: Shown;
   const canWrite = shown !== 'history' && may(project, 'comment') && !detail.issue.archived && !project.archived
   const comments = shown === 'history' ? [] : detail.comments.map((comment) => ({ at: comment.createdAt, entry: <Entry key={`c${comment.id}`} comment={comment} {...props} /> }))
   const changes = shown === 'comments' ? [] : together(detail.activity).map((group) => {
-    const { id, at, actorName } = group[0]!
-    return { at, entry: <Changes key={`a${id}`} who={actorName ?? t('prj.deletedUser')} at={at} lines={group.map((entry) => told(entry, t)).reverse()} /> }
+    const { id, at } = group[0]!
+    return { at, entry: <Changes key={`a${id}`} group={group} statuses={props.data.config.statuses} /> }
   })
   const entries = [...comments, ...changes].sort((a, b) => (oldest ? a.at - b.at : b.at - a.at))
   return (
     <Stack gap={3}>
       {canWrite ? <Write {...props} /> : null}
-      {entries.length === 0 ? <Text tone="muted">{t('prj.comment.none')}</Text> : null}
+      {entries.length === 0 ? <Text tone="muted">{t(shown === 'history' ? 'prj.activity.nothing' : 'prj.comment.none')}</Text> : null}
       {entries.map(({ entry }) => entry)}
     </Stack>
   )

@@ -1,4 +1,4 @@
-import { Button, Callout, Menu, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
@@ -25,13 +25,17 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
   const level = (config.types.find((type) => type.id === detail.issue.typeId)?.level ?? 1) + 1
   if (!detail.mayEdit) return null
   const items = [
-    { id: 'files', label: t('prj.attachment.add'), icon: 'paperclip' as const },
-    ...(config.types.some((type) => type.level === level) ? [{ id: 'subtask', label: t('prj.subtask.add'), icon: 'subtask' as const }] : []),
-    { id: 'links', label: t('prj.link.add'), icon: 'link' as const },
-    { id: 'worklog', label: t('prj.worklog.add'), icon: 'clock' as const },
+    { id: 'files', label: t('prj.add.file') },
+    ...(config.types.some((type) => type.level === level) ? [{ id: 'subtask', label: t('prj.add.subtask') }] : []),
+    { id: 'links', label: t('prj.add.link') },
+    { id: 'worklog', label: t('prj.add.time') },
   ]
   const choose = (id: string) => (id === 'subtask' ? onSubtask({ parent: detail.issue.id, childLevel: level }) : onAdd(id as Part))
-  return <Menu label={t('prj.add.more')} items={items} onChoose={choose} />
+  return (
+    <Row gap={2} wrap>
+      {items.map(({ id, label }) => <Button key={id} variant="outlined" onPress={() => choose(id)}>{label}</Button>)}
+    </Row>
+  )
 }
 
 function Description({ data, back }: IssueProps) {
@@ -61,7 +65,7 @@ function Details(props: IssueProps) {
 
 export function Issue(props: IssueProps) {
   const t = useText()
-  const [tab, setTab] = useRemember('all', 'activity')
+  const [tab, setTab] = useRemember('comments', 'activity')
   const [oldest, setOldest] = useRemember(false, 'oldest-first')
   const [part, setPart] = useState<Part | null>(null)
   const { detail } = props.data
@@ -71,8 +75,8 @@ export function Issue(props: IssueProps) {
       <Row gap={2} wrap>
         <StatusChoice data={props.data} back={props.back} />
         {props.full ? null : <PersonChoice data={props.data} back={props.back} />}
-        <Add {...props} onAdd={setPart} />
       </Row>
+      <Add {...props} onAdd={setPart} />
       <Description {...props} />
       {props.full ? null : <Details {...props} />}
       <Subtasks {...props} />

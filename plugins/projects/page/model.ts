@@ -147,3 +147,12 @@ export function usualType<T extends { name: string; level: number }>(types: T[])
 }
 
 export const may = (project: ProjectView, right: keyof Rights): boolean => project.role >= project.rights[right]
+
+const NEAR_DAYS = 2
+
+export function dueSignal({ dueDate, resolved }: Pick<IssueRow, 'dueDate' | 'resolved'>): { signal?: Signal } {
+  if (dueDate === null || resolved) return {}
+  const now = Date.now() / 1000
+  if (dueDate < dayOf(now)) return { signal: 'red' }
+  return dueDate <= dayOf(now + NEAR_DAYS * DAY_SECONDS) ? { signal: 'amber' } : {}
+}

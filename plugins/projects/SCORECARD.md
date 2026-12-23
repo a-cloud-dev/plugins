@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 35 equal, 23 worse and 8 missing. The page has 128,322 bytes when compressed, of 250 KB, the built plugin 3,853,089. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 149 tests of the server and 54 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 35 equal, 23 worse and 8 missing. The page has 129,134 bytes when compressed, of 250 KB, the built plugin 3,858,341. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 149 tests of the server and 55 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -171,7 +171,7 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 | goals | 21 | 22 | 25 | 29 | 5 |
 | small board | 28 | 30 | 28 | 31 | 14 |
 
-**Two are over 100 ms:** the dashboard in both runs and the backlog in the first. The numbers below are from the round before, with a.cloud 49d1ecae.
+**Two were over 100 ms.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.
 
 Host calls of a page, counted in the log of PostgreSQL: the board went from 26 to 9, which took it from 55 to about 35 ms. The backlog makes 15, the issue list 13, the roadmap 11; four of them find the people who may be assigned.
 
@@ -303,6 +303,13 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | 7 | 6 Empty columns | comes with the next pair | |
 | 7 | 7 Phone | done: search, "Filter" and one menu in one line on board, backlog and issues; sprint and grouping are in the menu, also beside an open issue. A narrow window on a computer still wraps (core) | `9-phone-before`, `-after` |
 | 7 | 8 Issues list | done: menus with boxes to tick, words alone in the search field, "Write as a query" in the menu shows the query. A person or nobody can stand in one list now (`assignee IN (EMPTY, currentUser())`) | `9-issues-before`, `-after`, `9-issues-menu` |
+| 8 | 1 Summary | done: four cards with sign, large number and words, below them one stacked bar with its legend, drawn in a `Surface`. Card, bar and legend lead to the issues, tried with mouse and enter | `9-summary-after`, `10-summary-dark`, `10-summary-phone-dark` |
+| 8 | 2 Issue at the side | done: smaller title with a pencil, "Add file", "Subtask", "Link" and "Log time" as four buttons in one line | `9-open-after`, `10-open` |
+| 8 | 3 History | done: face, time, field, old and new value, a status with its colour. The issue opens with the comments, history is its own tab | `10-history` |
+| 8 | 4 Due date | done: no dot, red when late, amber when due within two days, on cards too | |
+| 8 | 5 Days in column | done: from the third day on, dots with the number | `10-open` |
+| 8 | 6 Over 100 ms | done: a query that names its project read all projects; a burndown read the sprint changes of all projects, which would have failed after 5,000 of them. Medians now below | |
+| 8 | 7 The worse lines | begun, by weight | |
 
 ## The issue, field by field
 

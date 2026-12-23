@@ -1,6 +1,6 @@
 import type { Mark } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, stateMarks, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority } from './model.ts'
+import { assigneeMark, dueSignal, stateMarks, DAY_SECONDS, parentMark, shortDate, statusSignal, typeMark, unusualPriority } from './model.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -56,6 +56,7 @@ function labelMarks(labels: string[]): Mark[] {
 
 type Look = Pick<View, 'types' | 't'> & { since?: ReadonlyMap<number, number>; fields?: readonly string[] }
 
+const RESTING_DAYS = 3
 const BELOW = ['parent', 'priority', 'start', 'due', 'updated', 'labels']
 const ASIDE = ['age', 'points']
 
@@ -67,9 +68,9 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
     priority: unusualPriority(issue.priority, view.t),
     points: issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }],
     start: date(issue.startDate, '→ '),
-    due: date(issue.dueDate, ''),
+    due: date(issue.dueDate, '').map((mark) => ({ ...mark, ...dueSignal(issue) })),
     parent: parent === null ? [] : [parent],
-    age: view.since === undefined || issue.resolved || days < 1 ? [] : [{ kind: 'dots', count: Math.min(days, MOST_DAYS), label: view.t('prj.card.days', { n: days }) }],
+    age: view.since === undefined || issue.resolved || days < RESTING_DAYS ? [] : [{ kind: 'dots', count: Math.min(days, MOST_DAYS), label: view.t('prj.card.days', { n: days }) }, { kind: 'text', text: view.t('prj.card.resting', { n: days }), tone: 'muted' }],
     labels: labelMarks(issue.labels),
     updated: [{ kind: 'text', text: shortDate(new Date(issue.updatedAt * 1000).toISOString().slice(0, 10), view.t), tone: 'muted' }],
   }

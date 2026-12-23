@@ -1,4 +1,4 @@
-import { Callout, Crumbs, Dialog, Icon, IconButton, Menu, Row, Stack, StatusChip, Tag, TitleField, Toast, useState } from '@a-cloud/ui'
+import { Callout, Crumbs, Dialog, Icon, IconButton, Menu, NameField, Row, Spacer, Stack, StatusChip, Tag, Text, TitleField, Toast, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
@@ -6,12 +6,23 @@ import { IssueActions, type Doing } from './issue-actions.tsx'
 import type { IssueProps } from './issue.tsx'
 import { may, typeLook, useText } from './model.ts'
 
-function Title({ data, back }: Pick<IssueProps, 'data' | 'back'>) {
+function Title({ data, back, full }: Pick<IssueProps, 'data' | 'back' | 'full'>) {
   const t = useText()
   const { act, error } = useAct()
+  const [editing, setEditing] = useState(false)
   const { issue, mayEdit } = data.detail
   const save = (summary: string) => {
     if (summary.trim() !== '') void act('patch', patch(`/issues/${issue.id}`), { patch: { summary }, back })
+  }
+  if (editing) return <NameField label={t('prj.field.summary')} initial={issue.summary} onSave={(summary) => { setEditing(false); save(summary) }} onCancel={() => setEditing(false)} />
+  if (!full) {
+    return (
+      <Row gap={1}>
+        <Text size="large">{issue.summary}</Text>
+        {mayEdit ? <IconButton icon="edit" label={t('prj.issue.editSummary')} onPress={() => setEditing(true)} /> : null}
+        {error === '' ? null : <Callout tone="danger">{error}</Callout>}
+      </Row>
+    )
   }
   return (
     <Stack gap={1}>
@@ -67,7 +78,8 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
       ) : null}
       <Row gap={2}>
         <Icon {...typeLook(type)} label={type?.name ?? ''} />
-        <Title data={data} back={back} />
+        <Title data={data} back={back} full={full} />
+        {full ? null : <Spacer />}
         {full ? null : (
           <>
             <IconButton icon="open" label={t('prj.issue.openFull')} to={get(page)} />

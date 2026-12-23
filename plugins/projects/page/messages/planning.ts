@@ -59,6 +59,7 @@ export const planning: Texts = {
   card: {
     age: ['Days in the column', 'Tage in der Spalte'],
     days: ['Days in this column: {n}', 'Tage in dieser Spalte: {n}'],
+    resting: ['{n} d', '{n} T'],
     due: ['Due date', 'Fälligkeit'],
     labels: ['Labels', 'Labels'],
     parent: ['Parent', 'Übergeordnet'],

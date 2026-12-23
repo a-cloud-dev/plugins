@@ -1,5 +1,5 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
-import { assigneeMark, dateOf, dayOf, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
@@ -66,7 +66,7 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     parent: () => parentMark(issue) ?? '',
     labels: () => issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
     points: () => (issue.points === null ? '' : String(issue.points)),
-    due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', signal: isLate(issue) ? 'red' : 'gray' }),
+    due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', ...dueSignal(issue) }),
     updated: () => dateOf(dayOf(issue.updatedAt), t),
     status: () => (status ? { kind: 'chip', label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
@@ -74,6 +74,3 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
   return [first(issue, names, columns, t), ...own(columns).map((column) => cells[column]?.() ?? '')]
 }
 
-export function isLate(issue: IssueRow): boolean {
-  return issue.dueDate !== null && !issue.resolved && issue.dueDate < new Date().toISOString().slice(0, 10)
-}
