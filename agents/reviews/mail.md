@@ -1,5 +1,20 @@
 # Reviews of Mail
 
+## Third review, 2026-12-23, 13:20, of 1a26a04 (from the pictures)
+
+A big step: tiles, reply in sight, Send as the one filled button, the order of writing, lists at 40 to 60 ms with 10,000 messages. What still looks unfinished is alignment, and it is seen at the first look:
+
+1. **Head of the open message**: name, address and time stand on three different left edges (485, 505 px; on the phone 97, 97, 122). A text button brings its own padding. Until there is one without, write the time and "to me" as `Text` and put only the arrow into a small icon button. Name in bold, address grey beside it, on the phone below it on the same edge.
+2. **One frame**: folded messages are boxed, the open one is not, a draft is a box again. No boxes: messages below each other with one thin line between, the same edge for all pictures of people and all texts.
+3. "Show earlier messages" is the same word for quoted text as for messages. Gmail has a small button with three dots there; same edge as the text.
+4. "‹ Newer", "Older ›": only arrows with names for screen readers, on the phone in the same line as the other commands. Then the phone gains a line.
+5. On the phone "Back" is an arrow, and only archive, delete, unread stand beside it, the rest is in the menu. The bar for searching goes away while a conversation is open: with it a third of the first screen is commands.
+6. At 1440 the tile of a picture has no name, on the phone it has one. Show it always.
+7. Writing: "Choose files" is lower than its neighbours and larger; a paper clip as icon button. Labels above "To" and "Subject" go away once the docked window is there; `Cc` and `Bcc` on the line of the field. "Not saved yet" belongs beside the title, small.
+8. The answer to a conversation belongs below the message, not into the side panel.
+
+Search over 10,000 messages (160 to 250 ms) is ours; it is on the list for the speed stage.
+
 ## Second review, 2026-12-23, 12:35, of 958b9b3 (from the pictures and the score card)
 
 The list is right: tabs, bold, first words, draft in red, density. That reads as Gmail at the first look. The open conversation and writing do not yet:
