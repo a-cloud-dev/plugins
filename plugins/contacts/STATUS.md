@@ -1,6 +1,6 @@
 # Status of contacts
 
-2026-12-24, 00:07 CET
+2026-12-24, 00:48 CET
 
 - **Now:** on server 5aec211c, SDK caa4e90. Buttons of a page stand in its head (Save stays in sight), row actions appear under the pointer, short messages to mobile numbers, an arrow back to the list. The first ten things that disappoint stand in `SCORECARD.md`: five are done, five wait for the core.
 - **Next:** round buttons for Email, Call and Message as soon as buttons may lead to `mailto:` and `tel:`. Own tables and the sync of phones are not touched here, as you say; reading and writing of cards stays in `src/shelf.rs`.

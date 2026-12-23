@@ -2,6 +2,7 @@ use unicode_normalization::UnicodeNormalization;
 use unicode_normalization::char::is_combining_mark;
 
 const NAMELESS: &str = "zzzz ";
+const COUNTED: usize = 12;
 
 pub fn fold(text: &str) -> String {
     let mut out = String::with_capacity(text.len());
@@ -44,6 +45,28 @@ pub fn sort_key(parts: &[&str]) -> String {
     }
 }
 
+pub fn counted_key(text: &str) -> String {
+    let mut key = String::with_capacity(text.len() + COUNTED);
+    let mut number = String::new();
+    for character in fold(text).chars().chain([' ']) {
+        if character.is_ascii_digit() {
+            number.push(character);
+            continue;
+        }
+        if !number.is_empty() {
+            let value = number.trim_start_matches('0');
+            key.extend(std::iter::repeat_n(
+                '0',
+                COUNTED.saturating_sub(value.len()),
+            ));
+            key.push_str(value);
+            number.clear();
+        }
+        key.push(character);
+    }
+    key
+}
+
 pub fn letter(key: &str) -> String {
     match key.chars().next() {
         Some(first) if !key.starts_with(NAMELESS) => first.to_uppercase().collect(),
@@ -76,7 +99,7 @@ pub fn cut(text: &str, bytes: usize) -> &str {
 
 #[cfg(test)]
 mod tests {
-    use super::{fold, letter, sort_key, words};
+    use super::{counted_key, fold, letter, sort_key, words};
 
     #[test]
     fn accents_and_case_do_not_matter() {
@@ -84,6 +107,20 @@ mod tests {
         assert_eq!(letter(&sort_key(&["Émile"])), "E");
         assert_eq!(letter(&sort_key(&["+49 170"])), "#");
         assert_eq!(letter(&sort_key(&["", ""])), "#");
+    }
+
+    #[test]
+    fn labels_stand_in_the_order_people_count_in() {
+        let mut labels = [
+            "Zoo", "Team 10", "team 2", "Ämter", "Team 1", "Berg", "Team 02b",
+        ];
+        labels.sort_by_key(|name| counted_key(name));
+        assert_eq!(
+            labels,
+            [
+                "Ämter", "Berg", "Team 1", "team 2", "Team 02b", "Team 10", "Zoo"
+            ]
+        );
     }
 
     #[test]

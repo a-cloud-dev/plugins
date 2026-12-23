@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 35 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (81 tests against PostgreSQL 17) and `build` are green, 35 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -178,6 +178,10 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 8. The list has pages and does not go on by itself while scrolling (request 8).
 9. Undo stands in a line at the top and not at the lower edge (question in `STATUS.md`).
 10. Colleagues have no page of their own with address and number (request 6).
+
+**Reading only (B, server 5aec211c).** A second person with the right to read opens a contact from the list, at 1440 and 375: no star, no Edit, no Delete in the head, no buttons in the rows, `e` does nothing, the address of the form shows the contact and not the form. The number in the address bar belongs to one person; to hand a contact on there is "Copy link", which works for everybody who may see it.
+
+**Labels** stand in the order people count in, "Team 2" before "Team 10", accents beside their letter (`labels_stand_in_the_order_people_count_in`).
 
 **The window for a photo (B, server a2f98fe7).** Taken by click, by Enter on the picture and by Enter on the button, each time saved and on the card; Escape closes the window and leaves the form.
 

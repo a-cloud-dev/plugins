@@ -5,6 +5,7 @@ use crate::books::Books;
 use crate::change::{self, MOST_SELECTED, Reached, Step};
 use crate::list::{self, ListQuery};
 use crate::mirror::ids_json;
+use crate::text::counted_key;
 use crate::vcard::{self, Patch};
 
 const MOST_LABELS: i64 = 500;
@@ -27,10 +28,12 @@ pub fn all(books: &Books, person: &str) -> Result<Vec<LabelRow>> {
     .bind(person.to_owned())
     .bind(MOST_LABELS)
     .rows()?;
-    let shown = rows
+    let mut shown: Vec<LabelRow> = rows
         .into_iter()
-        .map(|(name, count)| LabelRow { name, count });
-    Ok(shown.collect())
+        .map(|(name, count)| LabelRow { name, count })
+        .collect();
+    shown.sort_by_cached_key(|row| counted_key(&row.name));
+    Ok(shown)
 }
 
 pub fn create(person: &str, name: &str) -> Result<()> {
