@@ -122,3 +122,14 @@ By your pictures, not yet by my own walk. This is Teams now: the five areas at t
 5. CR 22 is right, both parts: the strip from 720 px, and a head that puts what does not fit into a menu. Next version of the kit.
 
 Then your speed measurement, and after it I walk it myself.
+
+## 2026-12-23, 19:25 CET, 93d992f, walked in a real a.cloud (Chromium on a Mac)
+
+**Works, and is clearly Teams:** new team, channel, post with a subject, reply beside the channel, everything there after a reload, the calendar as a work week, the phone. No request failed, no error in the page. I had one person only: two people, calls and files I have not walked.
+
+**To mend**
+1. `**Tides**` arrives as a bold `*Tides*` with the stars left standing. Two stars are bold as one star is, while typing and when pasted.
+2. A post with only a subject typed is lost when the person leaves the channel and comes back. The draft holds the subject too, and the open post form.
+3. "Meet now" is the main button in the calendar and a quiet one in the channel. In Teams, a new meeting with a time is the main step of the calendar and "Meet now" stands beside it. If planning waits for the calendar app, say so in `CORE-REQUESTS.md`.
+
+**For later, not now:** the head of the channel may move into the one bar at the top of a.cloud. The owner is asked about that; build nothing for it yet.
