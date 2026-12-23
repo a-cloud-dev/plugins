@@ -28,7 +28,7 @@ pub struct Outcome {
 }
 
 pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
-    let everybody = ["@channel", "@here", "@everyone"]
+    let everybody = ["@channel", "@here", "@everyone", "@team"]
         .iter()
         .any(|word| holds_name(text, word));
     members

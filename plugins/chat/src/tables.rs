@@ -27,6 +27,7 @@ pub struct Placement {
     pub person: String,
     pub room: String,
     pub starred: bool,
+    pub muted: bool,
     #[references(Shelf, on_delete = cascade)]
     pub shelf: Option<Id>,
     pub unread_from: Option<String>,

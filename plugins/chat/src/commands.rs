@@ -97,7 +97,7 @@ fn presence_of(name: &str) -> &str {
     }
 }
 
-fn mute(room: &str) -> Result<Outcome> {
+fn mute(caller: &Caller, room: &str) -> Result<Outcome> {
     let muted = chat::open(room)?.notify == Notify::Nothing;
     let next = if muted {
         Notify::Everything
@@ -105,6 +105,7 @@ fn mute(room: &str) -> Result<Outcome> {
         Notify::Nothing
     };
     chat::set_notify(room, next)?;
+    shelf::mute(caller, room, !muted)?;
     live::room_changed(room)?;
     Ok(noted(if muted { "note.unmuted" } else { "note.muted" }))
 }
@@ -176,7 +177,7 @@ pub fn run(caller: &Caller, room: &str, words: &Words) -> Result<Option<Outcome>
             chat::leave(room)?;
             going("/")
         }
-        "mute" | "unmute" => mute(room)?,
+        "mute" | "unmute" => mute(caller, room)?,
         "msg" | "dm" => message_to(caller, words, rest)?,
         "available" | "active" | "busy" | "dnd" | "brb" | "away" | "offline" => {
             people::set_presence(caller, presence_of(name))?;
@@ -202,12 +203,9 @@ pub fn run(caller: &Caller, room: &str, words: &Words) -> Result<Option<Outcome>
             noted("note.starred")
         }
         "saved" => going("/later"),
-        "drafts" => going("/drafts"),
         "mentions" | "activity" => going("/activity"),
         "browse" | "channels" => going("/channels"),
         "people" => going("/people"),
-        "unreads" => going("/unreads"),
-        "threads" => going("/threads"),
         _ => return Err(Error::invalid("problem.command")),
     };
     crate::writing::forget_draft(&caller.id, room, words.thread.as_deref())?;

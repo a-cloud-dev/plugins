@@ -1,21 +1,21 @@
 import { Button, Form, List, ListItem, Row, Section, SidePanel, Stack, Switch, Tabs, Text, TextField, useState, useT, type Mark } from '@a-cloud/ui'
-import { post, remove, type MemberView, type RoomHead, type RoomLine, type Talk } from '../generated.ts'
+import { post, remove, type MemberView, type Talk } from '../generated.ts'
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 import { plainOf } from '../shared/plain.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
-import { statusText } from '../shared/status.ts'
+import { presenceText, SIGNAL_OF, statusText } from '../shared/status.ts'
 
-type Props = { room: RoomLine; head: RoomHead; pins: Talk['pins']; me: string; panel: string; act: Act; onClose: () => void }
+type Props = { data: Talk; me: string; panel: string; act: Act; onClose: () => void }
 
 const marksOf = (member: MemberView, t: (key: string) => string): Mark[] => [
   ...(member.membership === 'invite' ? [{ kind: 'tag' as const, label: t('member.invited') }] : []),
   ...(member.role === 'member' ? [] : [{ kind: 'tag' as const, label: t(`role.${member.role}`), signal: 'blue' as const }]),
-  ...(member.status.away ? [{ kind: 'icon' as const, icon: 'clock' as const, label: t('status.isAway') }] : []),
+  ...(presenceText(member.status, t) === '' ? [] : [{ kind: 'chip' as const, label: presenceText(member.status, t), signal: SIGNAL_OF[member.status.presence] }]),
 ]
 
-function Members({ room, head, me, act }: Props) {
+function Members({ data: { room, head }, me, act }: Props) {
   const t = useT()
   const [people, setPeople] = useState<Chosen[]>([])
   const at = `/c/${room.id}` as const
@@ -34,14 +34,20 @@ function Members({ room, head, me, act }: Props) {
     ...(head.can_manage && member.role !== 'admin' ? [{ id: 'role', icon: 'star' as const, label: t(member.role === 'member' ? 'member.raise' : 'member.lower') }, { id: 'expel', icon: 'close' as const, label: t('member.remove'), danger: true }] : []),
   ]
   const invite = async () => {
+    if (room.kind === 'direct') {
+      const { ok, value, reason } = await act.ask<Outcome>(post('/talk'), { people: [...shown.map((member) => member.person).filter((person) => person !== me && person !== ''), ...people.map((person) => person.id)], key: newKey() })
+      if (!ok) return act.say(reason)
+      if (value?.go) act.go(value.go)
+      return
+    }
     if (await act.run(post(`${at}/invite`), { people: people.map((person) => person.id) }, t('member.asked'))) setPeople([])
   }
   return (
     <Stack gap={3}>
-      {head.can_invite && room.kind !== 'direct' ? (
+      {head.can_invite ? (
         <Stack gap={2}>
           <PeoplePicker label={t('member.add')} chosen={people} onChange={setPeople} without={shown.map((member) => member.person)} act={act} />
-          {people.length > 0 ? <Button variant="filled" onPress={() => void invite()}>{t('member.invite')}</Button> : null}
+          {people.length > 0 ? <Button variant="filled" onPress={() => void invite()}>{t(room.kind === 'direct' ? 'people.group' : 'member.invite')}</Button> : null}
         </Stack>
       ) : null}
       <List label={t('panel.members')}>
@@ -61,7 +67,7 @@ function Members({ room, head, me, act }: Props) {
   )
 }
 
-function Pins({ room, head, pins, act }: Props) {
+function Pins({ data: { room, head, pins }, act }: Props) {
   const t = useT()
   const [title, setTitle] = useState('')
   const [address, setAddress] = useState('')
@@ -106,7 +112,7 @@ function Pins({ room, head, pins, act }: Props) {
   )
 }
 
-function About({ room, head, act }: Props) {
+function About({ data: { room, head, meeting, call }, act }: Props) {
   const t = useT()
   const [leaving, setLeaving] = useState(false)
   const at = `/c/${room.id}` as const
@@ -120,13 +126,16 @@ function About({ room, head, act }: Props) {
         <>
           <TextField label={t('channel.name')} value={room.name} onCommit={(name) => change({ name })} maxLength={80} />
           <TextField label={t('channel.topic')} value={head.topic} onCommit={(topic) => change({ topic })} maxLength={250} />
-          <Switch label={t('channel.listed')} checked={room.listed} onChange={(listed) => change({ listed })} />
+          <Switch label={t(room.team === null ? 'channel.listed' : 'channel.forTeam')} checked={room.listed} disabled={room.general} onChange={(listed) => change({ listed })} />
+          <Switch label={t('channel.posts')} checked={room.posts} onChange={(posts) => change({ posts })} />
         </>
       ) : (
         <Text tone={head.topic === '' ? 'muted' : undefined}>{head.topic === '' ? t('channel.noTopic') : head.topic}</Text>
       )}
+      {room.team === null ? null : <Button onPress={() => act.go(`/teams/${room.team}`)}>{t('team.about')}</Button>}
+      {call === null ? null : <Text>{`${t('call.running')}: ${call.seats.filter((seat) => seat.here).map((seat) => seat.name).join(', ')}`}</Text>}
       <Row gap={2} wrap>
-        <Button onPress={() => act.go(`/search?query=${encodeURIComponent(`in:"${room.name}" has:file`)}`)}>{t('panel.files')}</Button>
+        {meeting !== null && head.can_manage ? <Button onPress={() => void act.run(post(`${at}/cancel`), {}, t('meeting.cancelled'))}>{t('meeting.cancel')}</Button> : null}
         {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t('channel.leave')}</Button>}
       </Row>
     </Stack>
@@ -135,7 +144,7 @@ function About({ room, head, act }: Props) {
 
 export function Details(props: Props) {
   const t = useT()
-  const { room, panel } = props
+  const { data: { room }, panel } = props
   const tabs = (['members', 'pins', 'about'] as const).map((id) => ({ id, label: t(`panel.${id}`), to: pathOf(room.id, { panel: id }) }))
   return (
     <SidePanel label={titleOf(room, t('room.nameless'))} onClose={props.onClose}>

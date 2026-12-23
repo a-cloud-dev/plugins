@@ -1,25 +1,48 @@
 import { useVisit } from '@a-cloud/ui'
-import type { Frame } from '../generated.ts'
+import { post, type Frame } from '../generated.ts'
+import type { Act } from './act.ts'
 import { neighbour, pathOf } from './rooms.ts'
 
-export type Opened = 'jump' | 'channel' | 'status' | 'keys' | 'shelf' | number | null
+export type Opened = 'jump' | 'channel' | 'team' | 'meeting' | 'status' | 'keys' | 'shelf' | { shelf: number } | { team: number } | null
+export type Does = Record<string, (value?: string) => void>
 
-export function useDoes(frame: Frame, room: string | undefined, open: (what: Opened) => void): Record<string, () => void> {
+export async function startCall(act: Act, room: string, audio: boolean): Promise<void> {
+  await act.run(post(`/call/${room}/enter`), { audio })
+  act.go(`/call/${room}${audio ? '?audio=true' : ''}`)
+}
+
+export function useDoes(frame: Frame, room: string | undefined, act: Act, open: (what: Opened) => void, done = ''): Does {
   const visit = useVisit()
   const go = (path: string) => () => void visit('get', path)
   const step = (way: 1 | -1, onlyUnread: boolean) => () => {
     const next = neighbour(frame, room, way, onlyUnread)
     if (next) void visit('get', pathOf(next.id))
   }
+  const answer = (audio: boolean) => () => {
+    if (frame.ringing) void startCall(act, frame.ringing.room, audio)
+  }
   return {
     jump: () => open('jump'),
     status: () => open('status'),
     shortcuts: () => open('keys'),
+    channel: () => open('channel'),
+    channelIn: (team) => open({ team: Number(team) }),
+    team: () => open('team'),
+    shelf: (shelf) => open(shelf === undefined ? 'shelf' : { shelf: Number(shelf) }),
+    meeting: () => open('meeting'),
+    acceptVideo: answer(false),
+    acceptAudio: answer(true),
+    decline: () => {
+      if (frame.ringing) void act.run(post(`/call/${frame.ringing.room}/decline`))
+    },
+    readAll: () => void act.run(post('/seen/all'), {}, done),
     search: go('/search'),
     message: go('/people'),
-    unreads: go('/unreads'),
-    threads: go('/threads'),
     activity: go('/activity'),
+    chat: go('/'),
+    teams: go('/teams'),
+    meetings: go('/meetings'),
+    calls: go('/calls'),
     later: go('/later'),
     channels: go('/channels'),
     next: step(1, false),
@@ -30,17 +53,13 @@ export function useDoes(frame: Frame, room: string | undefined, open: (what: Ope
 }
 
 export const PAGE_KEYS: [string, string, string][] = [
-  ['k', 'jump', 'keys.jump'],
+  ['g', 'jump', 'keys.jump'],
   ['/', 'search', 'nav.search'],
-  ['c', 'message', 'message.new'],
+  ['n', 'message', 'message.new'],
   ['?', 'shortcuts', 'keys.title'],
-  ['n', 'nextUnread', 'keys.nextUnread'],
-  ['j', 'next', 'keys.next'],
-  ['h', 'previous', 'keys.previous'],
-  ['y', 'status', 'status.set'],
-  ['g u', 'unreads', 'nav.unreads'],
-  ['g t', 'threads', 'nav.threads'],
-  ['g a', 'activity', 'nav.activity'],
-  ['g l', 'later', 'nav.later'],
-  ['g c', 'channels', 'nav.browse'],
+  ['1', 'activity', 'nav.activity'],
+  ['2', 'chat', 'nav.chat'],
+  ['3', 'teams', 'nav.teams'],
+  ['4', 'meetings', 'nav.meetings'],
+  ['5', 'calls', 'nav.calls'],
 ]

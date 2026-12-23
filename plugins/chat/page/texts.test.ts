@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
 import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
+import { COMMANDS } from './shared/suggest.ts'
 
 declare global {
   interface ImportMeta {
@@ -9,23 +10,35 @@ declare global {
 }
 
 const FAMILIES: Record<string, string[]> = {
-  'command.': ['remind', 'topic', 'invite', 'remove', 'rename', 'leave', 'mute', 'star', 'me', 'shrug', 'dm', 'search', 'status', 'away', 'active', 'saved', 'drafts', 'threads', 'unreads', 'mentions', 'channels', 'people', 'shortcuts'],
+  'activity.': ['mention', 'answer', 'reaction', 'call'],
+  'activity.did.': ['mention', 'answer', 'reaction', 'call'],
+  'activity.only.': ['mention', 'answer', 'reaction', 'call'],
+  'calls.only.': ['in', 'out', 'missed'],
+  'calls.way.': ['in', 'out', 'missed', 'declined'],
+  'command.': [...COMMANDS],
   'event.': ['renamed', 'topic', 'joined', 'invited', 'left', 'removed', 'banned'],
-  'kind.': ['channel', 'group'],
+  'fold.': ['joined', 'invited', 'invitedMany', 'left', 'removed', 'removedMany'],
   'later.': ['open', 'archived', 'done'],
   'later.none.': ['open', 'archived', 'done'],
+  'meeting.repeat.': ['never', 'daily', 'workdays', 'weekly', 'monthly'],
   'message.': ['deleted', 'encrypted'],
-  'nav.': ['starred', 'channels', 'direct'],
+  'nav.': ['chat', 'teams'],
   'notify.': ['everything', 'mentions', 'nothing'],
   'panel.': ['members', 'pins', 'about'],
+  'presence.': ['available', 'busy', 'dnd', 'back', 'away', 'offline', 'call'],
+  'rail.': ['starred', 'others', 'chats'],
+  'rail.empty.': ['chat', 'teams'],
+  'rail.find.': ['chat', 'teams'],
+  'rail.only.': ['unread', 'meetings', 'muted'],
   'react.': ['0', '1', '2', '3'],
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
   'role.': ['admin', 'moderator'],
   'status.preset.': ['meeting', 'commuting', 'sick', 'holiday', 'remote'],
   'status.until.': ['never', 'half', 'hour', 'four', 'today', 'week'],
+  'team.sure.': ['leave', 'dissolve'],
 }
 
-const WORDS = new Set(['member', 'archived', 'done', 'open'])
+const WORDS = new Set(['member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel'])
 
 const page = import.meta.glob(['./**/*.{ts,tsx}', '../surface/**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })
@@ -36,7 +49,7 @@ const calls = [...source.matchAll(/\bt\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map(
 const plain = calls.flatMap((call) => [...call.matchAll(/'([a-zA-Z][\w.]+)'/g)].map((found) => found[1] ?? ''))
 const composed = Object.entries(FAMILIES).flatMap(([start, ends]) => ends.map((end) => start + end))
 const told = [...backend.matchAll(/"((?:problem|note)\.\w+)"/g)].map((found) => found[1] ?? '')
-const listed = [...source.matchAll(/'((?:keys|write|thread|message|save|pin|unread|remind|quote)\.\w+)'/g)].map((found) => found[1] ?? '')
+const listed = [...source.matchAll(/'((?:keys|write|thread|message|save|pin|unread|unreads|remind|quote|feed|call|fold)\.\w+)'/g)].map((found) => found[1] ?? '')
 
 test('both languages have the same texts and none is empty', () => {
   expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())

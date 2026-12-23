@@ -5,16 +5,12 @@ use crate::channels::ListedChannel;
 use crate::frame::{Frame, RoomLine, Status};
 use crate::meetings::MeetingLine;
 use crate::notices::NoticeLine;
-use crate::search::Hit;
 use crate::teams::TeammateView;
-use crate::threads::ThreadLine;
 
 #[acloud::view]
 struct Activity {
     frame: Frame,
     notices: Vec<NoticeLine>,
-    mentions: Vec<Hit>,
-    threads: Vec<ThreadLine>,
 }
 
 #[acloud::view]
@@ -40,7 +36,7 @@ struct Calls {
 }
 
 #[acloud::view]
-struct Call {
+struct InCall {
     frame: Frame,
     room: RoomLine,
     video: bool,
@@ -62,15 +58,17 @@ pub mod shown {
     use acloud::pages::{Answer, data, done, redirect, show};
     use acloud::prelude::*;
 
-    use super::{Activity, Call, Calls, Join, Meetings, Teams};
+    use super::{Activity, Calls, InCall, Join, Meetings, Teams};
     use crate::context::caller;
     use crate::frame::frame;
     use crate::live::{with_inbox, with_room};
     use crate::meetings::{Entrance, WantedMeeting};
     use crate::messenger as chat;
+    use crate::room::Place;
+    use crate::screens::{newest, opened};
     use crate::teams::{TeamPerson, WantedTeam};
     use crate::writing::Outcome;
-    use crate::{calls, channels, meetings, notices, search, teams, threads};
+    use crate::{calls, channels, meetings, notices, teams};
 
     #[data]
     struct Added {
@@ -131,14 +129,7 @@ pub mod shown {
         let caller = caller()?;
         let frame = frame(&caller)?;
         let notices = notices::lines(&caller, &frame.rooms)?;
-        let mut mentions = search::mentions(&caller, &frame.rooms)?;
-        mentions.retain(|hit| !notices.iter().any(|one| one.event == hit.message.id));
-        let answer = show(&Activity {
-            notices,
-            mentions,
-            threads: threads::lines(&caller, &frame.rooms)?,
-            frame,
-        })?;
+        let answer = show(&Activity { frame, notices })?;
         Ok(with_inbox(answer, &caller.id))
     }
 
@@ -148,11 +139,15 @@ pub mod shown {
         Ok(done())
     }
 
-    #[get("/teams", read_only)]
+    #[get("/teams")]
     fn every_team() -> Result<Answer> {
         let caller = caller()?;
+        let frame = frame(&caller)?;
+        if let Some(line) = newest(&frame, true) {
+            return opened(&caller, frame, line, Place::default(), true);
+        }
         let answer = show(&Teams {
-            frame: frame(&caller)?,
+            frame,
             team: None,
             mates: Vec::new(),
             listed: Vec::new(),
@@ -296,7 +291,7 @@ pub mod shown {
         if line.entering || line.invited {
             chat::join(&room)?;
         }
-        let answer = show(&Call {
+        let answer = show(&InCall {
             status: frame.status.clone(),
             call: calls::view(&room)?,
             code: meetings::of_room(&room)?.map(|meeting| meeting.code),

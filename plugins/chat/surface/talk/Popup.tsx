@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { Icon } from './icons.tsx'
 
 type PopupProps = { anchor: RefObject<HTMLElement | null>; label: string; onClose: () => void; children: ReactNode; role?: string }
 
@@ -37,7 +38,7 @@ export function Popup({ anchor, label, onClose, children, role = 'dialog' }: Pop
   )
 }
 
-export type Choice = { id: string; label: string; keys?: string; danger?: boolean; apart?: boolean }
+export type Choice = { id: string; label: string; keys?: string; danger?: boolean; apart?: boolean; checked?: boolean }
 
 export function Choices({ anchor, label, items, onChoose, onClose }: { anchor: RefObject<HTMLElement | null>; label: string; items: Choice[]; onChoose: (id: string) => void; onClose: () => void }) {
   const list = useRef<HTMLDivElement>(null)
@@ -58,7 +59,8 @@ export function Choices({ anchor, label, items, onChoose, onClose }: { anchor: R
           <button
             key={item.id}
             type="button"
-            role="menuitem"
+            role={item.checked === undefined ? 'menuitem' : 'menuitemradio'}
+            aria-checked={item.checked}
             className={`choice${item.danger ? ' danger' : ''}${item.apart ? ' apart' : ''}`}
             onClick={() => {
               onClose()
@@ -66,6 +68,7 @@ export function Choices({ anchor, label, items, onChoose, onClose }: { anchor: R
             }}
           >
             <span>{item.label}</span>
+            {item.checked ? <Icon name="check" /> : null}
             {item.keys ? <kbd>{item.keys}</kbd> : null}
           </button>
         ))}

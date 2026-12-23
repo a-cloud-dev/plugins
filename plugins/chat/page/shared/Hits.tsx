@@ -12,7 +12,7 @@ export function Hits({ hits, label, empty, withRoom = true }: { hits: Hit[]; lab
     <List label={label} empty={empty}>
       {hits.map((hit) => {
         const { message } = hit
-        const place = withRoom ? ` · ${hit.direct ? '' : '#'}${hit.room_name || t('room.nameless')}` : ''
+        const place = withRoom ? ` · ${hit.room_name || t('room.nameless')}` : ''
         const marks: Mark[] = [
           ...(message.thread ? [{ kind: 'icon' as const, icon: 'comment' as const, label: t('thread.title') }] : []),
           ...(message.file ? [{ kind: 'icon' as const, icon: 'paperclip' as const, label: message.file.name }] : []),

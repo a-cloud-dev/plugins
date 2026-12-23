@@ -1,8 +1,9 @@
-import { Button, Dialog, Form, Row, Select, Stack, Switch, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, Form, Row, Select, Stack, TextField, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post, type Status } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
 import { dayKey, isoAt } from '../shared/clock.ts'
 import { withEmoji } from '../shared/emoji.ts'
+import { PRESENCES, SIGNAL_OF } from '../shared/status.ts'
 
 const PRESETS = [
   { id: 'meeting', emoji: '📅', until: 'hour' },
@@ -29,6 +30,7 @@ const SIGN = /^(\p{Extended_Pictographic}[\p{Emoji_Modifier}\u200d\ufe0f\p{Exten
 export function StatusDialog({ status, act, onClose }: { status: Status; act: Act; onClose: () => void }) {
   const t = useT()
   const [words, setWords] = useState([status.emoji, status.words].filter(Boolean).join(' '))
+  const [presence, setPresence] = useState<string>(status.presence === 'call' || status.presence === '' ? 'available' : status.presence)
   const [time, setTime] = useState<Time>(status.words !== '' && status.until !== null ? 'today' : 'never')
   const save = async (typed: string) => {
     const text = withEmoji(typed.trim())
@@ -40,6 +42,7 @@ export function StatusDialog({ status, act, onClose }: { status: Status; act: Ac
   return (
     <Dialog title={t('status.set')} open onClose={onClose}>
       <Form label={t('status.set')} onSubmit={() => void save(words)}>
+        <Select label={t('presence.title')} value={presence} options={PRESENCES.map((value) => ({ value, label: t(`presence.${value}`), signal: SIGNAL_OF[value] }))} onChange={(value) => { setPresence(value); void act.ask(post('/presence'), { presence: value }) }} />
         <TextField label={t('status.words')} placeholder={t('status.example')} value={words} onChange={setWords} maxLength={100} autoFocus />
         <Row gap={1} wrap>
           {PRESETS.map((preset) => {
@@ -49,7 +52,6 @@ export function StatusDialog({ status, act, onClose }: { status: Status; act: Ac
         </Row>
         <Select label={t('status.until')} value={time} options={TIMES.map((value) => ({ value, label: t(`status.until.${value}`) }))} onChange={(value) => setTime(value as Time)} />
         <Stack gap={2}>
-          <Switch label={t('status.away')} checked={status.away} onChange={(away) => void act.ask(post('/away'), { away })} />
           <Row align="end" gap={2}>
             <Button disabled={words === ''} onPress={() => void save('')}>{t('status.clear')}</Button>
             <Button type="submit" variant="filled">{t('save')}</Button>

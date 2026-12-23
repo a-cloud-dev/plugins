@@ -9,15 +9,17 @@ export const isChannel = (room: Pick<RoomLine, 'kind'>): boolean => room.kind ==
 
 export const titleOf = (room: Pick<RoomLine, 'kind' | 'name'>, nameless: string): string => {
   const name = room.name.trim() || nameless
-  return isChannel(room) ? `#${name.replace(/^#\s*/, '')}` : name
+  return isChannel(room) ? name.replace(/^#\s*/, '') : name
 }
 
 const byName = (one: RoomLine, other: RoomLine): number => one.name.localeCompare(other.name)
-const byTime = (one: RoomLine, other: RoomLine): number => Date.parse(other.at ?? '') - Date.parse(one.at ?? '') || byName(one, other)
+const timeOf = (room: RoomLine): number => (room.invited ? Number.MAX_SAFE_INTEGER : room.at === null ? 0 : Date.parse(room.at))
+const byTime = (one: RoomLine, other: RoomLine): number => timeOf(other) - timeOf(one) || byName(one, other)
+const isSilent = (room: RoomLine): boolean => room.kind === 'meeting' && room.at === null && !room.starred && !room.draft && !room.invited && room.unread === 0
 
-export type Shown = { id: 'starred' | 'channels' | 'direct' | number; title: string; rooms: RoomLine[] }
+export type Shown = { id: string; title: string; rooms: RoomLine[] }
 
-const MOST = 60
+const MOST = 80
 
 const trimmed = (rooms: RoomLine[], current: string | undefined): RoomLine[] => {
   if (rooms.length <= MOST) return rooms
@@ -25,21 +27,32 @@ const trimmed = (rooms: RoomLine[], current: string | undefined): RoomLine[] => 
   return rooms.filter((room) => kept.has(room.id) || room.unread > 0 || room.id === current)
 }
 
-export function sections(frame: Frame, current?: string): Shown[] {
+function chats(frame: Frame, rooms: RoomLine[]): Shown[] {
   const known = new Set(frame.shelves.map((shelf) => shelf.id))
-  const rest = frame.rooms.filter((room) => !room.starred)
-  const loose = rest.filter((room) => room.shelf === null || !known.has(room.shelf))
-  const all: Shown[] = [
-    { id: 'starred', title: '', rooms: frame.rooms.filter((room) => room.starred).sort(byName) },
-    ...frame.shelves.map((shelf) => ({ id: shelf.id, title: shelf.name, rooms: rest.filter((room) => room.shelf === shelf.id).sort(byName) })),
-    { id: 'channels', title: '', rooms: loose.filter(isChannel).sort(byName) },
-    { id: 'direct', title: '', rooms: loose.filter((room) => !isChannel(room)).sort(byTime) },
+  return [
+    ...frame.shelves.map((shelf) => ({ id: `shelf:${shelf.id}`, title: shelf.name, rooms: rooms.filter((room) => room.shelf === shelf.id).sort(byTime) })),
+    { id: 'chats', title: '', rooms: rooms.filter((room) => room.shelf === null || !known.has(room.shelf)).sort(byTime) },
   ]
+}
+
+function teams(frame: Frame, rooms: RoomLine[]): Shown[] {
+  const inOrder = (one: RoomLine, other: RoomLine) => Number(other.general) - Number(one.general) || byName(one, other)
+  return [
+    ...frame.teams.map((team) => ({ id: `team:${team.id}`, title: team.name, rooms: rooms.filter((room) => room.team === team.id).sort(inOrder) })),
+    { id: 'others', title: '', rooms: rooms.filter((room) => room.team === null).sort(byName) },
+  ]
+}
+
+export function sections(frame: Frame, area: 'chat' | 'teams', current?: string): Shown[] {
+  const own = frame.rooms.filter((room) => isChannel(room) === (area === 'teams') && (room.id === current || !isSilent(room)))
+  const rest = own.filter((room) => !room.starred)
+  const all = [{ id: 'starred', title: '', rooms: own.filter((room) => room.starred).sort(area === 'teams' ? byName : byTime) }, ...(area === 'teams' ? teams(frame, rest) : chats(frame, rest))]
   return all.map((shown) => ({ ...shown, rooms: trimmed(shown.rooms, current) }))
 }
 
 export function neighbour(frame: Frame, current: string | undefined, step: 1 | -1, onlyUnread: boolean): RoomLine | undefined {
-  const row = sections(frame, current).flatMap((shown) => shown.rooms)
+  const area = frame.rooms.some((room) => room.id === current && isChannel(room)) ? 'teams' : 'chat'
+  const row = sections(frame, area, current).flatMap((shown) => shown.rooms)
   const at = row.findIndex((room) => room.id === current)
   const order = at < 0 ? row : step === 1 ? [...row.slice(at + 1), ...row.slice(0, at)] : [...row.slice(0, at).reverse(), ...row.slice(at + 1).reverse()]
   return order.find((room) => !onlyUnread || room.unread > 0 || room.invited)

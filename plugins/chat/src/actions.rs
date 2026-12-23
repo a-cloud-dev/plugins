@@ -44,8 +44,19 @@ pub mod said {
     }
 
     #[data]
+    struct Place {
+        event: Option<String>,
+    }
+
+    fn newest(room: &str) -> Result<String> {
+        let found = chat::summaries(&[room.to_owned()])?;
+        let room = found.into_iter().next().ok_or_else(Error::not_found)?;
+        Ok(room.latest.ok_or_else(Error::not_found)?.id)
+    }
+
+    #[data]
     struct Reached {
-        event: String,
+        event: Option<String>,
         root: Option<String>,
         replies: Option<i64>,
     }
@@ -145,10 +156,11 @@ pub mod said {
         if let Some(root) = &reached.root {
             threads::seen(&caller.id, root, reached.replies.unwrap_or_default())?;
         }
-        let mark = Mark {
-            room,
-            event: reached.0.event,
+        let event = match reached.0.event {
+            Some(event) => event,
+            None => newest(&room)?,
         };
+        let mark = Mark { room, event };
         writing::read_up_to(&caller, vec![mark])?;
         Ok(done())
     }
@@ -163,9 +175,21 @@ pub mod said {
         Ok(done())
     }
 
+    #[post("/seen/all")]
+    fn seen_everything() -> Result<Answer> {
+        let caller = caller()?;
+        writing::read_up_to(&caller, crate::frame::unread_marks()?)?;
+        Ok(done())
+    }
+
     #[post("/c/{room}/unread")]
-    fn unread(room: String, pointed: Json<Pointed>) -> Result<Answer> {
-        shelf::unread_from(&caller()?, &room, &pointed.event)?;
+    fn unread(room: String, place: Json<Place>) -> Result<Answer> {
+        let caller = caller()?;
+        let event = match place.0.event {
+            Some(event) => event,
+            None => newest(&room)?,
+        };
+        shelf::unread_from(&caller, &room, &event)?;
         Ok(done())
     }
 

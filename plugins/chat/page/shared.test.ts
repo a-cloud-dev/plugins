@@ -1,18 +1,26 @@
+import { chosen, namesOf, wayOf } from './shared/notices.ts'
 import { expect, test } from 'vitest'
 import { keyOf } from '../surface/talk/keys.ts'
 import { blocksOf, continued, isOnlyEmoji, partsOf, prefixed, wrapped } from '../surface/talk/markup.ts'
 import type { MessageView } from './generated.ts'
 import { fitted } from './room/Area.tsx'
-import { freshFrom, linesOf } from './shared/feed.ts'
+import { spanFrom } from './dialogs/NewMeeting.tsx'
+import type { CallLine, Frame, RoomLine } from './generated.ts'
+import { deskOf } from './room/Area.tsx'
+import { codeOf } from './screens/Meetings.tsx'
+import { oftenOf } from './screens/Calls.tsx'
+import { spanOf } from './shared/clock.ts'
+import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
+import { railOf } from './shared/rail.ts'
 import { plainOf } from './shared/plain.ts'
 import { readReminder } from './shared/remind.ts'
 import { suggestions } from './shared/suggest.ts'
 
 const PEOPLE = ['Ada Berg', 'Ada']
 const said = (id: string, more: Partial<MessageView> = {}): MessageView => ({ id, room: '!a', cursor: 1, person: '1', name: 'Ada Berg', at: '2026-05-04T09:00:00Z', kind: 'text', about: '', text: id, file: null, edited: false, mine: false, to_me: false, key: '', thread: null, replies: 0, quote: null, reactions: [], saved: false, pinned: false, ...more })
-const pressed = (key: string, more: object = {}) => ({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more })
+const pressed = (key: string, more: object = {}) => ({ key, code: /^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...more })
 
-test('words are formatted as they are written in Slack', () => {
+test('words are formatted by signs', () => {
   expect(partsOf('a *b* _c_ 2*3*4', PEOPLE)).toEqual([{ kind: 'text', text: 'a ' }, { kind: 'styled', style: 'bold', parts: [{ kind: 'text', text: 'b' }] }, { kind: 'text', text: ' ' }, { kind: 'styled', style: 'italic', parts: [{ kind: 'text', text: 'c' }] }, { kind: 'text', text: ' 2*3*4' }])
   expect(partsOf('@Ada Berg see https://example.org/a.', PEOPLE)).toEqual([{ kind: 'mention', name: 'Ada Berg' }, { kind: 'text', text: ' see ' }, { kind: 'link', address: 'https://example.org/a' }, { kind: 'text', text: '.' }])
   expect(partsOf('mail@Ada', PEOPLE)).toEqual([{ kind: 'text', text: 'mail@Ada' }])
@@ -42,7 +50,9 @@ test('a letter never leaves the room, only shortcuts with a second key do', () =
   for (const letter of 'abcdefghijklmnopqrstuvwxyz/?') expect(keyOf(pressed(letter))).toBeNull()
   expect(keyOf(pressed('ArrowDown', { altKey: true }))).toBe('next')
   expect(keyOf(pressed('ArrowUp', { altKey: true, shiftKey: true }))).toBe('previousUnread')
-  expect(keyOf(pressed('A', { ctrlKey: true, shiftKey: true }))).toBe('unreads')
+  expect(keyOf(pressed('2', { ctrlKey: true, shiftKey: true }))).toBe('chat')
+  expect(keyOf(pressed('A', { altKey: true, shiftKey: true }))).toBe('acceptVideo')
+  expect(keyOf(pressed('Escape', { shiftKey: true }))).toBe('readAll')
 })
 
 test('messages of one person stand together and new ones get a line', () => {
@@ -61,7 +71,7 @@ test('a room with very long messages still fits', () => {
   const kept = fitted(messages, 'older', 1800)
   expect(kept.messages.map((message) => message.id)).toEqual(['b', 'c'])
   expect(kept.older).toBe('7')
-  expect(fitted(messages, 'older').older).toBe('older')
+  expect(fitted(messages, 'older', 180_000).older).toBe('older')
 })
 
 test('reminders are read in both languages', () => {
@@ -77,4 +87,62 @@ test('names, commands and emoji are offered while writing', () => {
   expect(suggestions('/rem', known).map((one) => one.id)).toEqual(['remind', 'remove'])
   expect(suggestions('see #fl', known)[0]?.next).toBe('see #fleet ')
   expect(suggestions('mail a@b', known)).toEqual([])
+})
+
+test('joins and invitations are told in one line', () => {
+  const folded = [said('a', { kind: 'joined' }), ...['b', 'c', 'd'].map((id) => said(id, { kind: 'invited', about: id })), said('e', { kind: 'joined', name: 'Ben Cole' })]
+  const lines = linesOf([...folded, said('f')], null)
+  expect(lines.map((line) => line.folded.length)).toEqual([5, 1])
+  expect(toldOf(folded)).toEqual([{ key: 'fold.invited', name: 'Ada Berg', about: 'b', count: 3 }])
+  expect(toldOf([said('a', { kind: 'joined' })])).toEqual([{ key: 'event.joined', name: 'Ada Berg', about: '', count: 1 }])
+  expect(toldOf([said('a', { kind: 'topic', about: 'one' }), said('b', { kind: 'topic', about: 'two' })])[0]?.about).toBe('two')
+})
+
+test('a post keeps its subject and stands alone', () => {
+  expect(subjectOf(withSubject(' New *pier* ', 'We move.'))).toEqual({ subject: 'New pier', rest: 'We move.' })
+  expect(withSubject('', 'We move.')).toBe('We move.')
+  expect(subjectOf('*bold* words')).toEqual({ subject: '', rest: '*bold* words' })
+  expect(linesOf([said('a'), said('b')], null, true).map((line) => line.head)).toEqual([true, true])
+})
+
+const room = (id: string, more: Partial<RoomLine> = {}): RoomLine => ({ id, name: id, topic: '', kind: 'direct', listed: false, encrypted: false, invited: false, unread: 0, mentions: 0, starred: false, muted: false, shelf: null, draft: false, team: null, general: false, posts: false, entering: false, said: 'x'.repeat(300), by: 'Ben Cole', at: '2026-05-04T09:00:00Z', ...more })
+const frame = (rooms: RoomLine[]): Frame => ({ me: '1', name: 'Ada Berg', status: { emoji: '', words: '', until: null, presence: '' }, rooms, more_rooms: false, shelves: [{ id: 4, name: 'Suppliers' }], due: 0, news: 0, teams: [{ id: 7, name: 'Harbour', about: '', owner: true }], ringing: null })
+
+test('the list puts pinned chats on top and channels below their team', () => {
+  const rooms = [room('ben', { at: '2026-05-04T11:00:00Z' }), room('cleo', { starred: true }), room('dario', { shelf: 4 }), room('pier', { kind: 'channel', team: 7 }), room('general', { kind: 'channel', team: 7, general: true })]
+  const shown = (area: 'chat' | 'teams') => railOf(frame(rooms), area, 'You').groups.map((group) => [group.id, group.rows.map((row) => row.id)])
+  expect(shown('chat')).toEqual([['starred', ['cleo']], ['shelf:4', ['dario']], ['chats', ['ben']]])
+  expect(shown('teams')).toEqual([['starred', []], ['team:7', ['general', 'pier']], ['others', []]])
+})
+
+test('chats without messages stand last, silent meetings not at all, invitations first', () => {
+  const rooms = [room('empty', { at: null, said: '' }), room('old'), room('standup', { kind: 'meeting', at: null }), room('asked', { at: null, invited: true }), room('late', { at: '2026-05-04T12:00:00Z' })]
+  const shown = (current?: string) => railOf(frame(rooms), 'chat', 'You', current).groups.flatMap((group) => group.rows.map((row) => row.id))
+  expect(shown()).toEqual(['asked', 'late', 'old', 'empty'])
+  expect(shown('standup')).toContain('standup')
+})
+
+test('what the surface gets never grows over its limit', () => {
+  const rooms = Array.from({ length: 900 }, (_, at) => room(`!room-${at}:cloud.example`, { unread: at % 2, name: `Room number ${at}` }))
+  expect(JSON.stringify(deskOf(frame(rooms), 'chat', null, (key) => key)).length).toBeLessThan(80_000)
+})
+
+test('meetings and calls count time and codes', () => {
+  expect(spanFrom('2026-05-04', '23:45', 30)).toMatchObject({ local_start: '20260504T234500', local_end: '20260505T001500' })
+  expect(spanFrom('2026-05-04', '25:00', 30)).toBeNull()
+  expect(codeOf('https://cloud.example/apps/chat/join/abc-defg-hjk')).toBe('abc-defg-hjk')
+  expect(spanOf(3725)).toBe('1:02:05')
+  const call = (id: number, at: string): CallLine => ({ id, room: at, title: at, direct: true, video: true, way: 'in', started_at: '', seconds: 1, live: false })
+  expect(oftenOf([call(1, 'a'), call(2, 'b'), call(3, 'b')]).map((one) => one.room)).toEqual(['b', 'a'])
+})
+
+test('a notice leads to its place beside the list, a post names who answered', () => {
+  const notice = { id: 1, kind: 'answer', room: '!a:x', room_name: 'pier', direct: false, event: '$2', root: '$1', name: 'Ben Cole', sign: '', words: '', at: '', seen: false }
+  expect(wayOf(notice)).toBe('/c/!a:x?at=%241&thread=%241&list=activity')
+  expect(wayOf({ ...notice, kind: 'call' })).toBe('/c/!a:x?list=activity')
+  expect(chosen([notice, { ...notice, id: 2, seen: true }, { ...notice, id: 3, kind: 'call' }], 'answer', true).map((one) => one.id)).toEqual([1])
+  expect(namesOf(['Ben'], 'and', 'and others')).toBe('Ben')
+  expect(namesOf(['Ben', 'Cleo'], 'and', 'and others')).toBe('Ben and Cleo')
+  expect(namesOf(['Ben', 'Cleo', 'Ada'], 'and', 'and others')).toBe('Ben, Cleo and Ada')
+  expect(namesOf(['Ben', 'Cleo', 'Ada', 'Emma'], 'and', 'and others')).toBe('Ben, Cleo and others')
 })

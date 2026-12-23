@@ -18,7 +18,7 @@ export function People({ frame }: Data) {
     else if (value?.go) act.go(value.go)
   }
   return (
-    <Frame title={t('message.new')} frame={frame} at="people" act={act}>
+    <Frame title={t('message.new')} frame={frame} at="chat" act={act}>
       <Stack gap={3}>
         <Text tone="muted">{t('people.about')}</Text>
         <PeoplePicker label={t('people.to')} chosen={people} onChange={setPeople} act={act} autoFocus most={20} />

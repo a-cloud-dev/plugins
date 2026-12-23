@@ -1,24 +1,42 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import type { MessageView, Quote, Talk } from '../../page/generated.ts'
+import type { AnswersView, BookmarkView, MessageView, NoticeLine, Quote, Talk } from '../../page/generated.ts'
+import type { Rail } from '../../page/shared/rail.ts'
 
 export type SharedWish = 'remind' | 'forward' | 'delete'
-export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing'> & {
+export type TalkData = Pick<Talk, 'messages' | 'older' | 'newer' | 'at' | 'thread' | 'seen' | 'typing' | 'panel' | 'meeting' | 'list'> & {
   room: string
   title: string
-  direct: boolean
-  topic: string
+  kind: string
+  posts: boolean
+  about: string
+  team: string
   me: string
   name: string
   people: string[]
+  joined: number
   channels: string[]
   canSend: boolean
   canManage: boolean
   encrypted: boolean
+  starred: boolean
+  shelf: number | null
+  notify: string
+  links: BookmarkView[]
+  pins: number
   draft: string
   readUpTo: string | null
   flagged: string | null
   latest: string | null
   unread: number
+  answers: AnswersView[]
+  files: MessageView[] | null
+  inCall: { count: number; video: boolean } | null
+}
+export type DeskData = { rail: Rail; open: TalkData | null; resting: boolean; notices: NoticeLine[] | null }
+
+export const NOTHING: TalkData = {
+  messages: [], older: null, newer: null, at: null, thread: null, seen: [], typing: [], panel: null, meeting: null, list: null, room: '', title: '', kind: '', posts: false, about: '', team: '', me: '', name: '', people: [], joined: 0, channels: [],
+  canSend: false, canManage: false, encrypted: false, starred: false, shelf: null, notify: '', links: [], pins: 0, draft: '', readUpTo: null, flagged: null, latest: null, unread: 0, answers: [], files: null, inCall: null,
 }
 
 export type Answer = { ok: boolean; value: { event: string | null; go: string | null; note: string | null } | null; reason: string }
@@ -26,6 +44,7 @@ export type Pending = { key: string; text: string; files: number; failed: string
 
 export type Link = {
   data: TalkData
+  rail: Rail
   t: (key: string) => string
   locale: string
   call: (path: string, input: object, files?: string[]) => Promise<Answer>
@@ -33,7 +52,7 @@ export type Link = {
   wish: (wish: SharedWish, message: MessageView) => void
   upload: (name: string, blob: Blob) => Promise<string>
   read: (name: string) => Promise<ArrayBuffer>
-  addressOf: (message: MessageView) => string
+  addressOf: (path: string) => string
   files: readonly string[]
 }
 
@@ -41,7 +60,7 @@ export type { MessageView, Quote }
 
 let count = 0
 
-export function callsOf(surface: SurfaceArea<TalkData>): Link['call'] {
+export function callsOf(surface: SurfaceArea<DeskData>): Link['call'] {
   const waiting = new Map<number, (answer: Answer) => void>()
   surface.onMessage(({ type, data }) => {
     if (type !== 'answer') return
@@ -58,3 +77,5 @@ export function callsOf(surface: SurfaceArea<TalkData>): Link['call'] {
 }
 
 export const newKey = (): string => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`
+
+export const isChannelRoom = (data: Pick<TalkData, 'kind'>): boolean => data.kind === 'channel'

@@ -1,0 +1,43 @@
+import type { Frame, RoomLine } from '../generated.ts'
+import { plainOf } from './plain.ts'
+import { isChannel, sections } from './rooms.ts'
+
+export type RailRow = { id: string; muted: boolean; name: string; kind: string; words: string; at: string | null; unread: number; loud: boolean; starred: boolean; draft: boolean; locked: boolean; invited: boolean; shelf: number | null }
+export type RailGroup = { id: string; title: string; team: number | null; owner: boolean; rows: RailRow[] }
+export type Rail = { area: 'chat' | 'teams'; groups: RailGroup[]; shelves: { id: number; name: string }[]; more: boolean }
+
+const MOST_ROWS = 200
+
+export const areaOf = (room: Pick<RoomLine, 'kind'>): Rail['area'] => (isChannel(room) ? 'teams' : 'chat')
+
+const saidIn = (room: RoomLine, me: string, you: string): string => {
+  if (room.said === '') return room.topic.slice(0, 90)
+  return `${room.by === me ? you : (room.by.split(' ')[0] ?? room.by)}: ${plainOf(room.said).slice(0, 90)}`
+}
+
+const rowOf = (room: RoomLine, me: string, you: string): RailRow => ({
+  id: room.id,
+  name: room.name,
+  kind: room.kind,
+  words: isChannel(room) ? '' : saidIn(room, me, you),
+  at: room.at,
+  unread: room.unread,
+  loud: room.mentions > 0,
+  starred: room.starred,
+  muted: room.muted,
+  draft: room.draft,
+  locked: room.encrypted || (isChannel(room) && !room.listed),
+  invited: room.invited,
+  shelf: room.shelf,
+})
+
+export function railOf(frame: Frame, area: Rail['area'], you: string, current?: string): Rail {
+  let left = MOST_ROWS
+  const groups = sections(frame, area, current).map((shown) => {
+    const rooms = shown.rooms.slice(0, Math.max(0, left))
+    left -= rooms.length
+    const team = frame.teams.find((one) => shown.id === `team:${one.id}`)
+    return { id: shown.id, title: shown.title, team: team?.id ?? null, owner: team?.owner ?? false, rows: rooms.map((room) => rowOf(room, frame.name, you)) }
+  })
+  return { area, groups, shelves: frame.shelves, more: frame.more_rooms }
+}

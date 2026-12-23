@@ -5,7 +5,6 @@ use crate::context::Caller;
 use crate::frame::{RoomLine, saved_events};
 use crate::messages::{Around, MessageView, shown};
 use crate::tables::Pin;
-use crate::writing::holds_name;
 
 const PER_ANSWER: usize = 40;
 const PER_CALL: u32 = 100;
@@ -278,30 +277,4 @@ pub fn files(caller: &Caller, rooms: &[RoomLine], room: &str) -> Result<Vec<Mess
     };
     let found = find(caller, rooms, &wanted, None)?;
     Ok(found.hits.into_iter().map(|hit| hit.message).collect())
-}
-
-pub fn mentions(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<Hit>> {
-    let mut hits = Vec::new();
-    for word in [
-        format!("@{}", caller.name),
-        "@channel".into(),
-        "@here".into(),
-    ] {
-        let wanted = Wanted {
-            words: vec![word],
-            ..Wanted::default()
-        };
-        hits.extend(find(caller, rooms, &wanted, None)?.hits);
-    }
-    let own = format!("@{}", caller.name);
-    hits.retain(|hit: &Hit| {
-        !hit.message.mine
-            && [own.as_str(), "@channel", "@here"]
-                .iter()
-                .any(|word| holds_name(&hit.message.text, word))
-    });
-    hits.sort_by_key(|hit| std::cmp::Reverse(hit.message.at));
-    hits.dedup_by(|one, other| one.message.id == other.message.id);
-    hits.truncate(100);
-    Ok(hits)
 }

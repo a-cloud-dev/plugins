@@ -1,18 +1,20 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { pathOf } from '../page/shared/rooms.ts'
 import { de } from '../page/texts/de.ts'
 import { en } from '../page/texts/en.ts'
+import { ActivityList } from './talk/ActivityList.tsx'
 import { LinkContext } from './talk/context.ts'
-import { callsOf, type Link, type TalkData } from './talk/link.ts'
+import { callsOf, NOTHING, type DeskData, type Link } from './talk/link.ts'
+import { RailList } from './talk/Rail.tsx'
 import { Room } from './talk/Room.tsx'
 import './talk/talk.css'
+import './talk/rail.css'
 
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf'>
 
-function Talk({ surface, fixed }: { surface: SurfaceArea<TalkData>; fixed: Fixed }) {
-  const [data, setData] = useState(surface.data)
+function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
+  const [{ rail, open, resting, notices }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   useEffect(() => {
@@ -22,25 +24,30 @@ function Talk({ surface, fixed }: { surface: SurfaceArea<TalkData>; fixed: Fixed
     surface.send('ready')
   }, [])
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
-  const link: Link = { ...fixed, data, files, locale: texts.locale ?? 'en', t: (key) => texts[key] ?? key }
+  const t = (key: string) => texts[key] ?? key
+  const link: Link = { ...fixed, data: open ?? NOTHING, rail, files, locale: texts.locale ?? 'en', t }
+  const isShown = open !== null && !(resting && innerWidth <= 760)
   return (
     <LinkContext value={link}>
-      <Room key={`${data.room} ${data.at ?? ''}`} />
+      <div className={`desk${isShown ? ' opened' : ''}`}>
+        {notices ? <ActivityList notices={notices} /> : <RailList />}
+        {isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <p className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</p>}
+      </div>
     </LinkContext>
   )
 }
 
-export default function draw(surface: SurfaceArea<TalkData>): void {
+export default function draw(surface: SurfaceArea<DeskData>): void {
   const fixed: Fixed = {
     call: callsOf(surface),
     tell: (type, data = null) => surface.send(type, data),
     wish: (wish, message) => surface.send('wish', { wish, message: message.id }),
     upload: surface.upload,
     read: surface.read,
-    addressOf: ({ room, id, thread }) => `${new URL(surface.assets, location.href).origin}/apps/chat${pathOf(room, { at: thread ?? id, thread })}`,
+    addressOf: (path) => `${new URL(surface.assets, location.href).origin}/apps/chat${path}`,
   }
   const root = document.createElement('div')
   root.id = 'talk'
   document.body.append(root)
-  createRoot(root).render(<Talk surface={surface} fixed={fixed} />)
+  createRoot(root).render(<Desk surface={surface} fixed={fixed} />)
 }

@@ -22,7 +22,7 @@ export function Search({ frame, query, hits, next, problem }: Data) {
     if (query !== '') find(changed)
   }
   return (
-    <Frame title={t('nav.search')} frame={frame} at="search" act={act}>
+    <Frame title={t('nav.search')} frame={frame} at="chat" act={act}>
       <Stack gap={2}>
         <SearchField label={t('search.label')} placeholder={t('search.example')} value={typed} onChange={setTyped} onSubmit={find} autoFocus wide />
         <Row gap={1} wrap>

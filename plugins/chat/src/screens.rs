@@ -1,13 +1,20 @@
-use crate::calls::CallView;
+use acloud::pages::{Answer, show};
+use acloud::prelude::*;
+
+use crate::calls::{self, CallView};
 use crate::channels::ListedChannel;
+use crate::context::Caller;
 use crate::frame::{Frame, RoomLine};
+use crate::live::with_room;
+use crate::media;
+use crate::meetings;
 use crate::messages::MessageView;
+use crate::messenger as chat;
+use crate::notices::{self, NoticeLine};
 use crate::people::PersonLine;
-use crate::room::{AnswersView, RoomHead, Seen, ThreadView};
-use crate::search::Hit;
+use crate::room::{self, AnswersView, Place, RoomHead, Seen, ThreadView};
+use crate::search::{self, Hit};
 use crate::shelf::SavedLine;
-use crate::shelves::DraftLine;
-use crate::threads::ThreadLine;
 
 #[acloud::view]
 struct Talk {
@@ -19,6 +26,9 @@ struct Talk {
     newer: Option<String>,
     at: Option<String>,
     panel: Option<String>,
+    resting: bool,
+    list: Option<String>,
+    notices: Vec<NoticeLine>,
     thread: Option<ThreadView>,
     pins: Vec<MessageView>,
     seen: Vec<Seen>,
@@ -35,28 +45,10 @@ struct Home {
 }
 
 #[acloud::view]
-struct Unreads {
-    frame: Frame,
-    unread: Vec<Hit>,
-}
-
-#[acloud::view]
-struct Threads {
-    frame: Frame,
-    threads: Vec<ThreadLine>,
-}
-
-#[acloud::view]
 struct Later {
     frame: Frame,
     state: String,
     saved: Vec<SavedLine>,
-}
-
-#[acloud::view]
-struct Drafts {
-    frame: Frame,
-    drafts: Vec<DraftLine>,
 }
 
 #[acloud::view]
@@ -82,19 +74,85 @@ struct Search {
     problem: Option<String>,
 }
 
+pub fn newest(frame: &Frame, channels: bool) -> Option<RoomLine> {
+    let open = frame
+        .rooms
+        .iter()
+        .filter(|line| !line.invited && !line.entering && line.is_channel() == channels);
+    open.max_by_key(|line| line.at).cloned()
+}
+
+pub fn opened(
+    caller: &Caller,
+    frame: Frame,
+    line: RoomLine,
+    place: Place,
+    resting: bool,
+) -> Result<Answer> {
+    let room = line.id.clone();
+    if line.entering {
+        chat::join(&room)?;
+    }
+    let files = match place.panel.as_deref() {
+        Some("files") => Some(search::files(caller, &frame.rooms, &room)?),
+        _ => None,
+    };
+    let list = place.list.clone().filter(|list| list == "activity");
+    let notices = match list {
+        Some(_) => notices::lines(caller, &frame.rooms)?,
+        None => Vec::new(),
+    };
+    let opened = room::open(caller, &room, &place)?;
+    let answers = if line.posts {
+        room::answers(&room, &opened.messages)?
+    } else {
+        Vec::new()
+    };
+    let threaded = opened.thread.iter().flat_map(|thread| &thread.messages);
+    let every: Vec<_> = opened
+        .messages
+        .iter()
+        .chain(threaded)
+        .chain(files.iter().flatten())
+        .collect();
+    let copies = media::copies(&every)?;
+    let answer = show(&Talk {
+        frame,
+        room: line,
+        head: opened.head,
+        messages: opened.messages,
+        older: opened.older,
+        newer: opened.newer,
+        at: place.at,
+        panel: place.panel,
+        resting,
+        list,
+        notices,
+        thread: opened.thread,
+        pins: opened.pins,
+        seen: opened.seen,
+        typing: opened.typing,
+        call: calls::view(&room)?,
+        meeting: meetings::of_room(&room)?.map(|meeting| meeting.code),
+        answers,
+        files,
+    })?;
+    let answer = media::with_files(answer, &copies);
+    Ok(with_room(answer, &caller.id, &room))
+}
+
 #[acloud::pages(with = [crate::actions::said, crate::rooms::kept, crate::areas::shown])]
 mod pages {
     use acloud::ErrorKind;
     use acloud::pages::{Answer, show};
     use acloud::prelude::*;
 
-    use super::{Channels, Drafts, Home, Later, People, Search, Talk, Threads, Unreads};
+    use super::{Channels, Home, Later, People, Search, newest, opened};
     use crate::context::caller;
     use crate::frame::frame;
-    use crate::live::{with_inbox, with_room};
-    use crate::messenger as chat;
+    use crate::live::with_inbox;
     use crate::room::Place;
-    use crate::{calls, channels, media, meetings, people, room, search, shelf, shelves, threads};
+    use crate::{channels, people, search, shelf};
 
     #[data]
     struct Typed {
@@ -108,19 +166,19 @@ mod pages {
         state: Option<String>,
     }
 
-    #[get("/", read_only)]
+    #[get("/")]
     fn home() -> Result<Answer> {
         let caller = caller()?;
-        let answer = show(&Home {
-            frame: frame(&caller)?,
-        })?;
-        Ok(with_inbox(answer, &caller.id))
+        let frame = frame(&caller)?;
+        match newest(&frame, false) {
+            Some(line) => opened(&caller, frame, line, Place::default(), true),
+            None => Ok(with_inbox(show(&Home { frame })?, &caller.id)),
+        }
     }
 
     #[get("/c/{room}")]
     fn talk(room: String, place: Query<Place>) -> Result<Answer> {
         let caller = caller()?;
-        let place = place.0;
         let frame = frame(&caller)?;
         let line = frame.rooms.iter().find(|line| line.id == room).cloned();
         let line = line.ok_or_else(Error::not_found)?;
@@ -128,63 +186,7 @@ mod pages {
             let answer = show(&super::invitation(frame, line))?;
             return Ok(with_inbox(answer, &caller.id));
         }
-        if line.entering {
-            chat::join(&room)?;
-        }
-        let files = match place.panel.as_deref() {
-            Some("files") => Some(search::files(&caller, &frame.rooms, &room)?),
-            _ => None,
-        };
-        let opened = room::open(&caller, &room, &place)?;
-        let answers = if line.posts {
-            room::answers(&caller, &room, &opened.messages)?
-        } else {
-            Vec::new()
-        };
-        let threaded = opened.thread.iter().flat_map(|thread| &thread.messages);
-        let every: Vec<_> = opened
-            .messages
-            .iter()
-            .chain(threaded)
-            .chain(files.iter().flatten())
-            .collect();
-        let copies = media::copies(&every)?;
-        let answer = show(&Talk {
-            frame,
-            room: line,
-            head: opened.head,
-            messages: opened.messages,
-            older: opened.older,
-            newer: opened.newer,
-            at: place.at,
-            panel: place.panel,
-            thread: opened.thread,
-            pins: opened.pins,
-            seen: opened.seen,
-            typing: opened.typing,
-            call: calls::view(&room)?,
-            meeting: meetings::of_room(&room)?.map(|meeting| meeting.code),
-            answers,
-            files,
-        })?;
-        let answer = media::with_files(answer, &copies);
-        Ok(with_room(answer, &caller.id, &room))
-    }
-
-    #[get("/unreads", read_only)]
-    fn unreads() -> Result<Answer> {
-        let caller = caller()?;
-        let frame = frame(&caller)?;
-        let unread = shelves::unread(&caller, &frame.rooms)?;
-        Ok(with_inbox(show(&Unreads { frame, unread })?, &caller.id))
-    }
-
-    #[get("/threads", read_only)]
-    fn followed() -> Result<Answer> {
-        let caller = caller()?;
-        let frame = frame(&caller)?;
-        let threads = threads::lines(&caller, &frame.rooms)?;
-        Ok(with_inbox(show(&Threads { frame, threads })?, &caller.id))
+        opened(&caller, frame, line, place.0, false)
     }
 
     #[get("/later", read_only)]
@@ -199,14 +201,6 @@ mod pages {
             saved,
         })?;
         Ok(with_inbox(answer, &caller.id))
-    }
-
-    #[get("/drafts", read_only)]
-    fn drafts() -> Result<Answer> {
-        let caller = caller()?;
-        let frame = frame(&caller)?;
-        let drafts = shelves::drafts(&caller, &frame.rooms)?;
-        Ok(with_inbox(show(&Drafts { frame, drafts })?, &caller.id))
     }
 
     #[get("/channels", read_only)]
@@ -276,6 +270,9 @@ fn invitation(frame: Frame, room: RoomLine) -> Talk {
         newer: None,
         at: None,
         panel: None,
+        resting: false,
+        list: None,
+        notices: Vec::new(),
         thread: None,
         pins: Vec::new(),
         seen: Vec::new(),

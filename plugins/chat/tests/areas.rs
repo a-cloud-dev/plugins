@@ -128,6 +128,7 @@ fn activity_gathers_mentions_answers_reactions_and_missed_calls() {
         office.post(&format!("{call}/enter"), json!({})),
         Answer::Done
     );
+    office.post(&format!("{call}/leave"), json!({}));
     office.be("ada");
     let props = office.props("/activity");
     assert_eq!(props["frame"]["news"], 4);
@@ -179,6 +180,8 @@ fn a_call_rings_is_answered_and_stands_in_the_history() {
         (&ringing["name"], &ringing["video"]),
         (&json!("ada"), &json!(false))
     );
+    assert_eq!(kinds(&office.props("/activity")), []);
+    assert_eq!(office.props("/activity")["frame"]["news"], 0);
     assert_eq!(
         office.post(&format!("{call}/enter"), json!({})),
         Answer::Done
@@ -209,6 +212,10 @@ fn a_call_nobody_answers_is_missed_and_strangers_do_not_get_in() {
     office.post(&format!("{call}/leave"), json!({}));
     office.be("ben");
     assert_eq!(office.props("/calls")["calls"][0]["way"], "missed");
+    assert_eq!(
+        kinds(&office.props("/activity")),
+        [("call".to_owned(), false)]
+    );
     office.be("cleo");
     assert_eq!(office.status(&call), 404);
     assert_ne!(
@@ -223,7 +230,7 @@ fn planned(key: &str) -> Value {
         "title": "Crane, tides; and more", "about": "Bring the plan", "people": [{"id": "ben", "name": "ben"}],
         "starts_at": "2027-03-01T08:00:00Z", "ends_at": "2027-03-01T09:00:00Z", "zone": "Europe/Berlin",
         "local_start": "20270301T090000", "local_end": "20270301T100000", "repeat": "",
-        "origin": "https://cloud.example", "key": key,
+        "key": key,
     })
 }
 
@@ -274,7 +281,6 @@ fn a_meeting_is_refused_with_a_wrong_time_or_place() {
     let mut office = Office::start();
     for (name, wrong) in [
         ("ends_at", "2027-03-01T08:00:00Z"),
-        ("origin", "javascript:alert(1)"),
         ("zone", "Europe/Berlin\r\nX:1"),
         ("local_start", "tomorrow"),
         ("repeat", "hourly"),
@@ -296,4 +302,34 @@ fn meeting_now_opens_a_call_page() {
     let props = office.props(&path);
     assert_eq!(props["room"]["kind"], "meeting");
     assert_eq!(props["call"], Value::Null);
+}
+
+#[test]
+fn both_lists_open_their_newest_conversation_at_once() {
+    let mut office = Office::start();
+    let teams = office.props("/teams");
+    assert_eq!(
+        (&teams["resting"], &teams["room"]["id"]),
+        (&json!(true), &json!(office.harbour))
+    );
+    assert_eq!(office.talk()["resting"], false);
+    assert_eq!(office.props("/")["room"], Value::Null);
+}
+
+#[test]
+fn a_notice_opens_its_place_beside_the_list_and_a_post_names_who_answered() {
+    let mut office = Office::start();
+    office.does("settings", json!({"posts": true}));
+    let root = office.say("Who opens the gate?")["event"].clone();
+    office.be("ben");
+    office.say_with("Me", json!({"thread": root}));
+    office.say_with("Every day", json!({"thread": root}));
+    office.be("ada");
+    let root = root.as_str().unwrap_or_default();
+    let path = format!("/c/{}?at={root}&list=activity", office.harbour);
+    let props = office.props(&path);
+    assert_eq!(props["list"], "activity");
+    assert_eq!(props["notices"][0]["name"], "ben");
+    assert_eq!(props["answers"][0]["names"], json!(["ben"]));
+    assert_eq!(office.talk()["notices"], json!([]));
 }

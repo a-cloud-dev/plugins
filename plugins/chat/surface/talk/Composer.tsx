@@ -7,7 +7,7 @@ import type { Pending, Quote } from './link.ts'
 import { continued, prefixed, wrapped } from './markup.ts'
 import { useWriting } from './useWriting.ts'
 
-type Props = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void; onEditLast: () => void; placeholder: string }
+type Props = { thread: string | null; draft: string; quote: Quote | null; onQuote: (quote: Quote | null) => void; onPending: (change: (before: Pending[]) => Pending[]) => void; onEditLast: () => void; placeholder: string; asPost?: boolean }
 type Writing = ReturnType<typeof useWriting>
 type Change = { text: string; from: number; to: number }
 
@@ -104,20 +104,19 @@ function Files({ writing }: { writing: Writing }) {
   )
 }
 
-function Bar({ writing, insert, formats, onFormats, isThread }: { writing: Writing; insert: (what: string) => void; formats: boolean; onFormats: () => void; isThread: boolean }) {
+function Bar({ writing, insert, formats, onFormats, large, onLarge, onSend }: { writing: Writing; insert: (what: string) => void; formats: boolean; onFormats: () => void; large: boolean; onLarge: () => void; onSend: () => void }) {
   const { t } = useLink()
   const input = useRef<HTMLInputElement>(null)
   const bar = useRef<HTMLDivElement>(null)
   const [picking, setPicking] = useState(false)
   return (
     <div ref={bar} className="bar">
-      <input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} />
-      <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />
+      <span className="attach"><input ref={input} type="file" multiple hidden onChange={(event) => { writing.chosen.add(event.target.files ?? []); event.target.value = '' }} /></span>
       <Tool icon="format" label={t('write.formats')} pressed={formats} onPress={onFormats} />
+      {formats ? <Tool icon="large" label={t('write.large')} pressed={large} onPress={onLarge} /> : null}
+      <Tool icon="attach" label={t('write.attach')} onPress={() => input.current?.click()} />
       <Tool icon="smile" label={t('write.emoji')} expanded={picking} onPress={() => setPicking(!picking)} />
-      <Tool icon="mention" label={t('write.mention')} onPress={() => insert('@')} />
-      {isThread ? <label className="everywhere"><input type="checkbox" checked={writing.everywhere} onChange={(event) => writing.setEverywhere(event.target.checked)} /> {t('write.everywhere')}</label> : null}
-      <button type="button" className="send" aria-label={t('write.send')} title={t('write.send')} disabled={!writing.isReady} onMouseDown={(event) => event.preventDefault()} onClick={writing.send}><Icon name="send" /></button>
+      <button type="button" className="send" aria-label={t('write.send')} title={t('write.send')} disabled={!writing.isReady} onMouseDown={(event) => event.preventDefault()} onClick={onSend}><Icon name="send" /></button>
       {picking ? <Emoji anchor={bar} onChoose={(sign) => insert(`${sign} `)} onClose={() => setPicking(false)} /> : null}
     </div>
   )
@@ -125,68 +124,103 @@ function Bar({ writing, insert, formats, onFormats, isThread }: { writing: Writi
 
 const MARKS: Record<string, string> = { b: '*', i: '_', e: '`' }
 
-export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast, placeholder }: Props) {
-  const { t } = useLink()
-  const writing = useWriting({ thread, draft, quote, onQuote, onPending })
-  const { field, change, insert } = useField(writing)
-  const hints = useOffered(writing, field, change)
-  const [formats, setFormats] = useState(false)
-  useEffect(() => {
-    if (quote || thread || matchMedia('(pointer: fine)').matches) field.current?.focus({ preventScroll: true })
-  }, [quote?.event])
-  const onKeyDown = (event: KeyboardEvent) => {
-    if (event.nativeEvent.isComposing || hints.onKey(event)) return
+type Typing = { writing: Writing; large: boolean; onSend: () => void; onLarge: () => void; onEditLast: () => void }
+
+function useTyping({ writing, large, onSend, onLarge, onEditLast }: Typing, { field, change, insert }: ReturnType<typeof useField>) {
+  const newLine = (event: KeyboardEvent) => {
+    const more = continued(writing.text, field.current?.selectionStart ?? 0)
+    if (more === null) return
+    event.preventDefault()
+    if (more !== '') return insert(`\n${more}`)
+    change((text, from) => {
+      const start = text.lastIndexOf('\n', from - 1) + 1
+      return { text: text.slice(0, start) + text.slice(from), from: start, to: start }
+    })
+  }
+  return (event: KeyboardEvent) => {
+    const hasMod = event.ctrlKey || event.metaKey
     const mark = MARKS[event.key.toLowerCase()]
-    if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && mark !== undefined) {
+    if (hasMod && !event.altKey && !event.shiftKey && mark !== undefined) {
       event.preventDefault()
       change((text, from, to) => wrapped(text, from, to, mark))
-    } else if (event.key === 'Enter' && event.shiftKey) {
-      const more = continued(writing.text, field.current?.selectionStart ?? 0)
-      if (more === null) return
+    } else if (hasMod && event.shiftKey && event.key.toLowerCase() === 'x') {
       event.preventDefault()
-      if (more !== '') insert(`\n${more}`)
-      else change((text, from) => ({ text: `${text.slice(0, text.lastIndexOf('\n', from - 1) + 1)}${text.slice(from)}`, from: text.lastIndexOf('\n', from - 1) + 1, to: text.lastIndexOf('\n', from - 1) + 1 }))
-    } else if (event.key === 'Enter') {
+      onLarge()
+    } else if (event.key === 'Enter' && !hasMod && (large || event.shiftKey)) newLine(event)
+    else if (event.key === 'Enter') {
       event.preventDefault()
-      writing.send()
+      onSend()
     } else if (event.key === 'ArrowUp' && writing.text === '' && !event.altKey) {
       event.preventDefault()
       onEditLast()
     }
   }
+}
+
+function Field({ writing, field, hints, placeholder, onKeyDown }: { writing: Writing; field: RefObject<HTMLTextAreaElement | null>; hints: ReturnType<typeof useOffered>; placeholder: string; onKeyDown: (event: KeyboardEvent) => void }) {
+  const take = (files: FileList, event: { preventDefault: () => void }) => {
+    if (files.length === 0) return
+    event.preventDefault()
+    writing.chosen.add(files)
+  }
   return (
-    <div className="composer">
+    <textarea
+      ref={field}
+      rows={1}
+      value={writing.text}
+      maxLength={19_800}
+      placeholder={placeholder}
+      aria-label={placeholder}
+      aria-expanded={hints.offered.length > 0}
+      aria-controls="offered"
+      aria-activedescendant={hints.offered.length > 0 ? `offered-${hints.at}` : undefined}
+      role="combobox"
+      onChange={(event) => writing.write(event.target.value)}
+      onKeyDown={onKeyDown}
+      onPaste={(event) => take(event.clipboardData.files, event)}
+      onDrop={(event) => take(event.dataTransfer.files, event)}
+    />
+  )
+}
+
+export function Composer({ thread, draft, quote, onQuote, onPending, onEditLast, placeholder, asPost = false }: Props) {
+  const { t } = useLink()
+  const writing = useWriting({ thread, draft, quote, onQuote, onPending })
+  const typed = useField(writing)
+  const hints = useOffered(writing, typed.field, typed.change)
+  const [formats, setFormats] = useState(false)
+  const [large, setLarge] = useState(asPost)
+  const [isOpen, setOpen] = useState(!asPost || draft !== '')
+  const [subject, setSubject] = useState('')
+  useEffect(() => {
+    if (!asPost && (quote || thread || matchMedia('(pointer: fine)').matches)) typed.field.current?.focus({ preventScroll: true })
+  }, [quote?.event])
+  const onSend = () => {
+    if (!writing.send(subject)) return
+    setSubject('')
+    setOpen(!asPost)
+    if (!asPost) setLarge(false)
+  }
+  const onKey = useTyping({ writing, large, onSend, onLarge: () => setLarge(!large), onEditLast }, typed)
+  if (!isOpen && !quote) return <div className="composer"><button type="button" className="start" onClick={() => setOpen(true)}><Icon name="edit" /> {placeholder}</button></div>
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!event.nativeEvent.isComposing && !hints.onKey(event)) onKey(event)
+  }
+  return (
+    <div className={`composer${large ? ' large' : ''}`}>
       <Offered offered={hints.offered} at={hints.at} onPick={hints.pick} />
       <div className="field">
-        {formats ? <Formats change={change} /> : null}
+        {asPost ? <div className="subject-line"><input autoFocus value={subject} maxLength={150} placeholder={t('post.subject')} aria-label={t('post.subject')} onChange={(event) => setSubject(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); typed.field.current?.focus() } }} /><Tool icon="close" label={t('post.close')} onPress={() => setOpen(false)} /></div> : null}
+        {formats || large ? <Formats change={typed.change} /> : null}
         {quote ? <div className="quoted"><b>{quote.name}</b> <span>{quote.words}</span><Tool icon="close" label={t('quote.drop')} onPress={() => onQuote(null)} /></div> : null}
-        <textarea
-          ref={field}
-          rows={1}
-          value={writing.text}
-          maxLength={20_000}
-          placeholder={placeholder}
-          aria-label={placeholder}
-          aria-expanded={hints.offered.length > 0}
-          aria-controls="offered"
-          aria-activedescendant={hints.offered.length > 0 ? `offered-${hints.at}` : undefined}
-          role="combobox"
-          onChange={(event) => writing.write(event.target.value)}
-          onKeyDown={onKeyDown}
-          onPaste={(event) => {
-            if (event.clipboardData.files.length === 0) return
-            event.preventDefault()
-            writing.chosen.add(event.clipboardData.files)
-          }}
-          onDrop={(event) => {
-            if (event.dataTransfer.files.length === 0) return
-            event.preventDefault()
-            writing.chosen.add(event.dataTransfer.files)
-          }}
-        />
         <Files writing={writing} />
-        <Bar writing={writing} insert={insert} formats={formats} onFormats={() => setFormats(!formats)} isThread={thread !== null} />
+        <div className="line-in">
+          <Field writing={writing} field={typed.field} hints={hints} placeholder={asPost ? t('post.words') : placeholder} onKeyDown={onKeyDown} />
+          <Bar writing={writing} insert={typed.insert} formats={formats || large} onFormats={() => setFormats(!formats)} large={large} onLarge={() => setLarge(!large)} onSend={onSend} />
+        </div>
       </div>
+      {thread !== null ? <label className="everywhere"><input type="checkbox" checked={writing.everywhere} onChange={(event) => writing.setEverywhere(event.target.checked)} /> {t('write.everywhere')}</label> : null}
+      {large ? <p className="hint">{t('write.largeHint')}</p> : null}
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { whenOf } from '../../page/shared/clock.ts'
+import { withSubject } from '../../page/shared/feed.ts'
 import { withEmoji } from '../../page/shared/emoji.ts'
 import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
@@ -122,16 +123,21 @@ export function useWriting({ thread, draft, quote, onQuote, onPending }: Asked) 
     if (value?.go) tell('go', value.go)
   }
   const isReady = (text.trim() !== '' || chosen.files.length > 0) && chosen.files.every((one) => one.id !== null)
-  const send = () => {
-    const said = withEmoji(text.trim())
+  const send = (subject = '') => {
+    const typed = withEmoji(text.trim())
+    const said = typed === '' ? typed : withSubject(subject, typed)
     const files = chosen.files.flatMap((one) => (one.id === null ? [] : [one.id]))
-    if (!isReady || (files.length === 0 && local(said))) return
+    if (!isReady || (files.length === 0 && subject === '' && local(said))) return false
     clear()
-    if (said.startsWith('/') && files.length === 0) return void command(said, text)
+    if (said.startsWith('/') && files.length === 0) {
+      void command(said, text)
+      return true
+    }
     const key = newKey()
     const input = { text: said, thread, quote: quote?.event ?? null, everywhere, key }
     const pending: Pending = { key, text: said, files: files.length, failed: '', thread, quote: quote?.event ?? null, again: () => void say(pending, input, files) }
     void say(pending, input, files)
+    return true
   }
   return { text, write, send, isReady, everywhere, setEverywhere, chosen }
 }

@@ -39,7 +39,6 @@ pub struct WantedMeeting {
     pub local_start: String,
     pub local_end: String,
     pub repeat: String,
-    pub origin: String,
     pub key: String,
 }
 
@@ -89,25 +88,12 @@ pub fn begin(caller: &Caller, title: &str, key: String) -> Result<Meeting> {
     Ok(made)
 }
 
-fn is_origin(origin: &str) -> bool {
-    let host = origin
-        .strip_prefix("https://")
-        .or_else(|| origin.strip_prefix("http://"));
-    host.is_some_and(|host| {
-        !host.is_empty()
-            && host.len() < 254
-            && host
-                .chars()
-                .all(|letter| letter.is_ascii_alphanumeric() || ".-:[]".contains(letter))
-    })
-}
-
 pub fn plan(caller: &Caller, mut wanted: WantedMeeting) -> Result<Meeting> {
     let title = named(&wanted.title)?;
     if wanted.ends_at <= wanted.starts_at {
         return Err(Error::invalid("problem.time"));
     }
-    if !is_origin(&wanted.origin) || wanted.people.len() > 100 {
+    if wanted.people.len() > 100 {
         return Err(Error::invalid("problem.state"));
     }
     wanted.people.retain(|person| person.id != caller.id);
@@ -125,7 +111,7 @@ pub fn plan(caller: &Caller, mut wanted: WantedMeeting) -> Result<Meeting> {
         uid: &made.uid,
         title: &title,
         about: wanted.about.trim(),
-        address: &format!("{}/apps/chat/join/{}", wanted.origin, made.code),
+        address: &format!("Chat: {}", made.code),
         zone: &wanted.zone,
         start: &wanted.local_start,
         end: &wanted.local_end,

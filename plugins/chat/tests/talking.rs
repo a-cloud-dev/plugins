@@ -75,8 +75,8 @@ fn an_answer_in_a_thread_reaches_those_who_follow_it() {
     let mut office = Office::start();
     let root = office.heard("ben", "Who has the key?");
     office.say_with("Me", json!({"thread": root}));
-    let threads = office.be("ben").props("/threads");
-    assert_eq!(threads["threads"][0]["fresh"], 1);
+    let told = office.be("ben").props("/activity");
+    assert_eq!(told["notices"][0]["kind"], "answer");
     let path = format!("/c/{}?thread={root}", office.harbour);
     let shown = office.props(&path);
     assert_eq!(
@@ -86,7 +86,7 @@ fn an_answer_in_a_thread_reaches_those_who_follow_it() {
     assert_eq!(shown["thread"]["following"], true);
 
     office.does("follow", json!({"event": root, "on": false}));
-    assert_eq!(office.props("/threads")["threads"], json!([]));
+    assert_eq!(office.props(&path)["thread"]["following"], false);
 }
 
 #[test]
@@ -112,20 +112,15 @@ fn a_mention_counts_and_is_listed_under_activity() {
     let found = office.props("/activity");
     assert_eq!(found["notices"][0]["words"], "Please look, @ben");
     assert_eq!(found["notices"][1], json!(null));
-    assert_eq!(found["mentions"], json!([]));
 }
 
 #[test]
 fn reading_clears_the_count_and_unread_brings_it_back() {
     let mut office = Office::start();
     let event = office.heard("ben", "News");
-    assert_eq!(
-        office.props("/unreads")["unread"][0]["message"]["text"],
-        "News"
-    );
+    assert_eq!(office.talk()["room"]["unread"], 1);
     office.does("seen", json!({"event": event}));
     assert_eq!(office.talk()["room"]["unread"], 0);
-    assert_eq!(office.props("/unreads")["unread"], json!([]));
     office.does("unread", json!({"event": event}));
     assert_eq!(office.talk()["room"]["unread"], 1);
     assert_eq!(office.talk()["head"]["flagged"], event);
@@ -139,13 +134,10 @@ fn a_draft_waits_until_it_is_sent() {
     let mut office = Office::start();
     office.does("draft", json!({"text": "half a thought"}));
     assert_eq!(office.talk()["head"]["draft"], "half a thought");
-    assert_eq!(
-        office.props("/drafts")["drafts"][0]["words"],
-        "half a thought"
-    );
+    assert_eq!(office.talk()["room"]["draft"], true);
     assert_eq!(office.be("ben").talk()["head"]["draft"], "");
     office.be("ada").say("a whole thought");
-    assert_eq!(office.props("/drafts")["drafts"], json!([]));
+    assert_eq!(office.talk()["room"]["draft"], false);
 }
 
 #[test]

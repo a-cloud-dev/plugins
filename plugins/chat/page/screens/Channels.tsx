@@ -13,8 +13,9 @@ export function Channels({ frame, listed }: Data) {
   const wanted = typed.trim().toLowerCase()
   const open = listed.filter((channel) => `${channel.name} ${channel.topic}`.toLowerCase().includes(wanted))
   const own = matching(frame.rooms.filter(isChannel), typed.trim())
+  const teamOf = (id: number | null) => frame.teams.find((team) => team.id === id)?.name ?? ''
   return (
-    <Frame title={t('nav.browse')} frame={frame} at="channels" act={act}>
+    <Frame title={t('nav.browse')} frame={frame} at="teams" act={act}>
       <Row gap={2}>
         <SearchField label={t('channels.find')} placeholder={t('channels.find')} value={typed} onChange={setTyped} autoFocus />
         <Button variant="filled" onPress={() => setCreating(true)}>{t('channel.new')}</Button>
@@ -24,8 +25,8 @@ export function Channels({ frame, listed }: Data) {
           {open.map((channel) => (
             <ListItem
               key={channel.room}
-              title={`#${channel.name}`}
-              description={channel.topic || undefined}
+              title={channel.name}
+              description={[teamOf(channel.team), channel.topic].filter(Boolean).join(' · ') || undefined}
               trailing={channel.wished ? [{ kind: 'tag', label: t('channels.asked') }] : undefined}
               actions={channel.wished ? undefined : [{ id: 'ask', icon: 'plus', label: t('channels.ask') }]}
               onAction={() => void act.run(post(`/c/${channel.room}/wish`), {}, t('channels.asked')).then((ok) => (ok ? act.go('/channels') : undefined))}
@@ -40,7 +41,7 @@ export function Channels({ frame, listed }: Data) {
           </List>
         )}
       </Section>
-      {creating ? <NewChannel act={act} onClose={() => setCreating(false)} /> : null}
+      {creating ? <NewChannel teams={frame.teams} act={act} onClose={() => setCreating(false)} /> : null}
     </Frame>
   )
 }

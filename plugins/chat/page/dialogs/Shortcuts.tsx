@@ -1,32 +1,43 @@
 import { Dialog, List, ListItem, Section, Text, useT } from '@a-cloud/ui'
+import { PAGE_KEYS } from '../shared/keys.ts'
 
 const EVERYWHERE: [string, string][] = [
-  ['Ctrl/⌘ J', 'keys.jump'],
-  ['Alt ↑', 'keys.previous'],
-  ['Alt ↓', 'keys.next'],
-  ['Alt ⇧ ↓', 'keys.nextUnread'],
-  ['Esc', 'keys.read'],
-  ['Ctrl/⌘ ⇧ K', 'message.new'],
-  ['Ctrl/⌘ ⇧ A', 'nav.unreads'],
-  ['Ctrl/⌘ ⇧ M', 'nav.activity'],
-  ['Ctrl/⌘ ⇧ S', 'nav.later'],
-  ['Ctrl/⌘ ⇧ L', 'nav.browse'],
-  ['Ctrl/⌘ ⇧ Y', 'status.set'],
+  ['Ctrl/⌘ G', 'keys.jump'],
+  ['Alt N', 'message.new'],
+  ['Ctrl/⌘ Alt E', 'nav.search'],
   ['Ctrl/⌘ F', 'keys.searchHere'],
-  ['Ctrl/⌘ .', 'keys.details'],
-  ['/', 'nav.search'],
-  ['G T', 'nav.threads'],
+  ['Ctrl/⌘ ⇧ 1 … 5', 'keys.areas'],
+  ['Alt ↑ ↓', 'keys.next'],
+  ['Alt ⇧ ↑ ↓', 'keys.nextUnread'],
+  ['Ctrl/⌘ Alt U', 'keys.unreadOnly'],
+  ['Ctrl/⌘ Alt Z', 'keys.clearFilter'],
+  ['⇧ Esc', 'unreads.all'],
+  ['Esc', 'keys.read'],
+  ['Alt ⇧ L', 'keys.focusList'],
+  ['Alt ⇧ M', 'keys.focusMessages'],
+  ['Alt ⇧ R', 'keys.focusWriting'],
+  ['Alt J', 'feed.newest'],
+  ['Alt ⇧ A', 'keys.acceptVideo'],
+  ['Alt ⇧ S', 'keys.acceptAudio'],
+  ['Ctrl/⌘ ⇧ D', 'call.decline'],
+  ['Ctrl/⌘ .', 'keys.title'],
 ]
 const WRITING: [string, string][] = [
   ['Enter', 'keys.send'],
   ['⇧ Enter', 'keys.line'],
+  ['Ctrl/⌘ ⇧ X', 'write.large'],
+  ['Ctrl/⌘ Enter', 'keys.sendLarge'],
   ['↑', 'keys.editLast'],
+  ['Alt R', 'keys.answerLast'],
+  ['Ctrl/⌘ Alt R', 'keys.reactLast'],
+  ['Alt ⇧ O', 'write.attach'],
   ['Ctrl/⌘ B', 'write.bold'],
   ['Ctrl/⌘ I', 'write.italic'],
   ['Ctrl/⌘ E', 'write.code'],
 ]
 const MESSAGE: [string, string][] = [
   ['T', 'thread.answer'],
+  ['Q', 'quote.answer'],
   ['R', 'react.more'],
   ['E', 'message.edit'],
   ['F', 'forward'],
@@ -38,10 +49,12 @@ const MESSAGE: [string, string][] = [
   ['C', 'message.copy'],
   ['Del', 'message.delete'],
 ]
+const LISTS: [string, string][] = PAGE_KEYS.map(([keys, , label]) => [keys.toUpperCase(), label])
 const GROUPS: [string, [string, string][]][] = [
   ['keys.everywhere', EVERYWHERE],
   ['keys.writing', WRITING],
   ['keys.message', MESSAGE],
+  ['keys.lists', LISTS],
 ]
 
 export function Shortcuts({ onClose }: { onClose: () => void }) {

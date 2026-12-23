@@ -2,21 +2,9 @@ use crate::messenger::{self as chat, Member};
 use acloud::prelude::*;
 
 use crate::context::Caller;
-use crate::frame::{RoomLine, followed};
 use crate::live;
-use crate::messages::{Around, MessageView, shown};
 use crate::tables::Follow;
 use crate::writing::mentioned;
-
-const MOST_SHOWN: usize = 50;
-
-#[data]
-pub struct ThreadLine {
-    pub message: MessageView,
-    pub room_name: String,
-    pub direct: bool,
-    pub fresh: i64,
-}
 
 fn follow(person: &str, room: &str, event: &str) -> Result<()> {
     acloud::db::statement(
@@ -108,34 +96,4 @@ pub fn seen(me: &str, root: &str, replies: i64) -> Result<()> {
     .bind(replies)
     .execute()
     .map(drop)
-}
-
-pub fn lines(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<ThreadLine>> {
-    let follows = followed(&caller.id, MOST_SHOWN)?;
-    if follows.is_empty() {
-        return Ok(Vec::new());
-    }
-    let ids: Vec<String> = follows.iter().map(|follow| follow.event.clone()).collect();
-    let entries = chat::events(&ids)?;
-    let around = Around {
-        me: caller.id.clone(),
-        my_name: caller.name.clone(),
-        ..Around::default()
-    };
-    let mut found: Vec<ThreadLine> = entries
-        .into_iter()
-        .filter(|entry| entry.replies > 0)
-        .filter_map(|entry| {
-            let room = rooms.iter().find(|room| room.id == entry.room)?;
-            let follow = follows.iter().find(|follow| follow.event == entry.id)?;
-            Some(ThreadLine {
-                room_name: room.name.clone(),
-                direct: !room.is_channel(),
-                fresh: (i64::from(entry.replies) - follow.seen).max(0),
-                message: shown(entry, &around),
-            })
-        })
-        .collect();
-    found.sort_by_key(|line| line.fresh == 0);
-    Ok(found)
 }

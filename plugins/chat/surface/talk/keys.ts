@@ -1,43 +1,87 @@
 import { useEffect } from 'react'
 import { useLink } from './context.ts'
 
-const WITH_MOD: Record<string, string> = { j: 'jump', '/': 'shortcuts', f: 'searchHere', '.': 'details' }
-const WITH_SHIFT: Record<string, string> = { a: 'unreads', m: 'activity', s: 'later', l: 'channels', y: 'status', k: 'message', i: 'details' }
+type Pressed = Pick<KeyboardEvent, 'key' | 'code' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>
 
-export function keyOf(event: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>): string | null {
-  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key
-  if (event.altKey && (key === 'ArrowDown' || key === 'ArrowUp')) {
-    const way = key === 'ArrowDown' ? 'next' : 'previous'
-    return event.shiftKey ? `${way}Unread` : way
-  }
-  if (event.ctrlKey || event.metaKey) return (event.shiftKey ? WITH_SHIFT : WITH_MOD)[key] ?? null
-  return null
+const KEYS: Record<string, string> = {
+  'mod+g': 'jump',
+  'mod+f': 'searchHere',
+  'mod+.': 'shortcuts',
+  'mod+alt+e': 'search',
+  'mod+alt+u': 'unreadOnly',
+  'mod+alt+z': 'clearFilter',
+  'mod+alt+r': 'react',
+  'mod+shift+1': 'activity',
+  'mod+shift+2': 'chat',
+  'mod+shift+3': 'teams',
+  'mod+shift+4': 'meetings',
+  'mod+shift+5': 'calls',
+  'mod+shift+d': 'decline',
+  'alt+n': 'message',
+  'alt+j': 'newest',
+  'alt+r': 'answer',
+  'alt+shift+a': 'acceptVideo',
+  'alt+shift+s': 'acceptAudio',
+  'alt+shift+l': 'focusList',
+  'alt+shift+m': 'focusMessages',
+  'alt+shift+r': 'focusWriting',
+  'alt+shift+o': 'attach',
+  'alt+arrowdown': 'next',
+  'alt+arrowup': 'previous',
+  'alt+shift+arrowdown': 'nextUnread',
+  'alt+shift+arrowup': 'previousUnread',
+  'shift+escape': 'readAll',
+}
+
+export function keyOf(event: Pressed): string | null {
+  const [, plain] = /^(?:Key|Digit)(.)$/.exec(event.code) ?? []
+  const key = (event.altKey || event.shiftKey ? (plain ?? event.key) : event.key).toLowerCase()
+  const held = [event.ctrlKey || event.metaKey ? 'mod' : '', event.altKey ? 'alt' : '', event.shiftKey ? 'shift' : ''].filter(Boolean)
+  return held.length === 0 ? null : (KEYS[[...held, key].join('+')] ?? null)
 }
 
 const isWritingIn = (target: EventTarget | null): boolean => target instanceof HTMLElement && target.matches('input, textarea')
 
-export function useKeys(readAll: () => void) {
+const last = <T,>(all: ArrayLike<T>): T | undefined => all[all.length - 1]
+const focus = (place: string) => last(document.querySelectorAll<HTMLElement>(place))?.focus()
+const press = (place: string) => last(document.querySelectorAll<HTMLElement>(place))?.click()
+
+const HERE: Record<string, () => void> = {
+  focusList: () => (document.querySelector<HTMLElement>('.conv[aria-current]') ?? document.querySelector<HTMLElement>('.conv'))?.focus(),
+  focusMessages: () => focus('.main .message[data-id]'),
+  focusWriting: () => focus('.composer textarea, .composer .start'),
+  unreadOnly: () => press('#only-unread[aria-pressed=false]'),
+  clearFilter: () => press('.chip[aria-pressed=true]'),
+  attach: () => press('.composer .attach input'),
+  newest: () => press('.main .newest'),
+  react: () => {
+    focus('.main .message[data-id]')
+    document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'r', bubbles: true, cancelable: true }))
+  },
+}
+
+export function useKeys(own: Record<'readAll' | 'answer', () => void>) {
   const { data, tell } = useLink()
   const isOpen = data.thread !== null
   useEffect(() => {
     const pressed = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return
-      const isWriting = isWritingIn(event.target)
-      if (event.key === 'Escape') {
+      const does = keyOf(event)
+      if (does === null && event.key === 'Escape') {
         event.preventDefault()
         if (isOpen) tell('thread', null)
-        else readAll()
+        else own.readAll()
         return
       }
-      if (!isWriting && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
-        const composers = document.querySelectorAll<HTMLElement>('.composer textarea')
-        composers[composers.length - 1]?.focus()
+      if (does === null) {
+        const isLetter = event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey
+        if (!isWritingIn(event.target) && isLetter) focus('.composer textarea')
         return
       }
-      const does = keyOf(event)
-      if (does === null) return
       event.preventDefault()
-      tell('key', does)
+      const here = does === 'answer' ? own.answer : HERE[does]
+      if (here) here()
+      else tell('key', does)
     }
     addEventListener('keydown', pressed)
     return () => removeEventListener('keydown', pressed)

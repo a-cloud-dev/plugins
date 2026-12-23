@@ -112,5 +112,5 @@ fn a_person_who_is_gone_leaves_nothing_behind() {
         .deliver(platform::PERSON_REMOVED, "ada")
         .expect("the event is handled");
     assert_eq!(office.props("/later")["saved"], json!([]));
-    assert_eq!(office.props("/drafts")["drafts"], json!([]));
+    assert_eq!(office.talk()["room"]["draft"], false);
 }

@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { withEmoji } from '../../page/shared/emoji.ts'
 import { useLink } from './context.ts'
-import { blocksOf, isOnlyEmoji, type Block, type Part } from './markup.ts'
+import { blocksOf, FOR_ALL, isOnlyEmoji, type Block, type Part } from './markup.ts'
 
 const TAGS = { bold: 'strong', italic: 'em', strike: 's', code: 'code' } as const
 
@@ -24,7 +24,7 @@ function Address({ address }: { address: string }) {
 function Parts({ parts, me }: { parts: Part[]; me: string }) {
   return parts.map((part, at) => {
     if (part.kind === 'text') return part.text
-    if (part.kind === 'mention') return <span key={at} className={`mention${part.name === me || part.name === 'channel' || part.name === 'here' || part.name === 'everyone' ? ' mine' : ''}`}>@{part.name}</span>
+    if (part.kind === 'mention') return <span key={at} className={`mention${part.name === me || FOR_ALL.includes(part.name) ? ' mine' : ''}`}>@{part.name}</span>
     if (part.kind === 'link') return <Address key={at} address={part.address} />
     const Tag = TAGS[part.style]
     return <Tag key={at}><Parts parts={part.parts} me={me} /></Tag>

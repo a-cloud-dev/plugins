@@ -38,3 +38,17 @@ export const dayKey = (time: number): string => {
   const two = (value: number) => String(value).padStart(2, '0')
   return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`
 }
+
+export function shortOf(at: string, locale: string, now = Date.now()): string {
+  const time = Date.parse(at)
+  const apart = daysApart(time, now)
+  if (apart === 0) return timeOf(at, locale)
+  if (apart > -7 && apart < 0) return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(new Date(time))
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'numeric', ...(new Date(time).getFullYear() === new Date(now).getFullYear() ? {} : { year: '2-digit' }) }).format(new Date(time))
+}
+
+export function spanOf(seconds: number): string {
+  const two = (value: number) => String(value).padStart(2, '0')
+  const [hours, minutes, rest] = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, Math.floor(seconds) % 60]
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(rest)}` : `${minutes}:${two(rest)}`
+}

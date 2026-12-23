@@ -288,6 +288,20 @@ pub fn ringing(me: &str, rooms: &[RoomLine]) -> Result<Option<Ringing>> {
     }))
 }
 
+pub fn ringing_events(me: &str) -> Result<Vec<String>> {
+    let found: Vec<(Id,)> = acloud::db::statement(
+        r#"SELECT c."id" FROM "seat" s JOIN "call" c ON c."id" = s."call"
+            WHERE s."person" = $1 AND s."state" = 'rung' AND c."ended_at" IS NULL AND c."started_at" > $2 LIMIT 20"#,
+    )
+    .bind(me.to_owned())
+    .bind(ago(RINGING))
+    .rows()?;
+    Ok(found
+        .into_iter()
+        .map(|(id,)| format!("call-{id}"))
+        .collect())
+}
+
 pub fn busy(people: &[String]) -> Result<HashSet<String>> {
     let found: Vec<(String,)> = acloud::db::statement(
         r#"SELECT DISTINCT s."person" FROM "seat" s JOIN "call" c ON c."id" = s."call"

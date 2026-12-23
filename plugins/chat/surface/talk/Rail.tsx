@@ -1,0 +1,135 @@
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { shortOf } from '../../page/shared/clock.ts'
+import { pathOf } from '../../page/shared/rooms.ts'
+import type { RailGroup, RailRow } from '../../page/shared/rail.ts'
+import { useLink, useRun } from './context.ts'
+import { RoomFace, TeamSign } from './Face.tsx'
+import { Icon, Tool } from './icons.tsx'
+import { Choices, type Choice } from './Popup.tsx'
+
+type Filter = 'unread' | 'meetings' | 'muted' | null
+
+const plain = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+
+export function passing(row: RailRow, typed: string, filter: Filter): boolean {
+  if (typed !== '' && !plain(row.name).includes(plain(typed))) return false
+  if (filter === 'unread') return row.unread > 0 || row.invited
+  if (filter === 'meetings') return row.kind === 'meeting'
+  return filter !== 'muted' || row.muted
+}
+
+function useRowMenu(row: RailRow) {
+  const { t, rail } = useLink()
+  const run = useRun()
+  const at = `/c/${row.id}`
+  const items: Choice[] = [
+    { id: 'pin', label: t(row.starred ? 'star.undo' : 'star.do') },
+    { id: 'read', label: t(row.unread > 0 ? 'unreads.read' : 'unread.do') },
+    ...(rail.area === 'chat' ? rail.shelves.filter((shelf) => shelf.id !== row.shelf).map((shelf, index) => ({ id: `into:${shelf.id}`, label: `${t('shelf.into')} ${shelf.name}`, apart: index === 0 })) : []),
+    ...(row.shelf === null ? [] : [{ id: 'out', label: t('shelf.out') }]),
+  ]
+  const choose = (id: string) => {
+    if (id === 'pin') void run(`${at}/place`, { starred: !row.starred })
+    else if (id === 'read') void run(`${at}/${row.unread > 0 ? 'seen' : 'unread'}`, {})
+    else void run(`${at}/place`, { shelf: id === 'out' ? null : Number(id.slice(5)), moved: true })
+  }
+  return { items, choose }
+}
+
+function Row({ row, current, onOpen }: { row: RailRow; current: boolean; onOpen: (room: string) => void }) {
+  const { t, locale } = useLink()
+  const { items, choose } = useRowMenu(row)
+  const [isOpen, setOpen] = useState(false)
+  const place = useRef<HTMLLIElement>(null)
+  const isNew = row.unread > 0 || row.invited
+  const name = row.name.trim() || t('room.nameless')
+  const isChannel = row.kind === 'channel'
+  const onContextMenu = (event: MouseEvent) => {
+    event.preventDefault()
+    setOpen(true)
+  }
+  return (
+    <li ref={place} className={`${isNew ? 'new' : ''}${isChannel ? ' flat' : ''}`} onContextMenu={onContextMenu}>
+      <button type="button" className="conv" aria-current={current ? 'page' : undefined} onClick={() => onOpen(row.id)}>
+        {isChannel ? null : <RoomFace name={name} kind={row.kind} />}
+        <span className="named">{name}{isChannel && row.locked ? <Icon name="lock" /> : null}</span>
+        {row.at && !isChannel ? <time dateTime={row.at}>{shortOf(row.at, locale)}</time> : null}
+        {isChannel ? null : <span className="last">{row.invited ? t('nav.invited') : row.draft ? `${t('rail.draft')} ` : ''}{row.invited ? '' : row.words || t('feed.empty')}</span>}
+        {row.unread > 0 || row.invited ? <span className={row.loud ? 'dot loud' : 'dot'} role="img" aria-label={t('rail.unread').replace('{count}', String(row.unread))}>{row.loud ? '@' : ''}</span> : null}
+      </button>
+      <span className="act"><Tool icon="more" label={`${t('more')}: ${name}`} expanded={isOpen} tabbable={false} onPress={() => setOpen(!isOpen)} /></span>
+      {isOpen ? <Choices anchor={place} label={name} items={items} onChoose={choose} onClose={() => setOpen(false)} /> : null}
+    </li>
+  )
+}
+
+function Group({ group, open, onOpen, isFiltered }: { group: RailGroup; open: string; onOpen: (room: string) => void; isFiltered: boolean }) {
+  const { t, tell } = useLink()
+  const [isShut, setShut] = useState(false)
+  const title = group.title || t(`rail.${group.id}`)
+  const [, shelf] = /^shelf:(\d+)$/.exec(group.id) ?? []
+  const news = group.rows.filter((row) => row.unread > 0).length
+  if (group.rows.length === 0 && ((group.team === null && shelf === undefined) || isFiltered)) return null
+  return (
+    <section>
+      <h3>
+          <button type="button" className={`fold${isShut ? '' : ' down'}`} aria-expanded={!isShut} onClick={() => setShut(!isShut)}><Icon name="fold" />{group.team === null ? null : <TeamSign name={title} />}<span className="name">{title}</span>{isShut && news > 0 ? <span className="dot" role="img" aria-label={t('rail.unread').replace('{count}', String(news))} /> : null}</button>
+          {group.team === null ? null : <Tool icon="plus" label={`${t('channel.new')}: ${title}`} onPress={() => tell('channelIn', String(group.team))} />}
+          {group.team === null ? null : <Tool icon="more" label={`${t('team.about')}: ${title}`} onPress={() => tell('go', `/teams/${group.team}`)} />}
+          {shelf === undefined ? null : <Tool icon="edit" label={`${t('shelf.edit')}: ${title}`} onPress={() => tell('shelf', shelf)} />}
+        </h3>
+      {isShut ? null : <ul>{group.rows.map((row) => <Row key={row.id} row={row} current={row.id === open} onOpen={onOpen} />)}</ul>}
+      {!isShut && group.team !== null && !isFiltered ? <button type="button" className="link all" onClick={() => tell('go', `/teams/${group.team}`)}>{t('team.all')}</button> : null}
+      {!isShut && group.rows.length === 0 ? <p className="none">{t(group.team === null ? 'shelf.empty' : 'team.noChannel')}</p> : null}
+    </section>
+  )
+}
+
+function step(event: KeyboardEvent<HTMLElement>) {
+  if (event.altKey || (event.key !== 'ArrowDown' && event.key !== 'ArrowUp')) return
+  const all = [...event.currentTarget.querySelectorAll<HTMLElement>('.conv')]
+  const at = all.findIndex((one) => one === document.activeElement)
+  event.preventDefault()
+  all[Math.max(0, Math.min(all.length - 1, at + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus()
+}
+
+function Filters({ filter, onFilter }: { filter: Filter; onFilter: (filter: Filter) => void }) {
+  const { t, rail } = useLink()
+  const offered = rail.area === 'chat' ? (['unread', 'meetings', 'muted'] as const) : (['unread'] as const)
+  return (
+    <div className="filters">
+      {offered.map((id) => <button key={id} id={id === 'unread' ? 'only-unread' : undefined} type="button" className="chip" aria-pressed={filter === id} onClick={() => onFilter(filter === id ? null : id)}>{t(`rail.only.${id}`)}</button>)}
+    </div>
+  )
+}
+
+export function RailList() {
+  const { t, rail, data, tell } = useLink()
+  const [typed, setTyped] = useState('')
+  const [filter, setFilter] = useState<Filter>(null)
+  const [going, setGoing] = useState<{ to: string; from: string } | null>(null)
+  const current = going && going.from === data.room ? going.to : data.room
+  const isFiltered = typed.trim() !== '' || filter !== null
+  const groups = rail.groups.map((group) => ({ ...group, rows: group.rows.filter((row) => passing(row, typed.trim(), filter)) }))
+  const rows = groups.flatMap((group) => group.rows)
+  const open = (room: string) => {
+    if (room === data.room && data.files === null) return document.querySelector<HTMLElement>('.composer textarea')?.focus()
+    setGoing({ to: room, from: data.room })
+    tell('go', pathOf(room))
+  }
+  return (
+    <nav className="rail" aria-label={t(`nav.${rail.area}`)} onKeyDown={step}>
+      <div className="find">
+        <Icon name="search" />
+        <input value={typed} placeholder={t(`rail.find.${rail.area}`)} aria-label={t(`rail.find.${rail.area}`)} onChange={(event) => setTyped(event.target.value)} onKeyDown={(event) => { const [first] = rows; if (event.key === 'Enter' && first) open(first.id); if (event.key === 'Escape' && typed !== '') { event.stopPropagation(); setTyped('') } }} />
+      </div>
+      <Filters filter={filter} onFilter={setFilter} />
+      <div className="groups">
+        {groups.map((group) => <Group key={group.id} group={group} open={current} onOpen={open} isFiltered={isFiltered} />)}
+        {rows.length === 0 ? <p className="none">{t(isFiltered ? 'rail.nothing' : `rail.empty.${rail.area}`)}</p> : null}
+        {rail.more ? <p className="none">{t('home.more')}</p> : null}
+        {rail.area === 'teams' ? <button type="button" className="link" onClick={() => tell('go', '/channels')}>{t('nav.browse')}</button> : <button type="button" className="link" onClick={() => tell('key', 'shelf')}>{t('shelf.new')}</button>}
+      </div>
+    </nav>
+  )
+}

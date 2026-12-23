@@ -1,15 +1,15 @@
 import { definePlugin } from '@a-cloud/ui'
 import { Activity } from './screens/Activity.tsx'
+import { InCall, Join } from './screens/Call.tsx'
+import { Calls } from './screens/Calls.tsx'
 import { Channels } from './screens/Channels.tsx'
-import { Drafts } from './screens/Drafts.tsx'
-import { Home } from './screens/Home.tsx'
 import { Later } from './screens/Later.tsx'
+import { Meetings } from './screens/Meetings.tsx'
 import { People } from './screens/People.tsx'
 import { Search } from './screens/Search.tsx'
-import { Talk } from './screens/Talk.tsx'
-import { Threads } from './screens/Threads.tsx'
-import { Unreads } from './screens/Unreads.tsx'
+import { Home, Talk } from './screens/Talk.tsx'
+import { Teams } from './screens/Teams.tsx'
 import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
-definePlugin({ views: { Home, Talk, Unreads, Threads, Activity, Later, Drafts, Channels, People, Search }, messages: { en, de } })
+definePlugin({ views: { Home, Talk, Activity, Later, Channels, People, Search, Teams, Meetings, Calls, InCall, Join }, messages: { en, de } })

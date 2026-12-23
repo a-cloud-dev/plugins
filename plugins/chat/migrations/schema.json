@@ -1,5 +1,5 @@
 {
-  "migration": 2,
+  "migration": 3,
   "floor": 2,
   "tables": [
     {
@@ -572,6 +572,14 @@
         },
         {
           "name": "starred",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "muted",
           "type": "bool",
           "nullable": false,
           "unique": false,

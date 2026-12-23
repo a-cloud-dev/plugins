@@ -1,66 +1,57 @@
-import { CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Toast, useEffect, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Avatar, Button, Callout, CommandPicker, Hotkey, IconButton, Menu, NavAction, NavItem, NavSection, Page, Row, Spacer, Text, Toast, useEffect, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
+import { NewMeeting } from '../dialogs/NewMeeting.tsx'
+import { NewTeam } from '../dialogs/NewTeam.tsx'
 import { NewShelf, ShelfDialog } from '../dialogs/ShelfDialog.tsx'
 import { Shortcuts } from '../dialogs/Shortcuts.tsx'
 import { StatusDialog } from '../dialogs/StatusDialog.tsx'
 import type { Frame as FrameData, RoomLine } from '../generated.ts'
 import type { Act } from './act.ts'
-import { PAGE_KEYS, useDoes, type Opened } from './keys.ts'
-import { isChannel, newest, pathOf, sections, titleOf, type Shown } from './rooms.ts'
+import { PAGE_KEYS, useDoes, type Does, type Opened } from './keys.ts'
+import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
+import { statusText } from './status.ts'
 
-export type Place = 'home' | 'unreads' | 'threads' | 'activity' | 'later' | 'drafts' | 'channels' | 'people' | 'search' | 'room'
-export type Pressed = { does: string; count: number } | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; pressed?: Pressed; children?: Parameters<typeof Page>[0]['children'] }
-
-const iconOf = (room: RoomLine) => (room.encrypted ? 'lock' : room.kind === 'direct' ? 'user' : room.kind === 'group' ? 'people' : room.listed ? 'comment' : 'lock')
+export type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
+export type Pressed = { does: string; value?: string; count: number } | null
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; make?: { label: string; run: () => void }; children?: Parameters<typeof Page>[0]['children'] }
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
 
-function RoomItem({ room, current }: { room: RoomLine; current?: string }) {
+function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed: Pressed }) {
   const t = useT()
-  const name = room.name.trim() || t('room.nameless')
-  const label = room.invited ? `${name} · ${t('nav.invited')}` : counted(name, room.unread)
-  return <NavItem label={room.draft && room.unread === 0 && room.id !== current ? `${label} ✎` : label} icon={iconOf(room)} to={pathOf(room.id)} active={room.id === current} />
+  useEffect(() => {
+    if (pressed) does[pressed.does]?.(pressed.value)
+  }, [pressed?.count])
+  if (isRoom) return null
+  return <>{PAGE_KEYS.map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
 }
 
-function RoomSection({ shown, current, onAdd, onEdit }: { shown: Shown; current?: string; onAdd: (what: 'channels' | 'direct') => void; onEdit: (shelf: number) => void }) {
+function Areas({ frame, at }: { frame: FrameData; at: Place }) {
   const t = useT()
-  const own = typeof shown.id === 'number' ? shown.id : null
-  if (shown.id === 'starred' && shown.rooms.length === 0) return null
-  const title = own === null ? t(`nav.${shown.id}`) : shown.title
-  const action = own !== null ? t('shelf.edit') : shown.id === 'channels' ? t('channel.new') : shown.id === 'direct' ? t('message.new') : undefined
-  const press = () => {
-    if (own !== null) onEdit(own)
-    else if (shown.id === 'channels' || shown.id === 'direct') onAdd(shown.id)
-  }
+  const unread = (inTeams: boolean) => frame.rooms.filter((room) => isChannel(room) === inTeams && (room.unread > 0 || room.invited)).length
   return (
-    <NavSection title={title} action={action} onAction={action === undefined ? undefined : press}>
-      {shown.rooms.map((room) => <RoomItem key={room.id} room={room} current={current} />)}
+    <NavSection>
+      <NavItem label={counted(t('nav.activity'), frame.news)} icon="bell" to="/activity" active={at === 'activity'} />
+      <NavItem label={counted(t('nav.chat'), unread(false))} icon="comment" to="/" active={at === 'chat'} />
+      <NavItem label={counted(t('nav.teams'), unread(true))} icon="people" to="/teams" active={at === 'teams'} />
+      <NavItem label={t('nav.meetings')} icon="calendar" to="/meetings" active={at === 'meetings'} />
+      <NavItem label={t('nav.calls')} icon="clock" to="/calls" active={at === 'calls'} />
     </NavSection>
   )
 }
 
-function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Record<string, () => void>; pressed: Pressed }) {
+function Ringing({ frame, does }: { frame: FrameData; does: Does }) {
   const t = useT()
-  useEffect(() => {
-    if (pressed) does[pressed.does]?.()
-  }, [pressed?.count])
-  return <>{PAGE_KEYS.filter(([keys]) => !isRoom || !/[a-z]/.test(keys)).map(([keys, name, label]) => <Hotkey key={keys} keys={keys} label={t(label)} onPress={() => does[name]?.()} />)}</>
-}
-
-function Fixed({ frame, at }: { frame: FrameData; at: Place }) {
-  const t = useT()
-  const unread = frame.rooms.filter((room) => room.unread > 0).length
+  const { ringing } = frame
+  if (ringing === null) return null
   return (
-    <NavSection>
-      <NavItem label={t('nav.home')} icon="inbox" to="/" active={at === 'home'} />
-      <NavItem label={counted(t('nav.unreads'), unread)} icon="list" to="/unreads" active={at === 'unreads'} />
-      <NavItem label={t('nav.threads')} icon="comment" to="/threads" active={at === 'threads'} />
-      <NavItem label={t('nav.activity')} icon="bell" to="/activity" active={at === 'activity'} />
-      <NavItem label={counted(t('nav.later'), frame.due)} icon="bookmark" to="/later" active={at === 'later'} />
-      <NavItem label={counted(t('nav.drafts'), frame.drafts)} icon="edit" to="/drafts" active={at === 'drafts'} />
-      <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />
-    </NavSection>
+    <Callout tone="info" title={t(ringing.video ? 'call.ringsVideo' : 'call.rings').replace('{name}', ringing.name)}>
+      <Row gap={2} wrap>
+        {ringing.title === ringing.name ? null : <Text>{ringing.title}</Text>}
+        <Button variant="filled" onPress={() => does[ringing.video ? 'acceptVideo' : 'acceptAudio']?.()}>{t('call.accept')}</Button>
+        <Button onPress={() => does.decline?.()}>{t('call.decline')}</Button>
+      </Row>
+    </Callout>
   )
 }
 
@@ -70,33 +61,58 @@ export function Jump({ rooms, open, title, onChoose, onClose }: { rooms: RoomLin
   return <CommandPicker label={title} open={open} placeholder={title} empty={t('jump.empty')} options={options} onChoose={onChoose} onClose={onClose} />
 }
 
-export function Frame({ title, tabTitle, frame, at, act, room, pressed = null, children }: Props) {
+type OpenedProps = { opened: Opened; frame: FrameData; act: Act; team?: number; onClose: () => void }
+
+function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
+  const t = useT()
+  const isMade = typeof opened === 'object' && opened !== null
+  const shelf = isMade && 'shelf' in opened ? frame.shelves.find((one) => one.id === opened.shelf) : undefined
+  if (shelf) return <ShelfDialog shelf={shelf} rooms={frame.rooms.filter((one) => !isChannel(one))} act={act} onClose={onClose} />
+  if (isMade) return 'team' in opened ? <NewChannel teams={frame.teams} team={opened.team} act={act} onClose={onClose} /> : null
+  switch (opened) {
+    case 'jump':
+      return <Jump rooms={newest(frame)} open title={t('keys.jump')} onChoose={(id) => act.go(pathOf(id))} onClose={onClose} />
+    case 'channel':
+      return <NewChannel teams={frame.teams} team={team} act={act} onClose={onClose} />
+    case 'team':
+      return <NewTeam act={act} onClose={onClose} />
+    case 'meeting':
+      return <NewMeeting act={act} onClose={onClose} />
+    case 'status':
+      return <StatusDialog status={frame.status} act={act} onClose={onClose} />
+    case 'keys':
+      return <Shortcuts onClose={onClose} />
+    case 'shelf':
+      return <NewShelf act={act} onClose={onClose} />
+    default:
+      return null
+  }
+}
+
+export function Frame({ title, tabTitle, frame, at, act, room, team, tools, make, pressed = null, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
-  const close = () => open(null)
-  const does = useDoes(frame, room, open)
-  const shelf = frame.shelves.find((one) => one.id === opened)
+  const does = useDoes(frame, room, act, open, t('unreads.allRead'))
   const unread = frame.rooms.filter((one) => one.unread > 0).length
   const named = tabTitle ?? title
-  const add = (what: 'channels' | 'direct') => (what === 'channels' ? open('channel') : act.go('/people'))
+  const { status } = frame
+  const own = [{ id: 'status', label: t('status.set') }, { id: 'later', label: counted(t('nav.later'), frame.due) }, { id: 'shelf', label: t('shelf.new') }, { id: 'shortcuts', label: t('keys.title') }]
   return (
     <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named}>
+      <AppHeader title={title}>
+        {make ? <IconButton icon={at === 'chat' ? 'edit' : 'plus'} label={make.label} onPress={make.run} /> : null}
+        <Spacer />
+        {tools}
+        <Avatar name={frame.name} />
+        <Menu label={statusText(status) || t(`presence.${status.presence === '' ? 'available' : status.presence}`)} items={own} onChoose={(id) => does[id]?.()} />
+      </AppHeader>
       <NavAction label={t('message.new')} icon="edit" onPress={() => act.go('/people')} />
-      <Fixed frame={frame} at={at} />
-      {sections(frame, room).map((shown) => <RoomSection key={shown.id} shown={shown} current={room} onAdd={add} onEdit={open} />)}
-      <NavSection title={t('nav.more')} action={t('shelf.new')} onAction={() => open('shelf')}>
-        <NavItem label={t('nav.browse')} icon="folder" to="/channels" active={at === 'channels'} />
-        <NavItem label={t('nav.people')} icon="people" to="/people" active={at === 'people'} />
-      </NavSection>
+      <Areas frame={frame} at={at} />
+      <Ringing frame={frame} does={does} />
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
-      <Keys does={does} pressed={pressed} isRoom={at === 'room'} />
-      <Jump rooms={newest(frame)} open={opened === 'jump'} title={t('keys.jump')} onChoose={(id) => act.go(pathOf(id))} onClose={close} />
-      {opened === 'channel' ? <NewChannel act={act} onClose={close} /> : null}
-      {opened === 'status' ? <StatusDialog status={frame.status} act={act} onClose={close} /> : null}
-      {opened === 'keys' ? <Shortcuts onClose={close} /> : null}
-      {opened === 'shelf' ? <NewShelf act={act} onClose={close} /> : null}
-      {shelf ? <ShelfDialog shelf={shelf} rooms={frame.rooms.filter((one) => isChannel(one) || one.name !== '')} act={act} onClose={close} /> : null}
+      <Keys does={does} pressed={pressed} isRoom={room !== undefined} />
+      <Dialogs opened={opened} frame={frame} act={act} team={team} onClose={() => open(null)} />
     </Page>
   )
 }

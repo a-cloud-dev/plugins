@@ -62,6 +62,7 @@ pub fn set_notify(caller: &Caller, room: &str, notify: &str) -> Result<()> {
         _ => return Err(Error::invalid("problem.state")),
     };
     chat::set_notify(room, wanted)?;
+    crate::shelf::mute(caller, room, wanted == Notify::Nothing)?;
     live::inbox_changed(&caller.id)
 }
 

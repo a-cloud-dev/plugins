@@ -257,6 +257,10 @@ pub fn star(caller: &Caller, room: &str, on: bool) -> Result<()> {
     place(caller, room, |place| place.starred = on)
 }
 
+pub fn mute(caller: &Caller, room: &str, on: bool) -> Result<()> {
+    place(caller, room, |place| place.muted = on)
+}
+
 pub fn unread_from(caller: &Caller, room: &str, event: &str) -> Result<()> {
     place(caller, room, |place| {
         place.unread_from = Some(event.to_owned());

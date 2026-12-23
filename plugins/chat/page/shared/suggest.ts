@@ -5,7 +5,7 @@ type Known = { people: readonly string[]; channels: readonly string[]; hint: (co
 
 const MOST = 6
 
-export const COMMANDS = ['remind', 'topic', 'invite', 'remove', 'rename', 'leave', 'mute', 'star', 'me', 'shrug', 'dm', 'search', 'status', 'away', 'active', 'saved', 'drafts', 'threads', 'unreads', 'mentions', 'channels', 'people', 'shortcuts'] as const
+export const COMMANDS = ['available', 'busy', 'dnd', 'brb', 'away', 'offline', 'status', 'dm', 'call', 'meetnow', 'files', 'participants', 'remind', 'topic', 'invite', 'remove', 'rename', 'leavechat', 'mute', 'unmute', 'star', 'me', 'shrug', 'search', 'saved', 'activity', 'teams', 'channels', 'meetings', 'calls', 'people', 'shortcuts'] as const
 
 const plain = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
@@ -25,7 +25,7 @@ export function suggestions(text: string, known: Known): Suggestion[] {
   }
   const [, start = '', sign = '', typed = ''] = /^([\s\S]*?(?:^|[\s(]))([@#:])([^\s@#:][^@#:]{0,40}|)$/u.exec(text) ?? []
   if (sign === '@') {
-    return picked([...known.people, 'channel', 'here'], typed).map((name) => ({ id: name, label: `@${name}`, hint: '', next: `${start}@${name} ` }))
+    return picked([...known.people, 'everyone', 'channel'], typed).map((name) => ({ id: name, label: `@${name}`, hint: '', next: `${start}@${name} ` }))
   }
   if (sign === '#') return picked(known.channels, typed).map((name) => ({ id: name, label: `#${name}`, hint: '', next: `${start}#${name} ` }))
   if (sign === ':' && typed.length > 1 && !typed.includes(' ')) return findEmoji(typed, MOST).map(({ sign: emoji, names }) => ({ id: emoji, label: `${emoji} ${names[0] ?? ''}`, hint: '', next: `${start}${emoji} ` }))

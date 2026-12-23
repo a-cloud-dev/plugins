@@ -1,11 +1,11 @@
 use std::collections::{HashMap, HashSet};
 
-use crate::messenger::{self as chat, Room};
+use crate::messenger::{self as chat, Mark, Room};
 use acloud::prelude::*;
 
 use crate::calls::{self, Ringing};
 use crate::context::{Caller, shortened};
-use crate::tables::{Channel, Draft, Follow, Meeting, Placement, Profile, Saved, Shelf, Teammate};
+use crate::tables::{Channel, Draft, Meeting, Placement, Profile, Saved, Shelf, Teammate};
 use crate::teams::{self, TeamLine};
 
 const PER_PAGE: u32 = 100;
@@ -24,6 +24,7 @@ pub struct RoomLine {
     pub unread: u32,
     pub mentions: u32,
     pub starred: bool,
+    pub muted: bool,
     pub shelf: Option<Id>,
     pub draft: bool,
     pub team: Option<Id>,
@@ -71,7 +72,6 @@ pub struct Frame {
     pub rooms: Vec<RoomLine>,
     pub more_rooms: bool,
     pub shelves: Vec<ShelfLine>,
-    pub drafts: i64,
     pub due: i64,
     pub news: i64,
     pub teams: Vec<TeamLine>,
@@ -81,10 +81,6 @@ pub struct Frame {
 impl RoomLine {
     pub fn is_channel(&self) -> bool {
         self.kind == "channel"
-    }
-
-    pub fn is_unread(&self) -> bool {
-        self.unread > 0
     }
 }
 
@@ -189,6 +185,7 @@ fn line(room: Room, own: &Own) -> RoomLine {
     RoomLine {
         kind: kind.to_owned(),
         listed: channel.is_some_and(|found| found.listed),
+        muted: place.is_some_and(|found| found.muted),
         starred: place.is_some_and(|found| found.starred),
         shelf: place.and_then(|found| found.shelf),
         draft: own.drafts.contains(&room.id),
@@ -244,14 +241,15 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
             name: shelf.name,
         })
         .collect();
-    let counted: Option<(i64, i64, i64)> = acloud::db::statement(
-        r#"SELECT (SELECT count(*) FROM "draft" WHERE "person" = $1),
-            (SELECT count(*) FROM "saved" WHERE "person" = $1 AND "state" = 'open' AND "remind_at" <= now()),
-            (SELECT count(*) FROM "notice" WHERE "person" = $1 AND NOT "seen")"#,
+    let counted: Option<(i64, i64)> = acloud::db::statement(
+        r#"SELECT (SELECT count(*) FROM "saved" WHERE "person" = $1 AND "state" = 'open' AND "remind_at" <= now()),
+            (SELECT count(*) FROM "notice" WHERE "person" = $1 AND NOT "seen"
+                AND "event" NOT IN (SELECT value FROM jsonb_array_elements_text($2::jsonb)))"#,
     )
     .bind(me.to_owned())
+    .bind(Json(calls::ringing_events(me)?))
     .one()?;
-    let (drafts, due, news) = counted.unwrap_or_default();
+    let (due, news) = counted.unwrap_or_default();
     let status = Profile::query()
         .filter(Profile::PERSON.eq(me))
         .first()?
@@ -264,23 +262,11 @@ pub fn frame(caller: &Caller) -> Result<Frame> {
         rooms,
         more_rooms,
         shelves,
-        drafts,
         due,
         news,
         teams,
         ringing,
     })
-}
-
-pub fn followed(me: &str, limit: usize) -> Result<Vec<Follow>> {
-    let mut found = Follow::query()
-        .filter(Follow::PERSON.eq(me))
-        .filter(Follow::FOLLOWING.eq(true))
-        .order_by_desc("touched_at")
-        .page(Page::default())
-        .all()?;
-    found.truncate(limit);
-    Ok(found)
 }
 
 pub fn saved_events(me: &str, room: Option<&str>) -> Result<HashSet<String>> {
@@ -324,4 +310,20 @@ pub fn waiting() -> Result<u32> {
             }
         })
         .sum())
+}
+
+pub fn unread_marks() -> Result<Vec<Mark>> {
+    let (rooms, _) = every_room()?;
+    let unread = rooms
+        .into_iter()
+        .filter(|room| room.unread > 0 && !room.invited);
+    Ok(unread
+        .filter_map(|room| {
+            Some(Mark {
+                event: room.latest?.id,
+                room: room.id,
+            })
+        })
+        .take(100)
+        .collect())
 }

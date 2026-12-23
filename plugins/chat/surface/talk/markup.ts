@@ -8,7 +8,7 @@ export type Block = { kind: 'plain' | 'quote' | 'bullet' | 'number'; rows: Part[
 
 const LINK = /https?:\/\/[^\s<>"]+[^\s<>".,;:!?)\]}'*_~`]/
 const STYLES: Record<string, Style> = { '*': 'bold', _: 'italic', '~': 'strike' }
-const FOR_ALL = ['channel', 'here', 'everyone']
+export const FOR_ALL = ['everyone', 'team', 'channel', 'here']
 
 const isWord = (letter: string | undefined): boolean => letter !== undefined && /[\p{L}\p{N}]/u.test(letter)
 

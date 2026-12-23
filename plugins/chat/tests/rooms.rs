@@ -112,8 +112,8 @@ fn who_was_removed_loses_every_way_in() {
     office.be("ada").does("expel", json!({"person": "ben"}));
     office.be("ben");
     assert_eq!(office.props("/later")["saved"][0]["words"], "");
-    assert_eq!(office.props("/threads")["threads"], json!([]));
     assert_eq!(office.props("/search?query=Keep")["hits"], json!([]));
+    assert_eq!(office.props("/activity")["notices"], json!([]));
     assert_eq!(
         refused(&office.act("say", json!({"text": "hi", "key": "z"}))),
         404

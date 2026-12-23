@@ -1,10 +1,12 @@
-import { useMemo, type KeyboardEvent } from 'react'
+import { useMemo, useState, type KeyboardEvent } from 'react'
 import { dayOf, timeOf } from '../../page/shared/clock.ts'
-import { isSaid, linesOf } from '../../page/shared/feed.ts'
+import { isSaid, linesOf, toldOf, type Line } from '../../page/shared/feed.ts'
 import { useLink } from './context.ts'
 import { Icon } from './icons.tsx'
 import type { MessageView, Pending } from './link.ts'
-import { Face, Message, type Around } from './Message.tsx'
+import { Face } from './Face.tsx'
+import { Message, type Around } from './Message.tsx'
+import { Post } from './Post.tsx'
 import { useScroll, type Start } from './useScroll.ts'
 import { Words } from './Words.tsx'
 
@@ -13,20 +15,31 @@ type Props = { messages: MessageView[]; start: Start; fresh: string | null; pend
 function Waiting({ pending }: { pending: Pending[] }) {
   const { data, t } = useLink()
   return pending.map((one) => (
-    <article key={one.key} className={`message head pending${one.failed === '' ? '' : ' failed'}`}>
+    <article key={one.key} className={`message mine head pending${one.failed === '' ? '' : ' failed'}`}>
       <div className="gutter"><Face name={data.name} /></div>
       <div className="content">
         <header><b>{data.name}</b></header>
-        <div className="words">{one.text === '' ? t('write.uploading') : <Words text={one.text} people={data.people} me={data.name} />}</div>
+        <div className="bubble"><div className="words">{one.text === '' ? t('write.uploading') : <Words text={one.text} people={data.people} me={data.name} />}</div></div>
         {one.failed === '' ? null : <p className="problem" role="alert">{one.failed} <button type="button" className="link" onClick={one.again}>{t('write.again')}</button></p>}
       </div>
     </article>
   ))
 }
 
-function Happened({ message }: { message: MessageView }) {
+const spoken = (text: string, told: { name: string; about: string; count: number }): string => text.replace('{name}', told.name).replace('{about}', told.about).replace('{count}', String(told.count))
+
+function Happened({ line }: { line: Line }) {
   const { t, locale } = useLink()
-  return <p className="happened" data-id={message.id}>{t(`event.${message.kind}`).replace('{name}', message.name).replace('{about}', message.about)} · {timeOf(message.at, locale)}</p>
+  const [isOpen, setOpen] = useState(false)
+  const { message, folded } = line
+  const short = toldOf(folded).map((told) => spoken(t(told.key), told)).join(' · ')
+  if (folded.length === 1) return <p className="happened" data-id={message.id}>{short} · {timeOf(message.at, locale)}</p>
+  return (
+    <div className="happened" data-id={message.id}>
+      <button type="button" aria-expanded={isOpen} onClick={() => setOpen(!isOpen)}>{short} · {timeOf(message.at, locale)}<Icon name={isOpen ? 'down' : 'fold'} /></button>
+      {isOpen ? <ul>{folded.map((one) => <li key={one.id}>{spoken(t(`event.${one.kind}`), { name: one.name, about: one.about, count: 1 })} · {timeOf(one.at, locale)}</li>)}</ul> : null}
+    </div>
+  )
 }
 
 function step(event: KeyboardEvent<HTMLElement>) {
@@ -43,7 +56,8 @@ function step(event: KeyboardEvent<HTMLElement>) {
 
 export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNewer, label, foot }: Props) {
   const { t, locale, tell, data } = useLink()
-  const lines = useMemo(() => linesOf(messages, fresh), [messages, fresh])
+  const asPosts = data.posts && !around.inThread
+  const lines = useMemo(() => linesOf(messages, fresh, asPosts), [messages, fresh, asPosts])
   const ids = [...messages.map((message) => message.id), ...pending.map((one) => one.key)]
   const { box, onScroll, toEnd, away } = useScroll(ids, pending.length > 0 || messages.at(-1)?.mine === true, start, () => {
     if (hasOlder && !around.inThread) tell('older')
@@ -52,12 +66,12 @@ export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNew
     <div className="holder">
       <div ref={box} className="feed" role="log" aria-label={label} tabIndex={0} onScroll={onScroll} onKeyDown={step}>
         <div className="lines">
-          {hasOlder ? (around.inThread ? <p className="happened">{t('thread.older')}</p> : <button type="button" className="link center" onClick={() => tell('older')}>{t('feed.older')}</button>) : around.inThread ? null : <p className="begin">{t(data.direct ? 'feed.beginDirect' : 'feed.begin')}</p>}
+          {hasOlder ? (around.inThread ? <p className="happened">{t('thread.older')}</p> : <button type="button" className="link center" onClick={() => tell('older')}>{t('feed.older')}</button>) : around.inThread ? null : <p className="begin">{t(data.kind === 'channel' ? 'feed.begin' : 'feed.beginDirect')}</p>}
           {lines.map((line) => (
             <div key={line.message.id} className={line.message.id === start.at ? 'aimed' : undefined}>
               {line.day ? <div className="day"><span>{dayOf(line.message.at, locale)}</span></div> : null}
               {line.fresh ? <div className="fresh"><span>{t('feed.fresh')}</span></div> : null}
-              {isSaid(line.message) ? <Message line={line} around={around} /> : <Happened message={line.message} />}
+              {!isSaid(line.message) ? <Happened line={line} /> : asPosts ? <Post line={line} around={around} /> : <Message line={line} around={around} />}
             </div>
           ))}
           <Waiting pending={pending} />

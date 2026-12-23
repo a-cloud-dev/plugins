@@ -1,6 +1,7 @@
 use crate::messenger::Entry;
 use acloud::prelude::*;
 
+use crate::calls;
 use crate::context::{Caller, shortened};
 use crate::frame::RoomLine;
 use crate::live;
@@ -106,6 +107,7 @@ pub fn forget_old() -> Result<()> {
 }
 
 pub fn lines(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<NoticeLine>> {
+    let ringing = calls::ringing_events(&caller.id)?;
     let found = Notice::query()
         .filter(Notice::PERSON.eq(caller.id.as_str()))
         .order_by_desc("at")
@@ -116,6 +118,7 @@ pub fn lines(caller: &Caller, rooms: &[RoomLine]) -> Result<Vec<NoticeLine>> {
         .all()?;
     Ok(found
         .into_iter()
+        .filter(|notice| !ringing.contains(&notice.event))
         .filter_map(|notice| {
             let room = rooms.iter().find(|room| room.id == notice.room)?;
             Some(NoticeLine {
