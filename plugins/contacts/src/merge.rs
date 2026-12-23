@@ -14,6 +14,8 @@ use crate::vcard::{self, Fields, Labeled, Node};
 
 const MOST_MERGED: usize = 20;
 const MOST_WITH_KEY: usize = 6;
+type Shared = (String, Vec<Id>);
+
 const PER_PAGE: usize = 10;
 const AT_ONCE: usize = 40;
 
@@ -84,26 +86,52 @@ fn pair(a: Id, b: Id) -> String {
     format!("{}-{}", a.min(b), a.max(b))
 }
 
-fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
+fn shared_by_more(mirrors: &[Id], keys: &[&str]) -> Result<Vec<Shared>> {
+    if keys.is_empty() {
+        return Ok(Vec::new());
+    }
     let rows: Vec<(String, Json<Vec<Id>>)> = statement(
         "SELECT key, jsonb_agg(card) FROM card_key
-         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) AND key IN (
-           SELECT key FROM card_key
-           WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
-           GROUP BY key HAVING count(*) BETWEEN 2 AND $2)
-         GROUP BY key ORDER BY key LIMIT 5000",
+         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+           AND key = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) GROUP BY key LIMIT 5000",
     )
-    .bind(ids_json(&writable(books)))
+    .bind(ids_json(mirrors))
+    .bind(Json(json!(keys)))
+    .rows()?;
+    Ok(rows.into_iter().map(|(key, ids)| (key, ids.0)).collect())
+}
+
+fn shared(mirrors: &[Id]) -> Result<Vec<Shared>> {
+    let rows: Vec<(String, Id, Id, i64)> = statement(
+        "SELECT key COLLATE \"C\", min(card), max(card), count(*) FROM card_key
+         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+         GROUP BY 1 HAVING count(*) BETWEEN 2 AND $2 ORDER BY 1 LIMIT 5000",
+    )
+    .bind(ids_json(mirrors))
     .bind(i64::try_from(MOST_WITH_KEY)?)
     .rows()?;
+    let more: Vec<&str> = rows
+        .iter()
+        .filter(|row| row.3 > 2)
+        .map(|row| row.0.as_str())
+        .collect();
+    let mut found = shared_by_more(mirrors, &more)?;
+    let pairs = rows.into_iter().filter(|row| row.3 == 2);
+    found.extend(pairs.map(|(key, a, b, _)| (key, vec![a, b])));
+    found.sort();
+    Ok(found)
+}
+
+fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
+    let rows = shared(&writable(books))?;
     let dismissed = dismissed(person)?;
     let mut parents: BTreeMap<Id, Id> = BTreeMap::new();
     let mut why: BTreeMap<Id, String> = BTreeMap::new();
     for (key, mut ids) in rows {
-        ids.0.sort_unstable();
-        let near = if dismissed.is_empty() { 1 } else { ids.0.len() };
-        for (at, a) in ids.0.iter().enumerate() {
-            for b in ids.0[at + 1..].iter().take(near) {
+        ids.sort_unstable();
+        let near = if dismissed.is_empty() { 1 } else { ids.len() };
+        for (at, a) in ids.iter().enumerate() {
+            for b in ids[at + 1..].iter().take(near) {
                 if !dismissed.is_empty() && dismissed.contains(&pair(*a, *b)) {
                     continue;
                 }

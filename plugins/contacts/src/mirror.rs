@@ -68,23 +68,19 @@ pub fn pull(book: &Book, cause: Option<&Cause>, until: Timestamp) -> Result<bool
             cause,
             at: Timestamp::now(),
         };
-        let uids: Vec<&str> = delta
-            .changed
-            .iter()
-            .map(|one| one.key.uid.as_str())
+        let changed = delta.changed.iter().map(|one| one.key.uid.as_str());
+        let uids: Vec<&str> = changed
+            .chain(delta.removed.iter().map(String::as_str))
             .collect();
         let before = tally::traits(book.mirror, &uids)?;
         take(book, &held, &delta, (!is_first).then_some(&origin))?;
         let is_done = !delta.more;
-        let mut is_touched =
-            !delta.removed.is_empty() || before != tally::traits(book.mirror, &uids)?;
         if is_done && !held.complete && held.round > 0 {
             let gone = store::left_over(book.mirror, held.round)?;
             store::remove(book.mirror, &gone, Some(&origin))?;
-            is_touched = true;
-        }
-        if is_touched {
             tally::recount(book.mirror)?;
+        } else {
+            tally::shift(book.mirror, &before, &tally::traits(book.mirror, &uids)?)?;
         }
         statement("UPDATE mirror SET token = $2, complete = $3, round = $4 WHERE id = $1")
             .bind(book.mirror)

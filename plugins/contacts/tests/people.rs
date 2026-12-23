@@ -214,3 +214,40 @@ fn long_lists_have_pages_and_letters() {
     );
     assert_eq!(kit.data("/ids?q=mia").as_array().map(Vec::len), Some(80));
 }
+
+#[test]
+fn stored_counts_follow_every_change() {
+    let mut kit = Kit::start();
+    let lines: Vec<String> = (0..101).map(|n| format!("Anna{n:03} Berg")).collect();
+    kit.post("/many", json!({"text": lines.join("\n")}));
+    let zoe = kit.create(json!({"given": "Zoe", "family": "Quist", "labels": ["Crew"]}));
+    let letters = |kit: &mut Kit| {
+        let found = kit.props("/")["found"]["letters"].clone();
+        let found = found.as_array().cloned().unwrap_or_default();
+        let names = found.iter().map(|one| one["letter"].to_string());
+        names.collect::<Vec<_>>().join("")
+    };
+    let crew = |kit: &mut Kit| kit.props("/")["frame"]["labels"][0]["count"].clone();
+    assert_eq!(
+        (letters(&mut kit), crew(&mut kit)),
+        ("\"A\"\"Z\"".to_owned(), json!(1))
+    );
+    kit.put("/star", json!({"ids": [zoe], "on": true}));
+    assert_eq!(letters(&mut kit), "\"A\"");
+    kit.put("/star", json!({"ids": [zoe], "on": false}));
+    assert_eq!(letters(&mut kit), "\"A\"\"Z\"");
+    let version = kit.props(&format!("/c/{zoe}/edit"))["person"]["version"].clone();
+    let patch = json!({"given": "Mona", "labels": []});
+    kit.put(
+        &format!("/c/{zoe}"),
+        json!({"patch": patch, "version": version}),
+    );
+    assert_eq!(letters(&mut kit), "\"A\"\"M\"");
+    assert_eq!(kit.props("/")["frame"]["total"], 102);
+    kit.post("/delete", json!({"ids": [zoe]}));
+    assert_eq!(letters(&mut kit), "\"A\"");
+    let step = kit.props("/")["frame"]["undo"]["step"].clone();
+    kit.post("/undo", json!({"step": step}));
+    assert_eq!(letters(&mut kit), "\"A\"\"M\"");
+    assert_eq!(kit.props("/")["frame"]["total"], 102);
+}

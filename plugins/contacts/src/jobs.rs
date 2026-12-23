@@ -8,6 +8,7 @@ pub mod work {
         crate::exchange::import::forget_old()?;
         crate::exchange::export::forget_old()?;
         acloud::db::save()?;
-        crate::photos::release_unused()
+        crate::photos::release_unused()?;
+        crate::tally::recount_all()
     }
 }
