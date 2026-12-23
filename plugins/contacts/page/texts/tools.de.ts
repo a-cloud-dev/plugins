@@ -147,7 +147,7 @@ export const tools: Record<string, string> = {
   'format.short.vcard': 'vCard',
   'format.short.google': 'Google CSV',
   'format.short.outlook': 'Outlook CSV',
-  'format.vcard': 'vCard, für Handys, Computer und Sicherungen',
+  'format.vcard': 'vCard, für Handys und Computer',
   'format.google': 'CSV für Google Kontakte',
   'format.outlook': 'CSV für Outlook',
   'merge.all': 'Alle {n} zusammenführen',
