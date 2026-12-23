@@ -10,7 +10,7 @@ import type { Fields, FrameData, Group, Member } from '../shared/types.ts'
 
 export type MergeChosenData = { frame: FrameData; group: Group }
 
-const SINGLE = ['name', 'nickname', 'company', 'department', 'job', 'birthday'] as const
+const SINGLE = ['name', 'nickname', 'file_as', 'company', 'department', 'job', 'birthday'] as const
 type Single = (typeof SINGLE)[number]
 
 const options = (members: Member[], name: Single): Member[] => members.filter((member, at) => member.fields[name] !== '' && members.findIndex((other) => other.fields[name] === member.fields[name]) === at)

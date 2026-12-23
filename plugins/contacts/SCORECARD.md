@@ -4,7 +4,7 @@ State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd. The yardstick is Google Cont
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
-**43 functions: 14 better, 17 equal, 8 worse, 4 missing.** Not finished: the worse and missing rows below stay open.
+**43 functions: 14 better, 18 equal, 7 worse, 4 missing.** Not finished: the worse and missing rows below stay open.
 
 ## Function by function
 
@@ -13,7 +13,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
 | List of all contacts, sorted, with columns *(known)* | 3 | equal | `the_list_is_sorted_by_first_or_last_name_with_stars_on_top`, B. The list has pages of 100 with a jump to a letter; Google loads more while scrolling |
-| Choose the columns and their order *(known)* | 1 | worse | B: columns are switched on and off, birthday and city included. Their order is fixed |
+| Choose the columns and their order *(known)* | 1 | equal | `a_contact_is_sorted_as_it_is_filed_and_columns_keep_their_order`, B: birthday and city included, order by dragging or the menu of a line |
 | Actions of a row: star, edit, delete under the pointer [7280886] | 3 | worse | B. They work, but stand in every row at all times (core request 3) |
 | Search by name, address, number while typing, key `/` [6174430] | 3 | better | `search_finds_every_field_without_accents_and_numbers_as_typed`, B: also in notes, dates, own fields and labels, without accents, a number in any spelling. What is not found is created from the same words |
 | Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. A photo is large and round; without one there are small letters (core request 2), and the ways to reach somebody are links, not round buttons |
@@ -34,7 +34,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Create several at once [1069522] | 2 | better | `many_people_are_written_down_at_once`, B: one line each; name, address, number and company are recognised in any order, with a preview |
 | Change a contact [7280886] | 3 | equal | `editing sends only what changed…`, B. When two people change the same contact, both changes stay; only the same field asks. The help pages of Google say nothing about it |
 | Write a note [15147365] | 3 | better | B: on the page of the contact, without the form |
-| All fields: prefix, middle, suffix, phonetic, nickname, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, B. In addition messengers with their link. "File as" is missing |
+| All fields: prefix, middle, suffix, phonetic, nickname, file as, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, `a_contact_is_sorted_as_it_is_filed_…`, B. In addition messengers with their link. |
 | Several values with a label, also an own label [15147365] | 3 | equal | the same |
 | Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. It is not shown in the list (core request 2) |
 | Up to 500 fields and 1,024 characters each [148779] | 1 | equal | 1,000 characters each; what is longer on a phone stays as it is |
@@ -143,6 +143,6 @@ Two are above 100 ms. Merge suggestions compare 32,540 keys at every visit. Labe
 
 ## Checked
 
-`acloud-plugin check`, `test` (65 tests against PostgreSQL 17) and `build` are green, 18 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages so far only light, in 1440 and 375, in English.
+`acloud-plugin check`, `test` (66 tests against PostgreSQL 17) and `build` are green, 19 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
-Still open: pictures of loading and error states, a run with a screen reader, pictures for the store.
+Still open: pictures of loading and error states and a run with a screen reader.

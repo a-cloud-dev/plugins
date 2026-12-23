@@ -14,6 +14,8 @@ const WIDE = ['email', 'company', 'labels']
 
 export const COLUMNS = ['email', 'phone', 'company', 'labels', 'city', 'birthday']
 
+export const shownColumns = (chosen: string[]): string[] => chosen.filter((key) => COLUMNS.includes(key))
+
 const labels = (names: string[]): Mark[] => [
   ...names.slice(0, SHOWN_LABELS).map((name): Mark => ({ kind: 'tag', label: name.slice(0, 100) })),
   ...(names.length > SHOWN_LABELS ? [{ kind: 'text' as const, text: `+${names.length - SHOWN_LABELS}`, tone: 'muted' as const }] : []),
@@ -32,7 +34,7 @@ export const shownName = (t: Texts, row: { name: string; company: string; email:
 
 export function columnsOf(t: Texts, chosen: string[]): Column[] {
   const name: Column = { key: 'name', title: t('column.name'), grow: true, sortable: true }
-  return [name, ...COLUMNS.filter((key) => chosen.includes(key)).map((key): Column => ({ key, title: t(`column.${key}`), hideOnNarrow: true, grow: WIDE.includes(key) }))]
+  return [name, ...shownColumns(chosen).map((key): Column => ({ key, title: t(`column.${key}`), hideOnNarrow: true, grow: WIDE.includes(key) }))]
 }
 
 export function lineOf(t: Texts, row: Row, chosen: string[], canWrite: boolean): Line {
@@ -40,7 +42,7 @@ export function lineOf(t: Texts, row: Row, chosen: string[], canWrite: boolean):
   return {
     id: String(row.id),
     to: `/c/${row.id}`,
-    cells: [[{ kind: 'avatar', name: name.slice(0, 100) }, { kind: 'text', text: name }], ...COLUMNS.filter((key) => chosen.includes(key)).map((key) => CELLS[key]?.(t, row) ?? '')],
+    cells: [[{ kind: 'avatar', name: name.slice(0, 100) }, { kind: 'text', text: name }], ...shownColumns(chosen).map((key) => CELLS[key]?.(t, row) ?? '')],
     actions: canWrite
       ? [
           { id: 'star', icon: 'star', label: t(row.starred ? 'unstar' : 'star'), pressed: row.starred },

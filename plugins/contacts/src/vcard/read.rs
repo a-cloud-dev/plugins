@@ -10,6 +10,7 @@ pub const DATES: [&str; 2] = ["X-ABDATE", "ANNIVERSARY"];
 pub const RELATIONS: [&str; 2] = ["X-ABRELATEDNAMES", "RELATED"];
 pub const PHONETIC_GIVEN: &str = "X-PHONETIC-FIRST-NAME";
 pub const PHONETIC_FAMILY: &str = "X-PHONETIC-LAST-NAME";
+pub const FILE_AS: &str = "SORT-STRING";
 pub const LABEL: &str = "X-ABLABEL";
 const WRAPPED: (&str, &str) = ("_$!<", ">!$_");
 const NEUTRAL: [&str; 6] = ["pref", "internet", "voice", "text", "uri", "x-pref"];
@@ -212,6 +213,7 @@ pub fn fields(node: &Node) -> Fields {
         phonetic_given: first_text(node, PHONETIC_GIVEN),
         phonetic_family: first_text(node, PHONETIC_FAMILY),
         nickname: first_text(node, "NICKNAME"),
+        file_as: first_text(node, FILE_AS),
         company: company(),
         department: company(),
         job: first_text(node, "TITLE"),

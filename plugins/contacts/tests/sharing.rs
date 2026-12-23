@@ -5,6 +5,12 @@ use acloud::pages::Answer;
 use acloud::serde_json::json;
 use kit::{Kit, card};
 
+const GONE: &str = "This contact is gone, or you may not change it any more";
+
+fn refused() -> Answer {
+    Answer::Invalid(vec![(String::new(), GONE.to_owned())])
+}
+
 #[test]
 fn nobody_sees_the_contacts_of_others() {
     let mut kit = Kit::start();
@@ -14,13 +20,11 @@ fn nobody_sees_the_contacts_of_others() {
     let path = format!("/c/{id}");
     assert_eq!(kit.get(&path), Answer::NotFound);
     assert_eq!(kit.get(&format!("{path}/history")), Answer::NotFound);
-    assert_eq!(
-        kit.put(&path, json!({"patch": {"job": "x"}})),
-        Answer::NotFound
-    );
+    assert_eq!(kit.put(&path, json!({"patch": {"job": "x"}})), refused());
     let answer = kit.post("/delete", json!({"ids": [id]}));
     assert_eq!(answer, Answer::Denied);
     assert_eq!(kit.ada().names("/"), ["Ida Lund"]);
+    assert_eq!(kit.person(id)["fields"]["job"], "");
 }
 
 #[test]
@@ -35,10 +39,7 @@ fn a_viewer_reads_and_changes_nothing() {
     assert_ne!(seen, id);
     assert_eq!(kit.person(seen)["can_write"], false);
     let path = format!("/c/{seen}");
-    assert_eq!(
-        kit.put(&path, json!({"patch": {"job": "x"}})),
-        Answer::Denied
-    );
+    assert_eq!(kit.put(&path, json!({"patch": {"job": "x"}})), refused());
     for (path, input) in [
         ("/delete", json!({"ids": [seen]})),
         ("/move", json!({"ids": [seen], "book": ""})),
@@ -50,6 +51,7 @@ fn a_viewer_reads_and_changes_nothing() {
         Answer::Denied
     );
     assert_eq!(kit.get(&format!("{path}/edit")), Answer::Redirect(path));
+    assert_eq!(kit.ada().person(id)["fields"]["job"], "");
 }
 
 #[test]

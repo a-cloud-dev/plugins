@@ -90,6 +90,7 @@ pub fn union(all: &[Fields]) -> Fields {
         phonetic_given: text(all, |one| &one.phonetic_given),
         phonetic_family: text(all, |one| &one.phonetic_family),
         nickname: text(all, |one| &one.nickname),
+        file_as: text(all, |one| &one.file_as),
         company: text(all, |one| &one.company),
         department: text(all, |one| &one.department),
         job: text(all, |one| &one.job),

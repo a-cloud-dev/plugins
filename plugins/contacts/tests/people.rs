@@ -251,3 +251,24 @@ fn stored_counts_follow_every_change() {
     assert_eq!(letters(&mut kit), "\"A\"\"M\"");
     assert_eq!(kit.props("/")["frame"]["total"], 102);
 }
+
+#[test]
+fn a_contact_is_sorted_as_it_is_filed_and_columns_keep_their_order() {
+    let mut kit = Kit::start();
+    for name in ["Mona Reed", "Zoe Ames"] {
+        kit.post("/many", json!({"text": name}));
+    }
+    assert_eq!(kit.names("/"), ["Mona Reed", "Zoe Ames"]);
+    let id = kit.id("Zoe Ames");
+    kit.put(
+        &format!("/c/{id}"),
+        json!({"patch": {"file_as": "Boat house"}}),
+    );
+    assert_eq!(kit.names("/"), ["Zoe Ames", "Mona Reed"]);
+    assert_eq!(kit.names("/?q=boat"), ["Zoe Ames"]);
+    let wanted = json!(["city", "email"]);
+    let prefs = json!({"sort": "last", "columns": ["city", "email", "city", "wrong"]});
+    kit.put("/prefs", prefs);
+    assert_eq!(kit.props("/")["frame"]["prefs"]["columns"], wanted);
+    assert_eq!(kit.names("/"), ["Zoe Ames", "Mona Reed"]);
+}

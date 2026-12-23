@@ -21,7 +21,7 @@ function Values({ base, entries, href }: { base: string; entries: Labeled[]; hre
 
 const hasReach = (fields: Fields): boolean => fields.emails.length + fields.phones.length + fields.addresses.length + fields.sites.length + fields.chats.length > 0
 
-const hasMore = (fields: Fields): boolean => fields.birthday !== '' || fields.nickname !== '' || fields.phonetic_given + fields.phonetic_family !== '' || fields.dates.length + fields.relations.length + fields.custom.length > 0
+const hasMore = (fields: Fields): boolean => fields.birthday !== '' || fields.nickname + fields.file_as !== '' || fields.phonetic_given + fields.phonetic_family !== '' || fields.dates.length + fields.relations.length + fields.custom.length > 0
 
 function birthdayText(t: Texts, birthday: string): string {
   const age = ageOn(birthday)
@@ -55,6 +55,7 @@ export function More({ fields }: { fields: Fields }) {
     ...(fields.birthday === '' ? [] : [[t('field.birthday'), birthdayText(t, fields.birthday)] as [string, string]]),
     ...fields.dates.map((entry): [string, string] => [entry.label === '' ? t('field.date') : labelName(t, entry.label), shownDay(t, entry.value)]),
     ...(fields.nickname === '' ? [] : [[t('field.nickname'), fields.nickname] as [string, string]]),
+    ...(fields.file_as === '' ? [] : [[t('field.file_as'), fields.file_as] as [string, string]]),
     ...(said === '' ? [] : [[t('field.phonetic'), said] as [string, string]]),
     ...fields.relations.map((entry): [string, string] => [entry.label === '' ? t('field.relation') : labelName(t, entry.label), entry.value]),
     ...fields.custom.map((entry): [string, string] => [entry.label === '' ? t('field.custom') : entry.label, entry.value]),

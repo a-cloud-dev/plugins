@@ -32,6 +32,7 @@ export function FieldSet({ fields, extras, fresh, onChange }: Props) {
         </Row>
       ) : null}
       {has('nickname') ? text('nickname', 'field.nickname') : null}
+      {has('file_as') ? text('file_as', 'field.file_as') : null}
       <Row gap={2} align="start">
         <Stack>{text('company', 'field.company')}</Stack>
         <Stack>{text('job', 'field.job')}</Stack>

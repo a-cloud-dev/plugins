@@ -35,10 +35,11 @@ pub fn save(person: &str, prefs: &Prefs) -> Result<()> {
         "last" => "last",
         _ => "first",
     };
-    let columns: Vec<&str> = COLUMNS
-        .into_iter()
-        .filter(|name| prefs.columns.iter().any(|wanted| wanted == name))
-        .collect();
+    let mut columns: Vec<&str> = Vec::new();
+    for wanted in &prefs.columns {
+        let known = COLUMNS.into_iter().find(|name| name == wanted);
+        columns.extend(known.filter(|name| !columns.contains(name)));
+    }
     for text in [
         "INSERT INTO preference (person, sort, columns) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING",
         "UPDATE preference SET sort = $2, columns = $3 WHERE person = $1",

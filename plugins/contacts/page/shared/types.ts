@@ -11,6 +11,7 @@ export type Fields = {
   phonetic_given: string
   phonetic_family: string
   nickname: string
+  file_as: string
   company: string
   department: string
   job: string
@@ -85,6 +86,7 @@ export const NOTHING: Fields = {
   phonetic_given: '',
   phonetic_family: '',
   nickname: '',
+  file_as: '',
   company: '',
   department: '',
   job: '',

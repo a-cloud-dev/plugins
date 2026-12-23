@@ -1,6 +1,7 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { moved } from './parts/Columns.tsx'
 import { didText } from './parts/EventList.tsx'
 import { waysTo } from './parts/Quick.tsx'
 import { en } from './texts/en.ts'
@@ -129,4 +130,11 @@ test('a mail to many hides the addresses from each other and copies what is too 
   expect(mailToAll(many)).toBeNull()
   expect(inFields(many).length).toBeGreaterThan(1)
   expect(inFields(many).join(', ').split(', ')).toEqual(many)
+})
+
+test('columns keep the order a person gives them', async () => {
+  expect(moved(['email', 'phone', 'city'], ['city'], 'email')).toEqual(['city', 'email', 'phone'])
+  expect(moved(['email', 'phone'], ['email'], null)).toEqual(['phone', 'email'])
+  const page = await people({ frame: { ...frame, prefs: { sort: 'first', columns: ['phone', 'email'] } } })
+  expect(page.find('Table', 'Contacts').props.columns.map((column) => column.key)).toEqual(['name', 'phone', 'email'])
 })

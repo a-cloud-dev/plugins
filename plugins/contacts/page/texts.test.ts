@@ -30,7 +30,7 @@ const FAMILIES: Record<string, string[]> = {
   'crop.': ['choose', 'drop', 'zoom', 'use', 'cancel', 'move', 'broken', 'other'],
   'extra.': EXTRAS,
   'address.': ['street', 'extended', 'code', 'city', 'region', 'country'],
-  'field.': ['name', 'prefix', 'given', 'middle', 'family', 'suffix', 'phonetic_given', 'phonetic_family', 'nickname', 'company', 'department', 'job', 'email', 'phone', 'address', 'site', 'chat', 'birthday', 'date', 'relation', 'custom', 'notes'],
+  'field.': ['name', 'prefix', 'given', 'middle', 'family', 'suffix', 'phonetic_given', 'phonetic_family', 'nickname', 'file_as', 'company', 'department', 'job', 'email', 'phone', 'address', 'site', 'chat', 'birthday', 'date', 'relation', 'custom', 'notes'],
 }
 
 const WORDS = new Set(['removed', 'vcard'])

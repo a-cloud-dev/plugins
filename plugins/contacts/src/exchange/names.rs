@@ -50,6 +50,7 @@ pub const SINGLE: &[(Part, &[&str])] = &[
         &["phonetic last name", "family name yomi", "surname yomi"],
     ),
     (Part::Nickname, &["nickname", "spitzname"]),
+    (Part::FileAs, &["file as", "speichern unter"]),
     (
         Part::Company,
         &[
@@ -239,7 +240,6 @@ pub const IGNORED: &[&str] = &[
     "e-mail display name",
     "e-mail 2 display name",
     "e-mail 3 display name",
-    "file as",
     "gender",
     "government id number",
     "initials",

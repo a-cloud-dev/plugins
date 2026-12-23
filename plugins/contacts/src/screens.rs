@@ -1,5 +1,6 @@
 #[acloud::pages(with = [crate::upkeep::handlers])]
 mod handlers {
+    use acloud::ErrorKind;
     use acloud::pages::{Answer, Presentation, data, done, invalid, redirect, show};
     use acloud::prelude::*;
 
@@ -9,6 +10,7 @@ mod handlers {
     use crate::history;
     use crate::inputs::*;
     use crate::labels;
+    use crate::language::refuse;
     use crate::list::{self, ListQuery};
     use crate::person::{self, Draft, Edit, Saved};
     use crate::prefs::{self, Prefs};
@@ -138,10 +140,17 @@ mod handlers {
 
     #[put("/c/{id}")]
     fn save(id: Id, input: Json<Edit>) -> Result<Answer> {
-        Ok(match person::edit(&Books::load()?, id, &input)? {
-            Saved::Done => done(),
-            Saved::Clash(fields) => invalid("conflict", fields.join(",")),
-        })
+        match person::edit(&Books::load()?, id, &input) {
+            Ok(Saved::Done) => Ok(done()),
+            Ok(Saved::Clash(fields)) => Ok(invalid("conflict", fields.join(","))),
+            Err(error) if matches!(error.kind(), ErrorKind::Denied | ErrorKind::NotFound) => {
+                Err(refuse(
+                    "This contact is gone, or you may not change it any more",
+                    "Diesen Kontakt gibt es nicht mehr, oder du darfst ihn nicht mehr ändern",
+                ))
+            }
+            Err(error) => Err(error),
+        }
     }
 
     #[post("/many")]

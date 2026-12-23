@@ -37,14 +37,15 @@ export const isEmpty = (fields: Fields): boolean => {
 
 export const heading = (fields: Fields): string => fullName(fields) || fields.company
 
-export type Extra = 'names' | 'phonetic' | 'nickname' | 'department' | 'sites' | 'chats' | 'dates' | 'relations' | 'custom'
+export type Extra = 'names' | 'phonetic' | 'nickname' | 'file_as' | 'department' | 'sites' | 'chats' | 'dates' | 'relations' | 'custom'
 
-export const EXTRAS: Extra[] = ['names', 'nickname', 'phonetic', 'department', 'sites', 'chats', 'dates', 'relations', 'custom']
+export const EXTRAS: Extra[] = ['names', 'nickname', 'phonetic', 'file_as', 'department', 'sites', 'chats', 'dates', 'relations', 'custom']
 
 const FILLED: Record<Extra, (fields: Fields) => boolean> = {
   names: (fields) => fields.prefix + fields.middle + fields.suffix !== '',
   phonetic: (fields) => fields.phonetic_given + fields.phonetic_family !== '',
   nickname: (fields) => fields.nickname !== '',
+  file_as: (fields) => fields.file_as !== '',
   department: (fields) => fields.department !== '',
   sites: (fields) => fields.sites.length > 0,
   chats: (fields) => fields.chats.length > 0,

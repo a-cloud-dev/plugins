@@ -38,6 +38,7 @@ fn haystack(fields: &Fields) -> String {
         &fields.nickname,
         &fields.phonetic_given,
         &fields.phonetic_family,
+        &fields.file_as,
         &fields.company,
         &fields.department,
         &fields.job,
@@ -122,12 +123,15 @@ fn of_fields(empty: NewCard, fields: Fields) -> NewCard {
         "" => vcard::shown_name(&fields),
         name => name.to_owned(),
     };
-    let first_key = if is_company {
+    let is_filed = !fields.file_as.trim().is_empty();
+    let first_key = if is_filed {
+        sort_key(&[&fields.file_as])
+    } else if is_company {
         sort_key(&[&shown])
     } else {
         sort_key(&[&fields.given, &fields.middle, &fields.family])
     };
-    let last_key = if is_company || fields.family.trim().is_empty() {
+    let last_key = if is_filed || is_company || fields.family.trim().is_empty() {
         first_key.clone()
     } else {
         sort_key(&[&fields.family, &fields.given, &fields.middle])

@@ -11,6 +11,7 @@ pub enum Part {
     PhoneticGiven,
     PhoneticFamily,
     Nickname,
+    FileAs,
     Company,
     Department,
     Job,

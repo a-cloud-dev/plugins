@@ -4,6 +4,7 @@ import { Selection, cleared } from '../parts/Selection.tsx'
 import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
 import { Frame, type Place } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
+import { Columns } from '../parts/Columns.tsx'
 import { count, fill, type Texts } from '../shared/format.ts'
 import { listPath, rememberList, withQuery } from '../shared/paths.ts'
 import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
@@ -79,8 +80,10 @@ function Letters({ found, onGo }: { found: Found; onGo: (page: number) => void }
 function View({ frame, act }: { frame: FrameData; act: Act }) {
   const t = useT()
   const { prefs } = frame
+  const [arranging, arrange] = useState(false)
   const set = (changes: Partial<typeof prefs>) => void act.run('put', '/prefs', { ...prefs, ...changes })
   const choose = (item: string) => {
+    if (item === 'arrange') return arrange(true)
     if (item === 'first' || item === 'last') return set({ sort: item })
     set({ columns: prefs.columns.includes(item) ? prefs.columns.filter((one) => one !== item) : [...prefs.columns, item] })
   }
@@ -88,8 +91,14 @@ function View({ frame, act }: { frame: FrameData; act: Act }) {
     { id: 'first', label: t('sort.first'), checked: prefs.sort === 'first' },
     { id: 'last', label: t('sort.last'), checked: prefs.sort === 'last' },
     ...COLUMNS.map((key, index) => ({ id: key, label: t(`column.${key}`), checked: prefs.columns.includes(key), separator: index === 0 })),
+    { id: 'arrange', label: t('columns.arrange'), separator: true },
   ]
-  return <Menu label={t('view')} icon="settings" items={items} onChoose={choose} />
+  return (
+    <>
+      <Menu label={t('view')} icon="settings" items={items} onChoose={choose} />
+      {arranging ? <Columns chosen={prefs.columns} onChange={(columns) => set({ columns })} onClose={() => arrange(false)} /> : null}
+    </>
+  )
 }
 
 function RowKeys({ id, onSelect, onStar }: { id: number; onSelect: () => void; onStar: () => void }) {

@@ -110,6 +110,7 @@ fn a_new_card_holds_every_field() {
         family: "Diaz".to_owned(),
         name: "Cleo Diaz".to_owned(),
         phonetic_given: "Klio".to_owned(),
+        file_as: "Radio Diaz".to_owned(),
         department: "Radio".to_owned(),
         emails: vec![
             Labeled::new("work", "c@example.org"),

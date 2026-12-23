@@ -142,6 +142,7 @@ fn single(fields: &mut Fields, part: Part, value: &str) {
         Part::PhoneticGiven => &mut fields.phonetic_given,
         Part::PhoneticFamily => &mut fields.phonetic_family,
         Part::Nickname => &mut fields.nickname,
+        Part::FileAs => &mut fields.file_as,
         Part::Company => &mut fields.company,
         Part::Department => &mut fields.department,
         Part::Job => &mut fields.job,

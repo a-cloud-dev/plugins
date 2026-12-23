@@ -57,7 +57,7 @@ function useDraft({ person, label, book, name, frame }: EditPersonData) {
 type Draft = ReturnType<typeof useDraft>
 
 const NAMES: Record<string, string> = { emails: 'field.email', phones: 'field.phone', addresses: 'field.address', sites: 'field.site', chats: 'field.chat', dates: 'field.date', relations: 'field.relation', labels: 'nav.labels', starred: 'starred' }
-const OWN = ['given', 'family', 'middle', 'prefix', 'suffix', 'nickname', 'company', 'department', 'job', 'birthday', 'notes', 'custom']
+const OWN = ['given', 'family', 'middle', 'prefix', 'suffix', 'nickname', 'file_as', 'company', 'department', 'job', 'birthday', 'notes', 'custom']
 
 function Clash({ draft }: { draft: Draft }) {
   const t = useT()

@@ -147,6 +147,7 @@ pub fn apply(node: &mut Node, patch: Patch, now: Timestamp) -> Result<()> {
     set_text(node, read::PHONETIC_GIVEN, &fields.phonetic_given);
     set_text(node, read::PHONETIC_FAMILY, &fields.phonetic_family);
     set_text(node, "NICKNAME", &fields.nickname);
+    set_text(node, read::FILE_AS, &fields.file_as);
     set_parts(node, "ORG", &[&fields.company, &fields.department]);
     set_text(node, "TITLE", &fields.job);
     set_text(node, "NOTE", &fields.notes);

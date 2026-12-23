@@ -52,14 +52,13 @@ export function Others({ frame, circle }: CircleData) {
   }
   const rows = circle.people.map((one) => ({
     id: one.address,
-    cells: [[{ kind: 'avatar' as const, name: nameOf(one).slice(0, 100) }, { kind: 'text' as const, text: nameOf(one) }], one.address.slice(0, 200), mails(t, one.count), when(t, one.last)],
+    cells: [[{ kind: 'avatar' as const, name: nameOf(one).slice(0, 100) }, { kind: 'text' as const, text: nameOf(one) }], one.address.slice(0, 200), `${mails(t, one.count)} · ${when(t, one.last)}`],
     actions: mayWrite ? [{ id: 'save', icon: 'plus' as const, label: t('others.save') }] : undefined,
   }))
   const columns = [
-    { key: 'name', title: t('column.name'), grow: true },
+    { key: 'name', title: t('column.name') },
     { key: 'email', title: t('column.email'), grow: true, hideOnNarrow: true },
-    { key: 'count', title: t('others.count'), hideOnNarrow: true },
-    { key: 'last', title: t('others.last'), hideOnNarrow: true },
+    { key: 'last', title: t('others.last'), grow: true, hideOnNarrow: true },
   ]
   return (
     <Frame title={t('nav.others')} frame={frame} at="others" act={act} here="/others">

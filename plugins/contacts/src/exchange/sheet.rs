@@ -6,7 +6,7 @@ use crate::vcard::{Address, Fields, Labeled};
 
 type Lists = [(&'static str, fn(&Fields) -> &Vec<Labeled>, bool); 7];
 
-const HEAD: [&str; 14] = [
+const HEAD: [&str; 15] = [
     "First Name",
     "Middle Name",
     "Last Name",
@@ -15,6 +15,7 @@ const HEAD: [&str; 14] = [
     "Name Prefix",
     "Name Suffix",
     "Nickname",
+    "File As",
     "Organization Name",
     "Organization Title",
     "Organization Department",
@@ -150,6 +151,7 @@ fn google_row(one: &Fields, widths: &[usize; 7], places: usize) -> Vec<String> {
         one.prefix.clone(),
         one.suffix.clone(),
         one.nickname.clone(),
+        one.file_as.clone(),
         one.company.clone(),
         one.job.clone(),
         one.department.clone(),
