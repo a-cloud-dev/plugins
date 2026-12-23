@@ -58,14 +58,14 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests and a mail to all are missing; their addresses can be copied |
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
-| An event called off by its organizer (37161) | 2 | unproven | **B** with two people: struck through at the guest, no answer asked for, gone with one click; it counts neither as busy nor for time spent, print or the day ahead: `tests/around.rs::the_day_ahead_has_no_cancelled_events`, `surface/app/views/printing.test.ts`. Whether Google takes it away by itself was not checked |
+| An event called off by its organizer (37113) | 2 | worse | **B** with two people: struck through at the guest, no answer asked for, gone with one click; it counts neither as busy nor for time spent, print or the day ahead: `tests/around.rs::the_day_ahead_has_no_cancelled_events`, `surface/app/views/printing.test.ts`. Google takes it away from every guest by itself; ours stays until that click, so that one sees what was called off |
 | Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; `surface/app/engine/availability.test.ts`. Rooms are missing |
 | Calendars of several people side by side in the day view (6294878) | 2 | equal | **B** with two people: a column each with working hours, a click makes an event with everybody as guests, whoever does not share is named so and never counted as free; `surface/app/views/personColumns.test.ts`, `myBusy.test.ts` |
 | Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |
 | Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
 | Whoever loses a calendar no longer sees it | 3 | equal | **B** gone from the open page without a reload. Server: `tests/people.rs::a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared`; open page: `tests/around.rs::whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page` |
 | Losing the right while editing | 2 | unproven | The words stay, a notice says so, and saving makes a new event at home; the shared event is untouched: **B** with two people; `surface/app/state/rescue.test.ts`, `store.test.ts`. What Google does was not looked at |
-| Invite by writing the name in the title | 2 | unproven | Found while typing, invited only when the card shows the person; with several of one name nobody is invited until the full name stands there: **B**; `surface/app/state/named.test.ts`, `surface/app/nlp/parse.test.ts` |
+| Invite by writing the name in the title | 2 | unproven | Found while typing, invited only when the card shows the person; with several of one name nobody is invited until the full name stands there: **B**; Google's help (72143) only tells of a field for guests, whether it reads the title was not seen; `surface/app/state/named.test.ts`, `surface/app/nlp/parse.test.ts` |
 | Public calendar, embedding, link to subscribe (37083, 41207, 37100) | 1 | missing | |
 | Give a calendar or an event to somebody else (78739) | 1 | missing | |
 
@@ -82,7 +82,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Import and export (37118) | 2 | equal | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`; **B** all own calendars in one `.zip`, opened with another program; `tests/files.rs::all_own_calendars_come_in_one_file_with_names_of_their_own` |
 | Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
-| Screen reader | 2 | unproven | Names and announcements are built; a script found no control without a name in five views, five dialogs and the editor, English in 1440 and German in 375 pixels; the card is named when it opens and the focus returns to the event: **B**. Nobody has listened to it |
+| Screen reader | 2 | unproven | Names and announcements are built; a script found no control without a name in five views, five dialogs and the editor, English in 1440 and German in 375 pixels; the card is named when it opens and the focus returns to the event: **B**. axe-core over five views, six dialogs, the editor and the card, light, dark and 375 pixels in German: no fault of contrast, names or roles; what is left is that a day's name does not repeat the events inside it, which have names of their own. Nobody has listened to it |
 
 ## Speed
 

@@ -28,7 +28,7 @@ const ROWS: ReadonlyArray<readonly [string, CalendarMessageKey]> = [
 export function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { t } = useEnv()
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()} title={t('cal.shortcuts')} actions={<Button onClick={onClose}>{t('cal.close')}</Button>}>
+    <Dialog open={open} onOpenChange={(next) => !next && onClose()} title={t('cal.shortcuts')} isText actions={<Button onClick={onClose}>{t('cal.close')}</Button>}>
       <dl>
         {ROWS.map(([keys, label], index) => (
           <div key={`${keys}${index}`} className="flex min-h-row flex-col justify-center gap-x-6 border-b border-border py-1 last:border-0 sm:flex-row sm:items-center sm:justify-start">

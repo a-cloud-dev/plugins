@@ -18,9 +18,10 @@ type Props = {
   width?: number
   fullOnPhone?: boolean
   focusFirstField?: boolean
+  isText?: boolean
 }
 
-export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, description, closeLabel, children, actions, secondary, width, fullOnPhone, focusFirstField = true }: Props) {
+export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, description, closeLabel, children, actions, secondary, width, fullOnPhone, focusFirstField = true, isText = false }: Props) {
   const full = useIsPhone() && fullOnPhone === true
   const bar = full ? phoneBar : undefined
   const focus = useReturnFocus()
@@ -40,7 +41,7 @@ export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, descrip
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        {children ? <div className="-mx-5 min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-1">{children}</div> : null}
+        {children ? <div {...(isText ? { tabIndex: 0, role: 'region', 'aria-label': title } : {})} className="-mx-5 min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-1 outline-none">{children}</div> : null}
         {actions && !bar ? <DialogFooter>{secondary ? <div className="sm:mr-auto">{secondary}</div> : null}{actions}</DialogFooter> : null}
       </DialogContent>
     </Root>
