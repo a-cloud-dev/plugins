@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { KeyboardEventHandler, ReactNode } from 'react'
 import { Dialog as Root, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from './shadcn/dialog'
 import { keepOpenOnToast } from './shadcn/toasts'
 import { useIsPhone } from './hooks/useMediaQuery'
@@ -19,9 +19,10 @@ type Props = {
   fullOnPhone?: boolean
   focusFirstField?: boolean
   isText?: boolean
+  onKeyDown?: KeyboardEventHandler<HTMLElement>
 }
 
-export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, description, closeLabel, children, actions, secondary, width, fullOnPhone, focusFirstField = true, isText = false }: Props) {
+export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, description, closeLabel, children, actions, secondary, width, fullOnPhone, focusFirstField = true, isText = false, onKeyDown }: Props) {
   const full = useIsPhone() && fullOnPhone === true
   const bar = full ? phoneBar : undefined
   const focus = useReturnFocus()
@@ -29,11 +30,14 @@ export function Dialog({ open, onOpenChange, title, hideTitle, phoneBar, descrip
     <Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
         closeLabel={closeLabel}
+        onKeyDown={onKeyDown}
         className={full ? 'flex flex-col overflow-hidden top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 rounded-none border-0' : 'flex flex-col overflow-hidden'}
         style={full ? undefined : { maxWidth: `min(calc(100vw - 2rem), ${width ?? 560}px)` }} onInteractOutside={keepOpenOnToast}
         onOpenAutoFocus={(event) => {
-          focus.remember()
-          if (!focusFirstField) event.preventDefault()
+          focus.remember(event)
+          if (focusFirstField || !(event.target instanceof HTMLElement)) return
+          event.preventDefault()
+          event.target.focus()
         }}
         onCloseAutoFocus={focus.restore} {...(description ? {} : { 'aria-describedby': undefined })}>
         {bar ? <div data-slot="dialog-bar" className="-mt-2 -ml-2 flex items-center justify-between gap-2">{bar}</div> : null}

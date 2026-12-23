@@ -16,6 +16,7 @@ import { reminderText, usualMinutes } from '../state/reminders'
 import { isWorkable } from '../state/work'
 import { zoneOptions } from '../state/zones'
 import { DiscardDialog } from './DiscardDialog'
+import { onSaveKeys } from './keys'
 import { WorkHours } from './WorkHours'
 
 type Props = { settings: CalendarSettings; zones: readonly string[]; onSaved: (settings: CalendarSettings) => void; onClose: () => void }
@@ -140,7 +141,7 @@ export function SettingsDialog({ settings, onSaved, onClose }: Props) {
     </>
   )
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : leave())} title={t('cal.settings.title')} width={600} fullOnPhone focusFirstField={false} actions={actions}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : leave())} title={t('cal.settings.title')} width={600} fullOnPhone focusFirstField={false} actions={actions} onKeyDown={onSaveKeys(() => (isFine ? save() : undefined))}>
       <div className="flex flex-col gap-6">
         <Looks draft={draft} patch={patch} />
         <Events draft={draft} patch={patch} />

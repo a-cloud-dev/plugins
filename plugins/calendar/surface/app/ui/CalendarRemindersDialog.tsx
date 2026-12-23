@@ -5,6 +5,7 @@ import { notifyError } from '@/ui/hooks/snackbar'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
 import { remindersFor } from '../state/reminders'
+import { onSaveKeys } from './keys'
 import { ReminderList } from './ReminderList'
 
 export function CalendarRemindersDialog({ calendar, onClose }: { calendar: CalendarInfo; onClose: () => void }) {
@@ -19,7 +20,7 @@ export function CalendarRemindersDialog({ calendar, onClose }: { calendar: Calen
     </>
   )
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('cal.reminders.of', { name: calendar.name })} description={t('cal.reminders.hint')} width={440} focusFirstField={false} actions={actions}>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('cal.reminders.of', { name: calendar.name })} description={t('cal.reminders.hint')} width={440} focusFirstField={false} actions={actions} onKeyDown={onSaveKeys(() => void save())}>
       <div className="flex flex-col gap-4">
         <section aria-label={t('cal.reminders.timed')} className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">{t('cal.reminders.timed')}</h3>
