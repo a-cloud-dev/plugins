@@ -4,7 +4,7 @@ import { post } from './generated.ts'
 import { useText, usualType } from './model.ts'
 import type { Config, ProjectView } from './types.ts'
 
-type QuickLineProps = { project: ProjectView; config: Config; where: string; place: { sprintId?: number; statusId?: number }; back: `/${string}`; onClose: () => void }
+type QuickLineProps = { project: ProjectView; config: Config; where: string; place: { sprintId?: number; statusId?: number; dueDate?: string }; back: `/${string}`; onClose: () => void }
 
 export function QuickLine({ project, config, where, place, back, onClose }: QuickLineProps) {
   const t = useText()

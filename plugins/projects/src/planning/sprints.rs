@@ -59,7 +59,7 @@ fn load(id: i64, need: Level) -> Result<Sprint> {
     Ok(sprint)
 }
 
-fn managed(id: i64) -> Result<Sprint> {
+pub fn managed(id: i64) -> Result<Sprint> {
     let sprint = load(id, Level::Viewer)?;
     rights::require(&Project::get(Id::from(sprint.project_id))?, Right::Sprints)?;
     Ok(sprint)
@@ -144,7 +144,7 @@ fn tell_rules(sprint: &Sprint, event: &str) -> Result<()> {
     rules::queue_many(sprint.project_id, event, held)
 }
 
-fn in_order(starts_at: i64, ends_at: i64) -> Result<()> {
+pub fn in_order(starts_at: i64, ends_at: i64) -> Result<()> {
     if ends_at > starts_at {
         return Ok(());
     }

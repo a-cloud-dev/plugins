@@ -182,6 +182,12 @@ pub enum SprintOp {
         id: i64,
         #[serde(default)]
         move_to: Option<i64>,
+        #[serde(default)]
+        into_new: bool,
+    },
+    Reopen {
+        id: i64,
+        ends_at: i64,
     },
 }
 

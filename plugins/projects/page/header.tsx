@@ -4,7 +4,7 @@ import { get, put } from './generated.ts'
 import { ROLE, useText } from './model.ts'
 import type { ProjectView } from './types.ts'
 
-export type ProjectTab = 'roadmap' | 'backlog' | 'board' | 'issues' | 'releases' | 'reports' | 'settings'
+export type ProjectTab = 'summary' | 'roadmap' | 'backlog' | 'board' | 'calendar' | 'issues' | 'releases' | 'reports' | 'settings'
 
 export function ProjectHeader({ project, active, back }: { project: ProjectView; active: ProjectTab; back: string }) {
   const t = useText()
@@ -17,9 +17,11 @@ export function ProjectHeader({ project, active, back }: { project: ProjectView;
         label={project.name}
         active={active}
         items={[
+          { id: 'summary', label: t('prj.tab.summary'), to: get(`/${project.key}/summary`) },
           { id: 'roadmap', label: t('prj.tab.roadmap'), to: get(`/${project.key}/roadmap`) },
           ...(project.kind === 'scrum' ? [{ id: 'backlog', label: t('prj.tab.backlog'), to: get(`/${project.key}/backlog`) }] : []),
           { id: 'board', label: boardLabel, to: get(`/${project.key}/board`) },
+          { id: 'calendar', label: t('prj.tab.calendar'), to: get(`/${project.key}/calendar`) },
           { id: 'issues', label: t('prj.tab.issues'), to: get(`/${project.key}/issues`) },
           { id: 'releases', label: t('prj.tab.releases'), to: get(`/${project.key}/releases`) },
           { id: 'reports', label: t('prj.tab.reports'), to: get(`/${project.key}/reports`) },

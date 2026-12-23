@@ -51,7 +51,15 @@ fn addresses(open: &str) -> (Vec<String>, Vec<String>) {
         "/SEC/people".to_owned(),
     ]);
     let mut pages: Vec<String> = [
-        "board", "backlog", "roadmap", "issues", "releases", "settings",
+        "board",
+        "backlog",
+        "roadmap",
+        "issues",
+        "releases",
+        "settings",
+        "summary",
+        "calendar",
+        "calendar?view=week",
     ]
     .map(|part| format!("/SEC/{part}"))
     .to_vec();

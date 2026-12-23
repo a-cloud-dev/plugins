@@ -88,7 +88,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
           onOrder={(order) => void visit('get', listAddress(path, { q: ordered(q, order) }))}
           onImport={canEdit ? () => setImporting(true) : undefined}
         />
-        {checked.length > 0 ? <BulkBar ids={checked} project={project} config={config} people={people} onDone={done} onNone={() => setChecked([])} /> : null}
+        {checked.length > 0 ? <BulkBar ids={checked} project={project} projects={frame.projects} config={config} people={people} onDone={done} onNone={() => setChecked([])} /> : null}
         {found.error !== null ? null : page.issues.length === 0 ? (
           <Empty icon={q === '' ? 'task' : 'search'} title={t(q === '' ? 'prj.list.none' : 'prj.list.empty')} body={t(q === '' ? 'prj.list.noneBody' : 'prj.list.emptyBody')}>
             {canEdit ? <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button> : null}

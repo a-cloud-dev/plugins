@@ -2,7 +2,8 @@ use acloud::prelude::*;
 
 use super::movement::{self, MoveTo};
 use super::patch::{self, Patch};
-use super::{Loaded, archive, held_by, load};
+use super::relocate::{self, RelocateInput};
+use super::{Loaded, archive, held_by, load, watch};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::project::rights::Right;
@@ -21,7 +22,10 @@ pub struct Bulk {
     #[serde(deserialize_with = "nullable")]
     pub sprint_id: Option<Option<i64>>,
     pub add_label: Option<String>,
+    pub remove_label: Option<String>,
     pub delete: bool,
+    pub watch: Option<bool>,
+    pub project: Option<String>,
     pub place: Option<Place>,
     pub before_id: Option<i64>,
     pub after_id: Option<i64>,
@@ -85,9 +89,29 @@ fn put(loaded: &mut Loaded, place: Place) -> Result<()> {
     movement::apply(loaded, &to)
 }
 
+fn relabel(loaded: &mut Loaded, bulk: &Bulk) -> Result<()> {
+    if bulk.add_label.is_none() && bulk.remove_label.is_none() {
+        return Ok(());
+    }
+    let mut labels = loaded.issue.labels.0.clone();
+    labels.retain(|label| Some(label) != bulk.remove_label.as_ref());
+    labels.extend(bulk.add_label.clone());
+    let wanted = Patch {
+        labels: Some(labels),
+        ..Patch::default()
+    };
+    patch::apply(loaded, &wanted)
+}
+
 fn one(id: i64, bulk: &Bulk) -> Result<()> {
     if bulk.delete {
         return delete(id);
+    }
+    if let Some(watching) = bulk.watch {
+        return watch::set(id, None, watching);
+    }
+    if let Some(project) = bulk.project.clone() {
+        return relocate::run(id, &RelocateInput { project }).map(drop);
     }
     if let Some(archived) = bulk.patch.as_ref().and_then(|patch| patch.archived) {
         return archive::set(id, archived).map(drop);
@@ -96,15 +120,7 @@ fn one(id: i64, bulk: &Bulk) -> Result<()> {
     if let Some(wanted) = &bulk.patch {
         patch::apply(&mut loaded, wanted)?;
     }
-    if let Some(label) = &bulk.add_label {
-        let mut labels = loaded.issue.labels.0.clone();
-        labels.push(label.clone());
-        let wanted = Patch {
-            labels: Some(labels),
-            ..Patch::default()
-        };
-        patch::apply(&mut loaded, &wanted)?;
-    }
+    relabel(&mut loaded, bulk)?;
     if bulk.moves() {
         let to = MoveTo {
             status_id: bulk.status_id,

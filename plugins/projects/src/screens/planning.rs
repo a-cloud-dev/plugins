@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::planning::reopen;
 use crate::planning::sprints::{self, Renaming, SprintStart};
 use crate::screens::bodies::SprintOp;
 
@@ -37,6 +38,15 @@ pub fn sprint(project: i64, op: SprintOp) -> Result<()> {
             };
             sprints::start(id, &start).map(drop)
         }
-        SprintOp::Complete { id, move_to } => sprints::complete(id, move_to).map(drop),
+        SprintOp::Complete {
+            id,
+            move_to,
+            into_new,
+        } => {
+            let made = into_new.then(|| sprints::create(project, None));
+            let made = made.transpose()?.map(|sprint| sprint.id);
+            sprints::complete(id, made.or(move_to)).map(drop)
+        }
+        SprintOp::Reopen { id, ends_at } => reopen::run(id, ends_at).map(drop),
     }
 }

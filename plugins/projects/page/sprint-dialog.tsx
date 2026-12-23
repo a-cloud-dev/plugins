@@ -6,6 +6,7 @@ import { DAY_SECONDS, dayOf, useText } from './model.ts'
 import type { Sprint } from './types.ts'
 
 const SPRINT_DAYS = 14
+const NEW = 'new'
 const START_HOUR = 9 * 3600
 
 export type Asked = { kind: 'start' | 'complete' | 'edit' | 'remove'; sprint: Sprint }
@@ -16,7 +17,7 @@ function day(offset: number): string {
   return new Date((Math.floor(Date.now() / 1000) + offset * DAY_SECONDS) * 1000).toISOString().slice(0, 10)
 }
 
-function seconds(date: string): number | null {
+export function seconds(date: string): number | null {
   const parsed = Date.parse(`${date}T00:00:00Z`)
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(parsed) ? parsed / 1000 + START_HOUR : null
 }
@@ -52,13 +53,14 @@ function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
   const { act, error } = useAct()
   const [target, setTarget] = useState('')
   const submit = async () => {
-    const moveTo = target === '' ? null : Number(target)
-    if (await act('post', post(path), { sprint: { op: 'complete', id: asked.sprint.id, moveTo }, back })) onClose()
+    const intoNew = target === NEW
+    const moveTo = target === '' || intoNew ? null : Number(target)
+    if (await act('post', post(path), { sprint: { op: 'complete', id: asked.sprint.id, moveTo, intoNew }, back })) onClose()
   }
   return (
     <Form onSubmit={() => void submit()}>
       <Text>{t('prj.sprint.completeSummary', counts)}</Text>
-      <Select label={t('prj.sprint.moveOpen')} value={target} options={[{ value: '', label: t('prj.backlog.title') }, ...others.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))]} onChange={setTarget} />
+      <Select label={t('prj.sprint.moveOpen')} value={target} options={[{ value: '', label: t('prj.backlog.title') }, ...others.map((sprint) => ({ value: String(sprint.id), label: sprint.name })), { value: NEW, label: t('prj.sprint.newOne') }]} onChange={setTarget} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Buttons label={t('prj.sprint.complete')} onClose={onClose} />
     </Form>

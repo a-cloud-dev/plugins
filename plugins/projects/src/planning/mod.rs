@@ -1,10 +1,13 @@
 pub mod backlog;
 pub mod board;
+pub mod calendar;
 pub mod gathered;
 pub mod insight;
 pub mod lean;
+pub mod overview;
 pub mod plan;
 pub mod releases;
+pub mod reopen;
 pub mod reports;
 pub mod roadmap;
 pub mod scope;

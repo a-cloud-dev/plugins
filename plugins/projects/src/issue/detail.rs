@@ -75,6 +75,20 @@ pub fn values(issue: i64) -> Result<BTreeMap<String, Value>> {
         .collect())
 }
 
+impl ActivityView {
+    pub fn of(change: &Activity, names: &Names) -> Self {
+        Self {
+            id: change.id.get(),
+            actor_name: names.get(&change.actor_id),
+            actor_id: change.actor_id.clone(),
+            at: change.at,
+            field: change.field.clone(),
+            old_value: change.old_value.clone(),
+            new_value: change.new_value.clone(),
+        }
+    }
+}
+
 fn activity(issue: i64) -> Result<Vec<ActivityView>> {
     let mut found = Activity::query()
         .filter(Activity::ISSUE_ID.eq(issue))
@@ -87,18 +101,7 @@ fn activity(issue: i64) -> Result<Vec<ActivityView>> {
     found.truncate(ACTIVITY_LIMIT);
     let found = crate::secrecy::without_hidden_links(found)?;
     let names = Names::load(found.iter().map(|a| a.actor_id.clone()))?;
-    Ok(found
-        .into_iter()
-        .map(|a| ActivityView {
-            id: a.id.get(),
-            actor_name: names.get(&a.actor_id),
-            actor_id: a.actor_id,
-            at: a.at,
-            field: a.field,
-            old_value: a.old_value,
-            new_value: a.new_value,
-        })
-        .collect())
+    Ok(found.iter().map(|a| ActivityView::of(a, &names)).collect())
 }
 
 fn subtasks(issue: i64) -> Result<Vec<IssueRow>> {

@@ -77,7 +77,7 @@ function linkText(value: string, t: Translate): string {
   return `${t(`prj.link.${kind}`)} ${key}`
 }
 
-function told(entry: PanelData['detail']['activity'][number], t: Translate): string {
+export function told(entry: PanelData['detail']['activity'][number], t: Translate): string {
   const { field, oldValue: from, newValue: to } = entry
   if (field === 'created') return t('prj.activity.created')
   if (field === 'attachment') return to ? t('prj.activity.attached', { file: to }) : t('prj.activity.detached', { file: from ?? '' })

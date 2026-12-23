@@ -80,13 +80,12 @@ pub fn people_of(value: &Value) -> Result<Vec<String>, QueryError> {
 }
 
 fn relative(text: &str, now: i64) -> Option<i64> {
-    let sign = match text.chars().next()? {
-        '-' => -1,
-        '+' => 1,
-        _ => return None,
+    let (sign, text) = match text.strip_prefix('-') {
+        Some(rest) => (-1, rest),
+        None => (1, text.strip_prefix('+').unwrap_or(text)),
     };
     let unit = text.chars().last()?;
-    let amount: i64 = text.get(1..text.len() - 1)?.parse().ok()?;
+    let amount: u32 = text.strip_suffix(unit)?.parse().ok()?;
     let seconds = match unit {
         'h' => 3_600,
         'd' => DAY,
@@ -94,7 +93,7 @@ fn relative(text: &str, now: i64) -> Option<i64> {
         'm' => 30 * DAY,
         _ => return None,
     };
-    Some(now + sign * amount.min(100_000) * seconds)
+    Some(now + sign * i64::from(amount.min(100_000)) * seconds)
 }
 
 fn started(func: Func, now: i64, shift: i64) -> Option<(i64, bool)> {

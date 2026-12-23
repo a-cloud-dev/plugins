@@ -1,10 +1,14 @@
 use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
-use super::{Frame, Panel, beside_any, frame, with_files};
+use super::{Frame, Panel, beside, beside_any, frame, with_files};
 use crate::goals::{self, GoalChange, GoalDetail, GoalView};
 use crate::issue::worklogs::WorklogInput;
+use crate::planning::calendar::{self, Calendar, CalendarOpen};
+use crate::planning::overview::{self, Overview};
 use crate::planning::timesheet::{self, Sheet, SheetOpen};
+use crate::project::config::{self, ConfigView};
+use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
 
 #[acloud::view]
@@ -22,6 +26,23 @@ pub struct Goals {
     pub closed: bool,
     pub detail: Option<GoalDetail>,
     pub people: Vec<Person>,
+}
+
+#[acloud::view]
+pub struct ProjectCalendar {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub calendar: Calendar,
+    pub panel: Option<Panel>,
+}
+
+#[acloud::view]
+pub struct ProjectSummary {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub config: ConfigView,
+    pub overview: Overview,
 }
 
 #[acloud::data]
@@ -81,6 +102,30 @@ fn show_time(query: TimeOpen) -> Result<Answer> {
     Ok(screen.file("timesheet.csv", &file, Presentation::Download))
 }
 
+fn show_calendar(project: &str, open: &CalendarOpen) -> Result<Answer> {
+    let id = directory::resolve(project)?;
+    let panel = beside(id, &open.issue)?;
+    let issue = Panel::issue(panel.as_ref());
+    let screen = show(&ProjectCalendar {
+        frame: frame()?,
+        project: directory::view(id)?,
+        config: config::view(id)?,
+        calendar: calendar::of(id, open)?,
+        panel,
+    })?;
+    with_files(screen, issue)
+}
+
+fn show_summary(project: &str) -> Result<Answer> {
+    let id = directory::resolve(project)?;
+    show(&ProjectSummary {
+        frame: frame()?,
+        project: directory::view(id)?,
+        config: config::view(id)?,
+        overview: overview::of(id)?,
+    })
+}
+
 fn show_all(query: &GoalsOpen) -> Result<Answer> {
     let detail = match query.goal {
         0 => None,
@@ -105,6 +150,7 @@ pub mod pages {
 
     use super::{GoalBody, GoalsOpen, TimeBody, TimeOpen};
     use crate::issue::{self, worklogs};
+    use crate::planning::calendar::CalendarOpen;
     use crate::screens::return_to;
     use crate::search::words::{self, KnownOpen};
     use crate::{goals, once};
@@ -118,6 +164,16 @@ pub mod pages {
     fn log_time(input: Json<TimeBody>) -> Result<Answer> {
         worklogs::add(issue::by_key(&input.issue)?, &input.entry)?;
         return_to(&input.back)
+    }
+
+    #[get("/{project}/calendar")]
+    fn show_calendar(project: String, query: Query<CalendarOpen>) -> Result<Answer> {
+        once::during(|| super::show_calendar(&project, &query))
+    }
+
+    #[get("/{project}/summary")]
+    fn show_summary(project: String) -> Result<Answer> {
+        once::during(|| super::show_summary(&project))
     }
 
     #[get("/goals")]

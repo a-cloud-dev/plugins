@@ -6,9 +6,10 @@ import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
-import { dateOf, dayOf, usePlural, useText } from './model.ts'
+import { dateOf, dayOf, may, usePlural, useText } from './model.ts'
 import { chartOf } from './report-charts.ts'
 import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
+import { SprintAgain } from './sprint-again.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, Names, ProjectView, Report, Sprint } from './types.ts'
 
@@ -117,6 +118,7 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
           {ofSprint && sprints.length > 0 ? <Select compact label={t('prj.field.sprint')} value={chosen} options={sprints.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))} onChange={(next) => load({ sprint: next })} /> : null}
           {gathered && gathered.choices.length > 0 ? <Select compact search={gathered.choices.length > 12} label={t(`prj.report.${kind}`)} value={chosen} options={gathered.choices.map((choice) => ({ value: String(choice.id), label: choice.name }))} onChange={(next) => load({ sprint: next })} /> : null}
           {SPANNED.includes(kind) ? <Select compact label={t('prj.report.span')} value={String(days)} options={spans.map((span) => ({ value: span, label: t('prj.report.days', { n: span }) }))} onChange={(next) => load({ days: next })} /> : null}
+          {ofSprint && report.sprint?.state === 'closed' && may(project, 'sprints') && !project.archived ? <SprintAgain key={report.sprint.id} projectKey={project.key} sprint={report.sprint} /> : null}
         </Row>
         <Text tone="muted">{t(`prj.report.${kind}.hint`)}</Text>
         {ofSprint ? <SprintSummary report={report} /> : null}

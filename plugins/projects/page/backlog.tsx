@@ -76,7 +76,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
       <ProjectHeader project={project} active="backlog" back={back} />
       <Filters epics={backlog.epics} versions={config.versions.filter((version) => !version.archived)} epicsShown={epicsShown} onEpics={showEpics} {...filters} />
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
-      {checked.length > 0 ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
+      {checked.length > 0 ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} projects={frame.projects} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
       <Stack gap={4} aside>
         <Stack gap={4}>
           {[...sprints, null].map((sprint) => (
