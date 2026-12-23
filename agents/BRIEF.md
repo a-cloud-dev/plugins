@@ -10,12 +10,12 @@ Repository `a-cloud-dev/plugins`, branch `app/<id>`, only the folder `plugins/<i
 3. `@a-cloud/ui` for every element. Nothing hand-made. A missing element or a missing core function is reported, not worked around.
 
 **Order of work**
-1. Score card `plugins/<id>/SCORECARD.md`: every function and flow of the original and of <yardstick>, with weight, state and proof.
+1. Score card `plugins/<id>/SCORECARD.md`: every function and flow of <yardstick>, the real product, with weight, state and proof.
 2. Data model and handlers with tests, then the main screen, then the rest by weight.
 3. Loop: open the plugin in a real a.cloud (`acloud-plugin dev` with a program built from a.cloud `main`), do the ten most frequent tasks of a user, take pictures at 1440, 768 and 375 pixels in light and dark, compare, fix the weakest point, raise the score. Stop when nothing important is left.
 
 **Done means**
-- Every function of the original works; the score card shows what of <yardstick> is missing and why.
+- Every function of the former app works; the score card shows what of <yardstick> is missing and why.
 - `acloud-plugin check`, `acloud-plugin test`, `acloud-plugin build` green; real PostgreSQL, no mocks of our own code; foreign users and revoked rights are tested.
 - First view under 1 s and every action under 100 ms on the server with 10,000 records, measured; the numbers stand in the pull request.
 - Keyboard use, English and German texts, empty, loading and error states.

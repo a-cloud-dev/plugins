@@ -1,5 +1,22 @@
 # Go
 
+## What you are measured against
+
+Said by the owner on 2026-12-23: the original is the **real product**, not the former app of a.cloud.
+
+| Plugin | Original |
+| --- | --- |
+| wiki | Confluence |
+| projects | Jira |
+| calendar | Google Calendar |
+| contacts | Google Contacts |
+| mail | Gmail |
+| chat | Slack |
+| office | Microsoft Word, Excel and PowerPoint |
+| pdf | Adobe Acrobat |
+
+The former app in `originals/<id>` is only a source of code and of screens that were liked already. Having everything it had is the start, not the goal, and a comparison with it proves nothing. In `SCORECARD.md` every line names a function of the real product, from its public documentation, and says whether ours is worse, equal or better, with proof. Go through your score card now and replace every line that is measured against the former app.
+
 Plugins that may start: wiki, projects, calendar, contacts
 
 The calendar is being built by an agent of the lead session on `app/calendar`. A cloud session for the calendar reads this first and does not push there; it waits for word from the lead session.
