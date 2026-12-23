@@ -4,7 +4,6 @@ import { draftFromOccurrence } from '../state/editorDraft'
 import type { CalendarEnv } from '../state/env'
 import { stepAnchor, viewOfKey } from '../state/range'
 import type { ViewAction, ViewState } from '../state/viewState'
-import { occurrenceInterval } from './commit'
 import type { createActions } from './pageActions'
 import type { CalendarModel } from './useCalendarModel'
 
@@ -32,7 +31,7 @@ export function usePageKeys({ env, view, dispatch, model, actions, centre, onGot
   }
   const edit = () => {
     const occurrence = selected()
-    if (occurrence && !occurrence.isInvitation) dispatch({ type: 'editor', value: draftFromOccurrence(occurrence, occurrenceInterval(occurrence, env.displayZone)) })
+    if (occurrence && !occurrence.isInvitation) dispatch({ type: 'editor', value: draftFromOccurrence(occurrence, env.displayZone) })
   }
   const remove = () => {
     const occurrence = selected()

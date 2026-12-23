@@ -38,9 +38,9 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Undo (37034) | 3 | better | Every change can be undone and redone, also of a series; an undo never overwrites what somebody else changed since. `tests/events.rs`, `surface/app/state/store.test.ts`; **B** |
 | Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | worse | All there, but the text has no formatting, lists or links |
 | Repeating with interval, days, end (37115) | 3 | equal | **B** every week on two days, ending after three, changed to every day later; `tests/events.rs::a_series_gets_another_rule_with_an_end`, `surface/app/state/repeat.test.ts` |
-| This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; **B** |
+| This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; days that were changed or removed move along with their series: `tests/series.rs`; **B** |
 | Length of new events, quick meetings (19029742) | 2 | missing | |
-| Duplicate, copy to another calendar | 2 | worse | Only by dragging with `alt` |
+| Duplicate, copy to another calendar | 2 | equal | From the menu of the event, opened for changes before it is saved. `surface/app/state/editorDraft.test.ts`; **B** duplicating; copying to a second calendar unproven in a browser |
 | Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
 | Other time zone for one event (37064) | 2 | missing | |
 | Trash, restoring for 30 days (37113) | 2 | worse | Undo only. `tests/events.rs::a_deleted_event_comes_back_with_undo` |

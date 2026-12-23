@@ -2,17 +2,18 @@ import { useState } from 'react'
 import { Button } from '@/ui/Button'
 import { Dialog } from '@/ui/Dialog'
 import { RadioList } from '@/ui/RadioList'
-import { useEnv } from '../state/env'
 import type { Scope } from '../engine/series'
+import { useEnv } from '../state/env'
+import { onEnter } from './keys'
 
-type Props = { open: boolean; heading: string; onChoose: (scope: Scope) => void; onCancel: () => void }
+type Props = { heading: string; choices: readonly Scope[]; onChoose: (scope: Scope) => void; onCancel: () => void }
 
-export function ScopeDialog({ open, heading, onChoose, onCancel }: Props) {
+export function ScopeDialog({ heading, choices, onChoose, onCancel }: Props) {
   const { t } = useEnv()
-  const [scope, setScope] = useState<Scope>('this')
+  const [scope, setScope] = useState<Scope>(choices[0] ?? 'all')
   return (
     <Dialog
-      open={open}
+      open
       onOpenChange={(next) => !next && onCancel()}
       title={heading}
       width={440}
@@ -25,7 +26,9 @@ export function ScopeDialog({ open, heading, onChoose, onCancel }: Props) {
         </>
       }
     >
-      <RadioList label={heading} value={scope} options={(['this', 'following', 'all'] as const).map((id) => ({ id, label: t(`cal.scope.${id}`) }))} onChange={setScope} />
+      <div onKeyDown={onEnter(() => onChoose(scope))}>
+        <RadioList label={heading} value={scope} options={choices.map((id) => ({ id, label: t(`cal.scope.${id}`) }))} onChange={setScope} />
+      </div>
     </Dialog>
   )
 }

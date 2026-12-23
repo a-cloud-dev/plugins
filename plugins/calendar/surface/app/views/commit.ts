@@ -23,16 +23,6 @@ export function intervalToPatch(occurrence: Occurrence, interval: Interval, disp
   }
 }
 
-export function occurrenceInterval(occurrence: Occurrence, displayZone: string): Interval {
-  if (occurrence.allDay) return { start: occurrence.startDay * 1440, end: occurrence.endDay * 1440, allDay: true }
-  const display = zoneTable(displayZone)
-  return {
-    start: Math.round(display.instantToLocal(occurrence.startMs) / MS_MINUTE),
-    end: Math.max(Math.round(display.instantToLocal(occurrence.endMs) / MS_MINUTE), Math.round(display.instantToLocal(occurrence.startMs) / MS_MINUTE) + 1),
-    allDay: false,
-  }
-}
-
 export function newEventFromInterval(id: string, calendarId: string, title: string, interval: Interval, displayZone: string, extra: Partial<CalendarEvent> = {}): CalendarEvent {
   const base = makeEvent(id, { calendarId, title, timeZone: interval.allDay ? null : displayZone, ...extra })
   const probe: EventPatch = interval.allDay

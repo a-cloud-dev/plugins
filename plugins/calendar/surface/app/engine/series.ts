@@ -31,10 +31,12 @@ function shiftedBase(event: CalendarEvent, patch: EventPatch, recurrenceId: stri
   if (!patch.start) return bump(event, withoutTime(patch))
   const delta = parseLocal(patch.start) - parseLocal(recurrenceId)
   const dayDelta = Math.floor(parseLocal(patch.start) / MS_DAY) - Math.floor(parseLocal(recurrenceId) / MS_DAY)
+  const overrides = Object.entries(event.recurrenceOverrides).map(([key, own]) => [formatLocal(parseLocal(key) + delta), own] as const)
   return bump(event, {
     ...withoutTime(patch),
     start: formatLocal(parseLocal(event.start) + delta),
     recurrenceRules: event.recurrenceRules.map((rule) => shiftRule(rule, dayDelta)),
+    recurrenceOverrides: Object.fromEntries(overrides),
   })
 }
 
@@ -68,7 +70,7 @@ function splitFollowing(event: CalendarEvent, recurrenceId: string, patch: Event
     uid: `${id}@a.cloud`,
     start: recurrenceId,
     sequence: 0,
-    recurrenceOverrides: patch.start ? {} : movedOverrides,
+    recurrenceOverrides: movedOverrides,
     recurrenceRules: event.recurrenceRules.map((rule) => (rule.count === undefined ? rule : { ...rule, count: Math.max(1, rule.count - prior) })),
   }
   const tail = shiftedBase(seed, patch, recurrenceId)
@@ -82,9 +84,11 @@ export function editOccurrence(
   patch: EventPatch,
   scope: Scope,
   newId: () => string,
+  rules?: RecurrenceRule[],
 ): EntityChange[] {
+  const ruled = rules === undefined ? null : { recurrenceRules: rules, recurrenceOverrides: {} }
   if (recurrenceId === null || event.recurrenceRules.length === 0) {
-    return [{ id: event.id, before: event, after: bump(event, patch) }]
+    return [{ id: event.id, before: event, after: bump(event, { ...patch, ...ruled }) }]
   }
   if (scope === 'this') {
     const existing = event.recurrenceOverrides[recurrenceId] ?? {}
@@ -92,9 +96,9 @@ export function editOccurrence(
     return [{ id: event.id, before: event, after: bump(event, { recurrenceOverrides: overrides }) }]
   }
   if (scope === 'all' || parseLocal(recurrenceId) <= parseLocal(event.start)) {
-    return [{ id: event.id, before: event, after: shiftedBase(event, patch, recurrenceId) }]
+    return [{ id: event.id, before: event, after: { ...shiftedBase(event, patch, recurrenceId), ...ruled } }]
   }
-  return splitFollowing(event, recurrenceId, patch, newId)
+  return splitFollowing(event, recurrenceId, patch, newId).map((change) => (change.before === null && change.after ? { ...change, after: { ...change.after, ...ruled } } : change))
 }
 
 export function deleteOccurrence(event: CalendarEvent, recurrenceId: string | null, scope: Scope): EntityChange[] {
@@ -112,5 +116,3 @@ export function deleteOccurrence(event: CalendarEvent, recurrenceId: string | nu
 export function invert(changes: readonly EntityChange[]): EntityChange[] {
   return changes.map((change) => ({ id: change.id, before: change.after, after: change.before })).reverse()
 }
-
-

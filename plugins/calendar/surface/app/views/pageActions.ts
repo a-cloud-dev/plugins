@@ -1,17 +1,20 @@
 import type { Dispatch } from 'react'
 import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
-import type { Guest } from '../state/editorDraft'
+import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/ui/ScheduleGrid'
 import { intervalOfSpan } from '@/ui/schedule/items'
 import type { Interval } from '@/ui/schedule/machine'
-import { canEdit, type CalendarEvent, type Participant, type ParticipationStatus } from '../engine/model'
+import { canEdit, type CalendarEvent, type EventPatch, type ParticipationStatus, type RecurrenceRule } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { deleteOccurrence, editOccurrence, type EntityChange, type Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
 import { MS_MINUTE } from '../engine/time'
+import { guestsOf } from './guests'
+import { meOf } from './me'
+import { newId } from './newId'
 import { cloneFromOccurrence, intervalToPatch, newEventFromInterval } from './commit'
 
 type Context = {
@@ -21,13 +24,6 @@ type Context = {
   occurrences: ReadonlyMap<string, Occurrence>
   parse: ((text: string) => QuickParse) | null
   nowLocal: number
-}
-
-let counter = 0
-
-export function newId(): string {
-  counter += 1
-  return `n${Date.now().toString(36)}${counter}`
 }
 
 export function derivedInterval(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null): Interval {
@@ -64,13 +60,13 @@ export function createActions(ctx: Context) {
 
   const announce = (message: string) => dispatch({ type: 'announce', value: message })
 
-  const commitEdit = (label: string, event: CalendarEvent, recurrenceId: string | null, patch: Parameters<typeof editOccurrence>[2], scope: Scope) => {
-    store.commit(label, editOccurrence(event, recurrenceId, patch, scope, newId), { kind: 'update', event, recurrenceId, scope, patch })
+  const commitEdit = (label: string, event: CalendarEvent, recurrenceId: string | null, patch: EventPatch, scope: Scope, rules?: RecurrenceRule[]) => {
+    store.commit(label, editOccurrence(event, recurrenceId, patch, scope, newId, rules), { kind: 'update', event, recurrenceId, scope, patch, recurrenceRules: rules })
   }
 
-  const requestEdit = (label: string, occurrence: Occurrence, patch: Parameters<typeof editOccurrence>[2]) => {
+  const requestEdit = (label: string, occurrence: Occurrence, patch: EventPatch) => {
     if (occurrence.source.recurrenceRules.length > 0 && occurrence.recurrenceId !== null) {
-      dispatch({ type: 'scope', value: { label, eventId: occurrence.eventId, recurrenceId: occurrence.recurrenceId, patch, copy: false } })
+      dispatch({ type: 'scope', value: { label, eventId: occurrence.eventId, recurrenceId: occurrence.recurrenceId, patch } })
       return
     }
     commitEdit(label, occurrence.source, occurrence.recurrenceId, patch, 'all')
@@ -121,26 +117,7 @@ export function createActions(ctx: Context) {
     const parsed = ctx.parse && quick.title ? ctx.parse(quick.title) : null
     const interval = derivedInterval(quick, parsed)
     const title = (parsed?.title || quick.title).trim()
-    const lowered = parsed?.participants.map((name) => name.toLowerCase()) ?? []
-    const matched = env.people.filter((person) => quick.people.includes(person.id) || lowered.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
-    const extraGuests = quick.extraGuests ?? []
-    const participants: Record<string, Participant> = {}
-    if (matched.length > 0 || extraGuests.length > 0) {
-      const me = env.people.find((person) => isMe(env.myAddresses, person.email))
-      if (me) participants[me.id] = { name: me.name, email: me.email, roles: ['owner'], participationStatus: 'accepted', kind: 'individual' }
-      const seen = new Set<string>()
-      for (const person of matched) {
-        if (isMe(env.myAddresses, person.email)) continue
-        seen.add(person.email.toLowerCase())
-        participants[person.id] = { name: person.name, email: person.email, roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual' }
-      }
-      for (const guest of extraGuests) {
-        const lower = guest.email.toLowerCase()
-        if (seen.has(lower) || isMe(env.myAddresses, guest.email)) continue
-        seen.add(lower)
-        participants[guest.id] = { name: guest.name, email: guest.email, roles: ['attendee'], participationStatus: 'needs-action', kind: 'individual' }
-      }
-    }
+    const participants = participantsFor(guestsOf(quick, parsed, env), {}, meOf(env))
     const event = newEventFromInterval(newId(), quick.calendarId, title, interval, zone, {
       location: parsed?.location ?? '',
       description: quick.description ?? '',
@@ -175,5 +152,7 @@ export function createActions(ctx: Context) {
     store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, status })
   }
 
-  return { open, createAt, change, saveQuick, remove, requestDelete, rsvp, openQuick, commitEdit, requestEdit, announce }
+  const duplicate = (occurrence: Occurrence, calendarId: string) => dispatch({ type: 'editor', value: copyOf(occurrence, zone, calendarId, env.myAddresses) })
+
+  return { open, createAt, change, duplicate, saveQuick, remove, requestDelete, rsvp, openQuick, commitEdit, requestEdit, announce }
 }

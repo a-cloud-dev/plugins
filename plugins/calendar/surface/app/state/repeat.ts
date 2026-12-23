@@ -1,5 +1,7 @@
-import type { NDay, RecurrenceRule, Weekday } from '../engine/model'
-import { dayOfIso, isoWeekday, ymdOfDay } from '../engine/time'
+import type { CalendarEvent, EventPatch, NDay, RecurrenceRule, Weekday } from '../engine/model'
+import { buildRule } from '../engine/recurrence'
+import type { Scope } from '../engine/series'
+import { dayOfIso, formatLocal, isoWeekday, parseLocal, ymdOfDay } from '../engine/time'
 
 export type RepeatChoice = 'none' | 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'yearly' | 'custom'
 export type RepeatUnit = 'daily' | 'weekly' | 'monthly' | 'yearly'
@@ -52,6 +54,13 @@ export function nthWeekdayOf(date: string): NDay {
   return { day: weekdayOfDate(date), nthOfPeriod: Math.ceil(ymdOfDay(dayOfIso(date)).day / 7) }
 }
 
+export function monthlyDaysOf(date: string): NDay[] {
+  const nth = nthWeekdayOf(date)
+  const day = dayOfIso(date)
+  const isLast = ymdOfDay(day).month !== ymdOfDay(day + 7).month
+  return [...((nth.nthOfPeriod ?? 1) < 5 ? [nth] : []), ...(isLast ? [{ day: nth.day, nthOfPeriod: -1 }] : [])]
+}
+
 export function withUnit(rule: RecurrenceRule, unit: RepeatUnit, date: string): RecurrenceRule {
   const { interval, count, until } = rule
   return { frequency: unit, interval, count, until, ...(unit === 'weekly' ? { byDay: [{ day: weekdayOfDate(date) }] } : {}) }
@@ -73,4 +82,21 @@ export function withEnd(rule: RecurrenceRule, end: RepeatEnd): RecurrenceRule {
   const { count: _count, until: _until, ...open } = rule
   if (end.kind === 'after') return { ...open, count: end.count }
   return end.kind === 'on' ? { ...open, until: `${end.date}T23:59:59` } : open
+}
+
+export function firstMatch(rule: RecurrenceRule, start: string): string {
+  const local = parseLocal(start)
+  const { until: _until, ...open } = rule
+  const found = buildRule(open, local).after(new Date(local), true)
+  return found ? formatLocal(found.getTime()) : start
+}
+
+export function alignedPatch(event: CalendarEvent, recurrenceId: string | null, patch: EventPatch, rules: readonly RecurrenceRule[], scope: Scope): EventPatch {
+  const rule = rules[0]
+  if (!rule) return patch
+  const key = recurrenceId ?? event.start
+  const wanted = parseLocal(patch.start ?? key)
+  const base = parseLocal(scope === 'following' ? key : event.start) + wanted - parseLocal(key)
+  const late = parseLocal(firstMatch(rule, formatLocal(base))) - base
+  return late === 0 ? patch : { ...patch, start: formatLocal(wanted + late) }
 }

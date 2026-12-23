@@ -4,7 +4,9 @@ use super::tree::{Item, Node, Prop};
 
 use super::model::{EventPatch, RecurrenceRule, Scope};
 
-use super::read::{duration_seconds, key_of, master, start_of};
+use super::exceptions::{self, Moved};
+
+use super::read::{duration_seconds, fields, key_of, master, start_of};
 
 use super::series::{
     current_rules, cut_head, drop_overrides_from, exdate_keys_of, matching_key, new_override,
@@ -87,35 +89,31 @@ fn edit_this(root: &mut Node, rid: &str, patch: &EventPatch, now: NaiveDateTime)
     Ok(())
 }
 
+fn moved_rules(head: &Node, from: NaiveDateTime, to: NaiveDateTime) -> Result<Vec<RecurrenceRule>> {
+    let days = (to.date() - from.date()).num_days();
+    Ok(current_rules(head)?
+        .iter()
+        .map(|rule| shift_rule(rule, days))
+        .collect())
+}
+
 fn edit_all(root: &mut Node, edit: &Edit<'_>, now: NaiveDateTime) -> Result<()> {
+    if edit.rules.is_some() {
+        exceptions::drop_all(root);
+    }
     let head = master_mut(root)?;
-    let start = start_of(head)?;
+    let before = fields(head)?;
+    let from = start_of(head)?;
     let mut patch = edit.patch.clone();
     let mut rules = edit.rules.map(<[RecurrenceRule]>::to_vec);
     if let (Some(rid), Some(new_start)) = (edit.recurrence_id, edit.patch.start.as_deref())
         && is_recurring(head)
     {
-        let delta = parse_local(new_start)? - parse_local(rid)?;
-        patch.start = Some(format_local(start.local() + delta));
-        let day_delta = new_start
-            .get(..10)
-            .and_then(|a| rid.get(..10).map(|b| (a, b)))
-            .map_or(0, |(a, b)| {
-                let parse = |text: &str| chrono::NaiveDate::parse_from_str(text, "%Y-%m-%d").ok();
-                parse(a)
-                    .zip(parse(b))
-                    .map_or(0, |(x, y)| (x - y).num_days())
-            });
-        let base_rules = match &rules {
-            Some(given) => given.clone(),
-            None => current_rules(head)?,
-        };
-        rules = Some(
-            base_rules
-                .iter()
-                .map(|rule| shift_rule(rule, day_delta))
-                .collect(),
-        );
+        let (old, new) = (parse_local(rid)?, parse_local(new_start)?);
+        patch.start = Some(format_local(from.local() + (new - old)));
+        if rules.is_none() {
+            rules = Some(moved_rules(head, old, new)?);
+        }
     }
     write::apply(head, &patch)?;
     if let Some(rules) = &rules {
@@ -123,7 +121,13 @@ fn edit_all(root: &mut Node, edit: &Edit<'_>, now: NaiveDateTime) -> Result<()> 
     }
     bump_sequence(head);
     stamp(head, now);
-    Ok(())
+    let to = start_of(head)?;
+    let moved = Moved {
+        before: &before,
+        from: &from,
+        to: &to,
+    };
+    moved.follow(root, &patch)
 }
 
 fn tail_event(head: &Node, when: &When, uid: &str, cut_key: &str) -> Result<Node> {
@@ -154,22 +158,11 @@ fn tail_event(head: &Node, when: &When, uid: &str, cut_key: &str) -> Result<Node
     Ok(tail)
 }
 
-fn tail_rules(
-    head: &Node,
-    when: &When,
-    given: Option<&[RecurrenceRule]>,
-) -> Result<Vec<RecurrenceRule>> {
-    let prior = occurrences_before(head, when)?;
-    let mut rules = match given {
-        Some(given) => given.to_vec(),
-        None => current_rules(head)?,
-    };
+fn rules_left(head: &Node, when: &When) -> Result<Vec<RecurrenceRule>> {
+    let prior = u32::try_from(occurrences_before(head, when)?).unwrap_or(u32::MAX);
+    let mut rules = current_rules(head)?;
     for rule in &mut rules {
-        rule.count = rule.count.map(|count| {
-            u32::try_from(usize::try_from(count).unwrap_or(0).saturating_sub(prior))
-                .unwrap_or(1)
-                .max(1)
-        });
+        rule.count = rule.count.map(|count| count.saturating_sub(prior).max(1));
     }
     Ok(rules)
 }
@@ -199,7 +192,6 @@ fn split_tail(
     cut_key: &str,
     now: NaiveDateTime,
 ) -> Result<Node> {
-    let rules = tail_rules(head, when, edit.rules)?;
     let mut tail_root = Node::new("VCALENDAR");
     tail_root.items = root
         .items
@@ -210,20 +202,18 @@ fn split_tail(
         })
         .cloned()
         .collect();
+    let mut tail = tail_event(head, when, uid, cut_key)?;
+    set_rules(&mut tail, &rules_left(head, when)?)?;
+    tail_root.items.push(Item::Node(tail));
+    let zone = when.zone_name();
     tail_root
         .items
-        .push(Item::Node(tail_event(head, when, uid, cut_key)?));
-    if edit.patch.start.is_none() {
-        let zone = when.zone_name();
-        tail_root
-            .items
-            .extend(carried_overrides(root, zone.as_deref(), uid, cut_key));
-    }
+        .extend(carried_overrides(root, zone.as_deref(), uid, cut_key));
     let tail_edit = Edit {
         scope: Scope::All,
         recurrence_id: edit.recurrence_id,
         patch: edit.patch,
-        rules: Some(&rules),
+        rules: edit.rules,
     };
     edit_all(&mut tail_root, &tail_edit, now)?;
     Ok(tail_root)

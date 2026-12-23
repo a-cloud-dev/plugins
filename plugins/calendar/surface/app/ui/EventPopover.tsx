@@ -1,102 +1,92 @@
+import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { IconButton } from '@/ui/Button'
-import { Properties, Property } from '@/ui/kit'
-import { Card } from './Card'
-import { Dot } from '@/ui/kit/Dot'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { cn } from '@/ui/cn'
-import { isMe } from '../engine/identity'
-import { useEnv } from '../state/env'
-import type { ParticipationStatus } from '../engine/model'
+import { Dot } from '@/ui/kit/Dot'
+import type { CalendarInfo, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
-import { alertLabel } from './alerts'
+import { useEnv } from '../state/env'
+import { ruleText } from '../state/repeatText'
+import { Card } from './Card'
+import { EventDetails } from './EventDetails'
+import { EventMenu } from './EventMenu'
 import { signalFor } from './palette'
-import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = {
   occurrence: Occurrence | null
   anchor: { x: number; y: number; side?: 'left' | 'right' } | null
-  calendarName: string
-  calendarColor: string
-  canEdit: boolean
+  calendars: readonly CalendarInfo[]
   onClose: () => void
   onEdit: () => void
   onDelete: () => void
+  onCopy: (calendarId: string) => void
+  onColor: (color: string | null) => void
   onRsvp: (status: ParticipationStatus) => void
 }
 
-const RSVP: readonly ParticipationStatus[] = ['accepted', 'tentative', 'declined']
+const RSVP = [
+  ['accepted', 'cal.rsvp.yes'],
+  ['tentative', 'cal.rsvp.maybe'],
+  ['declined', 'cal.rsvp.no'],
+] as const
 
-export function EventPopover({ occurrence, anchor, calendarName, calendarColor, canEdit, onClose, onEdit, onDelete, onRsvp }: Props) {
-  const { t, fmt, myAddresses } = useEnv()
-  if (!occurrence || !anchor) return null
-  const event = occurrence.source
-  const signal = signalFor(occurrence.color ?? calendarColor)
-  const guests = Object.entries(event.participants)
-  const me = guests.find(([, participant]) => isMe(myAddresses, participant.email))
-  const organiser = me?.[1].roles.includes('owner') === true
-  const count = (status: ParticipationStatus) => guests.filter(([, participant]) => !participant.roles.includes('owner') && participant.participationStatus === status).length
-  const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))
-  const myStatus = occurrence.myStatus
+function When({ occurrence }: { occurrence: Occurrence }) {
+  const { t, fmt, locale, displayZone } = useEnv()
+  const { zone, startMs, endMs, source, fields } = occurrence
+  const rule = source.recurrenceRules[0]
+  const isElsewhere = !occurrence.allDay && zone !== null && zone !== displayZone && fmt.timeIn(startMs, zone) !== fmt.time(startMs)
   return (
-    <Card at={anchor} side={anchor.side} width={416} label={occurrence.title || t('cal.noTitle')} onClose={onClose}>
-      <div className="flex flex-col gap-3 p-4">
+    <div className="-mt-3 text-sm text-muted-foreground">
+      <p>{fmt.dateTimeRange(startMs, endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}</p>
+      {isElsewhere ? <p>{t('cal.ft.timeIn', { time: `${fmt.timeIn(startMs, zone)} – ${fmt.timeIn(endMs, zone)}`, zone: zone.replaceAll('_', ' ') })}</p> : null}
+      {rule ? <p>{ruleText(rule, source.start.slice(0, 10), { t, fmt, locale })}</p> : null}
+      {fields.status === 'cancelled' ? <p className="text-destructive">{t('cal.cancelled')}</p> : null}
+    </div>
+  )
+}
+
+function Answer({ status, onRsvp }: { status: ParticipationStatus; onRsvp: Props['onRsvp'] }) {
+  const { t } = useEnv()
+  return (
+    <div className="flex items-center gap-3 border-t border-border pt-3">
+      <span className="flex-1 text-sm text-muted-foreground">{t('cal.rsvp')}</span>
+      <SegmentedControl
+        label={t('cal.rsvp')}
+        value={status}
+        items={RSVP.map(([id, label]) => ({ id, label: t(label) }))}
+        onChange={(id) => {
+          const next = RSVP.find(([known]) => known === id)
+          if (next) onRsvp(next[0])
+        }}
+      />
+    </div>
+  )
+}
+
+export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onRsvp }: Props) {
+  const { t } = useEnv()
+  if (!occurrence || !anchor) return null
+  const calendar = calendars.find((candidate) => candidate.id === occurrence.calendarId)
+  const canEdit = calendar?.rights.mayWriteAll === true
+  const title = occurrence.title || t('cal.noTitle')
+  return (
+    <Card at={anchor} side={anchor.side} width={416} label={title} onClose={onClose}>
+      <div className="flex max-h-[min(80dvh,40rem)] flex-col gap-3 overflow-y-auto p-4">
         <div className="flex items-start gap-2">
-          <div className="min-w-0 flex-1">
-            <h2 className={cn('flex items-center gap-2 text-md font-semibold break-words', occurrence.myStatus === 'declined' && 'line-through')}>
-              <Dot signal={signal} />
-              <span className="min-w-0">{occurrence.title || t('cal.noTitle')}</span>
-            </h2>
-          </div>
+          <h2 className={cn('flex min-w-0 flex-1 items-center gap-2 text-md font-semibold break-words', (occurrence.myStatus === 'declined' || occurrence.status === 'cancelled') && 'line-through')}>
+            <Dot signal={signalFor(occurrence.color ?? calendar?.color ?? '')} />
+            <span className="min-w-0">{title}</span>
+          </h2>
           <div className="-mt-1 -mr-1 flex shrink-0">
             {canEdit && !occurrence.isInvitation ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
             {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
+            <EventMenu occurrence={occurrence} calendars={calendars} canEdit={canEdit} onCopy={onCopy} onColor={onColor} />
             <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
           </div>
         </div>
-        <div className="-mt-3 text-sm text-muted-foreground">
-          <p>{fmt.dateTimeRange(occurrence.startMs, occurrence.endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}</p>
-          {occurrence.recurring ? <p>{t('cal.recurring')}</p> : null}
-        </div>
-        {organiser && guests.length > 1 ? <p className="text-sm text-muted-foreground">{t('cal.replies', { accepted: count('accepted'), tentative: count('tentative'), declined: count('declined'), pending: count('needs-action') })}</p> : null}
-        <Properties>
-          {occurrence.location ? <Property label={t('cal.location')}>{occurrence.location}</Property> : null}
-          {guests.length > 0 ? (
-            <Property label={t('cal.guests')}>
-              <ul className="flex w-full flex-col py-1">
-                {guests.map(([key, participant]) => (
-                  <li key={key} className="flex justify-between gap-2">
-                      <span className="truncate">
-                        {participant.name}
-                        {participant.roles.includes('owner') ? ` (${t('cal.organizer')})` : ''}
-                      </span>
-                    <span className="shrink-0 text-muted-foreground">{t(`cal.status.${participant.participationStatus}`)}</span>
-                  </li>
-                ))}
-              </ul>
-            </Property>
-          ) : null}
-          {occurrence.source.description ? (
-            <Property label={t('cal.description')}>
-              <span className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words">{occurrence.source.description}</span>
-            </Property>
-          ) : null}
-          {event.alerts.length > 0 ? <Property label={t('cal.notification')}>{event.alerts.map(({ minutesBefore }) => alertLabel(minutesBefore, t)).join(', ')}</Property> : null}
-          <Property label={t('cal.calendar')}>{calendarName}</Property>
-        </Properties>
-        {myStatus !== null && me !== undefined ? (
-          <div className="flex items-center gap-3 border-t border-border pt-3">
-            <span className="flex-1 text-sm text-muted-foreground">{t('cal.rsvp')}</span>
-            <SegmentedControl
-              label={t('cal.rsvp')}
-              value={myStatus}
-              items={RSVP.map((status) => ({ id: status, label: rsvpLabel(status) }))}
-              onChange={(id) => {
-                const next = RSVP.find((status) => status === id)
-                if (next) onRsvp(next)
-              }}
-            />
-          </div>
-        ) : null}
+        <When occurrence={occurrence} />
+        <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} />
+        {occurrence.isInvitation && occurrence.myStatus !== null ? <Answer status={occurrence.myStatus} onRsvp={onRsvp} /> : null}
       </div>
     </Card>
   )

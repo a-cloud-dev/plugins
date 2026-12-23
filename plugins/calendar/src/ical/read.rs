@@ -239,7 +239,7 @@ pub fn diff(base: &EventFields, other: &EventFields, recurrence_id: &str) -> Eve
     }
 }
 
-fn exdate_keys(node: &Node, zone: Option<&str>) -> Vec<String> {
+pub fn exdate_keys(node: &Node, zone: Option<&str>) -> Vec<String> {
     let mut keys = Vec::new();
     for prop in node.all("EXDATE") {
         for value in prop.value.split(',') {

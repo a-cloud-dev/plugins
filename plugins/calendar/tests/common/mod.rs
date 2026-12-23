@@ -90,6 +90,29 @@ impl World {
         self.call(Method::Put, "/events", &input)
     }
 
+    pub fn repeat(&mut self, event: &Value, scope: &str, at: &str, edit: (Value, Value)) -> Value {
+        let input = json!({
+            "calendarId": event["calendarId"], "uid": event["uid"], "scope": scope,
+            "recurrenceId": at, "patch": edit.0, "recurrenceRules": edit.1, "moveTo": null,
+            "expectedSequence": event["sequence"]
+        });
+        self.call(Method::Put, "/events", &input)
+    }
+
+    pub fn delete(&mut self, event: &Value) -> Value {
+        let input = json!({
+            "calendarId": event["calendarId"], "uid": event["uid"], "scope": "all",
+            "recurrenceId": null, "expectedSequence": event["sequence"]
+        });
+        self.call(Method::Post, "/events/delete", &input)
+    }
+
+    pub fn share(&mut self, calendar: &str, who: (&str, &str), role: &str) -> Value {
+        let wanted = json!({"id": who.0, "kind": "user", "role": role});
+        let address = format!("/calendars/{calendar}/shares");
+        self.call(Method::Put, &address, &wanted)
+    }
+
     pub fn undo(&mut self, change: &Value) -> Answer {
         let input = json!({"changeId": change["changeId"]});
         self.visit(Method::Post, "/events/undo", &input)

@@ -67,6 +67,7 @@ function build(event: CalendarEvent, key: string | null, resolved: Resolved, ctx
     linkCount: Object.keys(fields.links).length,
     bufferBefore: fields.bufferBefore,
     bufferAfter: fields.bufferAfter,
+    fields,
     source: event,
   }
 }

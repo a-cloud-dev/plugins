@@ -1,4 +1,4 @@
-import type { CalendarEvent, EventKind, EventStatus, ParticipationStatus } from './model'
+import type { CalendarEvent, EventFields, EventKind, EventStatus, ParticipationStatus } from './model'
 
 export type Occurrence = {
   id: string
@@ -25,6 +25,7 @@ export type Occurrence = {
   linkCount: number
   bufferBefore: number
   bufferAfter: number
+  fields: EventFields
   source: CalendarEvent
 }
 

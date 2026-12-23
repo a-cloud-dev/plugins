@@ -1,6 +1,6 @@
 import type { Interval } from '@/ui/schedule/machine'
 import type { Scope } from '../engine/series'
-import type { EventPatch } from '../engine/model'
+import type { EventPatch, RecurrenceRule } from '../engine/model'
 import type { ViewKind } from './range'
 import type { EditorDraft, Guest } from './editorDraft'
 
@@ -11,7 +11,7 @@ export type PendingEdit = {
   eventId: string
   recurrenceId: string | null
   patch: EventPatch
-  copy: boolean
+  rules?: RecurrenceRule[]
 }
 
 export type ViewState = {
@@ -21,11 +21,11 @@ export type ViewState = {
   popover: (Anchor & { occurrenceId: string; side?: 'left' | 'right' }) | null
   quick: (Anchor & { interval: Interval; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; side: 'left' | 'right' }) | null
   editor: EditorDraft | null
+  editorBase: EditorDraft | null
   scope: PendingEdit | null
   deleting: { eventId: string; recurrenceId: string | null } | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
   shortcuts: boolean
-  drawer: boolean
   hourHeight: number
   secondZone: string | null
   announcement: string
@@ -44,7 +44,6 @@ export type ViewAction =
   | { type: 'deleting'; value: ViewState['deleting'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
   | { type: 'shortcuts'; value: boolean }
-  | { type: 'drawer'; value: boolean }
   | { type: 'hourHeight'; value: number }
   | { type: 'secondZone'; value: string | null }
   | { type: 'announce'; value: string }
@@ -59,11 +58,11 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     popover: null,
     quick: null,
     editor: null,
+    editorBase: null,
     scope: null,
     deleting: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
     shortcuts: false,
-    drawer: false,
     hourHeight: 48,
     secondZone,
     announcement: '',
@@ -86,7 +85,7 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'quick':
       return { ...state, quick: action.value, popover: null }
     case 'editor':
-      return { ...state, editor: action.value, quick: null, popover: null }
+      return { ...state, editor: action.value, editorBase: action.value && state.editor ? state.editorBase : action.value, quick: null, popover: null }
     case 'scope':
       return { ...state, scope: action.value }
     case 'deleting':
@@ -95,8 +94,6 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, findTime: { ...state.findTime, ...action.value } }
     case 'shortcuts':
       return { ...state, shortcuts: action.value }
-    case 'drawer':
-      return { ...state, drawer: action.value }
     case 'hourHeight':
       return { ...state, hourHeight: Math.min(120, Math.max(24, action.value)) }
     case 'secondZone':
@@ -106,7 +103,7 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
     case 'dismiss':
       return { ...state, dismissedAction: action.value }
     case 'closeAll':
-      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, shortcuts: false }
+      return { ...state, popover: null, quick: null, editor: null, scope: null, deleting: null, editorBase: null, shortcuts: false }
   }
 }
 

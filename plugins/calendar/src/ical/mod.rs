@@ -2,6 +2,7 @@ mod address;
 mod checks;
 #[cfg(test)]
 mod differential_rrule_tests;
+mod exceptions;
 mod expand;
 mod feed;
 mod finish;

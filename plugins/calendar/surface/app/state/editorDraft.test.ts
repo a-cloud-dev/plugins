@@ -1,0 +1,54 @@
+import { expect, test } from 'vitest'
+import { makeEvent } from '../engine/build'
+import { expandEvent } from '../engine/expand'
+import type { EventFields, Participant } from '../engine/model'
+import { copyOf, draftFromOccurrence, fieldsOf, onlyChanged, participantsFor, withStart } from './editorDraft'
+
+const BERLIN = 'Europe/Berlin'
+const ANNA = { addresses: ['anna@a.cloud'], email: 'anna@a.cloud', name: 'Anna Berg' }
+const person = (name: string, roles: Participant['roles']): Participant => ({ name, email: `${name}@a.cloud`, roles, participationStatus: 'accepted', kind: 'individual' })
+
+function occurrenceOf(fields: Partial<EventFields>) {
+  const event = makeEvent('a', { title: 'Team meeting', start: '2027-03-02T09:00:00', duration: 'PT1H', timeZone: BERLIN, ...fields })
+  const [found] = expandEvent(event, Date.UTC(2027, 2, 1), Date.UTC(2027, 2, 8), { displayZone: BERLIN, myAddresses: ANNA.addresses })
+  if (!found) throw new Error('no occurrence')
+  return found
+}
+
+test('only what was changed is sent', () => {
+  const draft = draftFromOccurrence(occurrenceOf({ location: 'Room 4' }), BERLIN)
+  const fields = (of: typeof draft) => fieldsOf(of, BERLIN, {}, ANNA)
+  expect(onlyChanged(fields(draft), fields(draft))).toEqual({})
+  expect(onlyChanged(fields({ ...draft, title: 'Planning' }), fields(draft))).toEqual({ title: 'Planning' })
+})
+
+test('an event of another zone keeps its zone and its clock', () => {
+  const draft = draftFromOccurrence(occurrenceOf({ timeZone: 'America/New_York' }), BERLIN)
+  expect(draft).toMatchObject({ zone: 'America/New_York', startTime: '09:00', endTime: '10:00' })
+  expect(fieldsOf(draft, BERLIN, {}, ANNA)).toMatchObject({ start: '2027-03-02T09:00:00', timeZone: 'America/New_York', duration: 'PT1H' })
+})
+
+test('a later start keeps the length, also past midnight', () => {
+  const draft = draftFromOccurrence(occurrenceOf({ duration: 'PT2H' }), BERLIN)
+  expect(withStart(draft, { startTime: '23:00' })).toMatchObject({ endDate: '2027-03-03', endTime: '01:00' })
+})
+
+test('a copy belongs to me and invites everybody else', () => {
+  const occurrence = occurrenceOf({ participants: { b: person('ben', ['owner']), a: person('anna', ['attendee']), m: person('mia', ['optional']) } })
+  const copy = copyOf(occurrence, BERLIN, 'home', ANNA.addresses)
+  expect(copy).toMatchObject({ occurrenceId: null, calendarId: 'home', repeat: 'none', title: 'Team meeting' })
+  expect(copy.guests.map(({ name, optional }) => [name, optional])).toEqual([['ben', false], ['mia', true]])
+  expect(participantsFor(copy.guests, {}, ANNA)).toMatchObject({
+    me: { roles: ['owner'], email: 'anna@a.cloud' },
+    b: { roles: ['attendee'], participationStatus: 'needs-action' },
+    m: { roles: ['optional'], participationStatus: 'needs-action' },
+  })
+})
+
+test('a guest keeps the answer when somebody else is added', () => {
+  const previous = { a: person('anna', ['owner']), b: person('ben', ['attendee']) }
+  const guests = [{ id: 'x', name: 'ben', email: 'BEN@a.cloud' }, { id: 'm', name: 'mia', email: 'mia@a.cloud' }]
+  const now = participantsFor(guests, previous, ANNA)
+  expect(now['b']?.participationStatus).toBe('accepted')
+  expect(now['m']?.participationStatus).toBe('needs-action')
+})

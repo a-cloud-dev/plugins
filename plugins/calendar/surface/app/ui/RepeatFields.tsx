@@ -2,7 +2,8 @@ import { Checkbox, TextField } from '@/ui/Fields'
 import { DateField, Select } from '@/ui/kit'
 import type { RecurrenceRule } from '../engine/model'
 import { useEnv } from '../state/env'
-import { endOfRule, LONGEST_INTERVAL, MOST_REPEATS, nthWeekdayOf, REPEAT_UNITS, WEEKDAYS, withDay, withEnd, withUnit, type RepeatEnd, type RepeatUnit } from '../state/repeat'
+import { endOfRule, LONGEST_INTERVAL, MOST_REPEATS, monthlyDaysOf, REPEAT_UNITS, WEEKDAYS, withDay, withEnd, withUnit, type RepeatEnd, type RepeatUnit } from '../state/repeat'
+import { nthText } from '../state/repeatText'
 
 type Props = { rule: RecurrenceRule; date: string; onChange: (rule: RecurrenceRule) => void }
 
@@ -42,14 +43,14 @@ function Days({ rule, onChange }: Props) {
 
 function MonthlyBy({ rule, date, onChange }: Props) {
   const { t, fmt } = useEnv()
-  const nth = nthWeekdayOf(date)
-  const weekday = fmt.weekdayLong(FIRST_MONDAY + WEEKDAYS.indexOf(nth.day))
+  const days = monthlyDaysOf(date)
   const options = [
     { value: 'day', label: t('cal.repeat.onDay', { n: Number(date.slice(8)) }) },
-    { value: 'weekday', label: t('cal.repeat.onWeekday', { n: nth.nthOfPeriod ?? 1, weekday }) },
-  ] as const
-  const { byDay: _byDay, ...plain } = rule
-  return <div className="w-60"><Select field width={240} label={t('cal.repeat.monthlyBy')} value={rule.byDay?.length ? 'weekday' : 'day'} options={options} onChange={(value) => onChange(value === 'day' ? plain : { ...plain, byDay: [nth] })} /></div>
+    ...days.map((day) => ({ value: String(day.nthOfPeriod), label: t('cal.repeat.onNth', { day: nthText(day, { t, fmt }) }) })),
+  ]
+  const { byDay, ...plain } = rule
+  const pick = (value: string) => onChange(value === 'day' ? plain : { ...plain, byDay: days.filter((day) => String(day.nthOfPeriod) === value) })
+  return <div className="w-60"><Select field width={240} label={t('cal.repeat.monthlyBy')} value={byDay?.length ? String(byDay[0]?.nthOfPeriod) : 'day'} options={options} onChange={pick} /></div>
 }
 
 function Ends({ rule, date, onChange }: Props) {

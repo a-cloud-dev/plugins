@@ -3,9 +3,11 @@ import { InlineInput, Properties, Property, Select } from '@/ui/kit'
 import { Card } from './Card'
 import { Dot } from '@/ui/kit/Dot'
 import { useEnv } from '../state/env'
-import type { CalendarInfo, RecurrenceRule } from '../engine/model'
+import type { CalendarInfo } from '../engine/model'
+import { formatLocalDate } from '../engine/time'
 import type { QuickParse } from '../nlp/parse'
 import { minutesToLabel } from './describe'
+import { ruleText } from '../state/repeatText'
 import type { ViewState } from '../state/viewState'
 import { onEnter } from './keys'
 import { signalFor } from './palette'
@@ -23,15 +25,8 @@ type Props = {
   onClose: () => void
 }
 
-function ruleText(rule: RecurrenceRule, t: ReturnType<typeof useEnv>['t']): string {
-  if (rule.frequency === 'weekly' && rule.byDay?.length === 5) return t('cal.repeat.weekdays')
-  if (rule.frequency === 'weekly' && rule.interval === 2) return t('cal.repeat.biweekly')
-  const key = rule.frequency === 'daily' ? 'cal.repeat.daily' : rule.frequency === 'weekly' ? 'cal.repeat.weekly' : rule.frequency === 'monthly' ? 'cal.repeat.monthly' : 'cal.repeat.yearly'
-  return t(key)
-}
-
 export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCalendar, onSave, onMore, onClose }: Props) {
-  const { t, fmt, people } = useEnv()
+  const { t, fmt, locale, people } = useEnv()
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
   const when = minutesToLabel(summary, fmt)
   const guestNames = [
@@ -51,7 +46,7 @@ export function QuickCreate({ quick, calendars, parsed, summary, onTitle, onCale
           <div className="mt-2">
             <Properties>
               <Property label={t('cal.time')}>{when}</Property>
-              {parsed?.recurrence ? <Property label={t('cal.repeat')}>{ruleText(parsed.recurrence, t)}</Property> : null}
+              {parsed?.recurrence ? <Property label={t('cal.repeat')}>{ruleText(parsed.recurrence, formatLocalDate(Math.floor(summary.start / 1440)), { t, fmt, locale })}</Property> : null}
               {parsed?.location ? <Property label={t('cal.location')}>{parsed.location}</Property> : null}
               {guestNames.length > 0 ? <Property label={t('cal.guests')}>{guestNames.join(', ')}</Property> : null}
               {quick.description ? (

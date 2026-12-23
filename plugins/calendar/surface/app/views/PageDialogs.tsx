@@ -1,29 +1,23 @@
 import type { Dispatch } from 'react'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { useNotice } from '@/ui/hooks/useNotice'
-import { useEnv } from '../state/env'
-import { DEFAULT_COLOR } from '../ui/palette'
-import { draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor } from '../state/editorDraft'
-import { choiceForRule, isSameRule } from '../state/repeat'
-import type { ViewAction, ViewState } from '../state/viewState'
-import type { EventPatch } from '../engine/model'
-import type { Occurrence } from '../engine/occurrence'
-import { editOccurrence } from '../engine/series'
-import type { QuickParse } from '../nlp/parse'
 import type { Interval } from '@/ui/schedule/machine'
+import type { Occurrence } from '../engine/occurrence'
+import type { Scope } from '../engine/series'
+import type { QuickParse } from '../nlp/parse'
+import { draftFromInterval, draftFromOccurrence } from '../state/editorDraft'
+import { useEnv } from '../state/env'
+import { alignedPatch, choiceForRule } from '../state/repeat'
+import type { ViewAction, ViewState } from '../state/viewState'
 import { EventEditor } from '../ui/EventEditor'
 import { EventPopover } from '../ui/EventPopover'
 import { QuickCreate } from '../ui/QuickCreate'
 import { ScopeDialog } from '../ui/ScopeDialog'
 import { ShortcutsDialog } from '../ui/ShortcutsDialog'
-import { intervalToPatch, newEventFromInterval, occurrenceInterval } from './commit'
-import { newId, toastLabel, type createActions } from './pageActions'
+import { guestsOf } from './guests'
+import { toastLabel, type createActions } from './pageActions'
+import { saveDraft } from './saveDraft'
 import type { CalendarModel } from './useCalendarModel'
-
-function withoutTimes(patch: EventPatch): EventPatch {
-  const { start: _start, duration: _duration, timeZone: _zone, showWithoutTime: _allDay, ...rest } = patch
-  return rest
-}
 
 type Props = {
   view: ViewState
@@ -36,112 +30,106 @@ type Props = {
   popover: Occurrence | null
 }
 
-export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quickInterval, editing, popover }: Props) {
-  const { store, t, people, displayZone, myAddresses, prefs } = useEnv()
-  const defaultAlerts = prefs.defaultReminder === null ? [] : [prefs.defaultReminder]
-  const calendar = model.state.calendars.find((candidate) => candidate.id === popover?.calendarId)
+function useStoreNotices({ view, dispatch, model }: Pick<Props, 'view' | 'dispatch' | 'model'>): void {
+  const { store, t } = useEnv()
   const action = model.state.lastAction
-  const toastOpen = action !== null && view.dismissedAction !== action
-  useNotice(toastOpen ? action : null, (done) => {
+  useNotice(action !== null && view.dismissedAction !== action ? action : null, (done) => {
     const what = toastLabel(done.label, t)
-    notify(done.kind === 'commit' ? what : t(done.kind === 'undo' ? 'cal.toast.undone' : 'cal.toast.redone', { what }), { action: { label: done.kind === 'undo' ? t('cal.redo') : t('cal.undo'), run: () => (done.kind === 'undo' ? store.redo() : store.undo()) } })
+    const isUndone = done.kind === 'undo'
+    const text = done.kind === 'commit' ? what : t(isUndone ? 'cal.toast.undone' : 'cal.toast.redone', { what })
+    notify(text, { action: { label: t(isUndone ? 'cal.redo' : 'cal.undo'), run: () => (isUndone ? store.redo() : store.undo()) } })
     dispatch({ type: 'dismiss', value: done })
   })
   useNotice(model.state.failure, (failure) => {
     notifyError(t(failure === 'stale' ? 'cal.toast.stale' : 'cal.toast.failed'))
     store.clearFailure()
   })
+}
 
-  const commitScope = (scope: 'this' | 'following' | 'all') => {
+function Scopes({ view, dispatch, model, actions }: Pick<Props, 'view' | 'dispatch' | 'model' | 'actions'>) {
+  const { store, t } = useEnv()
+  const change = (scope: Scope) => {
     const pending = view.scope
-    if (!pending) return
-    const event = store.getState().events.get(pending.eventId)
-    if (event) actions.commitEdit(pending.label, event, pending.recurrenceId, pending.patch, scope)
+    const event = pending ? store.getState().events.get(pending.eventId) : undefined
     dispatch({ type: 'scope', value: null })
+    if (!pending || !event) return
+    const { label, recurrenceId, patch, rules } = pending
+    actions.commitEdit(label, event, recurrenceId, rules ? alignedPatch(event, recurrenceId, patch, rules, scope) : patch, scope, rules)
   }
-  const deleteScope = (scope: 'this' | 'following' | 'all') => {
+  const remove = (scope: Scope) => {
     const target = view.deleting
-    if (!target) return
-    const occurrence = model.occurrenceMap.get(`${target.eventId}#${target.recurrenceId}`)
+    const occurrence = target ? model.occurrenceMap.get(`${target.eventId}#${target.recurrenceId}`) : undefined
     if (occurrence) actions.remove(occurrence, scope)
     dispatch({ type: 'deleting', value: null })
   }
-  const me = people.find((person) => person.id === 'me')
-  const moveAway = (occurrence: Occurrence, moveTo: string, patch: EventPatch) => {
-    const { source } = occurrence
-    const moved = { ...source, ...(occurrence.recurring ? withoutTimes(patch) : patch), calendarId: moveTo }
-    store.commit('edited', [{ id: source.id, before: source, after: moved }], { kind: 'update', event: source, recurrenceId: null, scope: 'all', patch: occurrence.recurring ? withoutTimes(patch) : patch, moveTo })
-  }
-  const saveEditor = () => {
-    const draft = view.editor
-    if (!draft) return
-    const interval = intervalFromDraft(draft)
-    const participants = participantsFor(draft.guests, editing?.source.participants ?? {}, myAddresses, me?.email ?? '', me?.name ?? '')
-    const rules = draft.recurrenceRule ? [draft.recurrenceRule] : []
-    const common = { title: draft.title, location: draft.location, description: draft.description, freeBusyStatus: draft.busy, kind: draft.kind, participants, alerts: draft.alerts.map((minutesBefore) => ({ minutesBefore })), color: draft.color, privacy: draft.privacy }
-    if (editing && draft.calendarId !== editing.calendarId) {
-      moveAway(editing, draft.calendarId, { ...intervalToPatch(editing, interval, displayZone), ...common })
-    } else if (editing) {
-      const patch = { ...intervalToPatch(editing, interval, displayZone), ...common }
-      if (isSameRule(draft.recurrenceRule, editing.source.recurrenceRules[0], draft.startDate)) actions.requestEdit('edited', editing, patch)
-      else {
-        store.commit('edited', editOccurrence(editing.source, editing.recurrenceId, patch, 'all', newId).map((change) => (change.after ? { ...change, after: { ...change.after, recurrenceRules: rules } } : change)), { kind: 'update', event: editing.source, recurrenceId: editing.recurrenceId, scope: 'all', patch, recurrenceRules: rules })
-      }
-    } else {
-      const event = newEventFromInterval(newId(), draft.calendarId, draft.title, interval, displayZone, { ...common, recurrenceRules: rules })
-      store.commit('created', [{ id: event.id, before: null, after: event }], { kind: 'create', event })
-    }
-    dispatch({ type: 'editor', value: null })
-  }
+  return (
+    <>
+      {view.scope ? <ScopeDialog heading={t('cal.scope.title')} choices={view.scope.rules ? ['following', 'all'] : ['this', 'following', 'all']} onChoose={change} onCancel={() => dispatch({ type: 'scope', value: null })} /> : null}
+      {view.deleting ? <ScopeDialog heading={t('cal.scope.delete')} choices={['this', 'following', 'all']} onChoose={remove} onCancel={() => dispatch({ type: 'deleting', value: null })} /> : null}
+    </>
+  )
+}
 
+function Quick({ view, dispatch, model, actions, parsedQuick, quickInterval }: Omit<Props, 'editing' | 'popover'>) {
+  const env = useEnv()
+  const { quick } = view
+  if (!quick || !quickInterval) return null
+  const change = (patch: Partial<typeof quick>) => dispatch({ type: 'quick', value: { ...quick, ...patch } })
+  const more = () => {
+    const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guestsOf(quick, parsedQuick, env))
+    const alerts = env.prefs.defaultReminder === null ? [] : [env.prefs.defaultReminder]
+    const rule = parsedQuick?.recurrence ?? undefined
+    dispatch({ type: 'editor', value: { ...draft, alerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', repeat: rule ? choiceForRule(rule, draft.startDate) : 'none', recurrenceRule: rule } })
+  }
+  return (
+    <QuickCreate
+      quick={quick}
+      calendars={model.state.calendars}
+      parsed={parsedQuick}
+      summary={quickInterval}
+      onTitle={(title) => change({ title })}
+      onCalendar={(calendarId) => change({ calendarId })}
+      onSave={actions.saveQuick}
+      onMore={more}
+      onClose={() => dispatch({ type: 'quick', value: null })}
+    />
+  )
+}
+
+export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quickInterval, editing, popover }: Props) {
+  const env = useEnv()
+  useStoreNotices({ view, dispatch, model })
+  const save = () => {
+    if (!view.editor) return
+    const { editor, editorBase } = view
+    dispatch({ type: 'editor', value: null })
+    saveDraft(editor, editorBase, { env, dispatch, occurrences: model.occurrenceMap })
+  }
   return (
     <>
       <EventPopover
         occurrence={popover}
         anchor={view.popover}
-        calendarName={calendar ? calendar.name : ''}
-        calendarColor={calendar?.color ?? DEFAULT_COLOR}
-        canEdit={popover ? model.editableCalendars.has(popover.calendarId) : false}
+        calendars={model.state.calendars}
         onClose={() => dispatch({ type: 'popover', value: null })}
-        onEdit={() => popover && dispatch({ type: 'editor', value: draftFromOccurrence(popover, occurrenceInterval(popover, displayZone)) })}
+        onEdit={() => popover && dispatch({ type: 'editor', value: draftFromOccurrence(popover, env.displayZone) })}
         onDelete={() => popover && actions.requestDelete(popover)}
+        onCopy={(calendarId) => popover && actions.duplicate(popover, calendarId)}
+        onColor={(color) => popover && actions.requestEdit('edited', popover, { color })}
         onRsvp={(status) => popover && actions.rsvp(popover, status)}
       />
-      {view.quick && quickInterval ? (
-        <QuickCreate
-          quick={view.quick}
-          calendars={model.state.calendars}
-          parsed={parsedQuick}
-          summary={quickInterval}
-          onTitle={(next) => view.quick && dispatch({ type: 'quick', value: { ...view.quick, title: next } })}
-          onCalendar={(id) => view.quick && dispatch({ type: 'quick', value: { ...view.quick, calendarId: id } })}
-          onSave={actions.saveQuick}
-          onMore={() => {
-            const quick = view.quick
-            if (!quick) return
-            const names = parsedQuick?.participants.map((name) => name.toLowerCase()) ?? []
-            const matched = people.filter((person) => quick.people.includes(person.id) || names.includes(person.name.split(' ')[0]?.toLowerCase() ?? ''))
-            const seen = new Set(matched.map((person) => person.email.toLowerCase()))
-            const extras = (quick.extraGuests ?? []).filter((guest) => !seen.has(guest.email.toLowerCase()))
-            const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, [...matched, ...extras])
-            const rule = parsedQuick?.recurrence
-            dispatch({ type: 'editor', value: { ...draft, alerts: defaultAlerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', ...(rule ? { repeat: choiceForRule(rule, draft.startDate), recurrenceRule: rule } : {}) } })
-          }}
-          onClose={() => dispatch({ type: 'quick', value: null })}
-        />
-      ) : null}
+      <Quick view={view} dispatch={dispatch} model={model} actions={actions} parsedQuick={parsedQuick} quickInterval={quickInterval} />
       {view.editor ? (
         <EventEditor
           draft={view.editor}
           calendars={model.state.calendars}
           editing={editing !== undefined}
           onChange={(draft) => dispatch({ type: 'editor', value: draft })}
-          onSave={saveEditor}
+          onSave={save}
           onClose={() => dispatch({ type: 'editor', value: null })}
         />
       ) : null}
-      <ScopeDialog key={view.scope ? 'edit' : 'x'} open={view.scope !== null} heading={t('cal.scope.title')} onChoose={commitScope} onCancel={() => dispatch({ type: 'scope', value: null })} />
-      <ScopeDialog key={view.deleting ? 'del' : 'y'} open={view.deleting !== null} heading={t('cal.delete')} onChoose={deleteScope} onCancel={() => dispatch({ type: 'deleting', value: null })} />
+      <Scopes view={view} dispatch={dispatch} model={model} actions={actions} />
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
     </>
   )

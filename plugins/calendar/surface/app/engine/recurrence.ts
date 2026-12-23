@@ -55,4 +55,3 @@ export function buildRule(rule: RecurrenceRule, startLocal: number): RRule {
 export function startsBetween(rule: RRule, fromLocal: number, toLocal: number): number[] {
   return rule.between(new Date(fromLocal), new Date(toLocal), true).map((date) => date.getTime())
 }
-
