@@ -40,6 +40,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, teller: Teller) 
   const t = useT()
   const { open } = view
   const { place } = box.where
+  const seen = useRef(new Set<string>())
   const openRow = (id: string) => {
     if (place === 'drafts') return void compose.resume(box.rows.find((row) => row.id === id)?.message ?? id)
     if (place === 'scheduled') return void unplan(id)
@@ -57,9 +58,9 @@ function useOpening(view: View, box: Mailbox, compose: Compose, teller: Teller) 
     const to = message ?? open?.messages.findLast((one) => !one.draft && one.body !== null)
     if (!open || !to) return
     if (kind === 'edit') void compose.resume(to.id)
-    else compose.answer(open, to, kind)
+    else compose.answer(open, to, kind, seen.current.has(to.id))
   }
-  return { openRow, answer }
+  return { openRow, answer, onSeen: (message: string) => void seen.current.add(message) }
 }
 
 export function Mail(view: View) {
@@ -86,7 +87,7 @@ export function Mail(view: View) {
   const touched = box.rows.filter((row) => aimed.includes(row.id))
   const run = (act: Act, value = '', name = '') => void box.act({ act, talks: aimed, value, name })
 
-  const { openRow, answer } = useOpening(view, box, compose, teller)
+  const { openRow, answer, onSeen } = useOpening(view, box, compose, teller)
   const starred = open ? open.messages.some((message) => message.starred) : touched.every((row) => row.starred)
   const unread = touched.some((row) => row.unread)
   const muted = open ? open.muted : touched.some((row) => row.muted)
@@ -102,9 +103,9 @@ export function Mail(view: View) {
     </Stack>
   )
   const { writing } = compose
-  const isBeside = open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
+  const isBeside = !narrow && open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
   const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} /> } : null
-  const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onWidth={onWidth} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
+  const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onWidth={onWidth} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
     <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => compose.begin()} tools={narrow && open && !isSplit ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />} panel={writing && !isBeside ? <ComposePanel frame={frame} compose={compose} teller={teller} /> : null}>

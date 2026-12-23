@@ -134,6 +134,7 @@ export const en = {
   compose: 'Write',
   close: 'Close',
   starred: 'Starred',
+  change: 'Change',
   'subject.change': 'Change sender or subject',
   'compose.new': 'New message',
   'compose.reply': 'Reply',

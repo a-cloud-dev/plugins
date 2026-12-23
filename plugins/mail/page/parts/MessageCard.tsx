@@ -1,4 +1,4 @@
-import { Menu, RichText, Row, Stack, Text, Button, useState, useT } from '@a-cloud/ui'
+import { Menu, RichText, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
 import { full, short, type Texts } from '../shared/format.ts'
@@ -26,6 +26,7 @@ type Props = Omit<LettersEvents, 'on'> & {
   onAnswer: (answer: Answer) => void
   onAct: (act: CardAct) => void
   onFold: () => void
+  onSeen: () => void
 }
 
 const NAMED = 3
@@ -138,7 +139,7 @@ function Opened({ allFirst, message, body, last, answering, withFiles, teller, o
 
 export function MessageCard(props: Props) {
   const t = useT()
-  const { message, narrow } = props
+  const { message, narrow, onSeen } = props
   const [facts, setFacts] = useState(false)
   const { body } = message
   return (
@@ -156,6 +157,7 @@ export function MessageCard(props: Props) {
           </Stack>
         ) : null}
         {body ? <Opened {...props} body={body} /> : <Text tone="muted">{t('loading')}</Text>}
+        {body && !props.answering ? <WhenVisible onVisible={onSeen}><Text size="small">{''}</Text></WhenVisible> : null}
       </Inset>
     </Stack>
   )

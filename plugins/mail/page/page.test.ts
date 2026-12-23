@@ -94,14 +94,24 @@ test('a label is given from the picker', async () => {
 
 test('a reply stands below its message, a reply to all goes to everybody else', async () => {
   const page = await mail({ open }, (visit) => (visit.path === '/drafts' ? { value: { draft: 'd1', files: [] } } : {}))
+  await page.fire(page.find('WhenVisible'), 'visible', null)
   await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })
   expect(page.all('SidePanel')).toHaveLength(0)
+  expect(page.all('Text').map((text) => text.children.join(''))).toContain('Reply · To Lena Park')
+  await page.press(page.find('Button', 'Change'))
   expect(page.find('TextField', 'To').props.value).toContain('lena@example.com')
   expect(page.find('TextField', 'To').props.value).not.toContain('tom@example.net')
   await page.fire(page.find('Menu', 'More for this message'), 'choose', 'subject')
   expect(page.find('TextField', 'Subject').props.value).toBe('Re: Boat keys')
   await page.fire(page.all('Menu').find((menu) => menu.props.items.some((item) => item.id === 'all')) ?? page.find('Menu'), 'choose', 'all')
   expect(page.all('TextField').map((field) => field.props.value).join(' ')).toContain('tom@example.net')
+})
+
+test('an answer whose place was never in sight opens in the side panel', async () => {
+  const page = await mail({ open })
+  await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })
+  expect(page.find('SidePanel', 'Reply')).toBeTruthy()
+  expect(page.find('TextField', 'To').props.value).toContain('lena@example.com')
 })
 
 test('a phone keeps the most used commands and puts the rest into the menu', async () => {

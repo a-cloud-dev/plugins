@@ -163,7 +163,7 @@ Compared with the public help of Gmail, not with a trial in an account.
 5. Phone: back is an arrow (in the line of the subject), archive, delete and unread stay, the rest is in the menu, the search bar goes away while a conversation is open.
 6. Tiles always show the name.
 7. The state of saving stands beside the title. **Waiting:** the paper clip, fields without labels, `Cc` and `Bcc` exactly on the line of the field (core request 12). "Choose files" has a line of its own until then, so nothing stands beside it at another height.
-8. The answer stands below its message. Going to another conversation while writing takes it along into the side panel. **Not good yet:** at 900 px height "Send" can be below the window when an answer begins (core request 12, scrolling).
+8. The answer stands below its message, its receivers in one line, and "Send" ends at 879 px in a window of 900 px. Where the place for the answer was never on the screen, and on a phone, it opens in the panel, with "Send" in sight (`page: an answer whose place was never in sight…`, measured at 1440 by 900 and 600, 768 by 1024, 375 by 812). **Not good yet:** at 1440 by 780 the end of the message was in sight but "Send" is not (core request 12, scrolling). Going to another conversation while writing takes the answer along into the panel.
 
 ## Not done
 

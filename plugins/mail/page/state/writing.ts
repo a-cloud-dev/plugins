@@ -25,7 +25,7 @@ export type Writing = {
 }
 
 const NO_QUOTE: Quote = { message: '', forward: false, when: '', answers: '' }
-const NOWHERE = { talk: '', message: '', draft: '' }
+export const NOWHERE = { talk: '', message: '', draft: '' }
 const nodes = (doc: Doc | null): Node[] => ((doc as unknown as Whole | null)?.content ?? [])
 const whole = (content: Node[]): Doc => ({ type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph' }] }) as unknown as Doc
 const blank: Node = { type: 'paragraph' }

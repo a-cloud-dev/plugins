@@ -134,6 +134,7 @@ export const de = {
   compose: 'Schreiben',
   close: 'Schließen',
   starred: 'Markiert',
+  change: 'Ändern',
   'subject.change': 'Absender oder Betreff ändern',
   'compose.new': 'Neue Nachricht',
   'compose.reply': 'Antwort',

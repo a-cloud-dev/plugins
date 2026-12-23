@@ -4,7 +4,7 @@ import type { Teller } from '../shared/act.ts'
 import type { Conversation, Draft, Frame, Message } from '../shared/types.ts'
 import { useDraft, type SaveState } from './useDraft.ts'
 import { useSending } from './useSending.ts'
-import { answered, forwarded, fresh, isBlank, resumed, type Writing } from './writing.ts'
+import { NOWHERE, answered, forwarded, fresh, isBlank, resumed, type Writing } from './writing.ts'
 
 type Upload = { id: string; name: string; size: number }
 
@@ -19,7 +19,7 @@ export type Compose = {
   attach: (files: Upload[]) => void
   attachDrive: (id: number) => void
   begin: (to?: string) => void
-  answer: (open: Conversation, message: Message, kind: 'reply' | 'all' | 'forward') => void
+  answer: (open: Conversation, message: Message, kind: 'reply' | 'all' | 'forward', isSeen: boolean) => void
   resume: (draft: string) => Promise<void>
   close: () => Promise<void>
   discard: () => Promise<void>
@@ -89,7 +89,10 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
     await refresh()
   }
   const begin = (to = '') => void replace(fresh(frame, to))
-  const answer: Compose['answer'] = (open, message, kind) => void replace(kind === 'forward' ? forwarded(t, frame, open, message) : answered(t, frame, open, message, kind === 'all'))
+  const answer: Compose['answer'] = (open, message, kind, isSeen) => {
+    const next = kind === 'forward' ? forwarded(t, frame, open, message) : answered(t, frame, open, message, kind === 'all')
+    void replace(isSeen ? next : { ...next, below: NOWHERE })
+  }
   const send = useSending({ box, teller, refresh, resume })
   return { writing, version, state, uploads, fileCount: box.count, ...changing(box), begin, answer, resume, close, discard, send }
 }

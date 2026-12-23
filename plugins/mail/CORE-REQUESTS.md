@@ -79,7 +79,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 - **Frame of a conversation:** drawn in a surface of our own now (`letters`). A surface is at least 80 px high, so a line of 56 px has to be stretched. Wished: 32 px as the lowest height.
 - **Signs:** `archive`, `arrow-left`, `chevron-left`, `chevron-right`, `chevron-down`, `reply`, `reply-all`, `forward`. Until then archive is the parcel in the bar, and the arrows are drawn in the line of the subject.
-- **Bringing something into view:** a page cannot scroll to an element. An answer that begins below the window shows its text, but not "Send". Wished: `scrollTo` for an element, or a row that stays at the lower edge.
+- **Bringing something into view:** a page cannot scroll to an element. An answer whose place was on the screen can still have "Send" below the window, measured at 780 px height. Wished: `scrollTo` for an element, or a row that stays at the lower edge.
 - **Width:** a page does not know whether it is on a phone; ours learns it from a surface after the first drawing. Wished: `useNarrow()`.
 - **Small formatting bar:** `RichText` with a choice of tools. For mail: bold, italic, underline, colour, lists, quote, link, remove formatting, on one line, best placed below the text.
 - **Fields without a label above:** `TextField` with the name inside or at the left, still read out.
