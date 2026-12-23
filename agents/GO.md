@@ -37,7 +37,7 @@ The lead session checks every push by itself: paths, build with the coming SDK, 
 ## What is ready
 
 - SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (d71ddcb). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
-- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (6496f3cd). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
+- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (9628b4f1). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
 - Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads, calendars and address books (`guide/calendars.md`), files, http, secrets, mail, chat.
 
 ## Reviews
