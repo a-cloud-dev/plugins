@@ -126,6 +126,7 @@ export const areas = {
   'call.others': '{count} in the call',
   'call.ready': 'Ready to start?',
   'call.leave': 'Leave',
+  'call.back': 'Back to the call',
   'call.enterVideo': 'Join with video',
   'call.enterAudio': 'Join with audio only',
   'call.video': 'Video call',

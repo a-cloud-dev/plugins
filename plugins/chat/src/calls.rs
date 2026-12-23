@@ -213,9 +213,9 @@ fn changed(room: &str, call: Id) -> Result<()> {
     live::room_changed(room)
 }
 
-pub fn stay(caller: &Caller, room: &str) -> Result<()> {
+pub fn stay(caller: &Caller, room: &str) -> Result<bool> {
     let Some(call) = running(room)? else {
-        return Ok(());
+        return Ok(false);
     };
     let moved = acloud::db::statement(
         r#"UPDATE "seat" SET "touched_at" = $3 WHERE "call" = $1 AND "person" = $2 AND "here""#,
@@ -224,7 +224,10 @@ pub fn stay(caller: &Caller, room: &str) -> Result<()> {
     .bind(caller.id.clone())
     .bind(Timestamp::now())
     .execute()?;
-    if moved > 0 { touch(call.id) } else { Ok(()) }
+    if moved > 0 {
+        touch(call.id)?;
+    }
+    Ok(moved > 0)
 }
 
 pub fn leave(caller: &Caller, room: &str) -> Result<()> {

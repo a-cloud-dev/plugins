@@ -9,6 +9,14 @@ const PARTS = ['from:', 'from:me', 'in:', 'has:file', 'has:link', 'has:pin', 'is
 
 const addressOf = (query: string, after?: string): string => `/search?query=${encodeURIComponent(query)}&offset=${offsetNow()}${after === undefined ? '' : `&after=${encodeURIComponent(after)}`}`
 
+export const wordsIn = (query: string): string[] =>
+  query
+    .replaceAll('"', ' ')
+    .split(/\s+/)
+    .filter((word) => word !== '' && !/^[a-z]+:/i.test(word))
+    .map((word) => word.slice(0, 100))
+    .slice(0, 20)
+
 export function Search({ frame, query, hits, next, problem }: Data) {
   const t = useT()
   const act = useAct()
@@ -32,7 +40,7 @@ export function Search({ frame, query, hits, next, problem }: Data) {
       </Stack>
       {problem ? <Callout tone="info">{t(problemKey(problem))}</Callout> : null}
       {query !== '' && !problem && hits.length === 0 ? <Empty icon="search" title={t('search.none')} body={next ? t('search.further') : t('search.try')} /> : null}
-      {hits.length > 0 ? <Hits hits={hits} label={t('nav.search')} /> : null}
+      {hits.length > 0 ? <Hits hits={hits} marked={wordsIn(query)} label={t('nav.search')} /> : null}
       {next ? <Button onPress={() => act.go(addressOf(query, next))}>{t('search.more')}</Button> : null}
     </Frame>
   )

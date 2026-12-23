@@ -12,7 +12,7 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | --- | --- |
 | Side bar holds only the five areas | done |
 | List column of 320 px, content beside it, one column at a time on a phone | done |
-| **One navigation instead of two (owner, 2026-12-23)** | done: a strip of icons, 68 px, on a phone the five areas at the bottom. Between 720 and 1023 px they are only behind the menu, CR 22 |
+| **One navigation instead of two (owner, 2026-12-23)** | done: a strip of icons, 68 px, on a phone the five areas at the bottom. On a tablet held upright the strip stands too (run at 800 px) |
 | Chat list: picture, name, last line, time, unread bold with a dot, Pinned and Recent, filters Unread, Meetings, Muted | done |
 | Presence dot in the chat list | not done: the list does not say who the other person is, CR 10. The dot stands in the head and in the list of people |
 | One head line instead of two, filters behind one button, no empty strip below (owner, 2026-12-23) | done |
@@ -26,9 +26,10 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | One rounded writing line, format bar on demand | done |
 | Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
-| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. A phone starts with one day and walks through the menu, CR 22 |
+| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. A phone starts with one day and walks through the menu |
 | Calls: people with pictures of 36 px and icons for video and audio beside the history, filters from All, a call button in each row, the same again and again as one line with a number | done, `page/shared.test.ts`, picture and sound wait for the service |
-| Somebody is calling: a card at the top right that moves nothing | done in Activity, Chat, Teams and Calls. On Calendar, search and the other pages of the kit it is still a bar in the page, CR 20 |
+| Somebody is calling: a card at the top right that moves nothing | done on every page with the card of the kit. In the calendar its lower half is covered by the head of the days, so "Accept" cannot be pressed there: CR 23 |
+| A call goes on while one looks elsewhere | done: a small window with name and time stays at the lower edge in the chat and in other apps, leads back and ends the call (run: from the call to Teams, then to Files). Without picture and sound, CR 15 |
 | Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
 | Head of a group: up to three pictures of its members | done; the list still shows the sign, it does not say who the members are, CR 10 |
 | Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
@@ -159,4 +160,4 @@ Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the 
 
 ## 6. Open
 
-Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the areas on a tablet held upright (CR 22), the calling card on pages of the kit (CR 20).
+Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

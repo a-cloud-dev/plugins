@@ -2,14 +2,14 @@
 
 2026-12-23, **on the pair of 24 December**: SDK caa4e90 (kit 0.76.0), a.cloud 5aec211c. Taken without a change. The speed below was measured on earlier pairs.
 
-**Now:** your walk of 93d992f is worked off: two stars are bold while typing, pasted and in what arrived already; the draft of a post holds its subject and opens the form again; "New meeting" is the main button of the calendar, "Meet now" stands beside it (on a phone in the menu). Planning works and waits for nothing: the server makes the calendar of a person when asked. Before that, found by myself: old files can be loaded, many files go in turn, words typed and left at once are kept (only a reload within 0.4 s loses the last ones, and a started edit). Before that: Taken up: the narrow side bar with counts, full height without the white strip, typing at once, links and downloads with one click, the calendar as work week, week, day or list, the field for people. The four things of the third review that waited for the pair are done.
+**Now:** what the pair brought is taken up: a call rings with the card of the kit on every page; a running call stays as a small window in the chat and in other apps; the head of the calendar is the kit's own and fits on phone and tablet; found words are set off; people look as on other pages; the areas stand on a tablet. Our list stays in the surface (reason in CORE-REQUESTS). **Next:** I walk the app as somebody who comes from Teams and work off the ten things that disappoint most.
+
+**Two faults of the core found on the way:** in the calendar the card is covered by the head of the days, "Accept" cannot be pressed (CR 23, one line in `noticeHost.ts` or `isolate` on the page); a file of 60 MB is uploaded and then refused by the message, whose limit is still 20 MB (CR 24).
 
 **Speed** is measured on the pair d71ddcb / 9628b4f1 (score card, 4): a chat with 10,000 messages opens in 69 to 82 ms, a message is with the other person after 337 ms. Pages answer a little later than before the pair. Also measured: 465 chats of one person, and 30 pages at once. That showed a fault, now mended: the list left out what lay behind the newest 80 of a group without a word, and finding did not find it. All windows with a form gone through on a.cloud a2f98fe7, by click and by Enter: team, channel, section, status, reminder, forward, meeting, join, link in a chat. All answer.
 
-**Strict pass** on this state: a stranger is refused at every address of a private chat and team (32 calls, 7 pages), a plain member cannot remove, rename or promote; axe finds only faults of the core. **Next:** what you find with two people, calls and files.
+**Strict pass** on this state: a stranger is refused at every address of a private chat and team (32 calls, 7 pages), a plain member cannot remove, rename or promote; axe finds only faults of the core.
 
-**Waits for** the service for picture and sound (CR 15), sending later (CR 7), the card above the page (CR 20), the kept window (CR 21). I build nothing on `CallRoom`.
-
-**Worth a look:** from 720 to 1023 px the five areas are only behind the menu (CR 22, coming with the next kit).
+**Waits for** the service for picture and sound (CR 15), sending later (CR 7). I build nothing on `CallRoom`.
 
 **Questions:** none.

@@ -2,7 +2,19 @@
 
 Each entry says what is missing, what a user notices today, and the interface the plugin would use. What costs users most comes first. Nothing here is worked around in the plugin.
 
-**Delivered with SDK d71ddcb and taken up:** 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14. The numbers of the others stay.
+**Delivered and taken up:** with SDK d71ddcb 1 the narrow side bar, 2 the times, 3 the focus, 4 the height, 5 links and downloads, 11 the counts, and `theme.dark` of 14; with SDK caa4e90 20 the card above the page, 21 the window that stays, 22 the bar from 720 px, heads that fit, and `useNarrow`. 18 the list column is there; our list stays in the surface, because it folds groups, has a menu per line and changes with what is typed without asking the server. The numbers of the others stay.
+
+## 23. The card is covered on a page with a calendar
+
+`Notice` stands in a layer with `z-2` (`ui/hooks/noticeHost.ts`), but the page below has no layer of its own, so whatever sticks in it lies above: `AppHeader` with `z-10`, the head of `Calendar` with `z-6`, of `Table` with `z-10`, of `Timeline` with `z-30`.
+**A user notices:** a call that rings while the calendar is open shows half a card, and "Accept" cannot be pressed. On the other pages it works.
+**Seen with:** SDK caa4e90, a.cloud 5aec211c, `/apps/chat/meetings` at 1440 by 900; `elementFromPoint` on "Accept" gives the head of the day.
+**Fix:** `isolate` on the page, or the layer of the notices above all that sticks.
+
+## 24. Files over 20 MB in a message
+
+An upload may have 256 MiB now, a file in a message still only 20 (`MOST_FILE` in `capabilities/chat/send.rs`): 60 MB are uploaded and then refused with "too much at once". Teams takes far larger ones. We stay at 20 MB and say so before the upload.
+**Interface:** the same limit for both.
 
 ## 6. Rooms in the search of the cloud
 
@@ -71,11 +83,6 @@ The platform does not know who is there. A person sets available, busy, do not d
 A plugin does not know the address people open. An entry in the calendar can therefore only carry `Chat: abc-defg-hjk`, not a link that opens the meeting.
 **Interface:** `host::address()`.
 
-## 18. A list column in the kit
-
-The list between the side bar and the content is drawn in the surface, because the kit has no such element: picture with a dot, two lines, time, strong text, groups that fold, a menu per line. Mail needs the same.
-**Interface:** `<ListColumn label filters>` with `<ListEntry picture dot title line time strong to>`, resizable, one column at a time on a phone.
-
 ## 19. Things
 
 Kinds of things this app has, what a card of each shows, and what it opens. A card of a thing the reader may not see says "No access", the same as for a thing that does not exist, never its kind, name or owner.
@@ -100,27 +107,3 @@ Kinds of things this app has, what a card of each shows, and what it opens. A ca
 | `chat.tab` | a chat or channel | tabs of the head | the whole content |
 | `chat.details` | a chat, a channel or a person | side panel "Details" | 320 px wide, up to 240 px high |
 | `chat.meeting.side` | a running meeting | beside the picture | 320 px wide, full height |
-
-## 20. A card above the page
-
-Something that comes from outside and asks for an answer, such as a call, a reminder or a question of another person, needs a place above the page. `Callout` pushes the content down, `Toast` holds only text and no buttons, `Popover` opens only from its own button. In our surfaces we draw the card ourselves, on pages of the kit we cannot.
-**Interface:** `<Notice avatar title text actions onAction>`, at the top right, above everything, announced to screen readers, moving nothing. Calendar and tasks need the same for reminders.
-
-The kit has an icon for the phone now, but none for video.
-
-## 21. The window that stays
-
-**For `keep` on `DockWindow`, exactly:** one window per person with a running call: picture of the one who speaks, name, time, and buttons for microphone, camera, back to the call and hang up. It appears when the person leaves `/call/{room}` while still in, and goes with hanging up.
-The sound must not break off between the page and the window: the connection has to live in the kept part from the start, and the page only shows it larger. About 320 by 200 px, on a phone a line at the top.
-A second use: one conversation kept open beside another app, 360 by 480 px, with its own surface. Losing the line or signing out closes both.
-
-## 22. Between phone and desk, and heads that fit
-
-**From 720 to 1023 px** a page with `nav="strip"` shows its areas neither at the side nor at the bottom, only behind the menu button. A tablet held upright loses the five areas.
-**Interface:** the strip from 720 px on; it takes 68 px.
-
-**The head of a page on a phone** has one line that is cut off at the edge. Our calendar has a view, "Meet now", a menu and three buttons to walk, which do not fit on 375 px and are in the menu there.
-**Interface:** `hideOnNarrow` on `Button`, `IconButton` and `Select` in `AppHeader`, as columns of a `Table` have it, or a head that puts what does not fit into a menu. And icons `back` and `forward`, so that walking takes 64 px instead of 220.
-
-**A page does not know how wide it is.** Our calendar starts with one day on a phone; it reads the name of the browser for that, which says nothing about a narrow window.
-**Interface:** `useNarrow()`, or `narrow="day"` on `Calendar`, and the arrows of its own also for a single day: now one walks the days on a phone through the menu.

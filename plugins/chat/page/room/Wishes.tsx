@@ -5,6 +5,7 @@ import { dayKey, isoAt, whenOf } from '../shared/clock.ts'
 import { REMINDERS, reminderAt, type ReminderChoice } from '../shared/remind.ts'
 import { Jump } from '../shared/Frame.tsx'
 import { newest, titleOf } from '../shared/rooms.ts'
+import { MOST_BYTES, sizeOf } from '../shared/sizes.ts'
 
 export type Wished = { wish: 'remind' | 'forward' | 'file'; message: MessageView } | null
 
@@ -64,10 +65,6 @@ function Forwarding({ frame, message, act, onClose }: { frame: Frame; message: M
     </Dialog>
   )
 }
-
-const sizeOf = (bytes: number): string => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
-
-const MOST_BYTES = 20 * 1024 * 1024
 
 function Opened({ message, onClose }: { message: MessageView; onClose: () => void }) {
   const t = useT()

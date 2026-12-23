@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react'
+import { sizeOf } from '../../page/shared/sizes.ts'
 import { useLink, useSave } from './context.ts'
 import { Icon } from './icons.tsx'
 import type { MessageView } from './link.ts'
 
 const pictures = new Map<string, string>()
-
-export const sizeOf = (bytes: number): string => (bytes >= 1_048_576 ? `${(bytes / 1_048_576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`)
 
 function usePicture(name: string | null): string | null {
   const { read } = useLink()

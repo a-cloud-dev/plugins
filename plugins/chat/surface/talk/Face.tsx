@@ -1,19 +1,16 @@
+import { avatarLook } from '@a-cloud/ui/surface'
+import type { CSSProperties } from 'react'
 import { Icon, type IconName } from './icons.tsx'
 
-const HUES = ['indigo', 'blue', 'teal', 'green', 'violet', 'pink', 'orange', 'red']
-
-const hueOf = (name: string): string => {
-  let hash = 0
-  for (const char of name) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0
-  return HUES[hash % HUES.length] ?? 'indigo'
+function lookOf(name: string): { style: CSSProperties; initials: string } {
+  const { initials, background, color } = avatarLook(name)
+  return { style: { background, color }, initials }
 }
 
-const initials = (name: string): string => {
-  const words = name.trim().split(/\s+/).filter(Boolean)
-  return `${words[0]?.[0] ?? '?'}${words.length > 1 ? (words.at(-1)?.[0] ?? '') : ''}`.toUpperCase()
+export function Face({ name, small = false }: { name: string; small?: boolean }) {
+  const { style, initials } = lookOf(name)
+  return <span className={small ? 'face small' : 'face'} style={style} aria-hidden="true">{initials}</span>
 }
-
-export const Face = ({ name, small = false }: { name: string; small?: boolean }) => <span className={`face ${hueOf(name)}${small ? ' small' : ''}`} aria-hidden="true">{initials(name)}</span>
 
 const SIGNS: Record<string, IconName> = { group: 'people', meeting: 'calendar', channel: 'channel' }
 
@@ -24,4 +21,7 @@ export const RoomFace = ({ name, kind }: { name: string; kind: string }) => {
 
 export const Faces = ({ names }: { names: string[] }) => <span className="heap" aria-hidden="true">{names.slice(0, 3).map((name) => <Face key={name} name={name} small />)}</span>
 
-export const TeamSign = ({ name }: { name: string }) => <span className={`sign-box ${hueOf(name)}`} aria-hidden="true">{initials(name)}</span>
+export function TeamSign({ name }: { name: string }) {
+  const { style, initials } = lookOf(name)
+  return <span className="sign-box" style={style} aria-hidden="true">{initials}</span>
+}

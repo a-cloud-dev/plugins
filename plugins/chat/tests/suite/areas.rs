@@ -338,3 +338,21 @@ fn a_notice_opens_its_place_beside_the_list_and_a_post_names_who_answered() {
     assert_eq!(props["answers"][0]["names"], json!(["ben"]));
     assert_eq!(office.talk()["notices"], json!([]));
 }
+
+#[test]
+fn whoever_left_a_call_is_told_so_when_staying() {
+    let mut office = Office::start();
+    let call = format!("/call/{}", office.harbour);
+    let stay = format!("{call}/stay");
+    assert_eq!(value(office.post(&stay, json!({})))["here"], false);
+    assert_eq!(
+        office.post(&format!("{call}/enter"), json!({})),
+        Answer::Done
+    );
+    assert_eq!(value(office.post(&stay, json!({})))["here"], true);
+    office.be("ben");
+    assert_eq!(value(office.post(&stay, json!({})))["here"], false);
+    office.be("ada");
+    office.post(&format!("{call}/leave"), json!({}));
+    assert_eq!(value(office.post(&stay, json!({})))["here"], false);
+}

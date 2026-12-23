@@ -93,7 +93,7 @@ export function Teams(data: Data) {
   const team = frame.teams.find((one) => one.id === data.team)
   if (!team) return <NoTeams data={data} />
   return (
-    <Frame title={team.name} frame={frame} at="teams" act={act} team={team.id} tools={<Button onPress={() => act.go('/teams')}>{t('team.back')}</Button>}>
+    <Frame title={team.name} frame={frame} at="teams" act={act} team={team.id} actions={<Button onPress={() => act.go('/teams')}>{t('team.back')}</Button>}>
       {team.about === '' || team.owner ? null : <Text tone="muted">{team.about}</Text>}
       <Channels data={data} team={team} act={act} />
       <Mates team={team} mates={mates} me={frame.me} act={act} />

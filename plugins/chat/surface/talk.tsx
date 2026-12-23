@@ -9,7 +9,7 @@ import { LinkContext } from './talk/context.ts'
 import { readyToType } from './talk/ready.ts'
 import { callsOf, NOTHING, type DeskData, type Link } from './talk/link.ts'
 import { CallsArea } from './talk/CallsArea.tsx'
-import { Ring } from './talk/Ring.tsx'
+import { useTone } from './talk/useTone.ts'
 import { RailList } from './talk/Rail.tsx'
 import { Room } from './talk/Room.tsx'
 import './talk/talk.css'
@@ -35,13 +35,13 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = (key: string) => texts[key] ?? key
   const link: Link = { ...fixed, data: open ?? NOTHING, rail, ringing, leaving, files, locale: texts.locale ?? 'en', t }
+  useTone(ringing !== null && rail.own.presence !== 'dnd')
   const isShown = open !== null && !(resting && innerWidth <= 760)
   return (
     <LinkContext value={link}>
       <main className={`desk${isShown ? ' opened' : ''}${calls ? ' calling' : ''}`}>
         {calls ? <CallsArea calls={calls} /> : notices ? <ActivityList notices={notices} /> : <RailList />}
         {calls ? null : isShown ? <Room key={`${open.room} ${open.at ?? ''}`} /> : <div className="choose">{t(notices ? 'activity.choose' : rail.area === 'chat' ? 'chat.choose' : 'teams.choose')}</div>}
-        <Ring />
       </main>
     </LinkContext>
   )

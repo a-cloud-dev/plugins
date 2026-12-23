@@ -1,8 +1,8 @@
 import { whenOf } from '../../page/shared/clock.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
+import { sizeOf } from '../../page/shared/sizes.ts'
 import { useLink, useSave } from './context.ts'
 import { Icon } from './icons.tsx'
-import { sizeOf } from './Attached.tsx'
 
 export function FileList() {
   const { data, t, tell, locale } = useLink()

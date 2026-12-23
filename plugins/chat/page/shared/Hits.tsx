@@ -6,7 +6,7 @@ import { pathOf } from './rooms.ts'
 
 const wordsOf = (hit: Hit): string => plainOf(hit.message.text) || (hit.message.file?.name ?? '')
 
-export function Hits({ hits, label, empty, withRoom = true }: { hits: Hit[]; label: string; empty?: string; withRoom?: boolean }) {
+export function Hits({ hits, label, empty, withRoom = true, marked = [] }: { hits: Hit[]; marked?: string[]; label: string; empty?: string; withRoom?: boolean }) {
   const t = useT()
   return (
     <List label={label} empty={empty}>
@@ -23,6 +23,7 @@ export function Hits({ hits, label, empty, withRoom = true }: { hits: Hit[]; lab
             key={message.id}
             title={wordsOf(hit).slice(0, 400) || t('message.deleted')}
             description={`${message.name}${place}`}
+            marked={marked}
             meta={whenOf(message.at, t('locale'))}
             leading={[{ kind: 'avatar', name: message.name }]}
             trailing={marks}

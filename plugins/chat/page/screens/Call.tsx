@@ -1,14 +1,13 @@
-import { Avatar, Button, Callout, Empty, List, ListItem, Row, Section, Stack, Text, useEffect, useState, useT } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Empty, List, ListItem, Row, Section, Stack, Text, useEffect, useShared, useState, useT } from '@a-cloud/ui'
 import { post, type InCall as Data, type Join as JoinData, type SeatView } from '../generated.ts'
+import type { Running } from '../CallWindow.tsx'
 import { useAct } from '../shared/act.ts'
 import { spanOf } from '../shared/clock.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { areaOf } from '../shared/rail.ts'
 import { pathOf, titleOf } from '../shared/rooms.ts'
 
-const STAY_MS = 40_000
-
-function useClock(from: string | undefined): string {
+export function useClock(from: string | undefined): string {
   const [now, setNow] = useState(Date.now())
   useEffect(() => {
     if (from === undefined) return
@@ -39,17 +38,18 @@ export function InCall({ frame, room, video, code, call }: Data) {
   const clock = useClock(isIn ? call?.started_at : undefined)
   const title = titleOf(room, t('room.nameless'))
   const at = `/call/${room.id}` as const
+  const [, setRunning] = useShared<Running | null>('call', null)
+  const since = call?.started_at
   useEffect(() => {
-    if (!isIn) return
-    const timer = setInterval(() => void act.ask(post(`${at}/stay`)), STAY_MS)
-    return () => clearInterval(timer)
-  }, [isIn, at])
+    if (isIn && since !== undefined) setRunning({ room: room.id, title, since })
+    else setRunning((before) => (before?.room === room.id ? null : before))
+  }, [isIn, since, room.id, title])
   const enter = (audio: boolean) => void act.run(post(`${at}/enter`), { audio })
   const leave = async () => {
     if (await act.run(post(`${at}/leave`))) act.go(pathOf(room.id))
   }
   return (
-    <Frame title={title} frame={frame} at={room.kind === 'meeting' ? 'meetings' : areaOf(room)} act={act} tools={<Button onPress={() => act.go(pathOf(room.id))}>{t('meeting.chat')}</Button>}>
+    <Frame title={title} frame={frame} at={room.kind === 'meeting' ? 'meetings' : areaOf(room)} act={act} actions={<Button onPress={() => act.go(pathOf(room.id))}>{t('meeting.chat')}</Button>}>
       <Callout tone="info" title={t('call.soon')}><Text>{t('call.soonAbout')}</Text></Callout>
       <Stack gap={3}>
         <Row gap={2} wrap><Avatar name={frame.name} /><Text size="large">{isIn ? `${t('call.in')} · ${clock}` : here.length > 0 ? t('call.others').replace('{count}', String(here.length)) : t('call.ready')}</Text></Row>

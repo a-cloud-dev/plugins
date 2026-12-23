@@ -45,6 +45,11 @@ struct InCall {
     status: Status,
 }
 
+#[data]
+struct Staying {
+    here: bool,
+}
+
 #[acloud::view]
 struct Join {
     frame: Frame,
@@ -58,7 +63,7 @@ pub mod shown {
     use acloud::pages::{Answer, data, done, redirect, show};
     use acloud::prelude::*;
 
-    use super::{Activity, Calls, InCall, Join, Meetings, Teams};
+    use super::{Activity, Calls, InCall, Join, Meetings, Staying, Teams};
     use crate::context::caller;
     use crate::frame::frame;
     use crate::live::{with_inbox, with_room};
@@ -310,8 +315,9 @@ pub mod shown {
 
     #[post("/call/{room}/stay")]
     fn stay_in_call(room: String) -> Result<Answer> {
-        calls::stay(&caller()?, &room)?;
-        Ok(done())
+        data(&Staying {
+            here: calls::stay(&caller()?, &room)?,
+        })
     }
 
     #[post("/call/{room}/leave")]

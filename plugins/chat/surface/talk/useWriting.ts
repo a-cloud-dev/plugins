@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { whenOf } from '../../page/shared/clock.ts'
 import { draftOf, draftParts, withSubject } from '../../page/shared/feed.ts'
 import { withEmoji } from '../../page/shared/emoji.ts'
+import { MOST_BYTES } from '../../page/shared/sizes.ts'
 import { readReminder } from '../../page/shared/remind.ts'
 import { useLink } from './context.ts'
 import { newKey, type Pending, type Quote } from './link.ts'
@@ -10,7 +11,6 @@ const TYPING_MS = 4000
 const DRAFT_MS = 400
 const UNSAVED_MS = 2000
 const MOST_FILES = 10
-const MOST_BYTES = 20 * 1024 * 1024
 
 export type Chosen = { key: string; name: string; id: string | null; failed: boolean }
 

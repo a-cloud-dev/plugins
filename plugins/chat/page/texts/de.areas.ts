@@ -126,6 +126,7 @@ export const areas = {
   'call.others': '{count} im Gespräch',
   'call.ready': 'Bereit?',
   'call.leave': 'Verlassen',
+  'call.back': 'Zurück zum Anruf',
   'call.enterVideo': 'Mit Video teilnehmen',
   'call.enterAudio': 'Nur mit Ton teilnehmen',
   'call.video': 'Videoanruf',

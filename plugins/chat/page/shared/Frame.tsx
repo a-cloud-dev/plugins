@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Page, Row, Spacer, Text, Toast, useEffect, useState, useT } from '@a-cloud/ui'
+import { AppHeader, CommandPicker, Hotkey, NavAction, NavItem, NavSection, Notice, Page, Toast, useEffect, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { NewMeeting } from '../dialogs/NewMeeting.tsx'
 import { NewTeam } from '../dialogs/NewTeam.tsx'
@@ -12,7 +12,7 @@ import { isChannel, newest, pathOf, titleOf } from './rooms.ts'
 
 export type Place = 'activity' | 'chat' | 'teams' | 'meetings' | 'calls'
 export type Pressed = { does: string; value?: string; count: number } | null
-type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
+type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; act: Act; room?: string; team?: number; pressed?: Pressed; tools?: Parameters<typeof AppHeader>[0]['children']; actions?: Parameters<typeof AppHeader>[0]['actions']; bare?: boolean; filled?: boolean; main?: { label: string; onPress: () => void }; children?: Parameters<typeof Page>[0]['children'] }
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
 
@@ -46,13 +46,16 @@ function Ringing({ frame, does }: { frame: FrameData; does: Does }) {
   const { ringing } = frame
   if (ringing === null) return null
   return (
-    <Callout tone="info" title={t(ringing.video ? 'call.ringsVideo' : 'call.rings').replace('{name}', ringing.name)}>
-      <Row gap={2} wrap>
-        {ringing.title === ringing.name ? null : <Text>{ringing.title}</Text>}
-        <Button variant="filled" onPress={() => does[ringing.video ? 'acceptVideo' : 'acceptAudio']?.()}>{t('call.accept')}</Button>
-        <Button onPress={() => does.decline?.()}>{t('call.decline')}</Button>
-      </Row>
-    </Callout>
+    <Notice
+      title={t(ringing.video ? 'call.ringsVideo' : 'call.rings').replace('{name}', ringing.name)}
+      text={ringing.title === ringing.name ? undefined : ringing.title}
+      avatar={{ name: ringing.name }}
+      actions={[
+        { id: ringing.video ? 'acceptVideo' : 'acceptAudio', label: t('call.accept'), icon: 'phone', tone: 'primary' },
+        { id: 'decline', label: t('call.decline'), tone: 'danger' },
+      ]}
+      onAction={(id) => does[id]?.()}
+    />
   )
 }
 
@@ -90,7 +93,7 @@ function Dialogs({ opened, frame, act, team, onClose }: OpenedProps) {
   }
 }
 
-export function Frame({ title, tabTitle, frame, at, act, room, team, tools, bare = false, filled = false, main, pressed = null, children }: Props) {
+export function Frame({ title, tabTitle, frame, at, act, room, team, tools, actions, bare = false, filled = false, main, pressed = null, children }: Props) {
   const t = useT()
   const [opened, open] = useState<Opened>(null)
   const does = useDoes(frame, room, act, open, t('unreads.allRead'))
@@ -98,10 +101,10 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, bare
   const named = tabTitle ?? title
   return (
     <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip">
-      {bare ? null : <AppHeader title={title}>{at === 'meetings' && main ? null : <Spacer />}{tools}</AppHeader>}
+      {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
       <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />
       <Areas frame={frame} at={at} />
-      {bare ? null : <Ringing frame={frame} does={does} />}
+      <Ringing frame={frame} does={does} />
       {children}
       {act.message === '' ? null : <Toast key={act.count} message={act.message} />}
       <Keys does={does} pressed={pressed} isRoom={room !== undefined} />
