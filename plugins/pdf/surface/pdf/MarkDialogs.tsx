@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 import { Dialog } from '../ui/Dialog.tsx'
+import { AimDialog } from './AimDialog.tsx'
 import { useFrame, useHost, useSession } from './host.ts'
 import { Colors } from './LookPicker.tsx'
+import { pickedFiles, type Picked } from './picked.ts'
 
 const PLACES: readonly Words[] = [
   ['Top left', 'Oben links'],
@@ -60,11 +62,13 @@ function HeaderDialog() {
   const [texts, setTexts] = useState(['', '', '', '', '<<1>>', ''])
   const [last, setLast] = useState(4)
   const [size, setSize] = useState(9)
+  const [first, setFirst] = useState<number | null>(null)
+  const [color, setColor] = useState('#1d2433')
   const close = () => frame.set({ dialog: null })
   const put = (at: number, text: string) => setTexts(texts.map((held, place) => (place === at ? text : held)))
   const keep = () => {
     close()
-    void session.act({ on: 'mark', do: 'header', pages: range.pages, texts, size, color: '#1d2433', first: range.from })
+    void session.act({ on: 'mark', do: 'header', pages: range.pages, texts, size, color, first: first ?? range.from })
   }
   const tokens = [
     { token: '<<1>>', words: ['Page number', 'Seitenzahl'] },
@@ -92,6 +96,13 @@ function HeaderDialog() {
         <span>{say(['Size', 'Größe'])}</span>
         <input type="number" min={4} max={72} value={size} onChange={(event) => setSize(Number(event.currentTarget.value) || 9)} />
       </label>
+      <label>
+        <span>{say(['Count from', 'Zählen ab'])}</span>
+        <input type="number" min={1} value={first ?? range.from} onChange={(event) => setFirst(Math.max(1, Number(event.currentTarget.value) || 1))} />
+      </label>
+      <div className="whole">
+        <Colors value={color} onChange={setColor} />
+      </div>
     </Dialog>
   )
 }
@@ -106,22 +117,50 @@ function WatermarkDialog() {
   const [turned, setTurned] = useState(45)
   const [color, setColor] = useState('#d92d20')
   const [behind, setBehind] = useState(false)
+  const [picture, setPicture] = useState<Picked | null>(null)
+  const [share, setShare] = useState(50)
   const close = () => frame.set({ dialog: null })
+  const choose = async () => {
+    const [chosen] = await pickedFiles('image/png,image/jpeg')
+    if (!chosen) return
+    setPicture(chosen)
+    setTurned(0)
+  }
   const keep = () => {
-    if (!text.trim()) return
+    if (!picture && !text.trim()) return
     close()
-    void session.act({ on: 'mark', do: 'watermark', pages: range.pages, text, size, color, opacity: opacity / 100, turned, behind })
+    const how = { on: 'mark', pages: range.pages, opacity: opacity / 100, turned, behind } as const
+    void (picture ? session.act({ ...how, do: 'watermarkPicture', name: picture.name, scale: share / 100 }, picture.bytes) : session.act({ ...how, do: 'watermark', text, size, color }))
   }
   return (
     <Dialog words={['Watermark', 'Wasserzeichen']} submit={['Add', 'Hinzufügen']} onClose={close} onSubmit={keep} more={useClearing('watermark')}>
-      <label className="whole">
-        <span>{say(['Text', 'Text'])}</span>
-        <input value={text} onChange={(event) => setText(event.currentTarget.value)} />
-      </label>
-      <label>
-        <span>{say(['Size', 'Größe'])}</span>
-        <input type="number" min={8} max={300} value={size} onChange={(event) => setSize(Number(event.currentTarget.value) || 72)} />
-      </label>
+      <div className="whole tools">
+        <button type="button" className="control labelled" onClick={() => void choose()}>
+          {picture ? picture.name : say(['Use a picture instead', 'Stattdessen ein Bild nehmen'])}
+        </button>
+        {picture ? (
+          <button type="button" className="control labelled" onClick={() => setPicture(null)}>
+            {say(['Text instead', 'Stattdessen Text'])}
+          </button>
+        ) : null}
+      </div>
+      {picture ? (
+        <label>
+          <span>{say(['Size in % of the page', 'Größe in % der Seite'])}</span>
+          <input type="number" min={5} max={200} value={share} onChange={(event) => setShare(Math.max(5, Number(event.currentTarget.value) || 50))} />
+        </label>
+      ) : (
+        <>
+          <label className="whole">
+            <span>{say(['Text', 'Text'])}</span>
+            <input value={text} onChange={(event) => setText(event.currentTarget.value)} />
+          </label>
+          <label>
+            <span>{say(['Size', 'Größe'])}</span>
+            <input type="number" min={8} max={300} value={size} onChange={(event) => setSize(Number(event.currentTarget.value) || 72)} />
+          </label>
+        </>
+      )}
       <label>
         <span>{say(['Angle', 'Winkel'])}</span>
         <input type="number" min={-180} max={180} value={turned} onChange={(event) => setTurned(Number(event.currentTarget.value) || 0)} />
@@ -134,58 +173,20 @@ function WatermarkDialog() {
         <input type="checkbox" checked={behind} onChange={(event) => setBehind(event.currentTarget.checked)} />
         {say(['Behind the page', 'Hinter der Seite'])}
       </label>
-      <div className="whole">
-        <Colors value={color} onChange={setColor} />
-      </div>
-      <Range range={range} />
-    </Dialog>
-  )
-}
-
-function AimDialog() {
-  const { session, frame } = useHost()
-  const say = useWords()
-  const writer = useFrame((held) => held.writer)
-  const count = useSession((state) => state.view.pages.length)
-  const [way, setWay] = useState<'url' | 'page'>('url')
-  const [address, setAddress] = useState('https://')
-  const [page, setPage] = useState(1)
-  const close = () => frame.set({ writer: null })
-  if (writer?.tool !== 'link') return null
-  const good = way === 'page' || /^(https?:\/\/|mailto:)\S+\w/.test(address)
-  const keep = () => {
-    if (!good) return
-    close()
-    void session.act({ on: 'content', do: 'addLink', page: writer.page, area: writer.box, to: way === 'url' ? { url: address } : { page: Math.min(count, page) - 1 } })
-  }
-  return (
-    <Dialog words={['Where does the link lead?', 'Wohin führt der Verweis?']} submit={['Add', 'Hinzufügen']} onClose={close} onSubmit={keep}>
-      <label className="whole">
-        <span>{say(['Goal', 'Ziel'])}</span>
-        <select value={way} onChange={(event) => setWay(event.currentTarget.value as typeof way)}>
-          <option value="url">{say(['Web or mail address', 'Web- oder Mailadresse'])}</option>
-          <option value="page">{say(['Page of this file', 'Seite dieser Datei'])}</option>
-        </select>
-      </label>
-      {way === 'url' ? (
-        <label className="whole">
-          <span>{say(['Address', 'Adresse'])}</span>
-          <input type="url" value={address} aria-invalid={!good} onChange={(event) => setAddress(event.currentTarget.value.trim())} />
-        </label>
-      ) : (
-        <label>
-          <span>{say(['Page', 'Seite'])}</span>
-          <input type="number" min={1} max={count} value={page} onChange={(event) => setPage(Math.max(1, Number(event.currentTarget.value) || 1))} />
-        </label>
+      {picture ? null : (
+        <div className="whole">
+          <Colors value={color} onChange={setColor} />
+        </div>
       )}
+      <Range range={range} />
     </Dialog>
   )
 }
 
 export function MarkDialogs() {
   const dialog = useFrame((frame) => frame.dialog)
-  const aiming = useFrame((frame) => frame.writer?.tool === 'link')
-  if (aiming) return <AimDialog />
+  const aiming = useFrame(({ writer }) => (writer?.tool === 'link' ? writer.box.join(' ') : null))
+  if (aiming) return <AimDialog key={aiming} />
   if (dialog === 'header') return <HeaderDialog />
   return dialog === 'watermark' ? <WatermarkDialog /> : null
 }

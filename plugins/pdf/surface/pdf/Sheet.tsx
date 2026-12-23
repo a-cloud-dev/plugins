@@ -4,6 +4,7 @@ import { useFrame, useHost, useSession } from './host.ts'
 import { CSS_SCALE, type Placed } from './layout.ts'
 import type { Box, Point } from './model.ts'
 import { Annotations } from './layers/Annotations.tsx'
+import { Links } from './layers/Links.tsx'
 import { Content } from './layers/Content.tsx'
 import { Fields } from './layers/Fields.tsx'
 import { FormDesign } from './layers/FormDesign.tsx'
@@ -103,6 +104,7 @@ export const Sheet = memo(function Sheet({ page, placed, left, scale, near, wind
       <Annotations page={page} scale={unit} active={(tool === 'select' && panel !== 'form') || tool === 'cover'} />
       <Fields page={page} scale={unit} />
       <Content page={page} scale={unit} />
+      <Links page={page} scale={unit} />
       <FormDesign page={page} scale={unit} />
       <TextWriter page={page} scale={unit} />
       {live ? <Live live={live} scale={unit} /> : null}

@@ -86,20 +86,24 @@ function PicturePart({ page, picture, scale }: { page: number; picture: Picture;
   const change = (what: Record<string, unknown>, payload?: Uint8Array<ArrayBuffer>) => session.act({ on: 'content', do: 'picture', page, index, change: what }, payload)
   const { shift, start } = useDragging(true, (by, size) => change({ do: 'place', area: size ? grown(box, by, scale) : moved(box, by, scale) }))
   const beside = useBeside(page, box, scale)
+  const remove = () => {
+    frame.set({ piece: null })
+    void change({ do: 'remove' })
+  }
   const swap = async () => {
     const [file] = await pickedFiles('image/png,image/jpeg')
     if (file) await change({ do: 'swap', name: file.name }, file.bytes)
   }
   return (
     <div className={`piece picture ${chosen ? 'chosen' : ''}`} style={shifted(box, scale, shift)}>
-      <button type="button" aria-label={say(['Picture', 'Bild'])} aria-pressed={chosen} onPointerDown={chosen ? start(false) : undefined} onClick={() => frame.set({ piece: { page, kind: 'picture', at: index } })} />
+      <button type="button" aria-label={say(['Picture', 'Bild'])} aria-pressed={chosen} onPointerDown={chosen ? start(false) : undefined} onClick={() => frame.set({ piece: { page, kind: 'picture', at: index } })} onKeyDown={({ key }) => key === 'Delete' && chosen && remove()} />
       {chosen ? <i data-handle="" onPointerDown={start(true)} /> : null}
       {chosen && !shift ? (
         <div className="mini" role="toolbar" aria-label={say(['Picture', 'Bild'])} style={beside}>
           <IconButton icon={RotateCw} words={['Turn right', 'Nach rechts drehen']} onPress={() => void change({ do: 'turn', by: 90 })} />
           <IconButton icon={FlipHorizontal2} words={['Mirror', 'Spiegeln']} onPress={() => void change({ do: 'flip', across: true })} />
           <IconButton icon={ImagePlus} words={['Replace picture', 'Bild ersetzen']} onPress={() => void swap()} />
-          <IconButton icon={Trash2} words={['Delete', 'Löschen']} keys="Delete" onPress={() => (frame.set({ piece: null }), void change({ do: 'remove' }))} />
+          <IconButton icon={Trash2} words={['Delete', 'Löschen']} keys="Delete" onPress={remove} />
         </div>
       ) : null}
     </div>

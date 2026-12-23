@@ -44,7 +44,8 @@ async function planted({ session, frame }: Host, { from, box }: Drawn): Promise<
 
 async function cropped({ session, frame }: Host, { from, box }: Drawn): Promise<void> {
   if (box[2] < 20 || box[3] < 20) return
-  await session.act({ on: 'sheet', do: 'crop', pages: [from.page], area: box })
+  const pages = session.store.get().view.pages.map((_, at) => at)
+  await session.act({ on: 'sheet', do: 'crop', pages: frame.get().everywhere ? [from.page, ...pages.filter((page) => page !== from.page)] : [from.page], area: box })
   frame.set({ tool: 'content' })
 }
 

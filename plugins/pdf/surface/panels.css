@@ -147,6 +147,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
   .organise .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 12px; }
 }
 .format { display: grid; gap: 8px; }
+.format > button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); justify-content: center; }
 .format select { flex: 1; width: auto; min-width: 0; }
 .format input[type=number] { width: 72px; flex: none; }
 .format .tools { flex-wrap: nowrap; }

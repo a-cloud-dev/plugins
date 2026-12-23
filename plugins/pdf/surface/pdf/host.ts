@@ -4,7 +4,7 @@ import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
 import { Store, useStore } from '../core/store.ts'
 import type { Fit } from './layout.ts'
-import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool } from './model.ts'
+import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link } from './model.ts'
 import type { Session, State } from './session.ts'
 import type { OwnStamp } from './stamps.ts'
 
@@ -13,7 +13,7 @@ export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
 export type Looks = Record<'highlight' | 'underline' | 'strike' | 'draw' | 'shape' | 'text' | 'type' | 'sign', Look>
 export type Searching = { open: boolean; words: string; exact: boolean; whole: boolean; hits: Hit[]; at: number; done: number; running: boolean }
 export type Signature = { strokes: [number, number][][]; wide: number; high: number } | { text: string } | null
-export type Writer = { tool: Tool; page: number; box: Box } | null
+export type Writer = { tool: Tool; page: number; box: Box; link?: Link } | null
 export type Frame = {
   tool: Tool
   panel: Panel | null
@@ -36,6 +36,7 @@ export type Frame = {
   link: string | null
   writer: Writer
   piece: Piece | null
+  everywhere: boolean
   kind: FieldKind
   changes: Change[]
   change: number
@@ -74,6 +75,7 @@ const FIRST: Frame = {
   link: null,
   writer: null,
   piece: null,
+  everywhere: false,
   kind: 'text',
   changes: [],
   change: -1,

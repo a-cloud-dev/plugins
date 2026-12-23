@@ -14,7 +14,7 @@ import { ToolList, type Choice } from './ToolList.tsx'
 const TOOLS: readonly Choice[] = [
   { tool: 'content', words: ['Change text and pictures', 'Text und Bilder ändern'], icon: PenLine },
   { tool: 'addText', words: ['Add text', 'Text hinzufügen'], icon: Type },
-  { tool: 'link', words: ['Add a link', 'Verweis hinzufügen'], icon: Link },
+  { tool: 'link', words: ['Links', 'Verweise'], icon: Link },
   { tool: 'crop', words: ['Crop page', 'Seite zuschneiden'], icon: Crop },
 ]
 const ALIGNS = [
@@ -73,10 +73,28 @@ function Chosen() {
   return piece && block ? <Format page={piece.page} block={block} /> : null
 }
 
+function Cropping({ page }: { page: number }) {
+  const { session, frame } = useHost()
+  const say = useWords()
+  const everywhere = useFrame((held) => held.everywhere)
+  const whole = () => void session.act({ on: 'sheet', do: 'crop', pages: everywhere ? session.store.get().view.pages.map((_, at) => at) : [page], area: null })
+  return (
+    <div className="format">
+      <label className="check">
+        <input type="checkbox" checked={everywhere} onChange={(event) => frame.set({ everywhere: event.currentTarget.checked })} />
+        {say(['All pages', 'Alle Seiten'])}
+      </label>
+      <button type="button" onClick={whole}>
+        {say(['Show the whole page again', 'Wieder die ganze Seite zeigen'])}
+      </button>
+    </div>
+  )
+}
+
 const HINTS = {
   content: ['Click a text or a picture. Click again to write.', 'Klicke auf einen Text oder ein Bild. Klicke noch einmal, um zu schreiben.'],
   addText: ['Draw a box for the text.', 'Zieh einen Rahmen für den Text auf.'],
-  link: ['Draw a box over what should lead somewhere.', 'Zieh einen Rahmen über das, was irgendwohin führen soll.'],
+  link: ['Draw a box over what should lead somewhere. Click a link to change it.', 'Zieh einen Rahmen über das, was irgendwohin führen soll. Klicke auf einen Verweis, um ihn zu ändern.'],
   crop: ['Draw a box around what should stay.', 'Zieh einen Rahmen um das, was bleiben soll.'],
 } as const
 
@@ -101,6 +119,7 @@ export function EditPanel() {
       {may ? null : <p className="soft">{say(['This file may not be changed.', 'Diese Datei darf nicht geändert werden.'])}</p>}
       <ToolList label={['On the page', 'Auf der Seite']} choices={TOOLS} off={!may} />
       {hint ? <p className="soft">{say(hint)}</p> : null}
+      {tool === 'crop' ? <Cropping page={page} /> : null}
       <Chosen />
       <div className="tool-list" role="group" aria-label={say(['Add', 'Hinzufügen'])}>
         <h3>{say(['Add', 'Hinzufügen'])}</h3>
