@@ -41,6 +41,7 @@ mod markup;
 mod moves;
 mod names;
 mod notify;
+mod office;
 mod pages;
 mod paper;
 mod pixels;

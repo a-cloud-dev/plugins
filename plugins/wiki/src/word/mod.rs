@@ -3,7 +3,7 @@ mod notes;
 mod parts;
 mod remarks;
 mod table;
-mod xml;
+pub mod xml;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{BufReader, Read};

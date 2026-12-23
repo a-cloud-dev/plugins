@@ -5,10 +5,23 @@ use acloud::serde_json::{Value, json};
 
 use crate::jobs::FileWork;
 use crate::jobs::work::READ_FILES;
-use crate::{document, import, index};
+use crate::{document, import, index, office};
 
-const READABLE: [&str; 7] = [".docx", ".md", ".markdown", ".txt", ".csv", ".html", ".htm"];
-const ENDINGS: &str = r"\.(docx|md|markdown|txt|csv|html?)$";
+const READABLE: [&str; 12] = [
+    ".docx",
+    ".md",
+    ".markdown",
+    ".txt",
+    ".csv",
+    ".html",
+    ".htm",
+    ".xlsx",
+    ".pptx",
+    ".odt",
+    ".ods",
+    ".odp",
+];
+const ENDINGS: &str = r"\.(docx|xlsx|pptx|od[tsp]|md|markdown|txt|csv|html?)$";
 const MOST_BODY: usize = 200_000;
 const AT_ONCE: i64 = 20;
 
@@ -40,13 +53,16 @@ pub fn expect(name: &str, blob: &str) -> Result<()> {
     })
 }
 
-fn body_of(file: &Blob) -> String {
+fn body_of(file: &Blob) -> Result<String> {
+    if let Some(text) = office::text(file, MOST_BODY)? {
+        return Ok(text.chars().take(MOST_BODY).collect());
+    }
     let Ok(found) = import::read(file) else {
-        return String::new();
+        return Ok(String::new());
     };
     let doc = json!({"type": "doc", "content": found.blocks});
     let text = document::text_of(&doc);
-    text.chars().take(MOST_BODY).collect()
+    Ok(text.chars().take(MOST_BODY).collect())
 }
 
 fn learn(file: &Blob) -> Result<()> {
@@ -57,12 +73,17 @@ fn learn(file: &Blob) -> Result<()> {
     if is_known {
         return Ok(());
     }
-    let body = body_of(file);
-    let lines: Vec<Value> = index::by_letters(&body);
     FileText::insert(NewFileText {
         blob: file.id.clone(),
-        body,
+        body: String::new(),
     })?;
+    acloud::db::save()?;
+    let body = body_of(file)?;
+    let lines: Vec<Value> = index::by_letters(&body);
+    statement("UPDATE file_text SET body = $2 WHERE blob = $1")
+        .bind(file.id.clone())
+        .bind(body)
+        .execute()?;
     statement(
         "INSERT INTO file_words (blob, letter, words)
          SELECT $1, row.value ->> 'letter', row.value ->> 'words' FROM jsonb_array_elements($2) AS row",
