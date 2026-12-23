@@ -223,18 +223,10 @@ pub fn pass_on(issue: &Issue, key: &str) -> Result<()> {
         if child.security_id != issue.security_id {
             child.security_id = issue.security_id;
             let child = child.update()?;
-            hush(&child)?;
             signals::issue_changed(&child, key)?;
         }
     }
-    hush(issue)
-}
-
-fn hush(issue: &Issue) -> Result<()> {
-    match issue.security_id {
-        Some(_) => acloud::notifications::withdraw(issue),
-        None => Ok(()),
-    }
+    Ok(())
 }
 
 pub fn same_in(issue: &Issue, target: i64) -> Result<Option<i64>> {

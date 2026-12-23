@@ -1,4 +1,4 @@
-use acloud::notifications::{self, Notification};
+use acloud::notifications::Notification;
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
 use acloud::{Subject, Timestamp, live, me};
@@ -25,10 +25,7 @@ pub fn path(project_key: &str, number: i64) -> String {
 pub fn entry(issue: &Issue, project_key: &str) -> Entry {
     Entry {
         id: issue.id.to_string(),
-        about: vec![
-            Subject::from(&Project::item(issue.project_id)),
-            Subject::from(issue),
-        ],
+        about: vec![Subject::from(&Project::item(issue.project_id))],
         title: format!("{project_key}-{} {}", issue.number, issue.summary),
         text: issue.description_text.chars().take(2000).collect(),
         path: path(project_key, issue.number),
@@ -54,7 +51,6 @@ pub fn issue_hidden(issue: &Issue) -> Result<()> {
 pub fn issue_removed(issue: &Issue) -> Result<()> {
     ITEM_REMOVED.publish(issue)?;
     live::changed(&Project::item(issue.project_id))?;
-    notifications::withdraw(issue)?;
     search::remove(&[issue.id.to_string()])
 }
 
@@ -111,7 +107,6 @@ pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Re
         &Project::item(issue.project_id),
         path(project_key, issue.number),
     )
-    .about(issue)
     .argument("actor", actor.name)
     .argument("key", format!("{project_key}-{}", issue.number))
     .argument("summary", issue.summary.clone())
@@ -130,7 +125,6 @@ pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Resu
         &Project::item(issue.project_id),
         path(project_key, issue.number),
     )
-    .about(issue)
     .argument("rule", rule)
     .argument("key", format!("{project_key}-{}", issue.number))
     .argument("summary", issue.summary.clone())
@@ -148,7 +142,6 @@ pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<
         &Project::item(issue.project_id),
         path(project_key, issue.number),
     )
-    .about(issue)
     .argument("key", format!("{project_key}-{}", issue.number))
     .argument("date", date)
     .argument("summary", issue.summary.clone())

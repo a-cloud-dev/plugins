@@ -209,6 +209,12 @@ fn events_search_entries_and_notifications_follow_the_issue() {
     }
     let batch = w.app.search_entries(None, 10).unwrap();
     assert_eq!(batch.entries.len(), 1);
+    let entry = id.to_string();
+    let finds: Vec<bool> = [ANNA, BEN, MIA]
+        .iter()
+        .map(|person| w.app.stand_ins().finds(person.0, &entry))
+        .collect();
+    assert_eq!(finds, [true, true, false]);
     let response = w.app.delete(&format!("/issue/{id}"));
     w.ok(response);
     let response = w.app.delete("/EVT");
