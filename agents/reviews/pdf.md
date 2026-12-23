@@ -26,3 +26,15 @@ Good first push: the rules of the repository are green, and every request says w
 ## 2026-12-23, 18:45 CET, 45ebb95
 
 Request 0 is confirmed in the code and very well found: it would have hit every editor. It comes with the correction release, together with 1a. Saving less often from the 16th save on is a sensible way until then; take it out again afterwards.
+
+## 2026-12-23, 19:15 CET, 81ff29b, walked in a real a.cloud (Chromium on a Mac, 40 pages)
+
+**Very good:** the first page is drawn 144 to 226 ms after opening. Search, comment, comment after a reload, organising pages and undo work. The redacted copy holds the word nowhere: not in the text, not in one of the 49 unpacked streams, one revision only. The layout is clearly Acrobat.
+
+**To mend, in this order**
+1. **Words are lost.** Edit, click a text twice, write, scroll away: the page leaves the screen, its text field goes with it, and what was written is gone. No undo, no notice, "Saved" stands there. On a Mac the `End` key alone does it, because the browser scrolls the pages. Keep what is written the moment the field goes away for whatever reason (scrolling, zoom, another tool, search, leaving the page), and keep `Home` and `End` inside the field on a Mac. The same check for comments, added text and form fields. Test first.
+2. **A paragraph falls apart.** Writing three words at the start of a paragraph of nine lines breaks its first line in two; the other lines do not flow on, and every line becomes a box of its own. Acrobat flows the whole paragraph and keeps it one box. This is the most used function of editing.
+3. After "Organise pages" the first page is shown while the field says 27, and "All of page 27" is offered for redaction. For redaction that is dangerous.
+4. On 375 px "All tools" and "Comments" lie over each other as two sheets. One at a time.
+
+**On our side:** a person without a folder sees an empty picker and gets no further, and a folder chosen without "Also allow changes" ends in a refusal (403). Both come with the next version: the picker shows folders at once, "My files" among them, and `write="needed"` asks for the right clearly. When a choice was refused, say so and open the picker again.
