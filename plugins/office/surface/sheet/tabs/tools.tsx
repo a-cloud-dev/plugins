@@ -99,6 +99,7 @@ export function objectTools(model: Model): Tab {
   const { chosen, window } = model.state
   const thing = window?.objects.find(({ kind, id }) => kind === chosen?.kind && id === chosen.id)
   const shape = chosen?.kind === 'shape'
+  const equation = thing?.shape === 'Equation'
   const own = { run: (action: { id: string; params?: Record<string, unknown>; words: Words }) => model.run({ ...action, params: { kind: 'shape', id: chosen?.id, color: action.params?.color } }) }
   const looks: Group = {
     key: 'looks',
@@ -107,14 +108,14 @@ export function objectTools(model: Model): Tab {
     blocks: [
       {
         stack: [
-          menu('chart.shapeFill', ['Fill', 'Fülleffekt'], PaintBucket, [colourEntry(own, 'chart.shapeFill', ['Fill', 'Fülleffekt'], undefined, thing?.fill?.slice(1).toUpperCase() ?? null, null)]),
-          menu('chart.shapeOutline', ['Outline', 'Formkontur'], Shapes, [colourEntry(own, 'chart.shapeOutline', ['Outline', 'Formkontur'], undefined, thing?.line?.slice(1).toUpperCase() ?? null, null)]),
-          button('ui.shapeText', ['Edit text', 'Text bearbeiten'], Type),
+          ...(equation ? [] : [menu('chart.shapeFill', ['Fill', 'Fülleffekt'], PaintBucket, [colourEntry(own, 'chart.shapeFill', ['Fill', 'Fülleffekt'], undefined, thing?.fill?.slice(1).toUpperCase() ?? null, null)])]),
+          menu('chart.shapeOutline', equation ? ['Colour', 'Farbe'] : ['Outline', 'Formkontur'], Shapes, [colourEntry(own, 'chart.shapeOutline', equation ? ['Colour', 'Farbe'] : ['Outline', 'Formkontur'], undefined, thing?.line?.slice(1).toUpperCase() ?? null, null)]),
+          equation ? button('ui.equation', ['Edit equation', 'Formel bearbeiten'], Sigma) : button('ui.shapeText', ['Edit text', 'Text bearbeiten'], Type),
         ],
       },
     ],
   }
-  return { key: 'objectTools', words: shape ? ['Shape Format', 'Formformat'] : chosen?.kind === 'slicer' ? ['Slicer', 'Datenschnitt'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(shape && thing?.shape !== 'WordArt' ? [looks] : []), arrange(model), size, removal(model)] }
+  return { key: 'objectTools', words: equation ? ['Equation', 'Formel'] : shape ? ['Shape Format', 'Formformat'] : chosen?.kind === 'slicer' ? ['Slicer', 'Datenschnitt'] : ['Picture Format', 'Bildformat'], context: true, groups: [...(shape && thing?.shape !== 'WordArt' ? [looks] : []), arrange(model), size, removal(model)] }
 }
 
 export const pivotTools = (model: Model): Tab => ({

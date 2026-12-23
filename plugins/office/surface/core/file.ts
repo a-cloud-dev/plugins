@@ -5,4 +5,5 @@ export type OpenFile = {
   size: number
   writable: boolean
   person: string
+  options: string
 }

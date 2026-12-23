@@ -19,7 +19,7 @@ function useSaving(file: string, start: string, tell: (outcome: string) => void)
   }
 }
 
-export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '' }: Partial<Props>) {
+export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '', options = '' }: Partial<Props>) {
   const t = useT()
   const call = useCall()
   const visit = useVisit()
@@ -41,12 +41,13 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
   const hear = ({ type, data }: Message) => {
     if (type === 'file') setAsked(true)
     if (type === 'home') void visit('get', get('/'))
+    if (type === 'options') void call('post', post('/options'), { kind, content: String(data) })
     if (type === 'save') void save(textOf(data, 'upload'))
     if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension'), name: textOf(data, 'name') || null, open: type === 'copy' }, null)
   }
   return (
     <Page title={name} fill>
-      <Surface key={file} name="editor" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, kind, size, writable, person }} files={{ content: 'content' }} onMessage={hear} />
+      <Surface key={file} name="editor" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, kind, size, writable, person, options }} files={{ content: 'content' }} onMessage={hear} />
       <FilePicker
         label={t('folder')}
         kind="folder"

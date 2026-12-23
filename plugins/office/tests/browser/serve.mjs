@@ -11,11 +11,13 @@ export const FRAME = 'allow-scripts allow-modals'
 
 const outside = (query) => `<!doctype html><style>body{margin:0}iframe{border:0;width:100vw;height:100vh;display:block}</style><iframe sandbox="${FRAME}" src="/inside?${query}"></iframe>`
 
+const KEPT = JSON.stringify({ switches: {}, added: [{ from: 'mfg', to: 'Mit freundlichen Grüßen' }], removed: [] })
+
 const inside = (file) => `<!doctype html><html lang="de"><meta charset="utf-8"><style>${TOKENS}</style><body><script type="module">
 const listeners = []
 window.uploads = []
 const surface = {
-  data: { file: '1', name: ${JSON.stringify(file)}, kind: ${JSON.stringify(KINDS[file.split('.').pop()])}, size: 1, writable: true, person: 'Ada Muster' },
+  data: { file: '1', name: ${JSON.stringify(file)}, kind: ${JSON.stringify(KINDS[file.split('.').pop()])}, size: 1, writable: true, person: 'Ada Muster', options: ${JSON.stringify(KEPT)} },
   theme: { dark: false, locale: 'de', tokens: {} },
   files: ['content'],
   assets: location.protocol + '//' + location.host + '/assets/',

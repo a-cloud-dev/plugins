@@ -10,7 +10,7 @@ const objectSize: Make = (model) => {
   const { chosen } = model.state
   const thing = things(model)
   if (!chosen || !thing) return null
-  const turning = chosen.kind === 'shape' && thing.shape !== 'line' && thing.shape !== 'arrow'
+  const turning = chosen.kind === 'shape' && !['Line', 'Arrow', 'Equation'].includes(thing.shape ?? '')
   return {
     words: ['Size and position', 'Größe und Position'],
     start: { width: Math.round(thing.frame[2]), height: Math.round(thing.frame[3]), rotation: thing.turn ?? 0, mode: '' },

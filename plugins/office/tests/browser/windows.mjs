@@ -91,3 +91,12 @@ test('the keys written last are in the file saved by Ctrl+S', async () => {
   assert.equal(uploads, 1)
   await at.page.close()
 })
+
+test('own replacements hold however fast someone types', async () => {
+  const at = await opened('blank-de.docx', '.sheet')
+  await at.page.keyboard.type('mfg das passt ')
+  await at.page.keyboard.press('Control+a')
+  await at.frame.locator('.status', { hasText: '5 von 5 Wörtern' }).waitFor()
+  assert.deepEqual(at.refused, [])
+  await at.page.close()
+})

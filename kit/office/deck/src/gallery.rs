@@ -1,7 +1,6 @@
 use deckcraft_anim::{transition_frame, uses_slide_parts};
 use deckcraft_engine::Target;
 use deckcraft_engine::geom::preset::{CATALOG, build};
-use deckcraft_engine::icons::{icons, path_data};
 use deckcraft_engine::render::{
     Image, RenderOpts, SlideParts, composite_transition, render_layout, render_slide,
 };
@@ -32,15 +31,6 @@ pub fn shapes() -> Value {
                 .map(|made| made.paths.iter().map(|part| part.path.to_svg()).collect())
                 .unwrap_or_default();
             json!({ "name": item.name, "label": item.label, "category": item.category.label(), "paths": paths })
-        })
-        .collect()
-}
-
-pub fn signs() -> Value {
-    icons()
-        .iter()
-        .map(|icon| {
-            json!({ "name": icon.name, "label": icon.label, "category": icon.category, "path": path_data(icon.name) })
         })
         .collect()
 }

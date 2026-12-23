@@ -6,7 +6,7 @@ mod templates;
 mod work;
 
 pub use kind::Kind;
-pub use model::{Opened, Place};
+pub use model::{Opened, Options, Place};
 pub use start::{Recent, Start};
 pub use work::{Editor, Saved};
 
@@ -53,6 +53,12 @@ mod screens {
         extension: String,
         folder: Option<String>,
         name: Option<String>,
+    }
+
+    #[data]
+    struct Options {
+        kind: String,
+        content: String,
     }
 
     #[data]
@@ -147,6 +153,13 @@ mod screens {
             name,
         } = export.0;
         data(&work::export(&file, &extension, folder, name)?.name)
+    }
+
+    #[post("/options")]
+    fn options(options: Json<Options>) -> Result<Answer> {
+        let Options { kind, content } = options.0;
+        work::keep_options(kind.parse()?, &content)?;
+        Ok(done())
     }
 
     #[post("/recent/{file}/pin")]

@@ -1,8 +1,8 @@
 # Status
 
-**Now:** the newest pair, SDK `8e4924b` and server `7d7c1397`. Both walks are answered: templates as pictures, time in words, why a folder is needed. The windows with a form work already without the correction of the frame, `ui/Form.tsx` needs no form; `tests/browser/windows.mjs` opens "Insert table" in all three apps in a frame with the same seal, by click and by Enter. The slower saving is out: 42 saves in 45 seconds were all taken. New in Word: Mailings, Draw, Speech, Accessibility, Protect; in Excel: watch window, views in the status bar.
+**Now:** the newest pair, SDK `8e4924b` and server `7d7c1397`. New: File, Options with AutoCorrect kept for each person; document inspector and the true author in Word; one icon sheet for all three; equations in Excel. Mended: AutoCorrect did not work for fast typing in Word and PowerPoint; keys went into the document behind the File page after a window; a chosen object stayed chosen after going to another cell. The windows are tried in the sealed frame by click and by Enter: `tests/browser/windows.mjs`, 8 of 8.
 
-**Next:** File, Options and the document inspector in Word; icons, equations and page layout view in Excel; pictures at 768 and of loading, error and empty.
+**Next:** page layout view in Excel; German quotation marks on slides; styles pane in Word; pictures at 768 and of loading, error and empty.
 
 **Waits for:** the folder of a recent file (CORE-REQUESTS 11).
 

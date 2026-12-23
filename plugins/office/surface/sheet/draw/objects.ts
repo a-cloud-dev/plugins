@@ -1,5 +1,6 @@
 import type { Prim, Thing } from '../types.ts'
 import { DARK, fillFor, inkFor, legible, LIGHT, type Theme } from './colours.ts'
+import { drawEquation } from './equation.ts'
 import { family, PER_POINT, widthOf } from './fonts.ts'
 import { drawPrims } from './prims.ts'
 import { wrapped, type Room } from './text.ts'
@@ -111,6 +112,7 @@ function drawShape(pen: Pen, thing: Thing, theme: Theme): void {
   pen.strokeStyle = line ?? 'transparent'
   pen.lineWidth = (thing.width ?? 0.75) * PER_POINT
   if (thing.shape === 'Line' || thing.shape === 'Arrow') return stroke(pen, thing.shape === 'Arrow', width, height)
+  if (thing.shape === 'Equation' && thing.math) return drawEquation(pen, thing.math, width, height, line ?? theme.ink)
   const fill = thing.shape === 'WordArt' ? null : thing.fill
   outline(pen, thing.shape, width, height)
   if (fill) {

@@ -1,8 +1,10 @@
-import { BarChart3, CheckSquare, Image, Link2, MessageSquarePlus, Omega, PanelTop, Shapes, Table, TableProperties, TextCursorInput, Type, TrendingUp } from 'lucide-react'
+import { BarChart3, CheckSquare, Image, Link2, MessageSquarePlus, Omega, PanelTop, Shapes, Sigma, Smile, Table, TableProperties, TextCursorInput, Type, TrendingUp } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { button, menu, type Entry, type Tab } from '../../ui/ribbon.ts'
+import { SignSheet } from '../../ui/SignSheet.tsx'
 import { SymbolGrid } from '../../ui/SymbolGrid.tsx'
 import { CHART_GROUPS } from '../charts.ts'
+import { insertSign } from '../clipboard.ts'
 import type { Model } from '../model.ts'
 
 const SHAPES: readonly (readonly [string, Words])[] = [
@@ -42,6 +44,7 @@ export const insert = (model: Model): Tab => ({
       blocks: [
         { big: button('ui.picture', ['Pictures', 'Bilder'], Image) },
         { big: menu('insert.shape', ['Shapes', 'Formen'], Shapes, SHAPES.map(([kind, words]) => ({ id: 'insert.shape', params: { kind }, words }))) },
+        { big: menu('ui.sign', ['Icons', 'Piktogramme'], Smile, [{ key: 'signs', draw: (close) => <SignSheet onChoose={(sign) => (close(), void insertSign(model.session, sign))} /> }]) },
       ],
     },
     {
@@ -73,7 +76,7 @@ export const insert = (model: Model): Tab => ({
       key: 'symbols',
       words: ['Symbols', 'Symbole'],
       icon: Omega,
-      blocks: [{ big: menu('', ['Symbol', 'Symbol'], Omega, [{ key: 'symbols', draw: (close) => <SymbolGrid onChoose={(char) => (close(), symbol(model, char))} /> }]) }],
+      blocks: [{ stack: [button('ui.equation', ['Equation', 'Formel'], Sigma, { params: { fresh: true } }), menu('', ['Symbol', 'Symbol'], Omega, [{ key: 'symbols', draw: (close) => <SymbolGrid onChoose={(char) => (close(), symbol(model, char))} /> }])] }],
     },
   ],
 })

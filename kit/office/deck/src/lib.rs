@@ -47,10 +47,6 @@ impl Engine {
         serde_json::json!(deckcraft_fonts::FontDb::global().families()).to_string()
     }
 
-    pub fn signs(&self) -> String {
-        gallery::signs().to_string()
-    }
-
     pub fn sample(&self, kind: &str) -> Vec<u8> {
         gallery::sample(kind)
     }

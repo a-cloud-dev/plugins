@@ -1,12 +1,12 @@
 import { AppWindow, AudioLines, CalendarDays, ChartColumn, Film, Hash, Image, Images, Link2, MessageSquarePlus, MousePointerClick, Network, Omega, PanelBottom, Shapes, SquarePlus, Star, Table, Type, WholeWord } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
+import { SignSheet } from '../../ui/SignSheet.tsx'
 import { SymbolGrid } from '../../ui/SymbolGrid.tsx'
 import { button, menu, type Tab } from '../../ui/ribbon.ts'
 import { CHARTS, chartStart, DIAGRAM_GROUPS, DIAGRAMS } from '../diagrams.ts'
 import { around, looks, type Choice } from '../Gallery.tsx'
 import { TableGrid } from '../../word/grids/TableGrid.tsx'
 import type { Model } from '../model.ts'
-import { SignSheet } from '../Shapes.tsx'
 import { shapesMenu, slidesGroup } from './home.tsx'
 
 const german = (): boolean => document.documentElement.lang.startsWith('de')
@@ -43,7 +43,7 @@ export const insert = (model: Model): Tab => ({
       icon: Shapes,
       blocks: [
         { big: shapesMenu(model) },
-        { big: menu('', ['Icons', 'Piktogramme'], Star, [{ key: 'signs', draw: (close) => <SignSheet session={model.session} onChoose={(name, words) => (close(), model.run({ id: 'insert.icon', params: { name }, words }))} /> }]) },
+        { big: menu('', ['Icons', 'Piktogramme'], Star, [{ key: 'signs', draw: (close) => <SignSheet onChoose={({ name, words }) => (close(), model.run({ id: 'insert.icon', params: { name }, words }))} /> }]) },
         { big: menu('', ['Diagram', 'Diagrammgrafik'], Network, [looks({ model, choices: diagramChoices(model), width: 100, columns: 5 }, 'diagrams')]) },
         { big: menu('', ['Chart', 'Diagramm'], ChartColumn, [looks({ model, choices: chartChoices(model, 'insert.chart'), width: 100, columns: 4 }, 'charts')]) },
       ],

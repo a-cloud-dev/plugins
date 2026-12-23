@@ -6,6 +6,7 @@ import { speakerOf, useWords } from '../core/words.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
 import { useAloud } from './aloud.ts'
 import { AloudBar } from './AloudBar.tsx'
+import { correcting } from './correcting.ts'
 import { DIALOGS } from './dialogs/index.ts'
 import { loadRecipients } from './dialogs/recipients.tsx'
 import { base64, choosePictures } from '../ui/files.ts'
@@ -158,6 +159,7 @@ function useWord({ session, state, dark, readOnly, field, run, keep }: Setting<W
 
 export const WORD: App<WordSession> = {
   engine: 'word',
+  correcting,
   session: WordSession,
   words: { back: ['Back to the document', 'Zurück zum Dokument'] },
   formats: [

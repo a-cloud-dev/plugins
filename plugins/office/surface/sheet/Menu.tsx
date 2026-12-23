@@ -23,13 +23,15 @@ const OBJECT: Readonly<Record<string, readonly Entry[]>> = {
     { id: 'ui.chartTitles', words: ['Titles and legend…', 'Titel und Legende …'] },
     LINE,
   ],
+  equation: [{ id: 'ui.equation', words: ['Edit equation…', 'Formel bearbeiten …'] }, LINE],
   shape: [{ id: 'ui.shapeText', words: ['Edit text…', 'Text bearbeiten …'] }, LINE],
 }
 
 function objectEntries({ state }: Model): readonly Entry[] {
   const { kind, id } = state.chosen ?? { kind: 'shape', id: 0 }
+  const equation = kind === 'shape' && state.window?.objects.some((thing) => thing.kind === kind && thing.id === id && thing.shape === 'Equation')
   return [
-    ...(OBJECT[kind] ?? []),
+    ...(OBJECT[equation ? 'equation' : kind] ?? []),
     { id: 'arrange.bringForward', params: { kind, id, toFront: true }, words: ['Bring to front', 'In den Vordergrund'] },
     { id: 'arrange.sendBackward', params: { kind, id, toBack: true }, words: ['Send to back', 'In den Hintergrund'] },
     { id: 'ui.objectSize', words: ['Size and position…', 'Größe und Position …'] },

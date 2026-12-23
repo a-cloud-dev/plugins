@@ -23,7 +23,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Tabs for the selection at the right, own colour | stands: table, picture, shape, header and footer |
 | Mini bar at a selection, and above the menu of the right click | stands |
 | `Alt` shows key tips | stands; the letters are taken from the words, not those of Word |
-| File opens a full page: New, Open, Info, Save a copy, Print, Export | stands; Options missing |
+| File opens a full page: New, Open, Info, Save a copy, Print, Export | stands; Options holds AutoCorrect in Word and PowerPoint, kept for each person (`options_are_kept_for_each_person_and_program`, `suite/options.test.ts`); Info in Word inspects the document before it is handed on (`what_the_inspection_removes_comes_back_with_undo`) |
 | Panes right (search, comments, changes, spelling), navigation left | stands; the pane for styles and for the format of a picture are missing |
 | Phone: document first, ribbon as a sheet from below | stands; a document flows in reading size at the width of the screen, the page view is one tap away in the status bar. A picture or table wider than the screen is moved sideways |
 | A file that would lose something when saved | stands: a bar names what and how much before anything is written, with a copy as the first choice |
@@ -49,7 +49,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Tab | Groups that stand | Missing |
 | --- | --- | --- |
 | Home | Clipboard, Font, Alignment, Number, Styles, Cells, Editing | |
-| Insert | Tables, Illustrations, Charts, Sparklines, Filters, Links, Comments, Text, Symbols | icons, equations |
+| Insert | Tables, Illustrations, Charts, Sparklines, Filters, Links, Comments, Text, Symbols | stands; icons are one sheet for all three apps, equations from LaTeX with a preview (`an_equation_is_laid_out_and_survives_the_file`) |
 | Page Layout | Themes, Page setup, Scale to fit, Sheet options, Arrange | names of the themes are English |
 | Formulas | Function library, Defined names, Formula auditing, Calculation, with watch window | |
 | Data | Get data, Queries, Sort and filter, Data tools, Forecast, Outline | sources other than text and tables |
@@ -74,7 +74,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
 | Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
 
-Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss, mailings, drawing and the start page: `pictures/`.
+Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss, mailings, drawing, options, the inspection, an equation and the start page: `pictures/`.
 
 ## 2. Daily and weekly functions, documents
 

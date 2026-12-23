@@ -98,3 +98,5 @@ html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
   .formula-bar .deciding:not(:has(.control:not(:disabled))) .control:not(.fx) { display: none; }
   .cell-card { max-width: 220px; }
 }
+.equation-shown canvas { width: 420px; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; color: var(--foreground); }
+.equation-shown p { margin: 4px 0 0; min-height: 1.4em; color: var(--muted-foreground); }

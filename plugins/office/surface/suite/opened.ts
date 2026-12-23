@@ -16,7 +16,7 @@ const PASSWORD = /password/i
 const WRONG = /wrong|incorrect/i
 const CHECK_MS = 700
 
-export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }) {
+export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }, prepare?: (session: S) => Promise<void>) {
   const [held, setHeld] = useState<Held<S>>({ step: 'loading', reason: null, opened: null })
   const bytes = useRef<ArrayBuffer | null>(null)
   const turn = useRef(0)
@@ -37,6 +37,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       setHeld({ step: 'reading', reason: null, opened: null })
       try {
         await session.open(file.name, (bytes.current ?? new ArrayBuffer(0)).slice(0), password)
+        await prepare?.(session)
       } catch (cause) {
         engine.stop()
         const reason = cause instanceof Error ? cause.message : String(cause)
@@ -57,7 +58,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
       turn.current += 1
       setHeld({ step: 'reading', reason: null, opened: { session, saving, turn: turn.current } })
     },
-    [start, surface, file.name, file.writable, requests, begin],
+    [start, surface, file.name, file.writable, requests, begin, prepare],
   )
   useEffect(() => {
     const first = begin()

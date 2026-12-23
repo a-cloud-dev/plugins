@@ -1,5 +1,6 @@
 import type { Engine } from '../core/engine.ts'
 import { Session, type Params, type Request } from '../core/session.ts'
+import { pieces } from '../core/typing.ts'
 import type { Words } from '../core/words.ts'
 import type { Section, Shown, TableState } from './model.ts'
 
@@ -112,9 +113,9 @@ export class WordSession extends Session<WordState> {
   }
 
   private flush(): Promise<unknown> {
-    const text = this.typed
+    const parts = pieces(this.typed)
     this.typed = ''
-    return text ? this.send('text.insert', { text }) : Promise.resolve()
+    return Promise.all(parts.map((text) => this.send('text.insert', { text })))
   }
 
   private async drain(): Promise<void> {

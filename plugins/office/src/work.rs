@@ -11,6 +11,8 @@ const EXPORTS: &[&str] = &[
     "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "csv", "tsv", "pptx",
 ];
 
+const MOST_OPTIONS: usize = 200_000;
+
 #[acloud::view]
 pub struct Editor {
     pub file: String,
@@ -20,6 +22,7 @@ pub struct Editor {
     pub size: u64,
     pub writable: bool,
     pub person: String,
+    pub options: String,
 }
 
 #[data]
@@ -38,17 +41,27 @@ pub fn openable(file: &str) -> Result<Entry> {
 
 pub fn screen(file: &str) -> Result<Answer> {
     let entry = openable(file)?;
-    let kind = Kind::of(&entry.name).map_or("", Kind::key);
+    let kind = Kind::of(&entry.name);
+    let options = kind.map(model::options).transpose()?.unwrap_or_default();
     let answer = show(&Editor {
         file: entry.id.clone(),
         name: entry.name,
-        kind: kind.to_owned(),
+        kind: kind.map_or("", Kind::key).to_owned(),
         version: entry.version,
         size: entry.size,
         writable: entry.writable,
         person: me()?.name,
+        options,
     })?;
     Ok(answer.drive_file("content", &entry.id, Presentation::Download))
+}
+
+pub fn keep_options(kind: Kind, content: &str) -> Result<()> {
+    let read = acloud::serde_json::from_str::<acloud::serde_json::Value>(content);
+    if content.len() > MOST_OPTIONS || !read.is_ok_and(|options| options.is_object()) {
+        return Err(Error::invalid("these options cannot be kept"));
+    }
+    model::keep_options(kind, content)
 }
 
 fn sent() -> Result<Blob> {

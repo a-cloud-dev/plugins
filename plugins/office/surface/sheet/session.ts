@@ -86,7 +86,8 @@ export class SheetSession extends Session<SheetState> {
   protected override show(view: View): void {
     const before = this.store.get()
     const window = view.window ?? before.window
-    const chosen = before.chosen && window?.objects.some(({ kind, id }) => kind === before.chosen?.kind && id === before.chosen.id) ? before.chosen : null
+    const still = view.sheet === before.view.sheet && String(view.active) === String(before.view.active)
+    const chosen = still && before.chosen && window?.objects.some(({ kind, id }) => kind === before.chosen?.kind && id === before.chosen.id) ? before.chosen : null
     this.store.set({ window, chosen })
     super.show(view)
   }

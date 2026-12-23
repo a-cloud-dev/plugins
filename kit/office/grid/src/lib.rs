@@ -1,4 +1,5 @@
 mod editor;
+pub mod equation;
 pub mod language;
 mod lists;
 mod look;
@@ -101,6 +102,10 @@ impl Engine {
 
     pub fn picture(&self, id: u32) -> Vec<u8> {
         self.editor.picture(id)
+    }
+
+    pub fn equation(&self, latex: &str) -> String {
+        equation::tried(latex).to_string()
     }
 
     pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {

@@ -7,6 +7,7 @@ import type { Format } from '../ui/Backstage.tsx'
 import type { FormSpec } from '../ui/FormDialog.tsx'
 import type { Action, Tab } from '../ui/ribbon.ts'
 import type { Start } from './opened.ts'
+import type { Correcting } from './options.ts'
 
 export type Area = SurfaceArea<OpenFile>
 export type Key = { key: string; alt?: boolean; shift?: boolean; id: string }
@@ -43,5 +44,6 @@ export type App<S extends Session> = Start<S> & {
   keys: readonly Key[]
   named: Readonly<Record<string, string>>
   words: { back: Words }
+  correcting?: Correcting
   use: (setting: Setting<S>) => Parts
 }

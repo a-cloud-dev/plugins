@@ -1,14 +1,21 @@
 import { useEffect, useRef, type ClipboardEvent } from 'react'
 import { base64 } from '../ui/files.ts'
+import { speakerOf } from '../core/words.ts'
+import { signPicture, type ChosenSign } from '../ui/SignSheet.tsx'
 import type { SheetSession } from './session.ts'
 
 type Copied = { text: string; html: string }
 
 const SETTLED_MS = 140
 const LARGE = 50_000
+const SIGN = 48
 
 export async function insertPicture(session: SheetSession, picture: Blob): Promise<void> {
   await session.run('insert.picture', { base64: await base64(picture), mime: picture.type })
+}
+
+export async function insertSign(session: SheetSession, { svg, words }: ChosenSign): Promise<void> {
+  await session.run('insert.picture', { base64: await signPicture(svg), mime: 'image/png', width: SIGN, height: SIGN, alt: speakerOf(document.documentElement.lang)(words) })
 }
 
 export function useClipboard(session: SheetSession, readOnly: boolean) {

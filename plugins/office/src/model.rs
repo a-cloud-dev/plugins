@@ -25,6 +25,15 @@ pub struct Place {
     pub folder: String,
 }
 
+#[derive(Table)]
+#[table(unique(person, kind))]
+pub struct Options {
+    pub id: Id,
+    pub person: String,
+    pub kind: String,
+    pub content: String,
+}
+
 pub fn remember(entry: &Entry) -> Result<()> {
     let Some(kind) = Kind::of(&entry.name) else {
         return Ok(());
@@ -78,6 +87,9 @@ pub fn person_gone(person: &str) -> Result<()> {
     statement(r#"DELETE FROM "place" WHERE "person" = $1"#)
         .bind(person.to_owned())
         .execute()?;
+    statement(r#"DELETE FROM "options" WHERE "person" = $1"#)
+        .bind(person.to_owned())
+        .execute()?;
     Ok(())
 }
 
@@ -93,6 +105,30 @@ pub fn keep_place(folder: &str) -> Result<()> {
     )
     .bind(me()?.id)
     .bind(folder.to_owned())
+    .execute()?;
+    Ok(())
+}
+
+pub fn options(kind: Kind) -> Result<String> {
+    let found = Options::query()
+        .filter(Options::PERSON.eq(me()?.id))
+        .filter(Options::KIND.eq(kind.key()))
+        .all()?;
+    Ok(found
+        .into_iter()
+        .next()
+        .map(|options| options.content)
+        .unwrap_or_default())
+}
+
+pub fn keep_options(kind: Kind, content: &str) -> Result<()> {
+    statement(
+        r#"INSERT INTO "options" ("person", "kind", "content") VALUES ($1, $2, $3)
+           ON CONFLICT ("person", "kind") DO UPDATE SET "content" = excluded."content""#,
+    )
+    .bind(me()?.id)
+    .bind(kind.key().to_owned())
+    .bind(content.to_owned())
     .execute()?;
     Ok(())
 }

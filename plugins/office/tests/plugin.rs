@@ -292,3 +292,34 @@ fn other_kinds_of_files_are_refused() -> acloud::Result<()> {
     assert!(matches!(answer, Answer::Invalid(_)));
     Ok(())
 }
+
+#[test]
+fn options_are_kept_for_each_person_and_program() -> acloud::Result<()> {
+    let mut app = started()?;
+    let letter = opened(&mut app, "Trip.docx", true);
+    let slides = opened(&mut app, "Trip.pptx", true);
+    let content = r#"{"switches":{"dashes":false}}"#;
+    let wanted = json!({ "kind": "document", "content": content });
+
+    app.visit(Method::Post, "/options", &wanted);
+    app.visit(Method::Post, "/options", &wanted);
+    let refused = app.visit(
+        Method::Post,
+        "/options",
+        &json!({ "kind": "document", "content": "no" }),
+    );
+
+    let mut options = |file: &str| {
+        props(app.visit(Method::Get, &format!("/edit/{file}"), &json!({})))["options"].clone()
+    };
+    assert_eq!(options(&letter), content);
+    assert_eq!(options(&slides), "");
+    assert!(!matches!(refused, Answer::Done), "{refused:?}");
+    app.sign_in("2", "Ben");
+    app.stand_ins()
+        .share_file(&letter, Grantee::User("2".into()), true);
+    app.stand_ins().give_file("2", &letter, true);
+    let other = props(app.visit(Method::Get, &format!("/edit/{letter}"), &json!({})));
+    assert_eq!(other["options"], "");
+    Ok(())
+}

@@ -287,3 +287,5 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
 .pane .advice .entry { display: grid; gap: 2px; height: auto; padding: 6px 8px; white-space: normal; }
 .pane .advice small { color: var(--muted-foreground); font-size: 12px; }
 .pane .advice .link { padding: 0 8px 8px; }
+.outlined { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border); }
+.outlined:hover { background: var(--muted); }

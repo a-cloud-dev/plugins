@@ -58,7 +58,7 @@ function useParts(session: SheetSession, readOnly: boolean, latest: { current: {
         replace: (to) => latest.current?.run({ id: 'ui.moveCells', params: { to }, words: ['Move', 'Verschieben'] }),
         link: (link) => latest.current?.run(openLink(link)),
         edit: (thing) => {
-          const name = { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]
+          const name = thing.shape === 'Equation' ? 'equation' : { chart: 'chartTitles', shape: 'shapeText', image: 'objectSize', slicer: '' }[thing.kind]
           if (name) latest.current?.run({ id: `ui.${name}`, words: ['Edit', 'Bearbeiten'] })
         },
       },

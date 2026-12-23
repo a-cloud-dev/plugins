@@ -1,4 +1,5 @@
 import { insertDialogs } from './insert.ts'
+import { inspectDialogs } from './inspect.ts'
 import { mailDialogs } from './mail.ts'
 import { objectDialogs } from './objects.ts'
 import { pageDialogs } from './page.ts'
@@ -8,4 +9,4 @@ import { recipientDialogs } from './recipients.tsx'
 import type { Make } from './send.ts'
 import { textDialogs } from './text.ts'
 
-export const DIALOGS: Readonly<Record<string, Make>> = { ...textDialogs, ...pageDialogs, ...insertDialogs, ...referenceDialogs, ...objectDialogs, ...mailDialogs, ...recipientDialogs, ...protectDialogs }
+export const DIALOGS: Readonly<Record<string, Make>> = { ...textDialogs, ...pageDialogs, ...insertDialogs, ...referenceDialogs, ...objectDialogs, ...mailDialogs, ...recipientDialogs, ...protectDialogs, ...inspectDialogs }

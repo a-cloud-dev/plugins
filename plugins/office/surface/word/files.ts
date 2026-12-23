@@ -1,8 +1,16 @@
 import { base64 } from '../ui/files.ts'
+import { speakerOf } from '../core/words.ts'
+import { signPicture, type ChosenSign } from '../ui/SignSheet.tsx'
 import type { WordSession } from './session.ts'
+
+const SIGN = 48
 
 export async function insertPicture(session: WordSession, file: Blob): Promise<void> {
   await session.run('insert.picture', { data: await base64(file) })
+}
+
+export async function insertSign(session: WordSession, { svg, words }: ChosenSign): Promise<void> {
+  await session.run('insert.picture', { data: await signPicture(svg), width: SIGN, alt: speakerOf(document.documentElement.lang)(words) })
 }
 
 const PRINT_SCALE = 200 / 72

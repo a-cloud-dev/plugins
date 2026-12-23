@@ -79,7 +79,10 @@ function intoThing({ session, readOnly, run }: Hands, event: KeyboardEvent): boo
   const { chosen, window } = session.store.get()
   if (!chosen || readOnly || event.ctrlKey || event.metaKey || event.altKey || (event.key.length !== 1 && event.key !== 'F2')) return false
   const thing = window?.objects.find(({ kind, id }) => kind === chosen.kind && id === chosen.id)
-  if (chosen.kind === 'shape' && !['line', 'arrow'].includes(thing?.shape ?? '')) run('ui.shapeText', { typed: event.key === 'F2' ? '' : event.key })
+  if (chosen.kind === 'shape' && !['Line', 'Arrow'].includes(thing?.shape ?? '')) {
+    if (thing?.shape === 'Equation') run('ui.equation')
+    else run('ui.shapeText', { typed: event.key === 'F2' ? '' : event.key })
+  }
   return true
 }
 

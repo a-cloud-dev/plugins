@@ -4,7 +4,7 @@ import { useWords, type Words } from '../core/words.ts'
 
 type Held = Readonly<Record<string, string | undefined>>
 export type Counts = readonly (readonly [key: string, words: Words])[]
-type Props = { session: Session; readOnly: boolean; counts: Counts; fields?: Counts; count: () => Promise<Readonly<Record<string, string | number>> | null> }
+type Props = { session: Session; readOnly: boolean; counts: Counts; fields?: Counts; named?: Readonly<Record<string, string>>; count: () => Promise<Readonly<Record<string, string | number>> | null> }
 
 const FIELDS: Counts = [
   ['title', ['Title', 'Titel']],
@@ -15,14 +15,16 @@ const FIELDS: Counts = [
   ['comments', ['Comments', 'Kommentare']],
 ]
 
-export function Properties({ session, readOnly, counts, fields = FIELDS, count }: Props) {
+const SAME = {}
+
+export function Properties({ session, readOnly, counts, fields = FIELDS, named = SAME, count }: Props) {
   const say = useWords()
   const [held, setHeld] = useState<Held | null>(null)
   const [counted, setCounted] = useState<Awaited<ReturnType<Props['count']>>>(null)
   useEffect(() => {
-    void session.ask<Held>('file.properties').then((found) => setHeld(found ?? {}))
+    void session.ask<Held>('file.properties').then((found) => setHeld({ ...found, ...Object.fromEntries(Object.entries(named).map(([key, name]) => [key, found?.[name]])) }))
     void count().then(setCounted)
-  }, [session, count])
+  }, [session, count, named])
   if (!held) return null
   return (
     <section>

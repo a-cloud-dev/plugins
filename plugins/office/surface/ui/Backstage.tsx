@@ -1,9 +1,9 @@
-import { ArrowLeft, Copy, FileOutput, FolderOpen, Info, Plus, Printer, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, Copy, FileOutput, FolderOpen, Info, Plus, Printer, Settings, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 
 export type Format = { extension: string; words: Words }
-export type Place = 'info' | 'export'
+export type Place = 'info' | 'export' | 'options'
 
 type Props = {
   name: string
@@ -14,6 +14,7 @@ type Props = {
   onCopy: () => void
   onPrint: () => void
   onExport: (extension: string) => Promise<void>
+  options?: ReactNode
   children: ReactNode
 }
 
@@ -45,7 +46,7 @@ function Export({ formats, onExport }: Pick<Props, 'formats' | 'onExport'>) {
   )
 }
 
-export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrint, onExport, children }: Props) {
+export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrint, onExport, options, children }: Props) {
   const say = useWords()
   const [place, setPlace] = useState<Place>('info')
   const first = useRef<HTMLButtonElement>(null)
@@ -78,10 +79,11 @@ export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrin
         {item(['Save a copy', 'Kopie speichern'], Copy, onCopy)}
         {item(['Print', 'Drucken'], Printer, onPrint)}
         {item(['Export', 'Exportieren'], FileOutput, () => setPlace('export'), place === 'export')}
+        {options ? item(['Options', 'Optionen'], Settings, () => setPlace('options'), place === 'options') : null}
       </nav>
       <div>
         <h1>{name}</h1>
-        {place === 'info' ? children : <Export formats={formats} onExport={onExport} />}
+        {place === 'info' ? children : place === 'options' ? options : <Export formats={formats} onExport={onExport} />}
       </div>
     </div>
   )

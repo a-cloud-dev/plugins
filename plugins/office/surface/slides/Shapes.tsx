@@ -3,10 +3,8 @@ import type { Words } from '../core/words.ts'
 import { useWords } from '../core/words.ts'
 import type { SlidesSession } from './session.ts'
 import { SHAPE_KINDS, shapeWords } from './names/shapes.ts'
-import { SIGN_KINDS, signWords } from './names/signs.ts'
 
 type Shape = { name: string; label: string; category: string; paths: readonly string[] }
-type Sign = { name: string; label: string; category: string; path: string }
 
 const held = new WeakMap<SlidesSession, Map<string, Promise<unknown>>>()
 
@@ -75,32 +73,6 @@ export function ShapeSheet({ session, onChoose, drawing = true }: Props) {
                   </button>
                 ))
               : null}
-          </div>
-        </section>
-      ))}
-    </div>
-  )
-}
-
-export function SignSheet({ session, onChoose }: { session: SlidesSession; onChoose: (name: string, words: Words) => void }) {
-  const say = useWords()
-  const signs = useOnce<Sign>(session, 'signs')
-  return (
-    <div className="shape-sheet signs">
-      {grouped(signs).map(([kind, list]) => (
-        <section key={kind}>
-          <h4>{say(SIGN_KINDS[kind] ?? [kind, kind])}</h4>
-          <div>
-            {list.map(({ name, label, path }) => {
-              const words = signWords(name, label)
-              return (
-                <button key={name} type="button" title={say(words)} aria-label={say(words)} onClick={() => onChoose(name, words)}>
-                  <svg width={22} height={22} viewBox="0 0 24 24" aria-hidden>
-                    <path d={path} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-              )
-            })}
           </div>
         </section>
       ))}

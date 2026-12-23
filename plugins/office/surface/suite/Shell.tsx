@@ -1,5 +1,5 @@
 import { MessageSquare, UserPlus } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { OpenFile } from '../core/file.ts'
 import type { Params, Request, Session } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
@@ -18,6 +18,8 @@ import { Zoom } from '../ui/Zoom.tsx'
 import { useActions } from './actions.ts'
 import type { App, Area, Parts } from './app.ts'
 import { useOpened, type Opened } from './opened.ts'
+import { Options } from './options.ts'
+import { OptionsPage } from './OptionsPage.tsx'
 
 type Props<S extends Session> = { app: App<S>; surface: Area; file: OpenFile; dark: boolean }
 const LEAVING: Omit<FormSpec, 'done'> = {
@@ -45,7 +47,7 @@ function usePrinting(surface: Area, latest: { current: Parts | null }) {
   return { printing, print }
 }
 
-function Loaded<S extends Session>({ app, surface, file, dark, opened, requests }: Props<S> & { opened: Opened<S>; requests: Requests }) {
+function Loaded<S extends Session>({ app, surface, file, dark, opened, options, requests }: Props<S> & { opened: Opened<S>; options: Options | null; requests: Requests }) {
   const say = useWords()
   const { session, saving } = opened
   const readOnly = !file.writable
@@ -72,6 +74,9 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
     document.addEventListener('visibilitychange', leave)
     return () => document.removeEventListener('visibilitychange', leave)
   }, [saving])
+  useEffect(() => {
+    if (backstage && !form) document.querySelector<HTMLElement>('.backstage nav [aria-current]')?.focus()
+  }, [backstage, form])
   const home = async () => {
     await keep()
     const { state: kept, edited } = saving.store.get()
@@ -108,8 +113,8 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
           <Zoom zoom={parts.zoom} onZoom={parts.onZoom} />
         </footer>
         {backstage ? (
-          <Backstage name={file.name} back={app.words.back} formats={app.formats} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())} onExport={(extension) => saving.export(extension, () => session.engine.call('save', `file.${extension}`))}>
-            {parts.properties}
+          <Backstage options={options ? <OptionsPage options={options} session={session} /> : undefined} name={file.name} back={app.words.back} formats={app.formats} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())} onExport={(extension) => saving.export(extension, () => session.engine.call('save', `file.${extension}`))}>
+            <Fragment key={form ? 'asking' : 'shown'}>{parts.properties}</Fragment>
           </Backstage>
         ) : null}
         {form ? <FormDialog spec={form} onClose={() => (setForm(null), refocus())} /> : null}
@@ -127,7 +132,10 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
 
 export function Shell<S extends Session>(props: Props<S>) {
   const requests = useRef<(request: Request) => void>(() => undefined)
-  const { step, reason, opened, tryPassword } = useOpened(props.app, props.surface, props.file, requests)
+  const { app, surface, file } = props
+  const options = useMemo(() => (app.correcting ? new Options(app.correcting, file.options, (content) => surface.send('options', content)) : null), [app, surface])
+  const prepare = useCallback((session: S) => options?.apply(session) ?? Promise.resolve(), [options])
+  const { step, reason, opened, tryPassword } = useOpened(app, surface, file, requests, prepare)
   if (!opened) return <Opening file={props.file} step={step} reason={reason} onHome={() => props.surface.send('home')} onPassword={tryPassword} />
-  return <Loaded key={opened.turn} {...props} opened={opened} requests={requests} />
+  return <Loaded key={opened.turn} {...props} options={options} opened={opened} requests={requests} />
 }

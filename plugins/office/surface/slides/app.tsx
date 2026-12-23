@@ -3,6 +3,7 @@ import { useStore } from '../core/store.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
 import { ownActions } from './actions.ts'
 import { cropSteps, cutBy, edgesOf, wholeOf } from './Crop.tsx'
+import { correcting } from './correcting.ts'
 import { DIALOGS } from './dialogs/index.ts'
 import { printed } from './files.ts'
 import { Masters } from './Masters.tsx'
@@ -149,6 +150,7 @@ function useSlides({ session, state, dark, readOnly, field, run }: Setting<Slide
 
 export const SLIDES: App<SlidesSession> = {
   engine: 'deck',
+  correcting,
   session: SlidesSession,
   words: { back: ['Back to the presentation', 'Zurück zur Präsentation'] },
   formats: [{ extension: 'pdf', words: ['A PDF with one page per slide', 'Ein PDF mit einer Seite je Folie'] }],

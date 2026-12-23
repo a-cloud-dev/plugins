@@ -49,6 +49,18 @@ export type Prim =
 
 export type ObjectKind = 'chart' | 'image' | 'shape' | 'slicer'
 
+type Point = readonly [number, number]
+type Ink = { colour: readonly number[] | null }
+
+export type EquationItem = Ink &
+  (
+    | { kind: 'glyph'; at: Point; size: number; text: string; box: readonly [width: number, height: number, depth: number]; family: 'serif' | 'sans' | 'mono' | 'large'; bold: boolean; italic: boolean }
+    | { kind: 'rule'; at: Point; size: Point }
+    | { kind: 'path'; at: Point; outline: string; filled: boolean }
+  )
+
+export type Equation = { size: Point; items: readonly EquationItem[] }
+
 export type Thing = {
   kind: ObjectKind
   id: number
@@ -57,6 +69,7 @@ export type Thing = {
   chart?: { legend: string; labels: boolean; gridlines: boolean; table: boolean; x: string | null; y: string | null; source: string | null }
   shape?: string
   turn?: number
+  math?: Equation | null
   fill?: string | null
   line?: string | null
   width?: number

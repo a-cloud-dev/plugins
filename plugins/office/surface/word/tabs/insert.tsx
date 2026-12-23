@@ -1,9 +1,10 @@
 import { BookImage, Bookmark, Calendar, Captions, File, FileMinus2, Hash, Heading, Image, Link2, List, MessageSquarePlus, Minus, Omega, PanelBottom, PanelTop, Shapes, Sigma, SeparatorHorizontal, Smile, Square, Table, Type, Unlink, Workflow, ChartColumn, WholeWord } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { button, menu, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
+import { SignSheet } from '../../ui/SignSheet.tsx'
 import { SymbolGrid } from '../../ui/SymbolGrid.tsx'
-import { IconGrid } from '../grids/IconGrid.tsx'
 import { TableGrid } from '../grids/TableGrid.tsx'
+import { insertSign } from '../files.ts'
 import type { Model } from '../model.ts'
 
 const pages: Group = {
@@ -85,7 +86,7 @@ const illustrations = (model: Model): Group => ({
     { big: menu('insert.shape', ['Shapes', 'Formen'], Shapes, SHAPES.map(([kind, words]) => ({ id: 'insert.shape', params: { kind }, words }))) },
     {
       stack: [
-        menu('insert.icon', ['Icons', 'Piktogramme'], Smile, [{ key: 'icons', draw: (close) => <IconGrid session={model.session} onChoose={(id) => (close(), model.run({ id: 'insert.icon', params: { id }, words: ['Icon', 'Piktogramm'] }))} /> }]),
+        menu('insert.icon', ['Icons', 'Piktogramme'], Smile, [{ key: 'icons', draw: (close) => <SignSheet onChoose={(sign) => (close(), void insertSign(model.session, sign))} /> }]),
         menu('insert.smartArt', ['Diagram', 'Schaubild'], Workflow, DIAGRAMS.map(([layout, words]) => ({ id: 'insert.smartArt', params: { layout }, words }))),
         menu('insert.chart', ['Chart', 'Diagramm'], ChartColumn, CHARTS.map(([type, words]) => ({ id: 'insert.chart', params: { type }, words }))),
       ],

@@ -4,6 +4,7 @@ use gridcraft_engine::core::{CellRef, Value};
 use gridcraft_engine::model::{Anchor, Chart, Color, Shape, Sheet, Workbook};
 use serde_json::{Value as Json, json};
 
+use crate::equation;
 use crate::language::Language;
 use crate::lists::tiles;
 use crate::window::{Lines, Painter};
@@ -37,6 +38,7 @@ pub(crate) fn list(painter: &Painter<'_>, rows: &Lines, cols: &Lines) -> Vec<Jso
             "title": shape.text,
             "shape": shape.kind,
             "turn": shape.rotation,
+            "math": equation::of(shape),
             "fill": painted(shape.fill, shape.format.no_fill, painter.wb),
             "line": painted(shape.line, shape.format.no_line, painter.wb),
             "width": shape.format.stroke_width_pt().unwrap_or(0.75),
