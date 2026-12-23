@@ -47,3 +47,7 @@ Each with a test, a look in the browser on a real server, and its row in `SCOREC
 Not to be built here, they belong to the calendar provider that leaves the platform: guests from outside, holidays and subscribed calendars, search in place and guests, the trash.
 
 31315a4 itself: building with the published SDK and never inviting anybody during an import is right. `app/calendar` must build with the published pair; what needs a newer SDK waits for it.
+
+## 2026-12-23, 18:45 CET, 5584e67
+
+Focus time and out of office: right to leave them out. A mark that does not decline would promise too much. Answering invitations for a person is "a job acting for somebody", which needs its own safety design first; the owner decides on it. 68 ms with 10,000 events and an import in 3 s instead of 46: very good.
