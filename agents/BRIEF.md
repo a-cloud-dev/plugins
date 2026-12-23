@@ -1,6 +1,6 @@
 # Brief for one plugin agent (Opus, cloud, one plugin each)
 
-Repository `a-cloud-dev/plugins`, branch `app/<id>`, only the folder `plugins/<id>/`. Pull request at the end of each finished stage, never merge it yourself.
+Repository `a-cloud-dev/plugins`, branch `app/<id>`, only the folder `plugins/<id>/`. No pull requests, the lead session merges. The rules in `agents/GO.md` hold.
 
 **Goal.** Rebuild <App> as a plugin for a.cloud with the SDK (`a-cloud-dev/sdk`, read `guide/` completely first). Someone who knows <yardstick> works in it at once: same places, same order, same shortcuts, same behaviour. It must be as good as the former built-in app or better.
 

@@ -21,6 +21,18 @@ Plugins that may start: wiki, projects, calendar, contacts
 
 The calendar is being built by an agent of the lead session on `app/calendar`. A cloud session for the calendar reads this first and does not push there; it waits for word from the lead session.
 
+## Rules, so that nobody breaks the work of somebody else
+
+1. One session, one branch: `app/<id>`, and only the folder `plugins/<id>/`. Every other path, also `Cargo.toml` at the top, is changed by the lead session. Needed there: one line in `CORE-REQUESTS.md`.
+2. Never push to `main`, `originals` or the branch of another plugin, never force push, never rewrite pushed commits, never delete branches. No GitHub Actions, no releases, no tags, no pull requests: the lead session merges.
+3. Take SDK and a.cloud only from the two hashes under News, never "the newest". A new pair arrives there together with what has to be changed. Commit your own work first, then take it, in a commit of its own; if your tests turn red by it and it is not named there, go back to the old pair and write it to `CORE-REQUESTS.md`.
+4. Push only what builds: `acloud-plugin check`, `acloud-plugin build`, all tests. Unfinished parts stay local or behind nothing visible, never half a screen.
+5. Plugins talk to each other only through exported interfaces, never through the tables or files of another plugin. Changing an interface somebody else uses needs word from the lead session first.
+6. Nothing is worked around: what the platform cannot do goes to `CORE-REQUESTS.md`, and you go on with the next line of the score card. Being blocked in one line is no reason to stop.
+7. When you wait, say in one sentence for what. Look for news here every few minutes.
+
+The lead session checks every push by itself: paths, build with the coming SDK, a walk in the browser, then the review under `agents/reviews/<id>.md`. Order of what counts: news here, your review, your score card.
+
 ## What is ready
 
 - SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (25bc533 or later). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
