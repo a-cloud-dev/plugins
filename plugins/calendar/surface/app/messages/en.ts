@@ -132,7 +132,7 @@ export const enCalendar = {
   'cal.ft.relax': 'Include times outside working hours',
   'cal.ft.everyone': 'Everyone is free',
   'cal.ft.create': 'Create event',
-  'cal.ft.lanes': 'Availability is shown in the grid, one stripe per person',
+  'cal.ft.lanes': 'In the day view everyone has a column, in the week a stripe.',
   'cal.ft.outside': 'outside working hours',
   'cal.ft.tentative': 'tentative',
   'cal.ft.you': 'You',
@@ -307,4 +307,6 @@ export const enCalendar = {
   'cal.minutes': '{n} minutes',
   'cal.print': 'Print',
   'cal.print.none': 'No events',
+  'cal.people.day': 'People side by side',
+  'cal.people.unknown': 'Free times not shared',
 }

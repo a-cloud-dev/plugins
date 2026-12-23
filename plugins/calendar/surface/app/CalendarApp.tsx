@@ -49,12 +49,19 @@ export function CalendarApp({ start }: { start: Start }) {
     patch({ reloadKey: shared.reloadKey + 1 })
   }
   const range = useRef<Range>({ fromMs: 0, toMs: 0 })
+  const asked = useRef<{ ids: readonly string[]; span: Range } | null>(null)
+  const askBusy = () => {
+    const wanted = asked.current
+    if (wanted) void loadBusy(wanted.ids, [wanted.span, range.current]).then((busy) => (asked.current === wanted ? patch({ busy }) : undefined), () => patch({ busy: new Map() }))
+  }
   const show = ({ fromMs, toMs }: Range) => {
     range.current = { fromMs, toMs }
+    askBusy()
     return loadRange(fromMs, toMs, (events) => store.mergeEvents(events)).catch(() => notifyError(t('cal.load.failed')))
   }
   useEffect(() => hear('changed', () => {
     void calendarsApi.list().then((calendars) => store.setCalendars(calendars), () => undefined)
+    askBusy()
     const { fromMs, toMs } = range.current
     if (toMs > fromMs) void store.refresh(() => allIn(fromMs, toMs)).catch(() => undefined)
   }), [store])
@@ -67,7 +74,10 @@ export function CalendarApp({ start }: { start: Start }) {
         people={[mine, ...shared.directory]}
         busy={shared.busy}
         onSearchPeople={search}
-        onBusy={(ids, fromMs, toMs) => void loadBusy(ids, fromMs, toMs).then((busy) => patch({ busy }), () => patch({ busy: new Map() }))}
+        onBusy={(ids, fromMs, toMs) => {
+          asked.current = { ids, span: { fromMs, toMs } }
+          askBusy()
+        }}
         settings={settings}
         prefs={prefsOf(settings, update)}
         reloadKey={shared.reloadKey}

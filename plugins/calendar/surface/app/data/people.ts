@@ -17,9 +17,27 @@ export async function loadDirectory(zone: string, query = ''): Promise<Person[]>
   return found.filter((party) => party.kind === 'user').map((party) => ({ id: party.id, name: party.name, email: party.address, timeZone: zone, workingHours: OFFICE, hue: hueOf(party.id) }))
 }
 
-export async function loadBusy(ids: readonly string[], fromMs: number, toMs: number): Promise<Map<string, BusyInterval[]>> {
-  if (ids.length === 0) return new Map()
+export type Span = { fromMs: number; toMs: number }
+export type BusyTimes = Map<string, BusyInterval[]>
+
+async function busyIn(ids: readonly string[], { fromMs, toMs }: Span): Promise<BusyPerson[]> {
   const query = new URLSearchParams({ people: ids.join(','), from: String(Math.floor(fromMs / 1000)), to: String(Math.ceil(toMs / 1000)) })
-  const people = await call<BusyPerson[]>('get', `/busy?${query.toString()}`)
-  return new Map(people.map((person) => [person.id, person.intervals.map((item): BusyInterval => ({ start: item.startMs, end: item.endMs, status: item.status }))]))
+  return call<BusyPerson[]>('get', `/busy?${query.toString()}`)
+}
+
+export function joinBusy(answers: readonly BusyPerson[]): BusyTimes {
+  const times: BusyTimes = new Map()
+  for (const person of answers) {
+    if (!person.visible) continue
+    const held = times.get(person.id) ?? []
+    const isNew = (start: number, end: number) => !held.some((span) => span.start === start && span.end === end)
+    const added = person.intervals.filter((item) => isNew(item.startMs, item.endMs)).map((item): BusyInterval => ({ start: item.startMs, end: item.endMs, status: item.status }))
+    times.set(person.id, [...held, ...added].sort((a, b) => a.start - b.start))
+  }
+  return times
+}
+
+export async function loadBusy(ids: readonly string[], spans: readonly Span[]): Promise<BusyTimes> {
+  const everyone = ['me', ...ids]
+  return joinBusy((await Promise.all(spans.filter((span) => span.toMs > span.fromMs).map((span) => busyIn(everyone, span)))).flat())
 }

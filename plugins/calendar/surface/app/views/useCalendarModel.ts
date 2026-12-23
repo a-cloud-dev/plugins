@@ -2,15 +2,16 @@ import { useStoreState, type CalendarEnv } from '../state/env'
 import { isMe } from '../engine/identity'
 import { suggestSlots, type Suggestion } from '../engine/availability'
 import { indexFor, occurrencesBetween } from '../engine/index'
-import type { BusyInterval, Person } from '../engine/model'
+import type { Person } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import type { ScheduleEntry, ScheduleLane } from '@/ui/ScheduleGrid'
 import { dayNumberOf, MS_DAY, MS_MINUTE, isoWeekday, zoneTable } from '../engine/time'
 import type { Interval } from '@/ui/schedule/machine'
-import { gridDays, isGridView, visibleRange } from '../state/range'
+import { gridDays, isGridView, LOADED_MARGIN_DAYS, visibleRange } from '../state/range'
 import type { StoreState } from '../state/store'
 import type { ViewState } from '../state/viewState'
 import { FIND_WINDOW_MS } from '../ui/FindTimePanel'
+import { myBusy } from './myBusy'
 import { entriesOf, laneOf } from './schedule'
 
 export type CalendarModel = {
@@ -28,13 +29,6 @@ export type CalendarModel = {
   today: number
   workStart: number
   workEnd: number
-}
-
-function busyOf(occurrences: readonly Occurrence[]): BusyInterval[] {
-  return occurrences
-    .filter((o) => o.busy && !o.allDay && o.myStatus !== 'declined' && o.kind !== 'holiday')
-    .map((o): BusyInterval => ({ start: o.startMs, end: o.endMs, status: o.status === 'tentative' || o.myStatus === 'tentative' ? 'tentative' : 'busy' }))
-    .sort((a, b) => a.start - b.start)
 }
 
 export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarModel {
@@ -55,7 +49,8 @@ export function useCalendarModel(env: CalendarEnv, view: ViewState): CalendarMod
   let lanes: ScheduleLane[] = []
   if (find.open && me) {
     const from = Math.ceil(env.now / (30 * MS_MINUTE)) * 30 * MS_MINUTE
-    const meBusy = busyOf(occurrencesBetween(index, from - MS_DAY, from + FIND_WINDOW_MS, ctx).filter((o) => visible.has(o.calendarId)))
+    const loaded = { fromMs: table.localToInstant((range.fromDay - LOADED_MARGIN_DAYS) * MS_DAY), toMs: table.localToInstant((range.toDay + LOADED_MARGIN_DAYS) * MS_DAY) }
+    const meBusy = myBusy(occurrencesBetween(index, loaded.fromMs, loaded.toMs, ctx), state.calendars, env.busy.get(me.id) ?? [], loaded)
     const people: Person[] = [me, ...find.people.map((id) => env.people.find((person) => person.id === id)).filter((person): person is Person => person !== undefined)]
     const busy = new Map(env.busy)
     busy.set(me.id, meBusy)

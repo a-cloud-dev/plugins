@@ -36,7 +36,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Move and change the length by dragging (72143) | 3 | equal | **B**, taken back with `z` |
 | Move and change the length with the keyboard | 1 | equal | **B** `shift` and arrows by 15 minutes or a day, `alt` `shift` and arrows for the length |
 | Undo (37034) | 3 | better | Every change can be undone and redone, also of a series; an undo never overwrites what somebody else changed since. `tests/events.rs`, `surface/app/state/store.test.ts`; **B** |
-| Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | worse | All there, but the text has no formatting, lists or links |
+| Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | worse | All there. The text keeps bold, lists and links and shows them (`tests/text.rs`, `surface/app/text/rich.test.ts`), but the editor on the page still writes plain text |
 | Repeating with interval, days, end (37115) | 3 | equal | **B** every week on two days, ending after three, changed to every day later; `tests/events.rs::a_series_gets_another_rule_with_an_end`, `surface/app/state/repeat.test.ts` |
 | This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; days that were changed or removed move along with their series: `tests/series.rs`; **B** |
 | Length of new events, quick meetings (19029742) | 2 | worse | **B** with the key `c` and from a sentence; `surface/app/state/reminders.test.ts`. A click in the grid still makes one hour |
@@ -57,7 +57,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
 | Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; `surface/app/engine/availability.test.ts`. Rooms are missing |
-| Calendars of several people side by side in the day view (6294878) | 2 | missing | |
+| Calendars of several people side by side in the day view (6294878) | 2 | equal | **B** with two people: a column each with working hours, a click makes an event with everybody as guests, whoever does not share is named so and never counted as free; `surface/app/views/personColumns.test.ts`, `myBusy.test.ts` |
 | Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |
 | Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
 | Whoever loses a calendar no longer sees it | 3 | equal | **B** gone from the open page without a reload. Server: `tests/people.rs::a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared`; open page: `tests/around.rs::whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page` |

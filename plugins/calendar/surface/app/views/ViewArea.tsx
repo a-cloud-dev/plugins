@@ -7,6 +7,7 @@ import { dayOfIso, formatLocalDate } from '../engine/time'
 import type { CalendarEnv } from '../state/env'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { createActions } from './pageActions'
+import { PeopleDay } from './PeopleDay'
 import { scheduleLabels, scheduleView } from './schedule'
 import type { CalendarModel } from './useCalendarModel'
 import { YearView } from './YearView'
@@ -27,6 +28,7 @@ export function ViewArea({ env, view, dispatch, model, actions, draft, draftTitl
   if (view.view === 'year') {
     return <YearView anchorDay={view.anchorDay} today={model.today} onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })} onGotoMonth={(day) => dispatch({ type: 'gotoView', day, view: 'month' })} />
   }
+  if (view.view === 'day' && view.findTime.open && view.findTime.people.length > 0) return <PeopleDay env={env} view={view} model={model} actions={actions} />
   return (
     <ScheduleGrid
       {...scheduleView(view.view, env.weekStart, env.prefs)}

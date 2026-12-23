@@ -3,6 +3,8 @@ import { addMonthsToDay, dayNumberOf, dayOfYmd, ymdOfDay } from '../engine/time'
 
 export type ViewKind = 'day' | '4days' | 'week' | 'workweek' | 'month' | 'year' | 'agenda'
 
+export const LOADED_MARGIN_DAYS = 7
+
 export const GRID_VIEWS: readonly ViewKind[] = ['day', '4days', 'week', 'workweek']
 export const VIEW_ORDER: readonly ViewKind[] = ['day', '4days', 'week', 'workweek', 'month', 'year', 'agenda']
 

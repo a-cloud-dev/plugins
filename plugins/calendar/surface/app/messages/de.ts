@@ -135,7 +135,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.ft.relax': 'Auch Zeiten außerhalb der Arbeitszeit zeigen',
   'cal.ft.everyone': 'Alle haben Zeit',
   'cal.ft.create': 'Termin erstellen',
-  'cal.ft.lanes': 'Die Verfügbarkeit steht im Raster, ein Streifen pro Person',
+  'cal.ft.lanes': 'In der Tagesansicht hat jede Person eine Spalte, in der Woche einen Streifen.',
   'cal.ft.outside': 'außerhalb der Arbeitszeit',
   'cal.ft.tentative': 'vorläufig',
   'cal.ft.you': 'Du',
@@ -310,4 +310,6 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.minutes': '{n} Minuten',
   'cal.print': 'Drucken',
   'cal.print.none': 'Keine Termine',
+  'cal.people.day': 'Personen nebeneinander',
+  'cal.people.unknown': 'Freie Zeiten nicht geteilt',
 }

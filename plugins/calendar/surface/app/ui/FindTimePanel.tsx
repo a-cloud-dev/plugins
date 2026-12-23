@@ -39,7 +39,9 @@ export function laneSignal(person: Person): Signal {
 }
 
 export function FindTimePanel(props: Props) {
-  const { t, fmt, displayZone, now, myAddresses } = useEnv()
+  const { t, fmt, displayZone, now, myAddresses, busy } = useEnv()
+  const isKnown = (id: string) => id === 'me' || busy.has(id)
+  const isAllKnown = props.selected.every(isKnown)
   const narrow = useIsPhone()
   const [query, setQuery] = useState('')
   const shown = props.directory.filter((person) => !isMe(myAddresses, person.email) && (props.selected.includes(person.id) || `${person.name} ${person.email}`.toLowerCase().includes(query.trim().toLowerCase())))
@@ -84,6 +86,7 @@ export function FindTimePanel(props: Props) {
             <div key={person.id} className="flex h-dense items-center gap-2 text-sm">
               <Dot signal={laneSignal(person)} />
               <span className="min-w-0 flex-1 truncate">{person.id === 'me' ? t('cal.ft.you') : person.name}</span>
+              {isKnown(person.id) ? null : <span className="text-xs text-muted-foreground">{t('cal.people.unknown')}</span>}
               <span className="text-xs text-muted-foreground">
                 {fmt.timeIn(now, person.timeZone)} {fmt.zoneName(person.timeZone, now)}
               </span>
@@ -102,7 +105,7 @@ export function FindTimePanel(props: Props) {
                   <span className="flex-1 text-sm font-medium">
                     {fmt.dayMedium(day)} · {fmt.time(suggestion.startMs)} – {fmt.time(suggestion.endMs)}
                   </span>
-                  {suggestion.everyoneFree ? <StatusChip tone="success" outlined label={t('cal.ft.everyone')} /> : null}
+                  {suggestion.everyoneFree && isAllKnown ? <StatusChip tone="success" outlined label={t('cal.ft.everyone')} /> : null}
                 </span>
                 <span className="flex flex-wrap gap-1">
                   {suggestion.reports.map((report) => {
@@ -111,8 +114,8 @@ export function FindTimePanel(props: Props) {
                     const shift = report.localDay - day
                     const minuteMs = Date.UTC(2024, 0, 1, 0, Math.round(report.localMinute))
                     const label = `${person.id === 'me' ? t('cal.ft.you') : person.name.split(' ')[0]} ${fmt.timeIn(minuteMs, 'UTC')}${shift ? (shift > 0 ? ' +1' : ' −1') : ''}`
-                    const title = `${t('cal.ft.timeIn', { time: fmt.timeIn(suggestion.startMs, person.timeZone), zone: fmt.zoneName(person.timeZone, suggestion.startMs) })}${report.status === 'outside' ? `, ${t('cal.ft.outside')}` : report.status === 'tentative' ? `, ${t('cal.ft.tentative')}` : ''}`
-                    return <StatusChip key={report.personId} label={label} title={title} tone={report.status === 'free' ? 'neutral' : 'warning'} outlined={report.status === 'free'} />
+                    const title = `${t('cal.ft.timeIn', { time: fmt.timeIn(suggestion.startMs, person.timeZone), zone: fmt.zoneName(person.timeZone, suggestion.startMs) })}${!isKnown(report.personId) ? `, ${t('cal.people.unknown')}` : report.status === 'outside' ? `, ${t('cal.ft.outside')}` : report.status === 'tentative' ? `, ${t('cal.ft.tentative')}` : ''}`
+                    return <StatusChip key={report.personId} label={label} title={title} tone={report.status === 'free' && isKnown(report.personId) ? 'neutral' : 'warning'} outlined={report.status === 'free' && isKnown(report.personId)} />
                   })}
                 </span>
               </RowButton>
