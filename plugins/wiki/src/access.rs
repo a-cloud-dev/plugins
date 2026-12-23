@@ -62,7 +62,8 @@ macro_rules! visible {
         concat!(
             "WITH my_space AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($2::jsonb)), ",
             "my_admin AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($3::jsonb)), ",
-            "my_key AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($4::jsonb)) ",
+            "my_key AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($4::jsonb)), ",
+            "locked AS MATERIALIZED (SELECT g.page FROM guard g WHERE g.kind = 'view' AND g.restriction NOT IN (SELECT id FROM my_key)) ",
             $($text),*
         )
     };
@@ -75,6 +76,7 @@ macro_rules! visible_with {
             "WITH RECURSIVE my_space AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($2::jsonb)), ",
             "my_admin AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($3::jsonb)), ",
             "my_key AS MATERIALIZED (SELECT value::bigint AS id FROM jsonb_array_elements_text($4::jsonb)), ",
+            "locked AS MATERIALIZED (SELECT g.page FROM guard g WHERE g.kind = 'view' AND g.restriction NOT IN (SELECT id FROM my_key)), ",
             $($text),*
         )
     };
@@ -83,7 +85,7 @@ macro_rules! visible_with {
 #[macro_export]
 macro_rules! may_see {
     () => {
-        "(p.space IN (SELECT id FROM my_space) AND (p.owner = $1 OR (p.published IS NOT NULL AND (p.space IN (SELECT id FROM my_admin) OR NOT EXISTS (SELECT 1 FROM guard g WHERE g.page = p.id AND g.kind = 'view' AND g.restriction NOT IN (SELECT id FROM my_key))))))"
+        "(p.space IN (SELECT id FROM my_space) AND (p.owner = $1 OR (p.published IS NOT NULL AND (p.space IN (SELECT id FROM my_admin) OR p.id NOT IN (SELECT page FROM locked)))))"
     };
 }
 

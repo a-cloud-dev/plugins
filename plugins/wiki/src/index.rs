@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -23,24 +23,44 @@ pub fn words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
-fn line(words: impl IntoIterator<Item = String>) -> String {
-    let found: Vec<String> = words.into_iter().take(MOST_WORDS).collect();
-    format!(" {} ", found.join(" "))
+fn by_letter(words: impl IntoIterator<Item = String>, titled: bool, rows: &mut Vec<Value>) {
+    let mut lines: BTreeMap<char, String> = BTreeMap::new();
+    for word in words {
+        let Some(letter) = word.chars().next() else {
+            continue;
+        };
+        let line = lines.entry(letter).or_insert_with(|| " ".to_owned());
+        line.push_str(&word);
+        line.push(' ');
+    }
+    let found = lines
+        .into_iter()
+        .map(|(letter, words)| json!({"letter": letter, "titled": titled, "words": words}));
+    rows.extend(found);
 }
 
 pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
-    let titled = words(title);
-    let mut all = titled.clone();
-    all.extend(words(body).into_iter().take(MOST_WORDS));
     statement("DELETE FROM page_text WHERE page = $1")
         .bind(page)
         .execute()?;
     PageText::insert(NewPageText {
         page,
         body: body.chars().take(MOST_BODY).collect(),
-        title_words: line(titled),
-        words: line(all),
     })?;
+    let mut rows = Vec::new();
+    by_letter(words(title), true, &mut rows);
+    by_letter(words(body).into_iter().take(MOST_WORDS), false, &mut rows);
+    statement("DELETE FROM page_words WHERE page = $1")
+        .bind(page)
+        .execute()?;
+    statement(
+        "INSERT INTO page_words (page, letter, titled, words)
+         SELECT $1, row.value ->> 'letter', (row.value ->> 'titled')::boolean, row.value ->> 'words'
+         FROM jsonb_array_elements($2) AS row",
+    )
+    .bind(page)
+    .bind(Json(json!(rows)))
+    .execute()?;
     Ok(())
 }
 

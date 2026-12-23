@@ -177,8 +177,6 @@ CREATE TABLE "page_text" (
     "id" bigint GENERATED ALWAYS AS IDENTITY,
     "page" bigint NOT NULL,
     "body" text NOT NULL,
-    "title_words" text NOT NULL,
-    "words" text NOT NULL,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "page_text_page_key" UNIQUE ("tenant", "page"),
     CONSTRAINT "page_text_page_fkey" FOREIGN KEY ("tenant", "page") REFERENCES "wiki_page" ("tenant", "id") ON DELETE CASCADE
@@ -198,6 +196,20 @@ CREATE TABLE "page_version" (
     CONSTRAINT "page_version_page_fkey" FOREIGN KEY ("tenant", "page") REFERENCES "wiki_page" ("tenant", "id") ON DELETE CASCADE,
     CONSTRAINT "page_version_page_number_key" UNIQUE ("tenant", "page", "number")
 );
+
+CREATE TABLE "page_words" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "page" bigint NOT NULL,
+    "letter" text NOT NULL,
+    "titled" boolean NOT NULL,
+    "words" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "page_words_page_fkey" FOREIGN KEY ("tenant", "page") REFERENCES "wiki_page" ("tenant", "id") ON DELETE CASCADE,
+    CONSTRAINT "page_words_page_letter_titled_key" UNIQUE ("tenant", "page", "letter", "titled")
+);
+
+CREATE INDEX "page_words_letter_idx" ON "page_words" ("tenant", "letter");
 
 CREATE TABLE "reaction" (
     "tenant" text NOT NULL,

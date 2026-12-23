@@ -103,7 +103,17 @@ pub struct PageText {
     #[unique]
     pub page: Id,
     pub body: String,
-    pub title_words: String,
+}
+
+#[derive(Table)]
+#[table(unique(page, letter, titled))]
+pub struct PageWords {
+    pub id: Id,
+    #[references(WikiPage, on_delete = cascade)]
+    pub page: Id,
+    #[index]
+    pub letter: String,
+    pub titled: bool,
     pub words: String,
 }
 

@@ -1,6 +1,7 @@
 use std::time::Duration;
 
 use acloud::prelude::*;
+use acloud::serde_json::json;
 
 use crate::access::Access;
 use crate::index;
@@ -101,47 +102,41 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
     Ok(shown.collect())
 }
 
-fn begins(word: &str) -> String {
-    format!(" {word}")
-}
-
 fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
-    let first = words.first().map_or("", String::as_str);
-    let more: Vec<String> = words.iter().skip(1).map(|word| begins(word)).collect();
     access
         .ask(crate::visible_with!(
-            "hit AS MATERIALIZED (
-                 SELECT p.id, p.title, p.emoji, s.name, p.editor, p.edited_at,
-                     (CASE WHEN starts_with(lower(p.title), lower($12)) THEN 4 ELSE 0 END
-                      + CASE WHEN strpos(t.title_words, $5) > 0 THEN 2 ELSE 0 END)::int AS rank
-                 FROM page_text t JOIN wiki_page p ON p.id = t.page JOIN space s ON s.id = p.space
-                 WHERE strpos(CASE WHEN $14 THEN t.title_words ELSE t.words END, $5) > 0
-                   AND ($6::jsonb IS NULL OR NOT EXISTS (
-                       SELECT 1 FROM jsonb_array_elements_text($6::jsonb) AS more
-                       WHERE strpos(CASE WHEN $14 THEN t.title_words ELSE t.words END, more.value) = 0))
-                   AND p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
-                   AND ($7::text IS NULL OR s.key = $7)
+            "found AS MATERIALIZED (
+                 SELECT w.page, bool_or(w.titled) AS titled
+                 FROM jsonb_array_elements_text($5::jsonb) AS term
+                 JOIN page_words w ON w.letter = left(term.value, 1)
+                 WHERE strpos(w.words, ' ' || term.value) > 0 AND (w.titled OR NOT $6)
+                 GROUP BY w.page HAVING count(DISTINCT term.value) = jsonb_array_length($5::jsonb)),
+             hit AS MATERIALIZED (
+                 SELECT p.id, p.title, p.emoji, p.space, p.editor, p.edited_at,
+                     (CASE WHEN starts_with(lower(p.title), lower($11)) THEN 4 ELSE 0 END
+                      + CASE WHEN f.titled THEN 2 ELSE 0 END)::int AS rank
+                 FROM found f CROSS JOIN LATERAL (SELECT * FROM wiki_page WHERE id = f.page OFFSET 0) p
+                 WHERE p.state = 'current' AND p.published IS NOT NULL
+                   AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($7::text IS NULL OR key = $7))
                    AND ($8::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $8))
                    AND ($9::text IS NULL OR p.editor = $9)
                    AND ($10::timestamptz IS NULL OR p.edited_at >= $10) AND ",
             crate::may_see!(),
-            " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $13)
-             SELECT h.id, h.title, h.emoji, h.name,
-                 substr(t.body, greatest(strpos(lower(t.body), $11) - 60, 1), 220),
+            " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $12)
+             SELECT h.id, h.title, h.emoji, s.name,
+                 substr(t.body, greatest(strpos(lower(t.body), $5::jsonb ->> 0) - 60, 1), 220),
                  h.editor, h.edited_at, h.rank
-             FROM hit h JOIN page_text t ON t.page = h.id
+             FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id
              ORDER BY h.rank DESC, h.edited_at DESC, h.id"
         ))
-        .bind(begins(first))
-        .bind((!more.is_empty()).then(|| Json(more)))
+        .bind(Json(json!(words)))
+        .bind(!filter.titles.is_empty())
         .bind(present(&filter.space))
         .bind(present(&filter.label))
         .bind(author(access, filter))
         .bind(since(&filter.days))
-        .bind(first.to_owned())
         .bind(filter.q.trim().to_owned())
         .bind(MOST_HITS)
-        .bind(!filter.titles.is_empty())
         .rows()
 }
 

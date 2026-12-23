@@ -367,22 +367,6 @@
           "unique": false,
           "index": false,
           "references": null
-        },
-        {
-          "name": "title_words",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "words",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
         }
       ]
     },
@@ -451,6 +435,51 @@
         [
           "page",
           "number"
+        ]
+      ]
+    },
+    {
+      "name": "page_words",
+      "columns": [
+        {
+          "name": "page",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "wiki_page",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "letter",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "titled",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "page",
+          "letter",
+          "titled"
         ]
       ]
     },
