@@ -46,6 +46,7 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Repeating events and time zones in the test stand-ins | `between` reads all times as UTC and shows a series once, so clock changes can only be tested in the plugin's own functions and on a real server. | the expansion of the server in the test kit |
 | Search in all of an event | `collections::entries` looks at titles only, so a place or a guest finds nothing. | `Filter { text, within: Title \| Everything }` |
 | A note with an answer, and another time | "Yes, but ten minutes late" and "How about Thursday?" reach nobody: `scheduling::respond` takes only the answer. | `respond(key, reply, note)` and `propose(key, start, end, note)`, which the organizer accepts with one click |
+| The mail address of a guest | "Email guests" cannot write to anybody of the same a.cloud: `scheduling::addresses` gives `principal:principals/users/ben`, and `directory::Party` has no address. | An optional `email` in `directory::Party`, for people who show theirs, or a way to open a new mail to these people by their ids |
 | Birthdays | Another app may not read the birthdays of the address book as a calendar. | a calendar `birthdays` the core fills, like the holidays of a region |
 
 ## Done or in work

@@ -237,6 +237,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.guests.optional': 'optional',
   'cal.guests.makeOptional': '{name} als optional markieren',
   'cal.guests.makeRequired': '{name} als erforderlich markieren',
+  'cal.guests.mail': 'E-Mail an Gäste',
   'cal.guests.copy': 'Adressen der Gäste kopieren',
   'cal.more': 'Mehr',
   'cal.duplicate': 'Duplizieren',

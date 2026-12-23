@@ -235,6 +235,7 @@ export const enCalendar = {
   'cal.guests.optional': 'optional',
   'cal.guests.makeOptional': 'Make {name} optional',
   'cal.guests.makeRequired': 'Make {name} required',
+  'cal.guests.mail': 'Email guests',
   'cal.guests.copy': 'Copy guest addresses',
   'cal.more': 'More',
   'cal.duplicate': 'Duplicate',

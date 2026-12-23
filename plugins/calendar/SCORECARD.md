@@ -55,7 +55,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
 | Invite people and see their answers (37161) | 3 | worse | People of this a.cloud only: nobody outside gets an invitation, and no groups. `tests/people.rs::a_guest_is_found_invited_and_answers` |
-| Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests and a mail to all are missing; their addresses can be copied |
+| Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests are missing. A mail to all, or a copy of their addresses, is offered only where every guest has a mail address, as in an imported event (`surface/app/ui/links.mail.test.ts`); the core names people of the same a.cloud only by their account, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
 | An event called off by its organizer (37113) | 2 | worse | **B** with two people: struck through at the guest, no answer asked for, gone with one click; it counts neither as busy nor for time spent, print or the day ahead: `tests/around.rs::the_day_ahead_has_no_cancelled_events`, `surface/app/views/printing.test.ts`. Google takes it away from every guest by itself; ours stays until that click, so that one sees what was called off |
