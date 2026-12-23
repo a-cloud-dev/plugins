@@ -3,9 +3,14 @@ name = "calendar"
 version = "3.0.0"
 edition = "2024"
 publish = false
+autotests = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
 
 [dependencies]
 acloud = { workspace = true }
@@ -35,3 +40,13 @@ acloud = { path = "../../../sdk/crates/acloud" }
 [lints.clippy]
 unwrap_used = "deny"
 expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+await_holding_lock = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"

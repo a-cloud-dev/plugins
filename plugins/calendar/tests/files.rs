@@ -1,11 +1,7 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::json;
-use common::*;
 
 const FEED: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270302T090000Z\r\nDTEND:20270302T100000Z\r\nSUMMARY:Imported\r\nORGANIZER:mailto:anna@example.org\r\nATTENDEE:mailto:ben@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 

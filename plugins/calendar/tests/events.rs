@@ -1,11 +1,7 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use common::*;
 
 const MARCH: i64 = 1_803_859_200;
 const APRIL: i64 = 1_806_537_600;

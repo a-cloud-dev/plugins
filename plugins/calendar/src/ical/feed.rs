@@ -127,7 +127,6 @@ pub fn merge(name: &str, objects: &[String]) -> String {
 }
 
 #[cfg(test)]
-#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 

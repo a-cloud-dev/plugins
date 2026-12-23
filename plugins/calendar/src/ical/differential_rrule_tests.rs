@@ -1,5 +1,3 @@
-#![allow(clippy::unwrap_used)]
-
 use calcard::common::timezone::Tz;
 use calcard::icalendar::ICalendar;
 

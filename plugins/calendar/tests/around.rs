@@ -1,7 +1,4 @@
-#![allow(clippy::unwrap_used, clippy::expect_used)]
-
-mod common;
-
+use crate::common::*;
 use acloud::Subject;
 use acloud::Timestamp;
 use acloud::collections::Key;
@@ -9,7 +6,6 @@ use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-use common::*;
 
 const MARCH_SECOND: i64 = 1_803_945_600;
 const DAY: i64 = 86_400;

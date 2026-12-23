@@ -1,5 +1,3 @@
-#![allow(dead_code, clippy::unwrap_used, clippy::expect_used)]
-
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
@@ -97,20 +95,6 @@ impl World {
             "expectedSequence": event["sequence"]
         });
         self.call(Method::Put, "/events", &input)
-    }
-
-    pub fn delete(&mut self, event: &Value) -> Value {
-        let input = json!({
-            "calendarId": event["calendarId"], "uid": event["uid"], "scope": "all",
-            "recurrenceId": null, "expectedSequence": event["sequence"]
-        });
-        self.call(Method::Post, "/events/delete", &input)
-    }
-
-    pub fn share(&mut self, calendar: &str, who: (&str, &str), role: &str) -> Value {
-        let wanted = json!({"id": who.0, "kind": "user", "role": role});
-        let address = format!("/calendars/{calendar}/shares");
-        self.call(Method::Put, &address, &wanted)
     }
 
     pub fn undo(&mut self, change: &Value) -> Answer {

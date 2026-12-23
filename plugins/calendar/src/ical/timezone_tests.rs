@@ -1,5 +1,3 @@
-#![allow(clippy::unwrap_used)]
-
 use super::finish::finish;
 use super::time::When;
 use super::tree::parse;

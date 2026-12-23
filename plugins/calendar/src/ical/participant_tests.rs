@@ -1,5 +1,3 @@
-#![allow(clippy::unwrap_used)]
-
 use super::model::ParticipationStatus;
 use super::read::participants;
 use super::tree::{Node, parse};
