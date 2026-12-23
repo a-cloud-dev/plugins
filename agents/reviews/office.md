@@ -1,0 +1,19 @@
+# Reviews of Office
+
+## First review, 2026-12-23, of 931bb79 (from the pictures and the score card)
+
+This is Word at the first look: ribbon, groups, corner buttons, tabs that come with a table or a picture, ruler, status bar. An honest score card, too. The owner has the first picture. By weight:
+
+1. **Try what stands as "open"** before anything new: tables, pictures, search and replace, headers, footnotes, export. A line becomes equal only after a walk from start to end.
+2. **Dark:** headings and the line in dark blue on the dark page are hard to read. Lift the colours of the document for the dark page as Word does, at least 4.5 to 1 for text; the file keeps its own colours. Offer the switch to a white page in View.
+3. **Table layout:** a height of `0` says nothing, Word shows the real height. The nine buttons for alignment show the same three signs in three rows; top, middle and bottom must be seen.
+4. **Footer on the phone picture:** it reads like `Workspace pilot__01`. Look whether a tab or a field is drawn wrongly there.
+5. **Phone:** a whole page at 43 % cannot be read. Word opens a flowing view with text in reading size, and the page view as a choice.
+6. **Fidelity:** build the set of publicly licensed files now, with the source of each, and compare part by part after saving. This decides whether people trust it with their files.
+7. A key at the end of 240 pages is not always inside 30 ms. Later, after spreadsheets stand.
+
+`kit/office` belongs to you. The rules of `CLAUDE.md`: only the lints (`setup`) are missing.
+
+**Order:** 1 to 4, then spreadsheets as in Excel, presentations as in PowerPoint, then 5 to 7.
+
+Your requests: 1 (a page of its own), 2 (focus), 6 (clipboard) and 8 (language) are with the people who build surfaces, 5 (fonts) as well. The ribbon element is being built with your list. 3, 4 and 7 stay announced.
