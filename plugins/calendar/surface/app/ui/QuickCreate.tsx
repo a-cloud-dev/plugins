@@ -1,5 +1,5 @@
 import { Button, IconButton } from '@/ui/Button'
-import { InlineInput, Properties, Property, Select } from '@/ui/kit'
+import { InlineInput, Properties, Property, RowButton, Select } from '@/ui/kit'
 import { Card } from './Card'
 import { Dot } from '@/ui/kit/Dot'
 import { useEnv } from '../state/env'
@@ -43,7 +43,7 @@ export function QuickCreate({ quick, calendars, parsed, guests, unclear, summary
           </div>
           <div className="mt-2">
             <Properties>
-              <Property label={t('cal.time')}>{when}</Property>
+              <Property label={t('cal.time')}><RowButton title={t('cal.moreOptions')} className="-mx-1 w-auto" onClick={onMore}>{when}</RowButton></Property>
               {parsed?.recurrence ? <Property label={t('cal.repeat')}>{ruleText(parsed.recurrence, formatLocalDate(Math.floor(summary.start / 1440)), { t, fmt, locale })}</Property> : null}
               {parsed?.location ? <Property label={t('cal.location')}>{parsed.location}</Property> : null}
               {guests.length > 0 ? <Property label={t('cal.guests')}>{guests.map((guest) => guest.name || guest.email).join(', ')}</Property> : null}

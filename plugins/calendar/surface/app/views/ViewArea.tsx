@@ -10,6 +10,7 @@ import { isWholeList } from '../state/range'
 import { usualMinutes } from '../state/reminders'
 import { hourHeightOf, type ViewAction, type ViewState } from '../state/viewState'
 import { workingHoursOf } from '../state/work'
+import { GridGestures } from './GridGestures'
 import type { createActions } from './pageActions'
 import { PeopleDay } from './PeopleDay'
 import { scheduleLabels, scheduleView } from './schedule'
@@ -35,40 +36,42 @@ export function ViewArea({ env, isLoaded, view, dispatch, model, actions, draft,
   }
   if (view.view === 'day' && view.findTime.open && view.findTime.people.length > 0) return <PeopleDay env={env} view={view} model={model} actions={actions} />
   return (
-    <ScheduleGrid
-      {...scheduleView(view.view, env.weekStart, env.prefs)}
-      {...(view.view === 'agenda' ? { dayCount: view.listDays } : {})}
-      listKey={view.visit}
-      onListEnd={isLoaded && !isWholeList(view.listDays) ? () => dispatch({ type: 'longerList' }) : undefined}
-      date={formatLocalDate(view.anchorDay)}
-      entries={model.entries}
-      timeZone={zone}
-      secondTimeZone={view.secondZone}
-      locale={clockLocale(env.locale, env.prefs.clock)}
-      labels={{ ...scheduleLabels(env.t), ...(isLoaded ? {} : { empty: '' }) }}
-      selectedKey={view.selectedId}
-      draft={draft ? { ...spanOfInterval(draft, zone), title: draftTitle, color: draftColor } : null}
-      suggestion={model.suggestionInterval ? spanOfInterval(model.suggestionInterval, zone) : null}
-      newColor={draftColor}
-      lanes={model.lanes}
-      workHours={workingHoursOf(env.prefs.work)}
-      weekNumbers={env.prefs.showWeekNumbers}
-      hourHeight={hourHeightOf(view.hourHeight, env.prefs.compact)}
-      slotMinutes={usualMinutes(env.prefs)}
-      onSelect={(id) => dispatch({ type: 'select', id })}
-      onOpen={actions.open}
-      onCreate={actions.createAt}
-      onChange={actions.change}
-      onDelete={(id) => {
-        const occurrence = model.occurrenceMap.get(id)
-        if (occurrence && model.editableCalendars.has(occurrence.calendarId)) actions.requestDelete(occurrence)
-      }}
-      onDate={(date) => dispatch({ type: 'goto', day: dayOfIso(date) })}
-      onOpenDay={(date) => dispatch({ type: 'gotoView', day: dayOfIso(date), view: 'day' })}
-      onAction={(id, action) => {
-        const occurrence = model.occurrenceMap.get(id)
-        if (occurrence) actions.rsvp(occurrence, action === 'accepted' ? 'accepted' : 'declined')
-      }}
-    />
+    <GridGestures view={view} dispatch={dispatch} model={model} actions={actions}>
+      <ScheduleGrid
+        {...scheduleView(view.view, env.weekStart, env.prefs)}
+        {...(view.view === 'agenda' ? { dayCount: view.listDays } : {})}
+        listKey={view.visit}
+        onListEnd={isLoaded && !isWholeList(view.listDays) ? () => dispatch({ type: 'longerList' }) : undefined}
+        date={formatLocalDate(view.anchorDay)}
+        entries={model.entries}
+        timeZone={zone}
+        secondTimeZone={view.secondZone}
+        locale={clockLocale(env.locale, env.prefs.clock)}
+        labels={{ ...scheduleLabels(env.t), ...(isLoaded ? {} : { empty: '' }) }}
+        selectedKey={view.selectedId}
+        draft={draft ? { ...spanOfInterval(draft, zone), title: draftTitle, color: draftColor } : null}
+        suggestion={model.suggestionInterval ? spanOfInterval(model.suggestionInterval, zone) : null}
+        newColor={draftColor}
+        lanes={model.lanes}
+        workHours={workingHoursOf(env.prefs.work)}
+        weekNumbers={env.prefs.showWeekNumbers}
+        hourHeight={hourHeightOf(view.hourHeight, env.prefs.compact)}
+        slotMinutes={usualMinutes(env.prefs)}
+        onSelect={(id) => dispatch({ type: 'select', id })}
+        onOpen={actions.open}
+        onCreate={actions.createAt}
+        onChange={actions.change}
+        onDelete={(id) => {
+          const occurrence = model.occurrenceMap.get(id)
+          if (occurrence && model.editableCalendars.has(occurrence.calendarId)) actions.requestDelete(occurrence)
+        }}
+        onDate={(date) => dispatch({ type: 'goto', day: dayOfIso(date) })}
+        onOpenDay={(date) => dispatch({ type: 'gotoView', day: dayOfIso(date), view: 'day' })}
+        onAction={(id, action) => {
+          const occurrence = model.occurrenceMap.get(id)
+          if (occurrence) actions.rsvp(occurrence, action === 'accepted' ? 'accepted' : 'declined')
+        }}
+      />
+    </GridGestures>
   )
 }

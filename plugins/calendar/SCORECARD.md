@@ -170,6 +170,23 @@ First visit without a cache, three times each, until the events stand: 0.7 s, wi
 
 Not measured: seconds per task against Google.
 
+## The first ten disappointments of somebody from Google
+
+Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
+
+| What disappoints | State |
+| --- | --- |
+| A right click on an event did nothing | repaired: edit, duplicate, copy, colour, delete, in the grid and in the schedule |
+| A double click only showed the card | repaired: it opens the editor |
+| The wheel did nothing in the month | repaired: one notch or one swipe is one month, `surface/ui/schedule/wheel.test.ts` |
+| "10:00 AM" in the month left no room for the title | repaired: "10am", `surface/ui/schedule/format.test.ts` |
+| The time in the small card could not be clicked | repaired: it opens the editor |
+| An export took a window and a second click | repaired: the file is saved at once, in half a second |
+| The search only finds titles | needs the core |
+| No holidays, no birthdays | needs the core |
+| Guests from outside get no invitation | needs the core |
+| No tasks beside the events | not planned |
+
 ## The largest gaps
 
 1. Guests outside of this a.cloud get no invitation.

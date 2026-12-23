@@ -51,6 +51,7 @@ export function EntryList({ days, today, items, emptyText, onOpen, onAction, onE
               {group.items.map(({ key, entry, startMs, endMs, isPast }) => (
                 <div key={`${key}@${group.day}`} className="flex items-center">
                   <RowButton
+                    data-entry={key}
                     className="min-h-row min-w-0 flex-1 flex-wrap gap-x-3 gap-y-0 px-2 py-1"
                     onClick={(event) => {
                       const rect = event.currentTarget.getBoundingClientRect()

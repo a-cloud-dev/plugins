@@ -24,3 +24,9 @@ test('the chosen clock wins over the one of the language', () => {
   expect(said('de', '12')).toEqual(['1 PM', '9:00 AM', 'true'])
   expect(said('en', 'auto')).toEqual(['1 PM', '9:00 AM', 'true'])
 })
+
+test('the month writes a time as short as it can, and leaves the 24 hours as they are', () => {
+  const said = (locale: string, time: string) => makeFormatter(locale, 'UTC').timeTight(at(time))
+  expect([said('en', '10:00'), said('en', '13:30'), said('en', '00:00')]).toEqual(['10am', '1:30pm', '12am'])
+  expect(said('de', '10:00')).toBe('10:00')
+})

@@ -178,7 +178,7 @@ export function MonthGrid(props: Props) {
                               <span className={cn('size-2 flex-none rounded-full', entry.declined || entry.state !== 'firm' ? OUTLINE : SIGNAL_BG[entry.color], isPast && 'opacity-60', props.compact && 'size-1.5')} />
                               {props.compact ? null : (
                                 <>
-                                  <span className="flex-none text-subtle">{fmt.time(startMs)}</span>
+                                  <span className="flex-none text-subtle">{fmt.timeTight(startMs)}</span>
                                   <span className="truncate font-medium">{title}</span>
                                 </>
                               )}
