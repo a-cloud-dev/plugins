@@ -82,4 +82,9 @@ export const deSettings: Record<keyof typeof enSettings, string> = {
   'cal.due.dismiss': 'Verwerfen',
   'cal.due.atStart': 'Zu Beginn',
   'cal.due.later': 'In {n} Minuten',
+  'cal.spent': 'Verbrachte Zeit',
+  'cal.spent.loading': 'Lädt …',
+  'cal.spent.hours': '{n} Std.',
+  'cal.spent.total': 'In Terminen',
+  'cal.spent.others': 'Mit anderen',
 }

@@ -80,4 +80,9 @@ export const enSettings = {
   'cal.due.dismiss': 'Dismiss',
   'cal.due.atStart': 'When it starts',
   'cal.due.later': 'In {n} minutes',
+  'cal.spent': 'Time spent',
+  'cal.spent.loading': 'Loading…',
+  'cal.spent.hours': '{n} h',
+  'cal.spent.total': 'In events',
+  'cal.spent.others': 'With others',
 }

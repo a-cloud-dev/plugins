@@ -17,6 +17,7 @@ import { CalendarShareDialog } from './CalendarShareDialog'
 import { CalendarRemindersDialog } from './CalendarRemindersDialog'
 import { MiniMonth } from './MiniMonth'
 import { signalFor } from './palette'
+import { TimeSpent } from './TimeSpent'
 import { WorldClock } from './WorldClock'
 
 type Props = {
@@ -98,6 +99,7 @@ export function Sidebar(props: Props) {
       </Button>
       <SideList title={t('cal.myCalendars')} items={entries(mine)} add={{ label: t('cal.manage.create'), onClick: () => patchManage({ target: { kind: 'create' } }) }} collapsible />
       {others.length > 0 ? <SideList title={t('cal.otherCalendars')} items={entries(others)} collapsible /> : null}
+      <TimeSpent calendars={props.calendars} anchorDay={props.anchorDay} />
       <WorldClock />
       <FilePicker ref={picker} accept=".ics,.csv,text/calendar,text/csv" onFiles={(files) => files[0] && take(files[0])} />
       {manage.sharing ? <CalendarShareDialog calendar={manage.sharing} onClose={() => patchManage({ sharing: null })} /> : null}
