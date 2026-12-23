@@ -240,3 +240,13 @@ test('tabs name their unread mail, and a conversation is moved between them', as
   await page.fire(page.find('CommandPicker', 'Move to'), 'choose', 'category:promotions')
   expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'category', value: 'promotions', talks: ['5'] } })
 })
+
+test('the absence stays on when switching it off fails', async () => {
+  const absence = { enabled: true, subject: 'Away', text: 'Back on Monday.', start: null, end: null }
+  const setup = { frame, tab: 'absence', filters: [], templates: [], subscriptions: [], absence }
+  const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en', visit: (visit) => (visit.path === '/absence' ? { errors: { call: 'Not now' } } : {}) })
+  await page.fire(page.find('Switch'), 'change', false)
+  expect(page.visits.find((visit) => visit.path === '/absence')).toMatchObject({ data: { enabled: false } })
+  expect(page.find('Switch').props.checked).toBe(true)
+  expect(page.find('Toast').props.message).toBe('Not now')
+})
