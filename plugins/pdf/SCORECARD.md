@@ -31,7 +31,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
 | Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | tried; `files.rs` |
 | Protect with a password | yes | yes, also limits for others | equal | tried: set, opened again, asked for; `files.rs` |
-| Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | also a picture of each page, up to 30 pages; no Excel | worse | pictures tried; Word and text: `files.rs` |
+| Export: Word, Excel, PowerPoint, web page, text, pictures | yes | yes; Excel has one sheet for each page, with numbers, percent and money to count on, 500 pages in 2.9 s; pictures for up to 30 pages | equal | Excel read with two other programs, pages on their side too: `surface/tests/tables.test.ts`, `workbook.test.ts`; pictures tried; Word and text: `files.rs` |
 | Compare | only in the dearer editions | choose the older version, list and marks | equal | tried |
 | Bookmarks | yes | read, add, name, move; made from headings | equal | tried |
 | Attached files | yes | read, add, remove | equal | tried; `files.rs` |
@@ -50,6 +50,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Recognise text in scans | yes | no | missing | |
 | Certificate signatures, checking them | yes | known gap: "not checked" is what it says. A signed file says so on opening and asks before the first change, with "Work on a copy"; a comment only adds to the signed bytes | missing | question tried; `fidelity.rs` |
 | Sharing, versions, review with others | yes | comes with the platform | missing | `CORE-REQUESTS.md` |
+| For screen readers and keyboard | not found | every panel and dialog, light, dark and phone: no fault found by axe-core | equal | tried; not with a real screen reader |
 | Accessibility check, preflight | yes | no | missing | |
 
 ## Clearly better

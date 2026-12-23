@@ -5,12 +5,14 @@ import { useHost, useSession } from '../host.ts'
 import { sizeOf } from '../rails/Attachments.tsx'
 import { pagePictures } from '../pictures.ts'
 import type { Bytes } from '../model.ts'
+import { spreadsheetOf } from '../spreadsheet.ts'
 import { PanelFrame } from './Panel.tsx'
 
 type Format = { as: string; extension: string; name: string; words: Words }
 
 const FORMATS: readonly Format[] = [
   { as: 'docx', extension: 'docx', name: 'Word', words: ['Text to go on writing', 'Text zum Weiterschreiben'] },
+  { as: 'xlsx', extension: 'xlsx', name: 'Excel', words: ['Tables with numbers to count on, one sheet for each page', 'Tabellen mit Zahlen zum Rechnen, ein Blatt je Seite'] },
   { as: 'pptx', extension: 'pptx', name: 'PowerPoint', words: ['One slide for each page', 'Eine Folie je Seite'] },
   { as: 'html', extension: 'html', name: 'HTML', words: ['Web page', 'Webseite'] },
   { as: 'rtf', extension: 'rtf', name: 'RTF', words: ['Rich text', 'Rich-Text'] },
@@ -24,6 +26,7 @@ const DATA: readonly Format[] = [
 
 const PICTURES: Format = { as: 'png', extension: 'png', name: 'PNG', words: ['A picture of each page', 'Ein Bild von jeder Seite'] }
 
+const PAGED = new Set([PICTURES.as, 'xlsx'])
 const MANY: Words = [`A picture of each page, for files of up to ${MOST_FILES} pages`, `Ein Bild von jeder Seite, bei Dateien mit bis zu ${MOST_FILES} Seiten`]
 
 export const stemOf = (name: string): string => name.replace(/\.pdf$/i, '')
@@ -37,12 +40,13 @@ export function ExportPanel() {
   const pages = useSession((state) => state.view.pages.length)
   const make = async ({ as, extension }: Format) => {
     setBusy(as)
+    setPage(0)
     if (as === PICTURES.as) {
       const made = await pagePictures(session, stemOf(file.name), setPage)
       if (made.length > 0) await saving.export(made, session.refuse)
       return setBusy(null)
     }
-    const bytes = await session.export(as)
+    const bytes = as === 'xlsx' ? await spreadsheetOf(session, say, setPage) : await session.export(as)
     if (bytes) await saving.export([{ name: `${stemOf(file.name)}.${extension}`, bytes }], session.refuse)
     setBusy(null)
   }
@@ -54,7 +58,7 @@ export function ExportPanel() {
           <li key={format.as}>
             <button type="button" disabled={busy !== null || (format.as === PICTURES.as && pages > MOST_FILES)} aria-busy={busy === format.as} onClick={() => void make(format)}>
               <b>{format.name}</b>
-              <small>{busy === format.as ? (busy === PICTURES.as ? say([`Page ${page} of ${pages}`, `Seite ${page} von ${pages}`]) : say(['Working…', 'Wird erstellt …'])) : say(format.as === PICTURES.as && pages > MOST_FILES ? MANY : format.words)}</small>
+              <small>{busy === format.as ? (PAGED.has(busy) && page > 0 ? say([`Page ${page} of ${pages}`, `Seite ${page} von ${pages}`]) : say(['Working…', 'Wird erstellt …'])) : say(format.as === PICTURES.as && pages > MOST_FILES ? MANY : format.words)}</small>
             </button>
           </li>
         ))}
