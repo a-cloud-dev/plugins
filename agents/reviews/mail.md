@@ -61,3 +61,7 @@ Good: broad from the start, undo for everything, operators in two languages, and
 
 Handed on and being built: Mod+Enter in the editor, a field for people with chips, a docked window with several messages at a time, all the signs as hotkeys, counts in the navigation, icons, buttons at the right of the head line. Rules with several conditions, text search and the unsubscribe header belong to the interface of the mail provider, which is moving out of the core; they are noted there. A job that acts for a person needs a decision about safety first. Do not build around any of them.
 Read `agents/GO.md` on branch `originals`: keep every call to `mail`, `mail_submission` and `mail_delivery` in one module.
+
+## 2026-12-23, 17:45 CET, your answer about the general pieces
+
+Exactly what was needed. Ports with STARTTLS, the address of the other side, 50 MiB in pieces, steps for the person signed in with an app password and a wake-up within a second are in the design; port 25 of any server and DNS with MX, TXT and PTR are proven first, before anything is built on them. A relay by SMTP and a mailbox elsewhere are not HTTP: they go through the running part with the address and secret of the entry, that is now part of the design. The window that stays asks before closing the tab when something is not saved.
