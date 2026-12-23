@@ -1,52 +1,23 @@
 import { ArrowLeft, Copy, FileOutput, FolderOpen, Info, Plus, Printer, Settings, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useWords, type Words } from '../core/words.ts'
+import { Export, type Exporting } from './Export.tsx'
 
-export type Format = { extension: string; words: Words }
 export type Place = 'info' | 'export' | 'options'
 
 type Props = {
   name: string
   back: Words
-  formats: readonly Format[]
+  exporting: Exporting
   onClose: () => void
   onHome: () => void
   onCopy: () => void
   onPrint: () => void
-  onExport: (extension: string) => Promise<void>
   options?: ReactNode
   children: ReactNode
 }
 
-function Export({ formats, onExport }: Pick<Props, 'formats' | 'onExport'>) {
-  const say = useWords()
-  const [busy, setBusy] = useState<string | null>(null)
-  return (
-    <section>
-      <h2>{say(['Export', 'Exportieren'])}</h2>
-      <p className="soft">{say(['The new file goes into the folder of your new files.', 'Die neue Datei kommt in den Ordner deiner neuen Dateien.'])}</p>
-      <ul className="formats">
-        {formats.map(({ extension, words }) => (
-          <li key={extension}>
-            <button
-              type="button"
-              disabled={busy !== null}
-              onClick={() => {
-                setBusy(extension)
-                void onExport(extension).finally(() => setBusy(null))
-              }}
-            >
-              <b>{extension.toUpperCase()}</b>
-              <span>{busy === extension ? say(['Being written…', 'Wird geschrieben …']) : say(words)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrint, onExport, options, children }: Props) {
+export function Backstage({ name, back, exporting, onClose, onHome, onCopy, onPrint, options, children }: Props) {
   const say = useWords()
   const [place, setPlace] = useState<Place>('info')
   const first = useRef<HTMLButtonElement>(null)
@@ -83,7 +54,7 @@ export function Backstage({ name, back, formats, onClose, onHome, onCopy, onPrin
       </nav>
       <div>
         <h1>{name}</h1>
-        {place === 'info' ? children : place === 'options' ? options : <Export formats={formats} onExport={onExport} />}
+        {place === 'info' ? children : place === 'options' ? options : <Export {...exporting} />}
       </div>
     </div>
   )

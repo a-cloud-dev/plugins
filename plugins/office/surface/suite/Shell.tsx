@@ -6,6 +6,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
+import type { Exporting } from '../ui/Export.tsx'
 import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
 import { Refused, TitleBar } from '../ui/Frame.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
@@ -89,6 +90,13 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     setBackstage(false)
     then?.()
   }
+  const written = (extension: string) => () => session.engine.call<Uint8Array<ArrayBuffer>>('save', `file.${extension}`)
+  const exporting: Exporting = {
+    own: { extension: file.name.split('.').pop()?.toLowerCase() ?? '', words: ['The file as it is now', 'Die Datei, wie sie jetzt ist'] },
+    formats: app.formats,
+    onExport: (extension) => saving.export(extension, written(extension)),
+    onDevice: (extension) => saving.device(extension, written(extension)),
+  }
   return (
     <HostContext value={host}>
       <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
@@ -113,7 +121,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
           <Zoom zoom={parts.zoom} onZoom={parts.onZoom} />
         </footer>
         {backstage ? (
-          <Backstage options={options ? <OptionsPage options={options} session={session} /> : undefined} name={file.name} back={app.words.back} formats={app.formats} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())} onExport={(extension) => saving.export(extension, () => session.engine.call('save', `file.${extension}`))}>
+          <Backstage options={options ? <OptionsPage options={options} session={session} /> : undefined} name={file.name} back={app.words.back} exporting={exporting} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())}>
             <Fragment key={form ? 'asking' : 'shown'}>{parts.properties}</Fragment>
           </Backstage>
         ) : null}

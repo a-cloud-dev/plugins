@@ -1,6 +1,6 @@
 # Status
 
-**Now:** server `5aec211c`, SDK `caa4e90`. The detour for windows is out, they are real forms again; all 140 were opened and confirmed by Enter and by click. Enter in Find jumps to the hit at once, in all three apps. New: Options with AutoCorrect for each person, document inspector, one icon sheet, equations in Excel, German quotation marks. Mended: AutoCorrect with fast typing, a window that stayed open without a word when a field was empty, a file that could not be loaded was called damaged, the colours of a window opened hidden behind it. Since then: the styles pane in Word, the page layout view in Excel; ninety quick arrow keys in Excel no longer raise a message; strangers, taken rights, read only and removed persons are tried on every address (`tests/rights.rs`); new pictures and texts of the listing.
+**Now:** server `5aec211c`, SDK `caa4e90`. The detour for windows is out, they are real forms again; all 140 were opened and confirmed by Enter and by click. Enter in Find jumps to the hit at once, in all three apps. New: Options with AutoCorrect for each person, document inspector, one icon sheet, equations in Excel, German quotation marks. Mended: AutoCorrect with fast typing, a window that stayed open without a word when a field was empty, a file that could not be loaded was called damaged, the colours of a window opened hidden behind it. Since then: the styles pane in Word, the page layout view in Excel; ninety quick arrow keys in Excel no longer raise a message; strangers, taken rights, read only and removed persons are tried on every address (`tests/rights.rs`); new pictures and texts of the listing; Export saves to the device too. One browser test (a table in a workbook by click) was red once and then green in some 160 runs, also six at a time; the cause is not known.
 
 **Next:** a strict review of my own against the definition of done.
 
@@ -8,5 +8,6 @@
 
 **Questions:**
 
+- The new `Ribbon` cannot take our entries drawn from the open file (transitions, charts, cell styles) nor feed the command search; the wishes are in `CORE-REQUESTS.md`. Taken as: our own ribbon stays until then.
 - A document opened directly takes 4.9 s at 20 Mbit/s without the engine kept, 3 s are allowed; from the start page 0.6 s. The rest is the size of the engine: may its fonts leave the wasm in the performance round? Taken as: not before, the number stands in the score card.
 - Compare two documents is not possible while the engine reads the second one only from a path. Taken as: left out and named, no copy of the engine.

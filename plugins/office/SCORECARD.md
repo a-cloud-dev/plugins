@@ -105,6 +105,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Header, footer, page number | equal | run "references": placeholder in the language of the person, different first page, close, page number |
 | 2 | Table of contents, footnotes, captions | equal | run "references"; `a_press_leads_from_a_footnote_back_to_the_text` |
 | 2 | Export as PDF, OpenDocument, web page, Markdown, text | equal | run "export": all six written, PDF, OpenDocument, rich text and web page opened again in LibreOffice with all words, table and picture; `an_export_lies_beside_and_is_not_a_recent_file` |
+| 2 | Save a file or an export to the device | equal | from Export with two clicks, in the own format or any other; a file nobody changed comes byte for byte; when writing took too long for the browser one more click saves it: `saving.test.ts`, browser test "a changed document goes to the device as a PDF and in its own format", walked in a real cloud |
 | 1 | Export with nothing lost | **worse** | rich text loses the footer, Markdown names a picture that does not come with it |
 | 2 | Find a command by its name | equal | `a command is found by its own words, …` |
 | 2 | Compare two documents | missing | |

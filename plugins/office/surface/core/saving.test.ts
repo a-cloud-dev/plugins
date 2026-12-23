@@ -10,7 +10,15 @@ const BYTES = new Uint8Array(1)
 function started(outcome: string, settled: Promise<unknown> = Promise.resolve()) {
   const sent: Message[] = []
   let answer: (message: Message) => void = () => undefined
+  const given: { name: string; size: number }[] = []
+  let refusals = 0
   const surface = {
+    read: () => Promise.resolve(new ArrayBuffer(7)),
+    download: (name: string, blob: Blob) => {
+      if (refusals-- > 0) return Promise.reject(new Error('only right after a click'))
+      given.push({ name, size: blob.size })
+      return Promise.resolve()
+    },
     upload: () => Promise.resolve('u1'),
     onMessage: (listener: (message: Message) => void) => {
       answer = listener
@@ -22,7 +30,7 @@ function started(outcome: string, settled: Promise<unknown> = Promise.resolve())
     },
   } as unknown as Surface
   const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)
-  return { saving, sent, last: () => sent.at(-1) }
+  return { saving, sent, given, refuse: () => (refusals = 1), last: () => sent.at(-1) }
 }
 
 beforeEach(() => void vi.useFakeTimers())
@@ -88,4 +96,26 @@ test('made letters are laid beside when the letter could not be saved', async ()
   await vi.advanceTimersByTimeAsync(10)
   await made
   expect(last()?.type).toBe('export')
+})
+
+test('a file nobody changed comes to the device as it is in the cloud', async () => {
+  const { saving, given } = started('saved')
+  expect(await saving.device('docx', () => Promise.resolve(BYTES))).toBeNull()
+  saving.changed()
+  await saving.device('docx', () => Promise.resolve(BYTES))
+  await saving.device('pdf', () => Promise.resolve(BYTES))
+  expect(given).toEqual([
+    { name: 'letter.docx', size: 7 },
+    { name: 'letter.docx', size: 1 },
+    { name: 'letter.pdf', size: 1 },
+  ])
+})
+
+test('a file that took too long to write waits for one more click', async () => {
+  const { saving, given, refuse } = started('saved')
+  refuse()
+  const give = await saving.device('pdf', () => Promise.resolve(BYTES))
+  expect(given).toEqual([])
+  await give?.()
+  expect(given).toEqual([{ name: 'letter.pdf', size: 1 }])
 })

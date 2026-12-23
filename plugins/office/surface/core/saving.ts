@@ -23,7 +23,7 @@ export class Saving {
   private answer: ((outcome: string) => void) | null = null
 
   constructor(
-    private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage'>,
+    private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage' | 'read' | 'download'>,
     private work: Work,
     writable: boolean,
   ) {
@@ -76,6 +76,16 @@ export class Saving {
   async export(extension: string, bytes: () => Promise<Bytes>): Promise<void> {
     const name = `${this.stem()}.${extension}`
     this.surface.send('export', { upload: await this.surface.upload(name, new Blob([await bytes()])), extension })
+  }
+
+  async device(extension: string, bytes: () => Promise<Bytes>): Promise<(() => Promise<void>) | null> {
+    const untouched = !this.store.get().edited && this.work.name.endsWith(`.${extension}`)
+    const blob = new Blob([untouched ? await this.surface.read('content') : await bytes()])
+    const give = () => this.surface.download(`${this.stem()}.${extension}`, blob)
+    return give().then(
+      () => null,
+      () => give,
+    )
   }
 
   async made(part: string, extension: string, bytes: Bytes): Promise<void> {

@@ -16,6 +16,7 @@ const KEPT = JSON.stringify({ switches: {}, added: [{ from: 'mfg', to: 'Mit freu
 const inside = (file) => `<!doctype html><html lang="de"><meta charset="utf-8"><style>${TOKENS}</style><body><script type="module">
 const listeners = []
 window.uploads = []
+window.given = []
 const surface = {
   data: { file: '1', name: ${JSON.stringify(file)}, kind: ${JSON.stringify(KINDS[file.split('.').pop()])}, size: 1, writable: true, person: 'Ada Muster', options: ${JSON.stringify(KEPT)} },
   theme: { dark: false, locale: 'de', tokens: {} },
@@ -26,7 +27,7 @@ const surface = {
   send: (type) => type === 'save' && setTimeout(() => listeners.forEach((heard) => heard({ type: 'saved', data: 'saved' }))),
   read: async () => (await fetch('/templates/${file}')).arrayBuffer(),
   upload: async (name, blob) => String(uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
-  open: async () => {}, download: async () => {}, print: () => {},
+  open: async () => {}, download: async (name, blob) => void given.push({ name, bytes: [...new Uint8Array(await blob.arrayBuffer())] }), print: () => {},
 }
 ;(await import(surface.assets + 'editor.js')).default(surface)
 </script>`
