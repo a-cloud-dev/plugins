@@ -1,6 +1,6 @@
 import { AppHeader, Button, Empty, FileField, IconButton, Menu, Row, Section, Spacer, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct, type Act } from '../shared/act.ts'
-import { named } from '../shared/format.ts'
+import { fill, named } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { PageTree, useRelocate } from '../shared/PageTree.tsx'
 import { reaches, type FrameData, type Space } from '../shared/types.ts'
@@ -11,16 +11,22 @@ function Import({ space, onDone }: { space: Space; onDone: () => void }) {
   const t = useT()
   const visit = useVisit()
   const [error, setError] = useState<string | undefined>()
-  const send = async (files: readonly { id: string }[]) => {
-    if (files.length === 0) return
+  const [files, setFiles] = useState<readonly { id: string }[]>([])
+  const [busy, setBusy] = useState(false)
+  const send = async () => {
+    setBusy(true)
     const [failure] = Object.values(await visit('post', `/spaces/${space.key}/import`, {}, { files: files.map((file) => file.id) }))
+    setBusy(false)
     setError(failure)
     if (failure === undefined) onDone()
   }
   return (
     <Section title={t('import')} hint={t('import.help')}>
-      <FileField label={t('import.files')} accept=".zip,.docx,.md,.markdown,.txt,.html,.htm" multiple error={error} onChange={(files) => void send(files)} />
-      <Row>
+      <FileField label={t('import.files')} accept=".zip,.docx,.md,.markdown,.txt,.html,.htm" multiple error={error} onChange={setFiles} />
+      <Row gap={2}>
+        <Button variant="filled" disabled={busy || files.length === 0} onPress={() => void send()}>
+          {files.length > 1 ? fill(t('import.many'), { n: files.length }) : t('import')}
+        </Button>
         <Button onPress={onDone}>{t('cancel')}</Button>
       </Row>
     </Section>

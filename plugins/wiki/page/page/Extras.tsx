@@ -1,4 +1,4 @@
-import { DropArea, FileField, FileLink, Hotkey, IconButton, List, ListItem, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { DropArea, FileField, FileLink, Hotkey, IconButton, List, ListItem, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, PageInfo, Reaction } from '../shared/types.ts'
@@ -48,15 +48,19 @@ export function Attachments({ page, attachments, adding, canEdit, act }: FilePro
   const t = useT()
   const visit = useVisit()
   const [error, setError] = useState<string | undefined>()
-  const [sent, setSent] = useState(0)
-  const attach = async (files: readonly { id: string }[]) => {
-    if (files.length === 0) return
-    const errors = await visit('post', `/pages/${page.id}/attachments`, {}, { files: files.map((file) => file.id) })
-    const [failure] = Object.values(errors)
+  const sent = useRef(new Set<string>())
+  const line = useRef<Promise<unknown>>(Promise.resolve())
+  const send = async (files: string[]) => {
+    const [failure] = Object.values(await visit('post', `/pages/${page.id}/attachments`, {}, { files }))
     setError(failure)
-    if (failure === undefined) setSent(sent + 1)
   }
-  const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={(files) => void attach(files)} /> : null
+  const attach = (files: readonly { id: string }[]) => {
+    const fresh = files.map((file) => file.id).filter((id) => !sent.current.has(id))
+    if (fresh.length === 0) return
+    fresh.forEach((id) => sent.current.add(id))
+    line.current = line.current.then(() => send(fresh))
+  }
+  const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={attach} /> : null
   if (attachments.length === 0 && !adding && error === undefined) return drop
   return (
     <Section title={fill(t('attach.count'), { n: attachments.length })}>
@@ -73,7 +77,7 @@ export function Attachments({ page, attachments, adding, canEdit, act }: FilePro
             {canEdit ? <IconButton icon="trash" label={fill(t('attach.delete'), { name: one.name })} onPress={() => void act.run('delete', `/attachments/${one.id}`)} /> : null}
           </Row>
         ))}
-        {canEdit && adding ? <FileField label={t('attach.add')} multiple clearing={sent} error={error} onChange={(files) => void attach(files)} /> : null}
+        {canEdit && adding ? <FileField label={t('attach.add')} multiple error={error} onChange={attach} /> : null}
       </Stack>
     </Section>
   )

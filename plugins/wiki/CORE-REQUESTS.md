@@ -65,7 +65,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 ## 8. Render, files and other plugins
 
 - **Export as PDF:** waits for `render`; `render::document` is in the SDK, the server 9628b4f1 does not answer it yet. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
-- **Text from files:** the search inside attachments reads Word, Markdown, web pages, text and CSV with the readers of the import. PDF, Excel and PowerPoint wait for `extract`; the server has such readers already, for its own search.
+- **Text from files:** the search inside attachments reads Word, Excel, PowerPoint, OpenDocument, Markdown, web pages, text and CSV by itself. PDF waits for `extract`; the server has such a reader already, for its own search.
+- **A `FileField` that says whether files are still under way.** With `multiple`, `onChange` comes after every single file, so a page that sends and clears the field at the first call silently loses the others. This happened in the wiki and can happen in every plugin. Wanted: one call when all are there, as `DropArea` does, or `pending` in it.
 - **Larger uploads:** a file for a plugin can have 64 MB (`MAX_UPLOAD_MEGABYTES`), while a stored file can have 256 MB. The export of a Confluence space with pictures is often larger. Wanted: the same limit for both, for a field that asks for it.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.
 - **Files, tasks and events inside a page**: waits for `files` and for embedding between plugins.

@@ -72,7 +72,7 @@ pub struct PageInfo {
     pub draft: bool,
     pub news_since: Option<i32>,
     pub status: Option<Status>,
-    pub me: String,
+    pub me: PersonRef,
 }
 
 #[data]
@@ -262,7 +262,10 @@ fn info(
         draft: standing.draft && role >= Role::Edit,
         news_since: standing.news_since,
         status: standing.status.clone(),
-        me: access.actor.name.clone(),
+        me: PersonRef {
+            id: access.me().to_owned(),
+            name: access.actor.name.clone(),
+        },
     }
 }
 

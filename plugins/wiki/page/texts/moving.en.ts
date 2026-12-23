@@ -1,4 +1,6 @@
 export const moving = {
+  'comments.draft': "Not sent",
+  'comments.send': "Send",
   'export.archive': "All pages as a zip archive",
   'export.archive.hint': "One file per page, in folders like the tree, with pictures and files. Links between the pages keep working, and the archive can be imported again.",
   'export.back': "Back to the space",
@@ -25,6 +27,7 @@ export const moving = {
   'export.word.good': "For Word, LibreOffice and Google Docs",
   'import.files': "Files or one zip archive",
   'import.help': "A zip archive becomes a whole tree of pages: exports of Confluence (XML or HTML), of this wiki, and folders of Markdown files. Single Word, Markdown, HTML or text files become one page each. Google Docs and LibreOffice save Word files, too.",
+  'import.many': "Import {n} files",
   'newer.help': "This draft was changed in another window. Your words here are not saved yet. Which text should stay?",
   'newer.keep': "Keep the text of this window",
   'newer.take': "Load the newer text",

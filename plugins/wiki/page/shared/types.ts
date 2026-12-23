@@ -56,7 +56,7 @@ export type PageInfo = {
   draft: boolean
   news_since: number | null
   status: Status | null
-  me: string
+  me: Person
 }
 
 export type Passage = { quote: string; block: string | null }

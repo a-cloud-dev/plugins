@@ -5,9 +5,9 @@ import type { Party } from './types.ts'
 type Kind = 'mention' | 'issue'
 type Found = { kind: Kind; query: string; hits: { id: number; label: string; text: string }[] }
 
-export function useMentions() {
+export function useMentions(people: Record<string, number> = {}) {
   const { ask } = useAsk()
-  const known = useRef(new Map<string, number>())
+  const known = useRef(new Map(Object.entries(people)))
   const [found, setFound] = useState<Found>({ kind: 'mention', query: '', hits: [] })
   const search = async ({ kind, query }: { kind: Kind; query: string }) => {
     const people = kind === 'mention' ? await ask<Party[]>(`/find/people?q=${encodeURIComponent(query)}`, []) : []

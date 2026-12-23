@@ -65,7 +65,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 
 | Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
 | --- | --- | --- | --- | --- |
-| 3 | Comments with replies, resolve, reopen, edit, delete | d | equal | run 5, `comments_form_threads_that_are_resolved_and_reopened` |
+| 3 | Comments with replies, resolve, reopen, edit, delete | d | equal | run 5, `comments_form_threads_that_are_resolved_and_reopened`. A comment, an answer or a change that was not sent waits with its passage and its mentions when the panel is closed, the page is left or loaded again, with a mark "Not sent": run "half", "an unsent note is kept once and the oldest give way" in `page/page.test.ts`. Closing the tab loses it (CR 3) |
 | 3 | Comment on a passage | d | equal | select words, press the button above them, write. The words are marked in the text, a click on them opens their comment first. Run "passage", `page/reading.test.ts`, `comments_form_threads_that_are_resolved_and_reopened` |
 | 1 | Comment on a picture | d | **worse** | a comment can be about the page, not about a picture in it: CR 3 |
 | 3 | Mention people | t | equal | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
@@ -74,7 +74,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 2 | Watch a page or a space | j | equal | one key, `w`, as there |
 | 2 | Labels | l | equal | run 6 |
 | 2 | Reactions | o | equal | six kinds, on pages and on comments, for everyone who may read them: `whoever_reads_a_comment_can_react_to_it` |
-| 2 | Attachments | b | equal | run "attach". A file can be dropped on the page |
+| 2 | Attachments | b | equal | run "attach". A file can be dropped on the page. Five files chosen at once arrive, all of them, run "several" |
 | 1 | Reading time | u | equal | from two minutes on, `page/page.test.ts` |
 | 1 | Who has seen a page, and how often | u | **missing on purpose** | it watches colleagues while they read. There it needs a paid plan |
 
@@ -87,7 +87,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Home: go on where one stopped, news, drafts, starred | p, e | equal | visited pages with space and time, own tasks, then what others changed, drafts, starred pages. `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else`. Below that, three tabs like there: new for me, people I follow, popular (where most people reacted or commented in two weeks; who only read a page is never counted). Following is one entry in the menu of a page or one word on the overview, and tells of new pages. `following_somebody_shows_their_pages_and_tells_of_new_ones`, `popular_pages_come_by_reactions_and_comments_and_never_by_who_read_them`. There the feed can also be edited as a page of the company |
 | 3 | Home page of a space | q | **better** | cover, description, pages, recently changed and who looks after it stand there at once; there one builds it from macros. `the_home_page_shows_the_space_its_changes_and_who_looks_after_it`. There it is freer |
 | 2 | Search over the whole site | e | equal | run "global search", also for those who are in through everyone |
-| 1 | Search inside files | e | **worse** | Word, Markdown, web pages, text and CSV, read a moment after they are attached; the result shows the passage: `words_inside_files_are_found_by_those_who_may_see_the_page`, run "papers". With 10,000 files of 1,040 words each 60 to 90 ms, the middle of 15. PDF, Excel and PowerPoint are not read: CR 8 |
+| 1 | Search inside files | e | **worse** | Word, Excel, PowerPoint, OpenDocument (text, sheet, slides), Markdown, web pages, text and CSV, read a moment after they are attached; the result shows the passage: `words_inside_files_are_found_by_those_who_may_see_the_page`, `words_in_workbooks_slides_and_open_documents_are_found`, run "papers". Files written by LibreOffice were tried, too. The first 200,000 letters of a file count; a workbook with 780,000 cells is read that far, and a file that takes more than the server allows stays without words and holds nothing up. With 10,000 files of 1,040 words each 60 to 90 ms, the middle of 15. PDF is not read: CR 8 |
 
 ### Spaces and rights
 

@@ -1,6 +1,6 @@
 # Wiki, 2026-12-23
 
-**Now:** the three points of the review of 8191363 are mended: a page that was never published has a room too, with only its author in the guard, and where no room is possible a save never replaces a newer one silently; the export has a row for each format; the status is a quiet sign under the title. writing together works: one shared draft per page in a guarded room, published by anyone who may edit, versions name everybody. Tried with 30 editors, a restart of the server, a right taken away while typing. `SCORECARD.md`, section 8, has the proofs and three limits. Pages and spaces are exported as Word files, made by the plugin itself. The search finds words inside Word, text and web files. A cover is uploaded and moved on the page; the pictures of the store are new. The ten most frequent tasks were walked once more with the new editor.
+**Now:** a walk through what is used less found two losses, both mended: several files chosen at once in "Attach file" or in the import, of which only the first arrived, and comments not sent yet, which were gone when the panel closed or the page was left. The first one can hit every plugin with `FileField multiple`, see `CORE-REQUESTS.md`, section 8. The search now also finds words inside Excel, PowerPoint and OpenDocument files; the plugin reads them itself.
 
 **Next:** marked words and ticked rows as soon as the pair is there.
 

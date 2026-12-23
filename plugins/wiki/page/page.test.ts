@@ -2,6 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { offered } from './page/Templates.tsx'
+import { kept, type Note } from './page/Write.tsx'
 import { withForms } from './screens/Search.tsx'
 import { boxes, minutes, paragraph, text } from './shared/doc.ts'
 import type { TemplateRow } from './shared/types.ts'
@@ -42,4 +43,12 @@ test('other forms of a word come after the pages found and before the comments',
     [4, null],
     [3, 9],
   ])
+})
+
+test('an unsent note is kept once and the oldest give way', () => {
+  const note = (id: string, text: string): Note => ({ id, doc: { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] }, people: {}, about: null })
+  const twice = kept(kept([], note('a', 'half')), note('a', 'half a thought'))
+  expect(twice).toEqual([note('a', 'half a thought')])
+  const many = Array.from({ length: 25 }, (_, n) => note(String(n), 'words')).reduce<Note[]>(kept, [])
+  expect(many.map((one) => one.id)).toEqual(Array.from({ length: 20 }, (_, n) => String(n + 5)))
 })
