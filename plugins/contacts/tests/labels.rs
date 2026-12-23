@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Kit, is_refused};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Kit, is_refused};
 
 fn labels(kit: &mut Kit) -> Value {
     kit.props("/")["frame"]["labels"].clone()

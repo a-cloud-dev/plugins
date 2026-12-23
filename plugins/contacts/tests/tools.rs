@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Kit, card, is_refused};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Kit, card, is_refused};
 
 fn import(kit: &mut Kit, name: &str, text: &str, label: &str) -> Value {
     kit.app

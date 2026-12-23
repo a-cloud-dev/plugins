@@ -1,9 +1,7 @@
-mod kit;
-
+use crate::kit::{Kit, card};
 use acloud::collections::Role;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-use kit::{Kit, card};
 
 const GONE: &str = "This contact is gone, or you may not change it any more";
 
@@ -132,7 +130,7 @@ fn address_books_are_made_shared_with_a_group_and_deleted() {
     kit.ada();
     assert_eq!(kit.names(&format!("/?book={id}")), ["Ida Lund", "Mia Moor"]);
     let wrong = kit.delete(&format!("/books/{id}"), json!({"name": "harbor"}));
-    assert!(kit::is_refused(&wrong));
+    assert!(crate::kit::is_refused(&wrong));
     assert_eq!(
         kit.delete(&format!("/books/{id}"), json!({"name": "Harbour"})),
         Answer::Done

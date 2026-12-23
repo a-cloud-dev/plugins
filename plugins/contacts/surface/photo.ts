@@ -12,7 +12,7 @@ const STEP = 10
 const STYLE = `
   body { margin: 0; font: 14px/1.5 Inter, sans-serif; color: var(--foreground); background: var(--background); }
   main { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 4px; min-height: 390px; box-sizing: border-box; justify-content: center; }
-  main.over { outline: 2px dashed var(--primary); outline-offset: -4px; border-radius: 12px; }
+  main.over { outline: 2px dashed var(--primary); outline-offset: -4px; border-radius: 8px; }
   canvas { width: ${VIEW}px; height: ${VIEW}px; border-radius: 50%; cursor: grab; touch-action: none; background: var(--muted); }
   canvas:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: 2px; }
   button { font: inherit; font-weight: 500; padding: 7px 14px; border-radius: 8px; border: 1px solid var(--border); background: var(--background); color: inherit; cursor: pointer; }

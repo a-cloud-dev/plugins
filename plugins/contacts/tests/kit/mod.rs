@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use acloud::collections::{self, Batch, Kind, Role};
 use acloud::http::Method;
 use acloud::pages::Answer;
@@ -41,11 +39,6 @@ impl Kit {
 
     pub fn ben(&mut self) -> &mut Self {
         self.app.sign_in("2", "Ben Cole");
-        self
-    }
-
-    pub fn cleo(&mut self) -> &mut Self {
-        self.app.sign_in("3", "Cleo Diaz");
         self
     }
 

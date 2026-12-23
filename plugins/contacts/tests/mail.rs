@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::Kit;
 use acloud::mail::Draft;
 use acloud::serde_json::{Value, json};
-use kit::Kit;
 
 fn writes(kit: &mut Kit, to: &[&str], subject: &str) {
     kit.app

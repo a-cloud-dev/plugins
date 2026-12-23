@@ -143,7 +143,7 @@ Two are above 100 ms. Merge suggestions compare 32,540 keys at every visit. Labe
 
 ## Checked
 
-`acloud-plugin check`, `test` (66 tests against PostgreSQL 17) and `build` are green, 23 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (66 tests against PostgreSQL 17) and `build` are green, 23 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: pictures of the loading state and a run with a screen reader.
 

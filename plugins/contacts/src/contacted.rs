@@ -80,7 +80,7 @@ fn circle(books: &Books, saved: bool) -> Result<Circle> {
             last: one.last,
         });
     }
-    shown.sort_by(|a, b| (b.count, b.last).cmp(&(a.count, a.last)));
+    shown.sort_by_key(|one| std::cmp::Reverse((one.count, one.last)));
     shown.truncate(MOST_SHOWN);
     Ok(Circle {
         known: true,

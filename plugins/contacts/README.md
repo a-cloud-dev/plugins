@@ -31,6 +31,7 @@ acloud-plugin dev
 ```
 
 ```bash
+cargo run -q --manifest-path ../../../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root .
 acloud-plugin check && acloud-plugin test && acloud-plugin build
 ```
 

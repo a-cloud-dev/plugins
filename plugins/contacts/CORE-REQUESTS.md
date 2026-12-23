@@ -79,6 +79,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 ## 13. Small ones
 
 - **Fault:** a sequence loses against a single key with the same last letter. With `c` and `g c` on one page, `g` then `c` runs `c`; with `s` and `g s` it starred a contact instead of opening a page. `useHotkeyDispatcher` takes the first match of the list; a waiting sequence should win. Until then this app uses last letters that stand for nothing alone.
+- Two `index(…)` in one `#[table(…)]` that share a column make clippy warn about a "duplicated attribute". It is a false alarm, and with `allow_attributes` denied a plugin cannot answer it.
 - `Hotkey` with `escape` does nothing while a field has the focus, so a form cannot be left by a key while typing. Wanted: `global` for keys of a plugin, as for `mod+enter`, or the first `escape` leaves the field.
 - Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.
 - `useLocale()` for dates, instead of finding the language through a text.

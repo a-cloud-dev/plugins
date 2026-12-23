@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Kit, card, value};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Kit, card, value};
 
 fn undo(kit: &mut Kit) -> Value {
     let step = kit.props("/")["frame"]["undo"]["step"].clone();

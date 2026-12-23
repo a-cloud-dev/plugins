@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Kit, card, is_refused};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Kit, card, is_refused};
 
 fn named(name: &str) -> Value {
     json!({"name": name})
