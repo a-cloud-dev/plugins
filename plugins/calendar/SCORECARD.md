@@ -21,6 +21,8 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Several calendars shown and hidden, own colours (37095) | 3 | equal | `tests/people.rs::hidden_calendars_and_settings_belong_to_one_person`, `…a_shared_calendar_has_a_colour_of_its_own…` |
 | Search with fields for what, who, where, without, dates (37176) | 2 | worse | Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
 | Print (41067) | 1 | missing | |
+| Events filled with the colour of their calendar, open, declined and past ones look different | 3 | equal | Text on every colour has at least 4.5:1 in both themes: `surface/ui/theme/entryFill.test.ts`, `surface/ui/schedule/chip.test.ts`; **B** |
+| 12 or 24 hours | 2 | worse | One clock everywhere, but it follows the language; Google has a setting. `surface/ui/kit/dateText.test.ts` |
 | Dark theme, density (15240542, 15619910) | 2 | worse | Dark: **B**. No choice of density |
 | Without a connection (1340696) | 1 | missing | |
 | Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |

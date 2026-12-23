@@ -17,8 +17,11 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Missing | Why | Could look like |
 | --- | --- | --- |
 | Time grid | Week, day and month are the app. The host has them as `ui/ScheduleGrid`. | `Schedule` with the properties of `ScheduleGridProps`: `view, columns, items, busy, onCreate, onMove, onResize, onOpen` |
-| Small month | Jumping to a date. | `MonthPicker value marked weekNumbers onChange` |
-| Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` is a link. | `NavItem checked onCheck colour actions` |
+| Small month in the side bar | Jumping to a date. Until then it opens from the title of the view. | `MonthPicker value marked weekNumbers onChange`, allowed as a child of `Page` beside `NavSection` |
+| Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` only is a link. Until then the calendars stay in a side bar of the page's own, closed at the start. | `NavItem checked onCheck actions onAction`, with `colour` beside the tick |
+| A surface hears whether the page is dark | With a dark system theme `app.html` sets `data-theme` on load but not the class `dark`, which `surfaceTheme()` reads, so `theme.dark` is false beside dark tokens. `surface/host/theme.ts` looks at the background instead. | `dark: document.documentElement.dataset.theme === 'dark'` in `ui/hooks/surfaceEnvironment.ts` |
+| Side bar entries that act | "Find a time" has to be a link to `/?find=n` that counts up, so that a second press is heard. | `NavItem onPress pressed` instead of `to` |
+| A button in the head of a section | "New calendar" beside "My calendars". | `NavSection action={{ icon, label }} onAction` |
 | Time of day | The host has `ui/kit/TimeField`. | `TimeField` |
 | Message with a way back | "Event moved. Undo" is how a calendar forgives. `Toast` has no action. | `Toast action={{ label, onPress }}` |
 | `Hotkey` for `mod+z`, `delete` and the arrows | Keys work in the surface only while it has the focus. | the same names as today |
