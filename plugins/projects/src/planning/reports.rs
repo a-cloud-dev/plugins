@@ -34,6 +34,7 @@ pub struct FlowPoint {
 
 #[acloud::data]
 pub struct VelocityBar {
+    pub id: i64,
     pub sprint: String,
     pub committed: f64,
     pub completed: f64,
@@ -247,6 +248,7 @@ fn velocity(project: i64) -> Result<Vec<VelocityBar>> {
     Ok(closed
         .into_iter()
         .map(|s| VelocityBar {
+            id: s.id.get(),
             sprint: s.name,
             committed: s.committed_points.unwrap_or(0.0),
             completed: s.completed_points.unwrap_or(0.0),
@@ -261,13 +263,17 @@ fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
         None => Vec::new(),
     };
     let done = issues.iter().filter(|i| i.resolved_at.is_some()).count();
+    let carried = match &sprint {
+        Some(sprint) => insight::carried(sprint, &issues)?,
+        None => 0,
+    };
     let outcome = match (&sprint, asked.kind.as_str()) {
         (Some(sprint), "sprint") => Some(insight::outcome(sprint, &issues)?),
         _ => None,
     };
     Ok(Report {
         sprint_done: done as i64,
-        sprint_open: (issues.len() - done) as i64,
+        sprint_open: (issues.len() - done) as i64 + carried,
         burndown: match &sprint {
             Some(sprint) => burndown(sprint, &issues)?,
             None => Vec::new(),

@@ -143,16 +143,28 @@ pub fn ids(wanted: &Wanted<'_>, visible: &Visible) -> Result<(Vec<i64>, i64)> {
     Ok((found.into_iter().map(|(id, _)| id).collect(), total))
 }
 
-pub fn grouped(query: &str, group: &str, visible: &Visible) -> Result<Vec<(String, i64)>> {
+pub const SPREADS: [&str; 3] = ["labels", "component", "fixVersion"];
+
+type Counted = (Vec<(String, i64)>, i64);
+
+pub fn grouped(query: &str, group: &str, visible: &Visible) -> Result<Counted> {
     let compiled = compile::compile(&parse::parse(query)?, visible)?;
     let Some(clause) = single(compiled.clauses, visible)? else {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), 0));
     };
-    acloud::db::statement(sql::GROUPED)
+    let spreads = SPREADS.contains(&group);
+    let text = if spreads { sql::SPREAD } else { sql::GROUPED };
+    let counted: Vec<(String, i64)> = acloud::db::statement(text)
         .bind(visible.sight_of(clause.projects()))
         .bind(Json(clause.parameter()))
         .bind(group.to_owned())
-        .rows()
+        .rows()?;
+    let total = if spreads {
+        count(&clause, visible)?
+    } else {
+        counted.iter().map(|(_, issues)| issues).sum()
+    };
+    Ok((counted, total))
 }
 
 pub fn crossed(

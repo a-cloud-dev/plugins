@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use super::{GadgetView, view};
 use crate::access;
-use crate::search;
+use crate::search::{self, run};
 use crate::tables::{Dashboard, Gadget, NewDashboard, NewGadget};
 use crate::{dates, fail, input};
 
@@ -66,13 +66,20 @@ struct Checked {
 
 fn group(wanted: Option<&str>) -> Result<Option<String>> {
     match wanted.unwrap_or("status") {
-        word @ ("status" | "priority" | "assignee" | "type" | "project") => {
+        word @ ("status" | "priority" | "assignee" | "type" | "project" | "sprint") => {
             Ok(Some(word.to_owned()))
         }
         _ => Err(fail::invalid(
-            "Group by status, priority, assignee, type or project.",
-            "Bitte nach Status, Priorität, Zuständigen, Typ oder Projekt gruppieren.",
+            "Issues cannot be grouped by this field here.",
+            "Nach diesem Feld lassen sich Vorgänge hier nicht gruppieren.",
         )),
+    }
+}
+
+fn parted(wanted: Option<&str>) -> Result<Option<String>> {
+    match wanted {
+        Some(word) if run::SPREADS.contains(&word) => Ok(Some(word.to_owned())),
+        _ => group(wanted),
     }
 }
 
@@ -89,7 +96,7 @@ fn checked(input: &GadgetInput) -> Result<Checked> {
     let (group_by, across) = match input.kind.as_str() {
         "list" | "trend" | "sprint" | "burndown" | "age" | "resolution" | "releases"
         | "activity" | "note" => (None, None),
-        "count" => (group(input.group_by.as_deref())?, None),
+        "count" | "ring" => (parted(input.group_by.as_deref())?, None),
         "matrix" => (
             group(input.group_by.as_deref())?,
             group(Some(input.across.as_deref().unwrap_or("assignee")))?,

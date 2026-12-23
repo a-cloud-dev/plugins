@@ -108,6 +108,7 @@ macro_rules! group {
             $by,
             r#" WHEN 'status' THEN st."name" WHEN 'type' THEN ty."name"
     WHEN 'priority' THEN cast(i."priority" AS text) WHEN 'project' THEN p."name"
+    WHEN 'sprint' THEN coalesce((SELECT s."name" FROM "sprint" s WHERE s."id" = i."sprint_id"), '')
     ELSE coalesce(i."assignee_id", '') END"#
         )
     };
@@ -161,6 +162,23 @@ pub const GROUPED: &str = concat!(
     scope!(),
     matching!("$2"),
     " GROUP BY 1 ORDER BY 2 DESC, 1"
+);
+
+pub const SPREAD: &str = concat!(
+    r#"WITH "hit" AS (SELECT i."id", i."labels""#,
+    described!(),
+    scope!(),
+    matching!("$2"),
+    r#"), "part" AS (
+    SELECT jsonb_array_elements_text(CASE WHEN "labels" = '[]' THEN '[""]'::jsonb ELSE "labels" END) AS "word"
+      FROM "hit" WHERE $3 = 'labels'
+    UNION ALL SELECT c."name" FROM "issue_component" b JOIN "component" c ON c."id" = b."component_id"
+      WHERE $3 = 'component' AND b."issue_id" IN (SELECT "id" FROM "hit")
+    UNION ALL SELECT '' FROM "hit" WHERE $3 = 'component' AND "id" NOT IN (SELECT "issue_id" FROM "issue_component")
+    UNION ALL SELECT f."name" FROM "issue_version" v JOIN "fix_version" f ON f."id" = v."version_id"
+      WHERE $3 = 'fixVersion' AND v."issue_id" IN (SELECT "id" FROM "hit")
+    UNION ALL SELECT '' FROM "hit" WHERE $3 = 'fixVersion' AND "id" NOT IN (SELECT "issue_id" FROM "issue_version"))
+  SELECT "word", count(*) FROM "part" GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 2000"#
 );
 
 pub const AGES: &str = concat!(

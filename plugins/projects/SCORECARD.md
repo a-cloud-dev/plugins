@@ -94,7 +94,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Epic and version report. *View and understand the epic report* | 1 | equal | `tests/gathered.rs`, B: with the day it may be ready |
 | Epic and release burndown. *View and understand the epic burndown report*°, *What is the release burndown report*° | 1 | equal | `tests/upkeep.rs`, B: per sprint what was done and what was left, in the report of the epic and of the release; 68 ms with 10,000 issues, slowest 86; `8-epic-burndown` |
 | Working days. *Configure working days*° | 2 | equal | `tests/upkeep.rs`, `src/project/workdays.rs`, B: days of the week and single holidays; the ideal line stays level on them, cycle and lead time leave them out. Per project instead of per board |
-| Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | equal | `tests/dashboards.rs`, `tests/gadgets.rs`, `page/ahead.test.ts`, `page/choice.test.ts`, B: shared, each sees only their own issues. Eleven kinds of gadget: list, count, count by two fields, created and resolved, sprint progress, burndown, releases ahead, what happened last, age of open issues, time to resolve, text; `15-gadgets`. Of the gadgets of Jira Cloud missing: heat map of labels, time in status, calendar, bubble chart; the last two wait for elements |
+| Dashboards, wallboard. *Create and manage dashboards*, *Set up a wallboard* | 2 | equal | `tests/dashboards.rs`, `tests/gadgets.rs`, `page/ahead.test.ts`, `page/choice.test.ts`, B: shared, each sees only their own issues. Twelve kinds of gadget: list, count as bars or as a ring (by status, priority, person, type, project, sprint, label, component or version), count by two fields, created and resolved, sprint progress, burndown, releases ahead, what happened last, age of open issues, time to resolve, text; `15-gadgets`, `34-rings-on-a-dashboard`. Every part of a chart leads to its issues. Of the gadgets of Jira Cloud missing: time in status, calendar, bubble chart; the last two wait for elements |
 | Own work. *What is the For you page*° | 3 | equal | `tests/waiting.rs`, `page/upkeep.test.ts`, B as another person: comments waiting for an answer, overdue and due within 7 days, assigned, recently viewed; `8-your-work`. No approvals, there are none here |
 | Notices and quiet kinds. *Customize notifications in team-managed spaces* | 3 | equal | `tests/surfaces.rs`, `tests/quiet.rs`, B |
 
@@ -387,6 +387,19 @@ Walked on 2026-12-23 on server 5aec211c, with the tasks of a working day.
 | The menu of a row in the backlog only moves it | true, further actions would stand as signs beside it, five at most (core) |
 | The bar for chosen issues pushes the list down | true, needs a bar that floats (core) |
 
+The second walk, as the lead of a project, on the same day:
+
+| Seen | State |
+| --- | --- |
+| Starting a sprint asks for two dates, not for a duration | fixed: 1 to 4 weeks or own dates, the end follows the start |
+| Completing a sprint closes the dialog and leads nowhere | fixed: what was done, where the rest went, and "Open sprint report" |
+| The report of a completed sprint said "0 open" above a list of four unfinished issues | fixed: a mistake of ours, what was moved on at the end counts, `tests/workflow.rs` |
+| No pie of issues on the dashboard, the best known gadget | fixed: a ring, `34-rings-on-a-dashboard` |
+| Bars and parts of a gadget cannot be pressed | fixed: each leads to its issues |
+| Gadgets count by five fields only, not by label, component, version or sprint | fixed, `tests/gadgets.rs`; over 10,000 issues 80 ms at most, a dashboard of five 87 ms |
+| A sprint in the velocity chart leads nowhere | fixed: to its report |
+| An empty velocity report does not say what it waits for | fixed |
+
 ## What each role can do, tried on the real server
 
 Every main action was sent as a member and as a viewer, not only the pages opened.
@@ -401,6 +414,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A second walk, as the lead of a project.
+1. A third walk, as a new person who is handed a project without a word.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

@@ -1,11 +1,12 @@
-import { Button, Callout, DateField, Dialog, Form, Select, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Form, Row, Select, Text, TextField, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
-import { useAct } from './act.ts'
-import { post } from './generated.ts'
-import { DAY_SECONDS, dayOf, useText } from './model.ts'
+import { useAct, useTurn } from './act.ts'
+import { get, post } from './generated.ts'
+import { DAY_SECONDS, dayOf, usePlural, useText } from './model.ts'
 import type { Sprint } from './types.ts'
 
 const SPRINT_DAYS = 14
+const WEEKS = [1, 2, 3, 4]
 const NEW = 'new'
 const START_HOUR = 9 * 3600
 
@@ -13,8 +14,8 @@ export type Asked = { kind: 'start' | 'complete' | 'edit' | 'remove'; sprint: Sp
 
 type DialogProps = { asked: Asked; others: Sprint[]; running: string[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onRemove?: () => void; onClose: () => void }
 
-function day(offset: number): string {
-  return new Date((Math.floor(Date.now() / 1000) + offset * DAY_SECONDS) * 1000).toISOString().slice(0, 10)
+function day(offset: number, from = Math.floor(Date.now() / 1000)): string {
+  return new Date((from + offset * DAY_SECONDS) * 1000).toISOString().slice(0, 10)
 }
 
 export function seconds(date: string): number | null {
@@ -24,6 +25,7 @@ export function seconds(date: string): number | null {
 
 function Start({ asked, running, path, back, onClose }: DialogProps) {
   const t = useText()
+  const plural = usePlural()
   const { act, error } = useAct()
   const [name, setName] = useState(asked.sprint.name)
   const [goal, setGoal] = useState(asked.sprint.goal)
@@ -31,6 +33,15 @@ function Start({ asked, running, path, back, onClose }: DialogProps) {
   const [end, setEnd] = useState(() => (asked.sprint.endsAt ? dayOf(asked.sprint.endsAt) : day(SPRINT_DAYS)))
   const from = seconds(start)
   const to = seconds(end)
+  const weeks = from === null || to === null ? '' : (WEEKS.find((count) => to - from === count * 7 * DAY_SECONDS)?.toString() ?? '')
+  const last = (length: string) => {
+    if (length !== '' && from !== null) setEnd(day(Number(length) * 7, from))
+  }
+  const begin = (date: string) => {
+    const next = seconds(date)
+    setStart(date)
+    if (next !== null && weeks !== '') setEnd(day(Number(weeks) * 7, next))
+  }
   const submit = async () => {
     if (from === null || to === null) return
     if (await act('post', post(path), { sprint: { op: 'start', id: asked.sprint.id, name, goal, startsAt: from, endsAt: to }, back })) onClose()
@@ -40,7 +51,8 @@ function Start({ asked, running, path, back, onClose }: DialogProps) {
       {running.length > 0 ? <Callout tone="info">{t('prj.sprint.alsoRunning', { names: running.join(', ') })}</Callout> : null}
       <TextField label={t('prj.sprint.name')} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} value={goal} multiline onChange={setGoal} />
-      <DateField label={t('prj.sprint.starts')} value={start} onChange={setStart} />
+      <Select label={t('prj.closing.length')} value={weeks} options={[...WEEKS.map((count) => ({ value: String(count), label: plural('prj.closing.weeks', count) })), { value: '', label: t('prj.closing.own') }]} onChange={last} />
+      <DateField label={t('prj.sprint.starts')} value={start} onChange={begin} />
       <DateField label={t('prj.sprint.ends')} value={end} onChange={setEnd} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Buttons label={t('prj.sprint.start')} disabled={from === null || to === null || to < from || name.trim() === ''} onClose={onClose} />
@@ -51,11 +63,27 @@ function Start({ asked, running, path, back, onClose }: DialogProps) {
 function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
   const t = useText()
   const { act, error } = useAct()
+  const visit = useTurn()
   const [target, setTarget] = useState('')
+  const [closed, setClosed] = useState<DialogProps['counts'] | null>(null)
   const submit = async () => {
     const intoNew = target === NEW
     const moveTo = target === '' || intoNew ? null : Number(target)
-    if (await act('post', post(path), { sprint: { op: 'complete', id: asked.sprint.id, moveTo, intoNew }, back })) onClose()
+    if (await act('post', post(path), { sprint: { op: 'complete', id: asked.sprint.id, moveTo, intoNew }, back })) setClosed(counts)
+  }
+  if (closed !== null) {
+    const place = target === '' ? t('prj.backlog.title') : target === NEW ? t('prj.sprint.newOne') : (others.find((sprint) => String(sprint.id) === target)?.name ?? '')
+    const report = `${path.replace(/sprints$/, 'reports')}?kind=sprint&sprint=${asked.sprint.id}` as `/${string}/reports`
+    return (
+      <>
+        <Text>{t('prj.closing.done', { name: asked.sprint.name, done: closed.done })}</Text>
+        {closed.open > 0 ? <Text tone="muted">{t('prj.closing.moved', { open: closed.open, place })}</Text> : null}
+        <Row gap={2} align="end">
+          <Button variant="text" onPress={onClose}>{t('prj.closing.close')}</Button>
+          <Button variant="filled" onPress={() => void visit('get', get(report))}>{t('prj.closing.report')}</Button>
+        </Row>
+      </>
+    )
   }
   return (
     <Form onSubmit={() => void submit()}>

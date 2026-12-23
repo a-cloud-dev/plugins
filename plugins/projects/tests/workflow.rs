@@ -252,16 +252,18 @@ fn the_sprint_report_tells_what_was_done_left_added_and_removed() {
             .unwrap()
             .contains(&json!(ids[2]))
     );
+    std::thread::sleep(std::time::Duration::from_millis(1100));
     w.send(&format!("/sprint/{sprint}/complete"), json!({}));
     let renamed = json!({"name": "First voyage"});
     w.put(&format!("/sprint/{sprint}"), renamed);
+    for kind in ["sprint", "burndown"] {
+        let report = w.read(&format!("/REP/reports?kind={kind}&sprint={sprint}"));
+        let counted = (&report["sprintDone"], &report["sprintOpen"]);
+        assert_eq!(counted, (&json!(1), &json!(2)), "{kind}");
+    }
     let outcome = w.read(&format!("/REP/reports?kind=sprint&sprint={sprint}"))["outcome"].clone();
-    let open = keys(&outcome["open"]);
-    assert!(
-        ["REP-2", "REP-3"]
-            .iter()
-            .all(|key| open.contains(&(*key).to_owned()))
-    );
+    assert_eq!(keys(&outcome["open"]), ["REP-2", "REP-3"]);
+    assert_eq!(keys(&outcome["removed"]), ["REP-4"]);
 }
 
 #[test]

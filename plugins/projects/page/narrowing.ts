@@ -1,3 +1,4 @@
+import { priorityOf } from './model.ts'
 import { FIELDS } from './suggest.ts'
 
 export const NARROWED = ['status', 'type', 'assignee', 'priority', 'labels'] as const
@@ -66,6 +67,16 @@ export function writeQuery({ chosen, words, rest, order }: Query): string {
   const alone = choices.length === 0 && rest === ''
   const text = words === '' ? [] : [alone && !LOOKS_WRITTEN.test(words) ? words : `text ~ ${JSON.stringify(words)}`]
   return [[...text, ...(rest === '' ? [] : [rest]), ...choices].join(' AND '), order].filter(Boolean).join(' ')
+}
+
+export function narrowed(query: string, parts: [string | null, string | undefined][]): string {
+  const read = readQuery(query)
+  const added = parts.flatMap(([field, value]) => {
+    if (field === null || value === undefined) return []
+    if (value === '') return [`${field} is empty`]
+    return [`${field} = ${quoted(field === 'priority' ? priorityOf(Number(value)).key.split('.').at(-1)! : value)}`]
+  })
+  return writeQuery({ ...read, rest: [read.rest, ...added].filter(Boolean).join(' AND ') })
 }
 
 export const isWritten = (text: string): boolean => LOOKS_WRITTEN.test(text)

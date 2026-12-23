@@ -189,7 +189,7 @@ export type Report = {
   sprintOpen: number
   burndown: { at: number; remaining: number | null; ideal: number; scope: number | null; done: number | null }[]
   flow: { at: number; todo: number; progress: number; done: number }[]
-  velocity: { sprint: string; committed: number; completed: number }[]
+  velocity: { id: number; sprint: string; committed: number; completed: number }[]
   throughput: { at: number; created: number; resolved: number }[]
   outcome: { done: IssueRow[]; open: IssueRow[]; removed: IssueRow[]; added: number[] } | null
   cycle: { count: number; average: number; median: number; most: number; issues: Closed[] } | null

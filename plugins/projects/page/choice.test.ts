@@ -194,3 +194,50 @@ test('an issue is created with files, a day and points, and can be opened from t
   expect(page.visits.at(-1)?.path).toBe('/WEB/issues/WEB-9')
   page.close()
 })
+
+test('a part of a ring or a bar leads to its issues, also by two fields and without a person', async () => {
+  const blank = { total: 3, issues: [], buckets: [], columns: [], lines: [], weeks: [], sprints: [], burndown: [], days: [], ahead: [], changes: [], error: null }
+  const gadget = (id: number, kind: string, query: string, groupBy: string, across: string | null) => ({ id, title: kind, kind, query, groupBy, across })
+  const gadgets = [
+    { ...blank, gadget: gadget(1, 'ring', 'project = WEB OR project = OPS ORDER BY due ASC', 'priority', null), buckets: [{ label: '4', count: 2 }, { label: '3', count: 1 }] },
+    { ...blank, gadget: gadget(2, 'matrix', 'pier lamp', 'assignee', 'status'), columns: ['In Progress', 'Done'], lines: [{ label: '', total: 3, counts: [1, 2] }] },
+  ]
+  const page = await openPage({ view: 'Dashboard', data: { frame, names: { projects: [], statuses: [], types: [], people: {} }, gadgets, dashboards: [], chosen: null, wall: false } })
+  const ring = page.find('Chart', 'ring')
+  expect(ring.props).toMatchObject({ kind: 'ring', x: { values: ['High', 'Medium'], signals: ['orange', 'amber'] } })
+  const asked = () => decodeURIComponent(page.visits.at(-1)?.path ?? '')
+  await page.fire(ring, 'press', { series: 'issues', at: 0 })
+  expect(asked()).toBe('/search?q=(project = WEB OR project = OPS) AND priority = high ORDER BY due ASC')
+  await page.fire(page.find('Chart', 'matrix'), 'press', { series: 'In Progress', at: 0 })
+  expect(asked()).toBe('/search?q=text ~ "pier lamp" AND assignee is empty AND status = "In Progress"')
+  page.close()
+})
+
+test('a sprint starts for a number of weeks and its end leads to the report', async () => {
+  const sprint = (id: number, state: string) => ({ id, name: `Sprint ${id}`, goal: '', state, startsAt: null, endsAt: null, capacity: null })
+  const backlog = { issues: [{ ...issues[0]!, sprintId: 7, resolved: true }, { ...issues[1]!, sprintId: 7, resolved: false }, { ...issues[2]!, sprintId: 8 }], sprints: [sprint(7, 'active'), sprint(8, 'planned')], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }
+  const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null }, visit: () => ({}) })
+  await page.fire(page.find('Section', 'Sprint 8'), 'action', 'start')
+  await page.change(page.find('DateField', 'Start date'), '2027-01-04')
+  expect(page.find('DateField', 'End date').props.value).toBe('2027-01-18')
+  await page.change(page.find('Select', 'Duration'), '3')
+  expect(page.find('DateField', 'End date').props.value).toBe('2027-01-25')
+  await page.change(page.find('DateField', 'End date'), '2027-01-22')
+  expect(page.find('Select', 'Duration').props.value).toBe('')
+  await page.press(page.all('Button').findLast((button) => button.children.includes('Cancel'))!)
+
+  await page.fire(page.find('Section', 'Sprint 7'), 'action', 'complete')
+  await page.fire(page.all('Form').at(-1)!, 'submit', null)
+  expect(page.visits.at(-1)?.data).toMatchObject({ sprint: { op: 'complete', id: 7 } })
+  await page.press(page.find('Button', 'Open sprint report'))
+  expect(page.visits.at(-1)?.path).toBe('/WEB/reports?kind=sprint&sprint=7')
+  page.close()
+})
+
+test('a sprint in the velocity chart leads to its report', async () => {
+  const report = { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [{ id: 5, sprint: 'Sprint 5', committed: 8, completed: 5 }], flow: [], throughput: [], sprintDone: 0, sprintOpen: 0 }
+  const page = await openPage({ view: 'ProjectReports', data: { frame, project: { ...project, kind: 'scrum' }, names: { projects: [], statuses: [], types: [], people: {} }, kind: 'velocity', sprints: [], days: 30, report } })
+  await page.fire(page.find('Chart'), 'press', { series: 'completed', at: 0 })
+  expect(page.visits.at(-1)?.path).toBe('/WEB/reports?kind=sprint&days=30&sprint=5')
+  page.close()
+})

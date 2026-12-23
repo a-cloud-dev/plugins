@@ -81,3 +81,58 @@ fn a_text_is_no_query_and_has_an_end() {
     let long = json!({"title": "T", "kind": "note", "query": "x".repeat(2001)});
     assert_eq!(w.app.post("/dashboard/gadgets", &long).status, 422);
 }
+
+#[test]
+fn a_ring_counts_like_the_bars() {
+    let mut w = harbour();
+    let ring =
+        json!({"title": "Ring", "kind": "ring", "query": "project = GAD", "groupBy": "status"});
+    w.send("/dashboard/gadgets", ring);
+    let shown = w.read("/dashboard");
+    let ring = shown.as_array().unwrap().last().unwrap();
+    assert_eq!(
+        (&ring["gadget"]["kind"], &ring["total"]),
+        (&json!("ring"), &json!(2))
+    );
+    assert_eq!(ring["buckets"].as_array().unwrap().len(), 2);
+}
+
+#[test]
+fn issues_are_counted_by_label_component_version_and_sprint() {
+    let mut w = harbour();
+    let both = w.issue("GAD", "Three");
+    let answer = w.app.patch(
+        &format!("/issue/{both}"),
+        &json!({"labels": ["pier", "lamp"]}),
+    );
+    w.ok(answer);
+    let mut counted = |group: &str| -> Vec<(String, i64)> {
+        let made =
+            json!({"title": group, "kind": "ring", "query": "project = GAD", "groupBy": group});
+        w.send("/dashboard/gadgets", made);
+        let shown = w.read("/dashboard");
+        let data = shown.as_array().unwrap().last().unwrap();
+        assert_eq!((&data["total"], &data["error"]), (&json!(3), &Value::Null));
+        let parts = data["buckets"].as_array().unwrap().iter();
+        parts
+            .map(|part| {
+                let label = part["label"].as_str().unwrap().to_owned();
+                (label, part["count"].as_i64().unwrap())
+            })
+            .collect()
+    };
+    let named = |parts: &[(&str, i64)]| -> Vec<(String, i64)> {
+        let parts = parts.iter();
+        parts.map(|(word, n)| ((*word).to_owned(), *n)).collect()
+    };
+    assert_eq!(
+        counted("labels"),
+        named(&[("", 2), ("lamp", 1), ("pier", 1)])
+    );
+    assert_eq!(counted("fixVersion"), named(&[("Summer", 2), ("", 1)]));
+    assert_eq!(counted("component"), named(&[("", 3)]));
+    assert_eq!(counted("sprint"), named(&[("", 3)]));
+    let crossed =
+        json!({"title": "No", "kind": "matrix", "query": "project = GAD", "groupBy": "labels"});
+    assert_eq!(w.app.post("/dashboard/gadgets", &crossed).status, 422);
+}

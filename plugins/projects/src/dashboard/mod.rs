@@ -115,10 +115,10 @@ fn label(names: &Names, word: &str) -> String {
 }
 
 fn buckets(query: &str, group: &str, visible: &Visible) -> Result<Found> {
-    let counted = run::grouped(query, group, visible)?;
+    let (counted, total) = run::grouped(query, group, visible)?;
     let names = named(group, counted.iter().map(|(word, _)| word.clone()))?;
     Ok(Found {
-        total: counted.iter().map(|(_, count)| count).sum(),
+        total,
         buckets: counted
             .into_iter()
             .take(BUCKETS)
@@ -234,7 +234,7 @@ fn burning(query: &str, visible: &Visible) -> Result<Found> {
 fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<Found> {
     let query = gadget.query.as_str();
     match (gadget.kind.as_str(), &gadget.group_by, &gadget.across) {
-        ("count", Some(group), _) => buckets(query, group, visible),
+        ("count" | "ring", Some(group), _) => buckets(query, group, visible),
         ("matrix", Some(group), Some(across)) => matrix(query, (group, across), visible),
         ("trend", _, _) => trend(query, visible),
         ("sprint", _, _) => running(query, visible),

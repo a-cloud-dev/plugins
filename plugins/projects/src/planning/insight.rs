@@ -108,15 +108,27 @@ pub fn joined(sprint: &Sprint) -> Result<HashMap<i64, i64>> {
         .collect())
 }
 
-pub fn outcome(sprint: &Sprint, held: &[Issue]) -> Result<Outcome> {
-    let changes = sprint_changes(sprint)?;
-    let ends = sprint.completed_at.unwrap_or(i64::MAX);
-    let gone: BTreeMap<i64, i64> = changes
+fn gone(changes: &[Change], held: &[Issue]) -> BTreeMap<i64, i64> {
+    changes
         .iter()
         .filter(|change| change.left)
         .filter(|change| held.iter().all(|issue| issue.id.get() != change.issue))
         .map(|change| (change.issue, change.at))
-        .collect();
+        .collect()
+}
+
+pub fn carried(sprint: &Sprint, held: &[Issue]) -> Result<i64> {
+    let Some(ends) = sprint.completed_at else {
+        return Ok(0);
+    };
+    let gone = gone(&sprint_changes(sprint)?, held);
+    Ok(gone.values().filter(|at| **at >= ends).count() as i64)
+}
+
+pub fn outcome(sprint: &Sprint, held: &[Issue]) -> Result<Outcome> {
+    let changes = sprint_changes(sprint)?;
+    let ends = sprint.completed_at.unwrap_or(i64::MAX);
+    let gone = gone(&changes, held);
     let left = |after: bool| -> Vec<i64> {
         let fitting = gone.iter().filter(|(_, at)| (**at >= ends) == after);
         fitting.map(|(id, _)| *id).collect()
