@@ -65,6 +65,14 @@ pub fn set_labels(access: &Access, page: Id, wanted: &[String]) -> Result<()> {
     crate::live::text_changed(page)
 }
 
+pub fn put_labels(page: Id, found: &[String]) -> Result<()> {
+    let clean: std::collections::BTreeSet<String> =
+        found.iter().filter_map(|one| clean_label(one)).collect();
+    let clean = clean.into_iter().take(MOST_LABELS);
+    PageLabel::insert_all(clean.map(|label| NewPageLabel { page, label }))?;
+    Ok(())
+}
+
 pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
     let rows: Vec<(String, i64)> = access
         .ask(crate::visible!(

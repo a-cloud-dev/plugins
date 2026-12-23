@@ -26,13 +26,18 @@ pub struct PlannedWork {
     pub quiet: bool,
 }
 
+#[data]
+pub struct TransferWork {
+    pub transfer: Id,
+}
+
 #[acloud::jobs]
 pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{FileWork, PageWork, PlannedWork, SpaceWork};
-    use crate::{index, planned, removal};
+    use super::{FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
+    use crate::{index, planned, removal, transfer};
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
@@ -80,6 +85,16 @@ pub mod work {
             .files
             .iter()
             .try_for_each(|file| acloud::blobs::release(file))
+    }
+
+    #[job]
+    fn transfer(input: TransferWork) -> Result<()> {
+        transfer::step(input.transfer)
+    }
+
+    #[job(daily = "03:50")]
+    fn forget_transfers() -> Result<()> {
+        transfer::forget_old()
     }
 
     #[job(daily = "03:20")]

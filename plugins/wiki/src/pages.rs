@@ -57,7 +57,7 @@ fn next_position(place: Place) -> Result<i64> {
     Ok(found.map_or(10, |(position,)| position))
 }
 
-fn insert(person: &str, place: Place, look: Look) -> Result<WikiPage> {
+pub fn insert(person: &str, place: Place, look: Look) -> Result<WikiPage> {
     let page = WikiPage::insert(NewWikiPage {
         space: place.space,
         parent: place.parent,

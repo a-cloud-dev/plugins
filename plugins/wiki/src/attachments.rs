@@ -84,7 +84,7 @@ pub fn rows(found: &[Attachment]) -> Vec<AttachmentRow> {
     shown.collect()
 }
 
-fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
+pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
     if file.size > MOST_BYTES {
         return Err(refuse(
             "A file can have at most 25 MB",

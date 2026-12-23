@@ -16,10 +16,14 @@ const FAMILIES: Record<string, string[]> = {
   'page.': ['move', 'copy'],
   'page.is.': ['trashed', 'archived'],
   'page.watch.': ['on', 'off'],
+  'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'file', 'cut', 'split'],
   'restrict.': ['view', 'edit', 'viewHint', 'editHint'],
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
   'role.': ['view', 'comment', 'edit', 'admin'],
+  'transfer.kind.': ['import', 'export'],
+  'transfer.state.': ['reading', 'scanning', 'making', 'filling', 'gathering', 'packing', 'joining'],
+  'transfer.status.': ['running', 'done', 'failed'],
   'starter.': ['blank', 'knowledge', 'personal', 'project', 'team'],
 }
 

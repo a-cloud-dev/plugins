@@ -1,18 +1,20 @@
 import { definePlugin } from '@a-cloud/ui'
 import { EditPage } from './screens/EditPage.tsx'
 import { ExportFiles } from './screens/ExportFiles.tsx'
+import { ExportSpace } from './screens/ExportSpace.tsx'
 import { History } from './screens/History.tsx'
 import { Home } from './screens/Home.tsx'
 import { Search } from './screens/Search.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { SpacePages } from './screens/SpacePages.tsx'
 import { Spaces } from './screens/Spaces.tsx'
+import { Transfer } from './screens/Transfer.tsx'
 import { Trash } from './screens/Trash.tsx'
 import { WikiPage } from './screens/WikiPage.tsx'
 import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { Home, Spaces, SpacePages, WikiPageView: WikiPage, EditPage, History, Search, Trash, Settings, ExportFiles },
+  views: { Home, Spaces, SpacePages, WikiPageView: WikiPage, EditPage, History, Search, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
   messages: { en, de },
 })

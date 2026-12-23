@@ -298,7 +298,7 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
     };
     let one = content(&mut wiki, &format!("/pages/{page}/export"), "markdown");
     assert_eq!(one, "# Plan <1>\n\na \\* b\n\n");
-    let all = content(&mut wiki, "/spaces/TEAM/export", "html");
+    let all = content(&mut wiki, "/spaces/TEAM/export/1", "html");
     let at = |text: &str| all.find(text).unwrap_or(usize::MAX);
     assert!(at("Home") < at("Plan &lt;1&gt;") && at("Plan &lt;1&gt;</h1>") < at("<h1>Part"));
     assert!(!all.contains("Secret draft"));

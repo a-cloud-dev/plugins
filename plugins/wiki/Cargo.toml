@@ -9,10 +9,13 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 base64 = "0.23"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+quick-xml = { version = "0.42", features = ["escape-html"] }
 pulldown-cmark = { version = "0.13.6", default-features = false }
 acloud = { path = "../../../sdk/crates/acloud" }
 
 [dev-dependencies]
+zip = { version = "9.10", default-features = false, features = ["deflate-flate2"] }
 acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
 
 [profile.release]

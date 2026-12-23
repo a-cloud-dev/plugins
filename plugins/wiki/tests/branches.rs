@@ -171,9 +171,9 @@ fn a_big_space_is_exported_in_parts_and_erased_with_all_its_files() {
     for at in 1..203 {
         wiki.page(space, None, &format!("Page {at}"), "x");
     }
-    let one = wiki.props("/spaces/TEAM/export");
+    let one = wiki.props("/spaces/TEAM/export/1");
     assert_eq!((&one["parts"], &one["pages"]), (&json!(2), &json!(200)));
-    let two = wiki.props("/spaces/TEAM/export?part=2");
+    let two = wiki.props("/spaces/TEAM/export/2");
     assert_eq!((&two["part"], &two["pages"]), (&json!(2), &json!(4)));
     assert_eq!(wiki.found("under=0").len(), 0);
     let hit = titles(&wiki.props("/search?q=page&titles=yes")["hits"]);

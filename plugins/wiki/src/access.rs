@@ -152,8 +152,17 @@ impl Access {
     }
 
     pub fn of_author(id: &str, name: &str, page: &WikiPage) -> Result<Self> {
+        let guards: Vec<(Id,)> =
+            statement("SELECT DISTINCT restriction FROM guard WHERE page = $1")
+                .bind(page.id)
+                .rows()?;
+        let guards: Vec<Id> = guards.into_iter().map(|(guard,)| guard).collect();
+        Self::in_space((id, name), page.space, &guards)
+    }
+
+    pub fn in_space((id, name): (&str, &str), space: Id, guards: &[Id]) -> Result<Self> {
         let person = [id.to_owned()];
-        let space = Space::item(page.space);
+        let item = Space::item(space);
         let mut role = None;
         for (found, action) in [
             (Role::View, "view"),
@@ -161,22 +170,16 @@ impl Access {
             (Role::Edit, "edit"),
             (Role::Admin, "share"),
         ] {
-            if !space.who_may(action, &person)?.is_empty() {
+            if !item.who_may(action, &person)?.is_empty() {
                 role = Some(found);
             }
         }
-        let open = Space::get(page.space)?.default_role;
+        let open = Space::get(space)?.default_role;
         let role = role.max(open.and_then(Role::from_rank));
-        let guards: Vec<(Id,)> =
-            statement("SELECT DISTINCT restriction FROM guard WHERE page = $1")
-                .bind(page.id)
-                .rows()?;
         let mut keys = Vec::new();
-        for (guard,) in guards {
-            if !Restriction::item(guard)
-                .who_may("view", &person)?
-                .is_empty()
-            {
+        for guard in guards {
+            let holders = Restriction::item(*guard).who_may("view", &person)?;
+            if !holders.is_empty() {
                 keys.push(guard.get());
             }
         }
@@ -188,7 +191,7 @@ impl Access {
             is_service: false,
             is_anonymous: false,
         };
-        let roles = role.map(|role| (page.space.get(), role));
+        let roles = role.map(|role| (space.get(), role));
         Self::with(actor, roles.into_iter().collect(), keys)
     }
 

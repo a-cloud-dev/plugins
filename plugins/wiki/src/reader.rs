@@ -1,17 +1,12 @@
 use acloud::serde_json::{Value, json};
 use pulldown_cmark::{BlockQuoteKind, CodeBlockKind, Event, Options, Parser, Tag, TagEnd};
 
-use crate::markup::is_web_address;
+use crate::compose::Composer;
 
-#[derive(Default)]
 struct Reader {
-    open: Vec<Vec<Value>>,
-    line: Vec<Value>,
-    marks: Vec<Value>,
-    lists: Vec<bool>,
-    starts_item: bool,
-    task: Option<bool>,
+    to: Composer,
     code: Option<(String, String)>,
+    picture: Option<(String, String)>,
     skips: bool,
 }
 
@@ -22,14 +17,15 @@ pub fn read(text: &str) -> Vec<Value> {
         | Options::ENABLE_GFM
         | Options::ENABLE_YAML_STYLE_METADATA_BLOCKS;
     let mut reader = Reader {
-        open: vec![Vec::new()],
-        ..Reader::default()
+        to: Composer::new(),
+        code: None,
+        picture: None,
+        skips: false,
     };
     for event in Parser::new_ext(text, options) {
         reader.take(event);
     }
-    reader.paragraph();
-    reader.open.swap_remove(0)
+    reader.to.finish()
 }
 
 impl Reader {
@@ -38,44 +34,42 @@ impl Reader {
             Event::Start(tag) => self.start(tag),
             Event::End(tag) => self.end(tag),
             Event::Text(text) | Event::Code(text) => self.text(&text),
-            Event::Html(text) | Event::InlineHtml(text) if is_break(&text) => self.line_break(),
+            Event::Html(text) | Event::InlineHtml(text) if is_break(&text) => self.to.line_break(),
             Event::Html(text) | Event::InlineHtml(text) => self.text(&text),
             Event::SoftBreak => self.text(" "),
-            Event::HardBreak => self.line_break(),
+            Event::HardBreak => self.to.line_break(),
             Event::Rule => {
-                self.paragraph();
-                self.push(json!({"type": "pageBreak"}));
+                self.to.paragraph();
+                self.to.push(json!({"type": "pageBreak"}));
             }
-            Event::TaskListMarker(done) => self.task = Some(done),
+            Event::TaskListMarker(done) => self.to.is_task(done),
             _ => {}
         }
     }
 
     fn start(&mut self, tag: Tag) {
         match tag {
-            Tag::BlockQuote(_) | Tag::Table(_) | Tag::TableHead | Tag::TableRow => {
-                self.paragraph();
-                self.open.push(Vec::new());
-            }
+            Tag::BlockQuote(_) | Tag::Table(_) | Tag::TableHead | Tag::TableRow => self.to.open(),
+            Tag::TableCell => self.to.open(),
             Tag::CodeBlock(kind) => {
-                self.paragraph();
+                self.to.paragraph();
                 let language = match kind {
                     CodeBlockKind::Fenced(name) => name.to_string(),
                     CodeBlockKind::Indented => String::new(),
                 };
                 self.code = Some((language, String::new()));
             }
-            Tag::List(first) => {
-                self.paragraph();
-                self.lists.push(first.is_some());
-            }
-            Tag::Item => self.starts_item = true,
-            Tag::Strong => self.marks.push(json!({"type": "bold"})),
-            Tag::Emphasis => self.marks.push(json!({"type": "italic"})),
-            Tag::Strikethrough => self.marks.push(json!({"type": "strike"})),
+            Tag::List(first) => self.to.list_starts(first.is_some()),
+            Tag::Item => self.to.item_starts(None),
+            Tag::Strong => self.to.mark(json!({"type": "bold"})),
+            Tag::Emphasis => self.to.mark(json!({"type": "italic"})),
+            Tag::Strikethrough => self.to.mark(json!({"type": "strike"})),
             Tag::Link { dest_url, .. } => self
-                .marks
-                .push(json!({"type": "link", "attrs": {"href": dest_url.as_ref()}})),
+                .to
+                .mark(json!({"type": "link", "attrs": {"href": dest_url.as_ref()}})),
+            Tag::Image { dest_url, .. } => {
+                self.picture = Some((dest_url.to_string(), String::new()));
+            }
             Tag::MetadataBlock(_) => self.skips = true,
             _ => {}
         }
@@ -83,126 +77,48 @@ impl Reader {
 
     fn end(&mut self, tag: TagEnd) {
         match tag {
-            TagEnd::Paragraph | TagEnd::HtmlBlock => self.paragraph(),
-            TagEnd::Item => {
-                self.paragraph();
-                self.starts_item = false;
+            TagEnd::Paragraph | TagEnd::HtmlBlock => self.to.paragraph(),
+            TagEnd::Item => self.to.item_ends(),
+            TagEnd::List(_) => self.to.list_ends(),
+            TagEnd::Heading(level) => self.to.heading(level as u8),
+            TagEnd::CodeBlock => {
+                if let Some((language, code)) = self.code.take() {
+                    self.to.code(&language, &code);
+                }
             }
-            TagEnd::List(_) => {
-                self.lists.pop();
-            }
-            TagEnd::Heading(level) => {
-                let line = std::mem::take(&mut self.line);
-                let level = level as u8;
-                self.push(json!({"type": "heading", "content": line,
-                    "attrs": {"level": level, "styleId": format!("Heading{level}")}}));
-            }
-            TagEnd::CodeBlock => self.code_block(),
-            TagEnd::BlockQuote(kind) => self.quote(kind),
-            TagEnd::TableCell => {
-                let line = std::mem::take(&mut self.line);
-                self.push(json!({"type": "tableCell",
-                    "content": [{"type": "paragraph", "content": line}]}));
-            }
-            TagEnd::TableHead => self.row(true),
-            TagEnd::TableRow => self.row(false),
-            TagEnd::Table => {
-                let rows = self.open.pop().unwrap_or_default();
-                self.push(json!({"type": "table", "content": rows}));
-            }
+            TagEnd::BlockQuote(kind) => self.to.panel(match kind {
+                Some(BlockQuoteKind::Warning | BlockQuoteKind::Caution) => "warning",
+                Some(BlockQuoteKind::Tip) => "success",
+                Some(BlockQuoteKind::Important) => "note",
+                _ => "info",
+            }),
+            TagEnd::TableCell => self.to.cell((1, 1)),
+            TagEnd::TableHead => self.to.row(true),
+            TagEnd::TableRow => self.to.row(false),
+            TagEnd::Table => self.to.table(),
             TagEnd::Strong | TagEnd::Emphasis | TagEnd::Strikethrough | TagEnd::Link => {
-                self.marks.pop();
+                self.to.unmark();
+            }
+            TagEnd::Image => {
+                if let Some((source, name)) = self.picture.take() {
+                    self.to
+                        .inline(json!({"type": "image", "attrs": {"src": source, "alt": name}}));
+                }
             }
             TagEnd::MetadataBlock(_) => self.skips = false,
             _ => {}
         }
     }
 
-    fn push(&mut self, node: Value) {
-        if let Some(blocks) = self.open.last_mut() {
-            blocks.push(node);
-        }
-    }
-
-    fn row(&mut self, header: bool) {
-        let cells = self.open.pop().unwrap_or_default();
-        self.push(json!({"type": "tableRow", "attrs": {"header": header}, "content": cells}));
-    }
-
-    fn quote(&mut self, kind: Option<BlockQuoteKind>) {
-        self.paragraph();
-        let kind = match kind {
-            Some(BlockQuoteKind::Warning | BlockQuoteKind::Caution) => "warning",
-            Some(BlockQuoteKind::Tip) => "success",
-            Some(BlockQuoteKind::Important) => "note",
-            _ => "info",
-        };
-        let blocks = self.open.pop().unwrap_or_default();
-        if !blocks.is_empty() {
-            self.push(json!({"type": "panel", "attrs": {"kind": kind}, "content": blocks}));
-        }
-    }
-
-    fn code_block(&mut self) {
-        let Some((language, code)) = self.code.take() else {
-            return;
-        };
-        let code = code.trim_end_matches('\n');
-        let content = if code.is_empty() {
-            Vec::new()
-        } else {
-            vec![json!({"type": "text", "text": code})]
-        };
-        self.push(
-            json!({"type": "codeBlock", "attrs": {"language": language}, "content": content}),
-        );
-    }
-
-    fn line_break(&mut self) {
-        self.line.push(json!({"type": "hardBreak"}));
-    }
-
     fn text(&mut self, text: &str) {
         if let Some((_, code)) = &mut self.code {
             code.push_str(text);
-            return;
+        } else if let Some((_, name)) = &mut self.picture {
+            name.push_str(text);
+        } else if !self.skips {
+            self.to.text(text);
         }
-        if self.skips || text.is_empty() {
-            return;
-        }
-        let marks: Vec<&Value> = self.marks.iter().filter(|mark| is_kept(mark)).collect();
-        let mut node = json!({"type": "text", "text": text});
-        if !marks.is_empty() {
-            node["marks"] = json!(marks);
-        }
-        self.line.push(node);
     }
-
-    fn paragraph(&mut self) {
-        if self.line.is_empty() {
-            return;
-        }
-        let line = std::mem::take(&mut self.line);
-        let mut node = json!({"type": "paragraph", "content": line});
-        if let Some(ordered) = self.lists.last().filter(|_| self.starts_item) {
-            let (kind, format, mark) = match (ordered, self.task.take()) {
-                (true, _) => ("ordered", "decimal", "%1."),
-                (_, Some(true)) => ("bullet", "bullet", "☑"),
-                (_, Some(false)) => ("bullet", "bullet", "☐"),
-                _ => ("bullet", "bullet", "•"),
-            };
-            let level = (self.lists.len() - 1).min(8);
-            node["attrs"] = json!({"list": {"numId": null, "level": level,
-                "kind": kind, "format": format, "text": mark}});
-            self.starts_item = false;
-        }
-        self.push(node);
-    }
-}
-
-fn is_kept(mark: &Value) -> bool {
-    let href = mark["attrs"]["href"].as_str();
-    href.is_none_or(is_web_address)
 }
 
 fn is_break(text: &str) -> bool {

@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use crate::access::{Access, Role};
 use crate::export::{self, Export};
 use crate::frame::{self, Frame};
-use crate::views::{self, Comparison, ExportFiles, History, ShownVersion};
+use crate::views::{self, Comparison, ExportFiles, ExportSpace, History, ShownVersion};
 use crate::{attachments, diff, social, versions};
 
 fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
@@ -67,9 +67,11 @@ fn answer(
     back: String,
     made: &Export,
     (part, parts): (i64, i64),
+    above: Option<Id>,
 ) -> Result<Answer> {
     let answer = show(&ExportFiles {
         frame,
+        above,
         title,
         back,
         pages: i64::try_from(made.pages)?,
@@ -88,10 +90,28 @@ pub fn page_export(id: Id) -> Result<Answer> {
     let page = access.page(id, Role::View)?.page;
     let made = export::page(&access, &page)?;
     let frame = Frame::on_page(&access, &page)?;
-    answer(frame, page.title, format!("/pages/{id}"), &made, (1, 1))
+    let has_children = !crate::tree::children(&access, page.space, Some(id))?.is_empty();
+    let above = has_children.then_some(id);
+    answer(
+        frame,
+        page.title,
+        format!("/pages/{id}"),
+        &made,
+        (1, 1),
+        above,
+    )
 }
 
-pub fn space_export(key: &str, part: i64) -> Result<Answer> {
+pub fn space_export(key: &str) -> Result<Answer> {
+    let access = Access::load()?;
+    let space = frame::by_key(&access, key)?;
+    show(&ExportSpace {
+        recent: crate::transfer::shown::recent(&access, space.id)?,
+        frame: Frame::in_space(&access, &space)?,
+    })
+}
+
+pub fn space_files(key: &str, part: i64) -> Result<Answer> {
     let access = Access::load()?;
     let space = frame::by_key(&access, key)?;
     let part = part.clamp(1, 1000);
@@ -103,5 +123,6 @@ pub fn space_export(key: &str, part: i64) -> Result<Answer> {
         format!("/spaces/{key}"),
         &made,
         (part, parts),
+        None,
     )
 }

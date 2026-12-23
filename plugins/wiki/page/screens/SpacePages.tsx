@@ -19,7 +19,7 @@ function Import({ space, onDone }: { space: Space; onDone: () => void }) {
   }
   return (
     <Section title={t('import')} hint={t('import.help')}>
-      <FileField label={t('import.files')} accept=".md,.markdown,.txt" multiple error={error} onChange={(files) => void send(files)} />
+      <FileField label={t('import.files')} accept=".zip,.md,.markdown,.txt,.html,.htm" multiple error={error} onChange={(files) => void send(files)} />
       <Row>
         <Button onPress={onDone}>{t('cancel')}</Button>
       </Row>

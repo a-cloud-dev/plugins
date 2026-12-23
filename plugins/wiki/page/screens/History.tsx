@@ -42,7 +42,7 @@ type VersionsProps = { id: number; role: Role; current: number; versions: Versio
 
 function Versions({ id, role, current, versions, shown, onChoose }: VersionsProps) {
   const t = useT()
-  const describe = (one: Version) => [moment(t, one.created_at), one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
+  const describe = (one: Version) => [moment(t, one.created_at), one.imported ? t('history.imported') : one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
   return (
     <Section title={t('history.versions')}>
       <List label={t('history.versions')}>

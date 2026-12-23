@@ -1,0 +1,99 @@
+import { AppHeader, Button, Callout, FileLink, List, ListItem, ProgressBar, Row, Section, Text, useState, useT } from '@a-cloud/ui'
+import { useAct } from '../shared/act.ts'
+import { Confirm } from '../shared/Confirm.tsx'
+import { count, fill, size } from '../shared/format.ts'
+import { Frame } from '../shared/Frame.tsx'
+import type { FrameData } from '../shared/types.ts'
+
+type Problem = { kind: string; title: string; detail: string }
+export type TransferData = {
+  frame: FrameData
+  id: number
+  kind: string
+  form: string
+  title: string
+  state: string
+  total: number
+  done: number
+  problems: Problem[]
+  files: { key: string; name: string; size: number }[]
+  made: { id: number; title: string }[]
+}
+
+const EARLY: Record<string, number> = { reading: 2, scanning: 4, making: 7, gathering: 5, joining: 97 }
+
+function Running({ kind, state, total, done }: TransferData) {
+  const t = useT()
+  const share = EARLY[state] ?? 10 + Math.round((85 * done) / Math.max(total, 1))
+  const step = fill(t(`transfer.state.${state}`), { done: count(t, done), total: count(t, total) })
+  return (
+    <Section title={t(kind === 'import' ? 'transfer.running.import' : 'transfer.running.export')} hint={t('transfer.leave')}>
+      <ProgressBar label={step} value={share / 100} />
+      <Text tone="muted">{step}</Text>
+    </Section>
+  )
+}
+
+function Notes({ problems }: { problems: Problem[] }) {
+  const t = useT()
+  return (
+    <Section title={t('transfer.notes')}>
+      <List>
+        {problems.map((one, at) => (
+          <ListItem key={at} title={one.title} description={fill(t(`problem.${one.kind}`), { detail: one.detail })} />
+        ))}
+      </List>
+    </Section>
+  )
+}
+
+function Brought({ data, onUndo }: { data: TransferData; onUndo: () => void }) {
+  const t = useT()
+  const { made, done } = data
+  if (made.length === 0) return null
+  return (
+    <Section title={done === 1 ? t('transfer.done.import.one') : fill(t('transfer.done.import'), { n: count(t, done) })}>
+      <List>
+        {made.map((page) => (
+          <ListItem key={page.id} title={page.title || t('untitled')} to={`/pages/${page.id}`} leading={[{ kind: 'icon', icon: 'note', label: t('page') }]} />
+        ))}
+      </List>
+      <Row>
+        <Button onPress={onUndo}>{t('transfer.undo')}</Button>
+      </Row>
+    </Section>
+  )
+}
+
+export function Transfer(data: TransferData) {
+  const { frame, id, kind, state, files } = data
+  const t = useT()
+  const act = useAct()
+  const [undoing, setUndoing] = useState(false)
+  const title = fill(t(kind === 'import' ? 'transfer.import' : 'transfer.export'), { title: data.title })
+  const failed = state === 'failed'
+  const [reason, ...rest] = data.problems
+  const undo = () => void act.run('delete', `/transfers/${id}/pages`, undefined, t('transfer.undone')).then(() => setUndoing(false))
+  return (
+    <Frame title={title} frame={frame} at="page" act={act} readable>
+      <AppHeader title={title} />
+      {state === 'done' || failed ? null : <Running {...data} />}
+      {failed && reason ? <Callout tone="danger" title={t('transfer.failed')}>{t(`problem.${reason.kind}`)}</Callout> : null}
+      {files.length === 0 ? null : (
+        <Section title={t('transfer.done.export')} hint={t('transfer.kept')}>
+          {files.map((file) => (
+            <FileLink key={file.key} label={`${file.name}, ${size(t, file.size)}`} file={file.key} />
+          ))}
+        </Section>
+      )}
+      {undoing ? <Confirm question={t('transfer.undo.sure')} action={t('transfer.undo')} busy={act.busy} onConfirm={undo} onCancel={() => setUndoing(false)} /> : null}
+      <Brought data={data} onUndo={() => setUndoing(true)} />
+      {(failed ? rest : data.problems).length === 0 ? null : <Notes problems={failed ? rest : data.problems} />}
+      {frame.space ? (
+        <List>
+          <ListItem title={fill(t('transfer.back.pages'), { space: frame.space.name })} to={`/spaces/${frame.space.key}/pages`} leading={[{ kind: 'icon', icon: 'note', label: t('page') }]} />
+        </List>
+      ) : null}
+    </Frame>
+  )
+}

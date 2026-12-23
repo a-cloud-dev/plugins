@@ -19,6 +19,7 @@ use crate::social::{self, ReactionRow};
 use crate::standing::{self, Standing};
 use crate::tables::{Attachment, WikiPage};
 use crate::templates::TemplateRow;
+use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
 use crate::{document, tree};
@@ -157,8 +158,15 @@ pub struct Settings {
 }
 
 #[acloud::view]
+pub struct ExportSpace {
+    pub frame: Frame,
+    pub recent: Vec<TransferRow>,
+}
+
+#[acloud::view]
 pub struct ExportFiles {
     pub frame: Frame,
+    pub above: Option<Id>,
     pub title: String,
     pub back: String,
     pub pages: i64,

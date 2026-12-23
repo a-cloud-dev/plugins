@@ -249,6 +249,7 @@ pub fn delete(access: &Access, id: Id, key: &str) -> Result<()> {
     }
     let ids: Vec<Id> = pages.into_iter().map(|(page,)| page).collect();
     crate::attachments::release_of(&ids)?;
+    crate::transfer::forget_space(id)?;
     Space::delete(id)?;
     index::refresh(&ids)?;
     Space::item(id).unregister()

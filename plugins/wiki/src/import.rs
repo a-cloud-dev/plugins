@@ -5,28 +5,27 @@ use acloud::serde_json::Value;
 use crate::access::Access;
 use crate::language::refuse;
 use crate::pages::{self, Look, Place};
-use crate::{blocks, document, index, reader};
+use crate::transfer::alone as settle;
+use crate::{blocks, document, index, reader, webpage};
 
 const MOST_BYTES: u64 = 512 * 1024;
 const MOST_TITLE: usize = 250;
 
-fn title_of(name: &str, blocks: &mut Vec<Value>) -> String {
-    let first = blocks.first().filter(|node| node["type"] == "heading");
-    let heading = first
-        .filter(|node| node["attrs"]["level"] == 1)
-        .map(document::text_of);
+pub fn title_of(name: &str, blocks: &mut Vec<Value>) -> String {
+    let is_title = |node: &&Value| node["type"] == "heading" && node["attrs"]["level"] == 1;
+    let heading = blocks.first().filter(is_title).map(document::text_of);
     let title = match heading.filter(|title| !title.trim().is_empty()) {
         Some(title) => {
             blocks.remove(0);
             title
         }
-        None => name.rsplit_once('.').map_or(name, |(stem, _)| stem).into(),
+        None => name.to_owned(),
     };
     title.trim().chars().take(MOST_TITLE).collect()
 }
 
 fn text_of(file: &Blob) -> Result<String> {
-    let known = [".md", ".markdown", ".txt"];
+    let known = [".md", ".markdown", ".txt", ".html", ".htm"];
     let name = file.name.to_lowercase();
     let text = if file.size <= MOST_BYTES && known.iter().any(|end| name.ends_with(end)) {
         String::from_utf8(file.bytes()?).ok()
@@ -36,18 +35,18 @@ fn text_of(file: &Blob) -> Result<String> {
     text.ok_or_else(|| {
         refuse(
             &format!(
-                "{} is not a Markdown file, or it is larger than 512 KB",
+                "{} is not a text, Markdown or HTML file, or it is larger than 512 KB",
                 file.name
             ),
             &format!(
-                "{} ist keine Markdown-Datei oder größer als 512 KB",
+                "{} ist keine Text-, Markdown- oder HTML-Datei oder größer als 512 KB",
                 file.name
             ),
         )
     })
 }
 
-pub fn markdown(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
+pub fn files(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
     let place = Place {
         space,
         parent: None,
@@ -55,8 +54,17 @@ pub fn markdown(access: &Access, space: Id, files: &[Blob]) -> Result<Vec<Id>> {
     pages::require_place(access, place)?;
     let mut made = Vec::new();
     for file in files {
-        let mut found = reader::read(text_of(file)?.trim_start_matches('\u{feff}'));
-        let title = title_of(&file.name, &mut found);
+        let text = text_of(file)?;
+        let text = text.trim_start_matches('\u{feff}');
+        let name = file.name.to_lowercase();
+        let mut found = if name.ends_with(".html") || name.ends_with(".htm") {
+            webpage::read(text).blocks
+        } else {
+            reader::read(text)
+        };
+        settle(&mut found);
+        let stem = file.name.rsplit_once('.');
+        let title = title_of(stem.map_or(&file.name, |(stem, _)| stem), &mut found);
         let doc = if found.is_empty() {
             document::blank()
         } else {

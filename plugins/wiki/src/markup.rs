@@ -1,6 +1,8 @@
 use acloud::serde_json::Value;
 
-use crate::document::{children, link_of};
+use crate::document::{CHILDREN, children, link_of};
+
+const BESIDE: [&str; 2] = ["./", "../"];
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum Form {
@@ -31,8 +33,8 @@ fn has(node: &Value, mark: &str) -> bool {
     marks.into_iter().any(|found| found["type"] == mark)
 }
 
-pub fn is_web_address(href: &str) -> bool {
-    ["https://", "http://", "mailto:", "/"]
+fn is_web_address(href: &str) -> bool {
+    ["https://", "http://", "mailto:", "/", "./", "../"]
         .iter()
         .any(|start| href.starts_with(start))
 }
@@ -63,6 +65,9 @@ fn styled(node: &Value, form: Form) -> String {
         }
     }
     match link_of(node).filter(|href| is_web_address(href)) {
+        Some(CHILDREN) if form == Form::Html => {
+            format!("<span class=\"childpages-macro\">{text}</span>")
+        }
         Some(href) if form == Form::Markdown => format!("[{text}](<{}>)", href.replace('>', "%3E")),
         Some(href) => format!("<a href=\"{}\">{text}</a>", escape(href)),
         None => text,
@@ -80,17 +85,23 @@ pub fn inline(node: &Value, form: Form) -> String {
     match node["type"].as_str().unwrap_or_default() {
         "text" => styled(node, form),
         "mention" => word("label"),
-        "due" => word("date"),
+        "due" if form == Form::Markdown => word("date"),
+        "due" => format!("<time datetime=\"{0}\">{0}</time>", word("date")),
         "status" if form == Form::Markdown => format!("`{}`", word("text")),
-        "status" => format!("<code>{}</code>", word("text")),
+        "status" => {
+            let colour = escape(node["attrs"]["color"].as_str().unwrap_or("grey"));
+            format!("<span class=\"status {colour}\">{}</span>", word("text"))
+        }
         "hardBreak" if form == Form::Markdown => "  \n".to_owned(),
         "hardBreak" => "<br>".to_owned(),
         "image" => {
             let source = node["attrs"]["src"].as_str().unwrap_or_default();
             let name = word("alt");
+            let is_beside = BESIDE.iter().any(|start| source.starts_with(start));
             match form {
+                Form::Markdown if is_beside => format!("![{name}](<{source}>)"),
                 Form::Markdown => format!("*[{name}]*"),
-                Form::Html if source.starts_with("data:image/") => {
+                Form::Html if is_beside || source.starts_with("data:image/") => {
                     format!("<img src=\"{}\" alt=\"{name}\">", escape(source))
                 }
                 Form::Html => format!("<em>[{name}]</em>"),

@@ -1,4 +1,4 @@
-#[acloud::pages(with = [crate::exchange::handlers])]
+#[acloud::pages(with = [crate::exchange::handlers, crate::transfer::routes::handlers])]
 mod handlers {
     use acloud::directory::PartyKind;
     use acloud::pages::{Answer, data, done, files, invalid, redirect, show};
@@ -18,8 +18,7 @@ mod handlers {
     use crate::spaces::{self, SpaceInput};
     use crate::templates::{self, TemplateInput};
     use crate::{
-        attachments, details, home, import, moves, pages, planned, removal, search, tree, versions,
-        views,
+        attachments, details, home, moves, pages, planned, removal, search, tree, versions, views,
     };
 
     fn to_page(id: Id) -> Result<Answer> {
@@ -54,14 +53,6 @@ mod handlers {
     fn create_space(input: Json<SpaceInput>) -> Result<Answer> {
         let space = spaces::create(&speaking(me()?, &input.language), &input)?;
         Ok(redirect(format!("/spaces/{}", space.key)))
-    }
-
-    #[post("/spaces/{key}/import")]
-    fn import_pages(key: String) -> Result<Answer> {
-        let access = Access::load()?;
-        let space = frame::by_key(&access, &key)?.id;
-        import::markdown(&access, space, &files())?;
-        Ok(redirect(format!("/spaces/{key}/pages")))
     }
 
     #[post("/personal")]
@@ -173,11 +164,6 @@ mod handlers {
             archived: removal::list(&access, space.id, "archived")?,
             frame: Frame::in_space(&access, &space)?,
         })
-    }
-
-    #[get("/spaces/{key}/export")]
-    fn exported_space(key: String, query: Query<PartQuery>) -> Result<Answer> {
-        details::space_export(&key, query.part.parse().unwrap_or(1))
     }
 
     #[post("/pages")]

@@ -78,7 +78,9 @@ pub fn news(access: &Access, limit: i64) -> Result<Vec<Recent>> {
              FROM wiki_page p JOIN space s ON s.id = p.space
              LEFT JOIN visit seen ON seen.page = p.id AND seen.person = $1
              WHERE p.state = 'current' AND p.published IS NOT NULL AND p.editor <> $1 AND s.archived_at IS NULL
-               AND p.edited_at > $6 AND (seen.id IS NULL OR seen.visited_at < p.edited_at) AND ",
+               AND p.edited_at > $6 AND NOT EXISTS (
+                   SELECT 1 FROM page_version o WHERE o.page = p.id AND o.number = p.published AND o.summary = 'imported:')
+               AND (seen.id IS NULL OR seen.visited_at < p.edited_at) AND ",
             crate::may_see!(),
             " ORDER BY p.edited_at DESC, p.id DESC LIMIT $5"
         ))

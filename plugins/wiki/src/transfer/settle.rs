@@ -1,0 +1,261 @@
+use std::collections::{BTreeMap, BTreeSet};
+
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::serde_json::{Value, json};
+
+use super::archive::Archive;
+use super::paths::{joined, last, media_type};
+use crate::attachments;
+use crate::document::{CHILDREN, PAGE_PREFIX, UPLOAD, link_of};
+use crate::webpage::{FILE, PAGE, TITLE};
+
+const MOST_BYTES: u64 = 25 * 1024 * 1024;
+
+#[data]
+#[derive(Clone, Default)]
+pub struct FileHint {
+    pub name: String,
+    pub media_type: String,
+    pub path: String,
+}
+
+pub struct Asked<'a> {
+    pub transfer: Id,
+    pub page: Id,
+    pub person: &'a str,
+    pub source: &'a str,
+    pub hints: &'a [FileHint],
+    pub files: &'a [(String, String)],
+}
+
+#[derive(Default)]
+struct Known {
+    pages: BTreeMap<String, Id>,
+    files: BTreeMap<String, Option<String>>,
+}
+
+pub fn is_far(address: &str) -> bool {
+    ["https://", "http://", "mailto:"]
+        .iter()
+        .any(|start| address.starts_with(start))
+}
+
+fn number_of(address: &str) -> Option<String> {
+    let (_, rest) = address.split_once("pageId=")?;
+    let digits: String = rest.chars().take_while(char::is_ascii_digit).collect();
+    (!digits.is_empty()).then_some(digits)
+}
+
+impl Asked<'_> {
+    fn path(&self, address: &str) -> String {
+        let plain = address
+            .strip_prefix(PAGE)
+            .or_else(|| address.strip_prefix(FILE))
+            .unwrap_or(address);
+        if let Some(hint) = self.hints.iter().find(|hint| hint.name == plain) {
+            return hint.path.clone();
+        }
+        joined(self.source, plain)
+    }
+
+    fn key(&self, address: &str) -> String {
+        match address.strip_prefix(TITLE) {
+            Some(title) => title.to_owned(),
+            None => number_of(address).unwrap_or_else(|| self.path(address)),
+        }
+    }
+
+    fn pages(&self, addresses: &BTreeSet<String>) -> Result<BTreeMap<String, Id>> {
+        let wanted: Vec<String> = addresses.iter().map(|one| self.key(one)).collect();
+        if wanted.is_empty() {
+            return Ok(BTreeMap::new());
+        }
+        let rows: Vec<(String, String, String, Id)> = statement(
+            "WITH wanted AS (SELECT jsonb_array_elements_text($2) AS name)
+             SELECT place, source, title, page FROM transfer_item
+             WHERE transfer = $1 AND page IS NOT NULL
+               AND (place IN (SELECT name FROM wanted) OR source IN (SELECT name FROM wanted)
+                    OR title IN (SELECT name FROM wanted))
+             ORDER BY position DESC LIMIT 5000",
+        )
+        .bind(self.transfer)
+        .bind(super::json_list(&wanted))
+        .rows()?;
+        let mut found = BTreeMap::new();
+        for (place, source, title, page) in rows {
+            found.insert(format!("{TITLE}{title}"), page);
+            found.insert(place, page);
+            found.insert(source, page);
+        }
+        Ok(found)
+    }
+
+    fn attach(&self, archive: &mut Archive, path: &str, known: &mut Known) -> Result<()> {
+        if known.files.contains_key(path) {
+            return Ok(());
+        }
+        let hint = self.hints.iter().find(|hint| hint.path == path);
+        let told = self
+            .files
+            .iter()
+            .find(|(address, name)| !name.is_empty() && joined(self.source, address) == path);
+        let name = hint
+            .map(|hint| hint.name.as_str())
+            .or(told.map(|(_, name)| name.as_str()))
+            .unwrap_or_else(|| last(path));
+        let kind = hint
+            .map(|hint| hint.media_type.as_str())
+            .filter(|kind| kind.contains('/') && kind.len() < 127 && !kind.contains(';'))
+            .unwrap_or_else(|| media_type(if name.contains('.') { name } else { path }));
+        let blob = archive.blob(path, name, kind, MOST_BYTES)?;
+        let made = match blob {
+            Some(blob) => attachments::keep(self.page, self.person, &blob).ok(),
+            None => None,
+        };
+        let shown = made.filter(|one| attachments::is_picture(&one.media_type));
+        known
+            .files
+            .insert(path.to_owned(), shown.map(|one| one.blob));
+        Ok(())
+    }
+}
+
+fn collect(node: &Value, links: &mut BTreeSet<String>, pictures: &mut BTreeSet<String>) {
+    links.extend(
+        link_of(node)
+            .filter(|href| !is_far(href) || href.contains("pageId="))
+            .map(str::to_owned),
+    );
+    if node["type"] == "image" {
+        pictures.extend(node["attrs"]["src"].as_str().map(str::to_owned));
+    }
+    for child in crate::document::children(node) {
+        collect(child, links, pictures);
+    }
+}
+
+fn unlink(node: &mut Value) {
+    if let Some(marks) = node.get_mut("marks").and_then(Value::as_array_mut) {
+        marks.retain(|mark| mark["type"] != "link");
+        if marks.is_empty()
+            && let Some(node) = node.as_object_mut()
+        {
+            node.remove("marks");
+        }
+    }
+}
+
+fn set_link(node: &mut Value, address: &str) {
+    let marks = node.get_mut("marks").and_then(Value::as_array_mut);
+    for mark in marks.into_iter().flatten() {
+        if mark["type"] == "link" {
+            mark["attrs"] = json!({"href": address});
+        }
+    }
+}
+
+struct Settler<'a, 'b> {
+    asked: Option<&'a Asked<'b>>,
+    known: Known,
+    missing: BTreeSet<String>,
+}
+
+impl Settler<'_, '_> {
+    fn page_of(&self, address: &str) -> Option<Id> {
+        let asked = self.asked?;
+        let key = match address.strip_prefix(TITLE) {
+            Some(_) => address.to_owned(),
+            None => asked.key(address),
+        };
+        self.known.pages.get(&key).copied()
+    }
+
+    fn walk(&mut self, node: &mut Value) {
+        if let Some(address) = link_of(node).map(str::to_owned) {
+            let is_own = self.asked.is_none() && address.starts_with('/');
+            match self.page_of(&address) {
+                Some(page) => set_link(node, &format!("{PAGE_PREFIX}{page}")),
+                None if is_far(&address) || address == CHILDREN || is_own => {}
+                None => unlink(node),
+            }
+        }
+        if node["type"] == "image" {
+            self.picture(node);
+        }
+        if let Some(children) = node.get_mut("content").and_then(Value::as_array_mut) {
+            children.iter_mut().for_each(|child| self.walk(child));
+        }
+    }
+
+    fn picture(&mut self, node: &mut Value) {
+        let source = node["attrs"]["src"].as_str().unwrap_or_default().to_owned();
+        let name = node["attrs"]["alt"].as_str().unwrap_or_default().to_owned();
+        let path = self.asked.map(|asked| asked.path(&source));
+        let blob = path.and_then(|path| self.known.files.get(&path).cloned().flatten());
+        if let Some(blob) = blob {
+            node["attrs"] = json!({"src": format!("{UPLOAD}{blob}"), "alt": name});
+            return;
+        }
+        let shown = if name.is_empty() {
+            last(&source)
+        } else {
+            &name
+        };
+        let shown = if shown.is_empty() { "…" } else { shown };
+        if is_far(&source) {
+            *node = json!({"type": "text", "text": shown,
+                "marks": [{"type": "link", "attrs": {"href": source}}]});
+            return;
+        }
+        self.missing.insert(shown.to_owned());
+        *node = json!({"type": "text", "text": shown, "marks": [{"type": "italic"}]});
+    }
+}
+
+pub fn alone(blocks: &mut [Value]) {
+    let mut settler = Settler {
+        asked: None,
+        known: Known::default(),
+        missing: BTreeSet::new(),
+    };
+    blocks.iter_mut().for_each(|block| settler.walk(block));
+}
+
+pub fn settle(
+    asked: &Asked,
+    blocks: &mut [Value],
+    archive: Option<&mut Archive>,
+) -> Result<BTreeSet<String>> {
+    let mut links = BTreeSet::new();
+    let mut pictures = BTreeSet::new();
+    for block in blocks.iter() {
+        collect(block, &mut links, &mut pictures);
+    }
+    let mut known = Known {
+        pages: asked.pages(&links)?,
+        files: BTreeMap::new(),
+    };
+    if let Some(archive) = archive {
+        let hinted = asked.hints.iter().map(|hint| hint.path.clone());
+        let told = asked.files.iter().map(|(path, _)| path);
+        let named = links.iter().chain(&pictures).chain(told);
+        let mut paths: BTreeSet<String> = named
+            .filter(|address| !address.starts_with(TITLE) && !is_far(address))
+            .map(|address| asked.path(address))
+            .collect();
+        paths.extend(hinted);
+        for path in paths {
+            if !known.pages.contains_key(&path) && archive.has(&path) {
+                asked.attach(archive, &path, &mut known)?;
+            }
+        }
+    }
+    let mut settler = Settler {
+        asked: Some(asked),
+        known,
+        missing: BTreeSet::new(),
+    };
+    blocks.iter_mut().for_each(|block| settler.walk(block));
+    Ok(settler.missing)
+}

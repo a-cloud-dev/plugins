@@ -114,9 +114,8 @@ pub struct PlanInput {
 }
 
 #[data]
-pub struct PartQuery {
-    #[serde(default)]
-    pub part: String,
+pub struct ExportInput {
+    pub form: String,
 }
 
 #[data]

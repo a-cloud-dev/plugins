@@ -9,6 +9,7 @@ use crate::tables::{NewPageLink, NewPageVersion, PageLink, PageVersion, WikiPage
 use crate::{content, index};
 
 pub const RESTORED: &str = "restored:";
+pub const IMPORTED: &str = "imported:";
 const EXCERPT: usize = 240;
 const MOST_LISTED: i64 = 500;
 
@@ -20,6 +21,7 @@ pub struct VersionRow {
     pub created_at: Timestamp,
     pub summary: String,
     pub restored: Option<i32>,
+    pub imported: bool,
 }
 
 pub fn write(
@@ -104,6 +106,7 @@ pub fn list(page: Id) -> Result<Vec<VersionRow>> {
             .4
             .strip_prefix(RESTORED)
             .and_then(|number| number.parse().ok()),
+        imported: row.4 == IMPORTED,
         summary: row.4,
     });
     Ok(shown.collect())
