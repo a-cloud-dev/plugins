@@ -194,6 +194,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "publish_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "unique": [

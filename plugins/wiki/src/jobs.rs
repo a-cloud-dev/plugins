@@ -16,19 +16,32 @@ pub struct FileWork {
     pub files: Vec<String>,
 }
 
+#[data]
+pub struct PlannedWork {
+    pub page: Id,
+    pub person: String,
+    pub name: String,
+    pub at: Timestamp,
+    pub summary: String,
+    pub quiet: bool,
+}
+
 #[acloud::jobs]
 pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{FileWork, PageWork, SpaceWork};
-    use crate::{index, removal};
+    use super::{FileWork, PageWork, PlannedWork, SpaceWork};
+    use crate::{index, planned, removal};
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
         let at = input.pages.len().min(index::IN_ONE_JOB);
         let (now, later) = input.pages.split_at(at);
-        now.chunks(index::AT_ONCE).try_for_each(index::write)?;
+        for some in now.chunks(index::AT_ONCE) {
+            index::write(some)?;
+            acloud::db::save()?;
+        }
         if later.is_empty() {
             return Ok(());
         }
@@ -54,6 +67,11 @@ pub mod work {
             space: input.space,
             after: last.get(),
         })
+    }
+
+    #[job]
+    fn publish_planned(input: PlannedWork) -> Result<()> {
+        planned::run(&input)
     }
 
     #[job]

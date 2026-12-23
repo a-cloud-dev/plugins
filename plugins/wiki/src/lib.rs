@@ -25,6 +25,7 @@ mod moves;
 mod names;
 mod notify;
 mod pages;
+mod planned;
 mod removal;
 mod restrictions;
 mod screens;

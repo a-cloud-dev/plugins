@@ -70,7 +70,21 @@ Each entry says what is missing, what a user notices today, and the interface th
 **Missing:** shared editing with the cursors of others. The plugin keeps one draft per person, says who else has a draft, and refuses to overwrite a newer version without showing the changes.
 **Interface:** a document session of the platform that `RichText` can join: `<RichText session={key}>`, with a stored snapshot the plugin reads when publishing.
 
-## 10. Smaller things
+## 10. Jobs stop after a restart (a fault)
+
+**Seen:** a.cloud 2f877ebd, release build. If a job of a plugin is due when the server starts, the job worker opens the sealed database password of the plugin outside the application and panics: `server/src/identity/vault.rs:8`, "`laravel::crypt::decrypt_string()` can only be used inside the application". `work_slot` never reaches `release`, so after four panics (`AT_ONCE_PER_PLUGIN`) no job of this plugin runs until the next restart, and nothing tells the administrator.
+**Proof:** with 24 due jobs at start: 4 panics, a job due 20 seconds later never ran. The same job with none due at start, after a first visit had opened the password: ran on time, no panic.
+**A user notices:** a page planned for 08:00 is not published if the server was restarted in the night. The search does not learn of changes to whole branches.
+**Wanted:** start the slots with `laravel::task::spawn`, and give the place back when a handler panics.
+
+## 11. The assistant and word stems
+
+- **Tools for the assistant:** the former app offered "list the wiki spaces" and "export a wiki page" to it. A plugin has no way to offer a tool.
+- **Search by word stems and by meaning:** the former app used the platform for it ("ship" finds "ships", "berth" finds "mooring"). The search of the plugin finds beginnings of words. Goes with 7.
+
+## 12. Smaller things
+
+- **Limits in the test app:** `TestApp` does not know "one transaction holds too much work" (1000 effects or 1 MiB) nor "a title is 300 bytes at most". Two faults of the wiki were green in the tests for that reason.
 
 - **Language:** `useLocale()` for dates and names of languages in the page; the plugin reads it from a text key today.
 - **Hotkeys with Ctrl** that also work in the editor: `<Hotkey keys="mod+enter" />` to publish and `mod+shift+enter` to publish with a note, as in Confluence. Only single keys and pairs are allowed today, and they rest while someone types.
@@ -78,3 +92,4 @@ Each entry says what is missing, what a user notices today, and the interface th
 - **`Toast` with an action** ("Undo" after moving to the trash).
 - **`acloud-plugin dev`** says "this a.cloud offers wiki from another source" when the server answers "migration 1 differs from what was applied". The reason of the server would have shown the mistake at once.
 - **Unique groups:** `ON CONFLICT (columns)` is refused for constraints made with `#[table(unique(…))]`, because the tenant column belongs to them. `ON CONFLICT DO NOTHING` works.
+- **A field for a time of day,** or `DateField` with a time. The plugin uses `DateField` and a `Select` with half hours.

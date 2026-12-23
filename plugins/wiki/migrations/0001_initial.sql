@@ -126,6 +126,7 @@ CREATE TABLE "draft" (
     "doc" jsonb NOT NULL,
     "base_number" integer NOT NULL,
     "updated_at" timestamptz NOT NULL,
+    "publish_at" timestamptz,
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "draft_page_fkey" FOREIGN KEY ("tenant", "page") REFERENCES "wiki_page" ("tenant", "id") ON DELETE CASCADE,
     CONSTRAINT "draft_page_person_key" UNIQUE ("tenant", "page", "person")

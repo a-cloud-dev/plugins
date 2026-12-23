@@ -14,7 +14,7 @@ import type { FoundPage, FrameData, Picture } from '../shared/types.ts'
 export type EditData = {
   frame: FrameData
   id: number
-  draft: { title: string; doc: Doc | null; base: number; version: number; saved_at: string | null }
+  draft: { title: string; doc: Doc | null; base: number; version: number; saved_at: string | null; publish_at: string | null }
   published: boolean
   images: Picture[]
   others: { person: string; updated_at: string }[]
@@ -104,6 +104,10 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
   const [asking, setAsking] = useState<'discard' | 'link' | 'note' | null>(null)
   const text = useDraft(id, draft)
   const { conflict, publish } = usePublish(id, text, act, draft.base < draft.version)
+  const plan = async (at: string, summary: string, notify: boolean) => {
+    if (!(await text.flush())) return
+    if (await act.run('put', `/pages/${id}/plan`, { at, summary, quiet: !notify })) setAsking(null)
+  }
   const discard = () => {
     text.stop()
     void act.run('delete', `/pages/${id}/draft`)
@@ -135,6 +139,14 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
       </AppHeader>
       {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={discard} onCancel={() => setAsking(null)} /> : null}
       {conflict ? <Conflict busy={act.busy} onPublish={() => void publish(draft.version)} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
+      {draft.publish_at === null ? null : (
+        <Callout tone="info" title={fill(t('plan.set'), { when: moment(t, draft.publish_at) })}>
+          <Text>{t('plan.help')}</Text>
+          <Button disabled={act.busy} onPress={() => void act.run('delete', `/pages/${id}/plan`)}>
+            {t('plan.cancel')}
+          </Button>
+        </Callout>
+      )}
       {others.map((other) => (
         <Text key={other.person} tone="muted" size="small">
           {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
@@ -142,7 +154,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
       ))}
       <Canvas title={text.title} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
       {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
-      {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onClose={() => setAsking(null)} /> : null}
+      {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={() => setAsking(null)} /> : null}
       {asking === 'link' ? <LinkDialog id={id} onPick={link} onClose={() => setAsking(null)} /> : null}
     </Frame>
   )

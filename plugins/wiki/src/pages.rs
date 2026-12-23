@@ -126,6 +126,7 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
         doc: Json(template.doc),
         base_number: 0,
         updated_at: Timestamp::now(),
+        publish_at: None,
     })?;
     Ok(page.id)
 }

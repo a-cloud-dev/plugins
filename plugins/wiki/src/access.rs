@@ -6,7 +6,7 @@ use acloud::serde_json::to_string;
 use acloud::sharing::{Held, accessible};
 
 use crate::language::{is_german, refuse};
-use crate::tables::WikiPage;
+use crate::tables::{Restriction, Space, WikiPage};
 
 #[data]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -128,14 +128,59 @@ impl Access {
             let entry = roles.entry(id).or_insert(role);
             *entry = role.max(*entry);
         }
+        let keys = ids(&accessible("restriction", "view")?);
+        Self::with(me()?, roles, keys)
+    }
+
+    pub fn of_author(id: &str, name: &str, page: &WikiPage) -> Result<Self> {
+        let person = [id.to_owned()];
+        let space = Space::item(page.space);
+        let mut role = None;
+        for (found, action) in [
+            (Role::View, "view"),
+            (Role::Comment, "comment"),
+            (Role::Edit, "edit"),
+            (Role::Admin, "share"),
+        ] {
+            if !space.who_may(action, &person)?.is_empty() {
+                role = Some(found);
+            }
+        }
+        let open = Space::get(page.space)?.default_role;
+        let role = role.max(open.and_then(Role::from_rank));
+        let guards: Vec<(Id,)> =
+            statement("SELECT DISTINCT restriction FROM guard WHERE page = $1")
+                .bind(page.id)
+                .rows()?;
+        let mut keys = Vec::new();
+        for (guard,) in guards {
+            if !Restriction::item(guard)
+                .who_may("view", &person)?
+                .is_empty()
+            {
+                keys.push(guard.get());
+            }
+        }
+        let actor = Actor {
+            id: id.to_owned(),
+            name: name.to_owned(),
+            language: None,
+            time_zone: None,
+            is_service: false,
+            is_anonymous: false,
+        };
+        let roles = role.map(|role| (page.space.get(), role));
+        Self::with(actor, roles.into_iter().collect(), keys)
+    }
+
+    fn with(actor: Actor, roles: BTreeMap<i64, Role>, keys: Vec<i64>) -> Result<Self> {
         let admin: Vec<i64> = roles
             .iter()
             .filter(|(_, role)| **role == Role::Admin)
             .map(|(id, _)| *id)
             .collect();
-        let keys = ids(&accessible("restriction", "view")?);
         Ok(Self {
-            actor: me()?,
+            actor,
             spaces_text: to_string(&roles.keys().collect::<Vec<_>>())?,
             admin_text: to_string(&admin)?,
             keys_text: to_string(&keys)?,

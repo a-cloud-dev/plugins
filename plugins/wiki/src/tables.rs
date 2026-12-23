@@ -73,6 +73,7 @@ pub struct Draft {
     pub doc: Json<Value>,
     pub base_number: i32,
     pub updated_at: Timestamp,
+    pub publish_at: Option<Timestamp>,
 }
 
 #[derive(Table)]

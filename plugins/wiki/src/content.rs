@@ -26,6 +26,7 @@ pub struct DraftView {
     pub base: i32,
     pub version: i32,
     pub saved_at: Option<Timestamp>,
+    pub publish_at: Option<Timestamp>,
 }
 
 #[data]
@@ -73,6 +74,7 @@ pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
             base: draft.base_number,
             version,
             saved_at: Some(draft.updated_at),
+            publish_at: draft.publish_at,
         });
     }
     Ok(DraftView {
@@ -81,6 +83,7 @@ pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
         base: version,
         version,
         saved_at: None,
+        publish_at: None,
     })
 }
 
@@ -122,6 +125,7 @@ pub fn save_draft(
         doc: Json(doc),
         base_number: page.published.unwrap_or(0),
         updated_at: now,
+        publish_at: None,
     })?;
     Ok(now)
 }
@@ -154,16 +158,21 @@ fn mentioned(doc: &Value) -> BTreeSet<String> {
     found.iter().map(i64::to_string).collect()
 }
 
-pub fn publish(access: &Access, id: Id, input: Publication) -> Result<i32> {
-    access.editable(id)?;
-    let title = clean_title(&input.title)?;
+pub fn ready(title: &str, doc: &Value) -> Result<String> {
+    let title = clean_title(title)?;
     if title.is_empty() {
         return Err(refuse(
             "A page needs a title",
             "Eine Seite braucht einen Titel",
         ));
     }
-    document::check(&input.doc)?;
+    document::check(doc)?;
+    Ok(title)
+}
+
+pub fn publish(access: &Access, id: Id, input: Publication) -> Result<i32> {
+    access.editable(id)?;
+    let title = ready(&input.title, &input.doc)?;
     statement("SELECT id FROM wiki_page WHERE id = $1 FOR UPDATE")
         .bind(id)
         .one::<(Id,)>()?;

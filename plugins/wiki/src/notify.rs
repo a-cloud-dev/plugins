@@ -36,11 +36,22 @@ pub fn send(
     title: &str,
     people: &BTreeSet<String>,
 ) -> Result<()> {
-    let people: Vec<String> = people
+    let people: BTreeSet<String> = people
         .iter()
         .filter(|person| *person != access.me())
         .cloned()
         .collect();
+    tell(access, kind, page, title, &people)
+}
+
+pub fn tell(
+    access: &Access,
+    kind: &str,
+    page: &WikiPage,
+    title: &str,
+    people: &BTreeSet<String>,
+) -> Result<()> {
+    let people: Vec<String> = people.iter().cloned().collect();
     if people.is_empty() {
         return Ok(());
     }

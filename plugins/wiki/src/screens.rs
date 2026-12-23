@@ -17,7 +17,9 @@ mod handlers {
     use crate::social::{self, Mark};
     use crate::spaces::{self, SpaceInput};
     use crate::templates::{self, TemplateInput};
-    use crate::{attachments, details, home, moves, pages, removal, search, tree, versions, views};
+    use crate::{
+        attachments, details, home, moves, pages, planned, removal, search, tree, versions, views,
+    };
 
     fn to_page(id: Id) -> Result<Answer> {
         Ok(redirect(format!("/pages/{id}")))
@@ -199,6 +201,19 @@ mod handlers {
     #[post("/pages/{id}/start")]
     fn use_template(id: Id, input: Json<TemplateChoice>) -> Result<Answer> {
         data(&pages::use_template(&Access::load()?, id, &input.template)?)
+    }
+
+    #[put("/pages/{id}/plan")]
+    fn plan(id: Id, input: Json<PlanInput>) -> Result<Answer> {
+        let input = input.0;
+        planned::plan(&Access::load()?, id, input.at, &input.summary, input.quiet)?;
+        Ok(redirect(format!("/pages/{id}/edit")))
+    }
+
+    #[delete("/pages/{id}/plan")]
+    fn cancel_plan(id: Id) -> Result<Answer> {
+        planned::cancel(&Access::load()?, id)?;
+        Ok(redirect(format!("/pages/{id}/edit")))
     }
 
     #[delete("/pages/{id}/draft")]

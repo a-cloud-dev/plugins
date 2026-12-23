@@ -92,3 +92,12 @@ pub struct PartyHit {
 pub struct TemplateChoice {
     pub template: String,
 }
+
+#[data]
+pub struct PlanInput {
+    pub at: Timestamp,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub quiet: bool,
+}

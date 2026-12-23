@@ -26,7 +26,7 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | 2 | Archive, trash, restore, delete for good | works | run 10, `trash_and_archive_take_the_subtree_along_and_restore_brings_it_back`, `old_trash_is_emptied_every_day` |
 | 2 | Child pages in the text, link to a page | part | `page/page.test.ts`. The search for a page is a dialog from the menu, not in the slash menu: CR 3 |
 | 1 | Emoji and cover colour, full width | works | `the_look_labels_reactions_and_marks_of_a_page_are_kept`. The colour marks the title bar, no banner: CR 5 |
-| 1 | Publish at a set time | **missing** | not built yet |
+| 1 | Publish at a set time | works | done in a running a.cloud: planned 8 seconds ahead, published on time in the name of the author. `a_draft_is_published_at_the_planned_time`, `a_planned_draft_waits_when_the_page_or_the_right_changed`, `a_plan_can_be_taken_back_and_lies_in_the_future`. A restart of the server can stop it: CR 10 |
 | 1 | Blog posts | **missing** | was not in the former app; a space for news does the same job for small teams |
 | 1 | Whiteboards, databases, automation | **missing** | products of their own; a.cloud has diagrams, tables and flows as other plugins |
 
@@ -36,6 +36,7 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | --- | --- | --- | --- |
 | 2 | List of versions, look at one | works | run 9 |
 | 2 | Compare two versions | works | word by word, `a_changed_paragraph_shows_its_changed_words`, `long_unchanged_stretches_are_folded`, `page/changes.test.ts`. Formatting and pictures are not compared |
+| 1 | See on the page that others changed it since the last visit, with a way to the changes | works | `a_page_says_when_others_changed_it_since_the_last_visit` |
 | 2 | Restore a version | works | run 9, `restoring_a_version_publishes_it_again` |
 
 ### Working with others
@@ -57,7 +58,8 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | --- | --- | --- | --- |
 | 3 | Search titles and texts while typing, by beginnings of words | works | run 7, `search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first` |
 | 3 | Filter by space, label, time, person, titles only | works | `search_filters_and_ignores_trash_and_drafts` |
-| 2 | Filter by part of the tree or by kind; search inside files | **missing** | files wait for CR 8, the rest is not built yet |
+| 2 | Filter by part of the tree; find a page by the name of a file on it | works | `search_stays_below_a_page_and_knows_the_names_of_files` |
+| 1 | Search inside files | **missing** | waits for CR 8 |
 | 3 | Start page with drafts, changes of others, visited, starred | works | pictures in 1440, 768 and 375 |
 | 2 | Pages in the search of the whole cloud | part | run "global search"; not for people without a grant of their own: CR 1 |
 

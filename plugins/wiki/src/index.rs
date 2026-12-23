@@ -11,10 +11,13 @@ use crate::tables::{NewPageText, PageText};
 const MOST_WORDS: usize = 4000;
 const MOST_LETTERS: usize = 60;
 const MOST_SUBJECTS: usize = 10;
-const MOST_TEXT: usize = 12_000;
+const MOST_TITLE_BYTES: usize = 300;
+const MOST_TEXT_BYTES: usize = 24_000;
 const MOST_BODY: usize = 200_000;
 pub const AT_ONCE: usize = 40;
 pub const IN_ONE_JOB: usize = 400;
+const ONE_SAVE_HOLDS: usize = 1024 * 1024;
+const _: () = assert!(AT_ONCE * (MOST_TEXT_BYTES + 1000) < ONE_SAVE_HOLDS);
 
 pub fn words(text: &str) -> BTreeSet<String> {
     text.split(|c: char| !c.is_alphanumeric())
@@ -65,8 +68,8 @@ pub fn write_text(page: Id, title: &str, body: &str) -> Result<()> {
     Ok(())
 }
 
-fn short(text: &str, most: usize) -> String {
-    text.chars().take(most).collect()
+fn fitting(text: &str, bytes: usize) -> String {
+    text[..text.floor_char_boundary(bytes)].to_owned()
 }
 
 type Row = (Id, Id, String, String, Timestamp, Option<Json<Value>>);
@@ -83,8 +86,8 @@ fn entry(row: Row) -> Option<Entry> {
     (about.len() <= MOST_SUBJECTS).then(|| Entry {
         id: page.to_string(),
         about,
-        title: short(&title, 300),
-        text: body,
+        title: fitting(&title, MOST_TITLE_BYTES),
+        text: fitting(&body, MOST_TEXT_BYTES),
         path: format!("/pages/{page}"),
         changed_at,
     })
@@ -99,7 +102,7 @@ fn entries(ids: &[Id]) -> Result<Vec<Entry>> {
            AND p.state = 'current' AND s.archived_at IS NULL",
     )
     .bind(Json(json!(ids)))
-    .bind(i32::try_from(MOST_TEXT)?)
+    .bind(i32::try_from(MOST_TEXT_BYTES)?)
     .rows()?;
     Ok(rows.into_iter().filter_map(entry).collect())
 }
@@ -155,4 +158,15 @@ pub fn everything(after: Option<String>, limit: u32) -> Result<Batch> {
         entries: entries(&ids)?,
         next,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::fitting;
+
+    #[test]
+    fn a_long_text_is_cut_between_letters() {
+        assert_eq!(fitting("ä", 3), "ä");
+        assert_eq!(fitting("xää", 4), "xä");
+    }
 }
