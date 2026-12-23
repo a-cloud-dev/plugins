@@ -130,6 +130,19 @@ Measured a third time on 2026-12-23 with server `9628b4f1` and SDK `d71ddcb`, sa
 | Search while typing, 14 requests | 50 ms | 68 ms |
 | Opening the page until the events stand, 6 times | 583 ms | 987 ms |
 | Import of 10,000 events, twice | 2.3 and 2.8 s | |
+
+Measured a fourth time on 2026-12-23 with server `7d7c1397` and SDK `8e4924b`, same machine, same 10,000 events:
+
+| What | Median | Worst |
+| --- | --- | --- |
+| Week, 12 requests | 42 ms | 60 ms |
+| Day, 6 requests | 43 ms | 45 ms |
+| Month, 19 requests | 45 ms | 54 ms |
+| Schedule, 12 requests | 45 ms | 52 ms |
+| Year, 6 requests | 20 ms | 27 ms |
+| Search while typing, 14 requests | 46 ms | 78 ms |
+| Opening the page until the events stand, 6 times | 573 ms | 582 ms |
+| Import of 10,000 events, once | 2.8 s | |
 | All own calendars in one `.zip`, once | 562 ms | |
 
 The schedule goes on while one scrolls, to a year in 4 steps, measured with the same events: each request 49 to 63 ms, the longest frame of the page 41 ms with 916 rows.
