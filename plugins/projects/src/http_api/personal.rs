@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use crate::dashboard::change::{self, DashboardChange, GadgetInput};
 use crate::dashboard::{self, DashboardView, GadgetData, GadgetView};
 use crate::personal::{self, Work};
+use crate::quiet::{self, Choices};
 use crate::search::filters::{self, FilterInput, FilterView};
 use crate::search::run::{self, IssueHit, IssuePage};
 use crate::shares::{self, ShareInput, ShareView};
@@ -40,6 +41,16 @@ struct Exported {
 #[get("/", read_only)]
 fn home() -> Result<Json<Work>> {
     personal::work().map(Json)
+}
+
+#[get("/quiet", read_only)]
+fn show_quiet() -> Result<Json<Choices>> {
+    quiet::mine().map(Json)
+}
+
+#[put("/quiet")]
+fn change_quiet(input: Json<Choices>) -> Result<Json<Choices>> {
+    quiet::choose(&input).map(Json)
 }
 
 #[get("/search", read_only)]

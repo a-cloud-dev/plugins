@@ -1,4 +1,4 @@
-import { Callout, DateField, Dialog, Form, Select, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Form, Select, Text, TextField, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
 import { post } from './generated.ts'
@@ -10,7 +10,7 @@ const START_HOUR = 9 * 3600
 
 export type Asked = { kind: 'start' | 'complete' | 'edit' | 'remove'; sprint: Sprint }
 
-type DialogProps = { asked: Asked; others: Sprint[]; running: string[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onClose: () => void }
+type DialogProps = { asked: Asked; others: Sprint[]; running: string[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onRemove?: () => void; onClose: () => void }
 
 function day(offset: number): string {
   return new Date((Math.floor(Date.now() / 1000) + offset * DAY_SECONDS) * 1000).toISOString().slice(0, 10)
@@ -65,7 +65,7 @@ function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
   )
 }
 
-function Edit({ asked, path, back, onClose }: DialogProps) {
+function Edit({ asked, path, back, onRemove, onClose }: DialogProps) {
   const t = useText()
   const { act, error } = useAct()
   const [name, setName] = useState(asked.sprint.name)
@@ -80,7 +80,9 @@ function Edit({ asked, path, back, onClose }: DialogProps) {
       <TextField label={t('prj.sprint.name')} required maxLength={60} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} multiline value={goal} onChange={setGoal} />
       <TextField label={t('prj.sprint.capacity')} value={capacity} onChange={setCapacity} />
-      <Buttons label={t('prj.save')} disabled={name.trim() === '' || Number.isNaN(room)} onClose={onClose} />
+      <Buttons label={t('prj.save')} disabled={name.trim() === '' || Number.isNaN(room)} onClose={onClose}>
+        {onRemove ? <Button variant="text" onPress={onRemove}>{t('prj.sprint.delete')}</Button> : null}
+      </Buttons>
     </Form>
   )
 }

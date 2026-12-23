@@ -5,21 +5,21 @@ import { quickly } from './board-model.ts'
 import { useText } from './model.ts'
 import type { BacklogData, Config, ProjectView } from './types.ts'
 
-const NO_EPIC = 'none'
+export const NO_EPIC = 'none'
 const TYPING_PAUSE = 300
 
-type FilterProps = { epics: BacklogData['epics']; layout: string; onLayout: (layout: string) => void; text: string; onText: (text: string) => void; mine: boolean; onMine: (mine: boolean) => void; epic: string; onEpic: (epic: string) => void; version: number; onVersion: (version: number) => void; versions: Config['versions'] }
+type FilterProps = { epics: BacklogData['epics']; epicsShown: boolean; onEpics: (shown: boolean) => void; text: string; onText: (text: string) => void; mine: boolean; onMine: (mine: boolean) => void; epic: string; onEpic: (epic: string) => void; version: number; onVersion: (version: number) => void; versions: Config['versions'] }
 
-export function Filters({ epics, layout, onLayout, text, onText, mine, onMine, epic, onEpic, version, onVersion, versions }: FilterProps) {
+export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine, epic, onEpic, version, onVersion, versions }: FilterProps) {
   const t = useText()
   return (
     <Row gap={2} wrap>
       <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={onText} />
       <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={onMine} />
+      {epics.length > 0 ? <ToggleChip label={t('prj.backlog.epics')} pressed={epicsShown} onChange={onEpics} /> : null}
       <Spacer />
-      <Select compact label={t('prj.field.epic')} value={epic} options={[{ value: '', label: t('prj.backlog.allEpics') }, { value: NO_EPIC, label: t('prj.group.noEpic') }, ...epics.slice(0, 490).map((entry) => ({ value: String(entry.id), label: entry.summary }))]} onChange={onEpic} />
+      {epicsShown ? null : <Select compact label={t('prj.field.epic')} value={epic} options={[{ value: '', label: t('prj.backlog.allEpics') }, { value: NO_EPIC, label: t('prj.group.noEpic') }, ...epics.slice(0, 490).map((entry) => ({ value: String(entry.id), label: entry.summary }))]} onChange={onEpic} />}
       {versions.length > 0 ? <Select compact label={t('prj.field.versions')} value={String(version)} options={[{ value: '0', label: t('prj.backlog.allVersions') }, ...versions.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={(id) => onVersion(Number(id))} /> : null}
-      <Select compact label={t('prj.roadmap.layout')} value={layout} options={['list', 'plan'].map((id) => ({ value: id, label: t(`prj.backlog.${id}`) }))} onChange={onLayout} />
     </Row>
   )
 }

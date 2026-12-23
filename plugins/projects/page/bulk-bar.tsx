@@ -1,18 +1,14 @@
-import { Button, Dialog, Menu, Row, Text, useCall, useState } from '@a-cloud/ui'
+import { Button, Dialog, Menu, Row, Text, useState } from '@a-cloud/ui'
 import { AskName, Buttons } from './ask.tsx'
-import { useRefusal } from './act.ts'
-import { post } from './generated.ts'
 import { may, PRIORITIES, usePlural, useText } from './model.ts'
+import { useBulk, type Change } from './moving.ts'
 import type { Config, Person, ProjectView } from './types.ts'
-
-type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; delete?: boolean; place?: 'top' | 'bottom'; patch?: { priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[] } }
 
 type Asked = { change: Change; what: string }
 
 type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; canPlace?: boolean; onDone: (said: string) => void; onNone: () => void }
 
 const NONE = 'none'
-const AT_ONCE = 25
 
 function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number; onYes: () => void; onClose: () => void }) {
   const t = useText()
@@ -27,24 +23,15 @@ function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number
 
 export function BulkBar({ ids, project, config, people, canPlace, onDone, onNone }: BulkBarProps) {
   const t = useText()
-  const call = useCall()
-  const refusal = useRefusal()
+  const bulk = useBulk()
   const [done, setDone] = useState<number | null>(null)
   const [asked, setAsked] = useState<Asked | null>(null)
   const [labelling, setLabelling] = useState(false)
   const run = async (change: Change) => {
     setAsked(null)
-    const total = { changed: 0, failed: 0 }
-    const sent = change.place === 'top' ? [...ids].reverse() : ids
-    for (let at = 0; at < ids.length; at += AT_ONCE) {
-      setDone(at)
-      const { data, errors } = await call('post', post('/bulk'), { bulk: { ids: change.place === 'top' ? sent.slice(at, at + AT_ONCE).reverse() : sent.slice(at, at + AT_ONCE), ...change } })
-      const result = data as { changed: number; failed: number } | undefined
-      if (!result) return onDone(refusal(errors) ?? '')
-      total.changed += result.changed
-      total.failed += result.failed
-    }
-    onDone(t('prj.bulk.done', total))
+    setDone(0)
+    const result = await bulk(ids, change, setDone)
+    onDone(typeof result === 'string' ? result : t('prj.bulk.done', result))
   }
   const label = (typed: string) => {
     setLabelling(false)

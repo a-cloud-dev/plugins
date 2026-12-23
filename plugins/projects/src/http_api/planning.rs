@@ -2,9 +2,10 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 
 use crate::planning::backlog::{self, Backlog, BacklogAsked};
-use crate::planning::board::{self, Asked, Board, Roadmap};
+use crate::planning::board::{self, Asked, Board};
 use crate::planning::releases::{self, ReleaseView};
 use crate::planning::reports::{self, Report, ReportAsked};
+use crate::planning::roadmap::{self, Roadmap};
 use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
 use crate::planning::sprints::{self, Renaming, SprintStart, SprintView};
 use crate::project::directory::resolve;
@@ -84,7 +85,7 @@ fn show_backlog(project: String, query: Query<BacklogAsked>) -> Result<Json<Back
 
 #[get("/{project}/roadmap", read_only)]
 fn show_roadmap(project: String) -> Result<Json<Roadmap>> {
-    board::roadmap(resolve(&project)?).map(Json)
+    roadmap::of(resolve(&project)?).map(Json)
 }
 
 #[get("/{project}/releases", read_only)]

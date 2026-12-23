@@ -5,13 +5,11 @@ use super::scope::{self, Placed};
 use super::setup::{self, BoardView};
 use super::sprints::SprintView;
 use crate::access::{self, Level, Visible};
+use crate::dates;
 use crate::issue::rows::{self, IssueRow};
 use crate::project::boards;
 use crate::project::config::{self, ColumnView, TypeView};
 use crate::tables::Sprint;
-use crate::{dates, planning::releases::epic_progress};
-
-pub use crate::planning::releases::EpicProgress;
 
 #[derive(Default)]
 pub struct Asked {
@@ -27,12 +25,6 @@ pub struct Board {
     pub columns: Vec<ColumnView>,
     pub issues: Vec<IssueRow>,
     pub sprints: Vec<SprintView>,
-}
-
-#[acloud::data]
-pub struct Roadmap {
-    pub epics: Vec<IssueRow>,
-    pub progress: Vec<EpicProgress>,
 }
 
 pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
@@ -95,19 +87,5 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
         columns,
         issues,
         sprints: sprints.into_iter().map(SprintView::from).collect(),
-    })
-}
-
-pub fn roadmap(project: i64) -> Result<Roadmap> {
-    access::require(project, Level::Viewer)?;
-    let epics = ids(acloud::db::statement(
-        r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-           WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
-           ORDER BY COALESCE(i."start_date", i."due_date", '9999'), i."rank", i."id" LIMIT 200"#,
-    )
-    .bind(project))?;
-    Ok(Roadmap {
-        epics: rows::load(&epics)?,
-        progress: epic_progress(project)?,
     })
 }

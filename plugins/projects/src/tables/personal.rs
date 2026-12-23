@@ -51,3 +51,13 @@ pub struct Gadget {
     pub position: i32,
     pub created_at: i64,
 }
+
+#[derive(Table)]
+pub struct Quiet {
+    pub id: Id,
+    #[index]
+    pub user_id: String,
+    pub kind: Option<String>,
+    #[references(Project, on_delete = cascade)]
+    pub project_id: Option<i64>,
+}

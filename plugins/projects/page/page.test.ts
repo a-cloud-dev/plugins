@@ -2,6 +2,7 @@ import { ordered, suggest } from './suggest.ts'
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { chartOf, rolling, weekly } from './report-charts.ts'
 import { missingIn, NO_EXTRA, sentWith } from './needed-fields.tsx'
 import { de, en } from './messages/index.ts'
 
@@ -78,7 +79,7 @@ test('a planned sprint starts with the dates of the dialog', async () => {
   const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues: [{ ...issue(1, 10, null), sprintId: 7 }], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
   const page = await openPage({ view: 'ProjectBacklog', data })
 
-  await page.press(page.find('Button', 'Start sprint'))
+  await page.fire(page.find('Section', 'Sprint 1'), 'action', 'start')
   await page.change(page.find('DateField', 'Start date'), '2027-03-01')
   await page.change(page.find('DateField', 'End date'), '2027-03-15')
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
@@ -132,9 +133,8 @@ test('a sprint without issues cannot start and a row moves into it', async () =>
   const backlog = { issues: [issue(1, 10, null)], sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 1, points: 0 }
   const page = await openPage({ view: 'ProjectBacklog', data: { frame, project: { ...project, kind: 'scrum' }, config, backlog, people: [], panel: null } })
 
-  expect(page.find('Button', 'Start sprint').props.disabled).toBe(true)
-  await page.fire(page.find('Table', 'Backlog'), 'action', { row: '1', action: 'move' })
-  await page.fire(page.all('CommandPicker').at(-1)!, 'choose', '7')
+  expect(page.find('Section', 'Sprint 1').props.actions).toMatchObject([{ id: 'edit' }, { id: 'start', disabled: true }])
+  await page.fire(page.find('List', 'Sprint 1'), 'move', { items: ['1'], list: '7', before: null })
 
   expect(page.visits).toMatchObject([{ method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7 } } }])
   page.close()
@@ -168,7 +168,7 @@ test('every main screen shows its tab and its data', async () => {
   const found = { q: '', offset: 0, error: null, exported: false, page: { issues: [issue(1, 10, 'maya')], total: 1 } }
   const screens = {
     ProjectIssues: { frame, project, config, people: [], found, panel: null },
-    ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }] }, panel: null },
+    ProjectRoadmap: { frame, project, config, roadmap: { epics: [{ ...issue(4, 10, null), dueDate: '2027-02-10' }], progress: [{ epicId: 4, done: 1, total: 2 }], children: [], links: [], milestones: [] }, panel: null },
     ProjectReleases: { frame, project, releases: [] },
     ProjectReports: { frame, project, names, kind: 'flow', sprints: [], days: 30, report: { outcome: null, cycle: null, stays: [], loads: [], tracked: [], gathered: null, sprint: null, burndown: [], velocity: [], flow: [{ at: 1803891600, todo: 3, progress: 1, done: 2 }], throughput: [], sprintDone: 0, sprintOpen: 0 } },
     ProjectBoardSetup: { frame, project, config, board: setup, isMain: true },
@@ -198,31 +198,51 @@ test('the issue list sorts by a column and moves checked rows together', async (
   page.close()
 })
 
-test('an epic keeps its length when its card moves to another month', async () => {
+test('the roadmap shows epics with their issues, saves a moved bar and links two rows', async () => {
   const epic = { ...issue(4, 10, null), startDate: '2027-02-10', dueDate: '2027-02-20' }
-  const data = { frame, project, config, roadmap: { epics: [epic], progress: [] }, panel: null }
-  const page = await openPage({ view: 'ProjectRoadmap', data })
-  const board = page.find('Board', 'Roadmap')
-  const at = board.props.columns.findIndex((column) => column.id === board.props.cards[0]!.column)
+  const child = { ...issue(5, 10, null), parentId: 4, sprintId: 7 }
+  const sprints = [{ id: 7, name: 'Sprint 1', goal: '', state: 'active', startsAt: 1803891600, endsAt: 1805101200 }]
+  const roadmap = { epics: [epic], progress: [{ epicId: 4, done: 1, total: 4 }], children: [child], links: [{ source: 4, target: 5 }, { source: 4, target: 99 }], milestones: [{ date: '2027-03-01', name: '1.0' }] }
+  const page = await openPage({ view: 'ProjectRoadmap', data: { frame, project, config: { ...config, sprints }, roadmap, panel: null } })
+  const timeline = page.find('Timeline', 'Roadmap')
 
-  await page.fire(board, 'move', { card: '4', column: board.props.columns[at + 1]!.id, index: 0 })
+  expect(timeline.props.rows).toMatchObject([{ id: '4', start: '2027-02-10', end: '2027-02-20', progress: 0.25 }, { id: '5', parent: '4', start: '2027-03-01', end: '2027-03-15' }])
+  expect(timeline.props.links).toEqual([{ source: '4', target: '5' }])
+  await page.fire(timeline, 'move', { id: '4', start: '2027-02-12', end: '2027-02-22' })
+  await page.fire(timeline, 'link', { from: '5', to: '4' })
 
-  const { startDate, dueDate } = (page.visits[0]!.data as { patch: { startDate: string; dueDate: string } }).patch
-  expect(Date.parse(dueDate) - Date.parse(startDate)).toBe(10 * 86_400_000)
+  expect(page.visits).toEqual([
+    { method: 'patch', path: '/issues/4', data: { patch: { startDate: '2027-02-12', dueDate: '2027-02-22' }, back: '/WEB/roadmap' } },
+    { method: 'post', path: '/issues/5/links', data: { issue: 'WEB-4', kind: 'blocks', back: '/WEB/roadmap' } },
+  ])
   page.close()
 })
 
-test('an issue dropped into a sprint is planned between its neighbours', async () => {
+test('issues dropped into a sprint are planned between their neighbours', async () => {
   const sprint = { id: 7, name: 'Sprint 1', goal: '', state: 'planned', startsAt: null, endsAt: null }
-  const issues = [issue(1, 10, null), { ...issue(2, 10, null), sprintId: 7 }]
+  const issues = [issue(1, 10, null), issue(3, 10, null), { ...issue(2, 10, null), sprintId: 7 }]
   const data = { frame, project: { ...project, kind: 'scrum' }, config, backlog: { issues, sprints: [sprint], epics: [], asked: { text: '', mine: false, epic: '', version: 0, shown: 100 }, total: 0, points: 0 }, people: [], panel: null }
-  const page = await openPage({ view: 'ProjectBacklog', data })
+  const page = await openPage({ view: 'ProjectBacklog', data, visit: (visit): Reply => (visit.path === '/bulk' ? { value: { changed: 2, failed: 0 } } : {}) })
 
-  await page.change(page.find('Select', 'View'), 'plan')
-  await page.fire(page.find('Board', 'Backlog'), 'move', { card: '1', column: '7', index: 1 })
+  await page.fire(page.find('List', 'Backlog'), 'move', { items: ['1'], list: '7', before: null })
+  await page.fire(page.find('List', 'Sprint 1'), 'move', { items: ['1', '3'], list: '7', before: '2' })
+  await page.fire(page.find('List', 'Sprint 1'), 'add', 'Paint the pier')
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7, afterId: 2 }, back: '/WEB/backlog' } }])
+  expect(page.visits.filter((entry) => entry.method === 'post')).toMatchObject([
+    { method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7, afterId: 2 }, back: '/WEB/backlog' } },
+    { method: 'post', path: '/bulk', data: { bulk: { ids: [1, 3], sprintId: 7, beforeId: 2 } } },
+    { method: 'post', path: '/WEB/issues', data: { issue: { typeId: 1, summary: 'Paint the pier', sprintId: 7 } } },
+  ])
   page.close()
+})
+
+test('a burndown is a line with its ideal and stops today', () => {
+  const report = { burndown: [{ at: 1803891600, remaining: 8, ideal: 8, scope: 8, done: 0 }, { at: 1803978000, remaining: null, ideal: 4, scope: null, done: null }] }
+  const chart = chartOf('burndown', report as never, (key) => key)
+
+  expect(chart).toMatchObject({ kind: 'line', x: { values: ['2027-03-01', '2027-03-02'] }, series: [{ values: [8, null] }], target: { values: [8, 4] } })
+  expect(rolling([1, 1, 4, 1, 1])).toEqual([2, 1.75, 1.6, 1.75, 2])
+  expect(weekly(Array.from({ length: 90 }, (_, at) => ({ at, created: 1, resolved: 0 }))).reduce((sum, week) => sum + week.created, 0)).toBe(90)
 })
 
 test('what is typed into needed fields is sent in the form of the field', () => {

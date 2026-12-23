@@ -7,7 +7,7 @@ use crate::names::Names;
 use crate::tables::{Activity, Issue, Sprint};
 
 const MOST_CLOSED: usize = 2_000;
-const CLOSED_SHOWN: usize = 100;
+const CLOSED_SHOWN: usize = 366;
 
 #[acloud::data]
 pub struct Outcome {

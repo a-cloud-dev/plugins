@@ -189,6 +189,17 @@ export const general: Texts = {
   unstar: {
     '': ['Remove star', 'Markierung entfernen'],
   },
+  notices: {
+    assigned: ['An issue is assigned to me', 'Mir ein Vorgang zugewiesen wird'],
+    changed: ['An issue I watch moves to another status or sprint', 'Ein beobachteter Vorgang Status oder Sprint wechselt'],
+    commented: ['Someone comments on an issue I watch', 'Jemand einen beobachteten Vorgang kommentiert'],
+    due: ['An issue of mine is due', 'Ein Vorgang von mir fällig ist'],
+    hint: ['Tell me when', 'Benachrichtige mich, wenn'],
+    mentioned: ['Someone mentions me', 'Mich jemand erwähnt'],
+    projects: ['Nothing from these projects', 'Nichts aus diesen Projekten'],
+    rule: ['An automation rule tells me something', 'Eine Regel mir etwas mitteilt'],
+    title: ['Notifications', 'Benachrichtigungen'],
+  },
   work: {
     assigned: ['Assigned to you', 'Dir zugewiesen'],
     empty: ['Nothing assigned yet', 'Noch nichts zugewiesen'],

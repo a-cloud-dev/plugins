@@ -16,6 +16,7 @@ mod once;
 mod personal;
 mod planning;
 mod project;
+mod quiet;
 mod rank;
 mod reminders;
 mod rich;

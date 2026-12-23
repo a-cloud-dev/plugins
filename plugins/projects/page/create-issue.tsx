@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Form, Row, Select, TextField, Toast, useCall, useEffect, useRemember, useState } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, Form, Hotkey, Row, Select, TextField, Toast, useCall, useEffect, useRemember, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { get, post } from './generated.ts'
@@ -110,6 +110,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     <>
       {said}
       <Dialog title={t('prj.issue.create')} open={request !== null} onClose={close}>
+        <Hotkey keys="mod+enter" label={t('prj.create')} onPress={() => { if (draft.summary.trim() !== '') void submit() }} />
         <Form error={error} onSubmit={() => void submit()}>
           <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
           <Rich key={`text${round}-${template === null ? 0 : chosen?.id}`} label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={description} projectKey={project.key} onChange={(description) => change({ description })} />

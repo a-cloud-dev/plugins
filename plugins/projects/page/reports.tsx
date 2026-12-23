@@ -1,11 +1,13 @@
-import { Empty, ProgressBar, Row, Section, Select, Stack, StatusChip, Table, Text, useState } from '@a-cloud/ui'
+import { Chart, Empty, ProgressBar, Row, Section, Select, Stack, StatusChip, Table, Text, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
+import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
 import { dateOf, dayOf, useText } from './model.ts'
+import { chartOf } from './report-charts.ts'
 import { KINDS, lasting, rounded, SCRUM_KINDS, SPANNED, tableOf } from './report-lines.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, Names, ProjectView, Report, Sprint } from './types.ts'
@@ -68,7 +70,7 @@ function SprintSummary({ report }: { report: Report }) {
   const t = useText()
   const sprint = report.sprint
   if (sprint === null) return null
-  const burned = (sprint.committedPoints ?? 0) - (report.burndown.at(-1)?.remaining ?? 0)
+  const burned = (sprint.committedPoints ?? 0) - (report.burndown.findLast((point) => point.remaining !== null)?.remaining ?? 0)
   const points = { completed: rounded(sprint.completedPoints ?? burned), committed: rounded(sprint.committedPoints ?? 0) }
   return (
     <Row gap={2}>
@@ -95,8 +97,13 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
   }
   const ofSprint = kind === 'burndown' || kind === 'burnup' || kind === 'sprint'
   const table = tableOf(kind, report, project.key, t)
+  const chart = chartOf(kind, report, t)
   const spans = SPANS.includes(String(days)) ? SPANS : [...SPANS, String(days)]
-  const isEmpty = kind === 'sprint' ? report.outcome === null : table.rows.length === 0
+  const isEmpty = kind === 'sprint' ? report.outcome === null : chart === null && table.rows.length === 0
+  const press = ({ at }: { at: number }) => {
+    const issue = report.cycle?.issues.at(-1 - at)
+    if (issue) void visit('get', issueAddress(project.key, issue.key))
+  }
   return (
     <Shell frame={frame} title={project.name} active="reports" back={base} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="reports" back={base} />
@@ -110,7 +117,12 @@ export function ProjectReports({ frame, project, report, names, kind: asked, spr
         <Text tone="muted">{t(`prj.report.${kind}.hint`)}</Text>
         {ofSprint ? <SprintSummary report={report} /> : null}
         {kind === 'cycle' ? <CycleSummary report={report} /> : null}
-        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : <Table label={t(`prj.report.${kind}`)} {...table} />}
+        {gathered ? <Gathered gathered={gathered} names={names} /> : isEmpty ? <Empty icon="chart" title={t('prj.report.empty')} body={t('prj.report.emptyBody')} /> : kind === 'sprint' ? <Outcome report={report} names={names} /> : (
+          <>
+            {chart ? <Chart {...chart} {...(kind === 'cycle' ? { onPress: press } : {})} /> : null}
+            {table.rows.length > 0 ? <Table label={t(`prj.report.${kind}`)} {...table} /> : null}
+          </>
+        )}
       </Stack>
     </Shell>
   )

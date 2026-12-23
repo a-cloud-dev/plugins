@@ -56,7 +56,9 @@ export type Sprint = { id: number; name: string; goal: string; state: string; st
 
 export type BacklogAsked = { text: string; mine: boolean; epic: string; version: number; shown: number }
 
-export type BacklogData = { issues: IssueRow[]; epics: { id: number; summary: string }[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
+export type EpicName = { id: number; key: string; summary: string; total: number; done: number }
+
+export type BacklogData = { issues: IssueRow[]; epics: EpicName[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
 
 export type IssueRow = {
   id: number
@@ -125,7 +127,7 @@ export type PanelData = { me: string; detail: Detail; project: ProjectView; conf
 
 export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number }
 
-export type RoadmapData = { epics: IssueRow[]; progress: { epicId: number; total: number; done: number }[] }
+export type RoadmapData = { epics: IssueRow[]; progress: { epicId: number; total: number; done: number }[]; children: IssueRow[]; links: { source: number; target: number }[]; milestones: { date: string; name: string }[] }
 
 export type Closed = { id: number; key: string; summary: string; at: number; cycle: number; lead: number }
 
@@ -133,7 +135,7 @@ export type Report = {
   sprint: Sprint | null
   sprintDone: number
   sprintOpen: number
-  burndown: { at: number; remaining: number; ideal: number; scope: number; done: number }[]
+  burndown: { at: number; remaining: number | null; ideal: number; scope: number | null; done: number | null }[]
   flow: { at: number; todo: number; progress: number; done: number }[]
   velocity: { sprint: string; committed: number; completed: number }[]
   throughput: { at: number; created: number; resolved: number }[]

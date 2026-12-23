@@ -9,17 +9,17 @@ use crate::access::{self, Level};
 use crate::dates::{self, DAY};
 use crate::tables::{Issue, Sprint};
 
-const MAX_POINTS: i64 = 400;
+const MAX_POINTS: i64 = 366;
 const BEGUN_SPRINTS: usize = 100;
 const VELOCITY_SPRINTS: usize = 8;
 
 #[acloud::data]
 pub struct BurndownPoint {
     pub at: i64,
-    pub remaining: f64,
+    pub remaining: Option<f64>,
     pub ideal: f64,
-    pub scope: f64,
-    pub done: f64,
+    pub scope: Option<f64>,
+    pub done: Option<f64>,
 }
 
 #[acloud::data]
@@ -102,11 +102,10 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
     let joined = insight::joined(sprint)?;
     let scope: f64 = issues.iter().filter_map(|i| i.points).sum();
     let committed = sprint.committed_points.unwrap_or(0.0).max(scope);
-    let last = end
-        .max(sprint.completed_at.unwrap_or(end))
-        .min(dates::now());
-    let span = (end - start).max(1) as f64;
+    let known = sprint.completed_at.unwrap_or(i64::MAX).min(dates::now());
+    let last = end.max(sprint.completed_at.unwrap_or(end));
     let first_day = start.div_euclid(DAY) * DAY;
+    let span = (end - first_day).div_euclid(DAY).max(1) as f64;
     Ok((0..MAX_POINTS)
         .map(|n| first_day + n * DAY)
         .take_while(|day| *day <= last)
@@ -116,17 +115,19 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
                 .filter(|i| i.resolved_at.is_some_and(|at| at < day + DAY))
                 .filter_map(|i| i.points)
                 .sum();
-            let elapsed = ((day - start).max(0) as f64 / span).min(1.0);
+            let joined: f64 = issues
+                .iter()
+                .filter(|i| joined.get(&i.id.get()).is_none_or(|at| *at < day + DAY))
+                .filter_map(|i| i.points)
+                .sum();
+            let elapsed = ((day - first_day).div_euclid(DAY) as f64 / span).min(1.0);
+            let told = |value: f64| (day <= known).then_some(value);
             BurndownPoint {
                 at: day,
-                remaining: scope - done,
+                remaining: told(joined - done),
                 ideal: committed * (1.0 - elapsed),
-                scope: issues
-                    .iter()
-                    .filter(|i| joined.get(&i.id.get()).is_none_or(|at| *at < day + DAY))
-                    .filter_map(|i| i.points)
-                    .sum(),
-                done,
+                scope: told(joined),
+                done: told(done),
             }
         })
         .collect())

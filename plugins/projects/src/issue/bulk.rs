@@ -23,6 +23,8 @@ pub struct Bulk {
     pub add_label: Option<String>,
     pub delete: bool,
     pub place: Option<Place>,
+    pub before_id: Option<i64>,
+    pub after_id: Option<i64>,
 }
 
 #[acloud::data]
@@ -31,6 +33,15 @@ pub struct Bulk {
 pub enum Place {
     Top,
     Bottom,
+}
+
+impl Bulk {
+    fn moves(&self) -> bool {
+        self.status_id.is_some()
+            || self.sprint_id.is_some()
+            || self.before_id.is_some()
+            || self.after_id.is_some()
+    }
 }
 
 #[acloud::data]
@@ -94,10 +105,12 @@ fn one(id: i64, bulk: &Bulk) -> Result<()> {
         };
         patch::apply(&mut loaded, &wanted)?;
     }
-    if bulk.status_id.is_some() || bulk.sprint_id.is_some() {
+    if bulk.moves() {
         let to = MoveTo {
             status_id: bulk.status_id,
             sprint_id: bulk.sprint_id,
+            before_id: bulk.before_id,
+            after_id: bulk.after_id,
             ..MoveTo::default()
         };
         movement::apply(&mut loaded, &to)?;
@@ -120,7 +133,7 @@ pub fn run(bulk: &Bulk) -> Result<BulkResult> {
         failed: 0,
     };
     let mut ids = bulk.ids.clone();
-    if bulk.place == Some(Place::Top) {
+    if bulk.place == Some(Place::Top) || bulk.after_id.is_some() {
         ids.reverse();
     }
     for id in ids {

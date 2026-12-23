@@ -1,10 +1,13 @@
-import { IconButton, List, ListItem, Menu, Row, Section, Text } from '@a-cloud/ui'
+import { Chart, List, ListItem, Menu, Row, Section, Text, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
 import { dayOf, priorityOf, shortDate, useText } from './model.ts'
 import type { GadgetData, Names } from './types.ts'
+
+const MOST_BARS = 8
+const MOST_SERIES = 8
 
 function useWord() {
   const t = useText()
@@ -14,7 +17,9 @@ function useWord() {
 function Buckets({ data }: { data: GadgetData }) {
   const t = useText()
   const word = useWord()
+  const names = data.buckets.map((bucket) => word(data.gadget.groupBy, bucket.label))
   const peak = Math.max(1, ...data.buckets.map((bucket) => bucket.count))
+  if (names.length > 0 && names.length <= MOST_BARS) return <Chart label={data.gadget.title} kind="bar" x={{ kind: 'words', label: t(`prj.group.${data.gadget.groupBy}`), values: names }} series={[{ id: 'issues', label: t('prj.report.col.issues'), signal: 'blue', values: data.buckets.map((bucket) => bucket.count) }]} />
   return (
     <List label={data.gadget.title} empty={t('prj.dashboard.none')}>
       {data.buckets.map((bucket) => (
@@ -28,6 +33,10 @@ function Matrix({ data }: { data: GadgetData }) {
   const t = useText()
   const word = useWord()
   const { gadget, columns, lines } = data
+  if (lines.length > 0 && lines.length <= MOST_BARS && columns.length <= MOST_SERIES) {
+    const series = columns.map((column, at) => ({ id: column || 'none', label: word(gadget.across, column), values: lines.map((line) => line.counts[at] ?? 0) }))
+    return <Chart label={gadget.title} kind="bar" stacked x={{ kind: 'words', label: t(`prj.group.${gadget.groupBy}`), values: lines.map((line) => word(gadget.groupBy, line.label)) }} series={series} />
+  }
   const parts = (counts: number[]) => counts.flatMap((count, index) => (count === 0 ? [] : [`${word(gadget.across, columns[index] ?? '')} ${count}`]))
   return (
     <List label={gadget.title} empty={t('prj.dashboard.none')}>
@@ -38,11 +47,9 @@ function Matrix({ data }: { data: GadgetData }) {
 
 function Trend({ data }: { data: GadgetData }) {
   const t = useText()
-  return (
-    <List label={data.gadget.title}>
-      {data.weeks.map(({ at, created, resolved }) => <ListItem key={at} title={t('prj.dashboard.week', { date: shortDate(dayOf(at), t) })} meta={t('prj.dashboard.flow', { created, resolved })} />)}
-    </List>
-  )
+  const { weeks } = data
+  const line = (id: 'created' | 'resolved', signal: Signal) => ({ id, label: t(`prj.report.col.${id}`), signal, values: weeks.map((week) => week[id]) })
+  return <Chart label={data.gadget.title} kind="bar" x={{ kind: 'days', label: t('prj.report.week'), values: weeks.map(({ at }) => dayOf(at)) }} series={[line('created', 'amber'), line('resolved', 'green')]} />
 }
 
 function Sprints({ data }: { data: GadgetData }) {
@@ -84,12 +91,13 @@ export function Gadget({ data, names, place, onAct }: GadgetProps) {
     { id: 'remove', label: t('prj.dashboard.remove'), icon: 'trash', danger: true, separator: true } as const,
   ]
   return (
-    <Section title={`${gadget.title} (${total})`}>
+    <Section title={`${gadget.title} (${total})`} actions={[{ id: 'open', label: t('prj.release.issues') }]} onAction={() => void visit('get', listAddress('/search', { q: gadget.query }))}>
       {error === null ? <Content data={data} names={names} /> : <Text tone="danger">{error}</Text>}
-      <Row gap={1} align="end">
-        <IconButton icon="open" label={`${t('prj.release.issues')}: ${gadget.title}`} onPress={() => void visit('get', listAddress('/search', { q: gadget.query }))} />
-        {onAct ? <Menu label={`${t('prj.more')}: ${gadget.title}`} icon="more" items={items} onChoose={(id) => onAct(id as GadgetAction)} /> : null}
-      </Row>
+      {onAct ? (
+        <Row gap={1} align="end">
+          <Menu label={`${t('prj.more')}: ${gadget.title}`} icon="more" items={items} onChoose={(id) => onAct(id as GadgetAction)} />
+        </Row>
+      ) : null}
     </Section>
   )
 }

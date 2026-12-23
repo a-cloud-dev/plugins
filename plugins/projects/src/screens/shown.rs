@@ -84,7 +84,7 @@ pub fn show_roadmap(project: &str, query: &Open) -> Result<Answer> {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        roadmap: board::roadmap(id)?,
+        roadmap: crate::planning::roadmap::of(id)?,
         panel,
     })?;
     with_files(screen, issue)

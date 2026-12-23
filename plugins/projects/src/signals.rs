@@ -3,6 +3,7 @@ use acloud::prelude::*;
 use acloud::search::{self, Entry};
 use acloud::{Subject, Timestamp, live, me};
 
+use crate::quiet;
 use crate::tables::{Issue, Project};
 
 /// An issue was created or changed.
@@ -97,6 +98,7 @@ impl Kind {
 pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
     let actor = me()?;
     let recipients: Vec<String> = to.iter().filter(|id| **id != actor.id).cloned().collect();
+    let recipients = quiet::listening(kind.word(), issue.project_id, &recipients)?;
     if recipients.is_empty() {
         return Ok(());
     }
@@ -114,6 +116,7 @@ pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Re
 }
 
 pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
+    let to = quiet::listening("rule", issue.project_id, to)?;
     if to.is_empty() {
         return Ok(());
     }
@@ -126,11 +129,15 @@ pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Resu
     .argument("rule", rule)
     .argument("key", format!("{project_key}-{}", issue.number))
     .argument("summary", issue.summary.clone())
-    .send(to)?;
+    .send(&to)?;
     Ok(())
 }
 
 pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<()> {
+    let to = quiet::listening("due", issue.project_id, &[to.to_owned()])?;
+    if to.is_empty() {
+        return Ok(());
+    }
     Notification::new(
         "due",
         &Project::item(issue.project_id),
@@ -141,6 +148,6 @@ pub fn remind(issue: &Issue, project_key: &str, to: &str, date: &str) -> Result<
     .argument("date", date)
     .argument("summary", issue.summary.clone())
     .key(format!("due-{}-{date}", issue.id))
-    .send(&[to.to_owned()])?;
+    .send(&to)?;
     Ok(())
 }

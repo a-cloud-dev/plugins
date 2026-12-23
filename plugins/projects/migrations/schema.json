@@ -1,5 +1,5 @@
 {
-  "migration": 10,
+  "migration": 11,
   "floor": 5,
   "tables": [
     {
@@ -1033,6 +1033,36 @@
           "unique": false,
           "index": false,
           "references": null
+        }
+      ]
+    },
+    {
+      "name": "quiet",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "kind",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
         }
       ]
     },

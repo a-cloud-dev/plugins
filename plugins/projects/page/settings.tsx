@@ -1,4 +1,4 @@
-import { Button, Callout, Dialog, Row, Section, Select, Stack, Tabs, TextField, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, ColourField, Dialog, Row, Section, Select, Stack, Tabs, TextField, useRemember, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -44,14 +44,13 @@ function Details({ project, people, send }: SettingsProps) {
   const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })
   const path = put(`/projects/${project.key}`)
   const update = (changes: object) => void send('put', path, { project: changes })
-  const colours = COLOURS.some(([value]) => value === draft.color) ? COLOURS : [[draft.color, ''] as const, ...COLOURS]
   const lead = project.leadId ?? ''
   const leads = people.some((person) => person.id === lead) || lead === '' ? people : [{ id: lead, name: project.leadName ?? t('prj.deletedUser') }, ...people]
   return (
     <Stack gap={4}>
       <TextField label={t('prj.project.name')} required maxLength={80} value={draft.name} onChange={(name) => set({ name })} />
       <TextField label={t('prj.project.description')} multiline maxLength={4000} value={draft.description} onChange={(description) => set({ description })} />
-      <Select label={t('prj.project.colour')} value={draft.color} options={colours.map(([value, name]) => ({ value, label: name === '' ? value : t(`prj.colour.${name}`) }))} onChange={(color) => set({ color })} />
+      <ColourField label={t('prj.project.colour')} value={COLOURS.find(([value]) => value === draft.color)?.[1] ?? ''} options={COLOURS.map(([, name]) => ({ value: name, label: t(`prj.colour.${name}`) }))} onChange={(name) => set({ color: COLOURS.find((entry) => entry[1] === name)?.[0] ?? draft.color })} />
       <Select label={t('prj.project.lead')} search value={lead} options={leads.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } }))} onChange={(leadId) => update({ leadId })} />
       <Row gap={2} wrap>
         <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => update(draft)}>{t('prj.save')}</Button>

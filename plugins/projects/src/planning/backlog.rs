@@ -23,7 +23,10 @@ pub struct BacklogAsked {
 #[acloud::data]
 pub struct EpicName {
     pub id: i64,
+    pub key: String,
     pub summary: String,
+    pub total: i64,
+    pub done: i64,
 }
 
 #[acloud::data]
@@ -43,7 +46,11 @@ const IN_SPRINTS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON 
       AND ($2 = 0 OR EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $2))
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
-const EPICS: &str = r#"SELECT i."id", i."summary" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+const EPICS: &str = r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary",
+      coalesce(c."total", 0), coalesce(c."done", 0)
+    FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id" JOIN "project" p ON p."id" = i."project_id"
+    LEFT JOIN (SELECT "parent_id", count(*) AS "total", count("resolved_at") AS "done" FROM "issue"
+      WHERE "project_id" = $1 AND "archived_at" IS NULL GROUP BY "parent_id") c ON c."parent_id" = i."id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
     ORDER BY i."rank", i."id" LIMIT 500"#;
 
@@ -99,7 +106,8 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
     let mut shown = ids(acloud::db::statement(IN_SPRINTS)
         .bind(project)
         .bind(asked.version))?;
-    let epics: Vec<(i64, String)> = acloud::db::statement(EPICS).bind(project).rows()?;
+    let epics: Vec<(i64, String, String, i64, i64)> =
+        acloud::db::statement(EPICS).bind(project).rows()?;
     let waiting = waiting(project, &asked)?;
     let (total, points) = waiting.first().map_or((0, 0.0), |row| (row.1, row.2));
     shown.extend(waiting.iter().map(|row| row.0));
@@ -112,7 +120,13 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
         issues: rows::load(&shown)?,
         epics: epics
             .into_iter()
-            .map(|(id, summary)| EpicName { id, summary })
+            .map(|(id, key, summary, total, done)| EpicName {
+                id,
+                key,
+                summary,
+                total,
+                done,
+            })
             .collect(),
         sprints: sprints.into_iter().map(SprintView::from).collect(),
         asked,

@@ -1,5 +1,5 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
-import { assigneeMark, dateOf, dayOf, flagMarks, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, dateOf, dayOf, flagMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
@@ -9,8 +9,6 @@ type Cell = string | Mark | Mark[]
 export const COLUMNS = ['type', 'key', 'parent', 'labels', 'points', 'due', 'updated', 'priority', 'status', 'assignee'] as const
 
 export const DEFAULT_COLUMNS: readonly string[] = ['priority', 'type', 'key', 'due', 'status', 'assignee']
-
-export const PLANNING: readonly string[] = ['urgency', 'type', 'key', 'parent', 'points', 'status', 'assignee']
 
 const LEADING: readonly string[] = ['type', 'key']
 const SORTABLE: readonly string[] = ['priority', 'points', 'due', 'updated', 'status', 'assignee']
@@ -57,7 +55,6 @@ function first(issue: IssueRow, names: Names, columns: readonly string[], t: Tex
   return [
     ...flagMarks(issue, t('prj.issue.flagged')),
     ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
-    ...(columns.includes('urgency') ? [priorityMark(issue.priority, t(priorityOf(issue.priority).key))] : []),
     { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary, struck: issue.resolved },
   ]
 }
@@ -66,7 +63,7 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
   const status = names.statuses.find((entry) => entry.id === issue.statusId)
   const cells: Record<string, () => Cell> = {
     priority: () => [priorityMark(issue.priority, ''), { kind: 'text', text: t(priorityOf(issue.priority).key) }],
-    parent: () => issue.parentSummary ?? issue.parentKey ?? '',
+    parent: () => parentMark(issue) ?? '',
     labels: () => issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
     points: () => (issue.points === null ? '' : String(issue.points)),
     due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', signal: isLate(issue) ? 'red' : 'gray' }),

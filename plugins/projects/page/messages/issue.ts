@@ -161,12 +161,6 @@ export const issue: Texts = {
     subdirectory_arrow_right: ['Subtask', 'Unteraufgabe'],
     task_alt: ['Task', 'Aufgabe'],
   },
-  move: {
-    bottom: ['To the bottom of this list', 'Ganz nach unten in dieser Liste'],
-    into: ['Move to {where}', 'Nach {where}'],
-    top: ['To the top of this list', 'Ganz nach oben in dieser Liste'],
-    where: ['Where to?', 'Wohin?'],
-  },
   priority: {
     high: ['High', 'Hoch'],
     highest: ['Highest', 'Höchste'],

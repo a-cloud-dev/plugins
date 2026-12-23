@@ -65,6 +65,10 @@ export function assigneeMark(issue: IssueRow, unassigned: string): Mark {
   return issue.assigneeName === null ? { kind: 'avatar', label: unassigned } : { kind: 'avatar', name: issue.assigneeName }
 }
 
+export function parentMark(issue: IssueRow): Mark | null {
+  return issue.parentKey === null ? null : { kind: 'tag', label: (issue.parentSummary ?? issue.parentKey).slice(0, 100), signal: labelSignal(issue.parentKey) }
+}
+
 export function minutesText(minutes: number | null): string {
   if (minutes === null) return ''
   const days = Math.floor(minutes / 480)

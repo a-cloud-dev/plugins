@@ -12,6 +12,7 @@ mod pages {
     use crate::project::config;
     use crate::project::directory::resolve;
     use crate::project::{self, CreateProject, change, members};
+    use crate::quiet::{self, Choices};
     use crate::rules;
     use crate::screens::bodies::*;
     use crate::screens::shown;
@@ -83,6 +84,16 @@ mod pages {
             Some(id) => return_to(&format!("/dashboard?id={id}")),
             None => return_to(&back),
         }
+    }
+
+    #[get("/quiet", read_only)]
+    fn show_quiet() -> Result<Answer> {
+        data(&quiet::mine()?)
+    }
+
+    #[put("/quiet")]
+    fn change_quiet(input: Json<Choices>) -> Result<Answer> {
+        data(&quiet::choose(&input)?)
     }
 
     #[post("/bulk")]

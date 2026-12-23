@@ -14,17 +14,15 @@ type IssueTableProps = Pick<TableProps, 'sort' | 'onSort' | 'page' | 'onPage' | 
   checked?: readonly number[]
   onCheck?: (ids: number[]) => void
   onOpen?: (key: string) => void
-  onMove?: (issue: IssueRow) => void
 }
 
-export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, onMove, ...rest }: IssueTableProps) {
+export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, ...rest }: IssueTableProps) {
   const t = useText()
   const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const rows = issues.map((issue) => ({
     id: String(issue.id),
     cells: cellsOf(issue, names, columns, t),
     ...(onOpen ? {} : { to: issueAddress(issue.projectKey, issue.key) }),
-    ...(onMove ? { actions: [{ id: 'move', icon: 'rocket' as const, label: `${t('prj.backlog.move')}: ${issue.key}` }] } : {}),
   }))
   const here = new Set(issues.map((issue) => issue.id))
   return (
@@ -37,7 +35,6 @@ export function IssueTable({ label, issues, names, columns, checked = [], onChec
       selected={checked.filter((id) => here.has(id)).map(String)}
       onSelect={onCheck ? (ids) => onCheck([...checked.filter((id) => !here.has(id)), ...ids.map(Number)]) : undefined}
       onPress={onOpen ? (id) => { const issue = find(id); if (issue) onOpen(issue.key) } : undefined}
-      onAction={onMove ? ({ row }) => { const issue = find(row); if (issue) onMove(issue) } : undefined}
     />
   )
 }
