@@ -4,7 +4,7 @@
 
 **Now:** the second and third walk are done (`SCORECARD.md`). As the lead of a project: eight things found, all mended, among them a wrong count of open issues in the report of a completed sprint; dashboards have rings and count by label, component, version and sprint. As a new person in a project: five of six mended, "About this project" on the summary says what it is for and who is in it, and whoever is added is told.
 
-**Next:** more templates. Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
+**Next:** a fourth walk, as somebody who works on a phone. There are twenty-three templates now, eight of them new. Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
 
 **Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): the language of a person (`me().language` is still empty on 5aec211c, so every refusal is English); members of a group for `membersOf`; `#[event]` without a comment; servers that an administrator adds; pages without sign-in, for forms; choices in the cells of a `Table`.
 

@@ -63,7 +63,7 @@ fn every_template_the_page_offers_makes_a_project_that_works() {
     let page = include_str!("../page/create-project.tsx");
     let line = page.lines().find(|line| line.starts_with("const KINDS"));
     let kinds: Vec<&str> = line.unwrap().split('\'').skip(1).step_by(2).collect();
-    assert_eq!(kinds.len(), 15);
+    assert_eq!(kinds.len(), 23);
     for (at, kind) in kinds.iter().enumerate() {
         let key = format!("KEY{at}");
         let body = json!({"key": key, "name": kind, "kind": kind, "examples": true});

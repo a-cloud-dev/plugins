@@ -2,6 +2,14 @@ import type { Texts } from './texts.ts'
 
 export const kinds: Texts = {
   kind: {
+    milestones: ['Project with milestones', 'Projekt mit Meilensteinen'],
+    launch: ['Launch', 'Einführung'],
+    risks: ['Risks', 'Risiken'],
+    research: ['User research', 'Nutzerforschung'],
+    incidents: ['Incidents', 'Betriebsstörungen'],
+    complaints: ['Complaints', 'Beschwerden'],
+    contracts: ['Contracts', 'Verträge'],
+    closing: ['Month-end closing', 'Monatsabschluss'],
     approvals: ['Approvals', 'Freigaben'],
     bugs: ['Bug tracking', 'Fehlerverfolgung'],
     content: ['Editorial plan', 'Redaktionsplan'],
@@ -19,6 +27,14 @@ export const kinds: Texts = {
     tasks: ['Simple tasks', 'Einfache Aufgaben'],
   },
   kindHint: {
+    milestones: ['Results, risks and dates of a project that ends one day.', 'Ergebnisse, Risiken und Termine eines Projekts, das einmal endet.'],
+    launch: ['Everything that has to be ready on one day.', 'Alles, was an einem Tag bereit sein muss.'],
+    risks: ['What could go wrong, how bad it is and what is done about it.', 'Was schiefgehen kann, wie schlimm es ist und was dagegen getan wird.'],
+    research: ['Questions, talks and what was learned from them.', 'Fragen, Gespräche und was daraus gelernt wurde.'],
+    incidents: ['From the report until it runs again, and what is learned.', 'Von der Meldung, bis alles wieder läuft, und was man daraus lernt.'],
+    complaints: ['Letters of guests from receipt to the answer.', 'Zuschriften von Gästen vom Eingang bis zur Antwort.'],
+    contracts: ['Contracts from the request to the signature.', 'Verträge von der Anfrage bis zur Unterschrift.'],
+    closing: ['The steps of every month, each with somebody who checks it.', 'Die Schritte jedes Monats, jeder mit einer prüfenden Person.'],
     approvals: ['Documents that somebody has to review and approve.', 'Dokumente, die jemand prüfen und freigeben muss.'],
     bugs: ['Report faults, confirm, mend and test them.', 'Fehler melden, bestätigen, beheben und testen.'],
     content: ['Articles from the idea through editing to the day they appear.', 'Artikel von der Idee über das Lektorat bis zum Erscheinen.'],

@@ -108,7 +108,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, `tests/reach.rs`, `page/settings.test.ts`, B: branches, otherwise, every day, twelve actions, log, rules over several projects; `16-rules`. No web requests |
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
-| Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B, `27-templates`: fifteen, from Scrum to hiring, each with its own types, statuses, questions in the description and examples, in the language of the page; Jira has dozens |
+| Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B, `27-templates`: twenty-three, from Scrum to hiring, incidents, contracts and the month-end closing, each with its own types, statuses, questions in the description and examples, in the language of the page; Jira has dozens |
 | Forms, requests from outside. *What are forms and what can they do?* | 2 | worse | `tests/forms.rs`, `page/forms.test.ts`, B: own wording, required answers, own fields, order, label, files, questions that depend on an answer; somebody without access hands in, sees how it is doing and nothing else; `17-forms`, `17-forms-question`. Nobody without an account |
 | Shortcuts of a project. *Add, edit, or delete a shortcut*° | 1 | equal | `tests/web_links.rs`, `page/issue.test.ts`, B: administrators add, change and remove them, everybody finds them on the summary; `20-shortcuts`. There they stand in the side bar of the project |
 | Chat, mail, calendar of others. *Get Jira notifications in Slack* | 1 | missing | stage 5, needs the http client and mail in |
@@ -425,6 +425,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. More templates, the only line about daily work that is still worse and in our own hands.
+1. A fourth walk, as somebody who works on a phone all day.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.
