@@ -65,3 +65,4 @@ Slide list with numbers at the left, slide in the middle, notes below, format pa
 - The first section of `SCORECARD.md` is "Arrangement": per app and tab, which groups and commands stand where the original has them, and which are missing.
 - Each push that changes the interface brings pictures at 1440, 1024 and 375, light and dark, of all three apps, with a chosen picture and a chosen table as well.
 - Ribbon, galleries, split buttons and colour choice are drawn from the elements of the cloud where they exist. What is missing for a dense ribbon goes into `CORE-REQUESTS.md` at once, at the top, since it blocks all three.
+- An element `Ribbon` for pages is being built by the lead session (tabs, groups, split buttons, galleries, contextual tabs, shrinking, key tips, phone). Until it is out, describe your ribbon as DATA (tabs, groups, controls, state apart from structure) in one place, so that changing to it is one file.
