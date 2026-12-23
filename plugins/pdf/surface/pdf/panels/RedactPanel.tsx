@@ -5,6 +5,7 @@ import { Form } from '../../ui/Form.tsx'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Box, Hit } from '../model.ts'
 import { stemOf } from './ExportPanel.tsx'
+import { Where } from '../Where.tsx'
 import { PanelFrame } from './Panel.tsx'
 
 const PATTERNS: readonly { name: string; words: Words }[] = [
@@ -42,6 +43,7 @@ export function BlackDialog() {
           'Wörter und Bildteile unter den Markierungen werden endgültig entfernt, nicht nur verdeckt. Das Ergebnis ist eine neue Datei. Diese hier bleibt mit ihren älteren Fassungen, wie sie ist: Gib also nur die Kopie weiter.',
         ])}
       </p>
+      <Where />
       <label className="whole check">
         <input type="checkbox" checked={clean} onChange={(event) => setClean(event.currentTarget.checked)} />
         {say(['Also remove comments, attached files, details about the file and hidden content', 'Auch Kommentare, angehängte Dateien, Angaben zur Datei und Verborgenes entfernen'])}

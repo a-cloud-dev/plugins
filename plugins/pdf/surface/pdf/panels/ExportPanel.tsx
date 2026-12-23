@@ -6,6 +6,7 @@ import { sizeOf } from '../rails/Attachments.tsx'
 import { pagePictures } from '../pictures.ts'
 import type { Bytes } from '../model.ts'
 import { spreadsheetOf } from '../spreadsheet.ts'
+import { Where } from '../Where.tsx'
 import { PanelFrame } from './Panel.tsx'
 
 type Format = { as: string; extension: string; name: string; words: Words }
@@ -52,7 +53,8 @@ export function ExportPanel() {
   }
   return (
     <PanelFrame words={['Export', 'Exportieren']}>
-      <p className="soft">{say(['The new file goes to Files. This PDF stays as it is.', 'Die neue Datei kommt in „Dateien“. Dieses PDF bleibt, wie es ist.'])}</p>
+      <Where />
+      <p className="soft">{say(['This PDF stays as it is. Several pictures always go to Files.', 'Dieses PDF bleibt, wie es ist. Mehrere Bilder kommen immer in „Dateien“.'])}</p>
       <ul className="formats">
         {[...FORMATS, PICTURES, ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
           <li key={format.as}>
@@ -95,6 +97,7 @@ export function CompressPanel() {
           </button>
         ))}
       </div>
+      <Where />
       {busy ? <p role="status">{say(['Working…', 'Wird erstellt …'])}</p> : null}
       {made && !busy ? (
         <div role="status" className="outcome">

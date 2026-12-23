@@ -10,11 +10,13 @@ const REST_MS = 1500
 const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
 type Told = (cause: unknown) => void
+type Made = { name: string; bytes: Uint8Array<ArrayBuffer> }
 
 export const MOST_FILES = 30
 
 export class Saving {
   readonly store: Store<{ state: SaveState }>
+  readonly made = new Store<{ here: boolean; waiting: Made | null; given: string | null }>({ here: false, waiting: null, given: null })
   private changedAt = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
@@ -22,7 +24,7 @@ export class Saving {
   private answer: ((outcome: string) => void) | null = null
 
   constructor(
-    private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage'>,
+    private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage' | 'download'>,
     private work: Work,
     writable: boolean,
   ) {
@@ -61,7 +63,21 @@ export class Saving {
     }
   }
 
-  async export(files: readonly { name: string; bytes: Uint8Array<ArrayBuffer> }[], failed: Told): Promise<void> {
+  async give(file: Made): Promise<void> {
+    this.made.set({ waiting: null, given: null })
+    await this.surface.download(file.name, new Blob([file.bytes])).then(
+      () => this.made.set({ given: file.name }),
+      () => this.made.set({ waiting: file }),
+    )
+  }
+
+  async export(files: readonly Made[], failed: Told): Promise<void> {
+    const [only] = files
+    if (only && files.length === 1 && this.made.get().here) return this.give(only)
+    return this.keep(files, failed)
+  }
+
+  async keep(files: readonly Made[], failed: Told): Promise<void> {
     try {
       if (files.length > MOST_FILES) throw new Error('too_many')
       const uploads: string[] = []

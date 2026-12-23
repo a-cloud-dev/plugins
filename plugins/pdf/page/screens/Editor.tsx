@@ -53,12 +53,14 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   const surface = useSurface()
   const [keeping, setKeeping] = useState<Kept | null>(null)
   const [turn, setTurn] = useState(0)
+  const [asked, setAsked] = useState(0)
   const [told, setTold] = useState<string | null>(null)
   const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
   const adding = useAdding(file, added, surface)
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const again = (kept: Kept, folder: string | null) => {
     if (folder !== null) setTold(t('folder.refused'))
+    setAsked((held) => held + 1)
     setKeeping(kept)
   }
   const copy = async (kept: Kept, folder: string | null) => {
@@ -90,9 +92,10 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     <Page title={name} fill nav="none">
       <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature, stamps }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
+        key={asked}
         label={t('folder')}
         kind="folder"
-        write
+        write="needed"
         open={keeping !== null}
         onClose={() => (setKeeping(null), surface.focus())}
         onChoose={({ id }) => {

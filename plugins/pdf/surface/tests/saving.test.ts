@@ -3,7 +3,7 @@ import { Saving } from '../core/saving.ts'
 
 type Heard = { type: string; data: unknown }
 
-function started(answer: string) {
+function started(answer: string, download: () => Promise<void> = async () => undefined) {
   const sent: Heard[] = []
   let hear: (message: Heard) => void = () => undefined
   const surface = {
@@ -11,6 +11,7 @@ function started(answer: string) {
       sent.push({ type, data })
       if (type === 'save') setTimeout(() => hear({ type: 'saved', data: answer }), 1)
     },
+    download,
     upload: async (name: string) => `up-${name}`,
     onMessage: (listener: typeof hear) => ((hear = listener), () => undefined),
   }
@@ -77,4 +78,19 @@ test('leaving with a file somebody else changed says that it is not kept', async
   await vi.advanceTimersByTimeAsync(10)
 
   expect(await leaving).toBe(false)
+})
+
+test('an export can go to the computer, and waits for a click when the browser wants one', async () => {
+  let may = false
+  const { sent, saving } = started('saved', async () => (may ? undefined : Promise.reject(new Error('no click'))))
+  const file = { name: 'Trip.docx', bytes: new Uint8Array([1]) }
+  saving.made.set({ here: true })
+
+  await saving.export([file], vi.fn())
+  expect(saving.made.get()).toMatchObject({ waiting: file, given: null })
+  may = true
+  await saving.give(file)
+  expect(saving.made.get()).toMatchObject({ waiting: null, given: 'Trip.docx' })
+  await saving.export([file, file], vi.fn())
+  expect(sent.map(({ type }) => type)).toEqual(['export'])
 })

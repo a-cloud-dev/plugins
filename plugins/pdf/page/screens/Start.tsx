@@ -49,7 +49,7 @@ export function Start({ recent = [] }: Partial<Props>) {
         </Button>
       </Row>
       <Files recent={recent} />
-      <FilePicker label={t('open')} kind="file" write open={asking} onClose={() => setAsking(false)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
+      <FilePicker label={t('open')} kind="file" accept={['application/pdf']} write="needed" open={asking} onClose={() => setAsking(false)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
     </Page>
   )
 }

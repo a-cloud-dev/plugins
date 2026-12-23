@@ -21,6 +21,7 @@ import { FormPanel } from './panels/FormPanel.tsx'
 import { ProtectPanel } from './panels/ProtectPanel.tsx'
 import { BlackDialog, RedactPanel } from './panels/RedactPanel.tsx'
 import { MarkDialogs } from './MarkDialogs.tsx'
+import { Waiting } from './Where.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
 import { PrintDialog } from './PrintDialog.tsx'
 import { Quick } from './Quick.tsx'
@@ -122,6 +123,7 @@ function Frame({ goer }: { goer: Goer }) {
       <Reading />
       <Signed />
       <Notices />
+      <Waiting />
       <main>
         <Middle goer={goer} />
       </main>

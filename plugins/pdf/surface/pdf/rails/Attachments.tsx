@@ -17,9 +17,13 @@ export function Attachments() {
   const keepable = (name: string) => /\.pdf$/i.test(name)
   const { saving } = useHost()
   const may = useMay('change')
+  const take = async (place: number, name: string) => {
+    const bytes = await session.attachment(place)
+    if (bytes) await saving.give({ name, bytes })
+  }
   const keep = async (place: number, name: string) => {
     const bytes = await session.attachment(place)
-    if (bytes) await saving.export([{ name, bytes }], session.refuse)
+    if (bytes) await saving.keep([{ name, bytes }], session.refuse)
   }
   const add = async () => {
     for (const { name, bytes } of await pickedFiles('', true)) await session.act({ on: 'file', do: 'attach', name }, bytes)
@@ -41,6 +45,9 @@ export function Attachments() {
           <li key={place}>
             <b>{file.name}</b>
             <small>{[file.about, file.size === null ? null : sizeOf(file.size, say(['en', 'de']))].filter(Boolean).join(' · ')}</small>
+            <button type="button" onClick={() => void take(place, file.name)}>
+              {say(['Download', 'Herunterladen'])}
+            </button>
             {keepable(file.name) ? (
               <button type="button" onClick={() => void keep(place, file.name)}>
                 {say(['Save to Files', 'In Dateien sichern'])}

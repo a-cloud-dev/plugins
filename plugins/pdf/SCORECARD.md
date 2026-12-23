@@ -33,12 +33,12 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
 | Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | tried; `files.rs` |
 | Protect with a password | yes | yes, also limits for others | equal | tried: set, opened again, asked for, a wrong and the right password for changes, taken off; `files.rs`, `session.test.ts` |
-| Export: Word, Excel, PowerPoint, web page, text, pictures | yes | yes; Excel has one sheet for each page, with numbers, percent and money to count on, 500 pages in 2.9 s; pictures for up to 30 pages | equal | Excel read with two other programs, pages on their side too: `surface/tests/tables.test.ts`, `workbook.test.ts`; pictures tried; Word and PowerPoint read with python-docx and python-pptx: bold, italic, picture kept, a letter of another font is not; web page, RTF, Markdown and text made and looked into; `files.rs` |
+| Export: Word, Excel, PowerPoint, web page, text, pictures | yes | yes, to Files or to the computer; Excel has one sheet for each page, with numbers, percent and money to count on, 500 pages in 2.9 s; pictures for up to 30 pages | equal | Excel read with two other programs, pages on their side too: `surface/tests/tables.test.ts`, `workbook.test.ts`; pictures tried; Word and PowerPoint read with python-docx and python-pptx: bold, italic, picture kept, a letter of another font is not; web page, RTF, Markdown and text made and looked into; `files.rs` |
 | Compare | only in the dearer editions | choose the older version, list and marks | equal | tried |
 | Bookmarks | yes | read, add, name, move; made from headings | equal | tried |
-| Attached files | yes | read, add, remove | equal | tried; `files.rs` |
+| Attached files | yes | read, add, remove, download any kind | equal | tried, a file came back byte for byte; `files.rs` |
 | Properties of the file | yes | title, author, subject, keywords to change; pages, size, fonts to read; one click on the name or Ctrl+D | equal | tried |
-| Open from Files, download, follow a link | not found | a double click in Files opens it, may be changed at once; Download in the head line; a link shows its address first | equal | tried |
+| Open from Files, download, follow a link | not found | a double click in Files opens it, may be changed at once; the picker offers PDF only and asks "Open and allow changes" or "Only read"; Download in the head line; a link shows its address first | equal | tried |
 
 ## Rare, but it counts
 
