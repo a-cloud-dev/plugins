@@ -16,20 +16,24 @@ type Props = { view: ViewState; dispatch: Dispatch<ViewAction>; model: CalendarM
 
 type Asked = { id: string; x: number; y: number }
 
-const ENTRY = '[data-occ], [data-entry]'
+const ENTRY = '[data-occ], [data-listed]'
 
 function entryAt(event: MouseEvent<HTMLElement>): string | null {
   const under = [event.target, ...document.elementsFromPoint(event.clientX, event.clientY)]
   for (const element of under) {
     const entry = element instanceof Element && event.currentTarget.contains(element) ? element.closest(ENTRY) : null
-    if (entry) return entry.getAttribute('data-occ') ?? entry.getAttribute('data-entry')
+    if (entry) return entry.getAttribute('data-occ') ?? entry.getAttribute('data-listed')
   }
   return null
 }
 
+function isHeldByFinger({ nativeEvent, target }: MouseEvent<HTMLElement>): boolean {
+  return nativeEvent instanceof PointerEvent && nativeEvent.pointerType === 'touch' && target instanceof Element && target.closest('[data-occ]') !== null
+}
+
 function focusEntry(id: string): void {
   const name = CSS.escape(id)
-  document.querySelector<HTMLElement>(`[data-occ="${name}"], [data-entry="${name}"]`)?.focus({ preventScroll: true })
+  document.querySelector<HTMLElement>(`[data-occ="${name}"], [data-listed="${name}"]`)?.focus({ preventScroll: true })
 }
 
 export function GridGestures({ view, dispatch, model, actions, children }: Props) {
@@ -69,6 +73,10 @@ export function GridGestures({ view, dispatch, model, actions, children }: Props
       ref={areaRef}
       className="h-full"
       onContextMenu={(event) => {
+        if (isHeldByFinger(event)) {
+          event.preventDefault()
+          return
+        }
         const id = entryAt(event)
         const found = id === null ? undefined : model.occurrenceMap.get(id)
         if (id === null || !found || entriesFor(found).length === 0) return
