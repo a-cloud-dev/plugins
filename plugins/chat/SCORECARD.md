@@ -138,6 +138,8 @@ These three were compared with the help pages only.
 
 Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the order one reads; sending, editing with the arrow up, reacting with R, the menu of a message with Enter or the menu key, the filter and the way back with Escape work. **Checker for screen readers** (axe, ten pages, 1440 light and dark, 375 light): two faults of ours repaired (contrast of the faces in dark mode, order of the headings); left are the `lang` of the frame and the heading of the page, both of the core (CR 14), the list alone on a phone without a main area, and the initials in the button of the own state. Not heard with a real screen reader. **Bad moments:** without a line a message stays with "Send again" and arrives once; empty areas say what comes there; while a surface loads one sees white (CR 14).
 
+**Rights:** on 2026-12-23 a stranger tried 32 requests on a closed channel, its call and a team of others, and a plain member those that belong to the owners. The database was compared before and after each: nothing changed that should not, and no page or search showed the words of the closed channel.
+
 ## 6. Open
 
-Most costly first: picture and sound (wait for the service, CR 15), one navigation instead of two (CR 1), the focus (CR 3).
+Most costly first: picture and sound (wait for the service, CR 15), one navigation instead of two (CR 1), the focus (CR 3). The pictures are renewed as a whole with the next pair; the faces are a little darker since the last ones.

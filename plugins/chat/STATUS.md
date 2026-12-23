@@ -2,7 +2,7 @@
 
 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd.
 
-**Now:** a pass as a strict reviewer. Done today: speed with 10,000 messages, files dropped anywhere, keyboard, checker for screen readers, empty states and a lost line (all in the score card). The third review is done except for the week view (needs `Calendar`) and the white strip (needs `height="fill"`).
+**Now:** ready for a review, waiting for the next pair. Done today: speed with 10,000 messages, files dropped anywhere, keyboard, checker for screen readers, empty states and a lost line, rights of strangers and members (all in the score card). The third review is done except for the week view (needs `Calendar`) and the white strip (needs `height="fill"`).
 
 **For the lead:** a fault of the core that hits every plugin with a surface, `theme.dark` is wrong after loading (CR 14).
 
