@@ -97,9 +97,11 @@ For the one way of working together that comes with a later pair (`agents/GO.md`
 
 | Kind | A card shows |
 | --- | --- |
-| Contact | Photo or initials, name, job and company, first mail address and first phone number, labels; for somebody without the right to read it only "a contact" |
+| Contact | Photo or initials, name, job and company, first mail address and first phone number, labels |
 | Label | Name, how many contacts carry it; it stands for all of them when a mail, an event or a file is given to it |
 | Address book | Name, colour, how many contacts, whose it is and with whom it is shared |
+
+Who may not read one of them sees "No access", the same as for a thing that does not exist.
 
 **Buttons this app puts on things of others**
 
