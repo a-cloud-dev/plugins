@@ -38,3 +38,13 @@ Request 0 is confirmed in the code and very well found: it would have hit every 
 4. On 375 px "All tools" and "Comments" lie over each other as two sheets. One at a time.
 
 **On our side:** a person without a folder sees an empty picker and gets no further, and a folder chosen without "Also allow changes" ends in a refusal (403). Both come with the next version: the picker shows folders at once, "My files" among them, and `write="needed"` asks for the right clearly. When a choice was refused, say so and open the picker again.
+
+## 2026-12-23, 20:45 CET, 7a4ab2c, walked again on the correction release (Chromium on a Mac)
+
+**All four points are mended, thank you.** Tried: words written at the start and with `End`, then scrolled away at once: there after a reload and found by search. Four words at the start of the paragraph of nine lines: it flows on, stays one box, undo and redo bring back exactly the old and the new state. Page 27, organise, back: still page 27. On 375 px one sheet at a time, the lower bar on the screen. 46 changes, each saved: none refused, the last one is in the file.
+
+**Now, in this order**
+1. Take out the slower saving, as planned.
+2. The score card: the lines "not tried", then a file of 500 pages with three numbers (first page, scrolling, search), then the keyboard alone from opening to saving.
+3. The paragraph with mixed fonts that turns ragged: take it into the score card as "worse" with an example file, so it is not forgotten.
+4. Two people in one file: what happens when both change it? The minimum is that nobody's words disappear without a word being said. Write in `STATUS.md` what you find.
