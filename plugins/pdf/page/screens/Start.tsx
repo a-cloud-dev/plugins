@@ -1,6 +1,5 @@
-import { FilePicker, List, ListItem, NavAction, Page, SearchField, Section, Button, Row, useState, useT, useVisit } from '@a-cloud/ui'
+import { FilePicker, List, ListItem, Page, SearchField, Section, Button, Row, useState, useT, useVisit } from '@a-cloud/ui'
 import { get, post, remove, type Recent, type Start as Props } from '../generated.ts'
-import { Nav } from '../shared/Nav.tsx'
 
 const when = (at: string, language: string): string => new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
 
@@ -43,9 +42,7 @@ export function Start({ recent = [] }: Partial<Props>) {
   const visit = useVisit()
   const [asking, setAsking] = useState(false)
   return (
-    <Page title={t('all')}>
-      <NavAction label={t('open')} icon="folder" onPress={() => setAsking(true)} />
-      <Nav active />
+    <Page title={t('all')} nav="none">
       <Row>
         <Button variant="filled" onPress={() => setAsking(true)}>
           {t('open')}

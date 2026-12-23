@@ -1,6 +1,5 @@
 import { FilePicker, Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { get, post, type Editor as Props } from '../generated.ts'
-import { Nav } from '../shared/Nav.tsx'
 
 type Message = { type: string; data: unknown }
 type Kept = { uploads: string[]; names: string[] }
@@ -33,7 +32,7 @@ function useAdding(file: string, added: Added | null, surface: ReturnType<typeof
     setWanted(null)
     surface.send('picked', { key: `${ADDED} ${added.file}`, name: added.name })
   }, [wanted, added])
-  const none = () => surface.send('picked', null)
+  const none = () => (surface.send('picked', null), surface.focus())
   return {
     accept,
     ask: (kind: unknown) => setAccept(kind === 'pdf' ? KINDS.pdf : KINDS.any),
@@ -79,15 +78,14 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     if (type === 'copy' || type === 'export') keep(keptOf(data), null)
   }
   return (
-    <Page title={name} width="full">
-      <Nav active={false} />
-      <Surface key={`${file}.${turn}`} name="pdf" label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
+    <Page title={name} fill nav="none">
+      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
         label={t('folder')}
         kind="folder"
         write
         open={keeping !== null}
-        onClose={() => setKeeping(null)}
+        onClose={() => (setKeeping(null), surface.focus())}
         onChoose={({ id }) => {
           setKeeping(null)
           if (keeping) keep(keeping, String(id))

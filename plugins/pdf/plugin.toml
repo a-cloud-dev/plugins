@@ -1,0 +1,5 @@
+[[opens]]
+extensions = ["pdf"]
+types = ["application/pdf"]
+path = "/edit/{file}"
+write = true
