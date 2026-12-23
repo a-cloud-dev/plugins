@@ -11,6 +11,7 @@ use crate::comments::{CommentRow, Remarks};
 use crate::content::{self, DraftView, OtherDraft};
 use crate::diff::DiffLine;
 use crate::document::UPLOAD;
+use crate::fills::{self, Fill, Offer};
 use crate::frame::{Frame, SpaceView};
 use crate::grants::GrantRow;
 use crate::home::{self, Recent};
@@ -103,6 +104,7 @@ pub struct WikiPageView {
     pub banner: bool,
     pub home: Option<SpaceHome>,
     pub asks: Vec<AskRow>,
+    pub blocks: Vec<Fill>,
 }
 
 #[acloud::view]
@@ -115,6 +117,8 @@ pub struct EditPage {
     pub status: Option<Status>,
     pub images: Vec<ShownPicture>,
     pub others: Vec<OtherDraft>,
+    pub blocks: Vec<Fill>,
+    pub offers: Vec<Offer>,
 }
 
 #[acloud::view]
@@ -333,12 +337,14 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let names = Names::of(remarks.people().chain(own))?;
     social::record_visit(id, access.me())?;
     let banner = banner_of(&frame, &page)?;
+    let doc = content::shown_doc(access, &page)?;
     let answer = show(&WikiPageView {
         banner: banner.is_some(),
         home: home_of(access, &frame, id)?,
         asks: asking::waiting(access, &page, found.role)?,
         page: info(access, &page, found.role, &names, &with, &standing),
-        doc: content::shown_doc(access, &page)?,
+        blocks: fills::of(access, &page, &document::extract(&doc).blocks)?,
+        doc,
         images: pictures(&held),
         children,
         labels: standing.labels,
@@ -362,11 +368,15 @@ pub fn edit(access: &Access, id: Id) -> Result<Answer> {
     let held = attachments::of(id)?;
     let others = drafts::others(id, access.me())?;
     let names = Names::of(others.iter().map(|(person, _)| person))?;
+    let draft = content::edit_state(access, &page)?;
+    let used = document::extract(&draft.doc).blocks;
     let answer = show(&EditPage {
+        blocks: fills::of(access, &page, &used)?,
+        offers: fills::offers(access, &page)?,
         frame: Frame::on_page(access, &page)?,
         me: access.me().to_owned(),
         id,
-        draft: content::edit_state(access, &page)?,
+        draft,
         published: page.published.is_some(),
         status: status::of(id)?,
         images: pictures(&held),

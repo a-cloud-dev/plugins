@@ -299,6 +299,8 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
     let at = |text: &str| all.find(text).unwrap_or(usize::MAX);
     assert!(at("Home") < at("Plan &lt;1&gt;") && at("Plan &lt;1&gt;</h1>") < at("<h1>Part"));
     assert!(!all.contains("Secret draft"));
+    let home = all.split("<h1>Plan").next().unwrap_or_default();
+    assert!(home.contains("Child pages</h4><ul><li><a href=\"/apps/wiki/pages/"));
 }
 
 #[test]

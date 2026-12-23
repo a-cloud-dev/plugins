@@ -9,6 +9,7 @@ pub mod handlers {
     use crate::comments::{self, CommentInput};
     use crate::digest;
     use crate::drafts;
+    use crate::fills::{self, KeysInput};
     use crate::frame;
     use crate::inputs::{BodyInput, DayInput, LabelInput, On, ReactionInput};
     use crate::search::{self, Filter};
@@ -22,6 +23,11 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?.id;
         data(&social::known_labels(&access, Some(space))?)
+    }
+
+    #[get("/pages/{id}/blocks", read_only)]
+    fn fill_blocks(id: Id, input: Query<KeysInput>) -> Result<Answer> {
+        data(&fills::asked(&Access::load()?, id, &input.keys)?)
     }
 
     #[get("/search/forms", read_only)]

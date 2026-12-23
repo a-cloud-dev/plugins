@@ -1,10 +1,8 @@
 import type { Doc } from '@a-cloud/ui'
 
-export const CHILDREN = '/apps/wiki/children'
-
 export const text = (value: string, href?: string): Doc => ({ type: 'text', text: value, ...(href && { marks: [{ type: 'link', attrs: { href } }] }) })
 export const paragraph = (...content: Doc[]): Doc => ({ type: 'paragraph', content })
-export const childrenBlock = (label: string): Doc => paragraph(text(label, CHILDREN))
+export const childrenBlock: Doc = { type: 'appBlock', attrs: { key: 'children' } }
 export const pageLink = (id: number, title: string): Doc => paragraph(text(title, `/apps/wiki/pages/${id}`))
 
 export const append = (doc: Doc | null, block: Doc): Doc => {
@@ -16,11 +14,6 @@ export function plain(node: Doc): string {
   if (node.type === 'text') return node.text ?? ''
   if (node.type === 'mention') return String(node.attrs?.label ?? '')
   return (node.content ?? []).map(plain).join('')
-}
-
-export const passages = (doc: Doc | null): string[] => {
-  const found = (doc?.content ?? []).flatMap((node) => (node.type === 'table' ? [] : [plain(node).trim()])).filter((line) => line !== '')
-  return [...new Set(found.map((line) => line.slice(0, 200)))].slice(0, 200)
 }
 
 const words = (node: Doc): number => (node.type === 'text' ? (node.text ?? '').split(/\s+/).filter(Boolean).length : (node.content ?? []).reduce((sum, child) => sum + words(child), 0))

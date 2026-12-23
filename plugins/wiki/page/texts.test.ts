@@ -22,6 +22,7 @@ const FAMILIES: Record<string, string[]> = {
   'follow.': ['on', 'off'],
   'feed.': ['news', 'following', 'popular'],
   'feed.empty.': ['news', 'following', 'popular'],
+  'block.': ['children', 'tasks', 'mine', 'recent', 'label', 'include'],
   'problem.': ['unreadable', 'unknown', 'too_many', 'too_large', 'rights', 'empty', 'broken', 'too_long', 'left_out', 'person', 'remark', 'remarks', 'remarks_cut', 'embedded', 'file', 'cut', 'split'],
   'restrict.': ['view', 'edit'],
   'restrict.everyone.': ['view', 'edit'],

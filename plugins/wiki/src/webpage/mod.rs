@@ -59,6 +59,7 @@ struct Macro {
     title: String,
     language: String,
     colour: String,
+    label: String,
     code: String,
 }
 

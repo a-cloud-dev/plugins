@@ -1,7 +1,7 @@
 use acloud::serde_json::json;
 
 use super::{End, FILE, Page, Tag, macros};
-use crate::blocks::child_pages;
+use crate::blocks::{app, child_pages, is_key};
 use crate::shape::is_day;
 
 const SKIPPED: [&str; 12] = [
@@ -204,7 +204,13 @@ impl Page {
         }
         if tag.has("childpages-macro") || tag.has("plugin_pagetree") {
             self.to.paragraph();
-            self.to.push(child_pages("Child pages"));
+            self.to.push(child_pages());
+        }
+        let key = tag.get("data-block");
+        if tag.has("page-block") && is_key(key) {
+            self.to.paragraph();
+            self.to.push(app(key));
+            return Some(self.skip());
         }
         if SKIPPED.iter().any(|class| tag.has(class)) && !tag.closed {
             return Some(self.skip());

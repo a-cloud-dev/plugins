@@ -1,7 +1,7 @@
-import { Button, Form, List, ListItem, RichText, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
-import { reading } from '../shared/reading.ts'
 import type { TemplateRow } from '../shared/types.ts'
+import { Reader } from './Reader.tsx'
 
 type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: { name: string; choices: string[] }[] }
 type Values = { [name: string]: string }
@@ -24,7 +24,6 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
     void ask<Loaded | null>(`/spaces/${space}/templates/${row.id}?language=${t('locale')}`, null).then(setShown)
   }, [row.id])
   if (failed) return <Text tone="danger">{t('load.failed')}</Text>
-  const parts = reading(shown?.doc ?? null).filter((part) => part.kind === 'text')
   return (
     <Section title={row.title} hint={t('template.preview')}>
       <Form onSubmit={() => onUse(values)}>
@@ -44,9 +43,7 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
           </Row>
         </Stack>
       </Form>
-      {parts.map((part, at) => (
-        <RichText key={at} label={row.title} value={part.doc} readOnly />
-      ))}
+      <Reader label={row.title} doc={shown?.doc ?? null} />
     </Section>
   )
 }

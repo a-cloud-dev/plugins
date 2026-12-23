@@ -193,7 +193,8 @@ fn pack_one(
         }
         pack.file(&paths[at], &blobs::get(&one.blob)?)?;
     }
-    let mut doc = content::published_doc(&page)?.unwrap_or_default();
+    let doc = content::published_doc(&page)?.unwrap_or_default();
+    let mut doc = crate::fills::portable(access, doc)?;
     let writer = Writer {
         form: &transfer.form,
         place: &item.place,

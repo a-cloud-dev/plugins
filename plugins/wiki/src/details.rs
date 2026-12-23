@@ -2,12 +2,13 @@ use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
 use crate::access::{Access, Role};
+use crate::blocks::renewed;
 use crate::export::{self, Export};
 use crate::frame::{self, Frame};
 use crate::views::{self, Comparison, ExportFiles, ExportSpace, History, ShownVersion};
-use crate::{attachments, diff, drafts, social, versions};
+use crate::{attachments, diff, drafts, fills, social, versions};
 
-fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
+fn compared(access: &Access, page: Id, from: i32, to: i32) -> Result<Comparison> {
     let old = versions::near(page, from)?;
     let new = versions::near(page, to)?;
     let mut lines = diff::compare(
@@ -15,8 +16,8 @@ fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
         &[diff::Line::plain(&new.title)],
     );
     lines.extend(diff::compare(
-        &diff::lines(&old.doc),
-        &diff::lines(&new.doc),
+        &diff::lines(&fills::named(old.doc.0, access.german())?),
+        &diff::lines(&fills::named(new.doc.0, access.german())?),
     ));
     Ok(Comparison {
         from: old.number,
@@ -40,13 +41,13 @@ pub fn history(
                 number,
                 title: version.title,
                 images: views::found_pictures(&held, &version.doc),
-                doc: version.doc.0,
+                doc: renewed(version.doc.0),
             })
         }
         None => None,
     };
     let compared = match (from, to) {
-        (Some(from), Some(to)) => Some(compared(id, from.min(to), from.max(to))?),
+        (Some(from), Some(to)) => Some(compared(access, id, from.min(to), from.max(to))?),
         _ => None,
     };
     if compared.as_ref().map(|found| found.to) == page.published && compared.is_some() {

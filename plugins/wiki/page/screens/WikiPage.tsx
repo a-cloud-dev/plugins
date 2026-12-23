@@ -12,11 +12,13 @@ import { Attachments, Backlinks, Labels } from '../page/Extras.tsx'
 import { Gone, Header, type Tool } from '../page/Header.tsx'
 import { PostDay } from '../page/PostDay.tsx'
 import { StatusLine } from '../page/StatusLine.tsx'
+import type { Marks } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
 import { fill, joined, when } from '../shared/format.ts'
+import { marked, within } from '../shared/passage.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { reaches, type AskRow, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
+import { reaches, type AskRow, type Attachment, type Fill, type FrameData, type Node, type PageInfo, type Passage, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
   frame: FrameData
@@ -34,6 +36,7 @@ export type WikiPageData = {
   banner: boolean
   home: SpaceHome | null
   asks: AskRow[]
+  blocks: Fill[]
 }
 
 function Byline({ page, doc, onStatus }: { page: PageInfo; doc: Doc | null; onStatus?: () => void }) {
@@ -68,6 +71,25 @@ function usePanel(page: number, shown: boolean): [boolean, (open: boolean) => vo
   return [panel, show]
 }
 
+function useThreads({ page, doc, comments }: WikiPageData, canComment: boolean, open: () => void) {
+  const [thread, setThread] = useState<number | null>(null)
+  const [about, setAbout] = useState<Passage | null>(null)
+  useEffect(() => {
+    setThread(null)
+    setAbout(null)
+  }, [page.id])
+  const onOpen = (id: number) => {
+    setThread(id)
+    open()
+  }
+  const onComment = (passage: Passage) => {
+    setAbout(within(doc, passage))
+    open()
+  }
+  const marks: Marks = { shown: marked(comments, thread), onOpen, onComment: canComment ? onComment : undefined }
+  return { marks, thread, about, setAbout }
+}
+
 export function WikiPage(data: WikiPageData) {
   const { frame, page, doc, comments, attachments } = data
   const t = useT()
@@ -80,6 +102,7 @@ export function WikiPage(data: WikiPageData) {
   const canComment = live && reaches(page.role, 'comment')
   const open = comments.filter((one) => one.parent === null && one.resolved_at === null).length
   const close = () => setTool(null)
+  const threads = useThreads(data, canComment, () => (panel ? undefined : setPanel(true)))
   const waiting = useRef<Promise<unknown>>(Promise.resolve())
   const tick = (item: number, done: boolean) => {
     waiting.current = waiting.current.then(() => act.run('put', `/pages/${page.id}/tick`, { version: page.version, item, done }))
@@ -96,13 +119,13 @@ export function WikiPage(data: WikiPageData) {
       <Byline page={page} doc={doc} onStatus={canEdit && data.home === null ? () => setTool('status') : undefined} />
       {tool === 'day' && page.posted_at !== null ? <PostDay page={page.id} posted={page.posted_at} act={act} onClose={close} /> : null}
       <Stack gap={6} aside={data.home !== null}>
-        <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} onTick={canEdit && page.version > 0 ? tick : undefined} />
+        <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} fills={data.blocks} marks={threads.marks} onTick={canEdit && page.version > 0 ? tick : undefined} />
         {data.home ? <AboutSpace home={data.home} /> : null}
       </Stack>
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />
       <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
-      {panel ? <Comments page={page} doc={doc} comments={comments} cut={data.comments_cut} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
+      {panel ? <Comments page={page} thread={threads.thread} about={threads.about} onAbout={threads.setAbout} comments={comments} cut={data.comments_cut} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} post={frame.post} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}

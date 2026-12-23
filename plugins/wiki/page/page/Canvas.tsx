@@ -1,16 +1,20 @@
 import { RichText, TitleField, useState, useT, type Doc } from '@a-cloud/ui'
 import { paragraph } from '../shared/doc.ts'
-import type { Picture } from '../shared/types.ts'
+import type { Fill, Offer, Picture } from '../shared/types.ts'
+import { useBlocks } from '../shared/blocks.ts'
 import { useMentions } from '../shared/people.ts'
+import { usePages } from '../shared/pages.ts'
 
 type Text = { title: string; doc: Doc }
-type Props = Text & { emoji: string; images: Picture[]; onChange: (changes: Partial<Text>) => void; onFile: (file: string) => void }
+type Props = Text & { page: number; space?: number; fills: Fill[]; offers: Offer[]; emoji: string; images: Picture[]; onChange: (changes: Partial<Text>) => void; onFile: (file: string) => void }
 
 const MOST_TITLE = 250
 
-export function Canvas({ title, emoji, doc, images, onChange, onFile }: Props) {
+export function Canvas({ page, space, fills, offers, title, emoji, doc, images, onChange, onFile }: Props) {
   const t = useT()
   const mentions = useMentions()
+  const blocks = useBlocks(page, doc, fills, offers)
+  const pages = usePages(page, space)
   const [fresh] = useState(title === '')
   return (
     <>
@@ -21,8 +25,11 @@ export function Canvas({ title, emoji, doc, images, onChange, onFile }: Props) {
         value={doc}
         images={images}
         found={mentions.found}
+        blocks={blocks}
+        pages={pages.found}
         onChange={(next) => onChange({ doc: next ?? { type: 'doc', content: [paragraph()] } })}
         onSearch={mentions.onSearch}
+        onPagesearch={pages.onSearch}
         onUpload={({ id: file }) => onFile(file)}
       />
     </>

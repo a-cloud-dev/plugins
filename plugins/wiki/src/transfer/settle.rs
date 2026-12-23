@@ -7,7 +7,8 @@ use acloud::serde_json::{Value, json};
 use super::archive::Archive;
 use super::paths::{joined, last, media_type};
 use super::remarks::name_of;
-use crate::document::{CHILDREN, PAGE_PREFIX, UPLOAD, link_of};
+use crate::blocks::{key_in, renew};
+use crate::document::{PAGE_PREFIX, UPLOAD, link_of};
 use crate::webpage::{FILE, PAGE, PERSON_LINK, TITLE};
 use crate::{attachments, pixels};
 
@@ -182,6 +183,13 @@ impl Settler<'_, '_> {
         self.known.pages.get(&key).copied()
     }
 
+    fn settle(&mut self, blocks: &mut [Value]) {
+        for block in blocks {
+            self.walk(block);
+            renew(block);
+        }
+    }
+
     fn walk(&mut self, node: &mut Value) {
         if let Some(address) = link_of(node).map(str::to_owned) {
             if let Some(person) = address.strip_prefix(PERSON_LINK) {
@@ -192,7 +200,7 @@ impl Settler<'_, '_> {
             let is_own = self.asked.is_none() && address.starts_with('/');
             match self.page_of(&address) {
                 Some(page) => set_link(node, &format!("{PAGE_PREFIX}{page}")),
-                None if is_far(&address) || address == CHILDREN || is_own => {}
+                None if is_far(&address) || key_in(&address).is_some() || is_own => {}
                 None => unlink(node),
             }
         }
@@ -252,7 +260,7 @@ pub fn settle_with(blocks: &mut [Value], files: BTreeMap<String, Option<Shown>>)
         },
         missing: BTreeSet::new(),
     };
-    blocks.iter_mut().for_each(|block| settler.walk(block));
+    settler.settle(blocks);
 }
 
 pub fn settle(
@@ -289,6 +297,6 @@ pub fn settle(
         known,
         missing: BTreeSet::new(),
     };
-    blocks.iter_mut().for_each(|block| settler.walk(block));
+    settler.settle(blocks);
     Ok(settler.missing)
 }

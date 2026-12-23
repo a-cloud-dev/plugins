@@ -41,7 +41,7 @@ impl Builtin {
         let day = today.get(..10).unwrap_or_default();
         let mut blocks = reader::read(pick(german, self.text.0, self.text.1));
         for block in &mut blocks {
-            finish(block, day, german);
+            finish(block, day);
         }
         document(blocks)
     }
@@ -52,10 +52,10 @@ pub fn plan(german: bool) -> Value {
     found.map_or_else(crate::document::blank, |one| one.doc(german))
 }
 
-fn finish(node: &mut Value, day: &str, german: bool) {
+fn finish(node: &mut Value, day: &str) {
     match text_of(node).as_str() {
         "{toc}" => *node = json!({"type": "toc", "attrs": {"items": []}}),
-        "{children}" => *node = child_pages(pick(german, "Unterseiten", "Child pages")),
+        "{children}" => *node = child_pages(),
         _ => {}
     }
     if node["type"] == "table" {
@@ -69,7 +69,7 @@ fn finish(node: &mut Value, day: &str, german: bool) {
         match child["text"].as_str() {
             Some(text) if text.contains('{') => finished.extend(marked(text, day)),
             _ => {
-                finish(&mut child, day, german);
+                finish(&mut child, day);
                 finished.push(child);
             }
         }

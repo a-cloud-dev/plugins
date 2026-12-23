@@ -1,23 +1,22 @@
-import { Avatar, IconButton, RichText, Row, Select, SidePanel, Spacer, Stack, Text, ToggleChip, useState, useT, type Doc } from '@a-cloud/ui'
+import { Avatar, IconButton, RichText, Row, SidePanel, Spacer, Stack, Text, ToggleChip, useState, useT, type Doc } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
-import { passages } from '../shared/doc.ts'
 import { fill, when } from '../shared/format.ts'
 import { useMentions, withMentions, withoutMentions } from '../shared/people.ts'
-import { type PageInfo, type Remark } from '../shared/types.ts'
+import type { PageInfo, Passage, Remark } from '../shared/types.ts'
 import { Reactions } from './Reactions.tsx'
 import { Reader } from './Reader.tsx'
 
-type Panel = { page: PageInfo; doc: Doc | null; comments: Remark[]; cut: boolean; canComment: boolean; act: Act; onClose: () => void }
-type NoteProps = { label: string; value?: Doc; me?: string; onSend: (body: Doc) => Promise<boolean> }
+type Panel = { page: PageInfo; thread: number | null; about: Passage | null; onAbout: (about: Passage | null) => void; comments: Remark[]; cut: boolean; canComment: boolean; act: Act; onClose: () => void }
+type NoteProps = { label: string; value?: Doc; me?: string; autoFocus?: boolean; onSend: (body: Doc) => Promise<boolean> }
 
-function Note({ label, value, me, onSend }: NoteProps) {
+function Note({ label, value, me, autoFocus, onSend }: NoteProps) {
   const { found, known, onSearch } = useMentions()
   const [round, setRound] = useState(0)
   const send = async (body: Doc | null) => {
     if (body !== null && (await onSend(withMentions(body, known)))) setRound(round + 1)
   }
-  const field = <RichText key={round} label={label} value={value ? withoutMentions(value, known) : null} placeholder={label} found={found} onSave={(body) => void send(body)} onSearch={onSearch} />
+  const field = <RichText key={round} label={label} value={value ? withoutMentions(value, known) : null} placeholder={label} autoFocus={autoFocus} found={found} onSave={(body) => void send(body)} onSearch={onSearch} />
   if (me === undefined) return field
   return (
     <Row gap={2} align="start">
@@ -68,21 +67,16 @@ function Thread({ first, replies, page, act, canComment }: { first: Remark; repl
   )
 }
 
-export function Comments({ page, doc, comments, cut, canComment, act, onClose }: Panel) {
+export function Comments({ page, thread, about, onAbout, comments, cut, canComment, act, onClose }: Panel) {
   const t = useT()
   const [showResolved, setShowResolved] = useState(false)
-  const [quoting, setQuoting] = useState(false)
-  const [quote, setQuote] = useState('')
   const threads = comments.filter((one) => one.parent === null)
   const done = threads.filter((one) => one.resolved_at !== null)
-  const shown = (showResolved ? done : threads.filter((one) => one.resolved_at === null)).toReversed()
-  const lines = passages(doc)
+  const listed = (showResolved ? done : threads.filter((one) => one.resolved_at === null)).toReversed()
+  const shown = [...listed.filter((one) => one.id === thread), ...listed.filter((one) => one.id !== thread)]
   const post = async (body: Doc) => {
-    const sent = await act.run('post', `/pages/${page.id}/comments`, { body, quote: quote === '' ? null : quote })
-    if (sent) {
-      setQuote('')
-      setQuoting(false)
-    }
+    const sent = await act.run('post', `/pages/${page.id}/comments`, { body, quote: about?.quote ?? null, block: about?.block ?? null })
+    if (sent) onAbout(null)
     return sent
   }
   return (
@@ -94,13 +88,13 @@ export function Comments({ page, doc, comments, cut, canComment, act, onClose }:
       ) : null}
       {canComment ? (
         <Stack gap={2}>
-          <Note label={t('comments.add')} me={page.me} onSend={post} />
-          {lines.length > 0 ? (
-            <Row>
-              <ToggleChip label={t('comments.about')} pressed={quoting} onChange={setQuoting} />
+          {about === null ? null : (
+            <Row gap={2}>
+              <Text tone="muted">{`“${about.quote}”`}</Text>
+              <IconButton icon="close" label={t('comments.about.drop')} onPress={() => onAbout(null)} />
             </Row>
-          ) : null}
-          {quoting ? <Select label={t('comments.about')} search value={quote} onChange={setQuote} options={[{ value: '', label: t('comments.about.page') }, ...lines.map((line) => ({ value: line, label: line }))]} /> : null}
+          )}
+          <Note key={about?.quote ?? ''} label={t('comments.add')} me={page.me} autoFocus={about !== null} onSend={post} />
         </Stack>
       ) : null}
       {shown.length === 0 ? <Text tone="muted">{t('comments.empty')}</Text> : null}

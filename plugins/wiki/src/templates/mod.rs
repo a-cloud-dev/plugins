@@ -113,7 +113,12 @@ pub fn load(access: &Access, space: Id, id: &str) -> Result<Loaded> {
     let number: Id = id.strip_prefix("custom:").unwrap_or_default().parse()?;
     let found = in_space(space, number)?;
     let labels = found.labels.map(|labels| labels.0).unwrap_or_default();
-    Ok(Loaded::new(&found.title, &found.emoji, found.doc.0, labels))
+    Ok(Loaded::new(
+        &found.title,
+        &found.emoji,
+        crate::blocks::renewed(found.doc.0),
+        labels,
+    ))
 }
 
 fn in_space(space: Id, id: Id) -> Result<Template> {

@@ -15,9 +15,7 @@ use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
 use crate::tables::{Transfer, WikiPage};
 use crate::webpage::{self, Read as WebRead};
-use crate::{
-    blog, compose, document as doc, import, index, language, reader, shape, social, versions,
-};
+use crate::{blog, compose, document as doc, import, index, reader, shape, social, versions};
 
 const MAKE_AT_ONCE: i64 = 60;
 const FILL_AT_ONCE: i64 = 10;
@@ -271,8 +269,7 @@ fn fill_one(
         archive,
     )?;
     if compose::is_empty(&read.blocks) && item.source.is_empty() {
-        let label = language::pick(access.german(), "Unterseiten", "Child pages");
-        read.blocks = vec![child_pages(label)];
+        read.blocks = vec![child_pages()];
     }
     let page = WikiPage::get(item.page)?;
     let page = WikiPage {

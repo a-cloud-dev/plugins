@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, Dialog, IconButton, Menu, Row, Spacer, StatusChip, Text, useRef, useState, useT, useVisit, type Doc, type Signal } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, Row, Spacer, StatusChip, Text, useRef, useState, useT, useVisit, type Doc, type Signal } from '@a-cloud/ui'
 import { PagePicker } from '../dialogs/PagePicker.tsx'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
@@ -12,7 +12,7 @@ import { useDraft } from '../shared/draft.ts'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { headOf, Path } from '../shared/Path.tsx'
-import type { FoundPage, FrameData, Picture, Status } from '../shared/types.ts'
+import type { Fill, FoundPage, FrameData, Offer, Picture, Status } from '../shared/types.ts'
 
 export type EditData = {
   frame: FrameData
@@ -23,6 +23,8 @@ export type EditData = {
   status: Status | null
   images: Picture[]
   others: { person: string; updated_at: string }[]
+  blocks: Fill[]
+  offers: Offer[]
 }
 
 const STILL_HERE = 1000
@@ -90,7 +92,7 @@ function LinkDialog({ id, space, onPick, onClose }: { id: number; space?: number
   )
 }
 
-export function EditPage({ frame, id, me, draft, published, status, images, others }: EditData) {
+export function EditPage({ frame, id, me, draft, published, status, images, others, blocks, offers }: EditData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
@@ -116,7 +118,7 @@ export function EditPage({ frame, id, me, draft, published, status, images, othe
     setAsking(null)
   }
   const choose = (entry: string) => {
-    if (entry === 'children') text.change({ doc: append(text.doc, childrenBlock(t('children'))) })
+    if (entry === 'children') text.change({ doc: append(text.doc, childrenBlock) })
     if (entry === 'link' || entry === 'discard' || entry === 'note') setAsking(entry)
     if (entry === 'save') void text.flush()
   }
@@ -132,6 +134,7 @@ export function EditPage({ frame, id, me, draft, published, status, images, othe
         </Button>
         <Menu label={t('page.more')} icon="more" items={entries(t, published, titled, frame.post)} onChoose={choose} />
       </AppHeader>
+      {titled && asking === null ? <Hotkey keys="mod+enter" label={t('publish')} onPress={() => void publish(draft.base)} /> : null}
       {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void discard()} onCancel={() => setAsking(null)} /> : null}
       {conflict ? <Conflict busy={act.busy} onPublish={() => void publish(draft.version)} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
       {draft.publish_at === null ? null : (
@@ -152,7 +155,7 @@ export function EditPage({ frame, id, me, draft, published, status, images, othe
           <StatusLine status={status} onChange={() => setAsking('status')} />
         </Row>
       )}
-      <Canvas title={text.title} emoji={frame.tree.find((node) => node.id === id)?.emoji ?? ''} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
+      <Canvas page={id} space={frame.space?.id} fills={blocks} offers={offers} title={text.title} emoji={frame.tree.find((node) => node.id === id)?.emoji ?? ''} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
       {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
       {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={() => setAsking(null)} /> : null}
       {asking === 'status' ? <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={() => setAsking(null)} /> : null}

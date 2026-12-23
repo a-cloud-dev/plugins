@@ -64,6 +64,7 @@ fn fits(kind: &str, name: &str, value: &Value) -> bool {
         ("status", "text") | ("mention", "label") | ("image", "alt") => value.is_string(),
         ("mention", "userId") => value.is_u64(),
         ("due", "date") => text.is_empty() || is_day(text),
+        ("appBlock", "key") => crate::blocks::is_key(text),
         ("toc", "items") => value.is_array(),
         ("image", "src") => !text.is_empty() && !text.chars().any(char::is_control),
         _ => false,
@@ -88,6 +89,7 @@ fn is_node(kind: &str) -> bool {
             | "expandTitle"
             | "codeBlock"
             | "toc"
+            | "appBlock"
             | "status"
             | "mention"
             | "due"

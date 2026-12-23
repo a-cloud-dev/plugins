@@ -18,6 +18,7 @@ pub struct Extract {
     pub links: BTreeSet<i64>,
     pub mentions: BTreeSet<i64>,
     pub uploads: BTreeSet<String>,
+    pub blocks: BTreeSet<String>,
 }
 
 pub fn blank() -> Value {
@@ -104,6 +105,12 @@ fn walk(node: &Value, out: &mut Extract) {
             let source = attrs["src"].as_str().unwrap_or_default();
             out.uploads
                 .extend(source.strip_prefix(UPLOAD).map(str::to_owned));
+        }
+        "appBlock" => {
+            let key = attrs["key"].as_str().unwrap_or_default();
+            let page = key.strip_prefix("include:");
+            out.links.extend(page.and_then(|id| id.parse::<i64>().ok()));
+            out.blocks.insert(key.to_owned());
         }
         "fileEmbed" | "issueEmbed" => {
             for name in ["key", "name", "title"] {

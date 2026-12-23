@@ -1,6 +1,6 @@
 use acloud::serde_json::Value;
 
-use crate::document::{CHILDREN, children, link_of};
+use crate::document::{children, link_of};
 
 const BESIDE: [&str; 2] = ["./", "../"];
 
@@ -65,9 +65,6 @@ fn styled(node: &Value, form: Form) -> String {
         }
     }
     match link_of(node).filter(|href| is_web_address(href)) {
-        Some(CHILDREN) if form == Form::Html => {
-            format!("<span class=\"childpages-macro\">{text}</span>")
-        }
         Some(href) if form == Form::Markdown => format!("[{text}](<{}>)", href.replace('>', "%3E")),
         Some(href) => format!("<a href=\"{}\">{text}</a>", escape(href)),
         None => text,

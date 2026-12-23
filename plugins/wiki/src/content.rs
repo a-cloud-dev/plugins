@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use crate::access::Access;
+use crate::blocks::renewed;
 use crate::inputs::{DraftInput, PublishInput};
 use crate::language::refuse;
 use crate::pages::{blank_if_missing, clean_title};
@@ -38,10 +39,10 @@ pub fn published_doc(page: &WikiPage) -> Result<Option<Value>> {
 
 pub fn shown_doc(access: &Access, page: &WikiPage) -> Result<Value> {
     if page.published.is_some() {
-        return Ok(blank_if_missing(published_doc(page)?));
+        return Ok(renewed(blank_if_missing(published_doc(page)?)));
     }
     let draft = drafts::own(page.id, access.me())?;
-    Ok(blank_if_missing(draft.map(|draft| draft.doc.0)))
+    Ok(renewed(blank_if_missing(draft.map(|draft| draft.doc.0))))
 }
 
 pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
@@ -49,7 +50,7 @@ pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
     if let Some(draft) = drafts::own(page.id, access.me())? {
         return Ok(DraftView {
             title: draft.title,
-            doc: draft.doc.0,
+            doc: renewed(draft.doc.0),
             base: draft.base_number,
             version,
             saved_at: Some(draft.updated_at),
@@ -58,7 +59,7 @@ pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
     }
     Ok(DraftView {
         title: page.title.clone(),
-        doc: blank_if_missing(published_doc(page)?),
+        doc: renewed(blank_if_missing(published_doc(page)?)),
         base: version,
         version,
         saved_at: None,

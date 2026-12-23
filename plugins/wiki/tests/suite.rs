@@ -8,6 +8,7 @@ mod content;
 mod digest;
 mod drafts;
 mod feed;
+mod fills;
 mod kit;
 mod pages;
 mod publishing;

@@ -1,5 +1,5 @@
 use super::{Read, read};
-use crate::blocks::document;
+use crate::blocks::{document, key_of};
 use crate::markdown::write;
 use crate::shape::fault;
 
@@ -101,4 +101,23 @@ fn broken_markup_never_makes_a_broken_page() {
         assert_eq!(fault(&doc), None, "{text}");
         assert!(!doc.to_string().contains("not that"));
     }
+}
+
+#[test]
+fn lists_that_fill_themselves_become_blocks() {
+    let text = r#"<ac:structured-macro ac:name="children" /><ac:structured-macro ac:name="recently-updated" />
+<ac:structured-macro ac:name="tasks-report-macro" />
+<ac:structured-macro ac:name="contentbylabel"><ac:parameter ac:name="cql">label = "crane rules" and space = currentSpace()</ac:parameter></ac:structured-macro>
+<ac:structured-macro ac:name="contentbylabel"><ac:parameter ac:name="labels">pier,crew</ac:parameter></ac:structured-macro>"#;
+    let found = read(text);
+    assert!(found.left_out.is_empty());
+    let keys: Vec<&str> = found.blocks.iter().filter_map(key_of).collect();
+    let wanted = [
+        "children",
+        "recent",
+        "tasks",
+        "label:crane:20:rules",
+        "label:pier",
+    ];
+    assert_eq!(keys, wanted);
 }

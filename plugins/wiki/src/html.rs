@@ -85,6 +85,11 @@ fn block(node: &Value) -> String {
         "table" => table(node),
         "pageBreak" => "<hr>".to_owned(),
         "toc" => "<div class=\"toc-macro\"></div>".to_owned(),
+        "appBlock" => format!(
+            "<div class=\"page-block\" data-block=\"{}\">{}</div>",
+            word("key"),
+            word("label")
+        ),
         "image" => format!("<p>{}</p>", inline(node, Form::Html)),
         _ => format!("<p>{}</p>", inside(node, Form::Html)),
     }
@@ -126,7 +131,8 @@ mod tests {
             <pre class=\"language-sql\">SELECT 1\n  &lt; 2</pre><div class=\"toc-macro\"></div>\
             <p><span class=\"status green\">Open</span> <time datetime=\"2026-01-02\">2026-01-02</time></p>\
             <ul class=\"tasks\"><li><input type=\"checkbox\" disabled> x</li></ul>\
-            <p><span class=\"childpages-macro\">Child pages</span></p>";
+            <p><span class=\"childpages-macro\">Child pages</span></p>\
+            <div class=\"page-block\" data-block=\"tasks\">Open tasks</div>";
         let once = write(&document(read(text).blocks));
         let twice = write(&document(
             read(&format!("<main data-emoji=\"\">{once}")).blocks,
@@ -141,7 +147,8 @@ mod tests {
             "datetime",
             "colspan",
             "tasks",
-            "childpages",
+            "data-block=\"children\"",
+            "data-block=\"tasks\"",
         ] {
             assert!(once.contains(part), "{part} is missing in {once}");
         }

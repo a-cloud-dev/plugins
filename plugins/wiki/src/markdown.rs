@@ -1,5 +1,6 @@
 use acloud::serde_json::Value;
 
+use crate::blocks::address;
 use crate::document::children;
 use crate::markup::{Form, code_of, inline, inside};
 
@@ -82,6 +83,11 @@ fn block(node: &Value, out: &mut String) {
         "table" => table(node, out),
         "pageBreak" => out.push_str("---\n\n"),
         "toc" => {}
+        "appBlock" => {
+            let key = node["attrs"]["key"].as_str().unwrap_or_default();
+            let label = node["attrs"]["label"].as_str().unwrap_or(key);
+            out.push_str(&format!("[{label}](<{}>)\n\n", address(key)));
+        }
         "image" => out.push_str(&format!("{}\n\n", inline(node, Form::Markdown))),
         _ => paragraph(node, out),
     }

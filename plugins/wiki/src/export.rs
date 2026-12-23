@@ -10,7 +10,7 @@ use crate::jobs::FileWork;
 use crate::jobs::work::RELEASE_FILES;
 use crate::markup::escape;
 use crate::tables::{Space, WikiPage};
-use crate::{content, html, markdown};
+use crate::{content, fills, html, markdown};
 
 const MOST_PAGES: i64 = 200;
 const KEPT: Duration = Duration::from_secs(3900);
@@ -87,7 +87,7 @@ pub fn page(access: &Access, page: &WikiPage) -> Result<Export> {
         page: page.id,
         title: page.title.clone(),
         depth: 0,
-        doc: content::shown_doc(access, page)?,
+        doc: fills::written(access, page, content::shown_doc(access, page)?)?,
     };
     store(access, &page.title, &[part])
 }
@@ -114,12 +114,13 @@ pub fn space(access: &Access, space: &Space, part: i64) -> Result<(Export, i64)>
     let total = rows.first().map_or(0, |row| row.3);
     let mut parts = Vec::with_capacity(rows.len());
     for (id, title, depth, _) in rows {
-        let doc = content::published_doc(&WikiPage::get(id)?)?;
+        let page = WikiPage::get(id)?;
+        let doc = content::published_doc(&page)?.unwrap_or_default();
         parts.push(Part {
             page: id,
             title,
             depth,
-            doc: doc.unwrap_or_default(),
+            doc: fills::written(access, &page, doc)?,
         });
     }
     let count = ((total + MOST_PAGES - 1) / MOST_PAGES).max(1);

@@ -31,7 +31,7 @@ fn home(de: bool, intro_de: &str, intro_en: &str) -> Value {
             2,
             pick(de, "Seiten in diesem Bereich", "Pages in this space"),
         ),
-        child_pages(pick(de, "Unterseiten", "Child pages")),
+        child_pages(),
     ])
 }
 

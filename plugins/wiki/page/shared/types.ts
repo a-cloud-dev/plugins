@@ -58,6 +58,9 @@ export type PageInfo = {
   me: string
 }
 
+export type Passage = { quote: string; block: string | null }
+export type Fill = { key: string; name: string; links: { title: string; path: string; note: string }[]; doc: Doc | null; is_there: boolean }
+export type Offer = { key: string; name: string }
 export type Picture = { src: string; file: string }
 export type Reaction = { emoji: string; count: number; mine: boolean }
 export type Attachment = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean }

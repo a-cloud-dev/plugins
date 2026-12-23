@@ -1,7 +1,8 @@
 use acloud::serde_json::{Value, json};
 
 use super::{End, FILE, Link, Macro, Page, TITLE, Tag};
-use crate::blocks::child_pages;
+use crate::blocks::{app, child_pages};
+use crate::fills::label_key;
 
 pub fn status(text: &str, colour: &str) -> Value {
     json!({"type": "status", "attrs": {"text": text, "color": colour}})
@@ -26,6 +27,14 @@ fn panel_of(name: &str) -> Option<&'static str> {
         "warning" => "warning",
         _ => return None,
     })
+}
+
+fn label_in(text: &str) -> String {
+    let told = match text.split_once("label") {
+        Some((_, rest)) if text.contains('"') => rest.split('"').nth(1),
+        _ => text.split(',').next(),
+    };
+    told.unwrap_or_default().trim().to_owned()
 }
 
 fn is_code(name: &str) -> bool {
@@ -184,6 +193,7 @@ impl Page {
         };
         match name {
             "\n" => held.code = text,
+            "labels" | "label" | "cql" => held.label = label_in(&text),
             "language" => held.language = text,
             "colour" | "color" => held.colour = text,
             "title" | "" => held.title = text.trim().to_owned(),
@@ -206,7 +216,12 @@ impl Page {
             "status" => self.to.inline(status(&done.title, colour_of(&done.colour))),
             "expand" => self.to.expand(&done.title),
             "toc" => self.to.push(json!({"type": "toc", "attrs": {"items": []}})),
-            "children" | "pagetree" => self.to.push(child_pages("Child pages")),
+            "children" | "pagetree" => self.to.push(child_pages()),
+            "tasks-report-macro" => self.to.push(app("tasks")),
+            "recently-updated" => self.to.push(app("recent")),
+            "contentbylabel" if !done.label.is_empty() => {
+                self.to.push(app(&label_key(&done.label)));
+            }
             "anchor" => {}
             name if is_code(name) => self.to.code(&done.language, &done.code),
             name => match panel_of(name) {
