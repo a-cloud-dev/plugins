@@ -35,6 +35,10 @@ fn own(person: &str) -> Result<Vec<Label>> {
 }
 
 pub fn all(person: &str) -> Result<Vec<LabelRow>> {
+    among(person, &mailbox::keywords()?)
+}
+
+pub fn among(person: &str, keywords: &[String]) -> Result<Vec<LabelRow>> {
     let mut rows: Vec<LabelRow> = own(person)?
         .into_iter()
         .map(|label| LabelRow {
@@ -45,15 +49,15 @@ pub fn all(person: &str) -> Result<Vec<LabelRow>> {
             hidden: label.hidden,
         })
         .collect();
-    for keyword in mailbox::keywords()? {
-        let known = rows.iter().any(|row| row.keyword == keyword);
+    for keyword in keywords {
+        let known = rows.iter().any(|row| row.keyword == *keyword);
         if known || keyword.starts_with(['$', '\\']) {
             continue;
         }
         rows.push(LabelRow {
             id: None,
             name: keyword.clone(),
-            keyword,
+            keyword: keyword.clone(),
             colour: "gray".to_owned(),
             hidden: false,
         });

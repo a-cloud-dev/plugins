@@ -16,11 +16,17 @@ fn is_away(absence: &Absence) -> bool {
         && absence.end.is_none_or(|end| end > now)
 }
 
-pub fn load(me: &Me, folders: &Folders, sight: &Sight<'_>, prefs: Prefs) -> Result<Frame> {
+pub fn load(
+    me: &Me,
+    folders: &Folders,
+    sight: &Sight<'_>,
+    prefs: Prefs,
+    keywords: &[String],
+) -> Result<Frame> {
     Ok(Frame {
         person: me.id.clone(),
         folders: folders.0.clone(),
-        labels: labels::all(&me.id)?,
+        labels: labels::among(&me.id, keywords)?,
         identities: me.identities.clone(),
         signatures: snippets::signatures(&me.id)?,
         prefs,

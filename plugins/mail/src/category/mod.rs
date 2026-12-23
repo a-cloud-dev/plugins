@@ -42,9 +42,15 @@ pub fn is_known(name: &str) -> bool {
     name == PRIMARY || ALL.contains(&name)
 }
 
-pub fn tabs(folders: &Folders, names: &[String]) -> Result<Vec<Tab>> {
+pub fn tabs(folders: &Folders, names: &[String], used: &[String]) -> Result<Vec<Tab>> {
     let inbox = folders.of(Kind::Inbox)?.to_owned();
     let count = |name: &String| {
+        if !used.contains(&keyword(name)) {
+            return Ok(Tab {
+                name: name.clone(),
+                unread: 0,
+            });
+        }
         let narrow = Narrow {
             folder: Some(inbox.clone()),
             label: keyword(name),

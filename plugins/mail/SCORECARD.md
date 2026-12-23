@@ -93,21 +93,40 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Dark | = | pictures of the walk |
 | 2 | Two languages | = | `texts.test.ts` |
 
+## With 10,000 messages
+
+One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 6496f3cd and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.
+
+| Page | Median ms | Worst ms |
+| --- | --- | --- |
+| Inbox, first tab | 50 | 56 |
+| Promotions | 53 | 76 |
+| Social, empty | 62 | 77 |
+| All mail | 45 | 56 |
+| Starred | 40 | 50 |
+| Unread only | 43 | 47 |
+| Conversation | 41 | 46 |
+| Settings, filters | 39 | 43 |
+| Search with an operator (`from:lena`) | 59 | 88 |
+| **Search for a word** | **about 200** | **254, once 3338 right after filling the index** |
+
+First view in the browser, until the first message can be seen: 338 to 371 ms (6 times).
+
 ## The ten most frequent tasks
 
-Walked in a real a.cloud (server without optimisation, 90 messages). Seconds: from the first press until the result is seen, typing by a script. Moves with the mouse are not counted.
+Walked in a real a.cloud (optimised server of 6496f3cd, 90 messages). Seconds: from the first press until the result is seen, typing by a script. Moves with the mouse are not counted.
 
 | Task | Gmail clicks / keys | Ours clicks / keys | Ours seconds |
 | --- | --- | --- | --- |
-| Read a message | 1 / 1 (`Enter`) | 1 / 1 | 0.4 / 0.3 |
-| Archive from the list | 1 / 1 (`e`) | 1 / 1 | 0.1 / 0.1 |
-| Delete from the list | 1 / 1 (`#`) | 1 / 1 | 0.1 |
-| Archive three | 4 / 6 (`x j x j x e`) | 4 / 6 | 0.2 |
-| Answer and send | 2 / 2 (`r`, `Ctrl+Enter`) | 2 / worse: no key from the text, request 1 | 0.5 |
+| Read a message | 1 / 1 (`Enter`) | 1 / 1 | 0.2 / 0.1 |
+| Archive from the list | 1 / 1 (`e`) | 1 / 1 | 0.1 / under 0.1 |
+| Delete from the list | 1 / 1 (`#`) | 1 / 1 | under 0.1 |
+| Archive three | 4 / 6 (`x j x j x e`) | 4 / 6 | 0.1 |
+| Answer and send | 2 / 2 (`r`, `Ctrl+Enter`) | 2 / worse: no key from the text, request 1 | 0.6 |
 | Write to somebody known | 2 / 5 | 2 / worse for the same reason | 1.0 |
 | Give a label | 3 / 2 (`l`, name, `Enter`) | 3 / 2 | 0.2 |
 | Snooze until the first suggestion | 2 / 2 (`b`, `Enter`) | 2 / 2 | 0.3 |
-| Search a word | 1 / 2 (`/`, word, `Enter`) | 1 / 2 | 0.4 |
+| Search a word | 1 / 2 (`/`, word, `Enter`) | 1 / 2 | 0.3 |
 | Undo the last action | 1 / 1 (`z`) | 1 / 1 | not measured |
 
 ## Clearly better, still to be proven
@@ -117,5 +136,5 @@ Fewer than three have a proof so far, so this part is not done. Candidates: oper
 ## Not done
 
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
-- 10,000 messages: measured only on a server without optimisation (median 100 to 225 ms for a whole page). To be repeated on an optimised build before it counts.
+- Searching for a word with 10,000 messages takes 160 to 250 ms on the server, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
 - Screen reader: names and roles are set, no walk with one yet.

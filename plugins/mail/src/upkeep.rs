@@ -24,7 +24,7 @@ pub mod handlers {
         let shown = Prefs::from(&prefs::load(&me.id)?);
         let sight = Sight::load(&me, &folders)?;
         show(&Setup {
-            frame: frame::load(&me, &folders, &sight, shown)?,
+            frame: frame::load(&me, &folders, &sight, shown, &mailbox::keywords()?)?,
             tab: query.tab.clone(),
             filters: filters::all(&me.id, &folders)?,
             absence: mailbox::absence()?,

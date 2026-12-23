@@ -42,6 +42,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 - **What:** the platform finds words in sender and subject. The text of a message, attachment names and operators are not covered, there are no totals, and a list cannot leave out a label. The first tab of the inbox therefore reads further pages until it is full.
 - **What this costs:** the plugin keeps a second full text index of its own, filled page by page while a person uses it.
+- **Speed:** `search::find` first reads the rights of every entry the person has (`readable_entries.sql`, 73 to 98 ms with 10,000 entries) and then joins all of them (`find_entries.sql`, 46 to 53 ms), also when the subject is named and only one row can match. Looking for the words first, or checking the named subject once, would bring a search below 100 ms.
 - **Wished:** text search with the operators of `src/search/parse.rs`, and a total.
 
 ## 8. Hotkeys

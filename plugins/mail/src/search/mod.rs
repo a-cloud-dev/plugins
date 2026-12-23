@@ -9,14 +9,15 @@ use std::collections::HashSet;
 use acloud::prelude::*;
 
 use crate::index::{self, Hit};
-use crate::listing::{Listing, PAGE, Row, Sight, grouped};
+use crate::listing::{Listing, Row, Sight, grouped};
 use crate::mailbox::{self, Kind, Narrow};
 use crate::places::Place;
 pub use judge::Judge;
 pub use parse::{Expr, Term, parse};
 
-const PAGES_AT_ONCE: usize = 4;
-const TALKS_PER_PAGE: u32 = 100;
+const PAGES_AT_ONCE: usize = 8;
+const TALKS_PER_PAGE: u32 = 50;
+const ENOUGH: usize = 30;
 const LONGEST: usize = 500;
 
 fn leading(expr: &Expr) -> Vec<&Term> {
@@ -156,7 +157,7 @@ pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> 
         let talks = page.talks;
         gather(&judge, &expr, &talks, &mut seen, &mut rows)?;
         next = page.next;
-        if next.is_none() || rows.len() >= PAGE as usize {
+        if next.is_none() || rows.len() >= ENOUGH {
             break;
         }
     }

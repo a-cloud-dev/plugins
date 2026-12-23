@@ -48,8 +48,11 @@ mod handlers {
             folders = Folders::load()?;
         }
         let place = known(Place::read(&query.r#in), &folders);
+        let keywords = mailbox::keywords()?;
         let tabs = match (&place, query.q.is_empty()) {
-            (Place::Inbox | Place::Category(_), true) => category::tabs(&folders, shown.tabs())?,
+            (Place::Inbox | Place::Category(_), true) => {
+                category::tabs(&folders, shown.tabs(), &keywords)?
+            }
             _ => Vec::new(),
         };
         let mut sight = Sight::load(&me, &folders)?;
@@ -69,7 +72,7 @@ mod handlers {
             open.with_files = query.files == "1";
         }
         let view = Mail {
-            frame: frame::load(&me, &folders, &sight, shown)?,
+            frame: frame::load(&me, &folders, &sight, shown, &keywords)?,
             place: place.name(),
             query: query.q.clone(),
             unread: query.unread == "1",
