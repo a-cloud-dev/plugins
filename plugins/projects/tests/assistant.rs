@@ -60,3 +60,20 @@ fn an_assistant_can_do_no_more_than_the_person() {
     let given = json!({"key": "WEB-1", "assignee": "Anna"});
     assert_eq!(asked(&mut w, "assign_issue", &given)[0]["assignee"], "Anna");
 }
+
+#[test]
+fn an_answer_to_an_assistant_stays_below_what_the_server_takes() {
+    let mut w = World::new();
+    w.project("WEB");
+    let long = "ä\"".repeat(9_000);
+    let body = json!({"project": "WEB", "title": "ä".repeat(255), "text": long});
+    asked(&mut w, "create_issue", &body);
+    for _ in 0..12 {
+        let note = json!({"key": "WEB-1", "text": "ü\"".repeat(3_000)});
+        w.app.tool("comment_on_issue", &note).unwrap();
+    }
+    let read = w.app.tool("read_issue", &json!({"key": "WEB-1"})).unwrap();
+    let data = read.data.unwrap();
+    assert_eq!(data["comments"].as_array().unwrap().len(), 10);
+    assert!(read.text.len() + data.to_string().len() < 64 * 1024);
+}

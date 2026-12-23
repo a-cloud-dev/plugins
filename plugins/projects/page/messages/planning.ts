@@ -5,6 +5,7 @@ export const planning: Texts = {
     fits: ['The last {n} sprints finished {low} to {high} points. {points} points fit.', 'Die letzten {n} Sprints schafften {low} bis {high} Punkte. {points} Punkte passen.'],
     over: ['The last {n} sprints finished {low} to {high} points. {points} points are {by} more than the best of them.', 'Die letzten {n} Sprints schafften {low} bis {high} Punkte. {points} Punkte sind {by} mehr als im besten davon.'],
     room: ['The last {n} sprints finished {low} to {high} points. With {points} points there is room for at least {by} more.', 'Die letzten {n} Sprints schafften {low} bis {high} Punkte. Bei {points} Punkten ist noch Platz für mindestens {by} weitere.'],
+    types: ['Types: {shares}', 'Arten: {shares}'],
     'unsized.one': ['1 issue has no points and is not counted.', '1 Vorgang hat keine Punkte und zählt nicht mit.'],
     'unsized.other': ['{n} issues have no points and are not counted.', '{n} Vorgänge haben keine Punkte und zählen nicht mit.'],
   },

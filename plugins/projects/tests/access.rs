@@ -277,3 +277,17 @@ fn a_new_member_can_be_chosen_by_members_even_in_a_large_organisation() {
     };
     assert!(screen.props.contains(r#""name":"Zoe""#));
 }
+
+#[test]
+fn people_are_looked_up_with_long_words_of_any_script() {
+    let mut w = World::new();
+    w.project("TEAM");
+    let long = "%F0%9F%9B%B6".repeat(50);
+    let found = w.read(&format!("/TEAM/candidates?q={long}"));
+    assert_eq!(found["people"], json!([]));
+    let name = "ж".repeat(90);
+    let answer = w
+        .app
+        .get(&format!("/issues?q=assignee%20%3D%20%22{name}%22"));
+    assert!(answer.status < 500, "{}", answer.status);
+}

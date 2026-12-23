@@ -236,3 +236,18 @@ fn a_release_has_a_driver_and_people_who_approve_it() {
         "only those who are asked decide"
     );
 }
+
+#[test]
+fn a_title_of_255_letters_of_any_script_is_kept_whole() {
+    let mut w = World::new();
+    w.project("WEB");
+    for letter in ["ü", "ж", "港", "⚓"] {
+        let title = letter.repeat(255);
+        let id = w.issue("WEB", &title);
+        w.member("WEB", BEN, "member");
+        let given = json!({"assigneeId": BEN.0});
+        assert_eq!(w.app.patch(&format!("/issue/{id}"), &given).status, 200);
+        let detail = w.read(&format!("/issue/{id}"));
+        assert_eq!(detail["issue"]["summary"], title);
+    }
+}

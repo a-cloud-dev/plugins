@@ -169,10 +169,11 @@ pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
         .map(|s| s.grantee)
         .collect();
     let text: String = text.chars().take(50).collect();
-    let (groups, people): (Vec<Party>, Vec<Party>) = directory::find(&text, CANDIDATES)?
-        .into_iter()
-        .filter(|p| !taken.contains(&p.grantee()))
-        .partition(|p| p.kind == PartyKind::Group);
+    let (groups, people): (Vec<Party>, Vec<Party>) =
+        directory::find(crate::input::to_find(&text), CANDIDATES)?
+            .into_iter()
+            .filter(|p| !taken.contains(&p.grantee()))
+            .partition(|p| p.kind == PartyKind::Group);
     Ok(Candidates {
         people: people.into_iter().map(person).collect(),
         groups: groups.into_iter().map(person).collect(),
@@ -181,9 +182,10 @@ pub fn candidates(project: i64, text: &str) -> Result<Candidates> {
 
 pub fn everyone(text: &str) -> Result<Candidates> {
     let text: String = text.chars().take(50).collect();
-    let (groups, people): (Vec<Party>, Vec<Party>) = directory::find(&text, CANDIDATES)?
-        .into_iter()
-        .partition(|p| p.kind == PartyKind::Group);
+    let (groups, people): (Vec<Party>, Vec<Party>) =
+        directory::find(crate::input::to_find(&text), CANDIDATES)?
+            .into_iter()
+            .partition(|p| p.kind == PartyKind::Group);
     Ok(Candidates {
         people: people.into_iter().map(person).collect(),
         groups: groups.into_iter().map(person).collect(),
@@ -233,7 +235,7 @@ fn known_people(text: &str) -> Result<Vec<Person>> {
 
 fn reachable_people(project: i64, text: &str) -> Result<Vec<Person>> {
     let mut users = direct_members(project, text)?;
-    for party in directory::find(text, CANDIDATES)? {
+    for party in directory::find(crate::input::to_find(text), CANDIDATES)? {
         if party.kind == PartyKind::User && users.iter().all(|known| known.id != party.id) {
             users.push(party);
         }

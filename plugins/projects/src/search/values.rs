@@ -67,7 +67,7 @@ fn candidates(name: &str) -> acloud::Result<Vec<(String, String)>> {
     if access::is_acting() {
         return names::alike(name);
     }
-    let found = directory::find(name, 50)?.into_iter();
+    let found = directory::find(crate::input::to_find(name), 50)?.into_iter();
     let people = found.filter(|party| party.kind == PartyKind::User);
     let people: Vec<_> = people.map(|party| (party.id, party.name)).collect();
     let named = people

@@ -2,7 +2,7 @@ import { Button, List, ListItem, Row, Section, Text, type ComponentProps, type M
 import { atEnd, epicOf, filled, gap, padded, pointsOf, type Columns } from './columns.ts'
 import { sharesOf } from './list-columns.ts'
 import { assigneeMark, dayOf, stateMarks, parentMark, shortDate, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
-import type { Advice } from './sprint-advice.ts'
+import { sharesOfTypes, type Advice } from './sprint-advice.ts'
 import { isPhone } from './screen.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
@@ -99,6 +99,7 @@ export function Stretch(props: StretchProps) {
   const { sprint, issues, canEdit, canManage, checked, more, onAsk } = props
   const hint = useHeadline(props)
   const facts = sprint && !isPhone() ? sharedPoints(issues, t('prj.unassigned')) : []
+  const kinds = sprint?.state === 'planned' ? sharesOfTypes(issues, props.config.types) : ''
   const title = sprint?.name ?? t('prj.backlog.title')
   const here = new Set(issues.map((issue) => issue.id))
   const turn = sprint?.state === 'active' ? 'complete' : 'start'
@@ -110,6 +111,7 @@ export function Stretch(props: StretchProps) {
   return (
     <Section title={title} hint={hint} {...(facts.length > 0 ? { facts } : {})} {...(canEdit ? { actions, onAction: act } : {})}>
       {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
+      {kinds === '' ? null : <Text tone="muted">{t('prj.advice.types', { shares: kinds })}</Text>}
       {props.advice ? <AdviceLine advice={props.advice} /> : null}
       <List
         id={String(sprint?.id ?? BACKLOG)}

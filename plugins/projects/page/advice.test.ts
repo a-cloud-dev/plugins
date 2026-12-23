@@ -2,7 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { config, frame, issue, project } from './samples.ts'
-import { adviceFor } from './sprint-advice.ts'
+import { adviceFor, sharesOfTypes } from './sprint-advice.ts'
 
 const sprint = { id: 7, name: 'Sprint 7', goal: '', state: 'planned', startsAt: null, endsAt: null }
 const usual = { low: 18, high: 24, sprints: 5 }
@@ -28,4 +28,11 @@ test('only the next planned sprint of the backlog carries advice', async () => {
   const told = page.all('Text').map((text) => text.children.join('')).filter((text) => text.startsWith('The last 5 sprints'))
   expect(told).toEqual(['The last 5 sprints finished 18 to 24 points. 30 points are 6 more than the best of them. 1 issue has no points and is not counted.'])
   page.close()
+})
+
+test('the shares of the types are told largest first, and not for one type', () => {
+  const types = [{ id: 1, name: 'Task' }, { id: 2, name: 'Bug' }, { id: 3, name: 'Story' }] as never
+  const rows = (...kinds: number[]) => kinds.map((typeId, at) => ({ ...issue(at + 1, 10, null), typeId })) as never
+  expect(sharesOfTypes(rows(1, 2, 2), types)).toBe('Bug 67 % · Task 33 %')
+  expect(sharesOfTypes(rows(1, 1), types)).toBe('')
 })

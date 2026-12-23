@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 50 equal, 11 worse and 5 missing. The page has 143,288 bytes when compressed, of 250 KB, the built plugin 4,329,959. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 186 tests of the server and 82 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 51 equal, 10 worse and 5 missing. The page has 143,494 bytes when compressed, of 250 KB, the built plugin 4,330,453. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 189 tests of the server and 83 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -48,7 +48,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Sprints: create, start, edit, several at once. *Enable parallel sprints* | 3 | equal | `tests/domain.rs`, B; capacity of a sprint is in it |
 | Complete a sprint into the backlog, another or a new one. *Complete a sprint*° | 3 | equal | `tests/views.rs`, `tests/upkeep.rs`, B: refused with the keys as long as finished issues have open subtasks, as there |
 | Reopen a sprint. *Reopen a sprint*° | 1 | better | `tests/views.rs`, B: from the sprint report; the issues that were open come back by themselves, except from a running sprint |
-| Points per person. *Understand backlog insights in company-managed spaces* | 1 | worse | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`. No shares of the types of issues |
+| Points per person. *Understand backlog insights in company-managed spaces* | 1 | equal | `tests/planning.rs`, `page/advice.test.ts`, B: points per person in every sprint; the next sprint is compared with what the last five finished, and issues without points are named; `21-advice`; a planned sprint tells the shares of its types; `21-types` |
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
 | Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, `page/plan.test.ts`, B: capacity, trying out before saving; releases of all projects, those with one name together (`20-plan-releases`); a month over all projects to drag in (`20-plan-calendar`). No program board, no own scenarios to keep side by side |
@@ -387,6 +387,5 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 ## Next, worst first
 
 1. Program board of a plan.
-2. Shares of the types of issues in the backlog.
-3. Web requests in rules, webhooks and the development panel wait for the platform.
-4. Listen to a screen reader.
+2. Web requests in rules, webhooks and the development panel wait for the platform.
+3. Listen to a screen reader.

@@ -4,7 +4,9 @@ use acloud::search::{self, Entry};
 use acloud::{Subject, Timestamp, live, me};
 
 use crate::tables::{Issue, Project};
-use crate::{access, quiet, secrecy};
+use crate::{access, input, quiet, secrecy};
+
+const TITLE_BYTES: usize = 300;
 
 /// An issue was created or changed.
 #[event]
@@ -26,7 +28,10 @@ pub fn entry(issue: &Issue, project_key: &str) -> Entry {
     Entry {
         id: issue.id.to_string(),
         about: vec![Subject::from(&Project::item(issue.project_id))],
-        title: format!("{project_key}-{} {}", issue.number, issue.summary),
+        title: input::within(
+            &format!("{project_key}-{} {}", issue.number, issue.summary),
+            TITLE_BYTES,
+        ),
         text: issue.description_text.chars().take(2000).collect(),
         path: path(project_key, issue.number),
         changed_at: Timestamp::from_unix_seconds(issue.updated_at),

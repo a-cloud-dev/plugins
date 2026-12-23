@@ -14,6 +14,27 @@ pub fn name(text: &str, longest: usize) -> Result<String> {
     Ok(text)
 }
 
+const FOUND_BY: usize = 100;
+
+pub fn to_find(text: &str) -> &str {
+    cut(text, FOUND_BY)
+}
+
+fn cut(text: &str, bytes: usize) -> &str {
+    let mut end = bytes.min(text.len());
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+pub fn within(text: &str, bytes: usize) -> String {
+    match text.len() <= bytes {
+        true => text.to_owned(),
+        false => format!("{}…", cut(text, bytes.saturating_sub('…'.len_utf8()))),
+    }
+}
+
 pub fn short(text: &str, longest: usize) -> Result<String> {
     if text.chars().count() > longest {
         return Err(fail::invalid(

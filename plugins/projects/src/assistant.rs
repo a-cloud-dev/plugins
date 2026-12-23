@@ -10,12 +10,14 @@ use crate::issue::{self, by_key, comments, detail};
 use crate::lookup::Lookup;
 use crate::project::{directory, members, workflow};
 use crate::search::run::{self, Wanted};
-use crate::{fail, offered};
+use crate::{fail, input, offered};
 
 const MOST: u32 = 50;
 const USUAL: u32 = 20;
 const LAST_COMMENTS: usize = 10;
-const LONGEST_TEXT: usize = 8000;
+const TITLE_BYTES: usize = 300;
+const TEXT_BYTES: usize = 6000;
+const COMMENT_BYTES: usize = 1200;
 const MINE: &str = "assignee = currentUser() AND resolved is empty ORDER BY due, priority DESC";
 
 #[acloud::data]
@@ -51,7 +53,7 @@ fn told(rows: Vec<IssueRow>) -> Result<Vec<Told>> {
             kind: names.kind(row.type_id),
             status: names.status(row.status_id),
             key: row.key,
-            title: row.summary,
+            title: input::within(&row.summary, TITLE_BYTES),
             assignee: row.assignee_name,
             due: row.due_date,
             done: row.resolved,
@@ -101,7 +103,7 @@ pub fn read(key: &str) -> Result<Outcome> {
     let issue = told(vec![shown.issue])?.pop().ok_or_else(fail::not_found)?;
     let read = Read {
         issue,
-        description: short(&loaded.issue.description_text),
+        description: input::within(&loaded.issue.description_text, TEXT_BYTES),
         comments: said,
         next,
     };
@@ -114,14 +116,10 @@ pub fn read(key: &str) -> Result<Outcome> {
     Outcome::new(text.join("\n")).data(&read)
 }
 
-fn short(text: &str) -> String {
-    text.chars().take(LONGEST_TEXT).collect()
-}
-
 fn said(comment: comments::CommentView) -> Said {
     Said {
         by: comment.author_name,
-        text: short(&comment.body_text),
+        text: input::within(&comment.body_text, COMMENT_BYTES),
     }
 }
 
