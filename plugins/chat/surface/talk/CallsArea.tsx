@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { CallLine, PersonLine } from '../../page/generated.ts'
-import { oftenOf, WAYS } from '../../page/shared/calls.ts'
+import { oftenOf, runsOf, WAYS, type Run } from '../../page/shared/calls.ts'
 import { spanOf, whenOf } from '../../page/shared/clock.ts'
 import { pathOf } from '../../page/shared/rooms.ts'
 import { useLink, useStartCall } from './context.ts'
@@ -115,17 +115,17 @@ function Often({ calls }: { calls: CallLine[] }) {
   )
 }
 
-function Past({ call }: { call: CallLine }) {
+function Past({ call, times }: Run) {
   const { t, locale } = useLink()
   const start = useStartCall()
   const isMissed = call.way === 'missed'
   const name = call.title || t('room.nameless')
-  const about = [t(`calls.way.${call.way}`), call.seconds > 0 && !isMissed ? spanOf(call.seconds) : ''].filter(Boolean).join(' · ')
+  const about = [t(`calls.way.${call.way}`), times === 1 && call.seconds > 0 && !isMissed ? spanOf(call.seconds) : ''].filter(Boolean).join(' · ')
   return (
     <li className={isMissed ? 'missed' : undefined}>
       <RoomFace name={name} kind={call.direct ? 'direct' : 'group'} />
       <div className="past-who">
-        <span className="named">{name}</span>
+        <span className="named">{times > 1 ? `${name} (${times})` : name}</span>
         <span className="last"><Icon name={call.video ? 'video' : 'phone'} /> {call.live ? t('call.running') : about}</span>
       </div>
       <time dateTime={call.started_at}>{whenOf(call.started_at, locale)}</time>
@@ -147,7 +147,7 @@ function History({ calls }: { calls: CallLine[] }) {
           {['all', ...WAYS].map((one) => <button key={one} type="button" aria-pressed={way === one} onClick={() => setWay(one)}>{t(`calls.only.${one}`)}</button>)}
         </div>
       </header>
-      <ul>{shown.map((call) => <Past key={call.id} call={call} />)}</ul>
+      <ul>{runsOf(shown).map((run) => <Past key={run.call.id} {...run} />)}</ul>
       {shown.length === 0 ? <p className="none">{t('calls.nothing')}</p> : null}
     </div>
   )

@@ -12,8 +12,9 @@ import { drawnOf } from './dialogs/NewMeeting.tsx'
 import { isSoon, nearest } from './meetings/Agenda.tsx'
 import { entryOf, stepped } from './meetings/Week.tsx'
 import { codeOf } from './screens/Meetings.tsx'
+import { isPhone } from './shared/phone.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
-import { oftenOf } from './shared/calls.ts'
+import { oftenOf, runsOf } from './shared/calls.ts'
 import { spanOf } from './shared/clock.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
 import { railOf } from './shared/rail.ts'
@@ -154,6 +155,8 @@ test('meetings and calls count time and codes', () => {
   expect(spanOf(3725)).toBe('1:02:05')
   const call = (id: number, at: string): CallLine => ({ id, room: at, title: at, direct: true, video: true, way: 'in', started_at: '', seconds: 1, live: false })
   expect(oftenOf([call(1, 'a'), call(2, 'b'), call(3, 'b')]).map((one) => one.room)).toEqual(['b', 'a'])
+  const all = [call(1, 'a'), { ...call(2, 'a'), live: true }, call(3, 'a'), call(4, 'a'), { ...call(5, 'a'), way: 'missed' }, call(6, 'b')]
+  expect(runsOf(all).map((run) => [run.call.id, run.times])).toEqual([[1, 1], [2, 1], [3, 2], [5, 1], [6, 1]])
 })
 
 test('a notice leads to its place beside the list, a post names who answered', () => {
@@ -205,4 +208,10 @@ test('a typed name that nobody has never reaches the plugin as a person', () => 
   const entries = [{ id: '7', title: 'Ben Cole' }, { id: 'x', title: 'x', typed: true }, { id: 'y', title: 'y', invalid: true }]
   expect(sorted(entries).known).toEqual([{ id: '7', name: 'Ben Cole' }])
   expect(sorted(entries).unknown.map((one) => [one.title, one.invalid])).toEqual([['x', true], ['y', true]])
+})
+
+test('a phone is told from a desk and a tablet', () => {
+  expect(isPhone('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Version/19.0 Mobile/15E148 Safari/604.1')).toBe(true)
+  expect(isPhone('Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36')).toBe(true)
+  expect(isPhone('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36')).toBe(false)
 })

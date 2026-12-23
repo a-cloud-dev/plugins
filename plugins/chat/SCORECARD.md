@@ -26,8 +26,8 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | One rounded writing line, format bar on demand | done |
 | Formatting visible while writing | done, also when editing |
 | Activity in the list, place beside it, message marked | done |
-| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. On a phone the head is cut at the right, CR 22 |
-| Calls: people with pictures of 36 px and icons for video and audio beside the history, filters from All, a call button in each row | done, picture and sound wait for the service |
+| Calendar: work week, week, day or list. A click on an entry shows people, Join, chat and the link; drawing a span plans a meeting there. One that is near puts Join in the head | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`, `the week walks over the end of a year`. Entries cannot be moved by dragging. A phone starts with one day and walks through the menu, CR 22 |
+| Calls: people with pictures of 36 px and icons for video and audio beside the history, filters from All, a call button in each row, the same again and again as one line with a number | done, `page/shared.test.ts`, picture and sound wait for the service |
 | Somebody is calling: a card at the top right that moves nothing | done in Activity, Chat, Teams and Calls. On Calendar, search and the other pages of the kit it is still a bar in the page, CR 20 |
 | Whoever writes has read: the line "New" goes, a chat with my message at the end is not unread | done, `a_chat_i_have_answered_is_not_unread`, `page/shared.test.ts` |
 | Head of a group: up to three pictures of its members | done; the list still shows the sign, it does not say who the members are, CR 10 |

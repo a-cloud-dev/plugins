@@ -118,5 +118,8 @@ A second use: one conversation kept open beside another app, 360 by 480 px, with
 **From 720 to 1023 px** a page with `nav="strip"` shows its areas neither at the side nor at the bottom, only behind the menu button. A tablet held upright loses the five areas.
 **Interface:** the strip from 720 px on; it takes 68 px.
 
-**The head of a page on a phone** has one line that is cut off at the edge. Our calendar has a view, "Meet now", a menu and three buttons to walk: on 375 px the first of the three is cut. They are not needed there, because `Calendar` draws its own arrows.
+**The head of a page on a phone** has one line that is cut off at the edge. Our calendar has a view, "Meet now", a menu and three buttons to walk, which do not fit on 375 px and are in the menu there.
 **Interface:** `hideOnNarrow` on `Button`, `IconButton` and `Select` in `AppHeader`, as columns of a `Table` have it, or a head that puts what does not fit into a menu. And icons `back` and `forward`, so that walking takes 64 px instead of 220.
+
+**A page does not know how wide it is.** Our calendar starts with one day on a phone; it reads the name of the browser for that, which says nothing about a narrow window.
+**Interface:** `useNarrow()`, or `narrow="day"` on `Calendar`, and the arrows of its own also for a single day: now one walks the days on a phone through the menu.

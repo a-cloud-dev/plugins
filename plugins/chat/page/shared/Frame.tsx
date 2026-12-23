@@ -36,7 +36,7 @@ function Areas({ frame, at }: { frame: FrameData; at: Place }) {
       <NavItem label={t('nav.chat')} icon="comment" to="/" count={numbered(unread(false))} strong={unread(false) > 0} active={at === 'chat'} />
       <NavItem label={t('nav.teams')} icon="people" to="/teams" count={numbered(unread(true))} strong={unread(true) > 0} active={at === 'teams'} />
       <NavItem label={t('nav.meetings')} icon="calendar" to="/meetings" active={at === 'meetings'} />
-      <NavItem label={t('nav.calls')} icon="clock" to="/calls" active={at === 'calls'} />
+      <NavItem label={t('nav.calls')} icon="phone" to="/calls" active={at === 'calls'} />
     </NavSection>
   )
 }
@@ -98,7 +98,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, bare
   const named = tabTitle ?? title
   return (
     <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip">
-      {bare ? null : <AppHeader title={title}><Spacer />{tools}</AppHeader>}
+      {bare ? null : <AppHeader title={title}>{at === 'meetings' && main ? null : <Spacer />}{tools}</AppHeader>}
       <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />
       <Areas frame={frame} at={at} />
       {bare ? null : <Ringing frame={frame} does={does} />}
