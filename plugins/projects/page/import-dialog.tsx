@@ -1,4 +1,4 @@
-import { Button, Dialog, FileField, Form, List, ListItem, ProgressBar, Row, Section, Stack, Text, useCall, useRef, useState } from '@a-cloud/ui'
+import { Button, Checkbox, Dialog, FileField, Form, List, ListItem, ProgressBar, Row, Section, Stack, Text, useCall, useRef, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
@@ -29,7 +29,7 @@ function Notes({ title, notes }: { title: string; notes: Note[] }) {
   )
 }
 
-export function ImportDialog({ projectKey, onClose }: { projectKey: string; onClose: (changed: boolean) => void }) {
+export function ImportDialog({ projectKey, mayAdd, onClose }: { projectKey: string; mayAdd: boolean; onClose: (changed: boolean) => void }) {
   const t = useText()
   const call = useCall()
   const refusal = useRefusal()
@@ -37,6 +37,7 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [reached, setReached] = useState(NOTHING)
+  const [adding, setAdding] = useState(mayAdd)
   const stopped = useRef(false)
   const isDone = reached.next === null
   const submit = async () => {
@@ -44,7 +45,7 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
     setError('')
     let all = reached
     while (all.next !== null && !stopped.current) {
-      const { data, errors } = await call('post', post(`/${projectKey}/import`), all.next, { files })
+      const { data, errors } = await call('post', post(`/${projectKey}/import`), { ...all.next, statuses: adding }, { files })
       if (data === undefined) {
         setError(refusal(errors) ?? t('prj.refused'))
         break
@@ -75,7 +76,8 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
         </Stack>
       ) : (
         <Form error={error} onSubmit={() => void submit()}>
-          <FileField label={t('prj.import.file')} accept=".csv,text/csv" onChange={choose} />
+          <FileField label={t('prj.import.file')} accept=".csv,.json,text/csv,application/json" onChange={choose} />
+          {mayAdd ? <Checkbox label={t('prj.import.statuses')} checked={adding} onChange={setAdding} /> : null}
           {reached.next !== null && reached.next.from > 0 ? <ProgressBar value={reached.next.from / reached.total} label={t('prj.import.running', { done: reached.next.from, total: reached.total })} /> : null}
           <Buttons label={t(reached.total > 0 && !busy ? 'prj.import.resume' : 'prj.import.action')} disabled={busy || files.length === 0} onClose={close} />
         </Form>

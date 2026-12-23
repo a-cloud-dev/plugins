@@ -121,7 +121,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
       </Stack>
       <Cursor keys={page.issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {said === '' ? null : <Toast message={said} />}
-      {importing ? <ImportDialog projectKey={project.key} onClose={(changed) => { setImporting(false); if (changed) void visit('get', closed) }} /> : null}
+      {importing ? <ImportDialog projectKey={project.key} mayAdd={project.role >= ROLE.admin} onClose={(changed) => { setImporting(false); if (changed) void visit('get', closed) }} /> : null}
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={closed} onSubtask={setCreating} /> : null}
     </Shell>
   )

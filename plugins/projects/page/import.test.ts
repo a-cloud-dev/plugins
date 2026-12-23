@@ -14,7 +14,7 @@ test('a long file is imported in pieces, stops at a refusal and goes on from the
   const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null }, visit: ({ method, data }) => (method === 'post' ? answer(Number(data?.['from'])) : {}) })
   const menu = page.all('Menu').find((one) => one.props.items.some(({ id }) => id === 'import'))!
   await page.fire(menu, 'choose', 'import')
-  await page.fire(page.find('FileField', 'CSV file'), 'change', [{ id: 'up1', name: 'five.csv', size: 9 }])
+  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'up1', name: 'five.csv', size: 9 }])
   const form = page.all('Form').at(-1)!
   await page.fire(form, 'submit', null)
 
@@ -24,7 +24,7 @@ test('a long file is imported in pieces, stops at a refusal and goes on from the
   expect(page.find('Button', 'Go on').props.disabled).toBe(false)
   await page.fire(page.all('Form').at(-1)!, 'submit', null)
   const sent = page.visits.filter(({ method }) => method === 'post')
-  expect(sent.map(({ data, files }) => [data, files])).toEqual([[{ from: 0, first: 0 }, ['up1']], [{ from: 200, first: 5 }, ['up1']], [{ from: 200, first: 5 }, ['up1']]])
+  expect(sent.map(({ data, files }) => [data, files])).toEqual([[{ from: 0, first: 0, statuses: true }, ['up1']], [{ from: 200, first: 5, statuses: true }, ['up1']], [{ from: 200, first: 5, statuses: true }, ['up1']]])
   expect(page.all('Text').flatMap((node) => node.children)).toContain('299 issues imported, 2 rows skipped')
   const order = page.find('List', 'Skipped rows').children
   const rows = page.all('ListItem').toSorted((one, other) => order.indexOf(one.id as never) - order.indexOf(other.id as never))
@@ -41,11 +41,11 @@ test('closing the dialog stops the import after the running piece', async () => 
   }
   const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null }, visit: ({ method }) => (method === 'post' ? piece() : {}) })
   await page.fire(page.all('Menu').find((one) => one.props.items.some(({ id }) => id === 'import'))!, 'choose', 'import')
-  await page.fire(page.find('FileField', 'CSV file'), 'change', [{ id: 'up1', name: 'five.csv', size: 9 }])
-  const dialog = page.find('Dialog', 'Import issues from CSV')
+  await page.fire(page.find('FileField', 'File'), 'change', [{ id: 'up1', name: 'five.csv', size: 9 }])
+  const dialog = page.find('Dialog', 'Import issues')
   void page.fire(page.all('Form').at(-1)!, 'submit', null)
   await page.fire(dialog, 'close', null)
-  expect(page.all('Dialog').filter(({ props }) => props.title === 'Import issues from CSV')).toEqual([])
+  expect(page.all('Dialog').filter(({ props }) => props.title === 'Import issues')).toEqual([])
   expect(pieces).toBeLessThan(4)
   page.close()
 })

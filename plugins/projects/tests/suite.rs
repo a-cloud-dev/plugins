@@ -25,6 +25,8 @@ mod gadgets;
 #[cfg(test)]
 mod gathered;
 #[cfg(test)]
+mod imports;
+#[cfg(test)]
 mod layout;
 #[cfg(test)]
 mod pages;

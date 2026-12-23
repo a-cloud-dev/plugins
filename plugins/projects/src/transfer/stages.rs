@@ -1,0 +1,128 @@
+use acloud::prelude::*;
+
+use super::sheet::Sheet;
+use crate::project::change::{self, ColumnInput, ConfigChange};
+use crate::project::config;
+use crate::tables::Status;
+
+const MOST_COLUMNS: usize = 20;
+const LONGEST_NAME: usize = 60;
+const TODO: [&str; 14] = [
+    "open", "opened", "reopened", "todo", "backlog", "new", "ideas", "inbox", "next", "later",
+    "triage", "offen", "neu", "ideen",
+];
+const DONE: [&str; 13] = [
+    "done",
+    "closed",
+    "complete",
+    "completed",
+    "finished",
+    "resolved",
+    "shipped",
+    "canceled",
+    "cancelled",
+    "duplicate",
+    "erledigt",
+    "fertig",
+    "abgeschlossen",
+];
+const PLAIN: [&str; 3] = ["open", "opened", "closed"];
+
+pub fn plain_name(name: &str) -> String {
+    let letters = name.chars().filter(|c| c.is_alphanumeric());
+    letters.flat_map(char::to_lowercase).collect()
+}
+
+pub fn is_plain(name: &str) -> bool {
+    PLAIN.contains(&plain_name(name).as_str())
+}
+
+fn category_of(name: &str) -> &'static str {
+    let word = plain_name(name);
+    if DONE.contains(&word.as_str()) {
+        return "done";
+    }
+    if TODO.contains(&word.as_str()) {
+        return "todo";
+    }
+    "progress"
+}
+
+pub fn alike<'a>(statuses: &'a [Status], name: &str, start: &'a Status) -> &'a Status {
+    let of = |category: &str| statuses.iter().find(|held| held.category == category);
+    let found = match category_of(name) {
+        "done" => of("done"),
+        _ => None,
+    };
+    found.unwrap_or(start)
+}
+
+fn missing(statuses: &[Status], sheet: &Sheet) -> Vec<String> {
+    let mut known: Vec<String> = statuses
+        .iter()
+        .map(|status| plain_name(&status.name))
+        .collect();
+    let mut names = Vec::new();
+    for row in 0..sheet.rows.len() {
+        let name = sheet.read(row, "status");
+        let plain = plain_name(name);
+        let fits = !plain.is_empty() && name.chars().count() <= LONGEST_NAME;
+        if fits && !is_plain(name) && !known.contains(&plain) {
+            known.push(plain);
+            names.push(name.to_owned());
+        }
+    }
+    names
+}
+
+fn placed(columns: &mut Vec<ColumnInput>, statuses: &[Status]) {
+    let is_done = |id: &i64| {
+        let held = statuses.iter().find(|status| status.id.get() == *id);
+        held.is_some_and(|status| status.category == "done")
+    };
+    let end = columns
+        .iter()
+        .position(|column| column.status_ids.iter().any(is_done))
+        .unwrap_or(columns.len());
+    let held: Vec<i64> = columns
+        .iter()
+        .flat_map(|column| column.status_ids.clone())
+        .collect();
+    let (done, open): (Vec<_>, Vec<_>) = statuses
+        .iter()
+        .filter(|status| !held.contains(&status.id.get()))
+        .partition(|status| status.category == "done");
+    let column = |status: &Status| ColumnInput {
+        name: status.name.clone(),
+        wip_limit: None,
+        status_ids: vec![status.id.get()],
+    };
+    columns.splice(end..end, open.into_iter().map(column));
+    columns.extend(done.into_iter().map(column));
+}
+
+pub fn add(project: i64, sheet: &Sheet) -> Result<()> {
+    let statuses = config::statuses(project)?;
+    let names = missing(&statuses, sheet);
+    if names.is_empty() {
+        return Ok(());
+    }
+    let mut columns: Vec<ColumnInput> = config::columns(project)?
+        .into_iter()
+        .map(Into::into)
+        .collect();
+    let unplaced = statuses.iter().filter(|status| {
+        !columns
+            .iter()
+            .any(|column| column.status_ids.contains(&status.id.get()))
+    });
+    let room = MOST_COLUMNS.saturating_sub(columns.len() + unplaced.count());
+    for name in names.into_iter().take(room) {
+        let category = category_of(&name).to_owned();
+        let at = None;
+        change::apply(project, ConfigChange::AddStatus { name, category, at })?;
+    }
+    placed(&mut columns, &config::statuses(project)?);
+    let board = None;
+    change::apply(project, ConfigChange::SetColumns { columns, board })
+}

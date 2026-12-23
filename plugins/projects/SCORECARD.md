@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 52 equal, 9 worse and 5 missing. The page has 149,709 bytes when compressed, of 250 KB, the built plugin 4,445,662. Checked with SDK 8e4924b and a.cloud 7d7c1397: `acloud-plugin check` and `build` are green, 198 tests of the server and 100 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 52 equal, 9 worse and 5 missing. The page has 153,821 bytes when compressed, of 250 KB, the built plugin 4,579,854. Checked with SDK 8e4924b and a.cloud a2f98fe7: `acloud-plugin check` and `build` are green, 210 tests of the server and 105 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -81,7 +81,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Move many, change their type. *Move multiple work items*°, *Change the issue type for multiple issues*° | 2 | better | `tests/views.rs`, B: one dialog; type, status, components and releases are found by name. Jira asks for each in a wizard |
 | Watch many. *Watch multiple work items*° | 1 | equal | `tests/views.rs`, B |
 | Export. *Export search results*° | 1 | equal | `tests/surfaces.rs`, `page/page.test.ts`, B: a workbook for Excel with real dates and numbers, a fixed head and filters, opened with LibreOffice and openpyxl, and CSV; up to 5,000 issues, 2.1 s, and the page says when there are more. No Word, no XML |
-| Import. *Import data to Jira using a CSV file* | 1 | worse | `tests/surfaces.rs`, `page/import.test.ts`, B: also reads an export of Jira; up to 5,000 rows per file in pieces of 200 with a bar, 5,000 in 29 s on the server, can be stopped and goes on after a fault; `18-import`. Until today 500 rows failed on the real server, which the test kit did not show. No importers for other products |
+| Import. *Import data to Jira using a CSV file* | 1 | worse | `tests/surfaces.rs`, `page/import.test.ts`, B: also reads an export of Jira; up to 5,000 rows per file in pieces of 200 with a bar, 5,000 in 29 s on the server, can be stopped and goes on after a fault; `18-import`. Until today 500 rows failed on the real server, which the test kit did not show. The CSV of GitLab, Linear and Asana, the JSON of a Trello board and `gh issue list --json` fit as they are: lists become statuses with columns if an administrator wants it, Markdown becomes formatted text, subtasks find their parents (`tests/imports.rs`, `29-import-trello`: 300 cards in 1.3 s). The files were made by hand after the public documentation, no real export was at hand; the headings of Asana are from general knowledge. Missing: comments, files, several people of a card, choosing the columns by hand |
 | Keys. *Use keyboard shortcuts*° | 2 | equal | `tests/quiet.rs`, `page/work.test.ts`, B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more; `?` lists those of the page, `.` the commands; each person turns the single keys off under "Your work" |
 
 ### Reports and overview
@@ -130,7 +130,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Chat and mail (1) | platform: things, mail in |
 | 5,000 on a board (1) | platform: longer messages |
 | Plan, lines between the cards of the sprints (1) | element: `Board` |
-| Points per person, export, import, templates (1) | us |
+| Points per person, export, import with comments and own columns, templates (1) | us |
 
 ## Effort of the main tasks
 

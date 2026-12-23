@@ -173,7 +173,7 @@ export const general: Texts = {
     emptyBody: ['Change the filter or create a new issue.', 'Ändere den Filter oder erstelle einen neuen Vorgang.'],
     next: ['Next', 'Weiter'],
     none: ['No issues yet', 'Noch keine Vorgänge'],
-    noneBody: ['Create the first one, or import a CSV file from the menu above.', 'Den ersten erstellen oder oben im Menü eine CSV-Datei importieren.'],
+    noneBody: ['Create the first one, or import a file from the menu above.', 'Den ersten erstellen oder oben im Menü eine Datei importieren.'],
     order: ['Sort by', 'Sortieren nach'],
     'order.assignee': ['Assignee', 'Zuständig'],
     'order.created': ['Newest', 'Neueste'],

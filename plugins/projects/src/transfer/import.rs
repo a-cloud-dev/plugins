@@ -4,13 +4,16 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
+use super::kinds::Kinds;
+use super::markdown;
 use super::sheet::{self, Sheet};
+use super::stages::{self, plain_name};
 use super::store::{self, Ready};
 use crate::access::{self, Level};
 use crate::fail;
 use crate::issue::create::{self, Draft};
 use crate::project::{config, members};
-use crate::tables::{IssueType, Project, Status};
+use crate::tables::{Project, Status};
 
 #[acloud::data]
 pub struct ImportNote {
@@ -26,6 +29,13 @@ const ROWS_AT_ONCE: usize = 200;
 pub struct ImportPart {
     pub from: usize,
     pub first: i64,
+    pub statuses: bool,
+}
+
+#[acloud::data]
+pub struct ImportNext {
+    pub from: usize,
+    pub first: i64,
 }
 
 #[acloud::data]
@@ -34,37 +44,11 @@ pub struct ImportResult {
     pub failed: Vec<ImportNote>,
     pub notes: Vec<ImportNote>,
     pub total: u64,
-    pub next: Option<ImportPart>,
-}
-
-fn plain_name(name: &str) -> String {
-    let letters = name.chars().filter(|c| c.is_alphanumeric());
-    letters.flat_map(char::to_lowercase).collect()
-}
-
-fn kind_of(types: &[IssueType], name: &str) -> Result<i64> {
-    if name.is_empty() {
-        let plain = types.iter().filter(|t| t.level > 0);
-        let task = types.iter().find(|t| t.name == "Task");
-        let found = task.or_else(|| plain.min_by_key(|t| t.id));
-        return found
-            .map(|t| t.id.get())
-            .ok_or_else(|| fail::invalid("Unknown type.", "Unbekannter Typ."));
-    }
-    types
-        .iter()
-        .find(|t| plain_name(&t.name) == plain_name(name))
-        .map(|t| t.id.get())
-        .ok_or_else(|| {
-            fail::invalid(
-                &format!("Unknown type {name}."),
-                &format!("Unbekannter Typ {name}."),
-            )
-        })
+    pub next: Option<ImportNext>,
 }
 
 fn priority_of(text: &str) -> Result<Option<i32>> {
-    if text.is_empty() {
+    if ["", "none", "no priority"].contains(&text.to_lowercase().as_str()) {
         return Ok(None);
     }
     let word = match text.to_lowercase().as_str() {
@@ -72,7 +56,7 @@ fn priority_of(text: &str) -> Result<Option<i32>> {
         "low" => Some(2),
         "medium" => Some(3),
         "high" => Some(4),
-        "highest" => Some(5),
+        "highest" | "urgent" => Some(5),
         other => other.parse().ok().filter(|n| (1..=5).contains(n)),
     };
     word.map(Some)
@@ -93,33 +77,28 @@ pub fn paragraphs(text: &str) -> Option<Value> {
     Some(json!({"type": "doc", "content": lines}))
 }
 
-fn draft(sheet: &Sheet, row: usize, types: &[IssueType]) -> Result<Draft> {
+fn draft(sheet: &Sheet, row: usize, type_id: i64) -> Result<Draft> {
     let points = sheet.read(row, "points").replace(',', ".");
     let points = (!points.is_empty())
         .then(|| points.parse())
         .transpose()
         .map_err(|_| fail::invalid("Points are a number.", "Punkte sind eine Zahl."))?;
-    let due = sheet.read(row, "due");
-    let labels = sheet
-        .all(row, "labels")
-        .flat_map(|cell| cell.split([' ', ',']))
-        .filter(|label| !label.is_empty())
-        .map(str::to_owned)
-        .collect();
     Ok(Draft {
-        type_id: kind_of(types, sheet.read(row, "type"))?,
+        type_id,
         summary: sheet.read(row, "summary").to_owned(),
-        description: paragraphs(sheet.read(row, "description")),
+        description: match sheet.is_foreign {
+            true => markdown::document(sheet.read(row, "description")),
+            false => paragraphs(sheet.read(row, "description")),
+        },
         priority: priority_of(sheet.read(row, "priority"))?,
-        labels,
+        labels: sheet.labels(row),
         points,
-        due_date: (!due.is_empty()).then(|| sheet::date(due)).transpose()?,
         ..Draft::default()
     })
 }
 
 pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportResult> {
-    let file = file.ok_or_else(|| fail::invalid("Choose a CSV file.", "Wähle eine CSV-Datei."))?;
+    let file = file.ok_or_else(|| fail::invalid("Choose a file.", "Wähle eine Datei."))?;
     if file.size > sheet::MAX_BYTES as u64 {
         return Err(sheet::too_large());
     }
@@ -130,7 +109,7 @@ pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<
 struct Reading<'a> {
     project: &'a Project,
     sheet: Sheet,
-    types: Vec<IssueType>,
+    kinds: Kinds,
     statuses: Vec<Status>,
     starts: HashMap<i64, Status>,
     people: HashMap<String, Option<String>>,
@@ -141,29 +120,53 @@ impl Reading<'_> {
     fn note(&mut self, row: usize, english: &str, german: &str) {
         let message = fail::invalid(english, german).message().to_owned();
         self.notes.push(ImportNote {
-            row: row as u64 + 2,
+            row: self.sheet.line(row),
             message,
         });
     }
 
     fn person(&mut self, row: usize) -> Result<Option<String>> {
-        let name = self.sheet.read(row, "assignee").to_owned();
-        if name.is_empty() || name.eq_ignore_ascii_case("unassigned") {
-            return Ok(None);
+        let names: Vec<String> = self
+            .sheet
+            .all(row, "assignee")
+            .filter(|name| !name.eq_ignore_ascii_case("unassigned"))
+            .map(str::to_owned)
+            .collect();
+        for name in &names {
+            if !self.people.contains_key(name) {
+                let found = members::named(self.project.id.get(), name)?;
+                self.people.insert(name.clone(), found);
+            }
+            if let Some(Some(found)) = self.people.get(name) {
+                return Ok(Some(found.clone()));
+            }
         }
-        if !self.people.contains_key(&name) {
-            let found = members::named(self.project.id.get(), &name)?;
-            self.people.insert(name.clone(), found);
-        }
-        let found = self.people.get(&name).cloned().flatten();
-        if found.is_none() {
+        if let Some(name) = names.first() {
             self.note(
                 row,
                 &format!("{name} is not a member and was left out."),
                 &format!("{name} ist kein Mitglied und wurde weggelassen."),
             );
         }
-        Ok(found)
+        Ok(None)
+    }
+
+    fn day(&mut self, row: usize, name: &str) -> Result<Option<String>> {
+        let text = self.sheet.read(row, name).to_owned();
+        if text.is_empty() {
+            return Ok(None);
+        }
+        match sheet::date(&text) {
+            Err(_) if self.sheet.is_foreign => {
+                self.note(
+                    row,
+                    &format!("The date {text} is not readable and was left out."),
+                    &format!("Das Datum {text} ist nicht lesbar und wurde weggelassen."),
+                );
+                Ok(None)
+            }
+            day => day.map(Some),
+        }
     }
 
     fn start(&mut self, kind: i64) -> Result<Status> {
@@ -176,6 +179,9 @@ impl Reading<'_> {
     }
 
     fn status(&mut self, row: usize, start: &Status) -> Status {
+        if !self.sheet.read(row, "completed").is_empty() {
+            return stages::alike(&self.statuses, "done", start).clone();
+        }
         let name = self.sheet.read(row, "status").to_owned();
         let known = self
             .statuses
@@ -184,79 +190,73 @@ impl Reading<'_> {
         if let Some(status) = known {
             return status.clone();
         }
-        if !name.is_empty() {
+        let used = stages::alike(&self.statuses, &name, start).clone();
+        if !name.is_empty() && !stages::is_plain(&name) {
             self.note(
                 row,
-                &format!("The project has no status {name}, {} was used.", start.name),
+                &format!("The project has no status {name}, {} was used.", used.name),
                 &format!(
                     "Das Projekt hat keinen Status {name}, verwendet wurde {}.",
-                    start.name
+                    used.name
                 ),
             );
         }
-        start.clone()
+        used
+    }
+
+    fn kind(&mut self, row: usize) -> Result<(i64, i32)> {
+        let name = self.sheet.read(row, "type").to_owned();
+        let kind = self.kinds.of(&self.sheet, row)?;
+        let (id, level, used) = (kind.id.get(), kind.level, kind.name.clone());
+        if !self.kinds.is_known(&name) {
+            self.note(
+                row,
+                &format!("The project has no type {name}, {used} was used."),
+                &format!("Das Projekt hat keinen Typ {name}, verwendet wurde {used}."),
+            );
+        }
+        Ok((id, level))
     }
 
     fn issue(&mut self, row: usize) -> Result<Ready> {
-        let mut draft = draft(&self.sheet, row, &self.types)?;
+        let (kind, level) = self.kind(row)?;
+        let mut draft = draft(&self.sheet, row, kind)?;
+        draft.due_date = self.day(row, "due")?;
+        draft.start_date = self.day(row, "start")?;
         let start = self.start(draft.type_id)?;
         create::plain(self.project.id.get(), &draft, &start)?;
         draft.assignee_id = Some(self.person(row)?);
         let status = self.status(row, &start);
         Ok(Ready {
             row,
-            level: self.level(row),
+            level,
             issue: create::plain(self.project.id.get(), &draft, &status)?,
         })
     }
 
-    fn level(&self, row: usize) -> i32 {
-        let id = kind_of(&self.types, self.sheet.read(row, "type")).ok();
-        let kind = self.types.iter().find(|kind| Some(kind.id.get()) == id);
-        kind.map_or(0, |kind| kind.level)
-    }
-
     fn order(&self) -> Vec<(i32, usize)> {
-        let mut order: Vec<_> = (0..self.sheet.rows.len())
-            .map(|row| (self.level(row), row))
-            .collect();
+        let level = |row| self.kinds.of(&self.sheet, row).map_or(0, |kind| kind.level);
+        let rows = 0..self.sheet.rows.len();
+        let mut order: Vec<_> = rows.map(|row| (level(row), row)).collect();
         order.sort_unstable();
         order
     }
 
-    fn own_keys(&self) -> HashMap<String, usize> {
-        let mut keys = HashMap::new();
-        for row in 0..self.sheet.rows.len() {
-            for name in ["key", "id"] {
-                let own = self.sheet.read(row, name);
-                if !own.is_empty() {
-                    keys.insert(own.to_lowercase(), row);
-                }
-            }
-        }
-        keys
-    }
-
-    fn number_of(&self, key: &str, keys: &HashMap<String, usize>, first: i64) -> Option<i64> {
-        if let Some(row) = keys.get(key) {
-            return Some(first + *row as i64);
+    fn number_of(&self, row: usize, key: &str, first: i64) -> Option<i64> {
+        if let Some(row) = self.kinds.row_of(&self.sheet, row) {
+            return Some(first + row as i64);
         }
         let (project, number) = key.rsplit_once('-')?;
         let is_here = project.eq_ignore_ascii_case(&self.project.key);
         number.parse().ok().filter(|_| is_here)
     }
 
-    fn connect(
-        &mut self,
-        ready: &mut [Ready],
-        keys: &HashMap<String, usize>,
-        first: i64,
-    ) -> Result<()> {
+    fn connect(&mut self, ready: &mut [Ready], first: i64) -> Result<()> {
         let wanted: Vec<(String, Option<i64>)> = ready
             .iter()
             .map(|one| {
-                let key = self.sheet.read(one.row, "parent").to_lowercase();
-                let number = self.number_of(&key, keys, first);
+                let key = Kinds::parent_key(&self.sheet, one.row);
+                let number = self.number_of(one.row, &key, first);
                 (key, number)
             })
             .collect();
@@ -264,8 +264,8 @@ impl Reading<'_> {
         let found = store::numbered(self.project.id.get(), numbers)?;
         for (one, (key, number)) in ready.iter_mut().zip(&wanted) {
             let parent = number.and_then(|number| found.get(&number)).filter(|held| {
-                let kind = self.types.iter().find(|kind| kind.id.get() == held.type_id);
-                kind.is_some_and(|kind| kind.level + 1 == one.level)
+                let level = self.kinds.level(held.type_id);
+                level.is_some_and(|level| level + 1 == one.level)
             });
             one.issue.parent_id = parent.map(|held| held.id.get());
             if !key.is_empty() && parent.is_none() {
@@ -294,10 +294,14 @@ fn started(project: &Project, total: usize, part: &ImportPart) -> Result<i64> {
 
 pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResult> {
     let (project_row, _) = access::project(project, Level::Member)?;
+    let sheet = Sheet::parse(text)?;
+    if part.statuses && part.from == 0 {
+        stages::add(project, &sheet)?;
+    }
     let mut reading = Reading {
         project: &project_row,
-        sheet: Sheet::parse(text)?,
-        types: config::types(project)?,
+        kinds: Kinds::new(config::types(project)?, &sheet),
+        sheet,
         statuses: config::statuses(project)?,
         starts: HashMap::new(),
         people: HashMap::new(),
@@ -305,7 +309,6 @@ pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResul
     };
     let total = reading.sheet.rows.len();
     let first = started(&project_row, total, part)?;
-    let keys = reading.own_keys();
     let order = reading.order();
     let rest = order.get(part.from..).unwrap_or_default();
     let piece = &rest[..rest.len().min(ROWS_AT_ONCE)];
@@ -317,13 +320,13 @@ pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResul
             match reading.issue(*row) {
                 Ok(issue) => ready.push(issue),
                 Err(error) if error.kind().status() < 500 => failed.push(ImportNote {
-                    row: *row as u64 + 2,
+                    row: reading.sheet.line(*row),
                     message: error.message().to_owned(),
                 }),
                 Err(error) => return Err(error),
             }
         }
-        reading.connect(&mut ready, &keys, first)?;
+        reading.connect(&mut ready, first)?;
         created += ready.len() as u64;
         store::all(&project_row, &reading.statuses, ready, first)?;
     }
@@ -335,6 +338,6 @@ pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResul
         failed,
         notes,
         total: total as u64,
-        next: (from < total).then_some(ImportPart { from, first }),
+        next: (from < total).then_some(ImportNext { from, first }),
     })
 }
