@@ -11,10 +11,44 @@ use crate::names::{Names, PersonRef};
 use crate::tables::Space;
 use crate::views::Backlink;
 
+macro_rules! below {
+    () => {
+        "below AS (
+             SELECT id FROM wiki_page WHERE parent = $5
+             UNION ALL SELECT p.id FROM wiki_page p JOIN below ON p.parent = below.id)"
+    };
+}
+
+macro_rules! on_page {
+    () => {
+        "p.state = 'current' AND p.published IS NOT NULL
+         AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
+         AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
+         AND ($7::jsonb IS NULL OR EXISTS (
+             SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label IN (SELECT jsonb_array_elements_text($7::jsonb))))
+         AND "
+    };
+}
+
+macro_rules! wanted {
+    () => {
+        concat!(
+            on_page!(),
+            "($8::jsonb IS NULL OR p.editor IN (SELECT jsonb_array_elements_text($8::jsonb)))
+             AND ($9::timestamptz IS NULL OR p.edited_at >= $9)
+             AND ($10::bool IS NULL OR p.is_post = $10) AND "
+        )
+    };
+}
+
+mod beside;
+
 const MOST_CHOSEN: usize = 20;
 const TERMS: usize = 6;
 const FEW: usize = 10;
 const OTHER_FORMS: u32 = 20;
+const MOST_HITS: i64 = 50;
+const MOST_REMARKS: i64 = 10;
 const MOST_EDITORS: i64 = 100;
 
 #[data]
@@ -45,9 +79,16 @@ pub struct Hit {
     pub emoji: String,
     pub space: String,
     pub file: Option<String>,
+    pub comment: Option<Id>,
     pub excerpt: String,
     pub editor: Option<String>,
     pub edited_at: Option<Timestamp>,
+}
+
+#[derive(Default)]
+pub struct Results {
+    pub hits: Vec<Hit>,
+    pub few: bool,
 }
 
 #[data]
@@ -88,7 +129,7 @@ fn present(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
 
-pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
+pub fn search(access: &Access, filter: &Filter) -> Result<Results> {
     let words = terms(&filter.q);
     let has_filter = [
         &filter.space,
@@ -101,28 +142,47 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
     .iter()
     .any(|value| !value.trim().is_empty());
     if words.is_empty() && !(has_filter && filter.q.trim().is_empty()) {
-        return Ok(Vec::new());
+        return Ok(Results::default());
     }
-    let mut rows = if words.is_empty() {
+    if let Some(what) = beside::asked(&filter.kind) {
+        let hits = beside::find(access, filter, &words, (what, MOST_HITS))?;
+        return Ok(Results { hits, few: false });
+    }
+    let rows = if words.is_empty() {
         by_filter(access, filter)?
     } else {
         by_words(access, filter, &words)?
     };
-    if !words.is_empty() && filter.titles.is_empty() && rows.len() < FEW {
-        rows.extend(by_forms(access, filter, &rows)?);
+    let few = !words.is_empty() && filter.titles.is_empty() && rows.len() < FEW;
+    let mut hits = shown(rows)?;
+    if few && filter.kind.is_empty() {
+        let more = (beside::Beside::Comment, MOST_REMARKS);
+        hits.extend(beside::find(access, filter, &words, more)?);
     }
+    Ok(Results { hits, few })
+}
+
+pub fn other_forms(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
+    if terms(&filter.q).is_empty() || beside::asked(&filter.kind).is_some() {
+        return Ok(Vec::new());
+    }
+    shown(by_forms(access, filter)?)
+}
+
+fn shown(rows: Vec<Row>) -> Result<Vec<Hit>> {
     let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
-    let shown = rows.into_iter().map(|row| Hit {
+    let hits = rows.into_iter().map(|row| Hit {
         id: row.0,
         title: row.1,
         emoji: row.2,
         space: row.3,
         file: row.4,
+        comment: None,
         excerpt: from_a_word(row.5),
         editor: row.6.map(|person| names.name(&person)),
         edited_at: row.7,
     });
-    Ok(shown.collect())
+    Ok(hits.collect())
 }
 
 fn from_a_word(cut: String) -> String {
@@ -130,27 +190,6 @@ fn from_a_word(cut: String) -> String {
         Some((_, whole)) => format!("… {whole}"),
         None => cut,
     }
-}
-
-macro_rules! below {
-    () => {
-        "below AS (
-             SELECT id FROM wiki_page WHERE parent = $5
-             UNION ALL SELECT p.id FROM wiki_page p JOIN below ON p.parent = below.id)"
-    };
-}
-
-macro_rules! wanted {
-    () => {
-        "p.state = 'current' AND p.published IS NOT NULL
-         AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
-         AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
-         AND ($7::jsonb IS NULL OR EXISTS (
-             SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label IN (SELECT jsonb_array_elements_text($7::jsonb))))
-         AND ($8::jsonb IS NULL OR p.editor IN (SELECT jsonb_array_elements_text($8::jsonb)))
-         AND ($9::timestamptz IS NULL OR p.edited_at >= $9)
-         AND ($10::bool IS NULL OR p.is_post = $10) AND "
-    };
 }
 
 fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
@@ -204,12 +243,11 @@ fn by_filter(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
     narrowed(query, access, filter).rows()
 }
 
-fn by_forms(access: &Access, filter: &Filter, known: &[Row]) -> Result<Vec<Row>> {
+fn by_forms(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
     let about = known_space(filter)?;
     let ids: Vec<i64> = acloud::search::find(&filter.q, about.as_ref(), OTHER_FORMS)?
         .iter()
         .filter_map(|hit| hit.id.parse().ok())
-        .filter(|id| known.iter().all(|row| row.0.get() != *id))
         .collect();
     if ids.is_empty() {
         return Ok(Vec::new());
@@ -237,13 +275,17 @@ fn known_space(filter: &Filter) -> Result<Option<Subject>> {
 }
 
 fn narrowed(query: Statement, access: &Access, filter: &Filter) -> Statement {
+    on_pages(query, filter)
+        .bind(authors(access, filter).map(Json))
+        .bind(since(&filter.days))
+        .bind(is_post(&filter.kind))
+}
+
+fn on_pages(query: Statement, filter: &Filter) -> Statement {
     query
         .bind(filter.under.parse::<i64>().ok())
         .bind(present(&filter.space))
         .bind(chosen(&filter.label).map(Json))
-        .bind(authors(access, filter).map(Json))
-        .bind(since(&filter.days))
-        .bind(is_post(&filter.kind))
 }
 
 pub fn place(access: &Access, filter: &Filter) -> Option<Backlink> {

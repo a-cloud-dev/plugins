@@ -1,7 +1,8 @@
 use crate::kit::{Wiki, text, titles};
 use acloud::Timestamp;
+use acloud::db::statement;
 use acloud::pages::Answer;
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 
 #[test]
 fn search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first() {
@@ -55,6 +56,10 @@ fn search_stays_below_a_page_and_knows_the_names_of_files() {
         "Tide-table.pdf"
     );
     assert!(wiki.found("q=tide&titles=yes").is_empty());
+    let files = wiki.props("/search?q=tide&kind=file")["hits"].clone();
+    assert_eq!(files[0]["file"], "Tide-table.pdf");
+    assert_eq!(wiki.found("kind=file&author=me"), ["Middle"]);
+    assert!(wiki.found("q=harbour&kind=file").is_empty());
 }
 
 #[test]
@@ -193,4 +198,52 @@ fn several_labels_and_people_and_the_kind_narrow_a_search() {
     assert_eq!(found("kind=post"), ["News"]);
     assert_eq!(found("q=harbour&kind=page"), ["Crane", "Ferry", "Quay"]);
     assert_eq!(found("q=harbour&author=2&label=north"), Vec::<&str>::new());
+}
+
+#[test]
+fn comments_and_files_are_found_by_those_who_see_the_page() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "comment");
+    let page = wiki.page(space, None, "Berth", "calm");
+    let say = |wiki: &mut Wiki, words: &str| {
+        let body = json!({"body": text(words)});
+        assert_eq!(
+            wiki.post(&format!("/pages/{page}/comments"), body),
+            Answer::Done
+        );
+    };
+    say(&mut wiki.ben(), "The lantern (broken) hangs low");
+    say(&mut wiki.ada(), "A paragraph about ropes");
+    let hits =
+        |wiki: &mut Wiki, query: &str| wiki.props(&format!("/search?{query}"))["hits"].clone();
+    let found = hits(&mut wiki, "q=broken%20lant");
+    assert_eq!(found[0]["excerpt"], "The lantern (broken) hangs low");
+    assert_eq!(found[0]["id"], page);
+    assert!(found[0]["comment"].is_i64());
+    let count = |found: &Value| found.as_array().map(Vec::len);
+    assert_eq!(count(&hits(&mut wiki, "q=antern")), Some(0));
+    assert_eq!(count(&hits(&mut wiki, "q=paragraph")), Some(1));
+    assert_eq!(count(&hits(&mut wiki, "q=lantern&kind=page")), Some(0));
+    assert_eq!(count(&hits(&mut wiki, "kind=comment")), Some(2));
+    assert_eq!(count(&hits(&mut wiki, "kind=comment&author=2")), Some(1));
+    assert_eq!(count(&hits(&mut wiki, "kind=comment&space=OTHER")), Some(0));
+    assert_eq!(count(&hits(&mut wiki.cleo(), "q=lantern")), Some(0));
+    assert_eq!(wiki.props("/search?q=lantern")["few"], true);
+    assert_eq!(wiki.props("/search?kind=comment")["few"], false);
+    assert_eq!(wiki.data("/search/forms?q=lantern&kind=comment"), json!([]));
+    let old = "UPDATE comment SET said = NULL, words = NULL";
+    assert_eq!(wiki.app.run(|| statement(old).execute()).unwrap(), 2);
+    assert_eq!(count(&hits(&mut wiki.ada(), "kind=comment")), Some(0));
+    wiki.app.run_job("learn_comments", "null").unwrap();
+    assert_eq!(count(&hits(&mut wiki.ada(), "q=broken%20lant")), Some(1));
+    let closed = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    assert_eq!(
+        wiki.ada()
+            .put(&format!("/pages/{page}/restrictions"), closed),
+        Answer::Done
+    );
+    assert_eq!(count(&hits(&mut wiki.ben(), "q=lantern")), Some(0));
+    assert_eq!(count(&hits(&mut wiki.ben(), "kind=comment")), Some(0));
+    assert_eq!(count(&hits(&mut wiki.ada(), "kind=comment")), Some(2));
 }

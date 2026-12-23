@@ -2,10 +2,11 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db::statement;
 use acloud::prelude::*;
-use acloud::serde_json::{Value, to_string};
+use acloud::serde_json::{Value, json, to_string};
 
 use crate::access::{Access, PageAccess, Role};
 use crate::document;
+use crate::index;
 use crate::language::refuse;
 use crate::names::{Names, PersonRef};
 use crate::notify;
@@ -17,6 +18,7 @@ const MOST_QUOTE: usize = 400;
 const MOST_BLOCK: usize = 100;
 const MOST_BYTES: usize = 48 * 1024;
 const MOST_LISTED: i64 = 400 * 1024;
+const LEARNT_AT_ONCE: i64 = 10;
 const MOST_ROWS: i64 = 600;
 
 #[data]
@@ -142,7 +144,7 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
     let found = access.page(page, Role::Comment)?;
     found.require_current()?;
     access.require_open_space(found.page.space, Role::Comment)?;
-    check_body(&input.body)?;
+    let said = check_body(&input.body)?;
     if let Some(parent) = input.parent {
         let thread = Comment::get(parent)?;
         if thread.page != page || thread.parent.is_some() {
@@ -168,6 +170,8 @@ pub fn add(access: &Access, page: Id, input: CommentInput) -> Result<Id> {
         created_at: Timestamp::now(),
         edited_at: None,
         origin: None,
+        words: Some(index::line(&said)),
+        said: Some(said),
     })?;
     tell(access, &found, &made)?;
     crate::live::text_changed(found.page.id)?;
@@ -189,6 +193,7 @@ pub fn keep(kept: Kept) -> Result<Id> {
     let at = kept.at.unwrap_or_else(Timestamp::now);
     let quote: String = kept.quote.trim().chars().take(MOST_QUOTE).collect();
     let is_first = kept.parent.is_none();
+    let said = document::text_of(&kept.body);
     let made = Comment::insert(NewComment {
         page: kept.page,
         parent: kept.parent,
@@ -201,6 +206,8 @@ pub fn keep(kept: Kept) -> Result<Id> {
         created_at: at,
         edited_at: None,
         origin: Some(kept.origin),
+        words: Some(index::line(&said)),
+        said: Some(said),
     })?;
     Ok(made.id)
 }
@@ -241,16 +248,40 @@ pub fn edit(access: &Access, id: Id, body: Value) -> Result<Id> {
     if one.origin.is_some() || one.author != access.me() || found.role < Role::Comment {
         return Err(Error::denied());
     }
-    check_body(&body)?;
+    let said = check_body(&body)?;
     let page = one.page;
     Comment {
         body: Json(body),
         edited_at: Some(Timestamp::now()),
+        words: Some(index::line(&said)),
+        said: Some(said),
         ..one
     }
     .update()?;
     crate::live::text_changed(found.page.id)?;
     Ok(page)
+}
+
+pub fn learn_words() -> Result<bool> {
+    let rows: Vec<(Id, Json<Value>)> =
+        statement("SELECT id, body FROM comment WHERE said IS NULL ORDER BY id LIMIT $1")
+            .bind(LEARNT_AT_ONCE)
+            .rows()?;
+    let learnt = rows.iter().map(|(id, body)| {
+        let said = document::text_of(&body.0);
+        json!({"id": id, "words": index::line(&said), "said": said})
+    });
+    let learnt: Vec<Value> = learnt.collect();
+    if learnt.is_empty() {
+        return Ok(false);
+    }
+    statement(
+        "UPDATE comment SET said = one.value ->> 'said', words = one.value ->> 'words'
+         FROM jsonb_array_elements($1) one WHERE comment.id = (one.value ->> 'id')::bigint",
+    )
+    .bind(Json(json!(learnt)))
+    .execute()?;
+    Ok(true)
 }
 
 pub fn delete(access: &Access, id: Id) -> Result<Id> {

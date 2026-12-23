@@ -112,6 +112,7 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 **Missing:** `to_tsvector`, `@@` and `tsquery` are refused by the SQL gate. Operators on `jsonb` are not leakproof, so row security keeps PostgreSQL from using their index: with 10,000 pages a search took 6 seconds.
 **Today:** the words of a page, one line per first letter, found by that letter. With 10,000 pages a search takes 40 to 140 ms, the most for a word that is on every page (`SCORECARD.md`), and the time still grows with the number of pages.
 **`search::find` arrived** and helps in one case: when the own search finds fewer than ten pages, it adds other forms of the word. It cannot replace the own search. It has no filters (label, time, person, below a page), and it finds the beginning of a word only in titles, not in texts.
+**It is slow:** 700 ms with 19,130 entries of one plugin, 7 times what an action may take. The query works out who may see every entry before it looks for the words (`marked`, 19,684 rows, estimated at 1.9 million, so PostgreSQL also compiles it with JIT). Wanted: look for the words first, then check the rights of what was found; and `jit = off`. The wiki shows its own hits at once and asks for the other forms afterwards.
 **Interface:** allow `to_tsvector('simple', …)`, `plainto_tsquery`, `@@` and a `tsvector` column.
 
 ## 8. Render, files and other plugins

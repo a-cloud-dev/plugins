@@ -11,6 +11,7 @@ pub mod handlers {
     use crate::drafts;
     use crate::frame;
     use crate::inputs::{BodyInput, DayInput, LabelInput, On, ReactionInput};
+    use crate::search::{self, Filter};
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
@@ -21,6 +22,11 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?.id;
         data(&social::known_labels(&access, Some(space))?)
+    }
+
+    #[get("/search/forms", read_only)]
+    fn other_forms(filter: Query<Filter>) -> Result<Answer> {
+        data(&search::other_forms(&Access::load()?, &filter)?)
     }
 
     #[put("/daily")]

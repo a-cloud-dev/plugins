@@ -361,10 +361,12 @@ mod handlers {
     #[get("/search", read_only)]
     fn find(filter: Query<Filter>) -> Result<Answer> {
         let access = Access::load()?;
+        let found = search::search(&access, &filter)?;
         show(&views::Search {
             frame: Frame::plain(&access)?,
             place: search::place(&access, &filter),
-            hits: search::search(&access, &filter)?,
+            hits: found.hits,
+            few: found.few,
             labels: social::known_labels(&access, None)?,
             editors: search::editors(&access)?,
             filter: filter.0,

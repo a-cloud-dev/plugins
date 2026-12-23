@@ -42,7 +42,7 @@ pub mod work {
     use acloud::prelude::*;
 
     use super::{DigestWork, FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
-    use crate::{asking, digest, drafts, index, planned, removal, transfer};
+    use crate::{asking, comments, digest, drafts, index, planned, removal, transfer};
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
@@ -110,6 +110,14 @@ pub mod work {
     #[job(daily = "03:50")]
     fn forget_transfers() -> Result<()> {
         transfer::forget_old()
+    }
+
+    #[job(daily = "03:10")]
+    fn learn_comments() -> Result<()> {
+        while comments::learn_words()? {
+            acloud::db::save()?;
+        }
+        Ok(())
     }
 
     #[job(daily = "03:35")]

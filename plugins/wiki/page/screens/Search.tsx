@@ -1,12 +1,12 @@
 import { AppHeader, Empty, List, ListItem, Row, SearchField, Select, ToggleChip, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
-import { useAct } from '../shared/act.ts'
+import { useAct, useAsk } from '../shared/act.ts'
 import { fill, named, when } from '../shared/format.ts'
-import { Frame } from '../shared/Frame.tsx'
+import { Frame, Loading } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
 type Filter = { q: string; space: string; label: string; author: string; days: string; titles: string; kind: string; under: string }
-type Hit = { id: number; title: string; emoji: string; space: string; file: string | null; excerpt: string; editor: string | null; edited_at: string | null }
-export type SearchData = { frame: FrameData; filter: Filter; place: { id: number; title: string } | null; hits: Hit[]; labels: string[]; editors: { id: string; name: string }[] }
+type Hit = { id: number; title: string; emoji: string; space: string; file: string | null; comment: number | null; excerpt: string; editor: string | null; edited_at: string | null }
+export type SearchData = { frame: FrameData; filter: Filter; place: { id: number; title: string } | null; hits: Hit[]; few: boolean; labels: string[]; editors: { id: string; name: string }[] }
 
 const DAYS = ['1', '7', '30', '365']
 
@@ -17,26 +17,49 @@ const added = (chosen: string, value: string): string => (value === '' ? '' : [.
 const without = (chosen: string, value: string): string => parts(chosen).filter((one) => one !== value).join(',')
 const left = (chosen: string, options: Option[]): Option[] => options.filter((option) => !parts(chosen).includes(option.value))
 
-const address = (filter: Filter): string => {
+const address = (filter: Filter, path = '/search'): string => {
   const set = Object.entries(filter).filter(([, value]) => value !== '')
-  return `/search?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`
+  return `${path}?${set.map(([key, value]) => `${key}=${encodeURIComponent(value)}`).join('&')}`
 }
 
-export function Search({ frame, filter, place, hits, labels, editors }: SearchData) {
+export const withForms = (hits: Hit[], more: Hit[]): Hit[] => {
+  const pages = hits.filter((hit) => hit.comment === null)
+  const known = new Set(pages.map((hit) => hit.id))
+  return [...pages, ...more.filter((hit) => !known.has(hit.id)), ...hits.filter((hit) => hit.comment !== null)]
+}
+
+const beside = (hit: Hit, t: ReturnType<typeof useT>) => {
+  if (hit.comment !== null) return [{ kind: 'icon' as const, icon: 'comment' as const, label: t('comments') }]
+  return hit.file === null ? undefined : [{ kind: 'icon' as const, icon: 'paperclip' as const, label: t('attach') }]
+}
+
+export function Search({ frame, filter, place, hits, few, labels, editors }: SearchData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
+  const { ask } = useAsk()
+  const wanted = few ? address(filter, '/search/forms') : ''
+  const [forms, setForms] = useState<{ of: string; hits: Hit[] }>({ of: '', hits: [] })
   const [asked, setAsked] = useState(filter)
   const shown = useRef(address(filter))
   const search = (next: Filter) => {
     if (address(next) === shown.current) return
     shown.current = address(next)
-    void visit('get', address(next), undefined, { only: ['hits', 'filter'], background: true })
+    void visit('get', address(next), undefined, { only: ['hits', 'few', 'filter'], background: true })
   }
   useEffect(() => {
     const timer = setTimeout(() => search(asked), 200)
     return () => clearTimeout(timer)
   }, [asked])
+  useEffect(() => {
+    let open = true
+    if (wanted !== '') void ask<Hit[]>(wanted, []).then((found) => open && setForms({ of: wanted, hits: found }))
+    return () => {
+      open = false
+    }
+  }, [wanted])
+  const waiting = wanted !== forms.of && wanted !== ''
+  const all = waiting ? hits : withForms(hits, wanted === '' ? [] : forms.hits)
   const change = (changes: Partial<Filter>) => setAsked({ ...asked, ...changes })
   const blank = Object.values({ ...asked, titles: '' }).every((value) => value.trim() === '')
   const people = [{ value: 'me', label: t('search.mine') }, ...editors.map(({ id, name }) => ({ value: id, label: name }))]
@@ -50,7 +73,7 @@ export function Search({ frame, filter, place, hits, labels, editors }: SearchDa
         <Select label={t('labels')} compact value="" onChange={(label) => change({ label: added(asked.label, label) })} options={[{ value: '', label: t(asked.label === '' ? 'search.label.all' : 'search.label.more') }, ...left(asked.label, labels.map((value) => ({ value, label: value })))]} />
         <Select label={t('search.date')} compact value={asked.days} onChange={(days) => change({ days })} options={[{ value: '', label: t('search.date.all') }, ...DAYS.map((value) => ({ value, label: value === '1' ? t('search.today') : fill(t('search.lastDays'), { n: value }) }))]} />
         <Select label={t('search.editor')} compact value="" onChange={(author) => change({ author: added(asked.author, author) })} options={[{ value: '', label: t(asked.author === '' ? 'search.editor.all' : 'search.editor.more') }, ...left(asked.author, people)]} />
-        <Select label={t('search.kind')} compact value={asked.kind} onChange={(kind) => change({ kind })} options={[{ value: '', label: t('search.kind.all') }, { value: 'page', label: t('search.kind.page') }, { value: 'post', label: t('search.kind.post') }]} />
+        <Select label={t('search.kind')} compact value={asked.kind} onChange={(kind) => change({ kind })} options={[{ value: '', label: t('search.kind.all') }, { value: 'page', label: t('search.kind.page') }, { value: 'post', label: t('search.kind.post') }, { value: 'comment', label: t('search.kind.comment') }, { value: 'file', label: t('search.kind.file') }]} />
         {parts(asked.label).map((label) => (
           <ToggleChip key={label} label={`#${label}`} pressed onChange={() => change({ label: without(asked.label, label) })} />
         ))}
@@ -62,19 +85,21 @@ export function Search({ frame, filter, place, hits, labels, editors }: SearchDa
       </Row>
       {blank ? (
         <Empty icon="search" title={t('search.start')} body={t('search.start.body')} />
-      ) : hits.length === 0 ? (
+      ) : all.length === 0 && waiting ? (
+        <Loading />
+      ) : all.length === 0 ? (
         <Empty icon="search" title={t('search.empty')} body={t('search.empty.body')} />
       ) : (
         <List label={t('nav.search')}>
-          {hits.map((hit) => (
+          {all.map((hit) => (
             <ListItem
-              key={hit.id}
+              key={`${hit.id} ${hit.comment ?? ''} ${hit.file ?? ''}`}
               title={named(hit.emoji, hit.title)}
               description={[hit.space, hit.file ?? '', hit.excerpt].filter(Boolean).join(' · ')}
-              leading={hit.file === null ? undefined : [{ kind: 'icon', icon: 'paperclip', label: t('attach') }]}
+              leading={beside(hit, t)}
               meta={hit.edited_at ? when(t, hit.edited_at) : undefined}
               trailing={hit.editor ? [{ kind: 'avatar', name: hit.editor }] : undefined}
-              to={`/pages/${hit.id}`}
+              to={`/pages/${hit.id}${hit.comment === null ? '' : '?comments=true'}`}
             />
           ))}
         </List>

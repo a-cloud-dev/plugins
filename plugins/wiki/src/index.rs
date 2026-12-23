@@ -27,6 +27,11 @@ pub fn words(text: &str) -> BTreeSet<String> {
         .collect()
 }
 
+pub fn line(text: &str) -> String {
+    let words: Vec<String> = words(text).into_iter().collect();
+    format!(" {} ", words.join(" "))
+}
+
 fn by_letter(words: impl IntoIterator<Item = String>, titled: bool, rows: &mut Vec<Value>) {
     let mut lines: BTreeMap<char, String> = BTreeMap::new();
     for word in words {

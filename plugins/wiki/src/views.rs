@@ -157,6 +157,7 @@ pub struct Search {
     pub filter: Filter,
     pub place: Option<Backlink>,
     pub hits: Vec<Hit>,
+    pub few: bool,
     pub labels: Vec<String>,
     pub editors: Vec<PersonRef>,
 }

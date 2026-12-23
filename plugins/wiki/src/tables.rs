@@ -226,6 +226,8 @@ pub struct Comment {
     pub created_at: Timestamp,
     pub edited_at: Option<Timestamp>,
     pub origin: Option<String>,
+    pub said: Option<String>,
+    pub words: Option<String>,
 }
 
 #[derive(Table)]

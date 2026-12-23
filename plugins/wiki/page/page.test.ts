@@ -2,6 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { offered } from './page/Templates.tsx'
+import { withForms } from './screens/Search.tsx'
 import { boxes, minutes, paragraph, text } from './shared/doc.ts'
 import type { TemplateRow } from './shared/types.ts'
 
@@ -29,4 +30,16 @@ test('the boxes of a checklist are counted in their order', () => {
   const item = (mark: string) => ({ ...paragraph(text('x')), attrs: { list: { text: mark } } })
   expect(boxes({ type: 'doc', content: [item('☐'), paragraph(text('y')), item('•'), { type: 'quote', content: [item('☑')] }] })).toEqual([false, true])
   expect(boxes(null)).toEqual([])
+})
+
+test('other forms of a word come after the pages found and before the comments', () => {
+  const hit = (id: number, comment: number | null = null) => ({ id, title: '', emoji: '', space: '', file: null, comment, excerpt: '', editor: null, edited_at: null })
+  const all = withForms([hit(1), hit(2), hit(3, 9)], [hit(2), hit(3), hit(4)])
+  expect(all.map((one) => [one.id, one.comment])).toEqual([
+    [1, null],
+    [2, null],
+    [3, null],
+    [4, null],
+    [3, 9],
+  ])
 })

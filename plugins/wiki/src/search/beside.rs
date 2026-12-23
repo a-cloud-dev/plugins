@@ -1,0 +1,103 @@
+use acloud::prelude::*;
+use acloud::serde_json::json;
+
+use super::{Filter, Hit, authors, from_a_word, on_pages, since};
+use crate::access::Access;
+use crate::names::Names;
+
+const FOUND: i64 = 50;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Beside {
+    Comment,
+    File,
+}
+
+type Row = (
+    Id,
+    Id,
+    String,
+    String,
+    String,
+    String,
+    Option<String>,
+    Option<String>,
+    Timestamp,
+);
+
+const COMMENTS: &str = crate::visible_with!(
+    below!(),
+    " SELECT o.id, p.id, p.title, p.emoji, s.name,
+         CASE WHEN strpos(lower(o.said), $10::jsonb ->> 0) > 61 THEN '…' ELSE '' END ||
+             substr(o.said, greatest(strpos(lower(o.said), $10::jsonb ->> 0) - 60, 1), 220),
+         o.author, o.origin, o.created_at
+     FROM comment o JOIN wiki_page p ON p.id = o.page JOIN space s ON s.id = p.space
+     WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($10::jsonb) term
+                 WHERE strpos(o.words, ' ' || term.value) = 0)
+       AND o.said IS NOT NULL
+       AND ($8::jsonb IS NULL OR (o.origin IS NULL AND o.author IN (SELECT jsonb_array_elements_text($8::jsonb))))
+       AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
+    on_page!(),
+    crate::may_see!(),
+    " ORDER BY o.created_at DESC, o.id DESC LIMIT $11"
+);
+
+const FILES: &str = crate::visible_with!(
+    below!(),
+    " SELECT o.id, p.id, p.title, p.emoji, s.name, o.name, o.owner, NULL::text, o.created_at
+      FROM attachment o JOIN wiki_page p ON p.id = o.page JOIN space s ON s.id = p.space
+      WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($10::jsonb) term
+                 WHERE strpos(lower(o.name), term.value) = 0)
+        AND ($8::jsonb IS NULL OR o.owner IN (SELECT jsonb_array_elements_text($8::jsonb)))
+        AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
+    on_page!(),
+    crate::may_see!(),
+    " ORDER BY o.created_at DESC, o.id DESC LIMIT $11"
+);
+
+pub fn asked(kind: &str) -> Option<Beside> {
+    match kind {
+        "comment" => Some(Beside::Comment),
+        "file" => Some(Beside::File),
+        _ => None,
+    }
+}
+
+pub fn find(
+    access: &Access,
+    filter: &Filter,
+    words: &[String],
+    (what, most): (Beside, i64),
+) -> Result<Vec<Hit>> {
+    let query = access.ask(match what {
+        Beside::Comment => COMMENTS,
+        Beside::File => FILES,
+    });
+    let rows: Vec<Row> = on_pages(query, filter)
+        .bind(authors(access, filter).map(Json))
+        .bind(since(&filter.days))
+        .bind(Json(json!(words)))
+        .bind(most.min(FOUND))
+        .rows()?;
+    let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
+    let shown = rows.into_iter().map(|row| {
+        let by = row.6.map(|person| names.name(&person));
+        let is_file = what == Beside::File;
+        Hit {
+            id: row.1,
+            title: row.2,
+            emoji: row.3,
+            space: row.4,
+            file: is_file.then(|| row.5.clone()),
+            comment: (!is_file).then_some(row.0),
+            excerpt: if is_file {
+                String::new()
+            } else {
+                from_a_word(row.5)
+            },
+            editor: row.7.or(by),
+            edited_at: Some(row.8),
+        }
+    });
+    Ok(shown.collect())
+}

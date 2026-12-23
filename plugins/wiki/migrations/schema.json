@@ -1,5 +1,5 @@
 {
-  "migration": 15,
+  "migration": 16,
   "floor": 5,
   "tables": [
     {
@@ -203,6 +203,22 @@
         },
         {
           "name": "origin",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "said",
+          "type": "text",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "words",
           "type": "text",
           "nullable": true,
           "unique": false,
