@@ -44,7 +44,9 @@ impl When {
         let local = parse_ics_datetime(value).ok_or_else(|| bad("not a date time"))?;
         Ok(match (value.ends_with('Z'), prop.param("TZID")) {
             (true, _) => Self::Utc(local),
-            (false, Some(name)) => Self::Zoned(name.to_owned(), local),
+            (false, Some(name)) => zone(name).map_or(Self::Floating(local), |tz| {
+                Self::Zoned(tz.name().to_owned(), local)
+            }),
             (false, None) => Self::Floating(local),
         })
     }

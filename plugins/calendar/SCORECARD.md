@@ -72,7 +72,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | **B** a card on the open page that leads to the event, is put off for 5 minutes or until the start, or dismissed; `surface/app/state/due.test.ts`. The bell of a.cloud rings too, up to a minute late; `tests/around.rs::a_reminder_leads_to_its_event`. Nothing on the desktop while the page is closed |
 | Notification by mail, changes per calendar (37242) | 2 | missing | |
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
-| Import and export (37118) | 2 | worse | One `.ics` file per calendar: no CSV, no zip of all calendars. `tests/files.rs`; **B** |
+| Import and export (37118) | 2 | worse | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`. No zip of all calendars |
 | Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
 | Screen reader | 2 | unproven | Names and announcements are built, nobody has listened to them |

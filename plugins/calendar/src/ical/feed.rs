@@ -3,6 +3,7 @@ use std::collections::{HashMap, HashSet};
 use acloud::Result;
 
 use super::PRODUCT;
+use super::finish::finish;
 use super::tree::{self, Item, Node, Prop};
 
 pub const MAX_FEED_EVENTS: usize = 5_000;
@@ -90,7 +91,7 @@ pub fn split(text: &str) -> Result<Split> {
         }
         node.items
             .extend(members.into_iter().map(|event| Item::Node(unsent(event))));
-        let data = node.render();
+        let data = finish(node);
         if data.len() > MAX_OBJECT_BYTES {
             skipped += 1;
         } else {
@@ -143,6 +144,14 @@ mod tests {
         assert!(first.data.contains("Europe/Berlin"));
         assert!(!first.data.contains("Asia/Tokyo"));
         assert!(!split.objects[1].data.contains("VTIMEZONE"));
+    }
+
+    #[test]
+    fn a_zone_the_file_does_not_describe_is_added() {
+        let bare = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:a\r\nDTSTART;TZID=Europe/Berlin:20260301T090000\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        let data = split(bare).unwrap().objects.remove(0).data;
+        assert_eq!(data.matches("BEGIN:VTIMEZONE").count(), 1);
+        assert!(data.contains("TZOFFSETTO:+0200"));
     }
 
     #[test]

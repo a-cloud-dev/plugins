@@ -1,7 +1,7 @@
 use crate::common::*;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 
 const FEED: &str = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:one\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270302T090000Z\r\nDTEND:20270302T100000Z\r\nSUMMARY:Imported\r\nORGANIZER:mailto:anna@example.org\r\nATTENDEE:mailto:ben@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
 
@@ -29,4 +29,29 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     assert!(is_kept);
     assert!(text.contains("SUMMARY:Imported"));
     assert_eq!(text.matches("SCHEDULE-AGENT=CLIENT").count(), 2);
+}
+
+fn zones_of(tzid: &str) -> (Value, Value) {
+    let mut w = World::new();
+    let own = w.own();
+    let text = format!(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:z\r\nDTSTAMP:20270101T000000Z\r\nDTSTART;TZID={tzid}:20270302T090000\r\nDTEND;TZID={tzid}:20270302T100000\r\nSUMMARY:Planning\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    );
+    let done = w.call(
+        Method::Post,
+        &format!("/calendars/{own}/import"),
+        &json!({"text": text}),
+    );
+    assert_eq!(done["added"], 1);
+    let event = &w.events(1_803_859_200, 1_806_537_600)[0];
+    (event["timeZone"].clone(), event["start"].clone())
+}
+
+#[test]
+fn zones_of_other_programs_reach_the_page_by_their_usual_name() {
+    let start = json!("2027-03-02T09:00:00");
+    let berlin = (json!("Europe/Berlin"), start.clone());
+    assert_eq!(zones_of("W. Europe Standard Time"), berlin);
+    assert_eq!(zones_of("/example.org/1/Europe/Berlin"), berlin);
+    assert_eq!(zones_of("Mars/Base"), (Value::Null, start));
 }

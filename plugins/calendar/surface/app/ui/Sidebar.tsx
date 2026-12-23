@@ -9,6 +9,7 @@ import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { useKeyMap } from '@/ui/hooks/useHotkeys'
 import { Dot } from '@/ui/kit/Dot'
 import { calendarsApi } from '../data/calendars'
+import { icsOfCsv } from '../data/csv'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
 import { CalendarManager, type ManageTarget } from './CalendarManager'
@@ -33,7 +34,7 @@ type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; remin
 const mergeManage = (state: Manage, change: Partial<Manage>): Manage => ({ ...state, ...change })
 
 function useImport() {
-  const { t, reload } = useEnv()
+  const { t, reload, displayZone } = useEnv()
   const picker = useRef<HTMLInputElement>(null)
   const into = useRef<string | null>(null)
   const start = (id: string) => {
@@ -43,7 +44,13 @@ function useImport() {
   const take = (file: File) => {
     const id = into.current
     if (!id) return
-    file.text().then((text) => calendarsApi.importFile(id, text)).then(
+    const read = async () => {
+      const text = await file.text()
+      const { ics, skipped } = text.includes('BEGIN:VCALENDAR') ? { ics: text, skipped: 0 } : icsOfCsv(text, displayZone)
+      const done = await calendarsApi.importFile(id, ics)
+      return { ...done, skipped: done.skipped + skipped }
+    }
+    read().then(
       (done) => {
         reload()
         notify(t('cal.import.done', { added: done.added, updated: done.updated, skipped: done.skipped }))
@@ -92,7 +99,7 @@ export function Sidebar(props: Props) {
       <SideList title={t('cal.myCalendars')} items={entries(mine)} add={{ label: t('cal.manage.create'), onClick: () => patchManage({ target: { kind: 'create' } }) }} collapsible />
       {others.length > 0 ? <SideList title={t('cal.otherCalendars')} items={entries(others)} collapsible /> : null}
       <WorldClock />
-      <FilePicker ref={picker} accept=".ics,text/calendar" onFiles={(files) => files[0] && take(files[0])} />
+      <FilePicker ref={picker} accept=".ics,.csv,text/calendar,text/csv" onFiles={(files) => files[0] && take(files[0])} />
       {manage.sharing ? <CalendarShareDialog calendar={manage.sharing} onClose={() => patchManage({ sharing: null })} /> : null}
       {manage.reminding ? <CalendarRemindersDialog calendar={manage.reminding} onClose={() => patchManage({ reminding: null })} /> : null}
       {manage.target ? <CalendarManager target={manage.target} onClose={() => patchManage({ target: null })} /> : null}

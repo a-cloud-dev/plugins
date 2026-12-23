@@ -18,7 +18,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.replies': '{accepted} zugesagt, {tentative} vielleicht, {declined} abgesagt, {pending} ohne Antwort',
   'cal.manage.kind': 'Art des Kalenders',
   'cal.manage.new': 'Neuer Kalender',
-  'cal.import': '.ics-Datei importieren',
+  'cal.import': '.ics- oder .csv-Datei importieren',
   'cal.export': 'Als .ics exportieren',
   'cal.import.done': '{added} neue und {updated} geänderte Termine importiert, {skipped} übersprungen.',
   'cal.import.failed': 'Die Datei konnte nicht importiert werden.',

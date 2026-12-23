@@ -16,7 +16,7 @@ export const enCalendar = {
   'cal.replies': '{accepted} accepted, {tentative} maybe, {declined} declined, {pending} no reply',
   'cal.manage.kind': 'Calendar type',
   'cal.manage.new': 'New calendar',
-  'cal.import': 'Import .ics file',
+  'cal.import': 'Import .ics or .csv file',
   'cal.export': 'Export as .ics',
   'cal.import.done': 'Imported {added} new and {updated} changed events, {skipped} skipped.',
   'cal.import.failed': 'The file could not be imported.',
