@@ -2,6 +2,8 @@
 
 Plugins that may start: wiki, projects, calendar, contacts
 
+The calendar is being built by an agent of the lead session on `app/calendar`. A cloud session for the calendar reads this first and does not push there; it waits for word from the lead session.
+
 ## What is ready
 
 - SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (25bc533 or later). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
