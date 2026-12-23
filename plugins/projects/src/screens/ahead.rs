@@ -187,6 +187,12 @@ pub mod pages {
         return_to(&input.back)
     }
 
+    #[put("/timesheet")]
+    fn set_time(input: Json<TimeBody>) -> Result<Answer> {
+        worklogs::set_day(issue::by_key(&input.issue)?, &input.entry)?;
+        return_to(&input.back)
+    }
+
     #[get("/{project}/issues/{key}")]
     fn show_issue(project: String, key: String, query: Query<IssueOpen>) -> Result<Answer> {
         once::during(|| shown::show_issue(&project, &key, query.pack))

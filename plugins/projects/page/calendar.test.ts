@@ -1,6 +1,6 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
-import { dayIn, layOut, monthBeside, monthOf, movedTo, weekOf } from './calendar-days.ts'
+import { afterChange, dayIn, daysOf, monthBeside, movedTo, weekOf } from './calendar-days.ts'
 import './index.tsx'
 
 const rights = { comment: 1, sprints: 3, archive: 3, remove: 3 }
@@ -11,22 +11,39 @@ const frame = { me: 'maya', projects: [project], filters: [] }
 const issue = (id: number, startDate: string | null, dueDate: string | null) => ({ id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', summary: `Issue ${id}`, typeId: 1, statusId: 1, priority: 3, assigneeId: null, assigneeName: null, reporterId: null, startDate, dueDate, points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, securityId: null, resolved: false, flagged: false, archived: false, createdAt: 0, updatedAt: 0 })
 const calendar = { view: 'week', day: '2026-03-18', issues: [issue(1, '2026-03-16', '2026-03-17')], cut: false, undated: [issue(2, null, null)], undatedTotal: 1, sprints: [], releases: [] }
 
-test('a month has whole weeks from the chosen first day', () => {
-  expect(monthOf('2026-03-18', 1).map((week) => week[0])).toEqual(['2026-02-23', '2026-03-02', '2026-03-09', '2026-03-16', '2026-03-23', '2026-03-30'])
-  expect(monthOf('2026-02-10', 0)).toHaveLength(4)
+test('a week begins on the chosen day and a month has neighbours', () => {
   expect(weekOf('2026-03-18', 6)[0]).toBe('2026-03-14')
   expect([monthBeside('2026-01-31', 1), monthBeside('2026-01-31', -1)]).toEqual(['2026-02-01', '2025-12-01'])
+  expect([daysOf('2026-02-10').length, daysOf('2026-12-24').at(-1)]).toEqual([28, '2026-12-31'])
 })
 
-test('entries keep one line through a week and what does not fit is counted', () => {
-  const days = weekOf('2026-03-18', 1)
-  const entries = [{ from: '2026-03-01', until: '2026-03-17', what: 'long' }, { from: '2026-03-17', until: '2026-03-17', what: 'one' }, { from: '2026-03-18', until: '2026-03-30', what: 'next' }]
-  const all = layOut(entries, days, 5)
-  expect(all.lines.map((line) => line.map((slot) => (slot ? `${slot.what} ${slot.part}` : '')))).toEqual([
-    ['long start', 'long end', 'next start', 'next middle', 'next middle', 'next middle', 'next middle'],
-    ['', 'one whole', '', '', '', '', ''],
+test('a bar moved keeps the dates it had, a bar stretched has both', () => {
+  expect(afterChange({ startDate: null, dueDate: '2026-03-17' }, '2026-03-20', '2026-03-21', 'move')).toEqual({ startDate: null, dueDate: '2026-03-20' })
+  expect(afterChange({ startDate: '2026-03-16', dueDate: '2026-03-17' }, '2026-03-20', '2026-03-22', 'move')).toEqual({ startDate: '2026-03-20', dueDate: '2026-03-21' })
+  expect(afterChange({ startDate: null, dueDate: '2026-03-17' }, '2026-03-17', '2026-03-20', 'resize')).toEqual({ startDate: '2026-03-17', dueDate: '2026-03-19' })
+})
+
+test('the month moves, stretches and creates issues in place', async () => {
+  const sprint = { id: 4, name: 'Sprint 4', goal: '', state: 'active', startsAt: 1773619200, endsAt: 1774569600, completedAt: null }
+  const month = { ...calendar, view: 'month', issues: [issue(1, '2026-03-16', '2026-03-17'), issue(3, '2026-03-22', '2026-03-20')], sprints: [sprint], releases: [{ id: 2, name: '1.0', date: '2026-03-27', released: false }] }
+  const page = await openPage({ view: 'ProjectCalendar', data: { frame, project, config, calendar: month, panel: null } })
+  const shown = () => page.find('Calendar', 'Calendar')
+  expect(shown().props.entries.map(({ id, start, end, editable }) => [id, start, end, editable])).toEqual([
+    ['sprint-4', '2026-03-16', '2026-03-28', false],
+    ['release-2', '2026-03-27', '2026-03-28', false],
+    ['1', '2026-03-16', '2026-03-18', true],
+    ['3', '2026-03-20', '2026-03-23', true],
   ])
-  expect(layOut(entries, days, 1).more).toEqual([0, 1, 0, 0, 0, 0, 0])
+  await page.fire(shown(), 'change', { id: '1', start: '2026-03-18', end: '2026-03-20', allDay: true, kind: 'move', copy: false })
+  expect(page.visits.at(-1)).toMatchObject({ path: '/issues/1', data: { patch: { startDate: '2026-03-18', dueDate: '2026-03-19' } } })
+  await page.fire(shown(), 'open', '1')
+  expect(page.visits.at(-1)?.path).toContain('issue=WEB-1')
+  await page.fire(shown(), 'create', { start: '2026-03-23', end: '2026-03-26', allDay: true })
+  const title = page.all('TextField').find((field) => field.props.label.includes('Mar 23'))!
+  await page.change(title, 'Paint the pier')
+  void page.fire(page.all('Form').at(-1)!, 'submit', null)
+  await expect.poll(() => page.visits.find(({ method }) => method === 'post')?.data).toEqual({ issue: { typeId: 1, summary: 'Paint the pier', startDate: '2026-03-23', dueDate: '2026-03-25' } })
+  page.close()
 })
 
 test('moving keeps the length, and an issue without dates only gets a due date', () => {
@@ -71,5 +88,26 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   expect(page.find('Surface', 'Summary').props.data).toMatchObject({ numbers: [{ count: 0 }, { count: 3 }, { count: 0 }, { count: 0 }] })
   await page.press(row('Unassigned'))
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('assignee is empty AND resolved is empty AND assignee in (EMPTY)')}`)
+  page.close()
+})
+
+test('the list is edited in its cells, also points and a day as written in German', async () => {
+  const found = { q: '', offset: 0, error: null, exported: '', page: { issues: [{ ...issue(1, null, null), points: 3, labels: ['pier'] }], total: 1 } }
+  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null } })
+  await page.change(page.find('ToggleChip', 'Edit in place'), true)
+  const table = () => page.find('Table', 'Issues')
+  expect(table().props.columns.slice(0, 2).map(({ key }) => key)).toEqual(['key', 'summary'])
+  expect(table().props.rows[0]!.cells[1]).toEqual({ text: 'Issue 1', edit: true })
+  const type = async (column: string, text: string) => {
+    const before = page.visits.length
+    await page.fire(table(), 'edit', { row: '1', column, text })
+    return page.visits.slice(before).map(({ data }) => (data as { patch: object }).patch)
+  }
+  expect(await type('summary', 'Issue 1')).toEqual([])
+  expect(await type('summary', 'Paint the pier')).toEqual([{ summary: 'Paint the pier' }])
+  expect(await type('points', '2,5')).toEqual([{ points: 2.5 }])
+  expect(await type('points', 'many')).toEqual([])
+  expect(await type('due', '3.4.2026')).toEqual([{ dueDate: '2026-04-03' }])
+  expect(await type('labels', 'pier, paint')).toEqual([{ labels: ['pier', 'paint'] }])
   page.close()
 })

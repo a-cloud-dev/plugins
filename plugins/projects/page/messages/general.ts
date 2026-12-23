@@ -185,6 +185,8 @@ export const general: Texts = {
     'order.updated': ['Last updated', 'Zuletzt geändert'],
     previous: ['Previous', 'Zurück'],
     selectNone: ['Clear selection', 'Auswahl aufheben'],
+    typing: ['Edit in place', 'Direkt bearbeiten'],
+    untyped: ['This does not fit, nothing was changed.', 'Das passt hier nicht, nichts wurde geändert.'],
   },
   locale: {
     '': ['en', 'de'],

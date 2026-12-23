@@ -141,7 +141,9 @@ fn releases(project: i64, from: &str, until: &str) -> Result<Vec<Release>> {
 
 pub fn of(project: i64, open: &CalendarOpen) -> Result<Calendar> {
     access::require(project, Level::Viewer)?;
-    let day = dates::parse_date(&open.day).unwrap_or_else(dates::now);
+    let day = dates::parse_date(&open.day)
+        .filter(|day| dates::is_usual(*day))
+        .unwrap_or_else(dates::now);
     let view = if open.view == WEEK { WEEK } else { "month" };
     let (from, until) = span(view, day);
     let (first, last) = (dates::date_text(from), dates::date_text(until));

@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 45 equal, 15 worse and 6 missing. The page has 138,493 bytes when compressed, of 250 KB, the built plugin 4,180,779. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 179 tests of the server and 73 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 48 equal, 12 worse and 6 missing. The page has 139,668 bytes when compressed, of 250 KB, the built plugin 4,217,449. Checked with SDK d71ddcb and a.cloud 9628b4f1: `acloud-plugin check` and `build` are green, 180 tests of the server and 76 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -43,7 +43,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | --- | --- | --- | --- |
 | Summary. *What is the summary view*° | 2 | worse | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics, components. Every number and every bar opens its list; filters by type, person and priority work at once and go along into the list. Missing: a ring for the status (core), a filter by label |
 | Calendar, week. *Schedule work in your calendar*°, *Manage work items in your calendar*° | 2 | equal | `tests/views.rs`, `page/calendar.test.ts`, B: dragged by mouse and by keys, created on a day, issues without a date beside it, sprints and releases, start of the week can be chosen. About five of seven days fit in 1440 px |
-| Calendar, month. *What is the calendar*° | 2 | worse | B: bars over days, overdue in red, a day with too many says how many more. Nothing can be dragged or created in the month, and at 768 px the weekend needs scrolling (core, `Calendar`) |
+| Calendar, month. *What is the calendar*° | 2 | equal | `page/calendar.test.ts`, B: bars over days, dragged with the mouse and with Shift and the arrows; a day pressed or several days drawn open a line beside them, and the issue has these dates; overdue in red, sprints and releases too; at 768 px all seven days fit, on a phone a list by due date; `19-month`. A bar is stretched only with Shift, Alt and the arrows (core) |
 | Backlog. *Use your scrum backlog* | 3 | equal | `tests/screens.rs`, `tests/planning.rs`, B: also with 1,500 rows; Jira stops at 5,000, ours at 1,500 (core) |
 | Sprints: create, start, edit, several at once. *Enable parallel sprints* | 3 | equal | `tests/domain.rs`, B; capacity of a sprint is in it |
 | Complete a sprint into the backlog, another or a new one. *Complete a sprint*° | 3 | equal | `tests/views.rs`, `tests/upkeep.rs`, B: refused with the keys as long as finished issues have open subtasks, as there |
@@ -52,7 +52,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Epics. *Manage epics in a scrum space* | 2 | equal | `tests/gathered.rs`, B: panel, filter, progress |
 | Timeline. *What does the space timeline show?* | 2 | equal | `tests/planning.rs`, B: ends moved and dependencies drawn with the mouse; what is wrong is said in words. An issue without dates cannot be placed by dragging (core) |
 | Plan over several projects. *What is the summary view of your plan?*, *What are capacity and velocity in your plan?* | 1 | worse | `tests/plans.rs`, B: capacity, trying out before saving. No program board, no releases over projects, no calendar of a plan |
-| Releases. *Release a version*°, *Check the progress of a version*° | 2 | worse | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. No related links: links to the web come with the next SDK |
+| Releases. *Release a version*°, *Check the progress of a version*° | 2 | worse | `tests/workflow.rs`, `tests/upkeep.rs`, B: open issues go to another release; a driver, and people who approve or decline and are asked by a notice; `12-approval`. No related links: links to the web can be built now |
 | Components. *Configure Jira components*°, *View a space's components*° | 1 | equal | `tests/upkeep.rs`, `tests/views.rs`, B: description, lead, and the lead gets new issues without an assignee; everybody sees them on the summary with their open issues, a click lists them; `12-components` |
 | Goals. *Link work to goals on a work item* | 1 | equal | `tests/ahead.rs`, `page/ahead.test.ts`, B |
 
@@ -60,9 +60,9 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Board with columns and limits. *Use active sprints*°, *Configure columns* | 3 | worse | `tests/boards.rs`, B. An empty column takes a card only in its top 64 px (fault of the core, found in this round) |
+| Board with columns and limits. *Use active sprints*°, *Configure columns* | 3 | equal | `tests/boards.rs`, B: with the new pair a card falls anywhere into an empty column |
 | Swimlanes, card fields, quick filters. *Configure swimlanes*, *Configure custom filters* | 2 | equal | `tests/boards.rs`, B |
-| Filter by person, type, epic, label. *Filter work items* | 3 | worse | `page/choice.test.ts`, B: several at once, the address keeps them. First names instead of faces (core) |
+| Filter by person, type, epic, label. *Filter work items* | 3 | equal | `page/choice.test.ts`, B: faces above the board, the backlog and the calendar, several at once, the address keeps them; `19-faces` |
 | Boards over projects. *Create a board based on filters* | 2 | equal | `tests/boards.rs`, B |
 | Days in column. *Customize cards* | 1 | equal | B: dots, at most ten, with the days as their name |
 | Card colours. *Customize cards* | 1 | equal | `tests/boards.rs`, `page/choice.test.ts`, B, `12-colours`: by type, priority, person or own queries with ten colours. A dot instead of a strip |
@@ -75,7 +75,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Search in words. *Search and find your issues*° | 3 | equal | `tests/queries.rs`, B |
 | Query language, `was`, `changed`. *JQL fields*, *What is advanced search in Jira Cloud?* | 3 | worse | `tests/queries.rs`, `tests/queries.rs`, `page/choice.test.ts`, B: menus for status, type, assignee, priority and labels write the query, whoever wants to writes it; suggests fields and values. No `membersOf`: the directory does not name the members of a group |
 | Saved and shared filters. *Save your search as a filter* | 2 | equal | `tests/surfaces.rs`, B |
-| List with columns, sorting, groups. *What is the list?* | 3 | worse | `page/page.test.ts`, B. Cells cannot be edited in place (core) |
+| List with columns, sorting, groups. *What is the list?* | 3 | worse | `page/page.test.ts`, `page/calendar.test.ts`, B: "Edit in place" makes fields of summary, points, due date and labels; `19-list`. Status, assignee and priority are changed in the bar of the checked issues or beside the list, not in the cell: a cell has no choices (core) |
 | Colour rows by a rule. *What are format rules*° | 1 | missing | core |
 | Change many at once. *Edit multiple issues*° | 2 | equal | `tests/workflow.rs`, `tests/views.rs`, `page/upkeep.test.ts`, B: three clicks for one field; several fields and every own field in one dialog, up to 1,000 issues; `12-fields` |
 | Move many, change their type. *Move multiple work items*°, *Change the issue type for multiple issues*° | 2 | better | `tests/views.rs`, B: one dialog; type, status, components and releases are found by name. Jira asks for each in a wizard |
@@ -118,17 +118,14 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Line | Waits for |
 | --- | --- |
-| Board, empty column (3) | element: `Board` |
-| Filter by person (3) | element: faces as filters |
-| List, cells in place (3) | element: `Table` |
+| List, choices in a cell (3) | element: `Table` |
 | Query, `membersOf` (3) | platform: members of a group |
-| Calendar, month (2) | element: `Calendar` |
 | Summary, ring (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
-| Releases, related links (2) | element: links to the web |
+| Releases, related links (2) | us |
 | Automation, web requests (2) | platform: servers an administrator adds |
 | Forms without an account (2) | platform: pages without sign-in |
-| Development panel (2) | platform: webhooks from outside, links to the web |
+| Development panel (2) | platform: webhooks from outside |
 | Colour rows by a rule (1) | element: `Table` |
 | Smart links (1) | platform: things |
 | Chat and mail (1) | platform: things, mail in |
@@ -146,10 +143,10 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 | Start a sprint | 2 clicks | 3 clicks |
 | Move an issue into a sprint | 1 drag, or 2 clicks | 1 drag |
 | Move several checked issues to another project | 4 clicks | a wizard with four pages, about 8 clicks |
-| Give an issue a day | 1 drag in the week | 1 drag |
+| Give an issue a day | 1 drag in the week or the month | 1 drag |
 | Reopen a sprint | 2 clicks on the sprint report | 3 clicks |
 | Change the status of several checked issues | 3 clicks after checking | about 8 clicks |
-| Log work | 3 clicks; in the time sheet 1 click on the row, then a time and Enter or Tab for each day; the field of today has the focus | 2 to 3 clicks |
+| Log work | 3 clicks; in the time sheet 1 click into the day, a time and Enter | 2 to 3 clicks |
 | Assign to me | key `i` | key `i` |
 | Comment | 1 click, `mod+enter` sends | key `m`, `mod+enter` sends, **better there without a mouse** |
 | Change priority, sprint, labels or points | field in sight | field in sight |
@@ -356,12 +353,12 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | Complaint | Answer |
 | --- | --- |
 | I am a member, not an administrator, and the backlog says "No access" | fixed in this round, see the top |
-| I cannot drag anything in the month | true, the week can; the month waits for the core |
+| I cannot drag anything in the month | fixed, `19-month` |
 | My burndown counts the weekend | fixed: working days in the settings of the project, for the cycle time too |
 | A component has no lead | fixed; everybody finds the components on the summary |
 | My subtasks stand twice, in the issue and as rows of the backlog | fixed in this round |
-| I cannot type into the cells of the time sheet | true, one click opens a line with the days; the cell waits for the core |
-| The empty description and the comment do not look like fields | true, waits for the core |
+| I cannot type into the cells of the time sheet | fixed: a day typed is the sum of that day; less than before takes back the latest entries of the person first |
+| The empty description and the comment do not look like fields | fixed with the new pair |
 | I cannot draw my workflow | fixed, `9-workflow` |
 | `status was` over a large project takes longer than it should | 83 to 92 ms now, single calls up to 103 |
 | At tablet width an open issue pushes the list away | true, waits for the core |

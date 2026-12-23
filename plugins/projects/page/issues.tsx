@@ -1,11 +1,13 @@
-import { Button, Empty, Menu, Section, Select, Stack, Toast, useRemember, useState } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { Button, Callout, Empty, Menu, Section, Select, Stack, Toast, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { BulkBar } from './bulk-bar.tsx'
 import type { IssueRequest } from './create-issue.tsx'
+import { changeOf, writtenIn } from './cell-edit.ts'
 import { Cursor } from './cursor.tsx'
 import { ProjectHeader } from './header.tsx'
 import { ImportDialog } from './import-dialog.tsx'
+import { patch } from './generated.ts'
 import { groupsOf, GROUPS, type GroupId } from './list-groups.ts'
 import { IssueTable } from './issue-table.tsx'
 import { COLUMNS, DEFAULT_COLUMNS, filled, isColumn } from './list-columns.ts'
@@ -16,15 +18,15 @@ import { QueryBar } from './query-bar.tsx'
 import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { orderOf, ordered } from './suggest.ts'
-import type { Config, Found, Frame, PanelData, Person, ProjectView } from './types.ts'
+import type { Config, Found, Frame, IssueRow, PanelData, Person, ProjectView } from './types.ts'
 
 type ProjectIssuesProps = { frame: Frame; project: ProjectView; config: Config; people: Person[]; found: Found; panel?: PanelData | null }
 
 const ORDERS = ['', 'key ASC', 'priority DESC', 'updated DESC', 'created DESC', 'due ASC', 'status ASC', 'assignee ASC']
 
-type ToolsProps = { group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void }
+type ToolsProps = { group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void; typing: boolean; onTyping?: ((typing: boolean) => void) | undefined }
 
-function Tools({ group, onGroup, columns, onColumns, query, onOrder }: ToolsProps) {
+function Tools({ group, onGroup, columns, onColumns, query, onOrder, typing, onTyping }: ToolsProps) {
   const t = useText()
   const order = orderOf(query)
   const orders = ORDERS.some((entry) => entry.toLowerCase() === order.toLowerCase()) ? ORDERS : [...ORDERS, order]
@@ -36,6 +38,7 @@ function Tools({ group, onGroup, columns, onColumns, query, onOrder }: ToolsProp
       <Select compact label={t('prj.board.group')} value={group} options={GROUPS.map((id) => ({ value: id, label: t(`prj.group.${id}`) }))} onChange={(next) => onGroup(next as GroupId)} />
       <Select compact label={t('prj.list.order')} value={chosen} options={orders.map((entry) => ({ value: entry, label: label(entry) }))} onChange={onOrder} />
       {isPhone() ? null : <Menu label={t('prj.list.columns')} items={COLUMNS.map((id) => ({ id, label: t(`prj.col.${id}`), checked: columns.includes(id) }))} onChoose={toggle} />}
+      {onTyping ? <ToggleChip label={t('prj.list.typing')} pressed={typing} onChange={onTyping} /> : null}
     </>
   )
 }
@@ -47,6 +50,8 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
   const [importing, setImporting] = useState(false)
   const [group, setGroup] = useRemember('none', 'list.group')
   const [stored, setStored] = useRemember(DEFAULT_COLUMNS.join(','), 'list.columns')
+  const { act, error } = useAct()
+  const [typing, setTyping] = useState(false)
   const [checked, setChecked] = useState<number[]>([])
   const [said, setSaid] = useState('')
   const path = `/${project.key}/issues`
@@ -62,13 +67,21 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
     setChecked([])
     void visit('get', closed)
   }
+  const save = (issue: IssueRow, column: string, text: string) => {
+    if (text === writtenIn(issue, column)) return
+    const change = changeOf(column, text)
+    if (change === null) return setSaid(t('prj.list.untyped'))
+    setSaid('')
+    void act('patch', patch(`/issues/${issue.id}`), { patch: change, back })
+  }
   const goto = (next: number) => void visit('get', listAddress(path, { q, offset: next }))
   const [by, way] = orderOf(q).split(' ')
   const rows = {
     names: config,
-    columns: filled(columns, page.issues),
+    columns: typing ? columns : filled(columns, page.issues),
     checked,
     onOpen: open,
+    onType: typing ? save : undefined,
     onCheck: canEdit ? setChecked : undefined,
     sort: by === undefined || by === '' ? undefined : { column: by.toLowerCase(), descending: way?.toLowerCase() === 'desc' },
     onSort: (sort: { column: string; descending: boolean }) => void visit('get', listAddress(path, { q: ordered(q, `${sort.column} ${sort.descending ? 'DESC' : 'ASC'}`) })),
@@ -79,6 +92,8 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
       <Stack gap={3}>
         <QueryBar path={path} found={found} filters={frame.filters} project={project.key} config={config} onImport={canEdit ? () => setImporting(true) : undefined}>
           <Tools
+          typing={typing}
+          onTyping={canEdit && !isPhone() ? setTyping : undefined}
           group={group as GroupId}
           onGroup={setGroup}
           columns={columns}
@@ -87,6 +102,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
           onOrder={(order) => void visit('get', listAddress(path, { q: ordered(q, order) }))}
           />
         </QueryBar>
+        {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {checked.length > 0 ? <BulkBar ids={checked} project={project} projects={frame.projects} config={config} people={people} onDone={done} onNone={() => setChecked([])} /> : null}
         {found.error !== null ? null : page.issues.length === 0 ? (
           <Empty icon={q === '' ? 'task' : 'search'} title={t(q === '' ? 'prj.list.none' : 'prj.list.empty')} body={t(q === '' ? 'prj.list.noneBody' : 'prj.list.emptyBody')}>

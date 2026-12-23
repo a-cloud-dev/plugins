@@ -4,7 +4,7 @@ import { post } from './generated.ts'
 import { useText, usualType } from './model.ts'
 import type { Config, ProjectView } from './types.ts'
 
-type Place = { sprintId?: number | undefined; statusId?: number | undefined; dueDate?: string }
+type Place = { sprintId?: number | undefined; statusId?: number | undefined; startDate?: string | null; dueDate?: string | null }
 
 type QuickLineProps = { project: ProjectView; config: Config; where: string; place: Place; back: `/${string}`; onClose: () => void }
 

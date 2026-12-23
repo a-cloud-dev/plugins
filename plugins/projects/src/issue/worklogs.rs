@@ -78,6 +78,55 @@ pub fn add(issue: i64, input: &WorklogInput) -> Result<()> {
     signals::issue_changed(&changed, &loaded.project.key)
 }
 
+fn own_of_day(issue: i64, day: &str) -> Result<Vec<Worklog>> {
+    let mut found = Worklog::query()
+        .filter(Worklog::ISSUE_ID.eq(issue))
+        .filter(Worklog::USER_ID.eq(access::person()))
+        .filter(Worklog::WORKED_ON.eq(day.to_owned()))
+        .all()?;
+    found.sort_by_key(|entry| std::cmp::Reverse(entry.id.get()));
+    Ok(found)
+}
+
+fn take_back(entries: Vec<Worklog>, mut minutes: i32) -> Result<()> {
+    for mut entry in entries {
+        if minutes == 0 {
+            break;
+        }
+        let taken = minutes.min(entry.minutes);
+        minutes -= taken;
+        entry.minutes -= taken;
+        match entry.minutes {
+            0 => Worklog::delete(entry.id)?,
+            _ => drop(entry.update()?),
+        }
+    }
+    Ok(())
+}
+
+pub fn set_day(issue: i64, wanted: &WorklogInput) -> Result<()> {
+    let loaded = load(issue, Level::Member)?;
+    if !(0..=1440).contains(&wanted.minutes) {
+        return Err(fail::invalid(
+            "A day has up to 24 hours.",
+            "Ein Tag hat höchstens 24 Stunden.",
+        ));
+    }
+    let day = dates::checked_date(wanted.worked_on.as_deref().unwrap_or_default())?;
+    let entries = own_of_day(issue, &day)?;
+    let more = wanted.minutes - entries.iter().map(|entry| entry.minutes).sum::<i32>();
+    if more > 0 {
+        let entry = WorklogInput {
+            minutes: more,
+            worked_on: Some(day),
+            note: String::new(),
+        };
+        return add(issue, &entry);
+    }
+    take_back(entries, -more)?;
+    signals::issue_changed(&loaded.issue, &loaded.project.key)
+}
+
 pub fn remove(id: i64) -> Result<()> {
     let worklog = Worklog::find(Id::from(id))?.ok_or_else(fail::not_found)?;
     let loaded = load(worklog.issue_id, Level::Member)?;

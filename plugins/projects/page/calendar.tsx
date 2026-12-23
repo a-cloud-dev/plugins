@@ -2,7 +2,8 @@ import { Button, Callout, Menu, Row, SearchField, Select, Spacer, Stack, Text, T
 import { useAct, useTurn } from './act.ts'
 import { optionsOf, quickly } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
-import { monthBeside, weekOf } from './calendar-days.ts'
+import { Agenda } from './calendar-agenda.tsx'
+import { monthBeside, weekOf, type Dated } from './calendar-days.ts'
 import { Month } from './calendar-month.tsx'
 import { Week } from './calendar-week.tsx'
 import type { IssueRequest } from './create-issue.tsx'
@@ -14,7 +15,7 @@ import { Panel } from './panel.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
-import type { CalendarData, Config, Frame, PanelData, ProjectView } from './types.ts'
+import type { CalendarData, Config, Frame, IssueRow, PanelData, ProjectView } from './types.ts'
 
 const VIEWS = ['month', 'week'] as const
 const STARTS = [1, 0, 6] as const
@@ -33,6 +34,11 @@ function titleOf(calendar: CalendarData, days: string[], t: ReturnType<typeof us
   return new Intl.DateTimeFormat(t('prj.locale'), { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${calendar.day}T00:00:00Z`))
 }
 
+function namedDays({ startDate, dueDate }: Dated, t: ReturnType<typeof useText>): string {
+  if (dueDate === null) return t('prj.calendar.undated')
+  return startDate === null ? weekday(dueDate, t) : `${shortDate(startDate, t)} – ${shortDate(dueDate, t)}`
+}
+
 function Around({ calendar, days }: { calendar: CalendarData; days: string[] }) {
   const t = useText()
   const [first, last] = [days[0]!, days[6]!]
@@ -49,7 +55,7 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
   const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
-  const [adding, setAdding] = useState<{ day: string | null } | null>(null)
+  const [adding, setAdding] = useState<Dated | null>(null)
   const [text, setText] = useState('')
   const [starts, setStarts] = useRemember<number>(1, 'calendar.starts')
   const [waits, setWaits] = useRemember(false, 'calendar.undated')
@@ -72,6 +78,8 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
     if (view === 'month') go({ view: 'week' })
   }
   const dayName = (at: number) => new Intl.DateTimeFormat(t('prj.locale'), { weekday: 'long', timeZone: 'UTC' }).format(new Date(`${addDays(SUNDAY, at)}T00:00:00Z`))
+  const move = (issue: IssueRow, dates: Dated) => void act('patch', patch(`/issues/${issue.id}`), { patch: dates, back })
+  const line = adding ? <QuickLine key={adding.dueDate} project={project} config={config} where={namedDays(adding, t)} place={adding} back={back} onClose={() => setAdding(null)} /> : null
   return (
     <Shell frame={frame} title={project.name} active="calendar" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="calendar" back={back} />
@@ -92,14 +100,18 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
         </Row>
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {calendar.cut ? <Text tone="muted">{t('prj.calendar.cut', { n: calendar.issues.length })}</Text> : null}
-        {adding ? <QuickLine key={adding.day} project={project} config={config} where={adding.day ? weekday(adding.day, t) : t('prj.calendar.undated')} place={adding.day ? { dueDate: adding.day } : {}} back={back} onClose={() => setAdding(null)} /> : null}
+        {view === 'week' ? line : null}
         {view === 'week' ? (
           <>
             <Around calendar={calendar} days={days} />
-            <Week calendar={calendar} config={config} issues={issues} undated={undated} days={days} waits={waits} selected={selected} canEdit={canEdit} onOpen={(key) => void visit('get', open(key))} onMove={(issue, dates) => void act('patch', patch(`/issues/${issue.id}`), { patch: dates, back })} onAdd={(at) => setAdding({ day: at })} />
+            <Week calendar={calendar} config={config} issues={issues} undated={undated} days={days} waits={waits} selected={selected} canEdit={canEdit} onOpen={(key) => void visit('get', open(key))} onMove={move} onAdd={(at) => setAdding({ startDate: null, dueDate: at })} />
           </>
+        ) : small ? (
+          <Agenda calendar={calendar} config={config} issues={issues} open={open} />
         ) : (
-          <Month calendar={calendar} config={config} issues={issues} starts={starts} open={open} week={(at) => calendarAddress(project.key, { view: 'week', day: at })} />
+          <Month calendar={calendar} config={config} issues={issues} starts={starts} selected={selected} canEdit={canEdit} onOpen={(key) => void visit('get', open(key))} onMove={move} onAdd={setAdding} onClose={() => setAdding(null)} onDate={(at) => go({ day: at })} onDay={(at) => go({ view: 'week', day: at })}>
+            {line}
+          </Month>
         )}
       </Stack>
       <Cursor keys={issues.map((issue) => issue.key)} selected={selected} onOpen={(key) => void visit('get', open(key))} />

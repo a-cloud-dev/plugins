@@ -1,10 +1,11 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
+import { TYPED, writtenIn } from './cell-edit.ts'
 import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
 type Column = ComponentProps<'Table'>['columns'][number]
-type Cell = string | Mark | Mark[]
+type Cell = ComponentProps<'Table'>['rows'][number]['cells'][number]
 
 export const COLUMNS = ['type', 'key', 'parent', 'labels', 'points', 'due', 'updated', 'priority', 'status', 'assignee'] as const
 
@@ -18,8 +19,9 @@ export const isColumn = (name: string): boolean => COLUMNS.some((column) => colu
 
 const own = (columns: readonly string[]) => COLUMNS.filter((column) => columns.includes(column) && !LEADING.includes(column))
 
-export function columnsOf(columns: readonly string[], t: Text, sorts: boolean): Column[] {
+export function columnsOf(columns: readonly string[], t: Text, sorts: boolean, typing = false): Column[] {
   return [
+    ...(typing ? [{ key: 'key', title: t('prj.col.key') }] : []),
     { key: 'summary', title: t('prj.col.summary'), grow: true, sortable: sorts },
     ...own(columns).map((column) => ({
       key: column,
@@ -51,15 +53,16 @@ export function filled(columns: readonly string[], issues: IssueRow[]): readonly
   return columns.filter((column) => issues.some(HAS[column] ?? (() => true)))
 }
 
-function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
+function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text, typing: boolean): Mark[] {
+  const words = columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary
   return [
     ...stateMarks(issue, t),
     ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
-    { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary, struck: issue.resolved },
+    { kind: 'text', text: typing ? issue.key : words, struck: issue.resolved },
   ]
 }
 
-export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Cell[] {
+export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text, typing = false): Cell[] {
   const status = names.statuses.find((entry) => entry.id === issue.statusId)
   const cells: Record<string, () => Cell> = {
     priority: () => [priorityMark(issue.priority, ''), { kind: 'text', text: t(priorityOf(issue.priority).key) }],
@@ -71,6 +74,7 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     status: () => (status ? { kind: 'chip', label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
-  return [first(issue, names, columns, t), ...own(columns).map((column) => cells[column]?.() ?? '')]
+  const typed = (column: string): Cell => ({ text: writtenIn(issue, column), edit: true })
+  return [first(issue, names, columns, t, typing), ...(typing ? [typed('summary')] : []), ...own(columns).map((column) => (typing && TYPED.includes(column) ? typed(column) : (cells[column]?.() ?? '')))]
 }
 

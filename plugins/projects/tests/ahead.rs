@@ -56,6 +56,32 @@ fn a_time_sheet_sums_a_week_by_issue_and_by_person() {
 }
 
 #[test]
+fn a_day_typed_into_the_sheet_becomes_its_sum_for_this_person_only() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    w.issue("WEB", "Site");
+    w.act(BEN);
+    assert!(log(&mut w, "WEB-1", 15, "2026-03-02"));
+    w.act(ANNA);
+    assert!(log(&mut w, "WEB-1", 60, "2026-03-02"));
+    let mut set = |minutes: i64| {
+        let entry = json!({"minutes": minutes, "workedOn": "2026-03-02"});
+        let body = json!({"issue": "WEB-1", "entry": entry, "back": "/timesheet"});
+        let done = matches!(
+            w.app.visit(Method::Put, "/timesheet", &body),
+            Answer::Redirect(_)
+        );
+        let all = page(&mut w, "/timesheet?week=2026-03-02&person=all");
+        (done, all["sheet"]["days"][0].clone())
+    };
+    assert_eq!(set(90), (true, json!(105)));
+    assert_eq!(set(45), (true, json!(60)));
+    assert_eq!(set(1441), (false, json!(60)));
+    assert_eq!(set(0), (true, json!(15)));
+}
+
+#[test]
 fn a_time_sheet_never_tells_of_issues_a_person_may_not_see() {
     let mut w = World::new();
     w.project("WEB");

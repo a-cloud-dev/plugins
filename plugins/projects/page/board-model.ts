@@ -25,7 +25,7 @@ export function viewOf(board: BoardData, config: Config, shown: Pick<View, 'issu
 }
 
 const LABELS_ON_CARD = 2
-const MOST_DAYS = 999
+const MOST_DAYS = 5
 
 function columnOf(view: View, issue: IssueRow): string | undefined {
   const own = view.columns.find((entry) => entry.statusIds.includes(issue.statusId))?.id

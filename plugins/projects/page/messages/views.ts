@@ -4,7 +4,6 @@ export const views = {
     ends: ['{name} ends', '{name} endet'],
     late: ['Overdue', 'Überfällig'],
     month: ['Month', 'Monat'],
-    more: ['{n} more', '{n} weitere'],
     nothing: ['Nothing is due this month', 'In diesem Monat ist nichts fällig'],
     release: ['Release', 'Release'],
     someUndated: ['No date, {n} of {all}', 'Ohne Datum, {n} von {all}'],

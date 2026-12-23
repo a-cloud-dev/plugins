@@ -2,17 +2,18 @@ import { Button, Callout, FileLink, Menu, Row, Select, Spacer, Stack, Table, Tex
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { DayLine } from './day-line.tsx'
-import { get, post } from './generated.ts'
+import { get, post, put } from './generated.ts'
 import { TimeDialog, type TimeEntry } from './issue-worklog.tsx'
-import { addDays, dateOf, dayOf, minutesText, shortDate, useText, weekday } from './model.ts'
+import { addDays, dateOf, dayOf, minutesText, parseMinutes, shortDate, useText, weekday } from './model.ts'
 import { Panel } from './panel.tsx'
+import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, PanelData, SheetData } from './types.ts'
 
 const EVERYONE = 'all'
 const DAYS = 7
 const WORKDAYS = 5
-const EMPTY_DAY = '+'
+const LONGEST = 1440
 
 function spanOf(from: string, t: ReturnType<typeof useText>): string {
   const until = addDays(from, DAYS - 1)
@@ -38,6 +39,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [typing, setTyping] = useState('')
+  const [isWrong, setWrong] = useState(false)
   const [weekend, setWeekend] = useRemember(false, 'weekend')
   const [logging, setLogging] = useState<string | null>(null)
   const person = sheet.everyone ? EVERYONE : sheet.person === frame.me ? '' : sheet.person
@@ -49,6 +51,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const dates = Array.from({ length: DAYS }, (_, day) => addDays(sheet.from, day))
   const shown = dates.map((_, day) => day).filter((day) => day < WORKDAYS || weekend || (sheet.days[day] ?? 0) > 0)
   const isMine = person === ''
+  const mayType = isMine && !isPhone()
   const picked = sheet.lines.find((line) => line.key !== '' && line.key === typing)
   const isNow = dates.includes(dayOf(Date.now() / 1000))
   const people = [
@@ -59,12 +62,18 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const isWide = shown.length > WORKDAYS
   const named = (text: string, sum: number) => (isWide && sum > 0 ? { text, below: minutesText(sum) } : text)
   const atEnd = (sum: number) => (isWide ? [] : [cell(sum)])
-  const lines = sheet.lines.map((line) => ({ id: line.key || line.id, cells: [named(line.key === '' ? line.title || t('prj.deletedUser') : `${line.key}  ${line.title}`.slice(0, 500), total(line.days)), ...shown.map((day) => (line.days[day] || !isMine ? cell(line.days[day] ?? 0) : EMPTY_DAY)), ...atEnd(total(line.days))], ...(line.key === '' ? {} : { actions: [{ id: 'open', icon: 'open' as const, label: `${t('prj.issue.open')}: ${line.key}` }] }) }))
+  const lines = sheet.lines.map((line) => ({ id: line.key || line.id, cells: [named(line.key === '' ? line.title || t('prj.deletedUser') : `${line.key}  ${line.title}`.slice(0, 500), total(line.days)), ...shown.map((day) => (mayType ? { text: cell(line.days[day] ?? 0), edit: true as const } : cell(line.days[day] ?? 0))), ...atEnd(total(line.days))], ...(line.key === '' ? {} : { actions: [{ id: 'open', icon: 'open' as const, label: `${t('prj.issue.open')}: ${line.key}` }] }) }))
   const sums = { id: 'sum', cells: [named(t('prj.time.total'), total(sheet.days)), ...shown.map((day) => cell(sheet.days[day] ?? 0)), ...atEnd(total(sheet.days))] }
   const open = (id: string) => {
     if (id === 'sum') return
-    if (isMine) return setTyping(id)
+    if (isMine && isPhone()) return setTyping(id)
     go(sheet.everyone ? { person: id === frame.me ? '' : id } : { issue: id })
+  }
+  const type = ({ row, column, text }: { row: string; column: string; text: string }) => {
+    const line = sheet.lines.find((entry) => entry.key === row)
+    const minutes = parseMinutes(text) ?? (text.trim() === '' ? 0 : LONGEST + 1)
+    setWrong(minutes > LONGEST)
+    if (line && minutes <= LONGEST && minutes !== line.days[dates.indexOf(column)]) void act('put', put('/timesheet'), { issue: row, entry: { minutes, workedOn: column, note: '' }, back })
   }
   return (
     <Shell frame={frame} title={t('prj.nav.time')} active="time" back={back} creating={creating} onCreating={setCreating}>
@@ -88,6 +97,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           </Row>
         ) : null}
         {error === '' || logging !== null ? null : <Callout tone="danger">{error}</Callout>}
+        {isWrong ? <Callout tone="danger">{t('prj.time.wrong')}</Callout> : null}
         {picked ? (
           <DayLine
             key={picked.key + sheet.from}
@@ -107,6 +117,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           ]}
           rows={lines.length === 0 ? [] : [...lines, sums]}
           empty={t('prj.time.empty')}
+          onEdit={mayType ? type : undefined}
           onPress={open}
           onAction={({ row }) => go({ issue: row })}
         />

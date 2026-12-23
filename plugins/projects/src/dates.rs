@@ -72,9 +72,15 @@ pub fn parse_date(text: &str) -> Option<i64> {
     (civil_from_days(seconds / DAY) == (year, month, day)).then_some(seconds)
 }
 
+const YEAR_2200: i64 = 7_258_118_400;
+
+pub fn is_usual(seconds: i64) -> bool {
+    (0..YEAR_2200).contains(&seconds)
+}
+
 pub fn checked_date(text: &str) -> Result<String> {
     match parse_date(text) {
-        Some(seconds) if seconds >= 0 => Ok(date_text(seconds)),
+        Some(seconds) if is_usual(seconds) => Ok(date_text(seconds)),
         _ => Err(fail::invalid(
             "Use a date like 2026-12-31.",
             "Bitte ein Datum wie 2026-12-31 verwenden.",

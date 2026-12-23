@@ -28,10 +28,6 @@ export function BoardFilter({ options, choice, me, onChange, ready = [], quick =
   const phone = isPhone()
   const flip = (person: string, on: boolean) => onChange({ ...choice, people: on ? [...choice.people, person] : choice.people.filter((entry) => entry !== person) })
   const others = options.people.filter((person) => person.value !== me && person.value !== '')
-  const short = (name: string) => {
-    const first = name.split(' ')[0] ?? name
-    return others.filter((person) => person.label.split(' ')[0] === first).length > 1 ? name : first
-  }
   const faces = phone ? [] : others.slice(0, FACES)
   const titles = { people: t('prj.field.assignee'), types: t('prj.field.type'), epics: t('prj.field.epic'), labels: t('prj.field.labels') }
   const count = countOf(choice) + (phone ? quick.length : 0)
@@ -43,7 +39,7 @@ export function BoardFilter({ options, choice, me, onChange, ready = [], quick =
   return (
     <>
       {phone ? null : mine}
-      {faces.map((person) => <ToggleChip key={person.value} label={short(person.label)} pressed={choice.people.includes(person.value)} onChange={(on) => flip(person.value, on)} />)}
+      {faces.map((person) => <ToggleChip key={person.value} label={person.label} mark={{ kind: 'avatar', name: person.label }} pressed={choice.people.includes(person.value)} onChange={(on) => flip(person.value, on)} />)}
       <Popover label={count === 0 ? t('prj.board.narrow') : t('prj.board.narrowed', { n: count })}>
         <Row gap={2} wrap>
           {phone ? mine : null}

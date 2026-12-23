@@ -1,5 +1,5 @@
 import { openPage, type Reply } from '@a-cloud/ui/testing'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import './index.tsx'
 import { linesOf } from './roadmap-lines.ts'
 
@@ -12,19 +12,31 @@ function ready(page: Awaited<ReturnType<typeof openPage>>) {
   return found.at(-1)!
 }
 
-test('the time sheet hides an empty weekend and takes times typed for the days of an issue', async () => {
+test('the time sheet hides an empty weekend and is filled by typing into its days', async () => {
   const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null } })
   const table = page.find('Table', 'Time sheet')
-
-  const empty = '+'
-  expect(table.props.rows.map((row) => row.cells)).toEqual([['WEB-1  Site', '1h 30m', empty, empty, empty, empty, '1h 30m'], ['Total', '1h 30m', '', '', '', '', '1h 30m']])
+  const day = (text: string) => ({ text, edit: true })
+  expect(table.props.rows.map((row) => row.cells)).toEqual([['WEB-1  Site', day('1h 30m'), day(''), day(''), day(''), day(''), '1h 30m'], ['Total', '1h 30m', '', '', '', '', '1h 30m']])
   await page.change(page.find('ToggleChip', 'Weekend'), true)
   expect(page.find('Table', 'Time sheet').props.columns).toHaveLength(8)
-  await page.fire(table, 'press', 'WEB-1')
-  await page.fire(page.all('TextField').find((field) => String(field.props.label).includes('Tue'))!, 'commit', '45m')
+  await page.fire(page.find('Table', 'Time sheet'), 'edit', { row: 'WEB-1', column: '2026-03-03', text: '45m' })
+  expect(page.visits.at(-1)).toEqual({ method: 'put', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: '2026-03-03', note: '' }, back: '/timesheet?week=2026-03-02' } })
+  const before = page.visits.length
+  await page.fire(page.find('Table', 'Time sheet'), 'edit', { row: 'WEB-1', column: '2026-03-02', text: '1,5' })
+  await page.fire(page.find('Table', 'Time sheet'), 'edit', { row: 'WEB-1', column: '2026-03-02', text: 'much' })
+  expect(page.visits).toHaveLength(before)
+  expect(page.all('Callout')).toHaveLength(1)
+  page.close()
+})
 
+test('on a phone a pressed issue opens a line with its days', async () => {
+  vi.stubGlobal('navigator', { userAgent: 'Mobile' })
+  const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null } })
+  await page.fire(page.find('Table', 'Time sheet'), 'press', 'WEB-1')
+  await page.fire(page.all('TextField').find((field) => String(field.props.label).includes('Tue'))!, 'commit', '45m')
   expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: '2026-03-03', note: '' }, back: '/timesheet?week=2026-03-02' } })
   page.close()
+  vi.unstubAllGlobals()
 })
 
 test('an update to a goal sends its state with the note', async () => {
