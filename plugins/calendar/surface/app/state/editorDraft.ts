@@ -1,7 +1,7 @@
 import { isMe } from '../engine/identity'
 import type { CalendarInfo, EventFields, EventKind, EventPatch, FreeBusyStatus, Link, Participant, Privacy, RecurrenceRule } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
-import { formatDuration, formatLocal, formatLocalDate, MS_DAY, MS_MINUTE, parseLocal, zoneTable } from '../engine/time'
+import { dayOfIso, formatDuration, formatLocal, formatLocalDate, MS_DAY, MS_MINUTE, parseLocal, zoneTable } from '../engine/time'
 import { plainOf, richOf } from '../text/rich'
 import type { Interval } from '@/ui/schedule/machine'
 import { choiceForRule, type RepeatChoice } from './repeat'
@@ -134,6 +134,11 @@ export function withStart(draft: EditorDraft, change: Partial<Pick<EditorDraft, 
   const start = intervalFromDraft({ ...next, endDate: next.startDate, endTime: next.startTime }).start
   const { endDate, endTime } = draftFromInterval({ ...before, start, end: start + before.end - before.start }, '', '')
   return { ...next, endDate, endTime: draft.allDay ? draft.endTime : endTime }
+}
+
+export function endAfter(draft: EditorDraft, endTime: string): Partial<EditorDraft> {
+  const isNextDay = draft.endDate === draft.startDate && endTime < draft.startTime
+  return isNextDay ? { endTime, endDate: new Date((dayOfIso(draft.startDate) + 1) * MS_DAY).toISOString().slice(0, 10) } : { endTime }
 }
 
 export type Times = Pick<EventFields, 'start' | 'duration' | 'showWithoutTime' | 'timeZone'>

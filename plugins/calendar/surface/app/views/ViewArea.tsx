@@ -5,7 +5,9 @@ import type { Interval } from '@/ui/schedule/machine'
 import type { Signal } from '@/ui/theme/signal'
 import { dayOfIso, formatLocalDate } from '../engine/time'
 import type { CalendarEnv } from '../state/env'
-import type { ViewAction, ViewState } from '../state/viewState'
+import { usualMinutes } from '../state/reminders'
+import { hourHeightOf, type ViewAction, type ViewState } from '../state/viewState'
+import { workingHoursOf } from '../state/work'
 import type { createActions } from './pageActions'
 import { PeopleDay } from './PeopleDay'
 import { scheduleLabels, scheduleView } from './schedule'
@@ -43,9 +45,10 @@ export function ViewArea({ env, view, dispatch, model, actions, draft, draftTitl
       suggestion={model.suggestionInterval ? spanOfInterval(model.suggestionInterval, zone) : null}
       newColor={draftColor}
       lanes={model.lanes}
-      workHours={{ startMinute: model.workStart, endMinute: model.workEnd, weekdays: env.prefs.workDays }}
+      workHours={workingHoursOf(env.prefs.work)}
       weekNumbers={env.prefs.showWeekNumbers}
-      hourHeight={view.hourHeight}
+      hourHeight={hourHeightOf(view.hourHeight, env.prefs.compact)}
+      slotMinutes={usualMinutes(env.prefs)}
       onSelect={(id) => dispatch({ type: 'select', id })}
       onOpen={actions.open}
       onCreate={actions.createAt}

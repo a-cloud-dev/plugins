@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { makeEvent } from '../engine/build'
 import { expandEvent } from '../engine/expand'
 import type { EventFields, Participant } from '../engine/model'
-import { copyOf, draftFromOccurrence, fieldsOf, onlyChanged, participantsFor, withStart } from './editorDraft'
+import { copyOf, draftFromInterval, draftFromOccurrence, endAfter, fieldsOf, onlyChanged, participantsFor, withStart } from './editorDraft'
 
 const BERLIN = 'Europe/Berlin'
 const ANNA = { addresses: ['anna@a.cloud'], email: 'anna@a.cloud', name: 'Anna Berg' }
@@ -51,4 +51,10 @@ test('a guest keeps the answer when somebody else is added', () => {
   const now = participantsFor(guests, previous, ANNA)
   expect(now['b']?.participationStatus).toBe('accepted')
   expect(now['m']?.participationStatus).toBe('needs-action')
+})
+
+test('an end before the start means the next day', () => {
+  const draft = draftFromInterval({ start: 20_000 * 1440 + 22 * 60, end: 20_000 * 1440 + 23 * 60, allDay: false }, 'home', 'Night shift')
+  expect(endAfter(draft, '02:00')).toEqual({ endTime: '02:00', endDate: '2024-10-05' })
+  expect(endAfter(draft, '23:30')).toEqual({ endTime: '23:30' })
 })

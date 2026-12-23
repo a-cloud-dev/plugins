@@ -22,7 +22,7 @@ const SLOT_LENGTH = 60
 const DAY_MINUTES = 1440
 const NO_LANES: readonly ScheduleLane[] = []
 const NO_WEEKDAYS: readonly number[] = []
-const WORK_HOURS: ScheduleWorkHours = { startMinute: 540, endMinute: 1080, weekdays: [1, 2, 3, 4, 5] }
+const WORK_HOURS: ScheduleWorkHours = Object.fromEntries([1, 2, 3, 4, 5].map((day) => [day, [[540, 1080]]]))
 
 export function ScheduleGrid(props: ScheduleGridProps) {
   const phone = useIsPhone()
@@ -44,7 +44,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
     else if (emit.kind === 'click-slot') {
       const { allDay, minute } = emit.cell
       const start = Math.floor(minute / (allDay ? DAY_MINUTES : SLOT_MINUTES)) * (allDay ? DAY_MINUTES : SLOT_MINUTES)
-      onCreate?.(spanOfInterval({ start, end: start + (allDay ? DAY_MINUTES : SLOT_LENGTH), allDay }, zone), at)
+      onCreate?.(spanOfInterval({ start, end: start + (allDay ? DAY_MINUTES : props.slotMinutes ?? SLOT_LENGTH), allDay }, zone), at)
     }
   }
   const shared = { now, items, itemMap, selectedId: selectedKey, canCreate: onCreate !== undefined, canChange: onChange !== undefined, onEmit, onItemKey, register: registry.register }

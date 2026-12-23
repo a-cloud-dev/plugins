@@ -16,7 +16,8 @@ import { calendarTranslator } from '../messages'
 import * as parser from '../nlp/parse'
 import { CalendarEnvContext, type CalendarEnv } from '../state/env'
 import type { CalendarPrefs } from '../state/prefs'
-import { isGridView, stepAnchor, type ViewKind } from '../state/range'
+import { isGridView, LOADED_MARGIN_DAYS, stepAnchor, type ViewKind } from '../state/range'
+import { usualMinutes } from '../state/reminders'
 import type { CalendarStore } from '../state/store'
 import { initialViewState, reduceView } from '../state/viewState'
 import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
@@ -52,7 +53,6 @@ export type CalendarPageProps = {
 }
 
 const HALF_HOUR_MS = 30 * MS_MINUTE
-const MARGIN_DAYS = 7
 const ZONES = Intl.supportedValuesOf('timeZone')
 
 function useEnvOf(props: CalendarPageProps): CalendarEnv {
@@ -79,7 +79,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const isYear = view.view === 'year'
   useEffect(() => {
     if (isYear) return
-    onRange({ fromMs: table.localToInstant((fromDay - MARGIN_DAYS) * MS_DAY), toMs: table.localToInstant((toDay + MARGIN_DAYS) * MS_DAY) })
+    onRange({ fromMs: table.localToInstant((fromDay - LOADED_MARGIN_DAYS) * MS_DAY), toMs: table.localToInstant((toDay + LOADED_MARGIN_DAYS) * MS_DAY) })
   }, [fromDay, toDay, isYear, displayZone, props.reloadKey])
   const asked = view.findTime.people.join(',')
   useEffect(() => {
@@ -101,7 +101,7 @@ export function CalendarPage(props: CalendarPageProps) {
     const start = Math.ceil((now + MS_MINUTE) / HALF_HOUR_MS) * HALF_HOUR_MS
     const isTodayShown = model.days.includes(model.today) || !isGridView(view.view)
     const minute = isTodayShown ? Math.round(table.instantToLocal(start) / MS_MINUTE) : (model.days[0] ?? model.today) * 1440 + 9 * 60
-    actions.openQuick({ start: minute, end: minute + 60, allDay: false }, centre(), [], title)
+    actions.openQuick({ start: minute, end: minute + usualMinutes(env.prefs), allDay: false }, centre(), [], title)
   }
   useEffect(() => hear('create', () => create()))
   useEffect(() => hear('settings', () => setSettingsOpen(true)), [])
@@ -142,6 +142,7 @@ export function CalendarPage(props: CalendarPageProps) {
           onStep={(direction) => dispatch({ type: 'goto', day: stepAnchor(view.view, anchorDay, direction) })}
           onToday={() => dispatch({ type: 'goto', day: model.today })}
           onShortcuts={() => dispatch({ type: 'shortcuts', value: true })}
+          onPrint={() => dispatch({ type: 'printing', value: true })}
           onSettings={() => setSettingsOpen(true)}
           onMenu={() => setSideOpen(!sideOpen)}
           onFound={find}

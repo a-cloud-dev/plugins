@@ -85,4 +85,7 @@ export const enSettings = {
   'cal.spent.hours': '{n} h',
   'cal.spent.total': 'In events',
   'cal.spent.others': 'With others',
+  'cal.settings.density': 'Density',
+  'cal.density.comfortable': 'Comfortable',
+  'cal.density.compact': 'Compact',
 }

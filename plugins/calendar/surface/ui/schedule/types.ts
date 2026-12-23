@@ -28,7 +28,7 @@ export type ScheduleLane = {
   busy: ReadonlyArray<{ start: string; end: string; tentative: boolean }>
 }
 
-export type ScheduleWorkHours = { startMinute: number; endMinute: number; weekdays: readonly number[] }
+export type ScheduleWorkHours = Readonly<Record<number, ReadonlyArray<readonly [number, number]>>>
 
 export type ScheduleAnchor = { x: number; y: number; side?: 'left' | 'right' }
 
@@ -69,6 +69,7 @@ export type ScheduleGridProps = {
   workHours?: ScheduleWorkHours
   weekNumbers?: boolean
   hourHeight?: number
+  slotMinutes?: number
   onSelect?: (key: string | null) => void
   onOpen?: (key: string, at: ScheduleAnchor) => void
   onCreate?: (span: ScheduleSpan, at: ScheduleAnchor) => void

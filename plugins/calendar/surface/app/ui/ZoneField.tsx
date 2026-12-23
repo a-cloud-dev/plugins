@@ -13,7 +13,7 @@ export function ZoneField({ draft, onChange }: Props) {
   const [isOpen, setOpen] = useState(draft.zone !== null)
   const zone = draft.zone ?? displayZone
   const ms = zoneTable(zone).localToInstant(intervalFromDraft(draft).start * MS_MINUTE)
-  if (!isOpen) return <Button compact onClick={() => setOpen(true)}>{t('cal.zone')}</Button>
+  if (!isOpen) return <Button compact aria-label={t('cal.zone')} onClick={() => setOpen(true)}>{zone.replaceAll('_', ' ')}</Button>
   const day = Math.floor(zoneTable(displayZone).instantToLocal(ms) / MS_DAY)
   return (
     <div className="flex flex-wrap items-center gap-2">

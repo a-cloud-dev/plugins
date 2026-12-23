@@ -84,7 +84,7 @@ export function CalendarApp({ start }: { start: Start }) {
         reloadKey={shared.reloadKey}
         onReload={reload}
         onSettings={setSettings}
-        initialView={phone ? 'day' : settings.defaultView}
+        initialView={phone ? 'agenda' : settings.defaultView}
         path={start.path}
         onRange={show}
       />

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarCheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, MenuIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { CalendarCheckIcon, ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, MenuIcon, PrinterIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
 import { Popover } from '@/ui/Popover'
@@ -23,6 +23,7 @@ type Props = {
   onStep: (direction: 1 | -1) => void
   onToday: () => void
   onShortcuts: () => void
+  onPrint: () => void
   onSettings: () => void
   onMenu: () => void
   onFound: Found
@@ -49,6 +50,7 @@ type ViewProps = { view: ViewKind; onView: (view: ViewKind) => void }
 
 function TitleMonth({ title, anchorDay, today, onDay }: Pick<Props, 'title' | 'anchorDay' | 'today' | 'onDay'>) {
   const { t } = useEnv()
+  const phone = useIsPhone()
   const [open, setOpen] = useState(false)
   return (
     <Popover
@@ -57,7 +59,7 @@ function TitleMonth({ title, anchorDay, today, onDay }: Pick<Props, 'title' | 'a
       onOpenChange={setOpen}
       width={256}
       trigger={
-        <Button compact endIcon={ChevronDownIcon} aria-label={`${title}, ${t('cal.mini.label')}`}>
+        <Button compact endIcon={phone ? undefined : ChevronDownIcon} aria-label={`${title}, ${t('cal.mini.label')}`}>
           <span className="truncate text-base font-semibold text-foreground">{title}</span>
         </Button>
       }
@@ -104,6 +106,7 @@ export function Header(props: Props) {
           trigger={<IconButton small icon={SettingsIcon} label={t('cal.settings')} tipAlign="end" />}
           entries={[
             { id: 'settings', label: t('cal.settings.open'), icon: SettingsIcon, onSelect: props.onSettings },
+            { id: 'print', label: t('cal.print'), icon: PrinterIcon, onSelect: props.onPrint },
             { id: 'shortcuts', label: t('cal.shortcuts'), icon: KeyboardIcon, onSelect: props.onShortcuts },
           ]}
         />

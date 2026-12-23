@@ -87,4 +87,7 @@ export const deSettings: Record<keyof typeof enSettings, string> = {
   'cal.spent.hours': '{n} Std.',
   'cal.spent.total': 'In Terminen',
   'cal.spent.others': 'Mit anderen',
+  'cal.settings.density': 'Dichte',
+  'cal.density.comfortable': 'Normal',
+  'cal.density.compact': 'Kompakt',
 }

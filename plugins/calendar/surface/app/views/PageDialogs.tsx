@@ -125,7 +125,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
         <EventEditor
           draft={view.editor}
           calendars={model.state.calendars}
-          editing={editing !== undefined}
+          base={view.editorBase}
           onChange={(draft) => dispatch({ type: 'editor', value: view.editor ? withReminders(draft, view.editor, env.prefs) : draft })}
           onSave={save}
           onClose={() => dispatch({ type: 'editor', value: null })}
