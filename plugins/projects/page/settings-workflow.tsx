@@ -1,17 +1,19 @@
-import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { statusSignal, typeMark, useText } from './model.ts'
+import { CATEGORIES, Diagram } from './settings-diagram.tsx'
 import { AddName } from './settings-parts.tsx'
 import { Steps } from './settings-steps.tsx'
 import type { SettingsProps } from './settings.tsx'
+import { isPhone } from './screen.ts'
 import type { Column } from './types.ts'
 
-const CATEGORIES = ['todo', 'progress', 'done'] as const
 const MOST_COLUMNS = 20
 
-function Statuses({ config, change }: SettingsProps) {
+type Opened = { opened: number | null; onOpen: (id: number | null) => void }
+
+function Statuses({ config, change, opened, onOpen }: Pick<SettingsProps, 'config' | 'change'> & Opened) {
   const t = useText()
   const [category, setCategory] = useState('todo')
-  const [opened, setOpened] = useState<number | null>(null)
   const chosen = config.statuses.find((status) => status.id === opened)
   const rename = (name: string, next: string) => void change({ action: 'renameStatus', id: opened, name, category: next })
   const categories = CATEGORIES.map((id) => ({ value: id, label: t(`prj.cat.${id}`) }))
@@ -27,7 +29,7 @@ function Statuses({ config, change }: SettingsProps) {
               leading={[{ kind: 'icon', icon: 'check', label: t('prj.field.status'), signal: statusSignal(status, config.statuses) }]}
               selected={status.id === opened}
               actions={[{ id: 'delete', icon: 'trash', label: `${t('prj.delete')}: ${status.name}` }]}
-              onPress={() => setOpened(status.id === opened ? null : status.id)}
+              onPress={() => onOpen(status.id === opened ? null : status.id)}
               onAction={() => void change({ action: 'deleteStatus', id: status.id })}
             />
           ))}
@@ -36,7 +38,7 @@ function Statuses({ config, change }: SettingsProps) {
           <Stack gap={2}>
             <TextField label={`${t('prj.field.status')}: ${chosen.name}`} autoFocus maxLength={60} value={chosen.name} onCommit={(name) => { if (name.trim() !== '' && name !== chosen.name) rename(name, chosen.category) }} />
             <Select label={`${t('prj.settings.category')}: ${chosen.name}`} value={chosen.category} options={categories} onChange={(next) => rename(chosen.name, next)} />
-            <Row><Button variant="outlined" onPress={() => setOpened(null)}>{t('prj.close')}</Button></Row>
+            <Row><Button variant="outlined" onPress={() => onOpen(null)}>{t('prj.close')}</Button></Row>
           </Stack>
         ) : (
           <AddName label={t('prj.settings.statusName')} onAdd={(name) => change({ action: 'addStatus', name, category })}>
@@ -48,10 +50,11 @@ function Statuses({ config, change }: SettingsProps) {
   )
 }
 
-type StepsProps = Pick<SettingsProps, 'config' | 'change'> & { typeId: number | null }
+type TransitionsProps = Pick<SettingsProps, 'config' | 'change' | 'drawing'> & { typeId: number | null; onOpen: (id: number) => void }
 
-function Transitions({ config, change, typeId }: StepsProps) {
+function Transitions({ config, change, drawing, typeId, onOpen }: TransitionsProps) {
   const t = useText()
+  const [drawn, setDrawn] = useRemember(!isPhone(), 'workflow.drawn')
   const ways = config.transitions.filter((transition) => transition.typeId === typeId)
   const rows = [{ id: null, name: t('prj.settings.anyStatus') }, ...config.statuses]
   const targets = (from: number | null) => ways.filter((transition) => transition.fromStatusId === from).map((transition) => String(transition.toStatusId))
@@ -65,25 +68,33 @@ function Transitions({ config, change, typeId }: StepsProps) {
   }
   return (
     <Section title={t('prj.settings.transitions')} hint={t('prj.settings.transitionsHint')}>
-      <Properties label={t('prj.settings.transitions')}>
-        {rows.map((row) => (
-          <Property key={row.id ?? 'any'} label={`${row.name} →`}>
-            <MultiSelectField
-              label={t('prj.workflow.from', { from: row.name })}
-              values={targets(row.id)}
-              options={config.statuses.filter((status) => status.id !== row.id).map((status) => ({ value: String(status.id), label: status.name, signal: statusSignal(status, config.statuses) }))}
-              onChange={(values) => void set(row.id, values)}
-            />
-          </Property>
-        ))}
-      </Properties>
+      <Stack gap={3}>
+        <Row gap={2} wrap>
+          <ToggleChip label={t('prj.workflow.asDrawing')} pressed={drawn} onChange={setDrawn} />
+        </Row>
+        {drawn ? <Diagram config={config} change={change} drawing={drawing} typeId={typeId} ways={ways} onOpen={onOpen} /> : (
+          <Properties label={t('prj.settings.transitions')}>
+            {rows.map((row) => (
+              <Property key={row.id ?? 'any'} label={`${row.name} →`}>
+                <MultiSelectField
+                  label={t('prj.workflow.from', { from: row.name })}
+                  values={targets(row.id)}
+                  options={config.statuses.filter((status) => status.id !== row.id).map((status) => ({ value: String(status.id), label: status.name, signal: statusSignal(status, config.statuses) }))}
+                  onChange={(values) => void set(row.id, values)}
+                />
+              </Property>
+            ))}
+          </Properties>
+        )}
+      </Stack>
     </Section>
   )
 }
 
 export function Workflow(props: SettingsProps) {
   const t = useText()
-  const { config, change } = props
+  const { config, change, drawing } = props
+  const [opened, setOpened] = useState<number | null>(null)
   const [chosen, setChosen] = useState('')
   const type = config.types.find((entry) => String(entry.id) === chosen)
   const isOwn = (id: number) => config.transitions.some((transition) => transition.typeId === id)
@@ -92,7 +103,6 @@ export function Workflow(props: SettingsProps) {
   const typeId = type?.id ?? null
   return (
     <Stack gap={6}>
-      <Statuses {...props} />
       <Stack gap={3}>
         <Row gap={2} wrap>
           <Select label={t('prj.workflow.of')} value={chosen} options={types} onChange={setChosen} />
@@ -104,7 +114,8 @@ export function Workflow(props: SettingsProps) {
           </Row>
         ) : (
           <Stack key={chosen} gap={6}>
-            <Transitions config={config} change={change} typeId={typeId} />
+            <Transitions config={config} change={change} drawing={drawing} typeId={typeId} onOpen={setOpened} />
+            <Statuses key={opened ?? 'none'} config={config} change={change} opened={opened} onOpen={setOpened} />
             <Steps config={config} change={change} typeId={typeId} />
             {type ? <Row gap={2}><Button variant="outlined" onPress={() => separate(false)}>{t('prj.workflow.join')}</Button></Row> : null}
           </Stack>

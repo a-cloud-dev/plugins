@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use super::{Action, RuleInput, Step};
 use crate::access::{Level, Visible};
 use crate::issue::fields;
-use crate::project::change::status_of;
+use crate::project::statuses;
 use crate::search::{self, run};
 use crate::{fail, input};
 
@@ -114,7 +114,7 @@ fn argument(project: i64, action: &Action) -> Result<String> {
         "move" => {
             let unknown = || fail::invalid("Choose a status.", "Bitte einen Status wählen.");
             let status = argument.parse().map_err(|_| unknown())?;
-            status_of(project, status).map(|found| found.id.to_string())
+            statuses::one(project, status).map(|found| found.id.to_string())
         }
         _ => Err(fail::invalid("Unknown action.", "Unbekannte Aktion.")),
     }
@@ -167,7 +167,7 @@ pub fn rule(project: i64, input: &RuleInput) -> Result<RuleInput> {
     }
     let to_status_id = input.to_status_id.filter(|_| input.event == "moved");
     if let Some(status) = to_status_id {
-        status_of(project, status)?;
+        statuses::one(project, status)?;
     }
     let field = input.field.clone().filter(|_| input.event == "edited");
     if field

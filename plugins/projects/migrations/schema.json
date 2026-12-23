@@ -1,5 +1,5 @@
 {
-  "migration": 21,
+  "migration": 22,
   "floor": 5,
   "tables": [
     {
@@ -1215,6 +1215,14 @@
         },
         {
           "name": "days_off",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "drawing",
           "type": "json",
           "nullable": true,
           "unique": false,

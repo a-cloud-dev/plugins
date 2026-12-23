@@ -32,6 +32,12 @@ pub enum ConfigChange {
     AddStatus {
         name: String,
         category: String,
+        #[serde(default)]
+        at: Option<(f64, f64)>,
+    },
+    PlaceStatus {
+        id: Option<i64>,
+        at: (f64, f64),
     },
     RenameStatus {
         id: i64,
@@ -141,6 +147,7 @@ impl ConfigChange {
         matches!(
             self,
             Self::AddStatus { .. }
+                | Self::PlaceStatus { .. }
                 | Self::RenameStatus { .. }
                 | Self::DeleteStatus { .. }
                 | Self::OwnWorkflow { .. }

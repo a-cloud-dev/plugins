@@ -4,7 +4,7 @@ use acloud::search::{self, Entry};
 use acloud::{Subject, Timestamp, live, me};
 
 use crate::tables::{Issue, Project};
-use crate::{quiet, secrecy};
+use crate::{access, quiet, secrecy};
 
 /// An issue was created or changed.
 #[event]
@@ -92,6 +92,14 @@ impl Kind {
             Self::Changed => "changed",
         }
     }
+
+    fn told(self) -> &'static str {
+        match self {
+            _ if !access::is_acting() => self.word(),
+            Self::Assigned => "assigned_by_rule",
+            _ => "changed_by_rule",
+        }
+    }
 }
 
 pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
@@ -103,7 +111,7 @@ pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Re
         return Ok(());
     }
     Notification::new(
-        kind.word(),
+        kind.told(),
         &Project::item(issue.project_id),
         path(project_key, issue.number),
     )

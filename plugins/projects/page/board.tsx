@@ -7,7 +7,7 @@ import { BoardFilter, useChoice } from './board-filter.tsx'
 import { NewBoard } from './board-new.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
-import { QuickLine } from './quick-line.tsx'
+import { useQuickIssue } from './quick-line.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
@@ -49,11 +49,12 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
   const [group, setGroup] = useRemember('', `lanes:${setup.id}`)
   const [chosen, setChosen] = useRemember(ALL, `sprint:${setup.id}`)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
-  const [writing, setWriting] = useState<string | null>(null)
   const which = { board: boards[0]?.id === setup.id ? undefined : setup.id, quick, only: written }
   const base = boardAddress(project.key, which)
   const selected = panel?.detail.issue.key
   const back = boardAddress(project.key, { ...which, issue: selected })
+  const create = useQuickIssue(project, config, back)
+  const [refused, setRefused] = useState('')
   const canEdit = project.role >= ROLE.member
   const sprint = board.sprints.find((entry) => String(entry.id) === chosen)
   const target = sprint ?? board.sprints[0]
@@ -75,8 +76,11 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
     const wanted = moveOf(view, detail)
     if (wanted) void act('post', post(`/issues/${wanted.id}/move`), { to: wanted.to, back })
   }
+  const add = async ({ column, title }: { column: string; title: string }) => {
+    const statusId = board.columns.find((entry) => String(entry.id) === column)?.statusIds[0]
+    setRefused(await create(title.trim(), { statusId, sprintId: target?.id }))
+  }
   const narrow = (at: number, on: boolean) => void visit('get', boardAddress(project.key, { ...which, quick: on ? [...quick, at].sort((a, b) => a - b) : quick.filter((entry) => entry !== at) }))
-  const column = board.columns.find((entry) => String(entry.id) === writing)
   const groups = GROUPS.filter((value) => value !== 'query' || setup.settings.lanes.length > 0)
   return (
     <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
@@ -95,9 +99,8 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
         <Select label={t('prj.board.group')} compact value={grouping} options={groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={setGroup} />
         <BoardTools project={project} boards={boards} board={board} />
       </Row>
-      {error ? <Callout tone="danger">{error}</Callout> : null}
+      {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
       {board.issues.length >= MOST_CARDS ? <Text tone="muted">{t('prj.board.full', { n: MOST_CARDS })}</Text> : null}
-      {column ? <QuickLine key={column.id} project={project} config={config} where={column.name} place={{ statusId: column.statusIds[0], sprintId: target?.id }} back={back} onClose={() => setWriting(null)} /> : null}
       {setup.kind === 'scrum' && board.issues.length === 0 && quick.length === 0 ? (
         <Empty icon="board" title={t(target ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
           <Button variant="filled" onPress={() => void visit('get', get(`/${project.key}/backlog`))}>{t('prj.board.toBacklog')}</Button>
@@ -114,7 +117,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
           const issue = issues.find((entry) => String(entry.id) === card)
           if (issue) open(issue.key)
         }}
-        onAdd={canEdit ? setWriting : undefined}
+        onQuickadd={canEdit ? (entry) => void add(entry) : undefined}
       />
       )}
       <Hotkey keys="j" label={t('prj.list.next')} onPress={() => step(1)} />

@@ -5,6 +5,7 @@ import { CommandMenu } from './command-menu.tsx'
 import { CreateIssue, type IssueRequest } from './create-issue.tsx'
 import { CreateProject } from './create-project.tsx'
 import { get } from './generated.ts'
+import { isTab } from './header.tsx'
 import { useText } from './model.ts'
 import { projectHome } from './nav.ts'
 import type { Frame, ProjectView } from './types.ts'
@@ -28,9 +29,10 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
   const visit = useTurn()
   const [adding, setAdding] = useState(false)
   const starred = frame.projects.filter((project) => project.starred)
+  const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
   const listed = starred.length > 0 ? starred : frame.projects.slice(0, NAV_PROJECTS)
   return (
-    <Page title={title}>
+    <Page title={title} tabTitle={tab === '' ? undefined : `${tab} · ${title}`}>
       <NavAction label={t('prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />

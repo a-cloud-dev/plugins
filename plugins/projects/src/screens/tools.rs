@@ -12,6 +12,7 @@ use crate::planning::setup::{self, BoardRef};
 use crate::planning::sprints::SprintView;
 use crate::project::config::{self, ConfigView, StatusView, TypeView};
 use crate::project::directory::{self, ProjectView};
+use crate::project::drawing::{self, Drawing};
 use crate::project::members::{self, Person};
 use crate::project::sharing::{self, Shared};
 use crate::project::workdays::DaysOff;
@@ -108,6 +109,7 @@ pub struct ProjectSettings {
     pub runs: Vec<RunView>,
     pub people: Vec<Person>,
     pub days_off: DaysOff,
+    pub drawing: Drawing,
 }
 
 pub fn names_of<'a>(rows: impl IntoIterator<Item = &'a IssueRow>) -> Result<Names> {
@@ -158,5 +160,6 @@ pub fn settings(project: i64) -> Result<ProjectSettings> {
         runs: rules::runs(project)?,
         people: members::people_who_may(project, "", Level::Member)?,
         days_off: DaysOff::of(&held),
+        drawing: drawing::of(&held),
     })
 }

@@ -14,6 +14,14 @@ de = "{actor} hat {key} kommentiert: {summary}"
 en = "{actor} changed {key}: {summary}"
 de = "{actor} hat {key} geändert: {summary}"
 
+[notifications.assigned_by_rule]
+en = "A rule assigned {key} to you: {summary}"
+de = "Eine Regel hat dir {key} zugewiesen: {summary}"
+
+[notifications.changed_by_rule]
+en = "A rule changed {key}: {summary}"
+de = "Eine Regel hat {key} geändert: {summary}"
+
 [notifications.rule]
 en = "{rule}: {key} {summary}"
 de = "{rule}: {key} {summary}"

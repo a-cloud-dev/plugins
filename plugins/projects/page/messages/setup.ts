@@ -264,12 +264,16 @@ export const setup: Texts = {
     'who.reporter': ['Only the reporter', 'Nur die meldende Person'],
   },
   workflow: {
+    asDrawing: ['As a drawing', 'Als Zeichnung'],
+    drawn: ['Drawing of the workflow', 'Zeichnung des Workflows'],
     from: ['From {from} to', 'Von {from} nach'],
     join: ['Use the shared workflow again', 'Wieder den gemeinsamen Workflow nutzen'],
+    newStatus: ['New status', 'Neuer Status'],
     of: ['Workflow of', 'Workflow von'],
     own: ['{type}, own workflow', '{type}, eigener Workflow'],
     separate: ['Give it its own workflow', 'Eigenen Workflow geben'],
     shared: ['All types without their own', 'Alle Typen ohne eigenen'],
+    statusName: ['Name of the status', 'Name des Status'],
     uses: ['{type} uses the shared workflow.', '{type} nutzt den gemeinsamen Workflow.'],
   },
 }

@@ -48,12 +48,16 @@ export type SecurityLevel = { id: number; name: string; standard: boolean; least
 
 export type Component = { id: number; name: string; description?: string | null; leadId?: string | null; assigns?: boolean | null }
 
+export type Transition = { id: number; typeId: number | null; name: string; fromStatusId: number | null; toStatusId: number; gate: Gate | null }
+
+export type Drawing = Record<string, [number, number]>
+
 export type DaysOff = { weekdays: number[]; dates: string[] }
 
 export type Config = {
   types: IssueType[]
   statuses: Status[]
-  transitions: { id: number; typeId: number | null; name: string; fromStatusId: number | null; toStatusId: number; gate: Gate | null }[]
+  transitions: Transition[]
   columns: Column[]
   components: Component[]
   versions: { id: number; name: string; released: boolean; archived: boolean }[]

@@ -1,4 +1,3 @@
-use acloud::directory::PartyKind;
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -6,6 +5,7 @@ use acloud::serde_json::Value;
 use super::{Loaded, archive, held_by, watch};
 use crate::access::{self, Level};
 use crate::names::Names;
+use crate::project::members;
 use crate::project::rights::Right;
 use crate::secrecy;
 use crate::tables::{Comment, Issue, NewComment};
@@ -77,14 +77,15 @@ pub fn mentioned(project: i64, text: &str) -> Result<Vec<String>> {
     let mut found = Vec::new();
     for name in rich::mentions(text) {
         let wanted = rich::simplified(&name);
-        let people: Vec<String> = acloud::directory::find(&name, 20)?
-            .into_iter()
-            .filter(|p| p.kind == PartyKind::User && rich::simplified(&p.name) == wanted)
-            .map(|p| p.id)
-            .collect();
-        for person in people {
-            if !found.contains(&person) && access::may(project, &person, Level::Viewer)? {
-                found.push(person);
+        for text in [name.as_str(), rich::first_word(&name), ""] {
+            let people = members::people_who_may(project, text, Level::Viewer)?;
+            let named = people
+                .into_iter()
+                .filter(|p| rich::simplified(&p.name) == wanted);
+            let before = found.len();
+            found.extend(named.map(|person| person.id));
+            if found.len() > before {
+                break;
             }
         }
     }

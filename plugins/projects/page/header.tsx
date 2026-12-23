@@ -4,7 +4,11 @@ import { get, put } from './generated.ts'
 import { ROLE, useText } from './model.ts'
 import type { ProjectView } from './types.ts'
 
-export type ProjectTab = 'summary' | 'roadmap' | 'backlog' | 'board' | 'calendar' | 'issues' | 'releases' | 'reports' | 'settings'
+const TABS = ['summary', 'roadmap', 'backlog', 'board', 'calendar', 'issues', 'releases', 'reports', 'settings'] as const
+
+export type ProjectTab = (typeof TABS)[number]
+
+export const isTab = (id: string): boolean => TABS.some((tab) => tab === id)
 
 export function ProjectHeader({ project, active, back }: { project: ProjectView; active: ProjectTab; back: string }) {
   const t = useText()

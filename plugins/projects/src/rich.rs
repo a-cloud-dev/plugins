@@ -60,6 +60,11 @@ pub fn simplified(name: &str) -> String {
         .to_lowercase()
 }
 
+pub fn first_word(name: &str) -> &str {
+    let next = name.char_indices().skip(1).find(|(_, c)| c.is_uppercase());
+    next.map_or(name, |(at, _)| &name[..at])
+}
+
 pub fn mentions(text: &str) -> Vec<String> {
     let mut names = Vec::new();
     for word in text.split_whitespace() {

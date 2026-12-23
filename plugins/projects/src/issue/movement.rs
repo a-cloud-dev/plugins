@@ -27,7 +27,7 @@ fn set_status(
     if issue.status_id == to {
         return Ok(None);
     }
-    let target = crate::project::change::status_of(issue.project_id, to)?;
+    let target = crate::project::statuses::one(issue.project_id, to)?;
     if let Some(gate) = workflow::way(issue, to)?.gate {
         gate.pass(issue, changes)?;
     }

@@ -38,7 +38,7 @@ pub struct Draft {
 
 pub fn start_status(project: i64, kind: Option<i64>, wanted: Option<i64>) -> Result<Status> {
     if let Some(id) = wanted {
-        return crate::project::change::status_of(project, id);
+        return crate::project::statuses::one(project, id);
     }
     let mut statuses = crate::project::config::statuses(project)?;
     if let Some(kind) = kind {

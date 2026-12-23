@@ -159,3 +159,33 @@ fn an_epic_burns_down_sprint_by_sprint() {
         json!([{"name": "WEB Sprint 1", "remaining": 5.0, "done": 3.0, "added": 8.0}])
     );
 }
+
+#[test]
+fn a_workflow_is_drawn_and_keeps_its_places() {
+    let mut w = World::new();
+    w.project("WEB");
+    let change = |body: Value| json!({"change": body, "back": "/WEB/settings"});
+    let mut drawn = |body: Value| {
+        w.app.visit(Method::Post, "/WEB/config", &change(body));
+        match w.app.visit(Method::Get, "/WEB/settings", &json!({})) {
+            Answer::Page(screen) => {
+                let props: Value = acloud::serde_json::from_str(&screen.props).unwrap();
+                props["drawing"].clone()
+            }
+            other => panic!("{other:?}"),
+        }
+    };
+    let far = json!({"action": "placeStatus", "id": null, "at": [1e9, 0]});
+    assert_eq!(drawn(far), json!({}));
+    let any = json!({"action": "placeStatus", "id": null, "at": [40.5, -8]});
+    assert_eq!(drawn(any), json!({"any": [40.5, -8.0]}));
+    let new =
+        json!({"action": "addStatus", "name": "Review", "category": "progress", "at": [5, 6]});
+    let review = drawn(new);
+    let review = review.as_object().unwrap().keys().find(|key| *key != "any");
+    let id: i64 = review.unwrap().parse().unwrap();
+    let kept = drawn(json!({"action": "deleteStatus", "id": id}));
+    assert_eq!(kept[id.to_string()], json!([5.0, 6.0]));
+    let cleaned = drawn(json!({"action": "placeStatus", "id": null, "at": [1, 2]}));
+    assert_eq!(cleaned, json!({"any": [1.0, 2.0]}));
+}

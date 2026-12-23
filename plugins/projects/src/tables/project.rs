@@ -1,6 +1,7 @@
 use acloud::http::Json;
 use acloud::prelude::*;
 
+use crate::project::drawing::Drawing;
 use crate::project::rights::Rights;
 use crate::project::workdays::DaysOff;
 use crate::rules::Step;
@@ -23,6 +24,7 @@ pub struct Project {
     pub rights: Option<Json<Rights>>,
     pub follows_id: Option<i64>,
     pub days_off: Option<Json<DaysOff>>,
+    pub drawing: Option<Json<Drawing>>,
 }
 
 #[derive(Table)]

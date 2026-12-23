@@ -25,6 +25,7 @@ export function viewOf(board: BoardData, config: Config, shown: Pick<View, 'issu
 }
 
 const LABELS_ON_CARD = 2
+const MOST_DAYS = 999
 
 function columnOf(view: View, issue: IssueRow): string | undefined {
   const own = view.columns.find((entry) => entry.statusIds.includes(issue.statusId))?.id
@@ -68,7 +69,7 @@ function details(view: Look, issue: IssueRow): { marks: Mark[]; aside: Mark[] } 
     start: date(issue.startDate, '→ '),
     due: date(issue.dueDate, ''),
     parent: parent === null ? [] : [parent],
-    age: view.since === undefined || issue.resolved || days < 1 ? [] : [{ kind: 'tag', label: view.t('prj.card.days', { n: days }), icon: 'clock' }],
+    age: view.since === undefined || issue.resolved || days < 1 ? [] : [{ kind: 'dots', count: Math.min(days, MOST_DAYS), label: view.t('prj.card.days', { n: days }) }],
     labels: labelMarks(issue.labels),
     updated: [{ kind: 'text', text: shortDate(new Date(issue.updatedAt * 1000).toISOString().slice(0, 10), view.t), tone: 'muted' }],
   }

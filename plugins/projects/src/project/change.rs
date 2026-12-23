@@ -3,18 +3,18 @@ use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::project::workflow::{self, Step};
-use crate::project::{boards, directory, gate, layout, sharing};
+use crate::project::{boards, directory, drawing, gate, layout, sharing, statuses};
 use crate::tables::IssueVersion;
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
-use crate::tables::{NewIssueType, NewStatus, Status};
+use crate::tables::{NewIssueType, Status};
 use crate::{dates, fail, input, rules, secrecy, signals};
 pub use types::{ColumnInput, ConfigChange};
 
 mod types;
 
-fn taken<T>(result: Result<T>) -> Result<T> {
+pub(super) fn taken<T>(result: Result<T>) -> Result<T> {
     fail::named(
         result,
         "This name already exists.",
@@ -22,7 +22,7 @@ fn taken<T>(result: Result<T>) -> Result<T> {
     )
 }
 
-fn category(text: &str) -> Result<String> {
+pub(super) fn category(text: &str) -> Result<String> {
     match text {
         "todo" | "progress" | "done" => Ok(text.to_owned()),
         _ => Err(fail::invalid(
@@ -36,42 +36,17 @@ fn owned<T: Table>(found: Option<T>) -> Result<T> {
     found.ok_or_else(fail::not_found)
 }
 
-pub fn status_of(project: i64, id: i64) -> Result<Status> {
-    let found = Status::find(Id::from(id))?.filter(|s| s.project_id == project);
-    found.ok_or_else(|| fail::invalid("Unknown status.", "Unbekannter Status."))
-}
-
 fn version_of(project: i64, id: i64) -> Result<FixVersion> {
     owned(FixVersion::find(Id::from(id))?.filter(|v| v.project_id == project))
 }
 
-fn is_used(project: i64, column: &str, id: i64) -> Result<bool> {
+pub(super) fn is_used(project: i64, column: &str, id: i64) -> Result<bool> {
     let query = Issue::query().filter(Issue::PROJECT_ID.eq(project));
     let found = match column {
         "status" => query.filter(Issue::STATUS_ID.eq(id)).count()?,
         _ => query.filter(Issue::TYPE_ID.eq(id)).count()?,
     };
     Ok(found > 0)
-}
-
-fn delete_status(project: i64, id: i64) -> Result<()> {
-    let status = status_of(project, id)?;
-    if is_used(project, "status", id)? {
-        return Err(fail::invalid(
-            "Issues still use this status.",
-            "Es gibt noch Vorgänge mit diesem Status.",
-        ));
-    }
-    let count = Status::query()
-        .filter(Status::PROJECT_ID.eq(project))
-        .count()?;
-    if count <= 1 {
-        return Err(fail::invalid(
-            "A project needs a status.",
-            "Ein Projekt braucht einen Status.",
-        ));
-    }
-    Status::delete(status.id)
 }
 
 fn delete_type(project: i64, id: i64) -> Result<()> {
@@ -83,20 +58,6 @@ fn delete_type(project: i64, id: i64) -> Result<()> {
         ));
     }
     IssueType::delete(kind.id)
-}
-
-fn add_status(project: i64, name: &str, kind: &str) -> Result<()> {
-    let position = Status::query()
-        .filter(Status::PROJECT_ID.eq(project))
-        .count()?;
-    taken(Status::insert(NewStatus {
-        project_id: project,
-        name: input::name(name, 60)?,
-        category: category(kind)?,
-        position: i32::try_from(position).unwrap_or(i32::MAX),
-        origin_id: None,
-    }))?;
-    Ok(())
 }
 
 fn set_columns(project: i64, board: Option<i64>, columns: Vec<ColumnInput>) -> Result<()> {
@@ -248,18 +209,21 @@ fn add_field(project: i64, name: &str, kind: &str, options: Vec<String>) -> Resu
 
 fn steps(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> {
     match change {
-        ConfigChange::AddStatus { name, category } => add_status(project, &name, &category)?,
+        ConfigChange::AddStatus { name, category, at } => {
+            statuses::add(project, &name, &category, at)?
+        }
+        ConfigChange::PlaceStatus { id, at } => drawing::place(project, id, at)?,
         ConfigChange::RenameStatus {
             id,
             name,
             category: kind,
         } => {
-            let mut status = status_of(project, id)?;
+            let mut status = statuses::one(project, id)?;
             status.name = input::name(&name, 60)?;
             status.category = category(&kind)?;
             taken(status.update())?;
         }
-        ConfigChange::DeleteStatus { id } => delete_status(project, id)?,
+        ConfigChange::DeleteStatus { id } => statuses::delete(project, id)?,
         ConfigChange::AddTransition {
             name,
             type_id: kind,

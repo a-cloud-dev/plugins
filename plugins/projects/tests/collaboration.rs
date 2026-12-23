@@ -67,19 +67,21 @@ fn a_mention_notifies_the_person_who_may_see_the_project() {
     let mut w = World::new();
     w.project("MEN");
     w.member("MEN", BEN, "member");
+    let lea = ("lea", "Lea van Dyk");
+    w.app.stand_ins().add_person(lea.0, lea.1);
+    w.member("MEN", lea, "viewer");
     let id = w.issue("MEN", "talk");
     let before = w.app.stand_ins().notifications.len();
     w.send(
         &format!("/issue/{id}/comments"),
-        json!({"body": doc("please look @Ben and @Mia")}),
+        json!({"body": doc("please look @Ben, @LeavanDyk and @Mia")}),
     );
     let held = w.app.stand_ins();
     let told: Vec<&String> = held.notifications[before..]
         .iter()
         .flat_map(|(to, _)| to)
         .collect();
-    assert!(told.iter().any(|to| *to == "ben"), "{told:?}");
-    assert!(told.iter().all(|to| *to != "mia"), "{told:?}");
+    assert_eq!(told, ["ben", "lea"]);
 }
 
 #[test]

@@ -3,12 +3,14 @@ pub mod change;
 pub mod config;
 mod defaults;
 pub mod directory;
+pub mod drawing;
 mod examples;
 pub mod gate;
 pub mod layout;
 pub mod members;
 pub mod rights;
 pub mod sharing;
+pub mod statuses;
 pub mod workdays;
 pub mod workflow;
 
@@ -118,6 +120,7 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
         rights: None,
         follows_id: None,
         days_off: None,
+        drawing: None,
     })
 }
 

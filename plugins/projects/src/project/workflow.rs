@@ -96,7 +96,7 @@ pub struct Step {
 
 pub fn add(project: i64, step: &Step) -> Result<()> {
     for status in step.from.into_iter().chain([step.to]) {
-        super::change::status_of(project, status)?;
+        super::statuses::one(project, status)?;
     }
     if let Some(kind) = step.kind {
         kind_of(project, kind)?;

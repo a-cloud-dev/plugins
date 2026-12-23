@@ -35,6 +35,11 @@ fn a_rule_has_a_condition_an_otherwise_and_a_log() {
     patch(&mut w, id, json!({"priority": 5}));
     w.app.run_jobs().unwrap();
     assert_eq!(labels(&mut w, id), json!(["urgent"]));
+    let told = w.app.stand_ins().notifications.last().unwrap().clone();
+    assert_eq!(
+        (told.0, told.1.kind.as_str()),
+        (vec!["anna".to_owned()], "changed_by_rule")
+    );
     let detail = w.read(&format!("/issue/{id}"));
     assert_eq!(
         detail["comments"][0]["bodyText"],
