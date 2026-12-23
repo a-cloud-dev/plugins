@@ -1,13 +1,13 @@
-# Status of the calendar, 2026-12-23, 18:48 CET
+# Status of the calendar, 2026-12-23, 19:07 CET
 
 **Now:** on the new pair, server `9628b4f1` and SDK `d71ddcb`; checker, tests, check and build are green. The grid fills the whole page, links in events open, an import invites nobody by itself. New: 12 or 24 hours by choice, the side bar with month and calendars is open from the start, "Create" is one click at every size, the list names the month. Time spent goes by week or month, by calendar or colour; an event may end in another zone than it starts; all own calendars come in one file. Repaired: filled buttons turned white under the mouse. Store pictures taken again.
 
-**Repaired in the review:** a hit of the search in a hidden calendar was not seen, now its calendar is shown; on a touch screen the title of a new event lost the cursor; the small card stood over the edge in the day view; on a phone a tap on a day of the month shows the day, and "Create" takes that day.
+**Repaired in the review:** a hit of the search in a hidden calendar was not seen, now its calendar is shown; on a touch screen the title of a new event lost the cursor; the small card stood over the edge in the day view; on a phone a tap on a day of the month shows the day, and "Create" takes that day. An event that was called off asked its guests for an answer and counted as busy; now it does neither and goes with one click.
 
 **Speed on the new pair:** 10,000 events, every view and the search in at most 68 ms, opening in 583 ms, import in 2 to 3 s (46 s before).
 
 **Next:** the strict review goes on, one main task after the other. What is still "worse" or "missing" with weight 3 needs the core or guests from outside.
 
-**Waits for:** nothing that holds me up. A `NavItem` draws the open page anew and with it the surface, so "Find a time" stays inside the grid (`CORE-REQUESTS.md`).
+**Waits for:** nothing that holds me up. A `NavItem` draws the open page anew and with it the surface, so "Find a time" stays inside the grid (`CORE-REQUESTS.md`). New there: the core always writes notices of plugins in English.
 
 **Questions:** none. Focus time and out of office stay out, as answered.

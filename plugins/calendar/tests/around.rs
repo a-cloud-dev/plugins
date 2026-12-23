@@ -81,3 +81,22 @@ fn the_day_ahead_has_no_hidden_calendars() {
 
     assert!(day(&mut w).is_empty());
 }
+
+#[test]
+fn the_day_ahead_has_no_cancelled_events() {
+    let mut w = World::new();
+    let own = w.own();
+    let mut off = fields("Review", "2027-03-02T09:00:00");
+    off["status"] = json!("cancelled");
+    w.create(&own, off, json!([]));
+    w.create(&own, fields("Lunch", "2027-03-02T12:00:00"), json!([]));
+    let at = Timestamp::from_unix_seconds;
+
+    let day = w
+        .app
+        .agenda(at(MARCH_SECOND), at(MARCH_SECOND + DAY))
+        .unwrap();
+
+    assert_eq!(day.len(), 1);
+    assert_eq!(day[0].title, "Lunch");
+}

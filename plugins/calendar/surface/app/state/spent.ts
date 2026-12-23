@@ -1,4 +1,4 @@
-import type { Occurrence } from '../engine/occurrence'
+import { isOff, type Occurrence } from '../engine/occurrence'
 import type { WorkSpan } from '@/host/api'
 import { daysInMonthOf, isoWeekday, monthStartDay, MS_MINUTE, startOfWeekDay } from '../engine/time'
 
@@ -29,7 +29,7 @@ export function covered(spans: readonly Span[]): number {
 }
 
 export function spentIn(occurrences: readonly Occurrence[], fromMs: number, toMs: number, groupOf: (found: Occurrence) => string): Spent {
-  const counted = occurrences.filter((found) => found.busy && !found.allDay && found.endMs > fromMs && found.startMs < toMs)
+  const counted = occurrences.filter((found) => found.busy && !isOff(found) && !found.allDay && found.endMs > fromMs && found.startMs < toMs)
   const spanOf = (found: Occurrence): Span => [Math.max(found.startMs, fromMs), Math.min(found.endMs, toMs)]
   const minutes = (part: readonly Occurrence[]) => covered(part.map(spanOf))
   const ids = [...new Set(counted.map(groupOf))]

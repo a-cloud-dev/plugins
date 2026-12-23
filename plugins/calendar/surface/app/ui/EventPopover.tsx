@@ -1,10 +1,10 @@
 import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
-import { IconButton } from '@/ui/Button'
+import { Button, IconButton } from '@/ui/Button'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { cn } from '@/ui/cn'
 import { Dot } from '@/ui/kit/Dot'
 import type { CalendarInfo, ParticipationStatus } from '../engine/model'
-import type { Occurrence } from '../engine/occurrence'
+import { isOff, type Occurrence } from '../engine/occurrence'
 import { MS_DAY, zoneTable } from '../engine/time'
 import { useEnv } from '../state/env'
 import { ruleText } from '../state/repeatText'
@@ -71,12 +71,13 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
   if (!occurrence || !anchor) return null
   const calendar = calendars.find((candidate) => candidate.id === occurrence.calendarId)
   const canEdit = calendar?.rights.mayWriteAll === true
+  const isCalledOff = occurrence.isInvitation && occurrence.status === 'cancelled'
   const title = occurrence.title || t('cal.noTitle')
   return (
     <Card at={anchor} side={anchor.side} width={416} label={title} focus="frame" onClose={onClose}>
       <div className="flex max-h-[min(80dvh,40rem)] flex-col gap-3 overflow-y-auto p-4">
         <div className="flex items-start gap-2">
-          <h2 className={cn('flex min-w-0 flex-1 items-center gap-2 text-md font-semibold break-words', (occurrence.myStatus === 'declined' || occurrence.status === 'cancelled') && 'line-through')}>
+          <h2 className={cn('flex min-w-0 flex-1 items-center gap-2 text-md font-semibold break-words', isOff(occurrence) && 'line-through')}>
             <Dot signal={signalFor(occurrence.color ?? calendar?.color ?? '')} />
             <span className="min-w-0">{title}</span>
           </h2>
@@ -89,7 +90,8 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
         </div>
         <When occurrence={occurrence} />
         <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} />
-        {occurrence.isInvitation && occurrence.myStatus !== null ? <Answer status={occurrence.myStatus} onRsvp={onRsvp} /> : null}
+        {isCalledOff && canEdit ? <div className="flex justify-end border-t border-border pt-3"><Button onClick={onDelete}>{t('cal.cancelled.remove')}</Button></div> : null}
+        {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer status={occurrence.myStatus} onRsvp={onRsvp} /> : null}
       </div>
     </Card>
   )

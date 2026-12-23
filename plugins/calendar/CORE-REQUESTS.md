@@ -28,6 +28,7 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
+| A notice of a plugin in the language of its reader | `text_of` in `crates/core/src/capabilities/notices.rs` always takes `en`; seen in a German account: "Soon: Dentist" between German notices. The German text is in `plugin.toml`. Every app with notices has this. | keep the kind and the arguments, choose the text when the feed is read |
 | A new notice shows itself on an open page | A reminder only puts a dot on the bell, up to a minute late, and up to ten minutes late in a tab in the background. Every app has this gap. | `features/shell/Overlays.tsx` already asks for `notifications` every minute. It remembers the ids it has seen, takes the first answer as known, and calls `notify` of `ui/hooks/snackbar.ts` with the text, "Open" and the id of the notice for each new unread one. Apps a person has silenced are not in the answer. `showNotification` of `ui/hooks/browserNotifications.ts` exists and is used nowhere: it can do the same for a tab in the background, once the person has allowed it, if the poll keeps running there |
 
 ## Data

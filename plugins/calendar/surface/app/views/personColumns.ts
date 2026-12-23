@@ -1,4 +1,4 @@
-import type { Occurrence } from '../engine/occurrence'
+import { isOff, type Occurrence } from '../engine/occurrence'
 import type { CalendarInfo } from '../engine/model'
 import { MS_DAY, MS_MINUTE, zoneTable } from '../engine/time'
 import type { ScheduleLane } from '@/ui/ScheduleGrid'
@@ -40,7 +40,7 @@ export function columnsOf({ lanes, occurrences, calendars, known, day, zone }: A
   const ownerOf = new Map(calendars.map((calendar) => [calendar.id, calendar.owner ?? 'me']))
   return lanes.map((lane) => {
     const own = occurrences
-      .filter((found) => !found.allDay && found.myStatus !== 'declined' && ownerOf.get(found.calendarId) === lane.key)
+      .filter((found) => !found.allDay && !isOff(found) && ownerOf.get(found.calendarId) === lane.key)
       .map((found): Block => ({ key: found.id, start: minute(found.startMs), end: minute(found.endMs), tentative: found.status === 'tentative', occurrence: found }))
     const isTold = (start: number, end: number) => own.some((block) => block.start <= start && end <= block.end)
     const busy = lane.busy

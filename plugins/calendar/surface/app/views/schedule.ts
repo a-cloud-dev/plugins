@@ -2,7 +2,7 @@ import type { ScheduleEntry, ScheduleGridProps, ScheduleLabels, ScheduleLane } f
 import type { ScheduleAction } from '@/ui/ScheduleGrid'
 import { workingIntervals } from '../engine/availability'
 import type { BusyInterval, Person } from '../engine/model'
-import type { Occurrence } from '../engine/occurrence'
+import { isOff, type Occurrence } from '../engine/occurrence'
 import { formatLocalDate } from '../engine/time'
 import type { CalendarTranslator } from '../messages'
 import type { CalendarPrefs } from '../state/prefs'
@@ -13,6 +13,7 @@ import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 const iso = (ms: number) => new Date(ms).toISOString()
 
 function stateOf(occurrence: Occurrence): ScheduleEntry['state'] {
+  if (isOff(occurrence)) return 'firm'
   if (occurrence.myStatus === 'needs-action') return 'unanswered'
   if (occurrence.myStatus === 'tentative' || occurrence.status === 'tentative') return 'tentative'
   return 'firm'
@@ -32,10 +33,10 @@ export function entriesOf(occurrences: readonly Occurrence[], colors: ReadonlyMa
     color: signalFor(occurrence.color ?? colors.get(occurrence.calendarId) ?? DEFAULT_COLOR),
     state: stateOf(occurrence),
     editable: editable.has(occurrence.calendarId) && !occurrence.isInvitation,
-    declined: occurrence.myStatus === 'declined',
+    declined: isOff(occurrence),
     detail: occurrence.location,
     bufferMinutes: occurrence.bufferBefore,
-    actions: occurrence.myStatus === 'needs-action' ? answers : undefined,
+    actions: occurrence.myStatus === 'needs-action' && !isOff(occurrence) ? answers : undefined,
   }))
 }
 

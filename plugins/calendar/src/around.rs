@@ -5,6 +5,7 @@ use acloud::{Subject, Timestamp, live};
 
 use crate::calendars;
 use crate::ical;
+use crate::ical::model::EventStatus;
 use crate::provider::{self, Reminder};
 use crate::settings;
 
@@ -66,6 +67,9 @@ fn upcoming(start: Timestamp, end: Timestamp, limit: u32) -> Result<Vec<AgendaEn
                 .iter()
                 .find(|object| object.key == occurrence.key)?;
             let event = ical::view(&object.data, &object.key.calendar).ok()?;
+            if event.fields.status == EventStatus::Cancelled {
+                return None;
+            }
             let calendar = shown.iter().find(|found| found.id == object.key.calendar)?;
             Some(AgendaEntry {
                 about: Subject::new("calendar", &object.key.calendar),

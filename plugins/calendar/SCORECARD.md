@@ -58,6 +58,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Optional guests, what guests may do, mail to all guests (37161) | 2 | worse | **B** a guest made optional, saved and shown. The rights of guests and a mail to all are missing; their addresses can be copied |
 | Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
 | Note with the answer, propose another time, forward (37135) | 2 | missing | |
+| An event called off by its organizer (37161) | 2 | unproven | **B** with two people: struck through at the guest, no answer asked for, gone with one click; it counts neither as busy nor for time spent, print or the day ahead: `tests/around.rs::the_day_ahead_has_no_cancelled_events`, `surface/app/views/printing.test.ts`. Whether Google takes it away by itself was not checked |
 | Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; `surface/app/engine/availability.test.ts`. Rooms are missing |
 | Calendars of several people side by side in the day view (6294878) | 2 | equal | **B** with two people: a column each with working hours, a click makes an event with everybody as guests, whoever does not share is named so and never counted as free; `surface/app/views/personColumns.test.ts`, `myBusy.test.ts` |
 | Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |

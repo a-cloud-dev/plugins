@@ -52,7 +52,7 @@ function build(event: CalendarEvent, key: string | null, resolved: Resolved, ctx
     color: fields.color,
     kind: fields.kind,
     status: fields.status,
-    busy: fields.freeBusyStatus === 'busy',
+    busy: fields.freeBusyStatus === 'busy' && fields.status !== 'cancelled',
     allDay,
     startMs,
     endMs,

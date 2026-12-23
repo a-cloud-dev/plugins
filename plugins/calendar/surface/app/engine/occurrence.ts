@@ -37,3 +37,5 @@ export function compareOccurrences(a: Occurrence, b: Occurrence): number {
   if (lengthA !== lengthB) return lengthB - lengthA
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }
+
+export const isOff = (found: Pick<Occurrence, 'myStatus' | 'status'>): boolean => found.myStatus === 'declined' || found.status === 'cancelled'

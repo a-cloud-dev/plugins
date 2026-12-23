@@ -243,6 +243,7 @@ export const enCalendar = {
   'cal.copyLink': 'Copy link',
   'cal.links': 'Links',
   'cal.cancelled': 'Cancelled',
+  'cal.cancelled.remove': 'Remove from calendar',
   'cal.scope.delete': 'Delete recurring event',
   'cal.people.day': 'People side by side',
   'cal.people.unknown': 'Free times not shared',

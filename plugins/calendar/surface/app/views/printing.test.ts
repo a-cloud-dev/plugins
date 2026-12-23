@@ -22,3 +22,10 @@ test('whole days come first, longer events on every day of theirs', () => {
   expect(titles('2027-03-02')).toEqual(['Trip', 'Team meeting', 'Lunch'])
   expect(titles('2027-03-03')).toEqual([])
 })
+
+test('what was cancelled is neither printed nor busy', () => {
+  const event = { ...makeEvent('off', { title: 'Lunch', start: '2027-03-02T12:00:00', timeZone: 'UTC' }), status: 'cancelled' as const }
+  const all = expandEvent(event, Date.UTC(2027, 2, 1), Date.UTC(2027, 2, 8), { displayZone: 'UTC', myAddresses: [] })
+  expect(all.map((found) => found.busy)).toEqual([false])
+  expect(eventsOfDay(all, dayOfIso('2027-03-02'))).toEqual([])
+})

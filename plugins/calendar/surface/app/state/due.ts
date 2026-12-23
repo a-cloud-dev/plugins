@@ -1,5 +1,5 @@
 import type { CalendarInfo } from '../engine/model'
-import type { Occurrence } from '../engine/occurrence'
+import { isOff, type Occurrence } from '../engine/occurrence'
 import { MS_MINUTE } from '../engine/time'
 
 export type Due = { key: string; occurrence: Occurrence; atMs: number }
@@ -13,7 +13,7 @@ export function alertTimes(occurrence: Occurrence): number[] {
 
 export function mine(occurrences: readonly Occurrence[], calendars: readonly CalendarInfo[]): Occurrence[] {
   const own = new Set(calendars.filter((calendar) => calendar.owner === null).map((calendar) => calendar.id))
-  return occurrences.filter((found) => own.has(found.calendarId) && found.myStatus !== 'declined' && found.status !== 'cancelled')
+  return occurrences.filter((found) => own.has(found.calendarId) && !isOff(found))
 }
 
 export function dueNow(occurrences: readonly Occurrence[], handled: Handled, sinceMs: number, nowMs: number): Due[] {
