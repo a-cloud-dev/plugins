@@ -100,8 +100,10 @@ function Frame({ goer }: { goer: Goer }) {
   useOneSheet(host)
   useEffect(() => {
     const hidden = () => void (document.visibilityState === 'hidden' && host.saving.now())
+    const left = () => void host.saving.now()
     document.addEventListener('visibilitychange', hidden)
-    return () => document.removeEventListener('visibilitychange', hidden)
+    addEventListener('blur', left)
+    return () => (document.removeEventListener('visibilitychange', hidden), removeEventListener('blur', left))
   }, [host])
   useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise button')?.focus(QUIETLY)), [host])
   useEffect(() => {

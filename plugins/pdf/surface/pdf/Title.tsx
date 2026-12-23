@@ -10,7 +10,6 @@ import { openPanel, takeTool, useFrame, useHost, useSession, type Panel } from '
 const STATES: Record<SaveState, { words: Words; icon: LucideIcon }> = {
   saved: { words: ['Saved', 'Gespeichert'], icon: Check },
   changed: { words: ['Saving…', 'Wird gespeichert …'], icon: CloudUpload },
-  waiting: { words: ['Not saved yet, Ctrl+S saves now', 'Noch nicht gespeichert, Strg+S speichert jetzt'], icon: CloudUpload },
   saving: { words: ['Saving…', 'Wird gespeichert …'], icon: CloudUpload },
   conflict: { words: ['Changed by someone else', 'Von jemand anderem geändert'], icon: CloudAlert },
   failed: { words: ['Not saved, trying again', 'Nicht gespeichert, neuer Versuch folgt'], icon: CloudAlert },

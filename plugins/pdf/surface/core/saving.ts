@@ -1,9 +1,8 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { Pace } from './pace.ts'
 import { Store } from './store.ts'
 
-export type SaveState = 'saved' | 'changed' | 'waiting' | 'saving' | 'conflict' | 'failed' | 'locked'
+export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked'
 
 type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; kept: () => void }
 
@@ -17,7 +16,6 @@ export const MOST_FILES = 30
 export class Saving {
   readonly store: Store<{ state: SaveState }>
   private changedAt = 0
-  private pace = new Pace()
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -39,15 +37,14 @@ export class Saving {
     if (state === 'locked' || state === 'conflict') return
     if (state === 'saving') return void (this.again = true)
     if (state === 'saved') this.changedAt = Date.now()
-    const slow = this.pace.wait(Date.now())
-    this.store.set({ state: slow > LONGEST_MS ? 'waiting' : 'changed' })
-    this.plan(Math.max(slow, Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now()))))
+    this.store.set({ state: 'changed' })
+    this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
   }
 
   async now(): Promise<boolean> {
     await this.work.settled()
     if (this.running) await this.running
-    if (['changed', 'waiting', 'failed'].includes(this.store.get().state)) await this.save()
+    if (['changed', 'failed'].includes(this.store.get().state)) await this.save()
     return ['saved', 'locked'].includes(this.store.get().state)
   }
 
@@ -76,9 +73,7 @@ export class Saving {
   }
 
   private async sent(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<string> {
-    const id = await this.surface.upload(name, new Blob([bytes]))
-    this.pace.add(bytes.length, Date.now())
-    return id
+    return this.surface.upload(name, new Blob([bytes]))
   }
 
   private plan(wait: number): void {
