@@ -93,3 +93,6 @@ Each entry says what is missing, what a user notices today, and the interface th
 - **`acloud-plugin dev`** says "this a.cloud offers wiki from another source" when the server answers "migration 1 differs from what was applied". The reason of the server would have shown the mistake at once.
 - **Unique groups:** `ON CONFLICT (columns)` is refused for constraints made with `#[table(unique(…))]`, because the tenant column belongs to them. `ON CONFLICT DO NOTHING` works.
 - **A field for a time of day,** or `DateField` with a time. The plugin uses `DateField` and a `Select` with half hours.
+- **Jobs cannot unregister a shared thing.** `Item::can` and `Item::unregister` ask for a person, so the nightly job that empties the trash leaves the restrictions of erased pages registered. `TestApp` allows it.
+- **Parts of the pages (`#[acloud::pages(part)]`)** can be named only by a sibling module, because `acloud_route` is visible to the parent alone. Two files, each with its own `mod handlers`, cannot be joined.
+- **The divider of the side column** has no name for screen readers.

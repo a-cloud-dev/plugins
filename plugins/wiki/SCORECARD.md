@@ -71,8 +71,8 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | 3 | Roles for people, groups and everyone; a revoked right ends at once | works | `people_groups_and_everyone_get_the_role_they_were_given`, `a_revoked_right_ends_at_once` |
 | 3 | Restrict reading or editing of a page and all below it | works | run "restrict", `a_view_restriction_hides_the_page_and_everything_below_it`, `an_edit_restriction_lets_others_read_and_comment_but_not_change` |
 | 1 | Ask for access to a locked page | **missing** | the page answers as if it did not exist, on purpose |
-| 2 | Export page or space | part | Markdown and one web page with its pictures inside, up to 200 pages: run "export". PDF and Word wait for CR 8 |
-| 1 | Import | **missing** | CR 8 |
+| 2 | Export page or space | part | Markdown and one web page with its pictures inside, 200 pages in a file, larger spaces in parts: run "export", `a_big_space_is_exported_in_parts_and_erased_with_all_its_files`. PDF and Word wait for CR 8 |
+| 1 | Import | part | Markdown files, several at once: run "import" (221 ms), `markdown_files_become_pages_for_those_who_may_write`, `what_was_read_is_written_the_same_way`. Word waits for CR 8 |
 
 ## 2. The ten most frequent tasks
 
@@ -81,12 +81,12 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Task | Wiki | Confluence, steps in its help |
 | --- | --- | --- |
 | Create a page | 1 (`c`) | 2 (Create, Page), or a shortcut |
-| Publish | 1 | 2 (Publish, then Publish in the window) |
+| Publish | 30 | 37 | 65 | 74 |
 | Edit | 1 (`e`) | 1 (`e`) |
-| Comment | 4 (`m`, line, field, `Ctrl+Enter`) | not stated |
+| Comment | 17 | 18 | 44 | 50 |
 | Add a label | 2 (label button, `Enter`) | not stated |
 | Search and open | 2 (`/`, result) | 2 (`/`, result) |
-| Move a page | 1 drag, or Shift and an arrow key; 4 with the dialog | 4 (menu, Move, target, Move) |
+| Move a page | 28 | 52 | 33 | 36 |
 | Restore an old version | 4 (menu, History, Restore, confirm) | not stated |
 | Lock a page for one person | 4 (menu, Restrict, person, Save) | 4 or more (Share, access, Restricted, person) |
 | Restore from the trash | 2 (Trash in the side column, Restore) | 5 (menu, settings, Content, Trash, Restore), administrators only |
@@ -106,48 +106,50 @@ The comment needs one click too many, because the field does not take the focus 
 
 ## 4. Speed
 
-Measured on 2026-12-23 in the browser of a signed-in person, from sending the request until the whole answer had arrived, so the network on the machine and the check of the session count too. Release build of a.cloud (2f877ebd), PostgreSQL 16, 2 cores shared with the browser, one space with 10,000 published pages in three levels, 2,000 of them hidden from the member by restrictions. 15 calls each, in milliseconds: the middle one and the second slowest.
+Measured on 2026-12-23 in the browser of a signed-in person, from sending the request until the whole answer had arrived, so the network on the machine and the check of the session count too. Release build of a.cloud (2f877ebd), PostgreSQL 16, 2 cores shared with the browser, one space with 10,000 published pages in three levels, 2,000 of them hidden from the member by restrictions. 9 calls each for the administrator, 11 for the member, in milliseconds: the middle one and the second slowest. Measured again after the review of section 6 made the tree and the rights stricter. Opening a branch as administrator is from the round before.
 
 | | Administrator | | Member | |
 | --- | --- | --- | --- | --- |
 | | middle | slow | middle | slow |
-| Start | 52 | 58 | 32 | 36 |
-| Spaces | 35 | 39 | 17 | 19 |
-| Tree of the space | 31 | 38 | 29 | 37 |
-| Page | 63 | 77 | 89 | 96 |
-| Page with 20 child pages | 56 | 72 | 66 | 83 |
-| Editor | 36 | 41 | 55 | 60 |
-| History with comparison | 34 | 37 | 79 | **185** |
-| Search, common word | 66 | 79 | 63 | 69 |
-| Search, two words | 55 | 60 | 53 | 59 |
-| Search, one letter | 53 | 56 | 56 | 70 |
-| Search by label | 32 | 42 | 34 | 39 |
-| Settings, trash | 34 | 40 | 41 | 50 |
-| Open a branch | 17 | 25 | 24 | 26 |
-| Save a draft | 20 | 29 | 24 | 33 |
+| Start | 25 | 31 | 40 | 51 |
+| Spaces | 17 | 27 | 21 | 30 |
+| Tree of the space | 31 | 43 | 35 | 41 |
+| Page | 69 | 82 | 85 | 92 |
+| Page with 20 child pages | 58 | 61 | 86 | 101 |
+| Editor | 33 | 40 | 59 | 64 |
+| History with comparison | 32 | 34 | 60 | 65 |
+| Search, common word | 70 | 71 | 89 | 110 |
+| Search, two words | 56 | 64 | 56 | 65 |
+| Search, one letter | 68 | 70 | 63 | 80 |
+| Search by label | 26 | 31 | 44 | 47 |
+| Settings, trash | 28 | 35 | 43 | 59 |
+| Open a branch | 17 | 25 | 25 | 28 |
+| Save a draft | 16 | 19 | 23 | 26 |
 | Publish | 40 | 45 | 54 | 59 |
 | Comment | 17 | 20 | 31 | 35 |
-| Star, labels | 17 | 20 | 30 | 35 |
+| Star, labels | 14 | 28 | 28 | 36 |
 | Move a page | 25 | 29 | 42 | 49 |
-| Restrict a page with 20 below it (administrator), 500 below it (member) | 81 | 95 | 60 | 78 |
+| Restrict a page with 20 below it | 32 | 45 | 74 | 102 |
 
-First view, from the address until the page can be used: start 0.2 to 0.3 s, page 0.3 to 0.4 s; the slowest of all runs, straight after a restart, 1.7 s.
+First view, from the address until the page can be used: 0.2 s for the administrator, 0.3 to 0.4 s for the member (slowest 0.5 s). Straight after a restart 1 to 1.7 s, from the round before.
 
-**Not reached:** one history view in 15 took 185 ms, and the first view after a restart of the plugin takes longer than a second. A page view sends about 20 queries, and the platform checks the rights before each one.
+**Not reached:** every middle is below 100 ms, but single calls of the member are above it (page with child pages, common word, restricting: up to 110 ms), and the first view after a restart of the plugin takes longer than a second. A page view sends about 20 queries that take 25 ms together; the rest is the way between plugin and platform.
 
 ## 5. Looks
 
-Every screen was looked at in pictures: start, spaces, search, all pages, page, editor, history, trash, settings, export.
+Every screen was looked at in pictures: start, spaces, all pages, page, editor, history, search, trash, settings; export and import at 1440 light only.
 
 | | Light | Dark |
 | --- | --- | --- |
-| 1440 | all | all |
-| 768 | all, German | none since the change to the centred column |
-| 375 | start, page, editor, all pages | all, German |
+| 1440 | all | all, German |
+| 768 | all | all, German |
+| 375 | all | all, German |
 
-States: empty (trash, new page, templates), missing page, lost connection while writing and publishing.
+States: empty (trash, new page, templates), missing page, lost connection while writing and publishing, slow connection (the page before stays until the next one is there).
 
-Found this way and corrected: a raw "failed 0" when the connection was lost, saving that did not start again after a failed publish, cut lines in the comparison, exports without their pictures, numbered lists exported without numbers.
+Accessibility: axe-core (WCAG 2.1 A and AA) finds nothing on start, spaces, all pages, page, editor, history, search and trash at 1440 light. All controls there are reached with Tab and have a name, but for the divider of the side column, which belongs to a.cloud. Not tried with a real screen reader.
+
+Found this way and corrected: red and green in the comparison that were too pale to read, a raw "failed 0" when the connection was lost, saving that did not start again after a failed publish, cut lines in the comparison, exports without their pictures, numbered lists exported without numbers.
 
 ## 6. What a strict reviewer who prefers Confluence would say
 
@@ -157,6 +159,18 @@ Found this way and corrected: a raw "failed 0" when the connection was lost, sav
 - "I tick my tasks on the page." Not here yet: CR 3.
 - "Reading does not look exactly like writing." Title, column, tables and warnings are the same now; the success panel has the colour of a hint, and the editor keeps its tool bar above the text: CR 3.
 
+A strict reviewer also read the whole code without knowing its reasons and found 15 faults. All are corrected, most with a test in `tests/branches.rs`:
+
+- Moving or trashing a page took hidden pages below it along, and moving them to a space of one's own opened them. `nobody_takes_hidden_pages_along`
+- A page restored without the page above it lost the restriction of that page. `a_page_never_comes_back_without_the_restriction_from_above`
+- Deleting for good took archived pages below along. `archived_pages_are_not_deleted_with_the_page_above`
+- An archived space could still be changed. `an_archived_space_is_for_reading_only`
+- A first draft saved late hid a newer version; restoring a version deleted the own draft. `a_draft_remembers_the_version_it_was_written_on`
+- A few very long comments closed the page for everyone. `many_long_comments_never_close_a_page`
+- Exports ended after 200 pages without a word; large spaces could not be deleted. `a_big_space_is_exported_in_parts_and_erased_with_all_its_files`
+- A comment on a private page told its title to the person mentioned. `a_note_on_a_private_page_tells_nobody`
+- **Without a test of their own:** the nightly emptying of the trash failed on restricted pages (the test app does not refuse what the server refuses to jobs); two moves at the same moment could make a circle; more than 300 spaces; lost answers that looked like empty lists; typing after a refused discard.
+
 ## 7. Verdict
 
-Not finished. All functions of the former app but live updates work; the open lines of weight 3 wait for the platform.
+Not finished. All functions of the former app but live updates, PDF and Word work. What is open with weight 3 waits for the platform: writing together, live updates, comments from the selection, notifications in spaces open to everyone.

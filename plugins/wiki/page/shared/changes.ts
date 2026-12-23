@@ -2,10 +2,11 @@ import type { Doc } from '@a-cloud/ui'
 import type { DiffLine } from './types.ts'
 
 const lettered = (color: string | null) => ({ type: 'textStyle', attrs: { color, fontFamily: 'Inter Variable', fontSize: 10.5 } })
+const tinted = (color: string) => ({ type: 'highlight', attrs: { color } })
 const MARKS: Record<string, Doc['marks']> = {
   same: [lettered(null)],
-  added: [{ type: 'underline' }, lettered('#2a9158')],
-  removed: [{ type: 'strike' }, lettered('#d64a4a')],
+  added: [{ type: 'underline' }, tinted('#cdf0da'), lettered('#14532d')],
+  removed: [{ type: 'strike' }, tinted('#ffd6d6'), lettered('#7f1d1d')],
   skipped: [{ type: 'italic' }, lettered(null)],
 }
 
