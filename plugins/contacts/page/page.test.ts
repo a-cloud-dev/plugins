@@ -1,0 +1,75 @@
+import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
+import { expect, test } from 'vitest'
+import './index.tsx'
+import { NOTHING, type FrameData, type Row } from './shared/types.ts'
+
+const book = { id: 'b1', name: 'Contacts', description: '', colour: '#427bfa', role: 'owner' as const, owner: 'Anna', usual: true, count: 2, shares: [] }
+const frame: FrameData = { books: [book], labels: [{ name: 'Choir', count: 1 }], prefs: { sort: 'first', columns: ['email', 'phone'] }, loading: false, total: 2, undo: null }
+const row = (id: number, name: string): Row => ({ id, name, company: '', job: '', email: `${id}@example.com`, phone: '', city: '', labels: [], starred: id === 1, book: 'b1', birthday: '', photo: false })
+const query = { q: '', label: '', book: '', view: '', page: 0 }
+const found = { rows: [row(1, 'Ida Lund'), row(2, 'Tom Berg')], total: 2, page: 0, pages: 1, letters: [] }
+const fields = { ...NOTHING, name: 'Ida Lund', given: 'Ida', family: 'Lund', emails: [{ label: 'work', value: 'ida@example.com' }] }
+const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_write: true, fields, photo: false, updated_at: '2026-01-01T00:00:00Z', reference: 'r', damaged: false }
+
+const words = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').flatMap((node) => node.children).join(' ')
+
+const people = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found, ...changes })), visit })
+const edit = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', ...changes })), visit })
+
+test('the list shows names, starred people with a star, and columns', async () => {
+  const page = await people()
+  const table = page.find('Table', 'Contacts')
+  expect(table.props.rows.map((one) => one.id)).toEqual(['1', '2'])
+  expect(JSON.stringify(table.props.rows[0]?.cells[0])).toContain('star')
+  expect(table.props.columns.map((column) => column.key)).toEqual(['name', 'email', 'phone'])
+})
+
+test('selected people are deleted after a question', async () => {
+  const page = await people()
+  await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
+  await page.fire(page.find('Menu', 'More'), 'choose', 'delete')
+  await page.press(page.find('Button', 'Delete'))
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/delete', data: { ids: [1, 2] } })
+})
+
+test('an empty list helps to begin', async () => {
+  const page = await people({ found: { ...found, rows: [], total: 0 } })
+  expect(page.find('Empty', 'No contacts yet')).toBeTruthy()
+})
+
+test('editing sends only what changed, with the version that was read', async () => {
+  const page = await edit()
+  await page.fire(page.find('TextField', 'Job title'), 'change', 'Gardener')
+  await page.press(page.find('Button', 'Save'))
+  expect(page.visits[0]).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { job: 'Gardener' }, version: 'v1', force: false } })
+  expect(Object.keys((page.visits[0]?.data as { patch: object }).patch)).toEqual(['job'])
+})
+
+test('a change by somebody else is shown and can be overruled', async () => {
+  let first = true
+  const page = await edit({}, (visit) => {
+    if (visit.method !== 'put' || !first) return {}
+    first = false
+    return { errors: { conflict: 'job' } }
+  })
+  await page.fire(page.find('TextField', 'Job title'), 'change', 'Gardener')
+  await page.press(page.find('Button', 'Save'))
+  expect(words(page)).toContain('You both changed: Job title.')
+  await page.press(page.find('Button', 'Save my version'))
+  expect(page.visits.filter((visit) => visit.method === 'put').at(-1)).toMatchObject({ data: { force: true } })
+})
+
+test('what was searched for becomes a name, an email or a number', async () => {
+  const page = await edit({ person: null, name: 'Mira Holt' })
+  expect(page.find('TextField', 'First name').props.value).toBe('Mira')
+  const other = await edit({ person: null, name: 'mira@example.com' })
+  expect(other.find('TextField', 'Email').props.value).toBe('mira@example.com')
+})
+
+test('an undo asks the server and stays on the page', async () => {
+  const undo = { step: 's1', action: 'deleted', count: 1, name: 'Ida Lund' }
+  const page = await people({ frame: { ...frame, undo } }, (visit) => (visit.path === '/undo' ? { value: { restored: 1, skipped: 0 } } : {}))
+  expect(words(page)).toContain('Deleted Ida Lund')
+  await page.press(page.find('Button', 'Undo'))
+  expect(page.visits.map((visit) => visit.path)).toEqual(['/undo', '/'])
+})

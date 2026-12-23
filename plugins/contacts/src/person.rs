@@ -129,6 +129,26 @@ fn clashes(held: &Held, now: &Fields, edit: &Edit) -> Result<Vec<String>> {
     Ok(found.map(|(name, _)| name.clone()).collect())
 }
 
+fn named(patch: Patch) -> Patch {
+    let parts = [&patch.given, &patch.family, &patch.middle];
+    let Some(name) = patch
+        .name
+        .clone()
+        .filter(|_| parts.iter().all(|one| one.is_none()))
+    else {
+        return patch;
+    };
+    let (given, family) = vcard::split(&name);
+    Patch {
+        prefix: Some(String::new()),
+        given: Some(given),
+        middle: Some(String::new()),
+        family: Some(family),
+        suffix: Some(String::new()),
+        ..patch
+    }
+}
+
 fn try_edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
     let held = change::one(books, id)?;
     let book = books.by_mirror(held.mirror)?;
@@ -138,7 +158,7 @@ fn try_edit(books: &Books, id: Id, edit: &Edit) -> Result<Saved> {
     if !clashes.is_empty() {
         return Ok(Saved::Clash(clashes));
     }
-    vcard::apply(&mut node, edit.patch.clone(), Timestamp::now())?;
+    vcard::apply(&mut node, named(edit.patch.clone()), Timestamp::now())?;
     let data = match &edit.photo {
         Some(address) => {
             take_photo(&mut node, address)?;

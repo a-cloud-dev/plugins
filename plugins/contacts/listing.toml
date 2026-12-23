@@ -1,0 +1,38 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Contacts"
+de = "Kontakte"
+
+[summaries]
+en = "Everyone you know in one place, on every device."
+de = "Alle, die du kennst, an einem Ort und auf jedem Gerät."
+
+[descriptions]
+en = """
+Keep people with everything that belongs to them: phone numbers, email and postal addresses, messengers, birthdays, notes and a photo. Search finds a name, a company, a part of a number or a word from a note while you type.
+
+Sort people with labels, star the ones you need most, and change many contacts at once. The app finds duplicates, shows what a merged contact will look like, and keeps every detail.
+
+Nothing gets lost: undo a change with one key, return a single contact or all of them to an earlier time, and take deleted contacts out of the bin for 30 days.
+
+Share an address book with people or groups, to read or to edit. Bring contacts along from Google, Outlook or any vCard file and take them with you just as easily. Phones and computers stay up to date through your a.cloud account.
+"""
+de = """
+Halte Menschen mit allem fest, was zu ihnen gehört: Telefonnummern, E-Mail- und Postadressen, Messenger, Geburtstage, Notizen und ein Foto. Die Suche findet schon beim Tippen einen Namen, eine Firma, einen Teil einer Nummer oder ein Wort aus einer Notiz.
+
+Ordne Menschen mit Labels, markiere die wichtigsten und ändere viele Kontakte auf einmal. Die App findet Doppelte, zeigt vorher, wie der gemeinsame Kontakt aussieht, und behält jede Angabe.
+
+Nichts geht verloren: Mach eine Änderung mit einer Taste rückgängig, bring einen einzelnen Kontakt oder alle auf einen früheren Stand und hol gelöschte Kontakte 30 Tage lang aus dem Papierkorb.
+
+Teile ein Adressbuch mit Personen oder Gruppen, zum Lesen oder zum Bearbeiten. Bring Kontakte aus Google, Outlook oder jeder vCard-Datei mit und nimm sie genauso leicht wieder mit. Handys und Computer bleiben über dein a.cloud-Konto auf dem neuesten Stand.
+"""
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Contacts is a plugin of its own now, with labels, duplicates, history, a bin, import, export and shared address books."]
+de = ["Kontakte ist jetzt ein eigenes Plugin, mit Labels, Doppelten, Verlauf, Papierkorb, Import, Export und geteilten Adressbüchern."]

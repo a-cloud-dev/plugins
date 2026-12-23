@@ -26,6 +26,15 @@ fn a_contact_is_made_shown_changed_and_deleted() {
     assert_eq!(person["fields"]["name"], "Ada Berg");
     assert_eq!(person["fields"]["job"], "Pilot");
     assert_eq!(person["fields"]["company"], "Harbour Ltd");
+    kit.put(
+        &format!("/c/{id}"),
+        json!({"patch": {"name": "Ida Maria Lund"}}),
+    );
+    let fields = kit.person(id)["fields"].clone();
+    assert_eq!(
+        (&fields["given"], &fields["family"]),
+        (&json!("Ida Maria"), &json!("Lund"))
+    );
     assert_eq!(kit.post("/delete", json!({"ids": [id]})), Answer::Done);
     assert_eq!(kit.get(&format!("/c/{id}")), Answer::NotFound);
     assert!(kit.names("/").is_empty());

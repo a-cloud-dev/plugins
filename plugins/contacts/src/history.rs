@@ -13,7 +13,7 @@ use crate::vcard::{self, Node};
 use crate::{people, store};
 
 pub const KEPT: Duration = Duration::from_secs(30 * 86_400);
-const UNDO_FOR: Duration = Duration::from_secs(600);
+const UNDO_FOR: Duration = Duration::from_secs(180);
 const PER_PAGE: i64 = 50;
 const AT_ONCE: i64 = 50;
 

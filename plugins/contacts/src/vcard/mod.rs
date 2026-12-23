@@ -12,7 +12,7 @@ mod write;
 pub use adopt::adopt;
 pub use fields::{Address, Fields, Labeled, Patch, check_label};
 pub use line::Prop;
-pub use names::{composed, shown_name};
+pub use names::{composed, shown_name, split};
 pub use node::{Node, parse};
 pub use photo::{Picture, set_picture, take_picture};
 pub use read::{fields, first_text};

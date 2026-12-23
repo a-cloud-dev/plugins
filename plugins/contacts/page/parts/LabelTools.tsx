@@ -1,0 +1,54 @@
+import { Button, Dialog, Menu, NameField, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import type { Act } from '../shared/act.ts'
+import { count, fill } from '../shared/format.ts'
+import { listPath, withQuery } from '../shared/paths.ts'
+
+type Props = { name: string; count: number; act: Act }
+
+export function LabelTools({ name, count: held, act }: Props) {
+  const t = useT()
+  const visit = useVisit()
+  const [opened, open] = useState<'rename' | 'delete' | null>(null)
+  const rename = async (wanted: string) => {
+    if (wanted.trim() === '' || wanted === name) return open(null)
+    if (await act.quiet('put', '/labels', { from: name, name: wanted })) await visit('get', listPath({ label: wanted.trim() }))
+  }
+  const remove = async (contacts: boolean) => {
+    if (await act.quiet('delete', '/labels', { name, contacts })) await visit('get', '/')
+  }
+  const choose = (item: string) => {
+    if (item === 'export') return void visit('get', withQuery('/exchange', { label: name }))
+    open(item === 'rename' ? 'rename' : 'delete')
+  }
+  if (opened === 'rename') return <NameField label={t('label.rename')} initial={name} onSave={(wanted) => void rename(wanted)} onCancel={() => open(null)} />
+  return (
+    <>
+      <Menu
+        label={t('label.menu')}
+        icon="tag"
+        items={[
+          { id: 'rename', label: t('label.rename'), icon: 'edit' },
+          { id: 'export', label: t('export'), icon: 'download' },
+          { id: 'delete', label: t('label.delete'), icon: 'trash', danger: true, separator: true },
+        ]}
+        onChoose={choose}
+      />
+      <Dialog title={fill(t('label.delete.title'), { name })} open={opened === 'delete'} onClose={() => open(null)}>
+        <Stack gap={3}>
+          <Text>{t('label.delete.body')}</Text>
+          <Row gap={2} align="end" wrap>
+            <Button onPress={() => open(null)}>{t('cancel')}</Button>
+            {held > 0 ? (
+              <Button variant="danger" disabled={act.busy} onPress={() => void remove(true)}>
+                {fill(t('label.delete.both'), { n: count(t, held) })}
+              </Button>
+            ) : null}
+            <Button variant="filled" disabled={act.busy} onPress={() => void remove(false)}>
+              {t('label.delete.only')}
+            </Button>
+          </Row>
+        </Stack>
+      </Dialog>
+    </>
+  )
+}

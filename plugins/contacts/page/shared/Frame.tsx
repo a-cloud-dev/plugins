@@ -1,0 +1,132 @@
+import { Button, Hotkey, IconButton, NameField, NavAction, NavItem, NavSection, Page, ProgressBar, Row, Stack, Text, Toast, useEffect, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import type { Act } from './act.ts'
+import { asHex } from './colours.ts'
+import { count, fill } from './format.ts'
+import { listPath, withQuery } from './paths.ts'
+import { canWrite, type FrameData } from './types.ts'
+
+export type Place = 'all' | 'starred' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
+type Children = Parameters<typeof Page>[0]['children']
+type Props = { title: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; children?: Children }
+
+const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
+  { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
+  { at: 'exchange', icon: 'upload', to: '/exchange', key: 'nav.exchange' },
+  { at: 'history', icon: 'clock', to: '/history', key: 'nav.history' },
+  { at: 'bin', icon: 'trash', to: '/bin', key: 'nav.bin' },
+  { at: 'books', icon: 'settings', to: '/books', key: 'nav.books' },
+]
+
+function NewLabel({ frame, act, onClose }: Pick<Props, 'frame' | 'act'> & { onClose: () => void }) {
+  const t = useT()
+  const [problem, setProblem] = useState('')
+  const save = async (name: string) => {
+    if (name.trim() === '') return onClose()
+    if (frame.labels.some((label) => label.name.toLowerCase() === name.trim().toLowerCase())) return setProblem(t('label.exists'))
+    if (await act.run('post', '/labels', { name })) onClose()
+  }
+  return <NameField label={t('label.new')} placeholder={t('label.name')} problem={problem || undefined} onSave={(name) => void save(name)} onCancel={onClose} />
+}
+
+function LabelNav({ frame, at, chosen, onNew }: Pick<Props, 'frame' | 'at' | 'chosen'> & { onNew: () => void }) {
+  const t = useT()
+  return (
+    <NavSection title={t('nav.labels')} action={t('label.new')} onAction={onNew}>
+      {frame.labels.map((label) => (
+        <NavItem key={label.name} label={label.name} icon="tag" to={listPath({ label: label.name })} active={at === 'label' && chosen === label.name} />
+      ))}
+    </NavSection>
+  )
+}
+
+function Keys({ frame }: { frame: FrameData }) {
+  const t = useT()
+  const visit = useVisit()
+  const go = (path: string) => () => void visit('get', path)
+  return (
+    <>
+      {frame.books.some(canWrite) ? <Hotkey keys="c" label={t('person.new')} onPress={go('/new')} /> : null}
+      <Hotkey keys="g c" label={t('nav.all')} onPress={go('/')} />
+      <Hotkey keys="g s" label={t('nav.starred')} onPress={go('/?view=starred')} />
+      <Hotkey keys="g m" label={t('nav.merge')} onPress={go('/merge')} />
+      <Hotkey keys="g b" label={t('nav.bin')} onPress={go('/bin')} />
+    </>
+  )
+}
+
+const LONG_WAIT = 200
+
+function Loading({ frame, here }: { frame: FrameData; here: string }) {
+  const t = useT()
+  const visit = useVisit()
+  useEffect(() => {
+    if (!frame.loading) return
+    const timer = setTimeout(() => void visit('get', here, undefined, { background: true }), LONG_WAIT)
+    return () => clearTimeout(timer)
+  }, [frame])
+  if (!frame.loading) return null
+  return (
+    <Stack gap={1}>
+      <Text tone="muted">{fill(t('loading.first'), { n: count(t, frame.total) })}</Text>
+      <ProgressBar value={1 - 1 / (1 + frame.total / 1000)} label={t('loading')} />
+    </Stack>
+  )
+}
+
+function UndoLine({ frame, act, here }: { frame: FrameData; act: Act; here: string }) {
+  const t = useT()
+  const visit = useVisit()
+  const { undo } = frame
+  const [closed, close] = useState('')
+  if (!undo || closed === undo.step) return null
+  const what = undo.count === 1 && undo.name !== '' ? undo.name : fill(t('people.many'), { n: count(t, undo.count) })
+  const back = async () => {
+    const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))
+    if (done) await visit('get', undo.action === 'created' && here.startsWith('/c/') ? '/' : here)
+  }
+  return (
+    <Row gap={2} wrap>
+      <Text tone="muted">{fill(t(`did.${undo.action}`), { what })}</Text>
+      <Button variant="text" disabled={act.busy} onPress={() => void back()}>
+        {t('undo')}
+      </Button>
+      <IconButton icon="close" label={t('hide')} onPress={() => close(undo.step)} />
+      <Hotkey keys="z" label={t('undo')} onPress={() => void back()} />
+    </Row>
+  )
+}
+
+export function Frame({ title, frame, at, act, here, chosen = '', readable = false, children }: Props) {
+  const t = useT()
+  const visit = useVisit()
+  const [naming, setNaming] = useState(false)
+  const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
+  return (
+    <Page title={title} width={readable ? 'readable' : 'full'}>
+      {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
+      <NavSection>
+        <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} />
+        <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
+      </NavSection>
+      <LabelNav frame={frame} at={at} chosen={chosen} onNew={() => setNaming(true)} />
+      {frame.books.length > 1 ? (
+        <NavSection title={t('nav.books')}>
+          {frame.books.map((book) => (
+            <NavItem key={book.id} label={book.role === 'owner' ? book.name : `${book.name} (${book.owner})`} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} />
+          ))}
+        </NavSection>
+      ) : null}
+      <NavSection title={t('nav.tools')}>
+        {TOOLS.map((tool) => (
+          <NavItem key={tool.at} label={t(tool.key)} icon={tool.icon} to={tool.to} active={at === tool.at} />
+        ))}
+      </NavSection>
+      {naming ? <NewLabel frame={frame} act={act} onClose={() => setNaming(false)} /> : null}
+      <Loading frame={frame} here={here} />
+      <UndoLine frame={frame} act={act} here={here} />
+      {children}
+      {act.message === '' ? null : <Toast message={act.message} />}
+      <Keys frame={frame} />
+    </Page>
+  )
+}

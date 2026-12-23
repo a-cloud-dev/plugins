@@ -1,0 +1,6 @@
+{
+  "name": "Contacts",
+  "icon": "people",
+  "nav": [],
+  "surfaces": { "photo": { "script": "photo.js" } }
+}
