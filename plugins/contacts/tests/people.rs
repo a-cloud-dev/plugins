@@ -166,7 +166,7 @@ fn a_photo_is_kept_shown_and_removed() {
         "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
     let mut kit = Kit::start();
     let answer = kit.post("/c", json!({"fields": {"name": "Ida Lund"}, "photo": DOT}));
-    assert!(matches!(answer, Answer::Redirect(_)), "{answer:?}");
+    assert!(matches!(answer, Answer::Data(_)), "{answer:?}");
     let id = kit.id("Ida Lund");
     let path = format!("/c/{id}");
     let Answer::Page(screen) = kit.get(&path) else {

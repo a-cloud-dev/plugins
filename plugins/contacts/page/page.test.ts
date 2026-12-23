@@ -18,6 +18,10 @@ const person = { id: 1, version: 'v1', book: 'b1', book_name: 'Contacts', can_wr
 
 const words = (page: Awaited<ReturnType<typeof openPage>>) => page.all('Text').flatMap((node) => node.children).join(' ')
 
+const told = (page: Awaited<ReturnType<typeof openPage>>) => JSON.stringify(['Toast', 'Callout', 'Banner', 'Form', 'Text'].flatMap((type) => page.all(type as 'Text')))
+
+const written = (page: Awaited<ReturnType<typeof openPage>>) => page.visits.filter((visit) => visit.method !== 'get')
+
 const people = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'People', data: JSON.parse(JSON.stringify({ frame, query, found, ...changes })), visit })
 const edit = (changes: object = {}, visit?: (visit: Visit) => Reply) => openPage({ view: 'EditPerson', data: JSON.parse(JSON.stringify({ frame, person, label: '', book: '', name: '', ...changes })), visit })
 
@@ -34,7 +38,7 @@ test('selected people are deleted after a question', async () => {
   await page.fire(page.find('Table', 'Contacts'), 'select', ['1', '2'])
   await page.fire(page.find('Menu', 'More'), 'choose', 'delete')
   await page.press(page.find('Button', 'Delete'))
-  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/delete', data: { ids: [1, 2] } })
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/delete', data: { ids: [1, 2] } })
 })
 
 test('an empty list helps to begin', async () => {
@@ -98,7 +102,7 @@ test('notes open for writing only when asked, and labels stand under the name', 
   expect(page.all('Tag').map((tag) => tag.props.label)).toEqual(['Choir'])
   await page.press(page.find('Button', '+ Notes'))
   await page.fire(page.find('TextField', 'Notes'), 'commit', 'Plays the viola')
-  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { notes: 'Plays the viola' } } })
+  expect(written(page).at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { notes: 'Plays the viola' } } })
 })
 
 test('a right this version does not know is shown and cannot be chosen', async () => {
@@ -115,7 +119,7 @@ const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', addre
 test('other contacts are saved with name and address', async () => {
   const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
   await page.fire(page.find('Table', 'Other contacts'), 'action', { row: 'tom@example.com', action: 'save' })
-  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/many', data: { text: 'Berg  Tom <tom@example.com>' } })
+  expect(written(page).at(-1)).toMatchObject({ method: 'post', path: '/many', data: { text: 'Berg  Tom <tom@example.com>' } })
 })
 
 test('without leave to read the mail the page says so', async () => {
@@ -137,4 +141,36 @@ test('columns keep the order a person gives them', async () => {
   expect(moved(['email', 'phone'], ['email'], null)).toEqual(['phone', 'email'])
   const page = await people({ frame: { ...frame, prefs: { sort: 'first', columns: ['phone', 'email'] } } })
   expect(page.find('Table', 'Contacts').props.columns.map((column) => column.key)).toEqual(['name', 'phone', 'email'])
+})
+
+test('no sequence of keys ends with a key that means something alone', async () => {
+  const page = await people()
+  const keys = page.all('Hotkey').map((node) => node.props.keys)
+  const alone = keys.filter((key) => !key.includes(' '))
+  expect(keys.filter((key) => key.includes(' ')).filter((key) => alone.includes(key.split(' ')[1] ?? ''))).toEqual([])
+})
+
+const offline = (visit: Visit): Reply => (visit.method === 'get' ? {} : { errors: { call: 'failed 0' } })
+
+test('without a connection nothing typed is lost and nothing is called saved', async () => {
+  const page = await edit({ person: null, name: 'Nora Reed' }, offline)
+  await page.fire(page.find('TextField', 'Job title'), 'change', 'Gardener')
+  await page.press(page.find('Button', 'Save'))
+  expect(page.visits).toHaveLength(1)
+  expect(page.find('TextField', 'Job title').props.value).toBe('Gardener')
+  expect(told(page)).toContain(en['failed.offline'])
+})
+
+test('a note that could not be saved stays open with its text', async () => {
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: { ...fields, notes: 'Old' } } })), visit: offline })
+  await page.fire(page.find('Section', 'Notes'), 'action', 'edit')
+  await page.fire(page.find('TextField', 'Notes'), 'commit', 'New words')
+  expect(page.find('TextField', 'Notes').props.value).toBe('New words')
+  expect(told(page)).toContain(en['failed.offline'])
+})
+
+test('a right that is gone is named', async () => {
+  const page = await people({}, (visit) => (visit.method === 'get' ? {} : { errors: { call: 'failed 403' } }))
+  await page.fire(page.find('Table', 'Contacts'), 'action', { id: '2', action: 'star' })
+  expect(told(page)).toContain(en['failed.right'])
 })

@@ -1,11 +1,11 @@
-import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Form, Hotkey, Menu, MultiSelectField, Row, Select, Stack, StatusChip, Tabs, Text, useCall, useState, useT, useVisit } from '@a-cloud/ui'
 import { FieldSet } from '../parts/Fields.tsx'
 import { Many } from '../parts/Many.tsx'
 import { PhotoField } from '../parts/PhotoField.tsx'
 import { AddField } from '../parts/Rows.tsx'
 import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
-import { useAct } from '../shared/act.ts'
+import { reasonOf, useAct } from '../shared/act.ts'
 import { EXTRAS, cleaned, filled, heading, isEmpty, patchOf, started, type Extra } from '../shared/draft.ts'
 import { fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
@@ -21,6 +21,7 @@ function useDraft({ person, label, book, name, frame }: EditPersonData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
+  const call = useCall()
   const [before] = useState(person?.fields ?? started(name, label))
   const [version] = useState(person?.version ?? '')
   const [fields, setFields] = useState(prepared(before))
@@ -30,23 +31,24 @@ function useDraft({ person, label, book, name, frame }: EditPersonData) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const back = person ? `/c/${person.id}` : withQuery('/', { label })
-  const send = async (force: boolean, more: boolean) => {
-    const errors = person
-      ? await visit('put', `/c/${person.id}`, { patch: patchOf(before, fields), photo, version, force })
-      : await visit('post', '/c', { fields: cleaned(fields), photo, book: target, more })
+  const send = async (force: boolean) => {
+    const { data, errors } = person
+      ? await call('put', `/c/${person.id}`, { patch: patchOf(before, fields), photo, version, force })
+      : await call('post', '/c', { fields: cleaned(fields), photo, book: target })
     setClash(errors.conflict?.split(',') ?? [])
-    const [failure] = Object.values(errors)
+    const failure = reasonOf(t, errors)
     setError(errors.conflict === undefined ? (failure ?? '') : '')
-    return failure === undefined
+    return failure === undefined ? { made: data } : null
   }
   const save = async (force = false, more = false) => {
     if (busy) return
     if (isEmpty(fields)) return setError(t('person.empty'))
     setBusy(true)
-    const done = await send(force, more)
+    const sent = await send(force)
     setBusy(false)
-    if (!done) return
+    if (sent === null) return
     if (person) return void visit('get', back)
+    if (!more) return void visit('get', `/c/${sent.made}`)
     act.say(fill(t('person.created'), { name: heading(fields) }))
     setFields(prepared(started('', label)))
     setPhoto(null)

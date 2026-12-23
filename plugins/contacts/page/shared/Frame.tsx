@@ -47,8 +47,8 @@ function Keys({ frame }: { frame: FrameData }) {
   return (
     <>
       {frame.books.some(canWrite) ? <Hotkey keys="c" label={t('person.new')} onPress={go('/new')} /> : null}
-      <Hotkey keys="g c" label={t('nav.all')} onPress={go('/')} />
-      <Hotkey keys="g s" label={t('nav.starred')} onPress={go('/?view=starred')} />
+      <Hotkey keys="g l" label={t('nav.all')} onPress={go('/')} />
+      <Hotkey keys="g t" label={t('nav.starred')} onPress={go('/?view=starred')} />
       <Hotkey keys="g m" label={t('nav.merge')} onPress={go('/merge')} />
       <Hotkey keys="g b" label={t('nav.bin')} onPress={go('/bin')} />
     </>
@@ -121,6 +121,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
   const t = useT()
   const visit = useVisit()
   const [naming, setNaming] = useState(false)
+  act.place.current = here
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
     <Page title={title} width={readable ? 'readable' : 'full'}>

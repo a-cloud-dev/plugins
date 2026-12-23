@@ -89,7 +89,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| `/`, `j` `k`, `x`, `a`, open, save with `mod+enter`, `z`, Escape, list with `?` [6174430] | 2 | equal | B. The arrow keys do not move in the list, `j` and `k` do. In addition `c`, `e`, `s`, `g c`, `g s`, `g m`, `g b` |
+| `/`, `j` `k`, `x`, `a`, open, save with `mod+enter`, `z`, Escape, list with `?` [6174430] | 2 | equal | B. The arrow keys do not move in the list, `j` and `k` do. In addition `c`, `e`, `s`, `g l`, `g t`, `g m`, `g b` |
 
 ## Clearly better
 
@@ -143,6 +143,10 @@ Two are above 100 ms. Merge suggestions compare 32,540 keys at every visit. Labe
 
 ## Checked
 
-`acloud-plugin check`, `test` (66 tests against PostgreSQL 17) and `build` are green, 19 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`acloud-plugin check`, `test` (66 tests against PostgreSQL 17) and `build` are green, 23 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
-Still open: pictures of loading and error states and a run with a screen reader.
+Still open: pictures of the loading state and a run with a screen reader.
+
+**Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
+
+**Names for a screen reader (B).** On 11 pages every button, link, field and frame has a name, every page has one heading of the first level, one main part and its language. This is a check of the markup, not a run with a screen reader.

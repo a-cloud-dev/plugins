@@ -4,7 +4,7 @@ import type { Fields, FrameData, Person } from '../shared/types.ts'
 
 type Props = { frame: FrameData; person: Person; act: Act }
 
-const saving = (person: Person, act: Act) => (patch: Partial<Fields>) => void act.run('put', `/c/${person.id}`, { patch, version: person.version })
+const saving = (person: Person, act: Act) => (patch: Partial<Fields>) => act.run('put', `/c/${person.id}`, { patch, version: person.version })
 
 export function Labels({ frame, person, act }: Props) {
   const t = useT()
@@ -19,7 +19,7 @@ export function Labels({ frame, person, act }: Props) {
       ))}
       {canChange ? (
         <Popover label={t(labels.length === 0 ? 'label.add' : 'nav.labels')}>
-          <MultiSelectField label={t('nav.labels')} values={labels.slice(0, 100)} options={names.slice(0, 500).map((name) => ({ value: name, label: name }))} onChange={(next) => saving(person, act)({ labels: next })} />
+          <MultiSelectField label={t('nav.labels')} values={labels.slice(0, 100)} options={names.slice(0, 500).map((name) => ({ value: name, label: name }))} onChange={(next) => void saving(person, act)({ labels: next })} />
         </Popover>
       ) : null}
       {person.can_write ? null : <StatusChip label={t('readonly')} />}
@@ -30,6 +30,7 @@ export function Labels({ frame, person, act }: Props) {
 export function Notes({ person, act }: Omit<Props, 'frame'>) {
   const t = useT()
   const [writing, write] = useState(false)
+  const [draft, keep] = useState<string | null>(null)
   const { notes } = person.fields
   if (!writing && notes === '')
     return person.can_write ? (
@@ -49,9 +50,11 @@ export function Notes({ person, act }: Omit<Props, 'frame'>) {
         </Stack>
       </Section>
     )
-  const save = (next: string) => {
+  const save = async (next: string) => {
+    keep(next)
+    if (next !== notes && !(await saving(person, act)({ notes: next }))) return
+    keep(null)
     write(false)
-    if (next !== notes) saving(person, act)({ notes: next })
   }
-  return <TextField label={t('field.notes')} multiline autoFocus value={notes} onCommit={save} />
+  return <TextField label={t('field.notes')} multiline autoFocus value={draft ?? notes} onCommit={(next) => void save(next)} />
 }

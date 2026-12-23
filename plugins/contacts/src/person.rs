@@ -27,7 +27,6 @@ pub struct Draft {
     pub fields: Fields,
     pub photo: Option<String>,
     pub book: String,
-    pub more: bool,
 }
 
 pub enum Saved {

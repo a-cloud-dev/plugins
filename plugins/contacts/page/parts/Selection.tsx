@@ -75,7 +75,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
     const [action, book] = item.split(':', 2)
     if (action === 'delete' || action === 'mail') return open(action)
     if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
-    if (action === 'export') return void act.run('post', '/export', { ids, format: book })
+    if (action === 'export') return void act.go('/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
   const items = entries(t, canMove ? others : [])

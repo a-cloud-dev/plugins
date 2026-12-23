@@ -130,12 +130,7 @@ mod handlers {
 
     #[post("/c")]
     fn create(input: Json<Draft>) -> Result<Answer> {
-        let id = person::create(&Books::load()?, &input)?;
-        Ok(if input.more {
-            done()
-        } else {
-            redirect(format!("/c/{id}"))
-        })
+        data(&person::create(&Books::load()?, &input)?)
     }
 
     #[put("/c/{id}")]

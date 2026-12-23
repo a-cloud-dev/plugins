@@ -1,6 +1,9 @@
 export const en: Record<string, string> = {
   locale: 'en',
   loading: 'Loading',
+  'failed.offline': 'No connection. Try again.',
+  'failed.right': 'You may not do this any more.',
+  'failed.gone': 'This is not there any more.',
   failed: 'That did not work. Please try again.',
   'loading.first': 'Your contacts are being read for the first time. {n} so far.',
   'nav.all': 'Contacts',

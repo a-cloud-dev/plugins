@@ -85,10 +85,8 @@ impl Kit {
 
     #[track_caller]
     pub fn create_in(&mut self, book: &str, fields: Value) -> i64 {
-        match self.post("/c", json!({"fields": fields, "book": book})) {
-            Answer::Redirect(to) => to.trim_start_matches("/c/").parse().expect("an id"),
-            other => panic!("the contact was not made: {other:?}"),
-        }
+        let made = value(self.post("/c", json!({"fields": fields, "book": book})));
+        made.as_i64().expect("an id")
     }
 
     #[track_caller]

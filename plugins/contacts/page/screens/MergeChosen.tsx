@@ -27,7 +27,7 @@ export function MergeChosen({ frame, group }: MergeChosenData) {
   const shown: Fields = { ...result, ...Object.fromEntries(SINGLE.map((name) => [name, valueOf(name)])) }
   const books = members.filter((member, at) => members.findIndex((other) => other.book === member.book) === at)
   const ids = members.map((member) => member.id)
-  const merge = () => void act.run('post', '/merge/chosen', { ids, keep: keep === '' ? null : Number(keep), choose })
+  const merge = () => void act.go('/merge/chosen', { ids, keep: keep === '' ? null : Number(keep), choose })
   return (
     <Frame title={t('merge.title')} heading={fill(t('merge.count'), { n: members.length })} frame={frame} at="merge" act={act} here={withQuery('/merge/chosen', { ids: ids.join(',') })} readable>
       <Bar>

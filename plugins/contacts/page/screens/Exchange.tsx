@@ -41,7 +41,7 @@ function Export({ frame, label, book }: ExchangeData) {
   const run = () => {
     const [kind, ...rest] = source.split(':')
     const value = rest.join(':')
-    void act.run('post', '/export', { format, label: kind === 'label' ? value : '', book: kind === 'book' ? value : '' })
+    void act.go('/export', { format, label: kind === 'label' ? value : '', book: kind === 'book' ? value : '' })
   }
   return (
     <Section title={t('export')} hint={t('export.hint')}>

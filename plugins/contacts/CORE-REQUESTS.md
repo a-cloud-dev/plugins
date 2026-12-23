@@ -78,6 +78,8 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 ## 13. Small ones
 
+- **Fault:** a sequence loses against a single key with the same last letter. With `c` and `g c` on one page, `g` then `c` runs `c`; with `s` and `g s` it starred a contact instead of opening a page. `useHotkeyDispatcher` takes the first match of the list; a waiting sequence should win. Until then this app uses last letters that stand for nothing alone.
+- `Hotkey` with `escape` does nothing while a field has the focus, so a form cannot be left by a key while typing. Wanted: `global` for keys of a plugin, as for `mod+enter`, or the first `escape` leaves the field.
 - Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.
 - `useLocale()` for dates, instead of finding the language through a text.
 - `Table` drops its columns one after the other as the room gets less, the last ones first. Today they all go at once on a phone, and on a tablet of 768 pixels the actions at the end of a row are reached only by scrolling sideways.
@@ -86,3 +88,37 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - A list that loads its next rows while scrolling, as an alternative to pages.
 - Lossless reading and writing of vCard in the SDK, beside `acloud::collections`. This plugin has its own in `src/vcard/`; a mail plugin will need the same.
 - `index` on an expression or on `jsonb`, for search over 10,000 rows without reading each.
+
+## Things
+
+For the one way of working together that comes with a later pair (`agents/GO.md`, news of 2026-12-23, 12:00). No bridges to single apps are built here until then.
+
+**Kinds of things this app has**
+
+| Kind | A card shows |
+| --- | --- |
+| Contact | Photo or initials, name, job and company, first mail address and first phone number, labels; for somebody without the right to read it only "a contact" |
+| Label | Name, how many contacts carry it; it stands for all of them when a mail, an event or a file is given to it |
+| Address book | Name, colour, how many contacts, whose it is and with whom it is shared |
+
+**Buttons this app puts on things of others**
+
+- On a person or a bare mail address (sender of a mail, guest of an event, member of a chat): "Save as contact", or "Open contact" when the address is known already.
+- On a vCard file (mail attachment, Drive): "Import contacts".
+- On a mail: "Save everyone in this mail".
+
+**What this app wants from others, on a contact**
+
+- "Write a mail", "Start a chat", "Call", "Plan a meeting" on the person, and the first of these on a label and on several chosen contacts.
+
+**Slots the pages offer**
+
+| Slot | About | Where | Size |
+| --- | --- | --- | --- |
+| `contact.actions` | one contact | under the name, beside Email, Call and Map | buttons in one line |
+| `contact.activity` | one contact with all its mail addresses and numbers | below the notes, where the recent mails stand now | full width of the page, up to 5 rows and a link "all" per app |
+| `contact.facts` | one contact | below "About" | lines of name and value |
+| `selection.actions` | up to 5000 chosen contacts | menu of the selection | menu entries |
+| `label.actions` | one label | menu of the label | menu entries |
+
+`contact.activity` would replace the recent mails this app reads itself today through `src/mailbox.rs`: next meetings, shared files and open tasks with a person belong in the same place.
