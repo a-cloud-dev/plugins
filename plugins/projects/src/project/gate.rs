@@ -3,7 +3,6 @@ use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::fail;
-use crate::issue::create::start_status;
 use crate::issue::history::Changes;
 use crate::issue::watch;
 use crate::names::Names;
@@ -163,11 +162,15 @@ impl Gate {
         })
     }
 
-    pub fn pass(&self, issue: &mut Issue, changes: &mut Changes) -> Result<()> {
+    pub fn lets_in(&self, issue: &Issue) -> Result<()> {
         if !self.admits(issue)? {
             return Err(refusal(&self.who));
         }
-        demand(issue, &self.needs, &[])?;
+        demand(issue, &self.needs, &[])
+    }
+
+    pub fn pass(&self, issue: &mut Issue, changes: &mut Changes) -> Result<()> {
+        self.lets_in(issue)?;
         self.hand_over(issue, changes)
     }
 
@@ -187,32 +190,6 @@ impl Gate {
         issue.assignee_id = to;
         Ok(())
     }
-}
-
-pub fn enter(issue: &Issue) -> Result<()> {
-    let start = start_status(issue.project_id, None)?;
-    if start.id.get() == issue.status_id {
-        return Ok(());
-    }
-    let ways = Transition::query()
-        .filter(Transition::PROJECT_ID.eq(issue.project_id))
-        .filter(Transition::TO_STATUS_ID.eq(issue.status_id))
-        .all()?;
-    let mut refused = None;
-    for way in ways {
-        let Some(gate) = way.gate else {
-            return Ok(());
-        };
-        let answer = match gate.admits(issue)? {
-            true => demand(issue, &gate.needs, &[]),
-            false => Err(refusal(&gate.who)),
-        };
-        match answer {
-            Ok(()) => return Ok(()),
-            Err(error) => refused = refused.or(Some(error)),
-        }
-    }
-    refused.map_or(Ok(()), Err)
 }
 
 fn checked(project: i64, gate: Gate) -> Result<Gate> {

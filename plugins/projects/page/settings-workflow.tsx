@@ -1,13 +1,14 @@
-import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, TextField, useState } from '@a-cloud/ui'
-import { statusSignal, useText } from './model.ts'
+import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { statusSignal, typeMark, useText } from './model.ts'
 import { AddName } from './settings-parts.tsx'
+import { Steps } from './settings-steps.tsx'
 import type { SettingsProps } from './settings.tsx'
 import type { Column } from './types.ts'
 
 const CATEGORIES = ['todo', 'progress', 'done'] as const
 const MOST_COLUMNS = 20
 
-export function Statuses({ config, change }: SettingsProps) {
+function Statuses({ config, change }: SettingsProps) {
   const t = useText()
   const [category, setCategory] = useState('todo')
   const [opened, setOpened] = useState<number | null>(null)
@@ -47,16 +48,19 @@ export function Statuses({ config, change }: SettingsProps) {
   )
 }
 
-export function Transitions({ config, change }: SettingsProps) {
+type StepsProps = Pick<SettingsProps, 'config' | 'change'> & { typeId: number | null }
+
+function Transitions({ config, change, typeId }: StepsProps) {
   const t = useText()
+  const ways = config.transitions.filter((transition) => transition.typeId === typeId)
   const rows = [{ id: null, name: t('prj.settings.anyStatus') }, ...config.statuses]
-  const targets = (from: number | null) => config.transitions.filter((transition) => transition.fromStatusId === from).map((transition) => String(transition.toStatusId))
+  const targets = (from: number | null) => ways.filter((transition) => transition.fromStatusId === from).map((transition) => String(transition.toStatusId))
   const set = async (from: number | null, wanted: string[]) => {
     const held = targets(from)
     const added = wanted.find((id) => !held.includes(id))
-    const removed = config.transitions.find((transition) => transition.fromStatusId === from && !wanted.includes(String(transition.toStatusId)))
+    const removed = ways.find((transition) => transition.fromStatusId === from && !wanted.includes(String(transition.toStatusId)))
     const status = config.statuses.find((entry) => String(entry.id) === added)
-    if (status) await change({ action: 'addTransition', name: status.name, fromStatusId: from, toStatusId: status.id })
+    if (status) await change({ action: 'addTransition', name: status.name, typeId, fromStatusId: from, toStatusId: status.id })
     if (removed) await change({ action: 'removeTransition', id: removed.id })
   }
   return (
@@ -74,6 +78,39 @@ export function Transitions({ config, change }: SettingsProps) {
         ))}
       </Properties>
     </Section>
+  )
+}
+
+export function Workflow(props: SettingsProps) {
+  const t = useText()
+  const { config, change } = props
+  const [chosen, setChosen] = useState('')
+  const type = config.types.find((entry) => String(entry.id) === chosen)
+  const isOwn = (id: number) => config.transitions.some((transition) => transition.typeId === id)
+  const types = [{ value: '', label: t('prj.workflow.shared') }, ...config.types.map((entry) => ({ value: String(entry.id), label: isOwn(entry.id) ? t('prj.workflow.own', { type: entry.name }) : entry.name, mark: typeMark(entry) }))]
+  const separate = (own: boolean) => void change({ action: 'ownWorkflow', typeId: type?.id, own })
+  const typeId = type?.id ?? null
+  return (
+    <Stack gap={6}>
+      <Statuses {...props} />
+      <Stack gap={3}>
+        <Row gap={2} wrap>
+          <Select label={t('prj.workflow.of')} value={chosen} options={types} onChange={setChosen} />
+        </Row>
+        {type && !isOwn(type.id) ? (
+          <Row gap={2} wrap>
+            <Text tone="muted">{t('prj.workflow.uses', { type: type.name })}</Text>
+            <Button variant="outlined" onPress={() => separate(true)}>{t('prj.workflow.separate')}</Button>
+          </Row>
+        ) : (
+          <Stack key={chosen} gap={6}>
+            <Transitions config={config} change={change} typeId={typeId} />
+            <Steps config={config} change={change} typeId={typeId} />
+            {type ? <Row gap={2}><Button variant="outlined" onPress={() => separate(false)}>{t('prj.workflow.join')}</Button></Row> : null}
+          </Stack>
+        )}
+      </Stack>
+    </Stack>
   )
 }
 

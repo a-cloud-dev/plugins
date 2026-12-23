@@ -3,8 +3,8 @@ use acloud::prelude::*;
 use super::{Loaded, fields, history, load};
 use crate::access::{self, Level};
 use crate::input::nullable;
-use crate::project::config;
-use crate::tables::{Board, BoardColumn, ColumnStatus, Issue, Sprint, Status, Transition};
+use crate::project::{config, workflow};
+use crate::tables::{Board, BoardColumn, ColumnStatus, Issue, Sprint, Status};
 use crate::{dates, fail, rank, rules, signals};
 
 #[acloud::data]
@@ -19,22 +19,6 @@ pub struct MoveTo {
     pub after_id: Option<i64>,
 }
 
-fn way(project: i64, from: i64, to: i64) -> Result<Transition> {
-    let found = Transition::query()
-        .filter(Transition::PROJECT_ID.eq(project))
-        .filter(Transition::TO_STATUS_ID.eq(to))
-        .all()?;
-    let fitting = found
-        .into_iter()
-        .filter(|t| t.from_status_id.is_none_or(|s| s == from));
-    fitting.max_by_key(|t| t.from_status_id).ok_or_else(|| {
-        fail::invalid(
-            "This transition is not allowed.",
-            "Dieser Übergang ist nicht erlaubt.",
-        )
-    })
-}
-
 fn set_status(
     issue: &mut Issue,
     to: i64,
@@ -44,7 +28,7 @@ fn set_status(
         return Ok(None);
     }
     let target = crate::project::change::status_of(issue.project_id, to)?;
-    if let Some(gate) = way(issue.project_id, issue.status_id, to)?.gate {
+    if let Some(gate) = workflow::way(issue, to)?.gate {
         gate.pass(issue, changes)?;
     }
     let old = Status::get(Id::from(issue.status_id))?;

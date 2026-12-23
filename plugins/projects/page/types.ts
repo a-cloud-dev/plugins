@@ -45,7 +45,7 @@ export type SecurityLevel = { id: number; name: string; standard: boolean; least
 export type Config = {
   types: IssueType[]
   statuses: Status[]
-  transitions: { id: number; name: string; fromStatusId: number | null; toStatusId: number; gate: Gate | null }[]
+  transitions: { id: number; typeId: number | null; name: string; fromStatusId: number | null; toStatusId: number; gate: Gate | null }[]
   columns: Column[]
   components: { id: number; name: string }[]
   versions: { id: number; name: string; released: boolean; archived: boolean }[]

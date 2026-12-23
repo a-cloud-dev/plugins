@@ -1,5 +1,5 @@
 {
-  "migration": 12,
+  "migration": 13,
   "floor": 5,
   "tables": [
     {
@@ -1523,6 +1523,15 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "type_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": "issue_type",
+          "on_delete": "cascade"
         },
         {
           "name": "name",

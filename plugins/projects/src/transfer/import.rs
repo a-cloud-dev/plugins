@@ -120,7 +120,7 @@ struct Reading<'a> {
     sheet: Sheet,
     types: Vec<IssueType>,
     statuses: Vec<Status>,
-    start: Status,
+    starts: HashMap<i64, Status>,
     people: HashMap<String, Option<String>>,
     notes: Vec<ImportNote>,
 }
@@ -154,7 +154,16 @@ impl Reading<'_> {
         Ok(found)
     }
 
-    fn status(&mut self, row: usize) -> Status {
+    fn start(&mut self, kind: i64) -> Result<Status> {
+        if let Some(status) = self.starts.get(&kind) {
+            return Ok(status.clone());
+        }
+        let status = create::start_status(self.project.id.get(), Some(kind), None)?;
+        self.starts.insert(kind, status.clone());
+        Ok(status)
+    }
+
+    fn status(&mut self, row: usize, start: &Status) -> Status {
         let name = self.sheet.read(row, "status").to_owned();
         let known = self
             .statuses
@@ -163,7 +172,6 @@ impl Reading<'_> {
         if let Some(status) = known {
             return status.clone();
         }
-        let start = self.start.clone();
         if !name.is_empty() {
             self.note(
                 row,
@@ -174,14 +182,15 @@ impl Reading<'_> {
                 ),
             );
         }
-        start
+        start.clone()
     }
 
     fn issue(&mut self, row: usize) -> Result<Ready> {
         let mut draft = draft(&self.sheet, row, &self.types)?;
-        create::plain(self.project.id.get(), &draft, &self.start)?;
+        let start = self.start(draft.type_id)?;
+        create::plain(self.project.id.get(), &draft, &start)?;
         draft.assignee_id = self.person(row)?;
-        let status = self.status(row);
+        let status = self.status(row, &start);
         let level = self
             .types
             .iter()
@@ -267,7 +276,7 @@ pub fn import(project: i64, text: &str) -> Result<ImportResult> {
         sheet: Sheet::parse(text)?,
         types: config::types(project)?,
         statuses: config::statuses(project)?,
-        start: create::start_status(project, None)?,
+        starts: HashMap::new(),
         people: HashMap::new(),
         notes: Vec::new(),
     };

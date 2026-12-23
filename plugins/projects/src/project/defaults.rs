@@ -117,6 +117,7 @@ pub fn seed(project: &Project, template: &str) -> Result<()> {
         })?;
         Transition::insert(NewTransition {
             project_id: id,
+            type_id: None,
             name: (*name).to_owned(),
             from_status_id: None,
             to_status_id: status.id.get(),

@@ -230,5 +230,11 @@ export const setup: Texts = {
   },
   workflow: {
     from: ['From {from} to', 'Von {from} nach'],
+    join: ['Use the shared workflow again', 'Wieder den gemeinsamen Workflow nutzen'],
+    of: ['Workflow of', 'Workflow von'],
+    own: ['{type}, own workflow', '{type}, eigener Workflow'],
+    separate: ['Give it its own workflow', 'Eigenen Workflow geben'],
+    shared: ['All types without their own', 'Alle Typen ohne eigenen'],
+    uses: ['{type} uses the shared workflow.', '{type} nutzt den gemeinsamen Workflow.'],
   },
 }

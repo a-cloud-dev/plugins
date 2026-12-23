@@ -10,8 +10,11 @@ const OPEN: Gate = { who: 'member', needs: [], assign: '' }
 
 const assignKey = (id: string) => `prj.step.assign.${id === '' ? 'same' : id}`
 
-export function Steps({ config, change }: SettingsProps) {
+type StepsProps = Pick<SettingsProps, 'config' | 'change'> & { typeId: number | null }
+
+export function Steps({ config, change, typeId }: StepsProps) {
   const t = useText()
+  const ways = config.transitions.filter((transition) => transition.typeId === typeId)
   const [opened, setOpened] = useState<number | null>(null)
   const needs = [...NEEDS.map((id) => ({ value: id, label: t(`prj.step.need.${id}`) })), ...config.fields.map((field) => ({ value: `field:${field.id}`, label: field.name }))]
   const nameOf = (id: number | null) => config.statuses.find((status) => status.id === id)?.name ?? t('prj.settings.anyStatus')
@@ -23,8 +26,8 @@ export function Steps({ config, change }: SettingsProps) {
     ]
       .filter(Boolean)
       .join(' · ')
-  if (config.transitions.length === 0) return null
-  const chosen = config.transitions.find((transition) => transition.id === opened)
+  if (ways.length === 0) return null
+  const chosen = ways.find((transition) => transition.id === opened)
   const gate = chosen?.gate ?? OPEN
   const set = (changes: Partial<Gate>) => void change({ action: 'setGate', id: opened, gate: { ...gate, ...changes } })
   return (
@@ -39,7 +42,7 @@ export function Steps({ config, change }: SettingsProps) {
         </Stack>
       ) : (
         <List label={t('prj.step.title')}>
-          {config.transitions.map((transition) => (
+          {ways.map((transition) => (
             <ListItem
               key={transition.id}
               title={`${nameOf(transition.fromStatusId)} → ${nameOf(transition.toStatusId)}`}

@@ -11,8 +11,7 @@ import { Components, Fields } from './settings-lists.tsx'
 import { Types } from './settings-types.tsx'
 import { People, Permissions } from './settings-people.tsx'
 import { Security } from './settings-security.tsx'
-import { Steps } from './settings-steps.tsx'
-import { Statuses, Transitions } from './settings-workflow.tsx'
+import { Workflow } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
 import type { BoardRef, Config, Frame, Person, ProjectView, Rule, RuleLine } from './types.ts'
 
@@ -78,15 +77,7 @@ function Shown({ part, ...props }: SettingsProps & { part: Part }) {
       </Stack>
     )
   }
-  if (part === 'workflow') {
-    return (
-      <Stack gap={6}>
-        <Statuses {...props} />
-        <Transitions {...props} />
-        <Steps {...props} />
-      </Stack>
-    )
-  }
+  if (part === 'workflow') return <Workflow {...props} />
   if (part === 'boards') return <Boards {...props} />
   if (part === 'types') return <Types {...props} />
   if (part === 'fields') return <Fields {...props} />

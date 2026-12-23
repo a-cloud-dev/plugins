@@ -42,7 +42,7 @@ fn same_status(issue: &Issue, to: i64) -> Result<Status> {
     let near = named.or_else(|| statuses.iter().position(|s| s.category == old.category));
     match near {
         Some(at) => statuses.into_iter().nth(at).ok_or_else(fail::not_found),
-        None => create::start_status(to, None),
+        None => create::start_status(to, None, None),
     }
 }
 

@@ -2,12 +2,13 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::project::workflow::{self, Step};
 use crate::project::{boards, gate, layout};
 use crate::tables::IssueVersion;
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
-use crate::tables::{NewIssueType, NewStatus, NewTransition, Status, Transition};
+use crate::tables::{NewIssueType, NewStatus, Status};
 use crate::{dates, fail, input, rules, secrecy, signals};
 pub use types::{ColumnInput, ConfigChange};
 
@@ -93,21 +94,6 @@ fn add_status(project: i64, name: &str, kind: &str) -> Result<()> {
         name: input::name(name, 60)?,
         category: category(kind)?,
         position: i32::try_from(position).unwrap_or(i32::MAX),
-    }))?;
-    Ok(())
-}
-
-fn add_transition(project: i64, name: &str, from: Option<i64>, to: i64) -> Result<()> {
-    if let Some(from) = from {
-        status_of(project, from)?;
-    }
-    status_of(project, to)?;
-    taken(Transition::insert(NewTransition {
-        project_id: project,
-        name: input::name(name, 60)?,
-        from_status_id: from,
-        to_status_id: to,
-        gate: None,
     }))?;
     Ok(())
 }
@@ -257,7 +243,7 @@ fn add_field(project: i64, name: &str, kind: &str, options: Vec<String>) -> Resu
     Ok(())
 }
 
-fn workflow(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> {
+fn steps(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> {
     match change {
         ConfigChange::AddStatus { name, category } => add_status(project, &name, &category)?,
         ConfigChange::RenameStatus {
@@ -273,12 +259,20 @@ fn workflow(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> 
         ConfigChange::DeleteStatus { id } => delete_status(project, id)?,
         ConfigChange::AddTransition {
             name,
-            from_status_id,
-            to_status_id,
-        } => add_transition(project, &name, from_status_id, to_status_id)?,
-        ConfigChange::RemoveTransition { id } => Transition::delete(
-            owned(Transition::find(Id::from(id))?.filter(|t| t.project_id == project))?.id,
+            type_id: kind,
+            from_status_id: from,
+            to_status_id: to,
+        } => workflow::add(
+            project,
+            &Step {
+                name,
+                kind,
+                from,
+                to,
+            },
         )?,
+        ConfigChange::RemoveTransition { id } => workflow::remove(project, id)?,
+        ConfigChange::OwnWorkflow { type_id, own } => workflow::separate(project, type_id, own)?,
         ConfigChange::SetGate { id, gate } => gate::set(project, id, gate)?,
         ConfigChange::SetColumns { columns, board } => set_columns(project, board, columns)?,
         other => return Ok(Some(other)),
@@ -348,7 +342,7 @@ fn release(project: i64, change: ConfigChange) -> Result<()> {
 
 pub fn apply(project: i64, change: ConfigChange) -> Result<()> {
     access::require(project, Level::Admin)?;
-    if let Some(rest) = workflow(project, change)? {
+    if let Some(rest) = steps(project, change)? {
         catalogue(project, rest)?;
     }
     signals::members_changed(project)

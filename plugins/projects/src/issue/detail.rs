@@ -12,7 +12,8 @@ use super::{Loaded, catalogue, load, votes, watch};
 use crate::access::{self, Level};
 use crate::dates;
 use crate::names::Names;
-use crate::project::config::{self, TransitionView};
+use crate::project::config::TransitionView;
+use crate::project::workflow;
 use crate::tables::{Activity, Issue, IssueValue, IssueView, NewIssueView};
 
 const ACTIVITY_LIMIT: usize = 300;
@@ -110,15 +111,8 @@ fn subtasks(issue: i64) -> Result<Vec<IssueRow>> {
 }
 
 fn next_statuses(issue: &Issue) -> Result<Vec<TransitionView>> {
-    let mut found: Vec<TransitionView> = config::transitions(issue.project_id)?
-        .into_iter()
-        .filter(|t| t.from_status_id.is_none_or(|s| s == issue.status_id))
-        .filter(|t| t.to_status_id != issue.status_id)
-        .collect();
-    found.sort_by_key(|t| (t.to_status_id, t.from_status_id.is_none()));
-    found.dedup_by_key(|t| t.to_status_id);
     let mut open = Vec::new();
-    for transition in found {
+    for transition in workflow::next(issue)? {
         let gate = transition.gate.as_ref();
         if gate.is_none_or(|gate| gate.who == "member")
             || gate.map_or(Ok(true), |gate| gate.admits(issue))?

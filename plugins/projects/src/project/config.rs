@@ -40,6 +40,7 @@ pub struct StatusView {
 #[serde(rename_all = "camelCase")]
 pub struct TransitionView {
     pub id: i64,
+    pub type_id: Option<i64>,
     pub name: String,
     pub from_status_id: Option<i64>,
     pub to_status_id: i64,
@@ -141,6 +142,7 @@ fn read_transitions(project: i64) -> Result<Vec<TransitionView>> {
         .into_iter()
         .map(|t| TransitionView {
             id: t.id.get(),
+            type_id: t.type_id,
             name: t.name,
             from_status_id: t.from_status_id,
             to_status_id: t.to_status_id,
@@ -192,7 +194,7 @@ const CATALOGUE: &str = r#"SELECT jsonb_build_object(
       'name', s."name", 'category', s."category", 'position', s."position") ORDER BY s."position", s."id"), '[]'::jsonb)
     FROM "status" s WHERE s."project_id" = $1),
   'transitions', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', w."id", 'name', w."name",
-      'fromStatusId', w."from_status_id", 'toStatusId', w."to_status_id", 'gate', w."gate") ORDER BY w."id"), '[]'::jsonb)
+      'typeId', w."type_id", 'fromStatusId', w."from_status_id", 'toStatusId', w."to_status_id", 'gate', w."gate") ORDER BY w."id"), '[]'::jsonb)
     FROM "transition" w WHERE w."project_id" = $1),
   'components', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', c."id", 'name', c."name") ORDER BY c."name"), '[]'::jsonb)
     FROM "component" c WHERE c."project_id" = $1),

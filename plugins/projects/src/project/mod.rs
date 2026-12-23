@@ -8,6 +8,7 @@ pub mod gate;
 pub mod layout;
 pub mod members;
 pub mod rights;
+pub mod workflow;
 
 use acloud::prelude::*;
 use acloud::sharing::Grantee;

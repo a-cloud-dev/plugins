@@ -7,7 +7,7 @@ use acloud::serde_json::Value;
 use super::{Loaded, catalogue, fields, history, watch};
 use crate::access::{self, Level};
 use crate::input::nullable;
-use crate::project::{gate, layout};
+use crate::project::{layout, workflow};
 use crate::tables::{Issue, IssueComponent, IssueVersion, NewIssue, Project};
 use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
 use crate::{dates, fail, rank, rich, rules, secrecy, signals};
@@ -35,11 +35,19 @@ pub struct Draft {
     pub security_id: Option<Option<i64>>,
 }
 
-pub fn start_status(project: i64, wanted: Option<i64>) -> Result<Status> {
+pub fn start_status(project: i64, kind: Option<i64>, wanted: Option<i64>) -> Result<Status> {
     if let Some(id) = wanted {
         return crate::project::change::status_of(project, id);
     }
-    let statuses = crate::project::config::statuses(project)?;
+    let mut statuses = crate::project::config::statuses(project)?;
+    if let Some(kind) = kind {
+        let mut fitting = Vec::new();
+        for status in &statuses {
+            fitting.push(workflow::has_status(project, kind, status.id.get())?);
+        }
+        let mut fitting = fitting.into_iter();
+        statuses.retain(|_| fitting.next().unwrap_or(true));
+    }
     let first_todo = statuses.iter().position(|s| s.category == "todo");
     statuses
         .into_iter()
@@ -88,7 +96,7 @@ fn prepare(project: &Project, draft: &Draft) -> Result<(NewIssue, Status)> {
         Some(document) => rich::plain_text(document)?,
         None => String::new(),
     };
-    let status = start_status(id, draft.status_id)?;
+    let status = start_status(id, Some(draft.type_id), draft.status_id)?;
     Ok((
         assembled(id, draft, assignee, description_text, &status)?,
         status,
@@ -192,7 +200,7 @@ pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
     let (issue, status) = placed(&project, draft)?;
     layout::complete(&issue)?;
     if draft.status_id.is_some() {
-        gate::enter(&issue)?;
+        workflow::enter(&issue)?;
     }
     announce(&project, &issue, &status)?;
     Ok(Loaded { issue, project })

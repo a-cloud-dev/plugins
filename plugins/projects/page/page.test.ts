@@ -320,3 +320,21 @@ test('a security level is set up in place and chosen for a new issue', async () 
   expect(page.visits.find((entry) => entry.method === 'post')).toMatchObject({ data: { issue: { summary: 'Raise', securityId: 3 } } })
   page.close()
 })
+
+test('a type gets its own workflow and new steps belong to it', async () => {
+  const ways = [{ id: 20, typeId: null, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }]
+  const show = (transitions: { id: number; typeId: number | null; name: string; fromStatusId: null; toStatusId: number; gate: null }[]) => openPage({ view: 'ProjectSettings', data: { frame, project, config: { ...config, transitions }, boards: [], rules: [], runs: [], people: [] }, visit: () => ({}) })
+  const shared = await show(ways)
+  await shared.fire(shared.find('Tabs', 'Settings'), 'change', 'workflow')
+  await shared.change(shared.find('Select', 'Workflow of'), '1')
+  await shared.press(shared.find('Button', 'Give it its own workflow'))
+  expect(shared.visits.at(-1)?.data).toMatchObject({ change: { action: 'ownWorkflow', typeId: 1, own: true } })
+  shared.close()
+
+  const own = await show([...ways, { id: 21, typeId: 1, name: 'Done', fromStatusId: null, toStatusId: 11, gate: null }])
+  await own.fire(own.find('Tabs', 'Settings'), 'change', 'workflow')
+  await own.change(own.find('Select', 'Workflow of'), '1')
+  await own.change(own.find('MultiSelectField', 'From To Do to'), ['11'])
+  expect(own.visits.at(-1)?.data).toMatchObject({ change: { action: 'addTransition', typeId: 1, fromStatusId: 10, toStatusId: 11 } })
+  own.close()
+})

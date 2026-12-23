@@ -37,8 +37,14 @@ pub enum ConfigChange {
     DeleteStatus {
         id: i64,
     },
+    OwnWorkflow {
+        type_id: i64,
+        own: bool,
+    },
     AddTransition {
         name: String,
+        #[serde(default)]
+        type_id: Option<i64>,
         #[serde(default)]
         from_status_id: Option<i64>,
         to_status_id: i64,

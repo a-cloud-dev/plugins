@@ -87,6 +87,8 @@ pub struct ColumnStatus {
 pub struct Transition {
     pub id: Id,
     pub project_id: i64,
+    #[references(IssueType, on_delete = cascade)]
+    pub type_id: Option<i64>,
     pub name: String,
     pub from_status_id: Option<i64>,
     pub to_status_id: i64,
