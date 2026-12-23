@@ -8,19 +8,20 @@ import { RowButton } from '../kit/RowButton'
 import { Select } from '../kit/Select'
 import { Menu } from '../Menu'
 import { cn } from '../cn'
+import { FIRST_MATCH, matchKeys } from '../matchKeys'
 import { GroupBadge } from './GroupBadge'
 import type { AccessDialogProps, AccessTarget } from './types'
 
 function Match({ target, onAdd }: { target: AccessTarget; onAdd: (key: string) => void }) {
   if (target.picture === 'none') {
     return (
-      <RowButton className="h-10 px-2" onClick={() => onAdd(target.key)}>
+      <RowButton data-match className="h-10 px-2" onClick={() => onAdd(target.key)}>
         <span className="truncate text-sm">{target.name}</span>
       </RowButton>
     )
   }
   return (
-    <RowButton className="h-12 gap-3 px-2" onClick={() => onAdd(target.key)}>
+    <RowButton data-match className="h-12 gap-3 px-2" onClick={() => onAdd(target.key)}>
       {target.picture === 'group' ? <GroupBadge /> : <Avatar name={target.name} size={32} />}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{target.name}</span>
@@ -33,14 +34,12 @@ function Match({ target, onAdd }: { target: AccessTarget; onAdd: (key: string) =
 export function AddAccess({ labels, roles, query, matches, newRole, onQuery, onNewRole, onAdd }: AccessDialogProps) {
   const searching = query.trim() !== ''
   return (
-    <div>
+    <div {...matchKeys}>
       <div className={cn('flex items-end gap-2', !labels.people && 'mt-1')}>
         <TextField
           label={labels.add}
           value={query}
           autoComplete="off"
-          role="combobox"
-          aria-expanded={searching && matches !== null}
           onChange={(event) => onQuery(event.target.value)}
           trailing={labels.people ? <Icon icon={UserPlusIcon} size={20} /> : undefined}
         />
@@ -50,9 +49,9 @@ export function AddAccess({ labels, roles, query, matches, newRole, onQuery, onN
         matches.length === 0 ? (
           <p className={cn('py-3 text-sm text-muted-foreground', labels.people && 'px-2')}>{labels.noMatches}</p>
         ) : (
-          <ul role="listbox" aria-label={labels.suggestions ?? labels.add} className={cn('scroll-thin overflow-y-auto p-0', labels.people ? 'max-h-56' : 'max-h-52')}>
+          <ul aria-label={labels.suggestions ?? labels.add} className={cn(FIRST_MATCH, 'scroll-thin overflow-y-auto p-0', labels.people ? 'max-h-56' : 'max-h-52')}>
             {matches.map((target) => (
-              <li key={target.key} role="option" aria-selected={false}>
+              <li key={target.key}>
                 <Match target={target} onAdd={onAdd} />
               </li>
             ))}

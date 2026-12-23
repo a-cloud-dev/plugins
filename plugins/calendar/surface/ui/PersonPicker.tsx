@@ -2,6 +2,8 @@ import { Suspense, useState } from 'react'
 import { Avatar } from './Avatar'
 import { IconButton } from './Button'
 import { InlineInput } from './kit/InlineInput'
+import { FIRST_MATCH, matchKeys } from './matchKeys'
+import { cn } from './shadcn/utils'
 import { XIcon } from 'lucide-react'
 
 export type PickedPerson = { id: string; name: string; email: string }
@@ -20,11 +22,12 @@ type Props = {
 function Matches({ query, taken, useMatches, onPick }: { query: string; taken: ReadonlySet<string>; useMatches: Props['useMatches']; onPick: (person: PickedPerson) => void }) {
   const matches = useMatches(query).filter((person) => !taken.has(person.address.toLowerCase()))
   return (
-    <ul className="flex flex-col py-1">
+    <ul className={cn('flex flex-col py-1', FIRST_MATCH)}>
       {matches.map((person) => (
         <li key={person.id}>
           <button
             type="button"
+            data-match
             onClick={() => onPick({ id: person.id, name: person.name, email: person.address })}
             className="flex h-row w-full cursor-pointer items-center gap-2 rounded-md px-2 text-left text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/40"
           >
@@ -43,7 +46,7 @@ export function PersonPicker({ chosen, onChange, useMatches, label, placeholder,
   const needle = query.trim()
   const taken = new Set([...chosen.map((person) => person.email), ...exclude].map((email) => email.toLowerCase()))
   return (
-    <div data-slot="person-picker" className="flex flex-col gap-1">
+    <div data-slot="person-picker" className="flex flex-col gap-1" {...matchKeys}>
       <div className="[&_input]:h-7">
         <InlineInput label={label} placeholder={placeholder} width="100%" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
