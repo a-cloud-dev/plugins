@@ -5,6 +5,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Content as Found, Picture, TextBlock } from '../model.ts'
 import { pickedFiles } from '../picked.ts'
+import { ownKeys, useDraft } from '../draft.ts'
 import { useBeside } from './beside.ts'
 import { grown, moved, shifted, useDragging } from './dragging.ts'
 
@@ -27,33 +28,29 @@ export function useContent(page: number, on: boolean): Found | null {
 function Writing({ page, block, scale, onDone }: { page: number; block: TextBlock; scale: number; onDone: () => void }) {
   const { session } = useHost()
   const say = useWords()
-  const [text, setText] = useState(block.text)
+  const { text, write, finish, drop } = useDraft(block.text, (words) => session.act({ on: 'content', do: 'text', page, block: block.block, text: words }))
   const box = useRef<HTMLTextAreaElement>(null)
-  const left = useRef(false)
+  const single = !(block.lines ?? block.text).includes('\n')
   useEffect(() => {
     const element = box.current
-    if (element) element.style.height = `${Math.max(block.box[3] * scale, element.scrollHeight)}px`
-  }, [text, block, scale])
-  const keep = () => {
-    if (left.current) return
-    left.current = true
-    onDone()
-    if (text !== block.text) void session.act({ on: 'content', do: 'text', page, block: block.block, text })
-  }
+    if (!element) return
+    if (single) element.style.width = `${Math.max(block.box[2] * scale + 6, element.scrollWidth + 6)}px`
+    element.style.height = `${Math.max(block.box[3] * scale, element.scrollHeight)}px`
+  }, [text, block, scale, single])
   return (
     <textarea
       ref={box}
       autoFocus
       className="rewriting"
       aria-label={say(['Text on the page', 'Text auf der Seite'])}
-      style={{ width: block.box[2] * scale + 6, fontSize: block.size * scale, fontFamily: familyOf(block.font), fontWeight: block.bold ? 700 : 400, fontStyle: block.italic ? 'italic' : 'normal', color: block.color }}
+      style={{ width: block.box[2] * scale + 6, fontSize: block.size * scale, fontFamily: familyOf(block.font), fontWeight: block.bold ? 700 : 400, fontStyle: block.italic ? 'italic' : 'normal', color: block.color, whiteSpace: single ? 'pre' : undefined }}
       value={text}
-      onChange={(event) => setText(event.currentTarget.value)}
-      onBlur={keep}
+      onChange={(event) => write(event.currentTarget.value)}
+      onBlur={() => (finish(), onDone())}
       onKeyDown={(event) => {
-        event.stopPropagation()
+        ownKeys(event)
         if (event.key !== 'Escape') return
-        left.current = true
+        drop()
         onDone()
       }}
     />

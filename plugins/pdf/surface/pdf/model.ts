@@ -58,7 +58,7 @@ export type Spot = { page: number; x: number; y: number }
 export type Chosen = { parts: Part[]; text: string }
 export type Hit = { page: number; before: string; words: string; after: string; boxes: Box[] }
 
-export type TextBlock = { block: number; text: string; box: Box; font: string; size: number; bold: boolean; italic: boolean; color: string; turned: number; fixed: boolean }
+export type TextBlock = { block: number; text: string; lines?: string; box: Box; font: string; size: number; bold: boolean; italic: boolean; color: string; turned: number; fixed: boolean }
 export type Picture = { index: number; box: Box; group: boolean }
 export type Content = { blocks: TextBlock[]; pictures: Picture[] }
 export type Piece = { page: number; kind: 'text' | 'picture'; at: number }

@@ -1,0 +1,18 @@
+import { useCallback, useEffect, useState, type KeyboardEvent } from 'react'
+import { Draft } from '../core/drafts.ts'
+import { useHost } from './host.ts'
+
+export function useDraft(start: string, onKeep: (text: string) => unknown) {
+  const { drafts } = useHost().session
+  const [draft] = useState(() => new Draft(drafts, start, onKeep))
+  const [text, setText] = useState(start)
+  useEffect(() => void (draft.onKeep = onKeep))
+  useEffect(() => drafts.hold(draft), [drafts, draft])
+  const write = (words: string) => (draft.write(words), setText(words))
+  const begin = useCallback((words: string) => (draft.begin(words), setText(words)), [draft])
+  return { text, write, begin, finish: draft.finish, drop: () => draft.drop() }
+}
+
+export function ownKeys(event: KeyboardEvent): void {
+  if (!event.ctrlKey && !event.metaKey) event.stopPropagation()
+}

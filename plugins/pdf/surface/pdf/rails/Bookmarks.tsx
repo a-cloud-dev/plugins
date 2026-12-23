@@ -1,9 +1,21 @@
 import { BookmarkPlus, ChevronRight, ListTree, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { useWords } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
+import { ownKeys, useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Bookmark } from '../model.ts'
+
+function Name({ item, onName, onDone }: { item: Bookmark; onName: (title: string) => void; onDone: () => void }) {
+  const say = useWords()
+  const { text, write, finish, drop } = useDraft(item.title, (title) => title.trim() && onName(title.trim()))
+  const key = (event: KeyboardEvent<HTMLInputElement>) => {
+    ownKeys(event)
+    if (event.key === 'Escape') (drop(), onDone())
+    if (event.key === 'Enter') event.currentTarget.blur()
+  }
+  return <input autoFocus value={text} aria-label={say(['Name of the bookmark', 'Name des Lesezeichens'])} onChange={(event) => write(event.currentTarget.value)} onBlur={() => (finish(), onDone())} onKeyDown={key} />
+}
 
 function Entry({ item, path, naming, onName }: { item: Bookmark; path: number[]; naming: string | null; onName: (path: string | null) => void }) {
   const host = useHost()
@@ -11,10 +23,6 @@ function Entry({ item, path, naming, onName }: { item: Bookmark; path: number[];
   const may = useMay('change')
   const [open, setOpen] = useState(item.open)
   const key = path.join('.')
-  const rename = (title: string) => {
-    onName(null)
-    if (title.trim() && title !== item.title) void host.session.act({ on: 'file', do: 'nameBookmark', path, title: title.trim() })
-  }
   return (
     <li>
       <div className="mark-line">
@@ -22,7 +30,7 @@ function Entry({ item, path, naming, onName }: { item: Bookmark; path: number[];
           <ChevronRight size={14} aria-hidden />
         </button>
         {naming === key ? (
-          <input autoFocus defaultValue={item.title} aria-label={say(['Name of the bookmark', 'Name des Lesezeichens'])} onBlur={(event) => rename(event.currentTarget.value)} onKeyDown={(event) => (event.stopPropagation(), event.key === 'Enter' && event.currentTarget.blur())} />
+          <Name item={item} onName={(title) => void host.session.act({ on: 'file', do: 'nameBookmark', path, title })} onDone={() => onName(null)} />
         ) : (
           <button type="button" className="to" style={{ fontWeight: item.bold ? 600 : undefined, fontStyle: item.italic ? 'italic' : undefined }} onClick={() => host.follow(item.to)} onDoubleClick={() => may && onName(key)}>
             {item.title}

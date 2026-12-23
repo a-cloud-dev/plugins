@@ -12,6 +12,7 @@ export const en = {
   add: 'Which file?',
   folder: 'Where should it go?',
   editor: 'Editor',
+  'folder.refused': 'Nothing could be saved in this folder. Choose another one, or allow changes to it.',
   'copy.kept': 'Your version is kept as a copy.',
   'export.kept': '“{name}” is in the folder.',
   'export.several': '{count} files are in the folder.',

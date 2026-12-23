@@ -1,44 +1,60 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useWords } from '../../core/words.ts'
-import { takeTool, useFrame, useHost } from '../host.ts'
+import { ownKeys, useDraft } from '../draft.ts'
+import { takeTool, useFrame, useHost, type Frame } from '../host.ts'
 import { lookOf } from '../LookPicker.tsx'
 
-export function TextWriter({ page, scale }: { page: number; scale: number }) {
+type Started = NonNullable<Frame['writer']>
+
+function useKept({ page, tool, box }: Started) {
+  const { session, frame } = useHost()
+  return (text: string) => {
+    const { size, looks } = frame.get()
+    const words = text.trimEnd()
+    const look = lookOf(tool, looks)
+    const area = [box[0], box[1], ...roomOf(words, size, box)]
+    if (words && tool === 'text') return session.act({ on: 'comment', do: 'text', page, area, text: words, size, look: { ...look, width: 0 } })
+    if (words && tool === 'type') return session.act({ on: 'form', do: 'type', page, area, text: words, size, look })
+    if (words) return session.act({ on: 'content', do: 'addText', page, area, text: words, letters: { size, color: looks.text.color } })
+    return null
+  }
+}
+
+function roomOf(text: string, size: number, box: Started['box']): [number, number] {
+  const lines = text.split('\n')
+  return [Math.max(60, box[2], Math.max(...lines.map((line) => line.length)) * size * 0.56 + 12), Math.max(box[3], lines.length * size * 1.25 + 6)]
+}
+
+function Words({ writer, scale }: { writer: Started; scale: number }) {
   const host = useHost()
   const say = useWords()
-  const { writer, size, looks } = useFrame((frame) => frame)
-  const [text, setText] = useState('')
-  const done = useRef(false)
-  if (!writer || writer.page !== page || !['text', 'type', 'addText'].includes(writer.tool)) return null
-  const lines = text.split('\n')
-  const wide = Math.max(60, writer.box[2], Math.max(...lines.map((line) => line.length)) * size * 0.56 + 12)
-  const high = Math.max(writer.box[3], lines.length * size * 1.25 + 6)
-  const area = [writer.box[0], writer.box[1], wide, high]
-  const look = lookOf(writer.tool, looks)
-  const keep = async () => {
-    if (done.current) return
-    done.current = true
-    const words = text.trimEnd()
-    if (words && writer.tool === 'text') await host.session.act({ on: 'comment', do: 'text', page, area, text: words, size, look: { ...look, width: 0 } })
-    if (words && writer.tool === 'type') await host.session.act({ on: 'form', do: 'type', page, area, text: words, size, look })
-    if (words && writer.tool === 'addText') await host.session.act({ on: 'content', do: 'addText', page, area, text: words, letters: { size, color: looks.text.color } })
-    done.current = false
-    setText('')
-    host.frame.set({ writer: null })
-  }
+  const { size, looks } = useFrame((frame) => frame)
+  const { text, write, finish } = useDraft('', useKept(writer))
+  const [wide, high] = roomOf(text, size, writer.box)
+  const close = useCallback(() => void (host.frame.get().writer === writer && host.frame.set({ writer: null })), [host, writer])
+  useEffect(() => close, [close])
+  const leave = () => (finish(), close())
   return (
     <textarea
       className="writer"
       autoFocus
       aria-label={say(['Text', 'Text'])}
-      style={{ left: area[0]! * scale, top: area[1]! * scale, width: wide * scale, height: high * scale, fontSize: size * scale, color: look.color }}
+      style={{ left: writer.box[0] * scale, top: writer.box[1] * scale, width: wide * scale, height: high * scale, fontSize: size * scale, color: lookOf(writer.tool, looks).color }}
       value={text}
-      onChange={(event) => setText(event.currentTarget.value)}
-      onBlur={() => void keep()}
+      onChange={(event) => write(event.currentTarget.value)}
+      onBlur={leave}
       onKeyDown={(event) => {
-        event.stopPropagation()
-        if (event.key === 'Escape') void keep().then(() => takeTool(host, 'select'))
+        ownKeys(event)
+        if (event.key !== 'Escape') return
+        leave()
+        takeTool(host, 'select')
       }}
     />
   )
+}
+
+export function TextWriter({ page, scale }: { page: number; scale: number }) {
+  const writer = useFrame((frame) => frame.writer)
+  if (!writer || writer.page !== page || !['text', 'type', 'addText'].includes(writer.tool)) return null
+  return <Words key={`${writer.tool} ${writer.box.join(' ')}`} writer={writer} scale={scale} />
 }

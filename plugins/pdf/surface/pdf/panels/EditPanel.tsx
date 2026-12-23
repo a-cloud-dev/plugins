@@ -1,6 +1,7 @@
 import { AlignCenter, AlignJustify, AlignLeft, AlignRight, Bold, Crop, Droplets, ImagePlus, Italic, Link, PanelTop, PenLine, RotateCw, Trash2, Type } from 'lucide-react'
 import { useWords } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
+import { useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay } from '../host.ts'
 import { useContent } from '../layers/Content.tsx'
 import { Colors } from '../LookPicker.tsx'
@@ -23,6 +24,12 @@ const ALIGNS = [
   { align: 'justify', words: ['Justified', 'Blocksatz'], icon: AlignJustify },
 ] as const
 
+function Size({ size, onSize }: { size: number; onSize: (size: number) => void }) {
+  const say = useWords()
+  const { text, write, finish } = useDraft(String(Math.round(size * 10) / 10), (words) => Number(words) >= 1 && onSize(Number(words)))
+  return <input type="number" min={4} max={200} step={0.5} aria-label={say(['Size', 'Größe'])} value={text} onChange={(event) => write(event.currentTarget.value)} onBlur={finish} onKeyDown={(event) => event.key === 'Enter' && finish()} />
+}
+
 function Format({ page, block }: { page: number; block: TextBlock }) {
   const { session, frame } = useHost()
   const say = useWords()
@@ -44,7 +51,7 @@ function Format({ page, block }: { page: number; block: TextBlock }) {
           <option value="serif">Times</option>
           <option value="mono">Courier</option>
         </select>
-        <input key={block.size} type="number" min={4} max={200} step={0.5} aria-label={say(['Size', 'Größe'])} defaultValue={Math.round(block.size * 10) / 10} onBlur={(event) => Math.abs(Number(event.currentTarget.value) - block.size) > 0.06 && change({ size: Number(event.currentTarget.value) })} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+        <Size key={block.size} size={block.size} onSize={(size) => change({ size })} />
       </div>
       <div className="tools">
         <IconButton icon={Bold} words={['Bold', 'Fett']} pressed={block.bold} onPress={() => change({ bold: !block.bold })} />

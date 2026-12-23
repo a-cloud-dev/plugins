@@ -14,6 +14,7 @@ export const de: Record<keyof typeof en, string> = {
   add: 'Welche Datei?',
   folder: 'Wohin damit?',
   editor: 'Editor',
+  'folder.refused': 'In diesem Ordner ließ sich nichts speichern. Wähle einen anderen oder erlaube Änderungen darin.',
   'copy.kept': 'Deine Fassung ist als Kopie gesichert.',
   'export.kept': '„{name}“ liegt im Ordner.',
   'export.several': '{count} Dateien liegen im Ordner.',

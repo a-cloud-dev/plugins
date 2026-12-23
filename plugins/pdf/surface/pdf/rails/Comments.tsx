@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useWords } from '../../core/words.ts'
 import { IconButton } from '../../ui/Button.tsx'
 import { Popup } from '../../ui/Popup.tsx'
+import { ownKeys, useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import { kindOf, removeComment } from '../layers/Annotations.tsx'
 import { sameComment, type Comment } from '../model.ts'
@@ -21,22 +22,22 @@ export function dateOf(pdf: string | null, locale: string): string {
 
 function Writing({ start, words, onKeep, onLeave }: { start: string; words: readonly [string, string]; onKeep: (text: string) => void; onLeave: () => void }) {
   const say = useWords()
-  const [text, setText] = useState(start)
+  const { text, write, finish, drop } = useDraft(start, (words) => onKeep(words.trim()))
+  const leave = () => (drop(), onLeave())
+  const keep = () => (finish(), onLeave())
   return (
     <Form
       aria-label={say(words)}
-      onSubmit={() => {
-        onKeep(text.trim())
-      }}
+      onSubmit={keep}
       onKeyDown={(event) => {
-        event.stopPropagation()
-        if (event.key === 'Escape') onLeave()
-        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) onKeep(text.trim())
+        ownKeys(event)
+        if (event.key === 'Escape') leave()
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) keep()
       }}
     >
-      <textarea autoFocus rows={3} aria-label={say(words)} placeholder={say(words)} value={text} onChange={(event) => setText(event.currentTarget.value)} />
+      <textarea autoFocus rows={3} aria-label={say(words)} placeholder={say(words)} value={text} onChange={(event) => write(event.currentTarget.value)} />
       <footer>
-        <button type="button" onClick={onLeave}>
+        <button type="button" onClick={leave}>
           {say(['Cancel', 'Abbrechen'])}
         </button>
         <button type="submit" className="filled">
@@ -95,7 +96,8 @@ function Thread({ comment, answers }: { comment: Comment; answers: readonly Comm
   }
   const keep = (text: string) => {
     leave()
-    if (text) void host.session.act({ on: 'comment', do: open === 'answer' ? 'answer' : 'write', page, index, text })
+    const there = host.session.store.get().view.comments.find((entry) => sameComment(entry, comment))
+    if (text && there?.kind === comment.kind && there.text === comment.text) void host.session.act({ on: 'comment', do: open === 'answer' ? 'answer' : 'write', page, index, text })
   }
   const jump = () => {
     host.frame.set({ comment: { page, index }, tool: 'select' })

@@ -1,4 +1,5 @@
 import { Engine } from '../core/engine.ts'
+import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
 import { isSigned, isWhole } from '../core/facts.ts'
 import { Painter } from './painter.ts'
@@ -10,6 +11,8 @@ type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
 export class Session {
   readonly store: Store<State>
   readonly painter = new Painter((wish) => this.engine.call<ImageBitmap>('picture', { page: wish.page, scale: wish.scale, region: wish.region }))
+  readonly drafts = new Drafts()
+  private pending = new Set<Promise<unknown>>()
   private full: Promise<boolean> | null = null
   onChange: () => void = () => undefined
   hasFields = false
@@ -61,9 +64,16 @@ export class Session {
     return true
   }
 
-  async act(order: Order, payload?: Bytes): Promise<Acted | null> {
-    if (!(await this.ready())) return null
-    return this.change(() => this.engine.call<Acted>('act', order, payload))
+  act(order: Order, payload?: Bytes): Promise<Acted | null> {
+    const run = async () => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('act', order, payload)) : null)
+    const acting = run().finally(() => this.pending.delete(acting))
+    this.pending.add(acting)
+    return acting
+  }
+
+  async settled(): Promise<void> {
+    this.drafts.keep()
+    while (this.pending.size > 0) await Promise.all(this.pending)
   }
 
   undo = (): Promise<Acted | null> => this.back('undo')

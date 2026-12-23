@@ -11,7 +11,7 @@ export function useWords(): Speak {
   return speakerOf(use(LocaleContext))
 }
 
-const APPLE = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgent)
+export const APPLE = typeof navigator !== 'undefined' && /mac|iphone|ipad/i.test(navigator.userAgent)
 
 const GERMAN_KEYS: Record<string, string> = { Mod: 'Strg', Shift: 'Umschalt', Delete: 'Entf', Enter: 'Eingabe', PageUp: 'Bild auf', PageDown: 'Bild ab', Home: 'Pos1', End: 'Ende' }
 const APPLE_KEYS: Record<string, string> = { Mod: '⌘', Shift: '⇧', Alt: '⌥', Enter: '↩', Delete: '⌦' }

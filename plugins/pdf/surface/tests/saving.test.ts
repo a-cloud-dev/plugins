@@ -15,7 +15,7 @@ function started(answer: string) {
     onMessage: (listener: typeof hear) => ((hear = listener), () => undefined),
   }
   const kept = vi.fn()
-  const saving = new Saving(surface as never, { name: 'Trip.pdf', bytes: async () => new Uint8Array([1]), kept }, true)
+  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, bytes: async () => new Uint8Array([1]), kept }, true)
   return { sent, saving, kept }
 }
 
@@ -56,4 +56,25 @@ test('an export that fails is told and sends nothing', async () => {
 
   expect(failed).toHaveBeenCalledExactlyOnceWith(new Error('too_many'))
   expect(sent).toEqual([{ type: 'export', data: { uploads: ['up-0.pdf'], names: ['0.pdf'] } }])
+})
+
+test('leaving waits for a save that is under way and says whether all is kept', async () => {
+  const { sent, saving } = started('saved')
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1500)
+  saving.changed()
+  const leaving = saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+
+  expect(await leaving).toBe(true)
+  expect(sent.map(({ type }) => type)).toEqual(['save', 'save'])
+})
+
+test('leaving with a file somebody else changed says that it is not kept', async () => {
+  const { saving } = started('conflict')
+  saving.changed()
+  const leaving = saving.now()
+  await vi.advanceTimersByTimeAsync(10)
+
+  expect(await leaving).toBe(false)
 })

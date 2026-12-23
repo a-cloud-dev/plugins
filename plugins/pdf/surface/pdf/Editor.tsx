@@ -76,10 +76,28 @@ function Middle({ goer }: { goer: Goer }) {
   )
 }
 
+function useOneSheet({ frame }: Host): void {
+  useEffect(() => {
+    let { rail, panel } = frame.get()
+    const small = matchMedia('(max-width: 759px)')
+    const look = () => {
+      const now = frame.get()
+      const newer = now.panel !== panel && now.rail === rail ? { rail: null } : { panel: null }
+      ;({ rail, panel } = now)
+      if (small.matches && now.rail && now.panel) frame.set(newer)
+    }
+    look()
+    small.addEventListener('change', look)
+    const leave = frame.subscribe(look)
+    return () => (leave(), small.removeEventListener('change', look))
+  }, [frame])
+}
+
 function Frame({ goer }: { goer: Goer }) {
   const host = useHost()
   const dialog = useFrame((frame) => frame.dialog)
   useKeys(host)
+  useOneSheet(host)
   useEffect(() => {
     const hidden = () => void (document.visibilityState === 'hidden' && host.saving.now())
     document.addEventListener('visibilitychange', hidden)

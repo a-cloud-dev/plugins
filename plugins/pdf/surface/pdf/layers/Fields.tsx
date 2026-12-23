@@ -1,5 +1,6 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import { useWords } from '../../core/words.ts'
+import { useDraft } from '../draft.ts'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Field, FieldPlace } from '../model.ts'
 import { placedStyle } from '../Sheet.tsx'
@@ -8,8 +9,8 @@ type Props = { field: Field; place: FieldPlace; style: CSSProperties; scale: num
 
 function TextField({ field, place, style, scale }: Props) {
   const { session } = useHost()
-  const [text, setText] = useState(field.value ?? '')
-  useEffect(() => setText(field.value ?? ''), [field.value])
+  const { text, write, begin, finish } = useDraft(field.value ?? '', (words) => session.act({ on: 'form', do: 'write', name: field.name, text: words }))
+  useEffect(() => begin(field.value ?? ''), [begin, field.value])
   const size = field.manyLines ? 11 * scale : Math.min(14, place.box[3] * 0.62) * scale
   const shared = {
     'aria-label': field.hint ?? field.name,
@@ -19,10 +20,10 @@ function TextField({ field, place, style, scale }: Props) {
     value: text,
     readOnly: field.readOnly,
     maxLength: field.most ?? undefined,
-    onBlur: () => void (text !== (field.value ?? '') && session.act({ on: 'form', do: 'write', name: field.name, text })),
+    onBlur: finish,
   }
-  if (field.manyLines) return <textarea {...shared} onChange={(event) => setText(event.currentTarget.value)} />
-  return <input {...shared} type={field.secret ? 'password' : 'text'} onChange={(event) => setText(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
+  if (field.manyLines) return <textarea {...shared} onChange={(event) => write(event.currentTarget.value)} />
+  return <input {...shared} type={field.secret ? 'password' : 'text'} onChange={(event) => write(event.currentTarget.value)} onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()} />
 }
 
 function Choice({ field, style, scale, place }: Props) {

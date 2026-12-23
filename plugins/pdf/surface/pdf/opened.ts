@@ -12,6 +12,7 @@ function savingOf(surface: SurfaceArea<OpenFile>, session: Session): Saving {
   let stamp = 0
   const work = {
     name: surface.data.name,
+    settled: () => session.settled(),
     bytes: async () => {
       const saved = await session.saved()
       stamp = saved.stamp

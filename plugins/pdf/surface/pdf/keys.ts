@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { APPLE } from '../core/words.ts'
 import { takeTool, type Host } from './host.ts'
 import { removeComment } from './layers/Annotations.tsx'
 import { nextArea } from './areas.ts'
@@ -63,6 +64,15 @@ function plain(host: Host, key: string): boolean {
   return true
 }
 
+const APPLE_LINES: Record<string, 'backward' | 'forward'> = { Home: 'backward', End: 'forward' }
+
+function alongLine(event: KeyboardEvent): boolean {
+  const way = APPLE_LINES[event.key]
+  if (!APPLE || !way || event.metaKey || event.ctrlKey || event.altKey) return false
+  document.getSelection()?.modify(event.shiftKey ? 'extend' : 'move', way, 'lineboundary')
+  return true
+}
+
 const inside = (event: Event, fields: string): boolean => event.target instanceof Element && event.target.matches(fields)
 
 export function useKeys(host: Host): void {
@@ -89,10 +99,15 @@ export function useKeys(host: Host): void {
       requestAnimationFrame(() => {
         if (document.activeElement === document.body && target instanceof Element && !target.isConnected) document.querySelector<HTMLElement>('.pages')?.focus({ preventScroll: true })
       })
+    const onLine = (event: KeyboardEvent) => {
+      if (inside(event, 'textarea, input:not(.tick)') && alongLine(event)) event.preventDefault()
+    }
+    addEventListener('keydown', onLine, true)
     addEventListener('focusout', onLeft)
     addEventListener('keydown', onKeyDown)
     addEventListener('copy', onCopy)
     return () => {
+      removeEventListener('keydown', onLine, true)
       removeEventListener('focusout', onLeft)
       removeEventListener('keydown', onKeyDown)
       removeEventListener('copy', onCopy)

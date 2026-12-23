@@ -1,4 +1,5 @@
 import { ArrowLeft, Check, CloudAlert, CloudUpload, Download, LoaderCircle, Lock, Printer, Redo2, Search, Undo2, type LucideIcon } from 'lucide-react'
+import { useRef } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords, type Words } from '../core/words.ts'
 import type { SaveState } from '../core/saving.ts'
@@ -16,11 +17,14 @@ const STATES: Record<SaveState, { words: Words; icon: LucideIcon }> = {
   locked: { words: ['Read only', 'Nur lesen'], icon: Lock },
 }
 
+const OPEN = { words: ['Not saved yet', 'Noch nicht gespeichert'] as Words, icon: CloudUpload }
+
 function Saved() {
   const say = useWords()
-  const { saving } = useHost()
+  const { saving, session } = useHost()
   const { state } = useStore(saving.store, (held) => held)
-  const { words, icon: Icon } = STATES[state]
+  const open = useStore(session.drafts.store, (held) => held.open)
+  const { words, icon: Icon } = open && state === 'saved' ? OPEN : STATES[state]
   return (
     <span className={`state ${state}`} role="status" title={say(words)}>
       <Icon size={14} aria-hidden />
@@ -71,7 +75,12 @@ export function Title() {
   const { file, saving, surface, frame, print } = host
   const mayPrint = useSession(({ view }) => view.state?.allows.print ?? true)
   const search = useFrame((held) => held.search)
-  const home = () => void saving.now().then(() => surface.send('home'))
+  const warned = useRef(false)
+  const home = async () => {
+    if ((await saving.now()) || warned.current) return surface.send('home')
+    warned.current = true
+    frame.set({ told: say(['Your last changes are not saved. Click once more to leave without them.', 'Deine letzten Änderungen sind nicht gespeichert. Klicke noch einmal, um ohne sie zu gehen.']) })
+  }
   const download = () => void saving.now().then(() => surface.download('content')).catch(() => frame.set({ told: say(['The file could not be downloaded. Click once more.', 'Die Datei ließ sich nicht herunterladen. Klicke noch einmal.']) }))
   const seek = () => {
     takeTool(host, 'select')
@@ -79,7 +88,7 @@ export function Title() {
   }
   return (
     <header className="title">
-      <IconButton icon={ArrowLeft} words={['All PDFs', 'Alle PDFs']} onPress={home} />
+      <IconButton icon={ArrowLeft} words={['All PDFs', 'Alle PDFs']} onPress={() => void home()} />
       <Logo />
       <h1>
         <button type="button" title={`${file.name}, ${say(['properties', 'Eigenschaften'])}`} onClick={() => frame.set({ dialog: 'about' })}>

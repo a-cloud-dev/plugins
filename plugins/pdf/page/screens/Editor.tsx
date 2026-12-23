@@ -57,15 +57,19 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
   const adding = useAdding(file, added, surface)
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
+  const again = (kept: Kept, folder: string | null) => {
+    if (folder !== null) setTold(t('folder.refused'))
+    setKeeping(kept)
+  }
   const copy = async (kept: Kept, folder: string | null) => {
     const { data } = await call('post', post(`/edit/${file}/copy`), { folder }, { files: kept.uploads })
-    if (typeof data !== 'string') return setKeeping(kept)
+    if (typeof data !== 'string') return again(kept, folder)
     setTold(t('copy.kept'))
     void visit('get', get(`/edit/${data}`))
   }
   const send = async (kept: Kept, folder: string | null) => {
     const { data } = await call('post', post(`/edit/${file}/export`), { folder, names: kept.names }, { files: kept.uploads })
-    if (!Array.isArray(data)) return setKeeping(kept)
+    if (!Array.isArray(data)) return again(kept, folder)
     setTold(data.length === 1 ? t('export.kept').replace('{name}', String(data[0])) : t('export.several').replace('{count}', String(data.length)))
   }
   const keep = (kept: Kept, folder: string | null) => void (kept.names.length > 0 ? send(kept, folder) : copy(kept, folder))
@@ -93,6 +97,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
         onClose={() => (setKeeping(null), surface.focus())}
         onChoose={({ id }) => {
           setKeeping(null)
+          setTold(null)
           if (keeping) keep(keeping, String(id))
         }}
       />

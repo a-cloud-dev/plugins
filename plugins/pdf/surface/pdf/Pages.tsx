@@ -68,6 +68,19 @@ function useWheelZoom(box: RefObject<HTMLDivElement | null>, host: Host): void {
 
 export type Goer = { current: (to: { page: number; y?: number; box?: readonly number[] }) => void }
 
+function useWhereItWas(host: Host, goer: Goer, layout: Layout, drawn: boolean): void {
+  const came = useRef(false)
+  const count = layout.sheets.length
+  const real = layout.zoom === useFrame((frame) => frame.zoom)
+  useLayoutEffect(() => {
+    if (!drawn || !real || count === 0) return
+    const page = Math.min(host.frame.get().page, count - 1)
+    if (!came.current && page > 0) goer.current({ page })
+    else if (page !== host.frame.get().page) host.frame.set({ page })
+    came.current = true
+  }, [host, goer, drawn, real, count])
+}
+
 export function Pages({ goer }: { goer: Goer }) {
   const host = useHost()
   const say = useWords()
@@ -102,6 +115,7 @@ export function Pages({ goer }: { goer: Goer }) {
   const [first, last] = visible(layout, top, room[1])
   const shown = []
   for (let page = Math.max(0, first - AHEAD); page <= Math.min(layout.sheets.length - 1, last + AHEAD); page += 1) shown.push(page)
+  useWhereItWas(host, goer, layout, room[0] > 0)
   const gesture = useGesture(box)
   const pointer = usePointer(box, gesture.handlers)
   useEffect(() => box.current?.focus(QUIETLY), [])

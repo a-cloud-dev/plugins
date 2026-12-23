@@ -5,7 +5,7 @@ import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'waiting' | 'saving' | 'conflict' | 'failed' | 'locked'
 
-type Work = { name: string; bytes: () => Promise<Uint8Array<ArrayBuffer>>; kept: () => void }
+type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; kept: () => void }
 
 const REST_MS = 1500
 const LONGEST_MS = 10_000
@@ -20,6 +20,7 @@ export class Saving {
   private pace = new Pace()
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
+  private running: Promise<void> | null = null
   private answer: ((outcome: string) => void) | null = null
 
   constructor(
@@ -43,8 +44,11 @@ export class Saving {
     this.plan(Math.max(slow, Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now()))))
   }
 
-  now(): Promise<void> {
-    return ['changed', 'waiting', 'failed'].includes(this.store.get().state) ? this.save() : Promise.resolve()
+  async now(): Promise<boolean> {
+    await this.work.settled()
+    if (this.running) await this.running
+    if (['changed', 'waiting', 'failed'].includes(this.store.get().state)) await this.save()
+    return ['saved', 'locked'].includes(this.store.get().state)
   }
 
   async upload(): Promise<string> {
@@ -82,7 +86,12 @@ export class Saving {
     this.timer = setTimeout(() => void this.save(), wait)
   }
 
-  private async save(): Promise<void> {
+  private save(): Promise<void> {
+    this.running ??= this.run().finally(() => (this.running = null))
+    return this.running
+  }
+
+  private async run(): Promise<void> {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     this.store.set({ state: 'saving' })
