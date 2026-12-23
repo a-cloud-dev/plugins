@@ -23,7 +23,6 @@ export function IssueTable({ label, issues, names, columns, checked = [], onChec
   const rows = issues.map((issue) => ({
     id: String(issue.id),
     cells: cellsOf(issue, names, columns, t),
-    struck: issue.resolved,
     ...(onOpen ? {} : { to: issueAddress(issue.projectKey, issue.key) }),
     ...(onMove ? { actions: [{ id: 'move', icon: 'rocket' as const, label: `${t('prj.backlog.move')}: ${issue.key}` }] } : {}),
   }))

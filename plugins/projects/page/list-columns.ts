@@ -58,7 +58,7 @@ function first(issue: IssueRow, names: Names, columns: readonly string[], t: Tex
     ...flagMarks(issue, t('prj.issue.flagged')),
     ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
     ...(columns.includes('urgency') ? [priorityMark(issue.priority, t(priorityOf(issue.priority).key))] : []),
-    { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary },
+    { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary, struck: issue.resolved },
   ]
 }
 

@@ -11,7 +11,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Create an issue in a dialog, "Create another" | 3 | done | B, `page/page.test.ts` |
 | Create in a line at the end of a list or for a column | 3 | done | B; on a board the line stands above the columns (core) |
 | Edit summary, description, assignee, priority, labels, points, dates, estimates, components, versions, own fields | 3 | done | `tests/domain.rs`, B |
-| Change status by drag, by choice, by key | 3 | done | `tests/workflow.rs`, `page/page.test.ts`; key `s` without proof in the browser |
+| Change status by drag, by choice, by key | 3 | done | `tests/workflow.rs`, `page/page.test.ts`; key `s`, B |
 | Comments with mentions | 3 | done | `tests/collaboration.rs` |
 | Comment only for a role | 2 | done | `tests/collaboration.rs`; not found by the search and not told to people who may not read it |
 | Watch, vote, links, subtasks, attachments, log work | 2 | done | `tests/collaboration.rs`, `relocation.rs`, `workflow.rs`, B |
@@ -127,24 +127,27 @@ A change of many issues is sent in portions of 25 with a progress bar, about hal
 
 ## Screens looked at
 
-| Screen | 1440 light | 1440 dark | 768 light | 375 light | 375 dark | Empty | Error |
+| Screen | 1440 light | 1440 dark | 768 | 375 light | 375 dark | Empty | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Your work | yes | yes | yes | before the last changes | before the last changes | no | - |
-| Dashboard | yes | yes | yes | yes | yes | by test | a gadget with a wrong query, by test |
-| Search, issue list | yes | yes | yes | yes | yes | yes | wrong query, yes |
-| Board | yes | yes | yes | no | empty only | yes | no |
-| Backlog | yes | yes | yes | yes | yes | yes | no |
-| Issue | yes | yes | yes | yes | not found only | yes | refused step, not found |
-| Roadmap, releases | yes | yes | yes | before the last changes | yes | yes | no |
-| Reports | yes | yes | yes | yes | yes | yes | - |
-| Settings, all eight parts | yes | details only | details only | workflow | yes | yes | no |
-| Board settings | yes | no | no | no | no | no | no |
+| Your work | yes | yes | light | yes | yes | no | - |
+| Dashboard | yes | yes | light | yes | yes | by test | a gadget with a wrong query, by test |
+| Search, issue list | yes | yes | light | yes | yes | yes | wrong query, yes |
+| Board | yes | yes | light | yes | yes | yes | - |
+| Backlog | yes | yes | light | yes | yes | yes | - |
+| Issue | yes | yes | light | yes | yes | yes | refused step, not found |
+| Roadmap | yes | yes | light | yes | yes | yes | - |
+| Releases | yes | yes | light, dark | yes | yes | yes | - |
+| Reports | yes | yes | light | yes | yes | yes | - |
+| Settings, all eight parts | yes | details only | dark | yes | yes | yes | - |
+| Board settings | yes | no | dark | yes | yes | - | - |
 
-Found this way and corrected: a wrong query named a position in a text nobody had typed; an empty project asked to change the filter; the button that deletes a status was cut off on the phone; the reason of a refused step was lost when it was taken with the key `s`; gadget buttons stood between title and content. Open: at 768 px the summary in tables is cut short, that needs the core. An unknown address leads to "Go to my files" of the platform. Loading states have not been looked at.
+Loading, a lost connection and a failing server were tried on the project pages: a bar at the top while the old page stays usable, "No connection to the server" and "Something went wrong", and the page stays as it was.
+
+Found this way and corrected: a wrong query named a position in a text nobody had typed; an empty project asked to change the filter; the button that deletes a status was cut off on the phone; the reason of a refused step was lost when it was taken with the key `s`; gadget buttons stood between title and content; on the phone the versions had lost their names; in finished rows everything but the title was struck through; an archived issue offered to write a comment; a long query could not be read. Open: at 768 px the summary in tables is cut short, that needs the core. An unknown address leads to "Go to my files" of the platform.
 
 ## Languages, keys, screen readers
 
-Every text exists in both languages, and none is unused: `page/messages.test.ts`. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g h`, `g d`, `g p`. No screen reader has been tried.
+Every text exists in both languages, and none is unused: `page/messages.test.ts`. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g h`, `g d`, `g p`. Tried in the browser: `j`, `s` with typing and Enter, `i`, `a`, `c` and Escape, `g d`, Tab to a row and Enter. On ten pages every button, field and link has a name and the headings are in order; no screen reader has been listened to.
 
 ## Answers to the first review
 
@@ -163,5 +166,5 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 
 ## Next, worst first
 
-1. The gaps in the table of screens.
-3. Then stages 3 to 5 of the plan.
+1. Rights per action, issues only some may see.
+2. Then stages 3 to 5 of the plan.

@@ -21,6 +21,7 @@ The page may have 100,000 bytes when compressed. Projects has 99,400 (SDK 34dc9c
 | A quiet second line in a cell, or `below` on a phone | The status needs its own column on a phone, so the summary has about 130 px. | `cells: [{ text, below }]` |
 | The open row in a `Table` | With the issue beside the list, nothing shows which row is open. `ListItem` has `selected`. | `Table current="id"` |
 | `SearchField` that takes the room | It is always 240 px wide, so a query like `status was "To Do" AND priority changed AFTER -30d` shows its last 20 letters. The page repeats a long query in full below the field. | `wide`, or the full line when it stands alone in a `Stack` |
+| **Fault:** a `ListItem` on a phone loses its title | The room for `actions` is kept free although they are not visible, and `meta` and `trailing` never shrink. With four actions, a progress bar and a chip the title is 0 px wide at 375 px and the texts lie over each other. Projects now uses two actions and puts the numbers into `description`. | below 768 px `meta` goes under the title and more than one action becomes a menu; the title keeps at least half |
 | Shift to check a range in a `Table` | Checking 30 issues takes 30 clicks or all of them. | in the host, no interface |
 | `Select` that shows its colour when closed | The status is the most used control of an issue and looks like any other choice. | keep `signal` on the closed control |
 | Same start for all values in `Property` | `Avatar` starts 8 px before a `Select`, a `TextField` 3 px after it. | in the host |

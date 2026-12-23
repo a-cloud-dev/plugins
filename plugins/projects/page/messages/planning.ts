@@ -100,7 +100,6 @@ export const planning: Texts = {
     showArchived: ['Show archived', 'Archivierte zeigen'],
     start: ['Start date', 'Startdatum'],
     unarchive: ['Unarchive', 'Wiederherstellen'],
-    unreleased: ['Unreleased', 'Nicht freigegeben'],
   },
   report: {
     burndown: ['Burndown', 'Burndown'],

@@ -53,7 +53,7 @@ function Sprints({ data }: { data: GadgetData }) {
       {data.sprints.map(({ id, name, project, endsAt, issues, done, points, pointsDone }) => {
         const [part, whole] = points > 0 ? [pointsDone, points] : [done, issues]
         const label = t(points > 0 ? 'prj.backlog.ofCapacity' : 'prj.release.progress', { points: part, capacity: whole, done: part, total: whole })
-        return <ListItem key={id} title={name} description={project} meta={endsAt === null ? undefined : t('prj.release.due', { date: shortDate(dayOf(endsAt), t) })} trailing={[{ kind: 'text', text: label, tone: 'muted' }, { kind: 'progress', value: part / whole, label }]} onPress={() => void visit('get', listAddress('/search', { q: `sprint = "${name.replaceAll('"', '')}"` }))} />
+        return <ListItem key={id} title={name} description={[project, label, ...(endsAt === null ? [] : [t('prj.release.due', { date: shortDate(dayOf(endsAt), t) })])].join(' · ')} trailing={[{ kind: 'progress', value: part / whole, label }]} onPress={() => void visit('get', listAddress('/search', { q: `sprint = "${name.replaceAll('"', '')}"` }))} />
       })}
     </List>
   )
