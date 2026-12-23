@@ -14,7 +14,7 @@ pub struct Loaded {
     pub emoji: String,
     pub doc: Value,
     pub labels: Vec<String>,
-    pub gaps: Vec<String>,
+    pub gaps: Vec<gaps::Gap>,
 }
 
 impl Loaded {

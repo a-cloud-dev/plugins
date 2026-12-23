@@ -1,9 +1,9 @@
-import { Button, Form, List, ListItem, RichText, Row, SearchField, Section, Stack, Tag, Text, TextField, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, RichText, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
 import { reading } from '../shared/reading.ts'
 import type { TemplateRow } from '../shared/types.ts'
 
-type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: string[] }
+type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: { name: string; choices: string[] }[] }
 type Values = { [name: string]: string }
 type Props = { page: number; space: string; onUse: (loaded: Loaded) => void }
 
@@ -29,9 +29,11 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
     <Section title={row.title} hint={t('template.preview')}>
       <Form onSubmit={() => onUse(values)}>
         <Stack gap={3}>
-          {(shown?.gaps ?? []).map((name) => (
-            <TextField key={name} label={name} maxLength={200} value={values[name] ?? ''} onChange={(value) => setValues({ ...values, [name]: value })} />
-          ))}
+          {(shown?.gaps ?? []).map(({ name, choices }) => {
+            const field = { label: name, value: values[name] ?? '', onChange: (value: string) => setValues({ ...values, [name]: value }) }
+            if (choices.length === 0) return <TextField key={name} maxLength={200} {...field} />
+            return <Select key={name} options={[{ value: '', label: t('template.choose') }, ...choices.map((value) => ({ value, label: value }))]} {...field} />
+          })}
           <Row gap={2} wrap>
             <Button type="submit" variant="filled">
               {t('template.use')}

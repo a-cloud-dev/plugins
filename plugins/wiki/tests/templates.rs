@@ -21,7 +21,10 @@ fn a_template_brings_its_labels_and_asks_for_its_gaps() {
     let list = wiki.data("/spaces/TEAM/templates");
     let id = list[12]["id"].as_str().expect("an id").to_owned();
     let shown = wiki.data(&format!("/spaces/TEAM/templates/{id}"));
-    assert_eq!(shown["gaps"], json!(["Customer", "Day"]));
+    assert_eq!(
+        shown["gaps"],
+        json!([{"name": "Customer", "choices": []}, {"name": "Day", "choices": []}])
+    );
     assert_eq!(shown["labels"], json!(["sales", "visit"]));
 
     let new = wiki.draft(space, None, "");
