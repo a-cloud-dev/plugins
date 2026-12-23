@@ -225,7 +225,7 @@ fn templates_make_pages_and_belong_to_one_space() {
     let one = wiki.space("one", json!({}));
     let two = wiki.space("two", json!({}));
     let list = wiki.data("/spaces/ONE/templates");
-    assert_eq!(list.as_array().map(Vec::len), Some(12));
+    assert_eq!(list.as_array().map(Vec::len), Some(24));
     let shown = wiki.data("/spaces/ONE/templates/builtin:incident");
     assert_eq!(shown["title"], "Incident");
     let german = wiki.data("/spaces/ONE/templates/builtin:incident?language=de");
@@ -253,7 +253,7 @@ fn templates_make_pages_and_belong_to_one_space() {
     let new = json!({"title": "Standup"});
     assert_eq!(wiki.ben().put(&path, new.clone()), Answer::Denied);
     assert_eq!(wiki.ada().put(&path, new), Answer::Done);
-    assert_eq!(wiki.data("/spaces/ONE/templates")[12]["title"], "Standup");
+    assert_eq!(wiki.data("/spaces/ONE/templates")[24]["title"], "Standup");
     assert_eq!(wiki.delete(&path), Answer::Done);
 }
 

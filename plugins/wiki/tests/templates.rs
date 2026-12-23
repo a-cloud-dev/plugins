@@ -19,7 +19,7 @@ fn a_template_brings_its_labels_and_asks_for_its_gaps() {
     let saved = wiki.post(&format!("/pages/{page}/template"), named);
     assert_eq!(saved, Answer::Done);
     let list = wiki.data("/spaces/TEAM/templates");
-    let id = list[12]["id"].as_str().expect("an id").to_owned();
+    let id = list[24]["id"].as_str().expect("an id").to_owned();
     let shown = wiki.data(&format!("/spaces/TEAM/templates/{id}"));
     assert_eq!(
         shown["gaps"],

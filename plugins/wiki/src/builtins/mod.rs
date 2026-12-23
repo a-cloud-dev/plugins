@@ -24,135 +24,16 @@ macro_rules! builtin {
             title: $title,
             description: $description,
             text: (
-                include_str!(concat!("templates/de/", $id, ".md")),
-                include_str!(concat!("templates/en/", $id, ".md")),
+                include_str!(concat!("../templates/de/", $id, ".md")),
+                include_str!(concat!("../templates/en/", $id, ".md")),
             ),
         }
     };
 }
 
-pub const BUILTINS: [Builtin; 12] = [
-    builtin!(
-        "meeting",
-        "meetings",
-        "📝",
-        ("Besprechung", "Meeting notes"),
-        (
-            "Themen, Entscheidungen und wer was tut",
-            "Agenda, decisions and who does what"
-        )
-    ),
-    builtin!(
-        "decision",
-        "decisions",
-        "⚖️",
-        ("Entscheidung", "Decision"),
-        (
-            "Möglichkeiten abwägen und festhalten, warum",
-            "Weigh the options and record why"
-        )
-    ),
-    builtin!(
-        "howto",
-        "guides",
-        "📖",
-        ("Anleitung", "How-to guide"),
-        (
-            "Schritt für Schritt, mit Hilfe bei Problemen",
-            "Step by step, with help when it fails"
-        )
-    ),
-    builtin!(
-        "plan",
-        "planning",
-        "🗓️",
-        ("Projektplan", "Project plan"),
-        (
-            "Ziel, Beteiligte, Meilensteine und Risiken",
-            "Goal, people, milestones and risks"
-        )
-    ),
-    builtin!(
-        "weekly",
-        "meetings",
-        "📬",
-        ("Wochenbericht", "Weekly report"),
-        (
-            "Erledigt, geplant und was im Weg steht",
-            "Done, planned and what is in the way"
-        )
-    ),
-    builtin!(
-        "one-to-one",
-        "meetings",
-        "💬",
-        ("Gespräch zu zweit", "One-to-one"),
-        (
-            "Themen von beiden, Rückmeldung, Vereinbartes",
-            "Topics of both, feedback, agreements"
-        )
-    ),
-    builtin!(
-        "retrospective",
-        "decisions",
-        "🔁",
-        ("Rückblick", "Retrospective"),
-        (
-            "Was gut lief, was schwierig war, was wir ändern",
-            "What went well, what was hard, what we change"
-        )
-    ),
-    builtin!(
-        "requirements",
-        "planning",
-        "📐",
-        ("Anforderungen", "Requirements"),
-        (
-            "Problem, Ziele, was gebaut wird und was nicht",
-            "Problem, goals, what is built and what is not"
-        )
-    ),
-    builtin!(
-        "goals",
-        "planning",
-        "🎯",
-        ("Ziele", "Goals"),
-        (
-            "Woran wir messen, dass es besser wird",
-            "How we measure that things get better"
-        )
-    ),
-    builtin!(
-        "incident",
-        "decisions",
-        "🚨",
-        ("Störung", "Incident"),
-        (
-            "Verlauf, Ursache und was sich ändern muss",
-            "Timeline, cause and what has to change"
-        )
-    ),
-    builtin!(
-        "onboarding",
-        "guides",
-        "👋",
-        ("Einarbeitung", "Onboarding"),
-        (
-            "Die ersten Tage und Wochen zum Abhaken",
-            "The first days and weeks to tick off"
-        )
-    ),
-    builtin!(
-        "handover",
-        "guides",
-        "🤝",
-        ("Übergabe", "Handover"),
-        (
-            "Was läuft, was wiederkommt, wen man kennen muss",
-            "What is running, what recurs, who to know"
-        )
-    ),
-];
+mod list;
+
+pub use list::BUILTINS;
 
 impl Builtin {
     pub fn doc(&self, german: bool) -> Value {
