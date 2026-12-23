@@ -162,47 +162,38 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 
 ## Speed
 
-Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 50 sprints and 10,000 comments. Measured with `fetch` in a browser on that machine as the full round trip of the page request, 8 calls each, two runs one after the other, so the server's share is lower.
+Release build of a.cloud a2f98fe7, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 50 sprints and 10,000 comments. Measured on 2026-12-23 with `fetch` in a browser on that machine as the full round trip of the page request, 20 calls each on a warm and otherwise idle server, two runs one after the other. **Every page is under 100 ms, the slowest 90th percentile is 81 ms.** On the same day a busy machine gave up to 112 ms for the plan and 104 ms for the backlog.
 
-| Page | Median ms, first run | Slowest | Median ms, second run | Slowest | KB |
+| Page | Median ms, first run | 90th percentile | Median ms, second run | 90th percentile | KB |
 | --- | --- | --- | --- | --- | --- |
-| work | 62 | 88 | 51 | 78 | 43 |
-| board | 37 | 40 | 30 | 35 | 41 |
-| backlog, first 100 rows and all sprints | 110 | 120 | 80 | 91 | 78 |
-| backlog² | 94 | 104 | - | - | 78 |
-| sprints of a plan, one project of 10,000² | 79 | 91 | - | - | 97 |
-| sprints of a plan, four projects² | 93 | 101 | - | - | 198 |
-| backlog, search for a word | 83 | 86 | 83 | 91 | 78 |
-| issues | 58 | 79 | 66 | 78 | 33 |
-| issues, text search | 85 | 104 | 88 | 109 | 32 |
-| issues, query | 51 | 56 | 58 | 63 | 32 |
-| issues, word, two statuses, me or nobody | 65 | 70 | 70 | 80 | 7 |
-| board with an open issue | 53 | 68 | 61 | 69 | 64 |
-| issue | 51 | 53 | 50 | 61 | 29 |
-| roadmap | 69 | 84 | 70 | 87 | 183 |
-| calendar, month | 64 | 68 | 78 | 89 | 202 |
-| summary | 56 | 60 | 66 | 70 | 15 |
-| plan over four projects | 91 | 101 | 85 | 89 | 183 |
-| plan with one project of 10,000³ | 98 | 112 | - | - | 212 |
-| plan over four projects, calendar¹ | 69 | 75 | - | - | 204 |
-| plan over four projects, releases¹ | 27 | 36 | - | - | 6 |
-| releases | 21 | 23 | 20 | 22 | 5 |
-| reports, burndown | 35 | 40 | 37 | 38 | 17 |
-| settings | 33 | 37 | 34 | 36 | 7 |
-| dashboard, over all 10,000 issues | 102 | 104 | 107 | 123 | 9 |
-| search | 58 | 64 | 61 | 62 | 32 |
-| directory | 24 | 28 | 26 | 29 | 8 |
-| time sheet | 37 | 38 | 42 | 50 | 6 |
-| goals | 21 | 22 | 25 | 29 | 5 |
-| small board | 28 | 30 | 28 | 31 | 14 |
+| work | 35 | 38 | 37 | 38 | 43 |
+| board | 23 | 26 | 24 | 26 | 41 |
+| backlog, first 100 rows and all sprints | 50 | 52 | 53 | 54 | 78 |
+| backlog, search for a word | 57 | 59 | 59 | 60 | 78 |
+| issues | 39 | 41 | 40 | 42 | 34 |
+| issues, text search | 62 | 63 | 64 | 65 | 32 |
+| issues, query | 34 | 37 | 36 | 38 | 32 |
+| issues, word, two statuses, me or nobody | 48 | 50 | 52 | 54 | 8 |
+| board with an open issue | 43 | 47 | 47 | 52 | 66 |
+| issue | 34 | 35 | 43 | 50 | 30 |
+| roadmap | 57 | 59 | 66 | 70 | 213 |
+| calendar, month | 50 | 51 | 59 | 64 | 202 |
+| summary | 51 | 54 | 57 | 62 | 18 |
+| plan with one project of 10,000 | 68 | 70 | 77 | 78 | 212 |
+| plan over four projects | 72 | 78 | 78 | 81 | 214 |
+| plan over four projects, calendar | 43 | 46 | 48 | 50 | 203 |
+| sprints of a plan, one project of 10,000 | 42 | 43 | 47 | 48 | 97 |
+| releases | 18 | 22 | 19 | 21 | 6 |
+| reports, burndown | 23 | 27 | 26 | 27 | 17 |
+| settings | 25 | 27 | 31 | 37 | 8 |
+| dashboard, over all 10,000 issues | 52 | 55 | 58 | 62 | 10 |
+| search | 42 | 44 | 50 | 53 | 36 |
+| directory | 21 | 23 | 26 | 29 | 8 |
+| time sheet | 29 | 30 | 31 | 33 | 6 |
+| goals | 18 | 19 | 20 | 22 | 5 |
+| small board | 23 | 24 | 23 | 24 | 15 |
 
-² Measured later on server 9628b4f1, two runs of 30 calls, 93 and 94 ms, the second number is the 90th percentile. Before the two slowest queries were rewritten the same measurement gave 159 ms, so the row above is from a quieter machine.
-
-³ Measured on server 7d7c1397 with paces and points for suggested dates, three runs of 30 calls: 97, 98 and 101 ms, the second number is the best 90th percentile of the three, the worst was 122.
-
-¹ Measured later on server 9628b4f1: one run of 30 calls on a warm server; the second number is the 90th percentile, not the slowest. Runs right after a restart, with 12 calls, gave medians between 74 and 132 ms for the calendar.
-
-**Two were over 100 ms.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.
+**Two were over 100 ms before, on a.cloud 6496f3cd.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.
 
 Host calls of a page, counted in the log of PostgreSQL: the board went from 26 to 9, which took it from 55 to about 35 ms. The backlog makes 15, the issue list 13, the roadmap 11; four of them find the people who may be assigned.
 
