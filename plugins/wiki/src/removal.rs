@@ -172,6 +172,11 @@ pub fn erase(pages: &[Id]) -> Result<()> {
     )
     .bind(Json(json!(pages)))
     .rows()?;
+    let rooms: Vec<(Id,)> = statement(
+        "SELECT id FROM room WHERE page IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+    )
+    .bind(Json(json!(pages)))
+    .rows()?;
     statement(
         "DELETE FROM wiki_page WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
     )
@@ -180,6 +185,9 @@ pub fn erase(pages: &[Id]) -> Result<()> {
     index::refresh(pages)?;
     if me()?.is_service {
         return Ok(());
+    }
+    for (id,) in rooms {
+        crate::rooms::unregister(id)?;
     }
     for (id,) in restrictions {
         let item = Restriction::item(id);

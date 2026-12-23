@@ -140,7 +140,9 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
             .execute()?;
         change_space(&page, input.space)?;
         guards::rebuild(id)?;
-        index::refresh(&guards::subtree(id)?)?;
+        let below = guards::subtree(id)?;
+        crate::rooms::align(&below)?;
+        index::refresh(&below)?;
     }
     if !page.is_post {
         renumber(id, input)?;

@@ -4,6 +4,8 @@ use acloud::prelude::*;
 
 const TREE: &str = "tree";
 const TEXT: &str = "text";
+const DRAFT: &str = "draft";
+const EDITED: [&str; 7] = ["room", "draft", "with", "old", "images", "blocks", "status"];
 const PARTS: [&str; 9] = [
     "page",
     "asks",
@@ -22,6 +24,14 @@ pub fn tree_changed(space: Id) -> Result<()> {
 
 pub fn text_changed(page: Id) -> Result<()> {
     live::changed(Subject::new(TEXT, page))
+}
+
+pub fn draft_changed(page: Id) -> Result<()> {
+    live::changed(Subject::new(DRAFT, page))
+}
+
+pub fn with_draft(answer: Answer, page: Id) -> Answer {
+    answer.watch(Subject::new(DRAFT, page), &EDITED)
 }
 
 pub fn with_tree(answer: Answer, space: Id) -> Answer {

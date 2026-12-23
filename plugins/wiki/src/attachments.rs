@@ -124,6 +124,19 @@ pub fn attach(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
     crate::live::text_changed(page)
 }
 
+pub fn take(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
+    if files.is_empty() {
+        return Ok(());
+    }
+    let held = of(page)?;
+    for file in files {
+        if !held.iter().any(|one| one.blob == file.id) {
+            keep(page, access.me(), file)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn adopt(access: &Access, page: Id, doc: &Value, files: &[Blob]) -> Result<()> {
     let wanted = document::extract(doc).uploads;
     if wanted.is_empty() {

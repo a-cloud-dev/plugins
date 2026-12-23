@@ -2,13 +2,6 @@ import type { Doc } from '@a-cloud/ui'
 
 export const text = (value: string, href?: string): Doc => ({ type: 'text', text: value, ...(href && { marks: [{ type: 'link', attrs: { href } }] }) })
 export const paragraph = (...content: Doc[]): Doc => ({ type: 'paragraph', content })
-export const childrenBlock: Doc = { type: 'appBlock', attrs: { key: 'children' } }
-export const pageLink = (id: number, title: string): Doc => paragraph(text(title, `/apps/wiki/pages/${id}`))
-
-export const append = (doc: Doc | null, block: Doc): Doc => {
-  const held = (doc?.content ?? []).filter((node, at, all) => at < all.length - 1 || plain(node) !== '' || node.type !== 'paragraph')
-  return { type: 'doc', content: [...held, block, { type: 'paragraph' }] }
-}
 
 export function plain(node: Doc): string {
   if (node.type === 'text') return node.text ?? ''

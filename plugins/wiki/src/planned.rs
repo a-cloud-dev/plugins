@@ -6,14 +6,25 @@ use acloud::prelude::*;
 
 use crate::access::Access;
 use crate::content;
-use crate::drafts;
-use crate::inputs::PublishInput;
+use crate::drafts::{self, SHARED};
+use crate::inputs::{PublishInput, RoomInput};
 use crate::jobs::PlannedWork;
 use crate::language::refuse;
 use crate::notify;
 use crate::tables::WikiPage;
+use crate::together;
 
 const FARTHEST: Duration = Duration::from_secs(366 * 86_400);
+
+fn note(work: &PlannedWork) -> RoomInput {
+    RoomInput {
+        room: work.page,
+        reach: None,
+        title: None,
+        summary: work.summary.clone(),
+        quiet: work.quiet,
+    }
+}
 
 fn key(page: Id, person: &str) -> String {
     format!("{page}-{person}")
@@ -21,6 +32,7 @@ fn key(page: Id, person: &str) -> String {
 
 pub fn plan(access: &Access, id: Id, at: Timestamp, summary: &str, quiet: bool) -> Result<()> {
     access.editable(id)?;
+    let holder = drafts::holder(id, access.me())?;
     let now = Timestamp::now();
     if at <= now || at > now.plus(FARTHEST) {
         return Err(refuse(
@@ -32,7 +44,7 @@ pub fn plan(access: &Access, id: Id, at: Timestamp, summary: &str, quiet: bool) 
         "UPDATE draft SET publish_at = $3 WHERE page = $1 AND person = $2 AND title <> '' AND discarded_at IS NULL",
     )
     .bind(id)
-    .bind(access.me().to_owned())
+    .bind(holder.to_owned())
     .bind(at)
     .execute()?;
     if titled == 0 {
@@ -51,15 +63,17 @@ pub fn plan(access: &Access, id: Id, at: Timestamp, summary: &str, quiet: bool) 
     };
     crate::jobs::work::PUBLISH_PLANNED
         .at(at)
-        .key(key(id, access.me()))
-        .enqueue(&work)
+        .key(key(id, holder))
+        .enqueue(&work)?;
+    crate::live::draft_changed(id)
 }
 
 pub fn cancel(access: &Access, id: Id) -> Result<()> {
     access.page(id, crate::access::Role::View)?;
-    unplan(id, access.me())?;
-    crate::jobs::work::PUBLISH_PLANNED.cancel(&key(id, access.me()))?;
-    Ok(())
+    let holder = drafts::holder(id, access.me())?;
+    unplan(id, holder)?;
+    crate::jobs::work::PUBLISH_PLANNED.cancel(&key(id, holder))?;
+    crate::live::draft_changed(id)
 }
 
 fn unplan(page: Id, person: &str) -> Result<()> {
@@ -77,8 +91,8 @@ pub fn run(work: &PlannedWork) -> Result<()> {
     if locked.is_none() {
         return Ok(());
     }
-    let draft =
-        drafts::own(work.page, &work.person)?.filter(|draft| draft.publish_at == Some(work.at));
+    let holder = drafts::holder(work.page, &work.person)?;
+    let draft = drafts::own(work.page, holder)?.filter(|draft| draft.publish_at == Some(work.at));
     let Some(draft) = draft else {
         return Ok(());
     };
@@ -87,9 +101,12 @@ pub fn run(work: &PlannedWork) -> Result<()> {
     let may = access.editable(page.id).is_ok();
     let unchanged = page.published.unwrap_or(0) == draft.base_number;
     if !may || !unchanged || content::ready(&draft.title, &draft.doc.0).is_err() {
-        unplan(page.id, &work.person)?;
+        unplan(page.id, holder)?;
         let author = BTreeSet::from([work.person.clone()]);
         return notify::tell(&work.name, "waiting", &page, &draft.title, &author);
+    }
+    if holder == SHARED {
+        return together::bring_out(&access, &page, &note(work));
     }
     let publication = PublishInput {
         expected: Some(draft.base_number),

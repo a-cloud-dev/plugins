@@ -1,6 +1,6 @@
 #[acloud::pages(part)]
 pub mod handlers {
-    use acloud::pages::{Answer, data, done, redirect};
+    use acloud::pages::{Answer, data, done, files, redirect};
     use acloud::prelude::*;
 
     use crate::access::Access;
@@ -11,11 +11,16 @@ pub mod handlers {
     use crate::drafts;
     use crate::fills::{self, KeysInput};
     use crate::frame;
-    use crate::inputs::{BodyInput, DayInput, LabelInput, On, ReactionInput};
+    use crate::inputs::{
+        BodyInput, DayInput, LabelInput, On, ReactionInput, RoomInput, RoomQuery, Saved,
+        TogetherInput,
+    };
+    use crate::rooms;
     use crate::search::{self, Filter};
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
+    use crate::together;
     use crate::versions;
 
     #[get("/spaces/{key}/labels", read_only)]
@@ -88,7 +93,49 @@ pub mod handlers {
     fn bring_back(id: Id) -> Result<Answer> {
         let access = Access::load()?;
         access.editable(id)?;
-        drafts::bring_back(id, access.me())?;
+        drafts::bring_back(id, drafts::thrown_by(id, access.me())?)?;
+        rooms::close(id)?;
+        Ok(redirect(format!("/pages/{id}/edit")))
+    }
+
+    #[put("/pages/{id}/room")]
+    fn save_together(id: Id, input: Json<TogetherInput>) -> Result<Answer> {
+        let saved_at = together::save(&Access::load()?, id, input.0, &files())?;
+        data(&Saved { saved_at })
+    }
+
+    #[post("/pages/{id}/room/here")]
+    fn stay(id: Id, input: Json<RoomQuery>) -> Result<Answer> {
+        together::stay(&Access::load()?, id, input.room)?;
+        Ok(done())
+    }
+
+    #[post("/pages/{id}/room/leave")]
+    fn leave(id: Id, input: Json<RoomQuery>) -> Result<Answer> {
+        together::leave(&Access::load()?, id, input.room)?;
+        Ok(done())
+    }
+
+    #[get("/pages/{id}/room", read_only)]
+    fn reached(id: Id, input: Query<RoomQuery>) -> Result<Answer> {
+        data(&together::reached(&Access::load()?, id, input.room)?)
+    }
+
+    #[post("/pages/{id}/room/publish")]
+    fn publish_together(id: Id, input: Json<RoomInput>) -> Result<Answer> {
+        together::publish(&Access::load()?, id, &input)
+    }
+
+    #[delete("/pages/{id}/room/draft")]
+    fn discard_together(id: Id) -> Result<Answer> {
+        together::discard(&Access::load()?, id)
+    }
+
+    #[delete("/pages/{id}/draft/old")]
+    fn forget_old_draft(id: Id) -> Result<Answer> {
+        let access = Access::load()?;
+        access.editable(id)?;
+        drafts::clear(id, access.me())?;
         Ok(redirect(format!("/pages/{id}/edit")))
     }
 

@@ -1,4 +1,5 @@
 use acloud::prelude::*;
+use acloud::serde_json::Value;
 
 #[data]
 pub struct SpaceQuery {
@@ -58,7 +59,7 @@ pub struct LabelInput {
 #[data]
 pub struct DraftInput {
     pub title: String,
-    pub doc: acloud::serde_json::Value,
+    pub doc: Value,
     #[serde(default)]
     pub base: Option<i32>,
 }
@@ -66,7 +67,7 @@ pub struct DraftInput {
 #[data]
 pub struct PublishInput {
     pub title: String,
-    pub doc: acloud::serde_json::Value,
+    pub doc: Value,
     #[serde(default)]
     pub expected: Option<i32>,
     #[serde(default)]
@@ -77,7 +78,7 @@ pub struct PublishInput {
 
 #[data]
 pub struct BodyInput {
-    pub body: acloud::serde_json::Value,
+    pub body: Value,
 }
 
 #[data]
@@ -137,4 +138,27 @@ pub struct Older {
 pub struct PageQuery {
     #[serde(default)]
     pub comments: bool,
+}
+
+#[data]
+pub struct TogetherInput {
+    pub room: Id,
+    pub title: Option<String>,
+    pub doc: Option<Value>,
+}
+
+#[data]
+pub struct RoomInput {
+    pub room: Id,
+    pub reach: Option<i64>,
+    pub title: Option<String>,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub quiet: bool,
+}
+
+#[data]
+pub struct RoomQuery {
+    pub room: Id,
 }

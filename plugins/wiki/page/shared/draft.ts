@@ -6,7 +6,7 @@ const AGAIN = 5000
 const LONGEST = 8000
 const LOST = /^failed \d+$/
 type Text = { title: string; doc: Doc | null }
-type Status = 'saved' | 'saving' | 'unsaved' | 'failed' | 'fresh'
+export type Status = 'saved' | 'saving' | 'unsaved' | 'failed' | 'fresh'
 type State = { status: Status; reason: string }
 
 const EMPTY: Doc = { type: 'doc', content: [{ type: 'paragraph' }] }

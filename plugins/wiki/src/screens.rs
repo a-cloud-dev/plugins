@@ -7,6 +7,7 @@ mod handlers {
 
     use crate::access::Access;
     use crate::content;
+    use crate::editing;
     use crate::feed::FeedInput;
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
@@ -222,9 +223,9 @@ mod handlers {
         Ok(done())
     }
 
-    #[get("/pages/{id}/edit", read_only)]
+    #[get("/pages/{id}/edit")]
     fn edit(id: Id) -> Result<Answer> {
-        match views::edit(&Access::load()?, id) {
+        match editing::show_page(&Access::load()?, id) {
             Err(error) if error.kind() == ErrorKind::Invalid => to_page(id),
             answer => answer,
         }

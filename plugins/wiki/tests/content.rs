@@ -49,13 +49,10 @@ fn drafts_are_private_and_publishing_over_a_newer_version_asks_first() {
     save(wiki.ben(), page, "Plan", text("by ben"));
     let edit = wiki.ada().props(&format!("{path}/edit"));
     assert_eq!(edit["draft"]["doc"], text("one"));
-    assert_eq!(edit["others"][0]["person"], "Ben Cole");
+    assert_eq!(edit["old"], json!(null));
     wiki.publish(page, "Plan", text("by ada"));
     let edit = wiki.ben().props(&format!("{path}/edit"));
-    assert_eq!(
-        (&edit["draft"]["base"], &edit["draft"]["version"]),
-        (&json!(1), &json!(2))
-    );
+    assert_eq!(edit["old"]["doc"], text("by ben"));
     let mut input = json!({"title": "Plan", "doc": text("by ben"), "expected": 1});
     let answer = wiki.post(&format!("{path}/publish"), input.clone());
     assert!(matches!(&answer, Answer::Invalid(fields) if fields[0].0 == "version"));

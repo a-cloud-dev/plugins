@@ -66,3 +66,32 @@ pub fn tick(access: &Access, id: Id, input: &TickInput) -> Result<()> {
     })?;
     crate::live::text_changed(id)
 }
+
+fn by_text<'a>(node: &'a mut Value, text: &str) -> Option<&'a mut Value> {
+    let is_it = is_done(node).is_some() && text_of(node).chars().take(MOST_TEXT).eq(text.chars());
+    if is_it {
+        return Some(node);
+    }
+    let children = node.get_mut("content").and_then(Value::as_array_mut)?;
+    children.iter_mut().find_map(|child| by_text(child, text))
+}
+
+pub fn carry(page: Id, since: Timestamp, doc: &mut Value) -> Result<bool> {
+    let rows: Vec<(String, bool)> = statement(
+        "SELECT text, is_done FROM tick WHERE page = $1 AND created_at > $2 ORDER BY id LIMIT 1000",
+    )
+    .bind(page)
+    .bind(since)
+    .rows()?;
+    let mut has_changed = false;
+    for (text, done) in rows {
+        let Some(item) = by_text(doc, &text) else {
+            continue;
+        };
+        if is_done(item) != Some(done) {
+            item["attrs"]["list"]["text"] = json!(if done { DONE[0] } else { OPEN });
+            has_changed = true;
+        }
+    }
+    Ok(has_changed)
+}

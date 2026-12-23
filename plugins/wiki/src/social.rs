@@ -249,6 +249,8 @@ pub fn forget_person(person: &str) -> Result<()> {
     let person = person.to_owned();
     for text in [
         "DELETE FROM draft WHERE person = $1",
+        "UPDATE draft SET writers = writers - $1 WHERE writers IS NOT NULL",
+        "DELETE FROM presence WHERE person = $1",
         "DELETE FROM visit WHERE person = $1",
         "DELETE FROM page_mark WHERE person = $1",
         "DELETE FROM space_mark WHERE person = $1",

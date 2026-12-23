@@ -182,7 +182,8 @@ pub fn drafts(access: &Access, limit: i64) -> Result<Vec<Recent>> {
         .ask(crate::visible!(
             "SELECT p.id, d.title, p.emoji, s.name, s.id, d.updated_at, p.editor
              FROM draft d JOIN wiki_page p ON p.id = d.page JOIN space s ON s.id = p.space
-             WHERE d.person = $1 AND d.discarded_at IS NULL AND p.state = 'current' AND ",
+             WHERE (d.person = $1 OR (d.person = '' AND d.writers @> to_jsonb($1::text)))
+               AND d.discarded_at IS NULL AND p.state = 'current' AND ",
             crate::may_see!(),
             " ORDER BY d.updated_at DESC LIMIT $5"
         ))

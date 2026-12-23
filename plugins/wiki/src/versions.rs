@@ -188,5 +188,7 @@ pub fn restore(access: &Access, page: Id, number: i32) -> Result<i32> {
         summary: format!("{RESTORED}{number}"),
         quiet: false,
     };
-    content::bring_out(access, page, input, &[])
+    let made = content::bring_out(access, page, input, &[])?;
+    crate::together::start_again(page)?;
+    Ok(made)
 }

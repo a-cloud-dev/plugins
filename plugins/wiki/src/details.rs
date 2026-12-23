@@ -60,7 +60,7 @@ pub fn history(
         role: found.role,
         current: page.published.unwrap_or(0),
         versions: versions::list(id)?,
-        discarded: drafts::discarded(id, access.me())?,
+        discarded: drafts::discarded(id, drafts::thrown_by(id, access.me())?)?,
         shown,
         compared,
     })?;

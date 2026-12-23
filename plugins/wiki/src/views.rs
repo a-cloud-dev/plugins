@@ -8,10 +8,10 @@ use crate::asking::AskRow;
 use crate::attachments::{self, AttachmentRow};
 use crate::blog::Post;
 use crate::comments::{CommentRow, Remarks};
-use crate::content::{self, DraftView, OtherDraft};
+use crate::content;
 use crate::diff::DiffLine;
 use crate::document::UPLOAD;
-use crate::fills::{self, Fill, Offer};
+use crate::fills::{self, Fill};
 use crate::frame::{Frame, SpaceView};
 use crate::grants::GrantRow;
 use crate::home::{self, Recent};
@@ -27,7 +27,7 @@ use crate::templates::TemplateRow;
 use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
-use crate::{asking, covers, document, drafts, status, tree, versions};
+use crate::{asking, covers, document, tree, versions};
 
 const MOST_FIRST: usize = 100;
 
@@ -105,20 +105,6 @@ pub struct WikiPageView {
     pub home: Option<SpaceHome>,
     pub asks: Vec<AskRow>,
     pub blocks: Vec<Fill>,
-}
-
-#[acloud::view]
-pub struct EditPage {
-    pub frame: Frame,
-    pub id: Id,
-    pub me: String,
-    pub draft: DraftView,
-    pub published: bool,
-    pub status: Option<Status>,
-    pub images: Vec<ShownPicture>,
-    pub others: Vec<OtherDraft>,
-    pub blocks: Vec<Fill>,
-    pub offers: Vec<Offer>,
 }
 
 #[acloud::view]
@@ -270,7 +256,7 @@ fn info(
         watching: standing.watching,
         following: standing.following,
         restricted: standing.restricted,
-        draft: standing.draft,
+        draft: standing.draft && role >= Role::Edit,
         news_since: standing.news_since,
         status: standing.status.clone(),
         me: access.actor.name.clone(),
@@ -361,34 +347,6 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
         answer = answer.file("banner", &banner, Presentation::Inline);
     }
     Ok(crate::live::with_page(answer, page.space, id))
-}
-
-pub fn edit(access: &Access, id: Id) -> Result<Answer> {
-    let page = access.editable(id)?.page;
-    let held = attachments::of(id)?;
-    let others = drafts::others(id, access.me())?;
-    let names = Names::of(others.iter().map(|(person, _)| person))?;
-    let draft = content::edit_state(access, &page)?;
-    let used = document::extract(&draft.doc).blocks;
-    let answer = show(&EditPage {
-        blocks: fills::of(access, &page, &used)?,
-        offers: fills::offers(access, &page)?,
-        frame: Frame::on_page(access, &page)?,
-        me: access.me().to_owned(),
-        id,
-        draft,
-        published: page.published.is_some(),
-        status: status::of(id)?,
-        images: pictures(&held),
-        others: others
-            .into_iter()
-            .map(|(person, updated_at)| OtherDraft {
-                person: names.name(&person),
-                updated_at,
-            })
-            .collect(),
-    })?;
-    with_files(answer, &held, false)
 }
 
 pub fn found_pictures(held: &[Attachment], doc: &Value) -> Vec<ShownPicture> {

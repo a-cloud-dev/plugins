@@ -106,20 +106,25 @@ fn an_archived_space_is_for_reading_only() {
 }
 
 #[test]
-fn a_draft_remembers_the_version_it_was_written_on() {
+fn an_own_draft_from_before_stays_readable_until_it_is_deleted() {
     let mut wiki = Wiki::start();
     let space = team(&mut wiki);
     let page = wiki.page(space, None, "Plan", "one");
     wiki.ben().publish(page, "Plan", text("two"));
     let late = json!({"title": "Plan", "doc": text("one more"), "base": 1});
     wiki.ada().put(&format!("/pages/{page}/draft"), late);
-    let draft = wiki.props(&format!("/pages/{page}/edit"))["draft"].clone();
-    assert_eq!((&draft["base"], &draft["version"]), (&json!(1), &json!(2)));
+    let edit = wiki.props(&format!("/pages/{page}/edit"));
+    assert_eq!(edit["draft"]["doc"], text("two"));
+    assert_eq!(edit["old"]["doc"], text("one more"));
     let back = format!("/pages/{page}/versions/1/restore");
     assert!(!is_refused(&wiki.post(&back, json!({}))));
-    let draft = wiki.props(&format!("/pages/{page}/edit"))["draft"].clone();
-    assert_eq!(draft["doc"], text("one more"));
-    assert_eq!(draft["version"], 3);
+    let edit = wiki.props(&format!("/pages/{page}/edit"));
+    assert_eq!(edit["draft"]["doc"], text("one"));
+    assert_eq!(edit["draft"]["version"], 3);
+    assert_eq!(edit["old"]["doc"], text("one more"));
+    wiki.delete(&format!("/pages/{page}/draft/old"));
+    let edit = wiki.props(&format!("/pages/{page}/edit"));
+    assert_eq!(edit["old"], json!(null));
 }
 
 #[test]

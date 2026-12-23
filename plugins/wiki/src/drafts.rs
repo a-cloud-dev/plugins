@@ -1,11 +1,13 @@
+use std::collections::BTreeSet;
 use std::time::Duration;
 
 use acloud::db::statement;
 use acloud::prelude::*;
-use acloud::serde_json::Value;
+use acloud::serde_json::{Value, json};
 
-use crate::tables::{Draft, NewDraft};
+use crate::tables::{Draft, NewDraft, WikiPage};
 
+pub const SHARED: &str = "";
 const KEPT: Duration = Duration::from_secs(86_400);
 
 pub fn own(page: Id, person: &str) -> Result<Option<Draft>> {
@@ -22,7 +24,7 @@ fn row(page: Id, person: &str) -> Result<Option<Draft>> {
 
 pub fn others(page: Id, me: &str) -> Result<Vec<(String, Timestamp)>> {
     statement(
-        "SELECT person, updated_at FROM draft WHERE page = $1 AND person <> $2 AND discarded_at IS NULL
+        "SELECT person, updated_at FROM draft WHERE page = $1 AND person NOT IN ($2, '') AND discarded_at IS NULL
          ORDER BY updated_at DESC LIMIT 10",
     )
     .bind(page)
@@ -30,8 +32,43 @@ pub fn others(page: Id, me: &str) -> Result<Vec<(String, Timestamp)>> {
     .rows()
 }
 
-pub fn others_in(page: Id, me: &str) -> Result<Vec<String>> {
-    let writers = own(page, me)?.and_then(|draft| draft.writers);
+pub fn holder(page: Id, me: &str) -> Result<&str> {
+    Ok(if own(page, SHARED)?.is_some() {
+        SHARED
+    } else {
+        me
+    })
+}
+
+pub fn hand_over(page: &WikiPage, me: &str) -> Result<()> {
+    statement(
+        "UPDATE draft SET person = $3, writers = $4 WHERE page = $1 AND person = $2 AND base_number = $5
+         AND discarded_at IS NULL AND NOT EXISTS (SELECT 1 FROM draft d WHERE d.page = $1 AND d.person = $3)",
+    )
+    .bind(page.id)
+    .bind(me.to_owned())
+    .bind(SHARED.to_owned())
+    .bind(Json(json!([me])))
+    .bind(page.published.unwrap_or(0))
+    .execute()?;
+    Ok(())
+}
+
+pub fn add_writers(page: Id, people: Vec<String>) -> Result<()> {
+    let Some(draft) = own(page, SHARED)? else {
+        return Ok(());
+    };
+    let known = draft.writers.map(|held| held.0).unwrap_or_default();
+    let all: BTreeSet<String> = known.into_iter().chain(people).collect();
+    statement("UPDATE draft SET writers = $2 WHERE id = $1")
+        .bind(draft.id)
+        .bind(Json(json!(all)))
+        .execute()?;
+    Ok(())
+}
+
+pub fn writers(page: Id, holder: &str, me: &str) -> Result<Vec<String>> {
+    let writers = own(page, holder)?.and_then(|draft| draft.writers);
     let mut writers = writers.map(|held| held.0).unwrap_or_default();
     writers.retain(|person| person != me);
     writers.sort();
@@ -92,6 +129,14 @@ pub fn discard(page: Id, person: &str) -> Result<()> {
 pub fn discarded(page: Id, person: &str) -> Result<Option<Timestamp>> {
     let thrown = row(page, person)?.and_then(|draft| draft.discarded_at);
     Ok(thrown.filter(|at| *at > Timestamp::now().minus(KEPT)))
+}
+
+pub fn thrown_by(page: Id, me: &str) -> Result<&str> {
+    Ok(if discarded(page, SHARED)?.is_some() {
+        SHARED
+    } else {
+        me
+    })
 }
 
 pub fn bring_back(page: Id, person: &str) -> Result<()> {

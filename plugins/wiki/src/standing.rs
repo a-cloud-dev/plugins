@@ -37,7 +37,7 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
                 (SELECT EXISTS (SELECT 1 FROM follow f WHERE f.person = $2 AND f.other = p.owner)
                  FROM wiki_page p WHERE p.id = $1 AND p.owner <> $2),
                 EXISTS (SELECT 1 FROM guard WHERE page = $1),
-                EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person = $2 AND discarded_at IS NULL),
+                EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person IN ($2, '') AND discarded_at IS NULL),
                 news.seen, news.fresh,
                 (SELECT coalesce(jsonb_agg(label ORDER BY label), '[]')::text FROM page_label WHERE page = $1),
                 (SELECT coalesce(jsonb_agg(jsonb_build_array(emoji, people, mine)), '[]')::text FROM (

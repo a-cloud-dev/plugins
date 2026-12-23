@@ -28,11 +28,11 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | --- | --- | --- | --- | --- |
 | 3 | Create a page | a | **better** | one key or one click, empty at once, cursor in the title; there two steps. Run 1, `a_new_page_opens_empty_and_takes_a_template_until_it_is_published` |
 | 3 | Write: headings, lists, action items, table, panel, expand, code, quote, contents, status, date, emoji, pictures | b, c | equal | runs 2 and "picture in text", `pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown`. Decision items and charts from a table are missing |
-| 3 | Draft saves itself | a | equal | run 2, `drafts_are_private_and_publishing_over_a_newer_version_asks_first`. After a lost connection the text stays and is saved later: run "states", `page/draft.test.ts` |
+| 3 | Draft saves itself | a | equal | two seconds after the last letter. New pages: `drafts_are_private_and_publishing_over_a_newer_version_asks_first`, `page/draft.test.ts`. Published pages: `a_page_has_one_draft_that_everybody_writes_and_anybody_publishes`. After a lost connection the text stays and is saved later: runs "states" and "restart" |
 | 2 | Bring back a discarded draft | a | **better** | for a day, from the history; there it is gone for good. `a_discarded_draft_comes_back_for_a_day`, run "back" |
 | 3 | Publish with a note, with or without telling watchers | a | **better** | one click, the note is optional; there a window with place and access comes first. Runs 3 and 4 |
 | 3 | Publish with `Ctrl+Enter` | c | equal | from the text and from the title, run "blocks" |
-| 3 | Up to 30 people write in one page at once | a | **worse** | the largest gap. Own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`. Waits for CR 9. What does not need the platform is ready, section 8 |
+| 3 | Up to 30 people write in one page at once | a | equal | one draft per page, cursors and names of the others, published by anyone who may edit, versions name everybody: `tests/together.rs`. Run "thirty": 30 editors with three accounts, each with a browser profile of its own, typed at the same time; all 30 showed the same text and nothing was missing in the version. Run "restart": the server stopped for 17 seconds, what was typed meanwhile arrived 3 seconds after it was back. Limits in section 8 |
 | 3 | Page tree: levels, emoji, stays open, new page inside, drag | g | equal | runs "tree" and "menu", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link opens by itself, run "branch" |
 | 3 | Tick an action item while reading | t | equal | one click, 82 ms until it is saved, no new version, nobody is told. Run "tick" (six fast clicks on two items all kept), `a_tick_changes_the_page_but_makes_no_version_and_tells_nobody`. With the mouse only: CR 3 |
 | 2 | Tasks: who does it, by when, a list of the own ones, a report by space, person, state, day, label and author | t | equal | mention a person in an item and add a date. "Tasks" lists the own ones, or everybody's, by day, late ones in red, and ticks them on the spot; the first five stand on the overview. `a_task_belongs_to_the_person_in_its_line_and_the_earliest_day_comes_first`, `tasks_on_pages_one_may_not_see_stay_hidden`, run "tasks". The report filters like the one there: `tasks_are_narrowed_by_day_label_and_author`. It can stand inside a page, as there, without filters of its own |
@@ -242,7 +242,7 @@ Found this way and corrected: red and green in the comparison that were too pale
 
 ## 6. What a strict reviewer who prefers Confluence would say
 
-- "I cannot see my colleague type." True, and the largest gap: CR 9.
+- "I typed, went to another page at once, came back, and Publish asked me for another letter." True, and the words are there: CR 9.
 - "The search does not show me where my word is." True: CR 5.
 - "Where are my macros?" Child pages, tasks, lists by label, changed last, included pages, contents, panels and expand are there. Excerpts and columns are not: CR 3.
 - "I cannot send a page to a customer." True: CR 13. An export is a file, not a link.
@@ -265,57 +265,37 @@ The reviews of the lead session, what is open:
 | Review | Open point |
 | --- | --- |
 | Third | the edge of the comment field (CR 3) |
-| Fourth | writing together is planned in section 8 |
+| Fourth | nothing. Writing together is built as agreed, section 8 |
 | Fifth | nothing. "Quote words from the page" is gone, comments start from the selection |
 | Sixth, of 554f8b8 | the search counts as worse until words can be marked, with the next version. The pictures of the store are taken again with the next pair |
-| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved survive loading the page again. The rights of a session are worked out in section 8 |
+| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved survive loading the page again. The rights of a session are in use, section 8 |
 
 ## 7. Verdict
 
-Not finished. Of the 55 functions above, counted without weight: 9 better, 36 equal, 5 worse, 5 missing. Worse with weight 3 are two: writing together, and marked words in the search, which comes with the next version of `@a-cloud/ui`.
+Not finished. Of the 55 functions above, counted without weight: 9 better, 37 equal, 4 worse, 5 missing. Worse with weight 3 is one: marked words in the search, which come with the next version of `@a-cloud/ui`.
 
-## 8. Plan: writing together
+## 8. Writing together
 
-**Today** every person has a draft of their own per page. Others see that someone has one, not what it says. Whoever publishes second is shown the changes first.
+A published page has one draft, shared by all who may edit it. A page that was never published belongs to its author alone, as before.
 
-**Then** a page has one draft, shared by all who may edit it.
-
-| Question | Answer |
-| --- | --- |
-| Who gets into the session? | Whoever may edit the page: the role *edit* in the space and in every restriction on editing that holds for the page. Losing the right ends the session at once. |
-| What is stored? | One row per page: title, last state of the text, version it started from, time, planned time and who planned it. Beside it who wrote in it since the last version. The row is written from the session every few seconds and when the last person leaves, so publishing, the preview and the export never need an open editor. |
-| New pages | A page that was never published stays visible to its owner only, as now. Its session has one person. |
-| Who may publish? | Anyone who may edit. The state of the session at that moment becomes the version; the others keep writing, on top of it. |
-| Whose version is it? | Everyone's who wrote since the last one. History, "last edited by" and the overview name them all, the one who published first. A page counts as changed by others if someone else wrote in it. |
-| Notifications | One, as now, in the name of the one who published. Mentions count from the last version, so nobody hears of a mention while it is typed. |
-| Discard | Takes away the work of others too. The question names them. It is offered to anyone who may edit, and what was thrown away can be brought back for a day. |
-| Planned publishing | One plan per page, shown to all. The right of the one who planned is checked when it is due, as now. |
-| Restoring a version, ticking, importing | Change the published text. Without a session nothing is new. With an open one the restored text or the tick goes into the session as a change, otherwise the next publishing would undo it. |
-| Lost connection | The own changes stay in the browser and come together after it returns. The question "Someone published a newer version" is no longer needed. |
-| Drafts that exist on that day | The newest draft of a page that starts from its current version becomes the shared one. All others stay as "old drafts", readable for their author, who can copy from them. No text is lost. |
-| Undo of the change | The old table stays for one version of the plugin. |
-
-**Ready, without a session:**
-
-| Part | State |
-| --- | --- |
-| Versions with several authors | table `version_author`. The history shows up to three faces, the page names everyone, a page counts as changed by others if someone else wrote in it, and co-authors are not told of their own version. `a_version_names_everyone_who_wrote_in_it`. Until a session fills `draft.writers`, every version has one author |
-| Discard and bring back | in use today for the own draft: `a_discarded_draft_comes_back_for_a_day`, `a_new_draft_does_not_mix_with_the_discarded_one` |
-| One place for drafts | `src/drafts.rs` on the server, `page/shared/draft.ts` in the page. Nothing else changes a draft, but for the planned time |
-
-**The rights, as lists for `guard(about, read, write)`.** Of every list the person needs one right. *S* is the space, *V* and *E* are the restrictions on reading and editing that hold for the page, its own and those from above.
-
-| | First list | One more list for each restriction |
+| Question | Answer | Proof |
 | --- | --- | --- |
-| Read | `S view` | `V view` or `S share` |
-| Write | `S edit` | `V view` or `S share`; `E edit` or `S share` |
+| Who gets in? | Whoever may edit the page: `S edit`, and for every restriction that holds for it, its own and those from above, one of: the right in it, `S share`, being the owner. The lists are said again when a restriction changes or the page moves, and the editor locks within two seconds | `a_room_opens_only_to_those_who_may_edit`, `a_restriction_from_above_closes_the_room_and_opens_it_again`, `a_moved_page_takes_the_rights_of_its_new_space`, run "hard cases" |
+| Who publishes? | Anyone who may edit. The others keep writing on top of the new version | `a_page_has_one_draft_that_everybody_writes_and_anybody_publishes`, run "together" |
+| Is the last letter in it? | Publishing locks the editor, waits for the echo of what was typed, saves and only then publishes. 30 times typed and published at once, in three browsers side by side: nothing lost, 0.35 to 0.66 seconds | `publishing_waits_for_words_that_are_not_saved_yet`, run "last letter" |
+| Whose version is it? | Everybody's who had the page open while the text changed | same tests |
+| Title and pictures | Seen by the others at once | runs "hard cases" and "phone" |
+| Discard | For everyone. The question names who else worked on it, and for a day anyone who may edit can bring it back | `a_discarded_shared_draft_comes_back_for_everyone`, run "hard cases" |
+| Restoring a version | Replaces the draft, open editors start again from it, the draft can be brought back for a day | `a_restored_version_replaces_the_draft_and_keeps_it_for_a_day`, run "restore" |
+| Ticks while others write | Are carried into the next version | `a_tick_while_others_write_is_not_lost` |
+| Planned publishing | One plan per page. The right of the one who planned is checked when it is due | `a_shared_draft_is_published_at_the_planned_time` |
+| Drafts from before | The own draft becomes the shared one if it starts from the current version and there is none yet. Any other stays readable until its author deletes it | `an_own_draft_from_before_stays_readable_until_it_is_deleted`, run "phone" (390 pixels, dark, German) |
+| Browser of another member | Only the page that stored the last state may save the text | `only_the_page_that_stored_the_text_last_saves_it` |
 
-The second right in a list is there because administrators of a space are never locked out. One rule does not fit: the owner of a page is never locked out either, and is a person, not a right (CR 9). `Access::page_role` answers by the same rules today, so the lists come from the same table `guard`. When a restriction is set, changed or inherited after a move, the lists change; the session has to be told then.
+Opening the editor takes 40 ms, the middle of 15, the slowest 55.
 
-**Not built on purpose:** the table for the one draft per page. What it has to hold depends on what a session stores itself, and a table that is published cannot be changed back.
+**Limits:**
 
-**Order:** (1) table for the shared draft; (2) take over the drafts; (3) switch the editor to `session`; (4) remove the hint "someone else is writing" and the question about newer versions.
-
-**Tests before switching on:** two people write at once and both texts are in the version; one publishes while the other writes; a right is taken away in the middle; a restored version under an open session; a restart of the server in the middle; drafts from before are taken over.
-
-**What the platform has to answer first:** a wiki page is not a registered resource, its rights come from the space *and* its restrictions. A session therefore needs several things it is about, as notifications and search entries have (CR 9). Registering every page as a resource would be the other way: 10,000 pages would mean 10,000 registered things.
+- A version names everybody who was in the editor while the text changed, also someone who only watched. The platform does not say who typed (CR 9).
+- Whoever leaves the editor by a link within two seconds after the last letter leaves these words in the room, not in the draft. The page says "There are unpublished changes", the words are there when the editor opens again, but publishing asks for one more letter (CR 9). A plan made before does not contain them.
+- Below more than nine restricted pages a guard has no room for more lists. There everybody keeps a draft of their own, and the second to publish is shown the changes first: `two_people_publishing_at_once_do_not_overwrite_each_other`.

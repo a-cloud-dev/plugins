@@ -71,13 +71,12 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 ## 9. Working on a page at the same time
 
-**Missing:** shared editing with the cursors of others. The plugin keeps one draft per person, says who else has a draft, and refuses to overwrite a newer version without showing the changes.
-**Interface:** a document session of the platform that `RichText` can join: `<RichText session={key}>`, with a stored snapshot the plugin reads when publishing.
-**The rights of a session:** a wiki page is not a registered thing. Its rights come from its space and from its restrictions. So a session needs what notifications and search entries have already: `about` with several subjects, and the action asked for in each of them (`edit`). When one of them is lost, the session ends.
-**Writing into a session from outside:** restoring a version and ticking an item change the published text. With a session open, the plugin must be able to bring that change into it.
-**What the wiki has ready:** a version can have several authors, the history, the page, the overview and the notifications know it, and a discarded draft comes back for a day. All reading and writing of drafts goes through `src/drafts.rs`, and in the page through `page/shared/draft.ts`.
-**What it needs from a session, in this order:** (1) the text as a document at the moment of publishing, read on the server; (2) who has written in it since a given moment; (3) a call to the plugin a few seconds after the last change and when the last person leaves, with the text; (4) replacing the text from outside; (5) an end of the session when a right is lost.
-**The announced `guard(about, read, write)` with one right of every list** fits the wiki, `SCORECARD.md`, section 8, has the lists. Two questions are open: (1) **the owner of a page** keeps it whatever a restriction says. Can a list name a person beside rights, or should the wiki put the owner into every restriction? (2) **The lists change while people write,** when a page is restricted or moved. Does the platform ask the plugin again, or is there a call for it?
+**Arrived and in use:** `<RichText session>`, rooms with a guard, `clear`, the owner of a page by a thing of their own, a new guard while people write. It works well, also with 30 editors and after a restart. Left:
+
+- **The last words of someone who leaves.** When the view goes away, the editor still stores the snapshot, but `change` no longer reaches the plugin, because its page is gone. Whoever opens the room next gets no `change` either, because the snapshot covers everything. So the plugin cannot get at these words until somebody types again. What a user notices: type, click on another page within two seconds, come back, press "Publish", and the wiki asks for one more letter. Wanted: `change` once after joining when `value` is behind the snapshot, or the stored state as a document on the server, such as `live().document()`. The second would also make the planned publishing complete.
+- **Save now.** Publishing needs the text at this moment. The plugin takes `session` away for a moment, because only leaving saves at once. If the echo of the last letter has not come back yet, leaving saves nothing (`applied < known` in `session.ts`), so the plugin locks the editor and waits 150 ms first. Wanted: `flush()` that answers when the text is stored.
+- **Who typed.** Versions name their authors. The room knows whose operations it holds, the plugin does not. Today everybody who was present counts. Wanted: the people who wrote since a version of the room.
+- **When the last person leaves.** The plugin has to ask every page to report every 45 seconds. Wanted: a call to the plugin, or the members in `live().read()`.
 
 ## 11. The assistant
 

@@ -1,5 +1,4 @@
-import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, Row, Spacer, StatusChip, Text, useRef, useState, useT, useVisit, type Doc, type Signal } from '@a-cloud/ui'
-import { PagePicker } from '../dialogs/PagePicker.tsx'
+import { AppHeader, Button, Callout, Dialog, Hotkey, IconButton, Menu, RichText, Row, Spacer, StatusChip, Text, useState, useT, useVisit, type Signal } from '@a-cloud/ui'
 import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
 import { PublishNote } from '../page/PublishNote.tsx'
@@ -7,27 +6,13 @@ import { StatusLine } from '../page/StatusLine.tsx'
 import { Templates } from '../page/Templates.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
-import { append, childrenBlock, isBlank, pageLink } from '../shared/doc.ts'
-import { useDraft } from '../shared/draft.ts'
+import { isBlank } from '../shared/doc.ts'
+import type { EditData, Writing } from '../shared/editing.ts'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { useOwn } from '../shared/own.ts'
 import { headOf, Path } from '../shared/Path.tsx'
-import type { Fill, FoundPage, FrameData, Offer, Picture, Status } from '../shared/types.ts'
-
-export type EditData = {
-  frame: FrameData
-  id: number
-  me: string
-  draft: { title: string; doc: Doc | null; base: number; version: number; saved_at: string | null; publish_at: string | null }
-  published: boolean
-  status: Status | null
-  images: Picture[]
-  others: { person: string; updated_at: string }[]
-  blocks: Fill[]
-  offers: Offer[]
-}
-
-const STILL_HERE = 1000
+import { useTogether } from '../shared/together.ts'
 
 function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () => void; onLook: () => void }) {
   const t = useT()
@@ -44,83 +29,110 @@ function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () =>
   )
 }
 
-function entries(t: (key: string) => string, published: boolean, titled: boolean, isPost: boolean) {
-  return [
-    { id: 'note', label: t('publish.note'), icon: 'edit' as const, disabled: !titled },
-    ...(isPost ? [] : [{ id: 'children', label: t('insert.children'), icon: 'list' as const, separator: true }]),
-    { id: 'link', label: t('insert.link'), icon: 'link' as const, separator: isPost },
-    { id: 'save', label: t('edit.saveDraft'), icon: 'check' as const, separator: true },
-    { id: 'discard', label: t(published ? 'edit.discard' : 'edit.cancelNew'), icon: 'trash' as const, danger: true },
-  ]
-}
+const SIGNS: Record<Writing['status'], Signal> = { fresh: 'gray', unsaved: 'gray', saving: 'gray', saved: 'green', failed: 'red' }
 
-type Text = ReturnType<typeof useDraft>
-
-function usePublish(id: number, text: Text, act: Act, behind: boolean) {
-  const visit = useVisit()
-  const [conflict, setConflict] = useState(behind)
-  const sending = useRef(false)
-  const publish = async (onto: number, summary = '', notify = true) => {
-    if (sending.current) return
-    sending.current = true
-    const errors = await visit('post', `/pages/${id}/publish`, { title: text.title, doc: text.doc, expected: onto, summary, quiet: !notify }, { files: text.stop() })
-    sending.current = false
-    const { version, ...other } = errors
-    if (version !== undefined) setConflict(true)
-    const [failure] = Object.values(other)
-    if (failure !== undefined) act.say(failure)
-    if (Object.keys(errors).length > 0) text.resume()
-    else setTimeout(text.resume, STILL_HERE)
-  }
-  return { conflict, publish }
-}
-
-const SIGNS: Record<Text['status'], Signal> = { fresh: 'gray', unsaved: 'gray', saving: 'gray', saved: 'green', failed: 'red' }
-
-function Saving({ text }: { text: Text }) {
+function Saving({ text }: { text: Writing }) {
   const t = useT()
   const words = text.status === 'failed' && text.reason !== '' ? text.reason : t(`edit.${text.status}`)
   return <StatusChip label={words.slice(0, 100)} signal={SIGNS[text.status]} outlined />
 }
 
-function LinkDialog({ id, space, onPick, onClose }: { id: number; space?: number; onPick: (page: FoundPage) => void; onClose: () => void }) {
+function Planned({ at, busy, onCancel }: { at: string; busy: boolean; onCancel: () => void }) {
   const t = useT()
   return (
-    <Dialog title={t('insert.link')} open onClose={onClose}>
-      <PagePicker label={t('move.search')} near={space} without={id} onPick={onPick} />
-    </Dialog>
+    <Callout tone="info" title={fill(t('plan.set'), { when: moment(t, at) })}>
+      <Text>{t('plan.help')}</Text>
+      <Button disabled={busy} onPress={onCancel}>
+        {t('plan.cancel')}
+      </Button>
+    </Callout>
   )
 }
 
-export function EditPage({ frame, id, me, draft, published, status, images, others, blocks, offers }: EditData) {
+function Old({ draft, busy, onDelete }: { draft: NonNullable<EditData['old']>; busy: boolean; onDelete: () => void }) {
   const t = useT()
-  const act = useAct()
-  const visit = useVisit()
-  const [asking, setAsking] = useState<'discard' | 'link' | 'note' | 'status' | null>(null)
-  const text = useDraft(id, me, draft)
-  const { conflict, publish } = usePublish(id, text, act, draft.base < draft.version)
+  const [shown, setShown] = useState(false)
+  return (
+    <Callout tone="info" title={t('old.title')}>
+      <Text>{fill(t('old.help'), { when: when(t, draft.updated_at) })}</Text>
+      <Row gap={2}>
+        <Button onPress={() => setShown(true)}>{t('old.show')}</Button>
+        <Button disabled={busy} onPress={onDelete}>
+          {t('old.delete')}
+        </Button>
+      </Row>
+      {shown ? (
+        <Dialog title={draft.title || t('untitled')} open onClose={() => setShown(false)}>
+          <RichText label={t('old.title')} value={draft.doc} readOnly />
+        </Dialog>
+      ) : null}
+    </Callout>
+  )
+}
+
+function Company({ data }: { data: EditData }) {
+  const t = useT()
+  return (
+    <>
+      {data.with.length === 0 ? null : (
+        <Text tone="muted" size="small">
+          {fill(t('together.with'), { names: data.with.map((person) => person.name).join(', ') })}
+        </Text>
+      )}
+      {data.others.map((other) => (
+        <Text key={other.person} tone="muted" size="small">
+          {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
+        </Text>
+      ))}
+    </>
+  )
+}
+
+function entries(t: (key: string) => string, { published, room }: EditData, titled: boolean) {
+  return [
+    { id: 'note', label: t('publish.note'), icon: 'edit' as const, disabled: !titled },
+    ...(room === null ? [{ id: 'save', label: t('edit.saveDraft'), icon: 'check' as const, separator: true }] : []),
+    { id: 'discard', label: t(published ? 'edit.discard' : 'edit.cancelNew'), icon: 'trash' as const, danger: true },
+  ]
+}
+
+function question(t: (key: string) => string, data: EditData): string {
+  if (!data.published) return t('edit.cancelNew.sure')
+  if (data.with.length === 0) return t('edit.discard.sure')
+  return fill(t('together.discard.sure'), { names: data.with.map((person) => person.name).join(', ') })
+}
+
+type Asked = 'discard' | 'note' | 'status' | null
+
+function Asking({ data, text, act, asking, setAsking }: { data: EditData; text: Writing; act: Act; asking: Asked; setAsking: (next: Asked) => void }) {
+  const t = useT()
+  const { id, frame, status, published } = data
+  const close = () => setAsking(null)
   const plan = async (at: string, summary: string, notify: boolean) => {
-    if (!(await text.flush())) return
-    if (await act.run('put', `/pages/${id}/plan`, { at, summary, quiet: !notify })) setAsking(null)
+    if ((await text.complete()) && (await act.run('put', `/pages/${id}/plan`, { at, summary, quiet: !notify }))) close()
+    text.enter()
   }
-  const discard = async () => {
-    text.stop()
-    if (!(await act.run('delete', `/pages/${id}/draft`))) text.resume()
-  }
+  if (asking === 'discard') return <Confirm question={question(t, data)} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void text.discard()} onCancel={close} />
+  if (asking === 'note') return <PublishNote busy={act.busy} onPublish={(summary, notify) => void text.publish(summary, notify).then(close)} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={close} />
+  if (asking === 'status') return <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={close} />
+  return null
+}
+
+function Editor({ data, text, act }: { data: EditData; text: Writing; act: Act }) {
+  const t = useT()
+  const visit = useVisit()
+  const [asking, setAsking] = useState<Asked>(null)
+  const { frame, id, draft, published, status, room } = data
   const titled = text.title.trim() !== ''
   const empty = !published && text.title === '' && isBlank(text.doc)
   const close = async () => {
-    if (empty) await discard()
-    else if (await text.flush()) void visit('get', `/pages/${id}`)
-  }
-  const link = (page: FoundPage) => {
-    text.change({ doc: append(text.doc, pageLink(page.id, page.title)) })
-    setAsking(null)
+    if (empty) await text.discard()
+    else if (await text.save()) void visit('get', `/pages/${id}`)
+    else text.enter()
   }
   const choose = (entry: string) => {
-    if (entry === 'children') text.change({ doc: append(text.doc, childrenBlock) })
-    if (entry === 'link' || entry === 'discard' || entry === 'note') setAsking(entry)
-    if (entry === 'save') void text.flush()
+    if (entry === 'discard' || entry === 'note') setAsking(entry)
+    if (entry === 'save') void text.save()
   }
   return (
     <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} readable>
@@ -129,37 +141,51 @@ export function EditPage({ frame, id, me, draft, published, status, images, othe
         <Spacer />
         <Saving text={text} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
-        <Button variant="filled" disabled={!titled} onPress={() => void publish(draft.base)}>
+        <Button variant="filled" disabled={!titled || text.locked} onPress={() => void text.publish()}>
           {t('publish')}
         </Button>
-        <Menu label={t('page.more')} icon="more" items={entries(t, published, titled, frame.post)} onChoose={choose} />
+        <Menu label={t('page.more')} icon="more" items={entries(t, data, titled)} onChoose={choose} />
       </AppHeader>
-      {titled && asking === null ? <Hotkey keys="mod+enter" label={t('publish')} onPress={() => void publish(draft.base)} /> : null}
-      {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void discard()} onCancel={() => setAsking(null)} /> : null}
-      {conflict ? <Conflict busy={act.busy} onPublish={() => void publish(draft.version)} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
-      {draft.publish_at === null ? null : (
-        <Callout tone="info" title={fill(t('plan.set'), { when: moment(t, draft.publish_at) })}>
-          <Text>{t('plan.help')}</Text>
-          <Button disabled={act.busy} onPress={() => void act.run('delete', `/pages/${id}/plan`)}>
-            {t('plan.cancel')}
-          </Button>
-        </Callout>
-      )}
-      {others.map((other) => (
-        <Text key={other.person} tone="muted" size="small">
-          {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
-        </Text>
-      ))}
+      {titled && asking === null ? <Hotkey keys="mod+enter" label={t('publish')} onPress={() => void text.publish()} /> : null}
+      <Asking data={data} text={text} act={act} asking={asking} setAsking={setAsking} />
+      {text.conflict ? <Conflict busy={act.busy} onPublish={() => void text.overwrite()} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
+      {draft.publish_at === null ? null : <Planned at={draft.publish_at} busy={act.busy} onCancel={() => void act.run('delete', `/pages/${id}/plan`)} />}
+      {data.old === null ? null : <Old draft={data.old} busy={act.busy} onDelete={() => void act.run('delete', `/pages/${id}/draft/old`)} />}
+      <Company data={data} />
       {frame.space?.home === id ? null : (
         <Row gap={2}>
           <StatusLine status={status} onChange={() => setAsking('status')} />
         </Row>
       )}
-      <Canvas page={id} space={frame.space?.id} fills={blocks} offers={offers} title={text.title} emoji={frame.tree.find((node) => node.id === id)?.emoji ?? ''} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
+      <Canvas
+        page={id}
+        space={frame.space?.id}
+        room={text.open ? room : null}
+        locked={text.locked}
+        fills={data.blocks}
+        offers={data.offers}
+        title={text.title}
+        emoji={frame.tree.find((node) => node.id === id)?.emoji ?? ''}
+        doc={text.doc}
+        images={data.images}
+        onChange={text.change}
+        onFile={text.add}
+      />
       {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
-      {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={() => setAsking(null)} /> : null}
-      {asking === 'status' ? <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={() => setAsking(null)} /> : null}
-      {asking === 'link' ? <LinkDialog id={id} space={frame.space?.id} onPick={link} onClose={() => setAsking(null)} /> : null}
     </Frame>
   )
+}
+
+function Alone(data: EditData) {
+  const act = useAct()
+  return <Editor data={data} text={useOwn(data, act)} act={act} />
+}
+
+function Together({ data, room }: { data: EditData; room: number }) {
+  const act = useAct()
+  return <Editor data={data} text={useTogether(data, room, act)} act={act} />
+}
+
+export function EditPage(data: EditData) {
+  return data.room === null ? <Alone key="alone" {...data} /> : <Together key={data.room} data={data} room={data.room} />
 }

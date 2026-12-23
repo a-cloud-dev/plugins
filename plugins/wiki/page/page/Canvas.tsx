@@ -5,12 +5,12 @@ import { useBlocks } from '../shared/blocks.ts'
 import { useMentions } from '../shared/people.ts'
 import { usePages } from '../shared/pages.ts'
 
-type Text = { title: string; doc: Doc }
-type Props = Text & { page: number; space?: number; fills: Fill[]; offers: Offer[]; emoji: string; images: Picture[]; onChange: (changes: Partial<Text>) => void; onFile: (file: string) => void }
+type Text = { title: string; doc: Doc | null }
+type Props = Text & { page: number; space?: number; room: number | null; locked: boolean; fills: Fill[]; offers: Offer[]; emoji: string; images: Picture[]; onChange: (changes: { title?: string; doc?: Doc }) => void; onFile: (file: string) => void }
 
 const MOST_TITLE = 250
 
-export function Canvas({ page, space, fills, offers, title, emoji, doc, images, onChange, onFile }: Props) {
+export function Canvas({ page, space, room, locked, fills, offers, title, emoji, doc, images, onChange, onFile }: Props) {
   const t = useT()
   const mentions = useMentions()
   const blocks = useBlocks(page, doc, fills, offers)
@@ -23,6 +23,8 @@ export function Canvas({ page, space, fills, offers, title, emoji, doc, images, 
         label={t('edit.canvas')}
         placeholder={t('edit.placeholder')}
         value={doc}
+        session={room === null ? undefined : { kind: 'room', id: String(room) }}
+        readOnly={locked}
         images={images}
         found={mentions.found}
         blocks={blocks}

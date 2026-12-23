@@ -20,9 +20,9 @@ fn a_draft_is_published_at_the_planned_time() {
     let page = wiki.page(space, None, "Plan", "one");
     save(wiki.ben(), page, "Plan", text("two"));
     let job = planned(&mut wiki, page);
+    save(&mut wiki, page, "Better plan", text("three"));
     let edit = format!("/pages/{page}/edit");
     assert!(wiki.props(&edit)["draft"]["publish_at"].is_string());
-    save(&mut wiki, page, "Better plan", text("three"));
     wiki.app.run_job("publish_planned", &job).unwrap();
     let seen = wiki.props(&format!("/pages/{page}"));
     assert_eq!(seen["page"]["title"], "Better plan");

@@ -215,7 +215,9 @@ pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
         }
     }
     guards::rebuild(page)?;
-    index::refresh(&guards::subtree(page)?)?;
+    let below = guards::subtree(page)?;
+    crate::rooms::align(&below)?;
+    index::refresh(&below)?;
     crate::live::text_changed(page)?;
     crate::live::tree_changed(WikiPage::get(page)?.space)
 }

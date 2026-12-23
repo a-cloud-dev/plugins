@@ -1,24 +1,15 @@
 use crate::kit::{Wiki, mention, text, titles};
+use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
-use acloud::{db::statement, serde_json};
+use wiki::rooms::Room;
 use wiki::tables::{Draft, VersionAuthor};
 
 fn change(wiki: &mut Wiki, page: i64, words: &str) {
     let draft = json!({"title": "Plan", "doc": text(words), "base": 1});
     let saved = wiki.put(&format!("/pages/{page}/draft"), draft);
     assert!(matches!(saved, Answer::Data(_)));
-}
-
-fn written_together(wiki: &mut Wiki, page: i64) {
-    let changed = wiki.app.run(|| {
-        statement("UPDATE draft SET writers = $2 WHERE page = $1")
-            .bind(Id::from(page))
-            .bind(Json(serde_json::json!(["1", "2", "3"])))
-            .execute()
-    });
-    assert_eq!(changed.expect("the draft is changed"), 1);
 }
 
 #[test]
@@ -74,7 +65,7 @@ fn a_new_draft_does_not_mix_with_the_discarded_one() {
     wiki.publish(page, "Plan", text("y"));
     change(&mut wiki, page, "second try");
     let edit = wiki.props(&format!("/pages/{page}/edit"));
-    assert_eq!(edit["draft"]["doc"], text("second try"));
+    assert_eq!(edit["old"]["doc"], text("second try"));
     let history = wiki.props(&format!("/pages/{page}/history"));
     assert_eq!(history["discarded"], Value::Null);
 }
@@ -96,10 +87,18 @@ fn a_version_names_everyone_who_wrote_in_it() {
         wiki.put(&format!("{path}/marks/watch"), json!({"on": true}));
         wiki.props(&path);
     }
-    change(&mut wiki, page, "by three");
-    written_together(&mut wiki, page);
+    let room = wiki.props(&format!("{path}/edit"))["room"].as_i64();
+    let room = room.expect("a room");
+    wiki.ben().props(&format!("{path}/edit"));
+    wiki.cleo().props(&format!("{path}/edit"));
+    wiki.app
+        .stand_ins()
+        .page_stored(&Room::item(room), "3", "by three");
+    let written = json!({"room": room, "doc": mention(2)});
+    wiki.put(&format!("{path}/room"), written);
     wiki.notified();
-    wiki.publish(page, "Plan", mention(2));
+    wiki.ada()
+        .post(&format!("{path}/room/publish"), json!({"room": room}));
     assert_eq!(
         wiki.notified(),
         [("mention".to_owned(), vec!["2".to_owned()])]

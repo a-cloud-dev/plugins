@@ -1,0 +1,172 @@
+import { useCall, useEffect, useRef, useState, useT, useVisit, type Doc, type Json } from '@a-cloud/ui'
+import type { Act } from './act.ts'
+import { told, type Status } from './draft.ts'
+import type { EditData, Writing } from './editing.ts'
+
+const PAUSE = 800
+const AGAIN = 3000
+const HERE = 45_000
+const ECHO = 150
+const STEP = 50
+const LAST_WORDS = 600
+const TRIES = 10
+const BETWEEN = 300
+
+type Waiting = { title?: string; doc?: Doc | null; files: string[] }
+export type Start = { title: string; doc: Doc | null; saved_at: string | null }
+export type Reached = { version: number; saved: number; is_left: boolean }
+
+type Settled = { reach: number | null; is_whole: boolean }
+
+const pause = (time: number) => new Promise<void>((done) => setTimeout(done, time))
+
+const isEmpty = (waiting: Waiting): boolean => waiting.title === undefined && waiting.doc === undefined && waiting.files.length === 0
+
+export const joined = (older: Waiting, newer: Waiting): Waiting => ({ ...older, ...newer, files: [...older.files, ...newer.files] })
+
+function useStay(id: number, room: number) {
+  const call = useCall()
+  useEffect(() => {
+    const timer = setInterval(() => void call('post', `/pages/${id}/room/here`, { room }), HERE)
+    return () => {
+      clearInterval(timer)
+      void call('post', `/pages/${id}/room/leave`, { room })
+    }
+  }, [])
+}
+
+function useParts(id: number, room: number) {
+  const call = useCall()
+  const waiting = useRef<Waiting>({ files: [] })
+  const running = useRef<Promise<boolean> | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const gone = useRef(false)
+  const [state, setState] = useState<{ status: Status | null; reason: string }>({ status: null, reason: '' })
+  const send = async (): Promise<boolean> => {
+    if (isEmpty(waiting.current)) return true
+    const { files, ...text } = waiting.current
+    waiting.current = { files: [] }
+    const { data, errors } = await call('put', `/pages/${id}/room`, { room, ...text } as Record<string, Json>, { files })
+    const failure = Object.values(errors)[0] ?? (data === undefined ? 'failed 0' : undefined)
+    if (failure === undefined) {
+      setState({ status: 'saved', reason: '' })
+      return send()
+    }
+    waiting.current = joined({ ...text, files }, waiting.current)
+    setState({ status: 'failed', reason: told(failure) })
+    if (told(failure) === '' && !gone.current) plan(AGAIN)
+    return false
+  }
+  const flush = async (): Promise<boolean> => {
+    clearTimeout(timer.current)
+    if (running.current) await running.current
+    running.current = send()
+    return running.current.finally(() => (running.current = null))
+  }
+  const plan = (wait: number) => {
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => void flush(), wait)
+  }
+  const add = (part: Partial<Waiting>, wait: number) => {
+    waiting.current = joined(waiting.current, { files: [], ...part })
+    plan(wait)
+  }
+  useEffect(
+    () => () => {
+      gone.current = true
+      void flush()
+    },
+    [],
+  )
+  return { ...state, waiting, add, flush, setState }
+}
+
+function useText(id: number, room: number, start: Start) {
+  const call = useCall()
+  const parts = useParts(id, room)
+  const [title, setTitle] = useState(start.title)
+  const [doc, setDoc] = useState(start.doc)
+  const [locked, setLocked] = useState(false)
+  const [open, setOpen] = useState(true)
+  const said = useRef(0)
+  useStay(id, room)
+  useEffect(() => {
+    if (parts.waiting.current.title === undefined) setTitle(start.title)
+  }, [start.title])
+  useEffect(() => setDoc(start.doc), [start.saved_at])
+  const change = (changes: { title?: string; doc?: Doc }) => {
+    if (changes.title !== undefined) {
+      setTitle(changes.title)
+      parts.setState({ status: 'unsaved', reason: '' })
+    }
+    if (changes.doc !== undefined) {
+      said.current += 1
+      setDoc(changes.doc)
+    }
+    parts.add(changes, changes.doc === undefined ? PAUSE : 0)
+  }
+  const reached = async () => (await call('get', `/pages/${id}/room?room=${room}`)).data as Reached | undefined
+  const arrives = async (reach: number): Promise<boolean> => {
+    for (let tries = 0; tries < TRIES; tries += 1) {
+      const now = await reached()
+      if (now !== undefined && now.saved >= reach) return true
+      if (now?.is_left) return false
+      setOpen(true)
+      await pause(BETWEEN)
+    }
+    return false
+  }
+  const settle = async (): Promise<Settled> => {
+    setLocked(true)
+    await pause(ECHO)
+    const start = await reached()
+    const before = said.current
+    setOpen(false)
+    for (let waited = 0; waited < LAST_WORDS && said.current === before; waited += STEP) await pause(STEP)
+    const sent = await parts.flush()
+    const end = said.current === before ? await reached() : start
+    if (!sent || end === undefined) return { reach: null, is_whole: false }
+    return { reach: end.version, is_whole: await arrives(end.version) }
+  }
+  const enter = () => {
+    setLocked(false)
+    setOpen(true)
+  }
+  const status: Status = parts.status ?? (start.saved_at === null ? 'fresh' : 'saved')
+  return { title, doc, status, reason: parts.reason, open, locked, change, add: (file: string) => parts.add({ files: [file] }, 0), settle, enter }
+}
+
+export function useTogether({ id, draft }: EditData, room: number, act: Act): Writing {
+  const t = useT()
+  const visit = useVisit()
+  const { settle, ...text } = useText(id, room, draft)
+  const busy = useRef(false)
+  const whole = async (): Promise<number | string> => {
+    const { reach, is_whole } = await settle()
+    if (reach === null) return t('edit.failed')
+    return is_whole ? reach : t('together.behind')
+  }
+  const send = async (summary: string, notify: boolean): Promise<string | undefined> => {
+    const reach = await whole()
+    if (typeof reach === 'string') return reach
+    const { waiting, ...errors } = await visit('post', `/pages/${id}/room/publish`, { room, reach, title: text.title, summary, quiet: !notify })
+    return waiting === undefined ? Object.values(errors)[0] : t('together.behind')
+  }
+  const publish = async (summary = '', notify = true) => {
+    if (busy.current) return
+    busy.current = true
+    const failure = await send(summary, notify)
+    busy.current = false
+    if (failure === undefined) return
+    act.say(failure)
+    text.enter()
+  }
+  const discard = async () => void (await act.run('delete', `/pages/${id}/room/draft`))
+  const save = async () => (await settle()).reach !== null
+  const complete = async () => {
+    const reach = await whole()
+    if (typeof reach === 'string') act.say(reach)
+    return typeof reach === 'number'
+  }
+  return { ...text, conflict: false, save, complete, publish, overwrite: publish, discard }
+}

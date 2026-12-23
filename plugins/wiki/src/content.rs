@@ -7,12 +7,13 @@ use acloud::serde_json::Value;
 
 use crate::access::Access;
 use crate::blocks::renewed;
+use crate::drafts::{self, SHARED};
 use crate::inputs::{DraftInput, PublishInput};
 use crate::language::refuse;
 use crate::pages::{blank_if_missing, clean_title};
 use crate::tables::WikiPage;
 use crate::versions::Authors;
-use crate::{attachments, document, drafts, notify, removal, versions};
+use crate::{attachments, document, notify, removal, together, versions};
 
 #[data]
 pub struct DraftView {
@@ -45,9 +46,27 @@ pub fn shown_doc(access: &Access, page: &WikiPage) -> Result<Value> {
     Ok(renewed(blank_if_missing(draft.map(|draft| draft.doc.0))))
 }
 
-pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
+pub struct DraftText {
+    pub title: String,
+    pub doc: Value,
+}
+
+pub fn shared_state(page: &WikiPage) -> Result<DraftText> {
+    Ok(match drafts::own(page.id, SHARED)? {
+        Some(draft) => DraftText {
+            title: draft.title,
+            doc: draft.doc.0,
+        },
+        None => DraftText {
+            title: page.title.clone(),
+            doc: blank_if_missing(published_doc(page)?),
+        },
+    })
+}
+
+pub fn edit_state(holder: &str, page: &WikiPage) -> Result<DraftView> {
     let version = page.published.unwrap_or(0);
-    if let Some(draft) = drafts::own(page.id, access.me())? {
+    if let Some(draft) = drafts::own(page.id, holder)? {
         return Ok(DraftView {
             title: draft.title,
             doc: renewed(draft.doc.0),
@@ -116,8 +135,8 @@ pub fn ready(title: &str, doc: &Value) -> Result<String> {
 }
 
 pub fn publish(access: &Access, id: Id, input: PublishInput) -> Result<i32> {
-    let with = drafts::others_in(id, access.me())?;
-    let number = bring_out(access, id, input, &with)?;
+    let number = bring_out(access, id, input, &[])?;
+    together::start_again(id)?;
     drafts::clear(id, access.me())?;
     Ok(number)
 }
