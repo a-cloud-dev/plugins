@@ -7,6 +7,7 @@ mod lent;
 mod link;
 mod made;
 mod press;
+mod quotes;
 mod view;
 
 use office_bridge::{answer, parse};

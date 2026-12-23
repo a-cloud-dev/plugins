@@ -13,6 +13,7 @@ use crate::changed::{Changed, changes};
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::press::PRESS;
+use crate::quotes::INSERT;
 
 const ASKED: &[&str] = &["view.state"];
 const LOCAL: &[&str] = &["text.", "format.", "para.", "caret.", "select.", "list."];
@@ -64,10 +65,11 @@ impl Editor {
             return Err(format!("{id} is not available here"));
         }
         self.lend(id);
+        let quoted = (id == INSERT).then(|| self.quoted(params)).flatten();
         let before = self.session.rev();
         let result = self
             .session
-            .run(id, params)
+            .run(id, quoted.as_ref().unwrap_or(params))
             .map_err(|error| error.to_string())?;
         let moved = LOCAL.iter().any(|prefix| id.starts_with(prefix));
         if !moved && (self.session.rev() != before || shows(id)) {

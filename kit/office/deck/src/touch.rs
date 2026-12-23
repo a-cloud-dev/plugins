@@ -141,7 +141,7 @@ impl Editor {
         match params["as"].as_str() {
             Some("draft") => told(self.session.compose_text(text, None)),
             Some("final") => told(self.session.commit_text(text)),
-            _ => told(self.session.type_text(text)),
+            _ => told(self.session.type_text(self.quoted(text).unwrap_or(text))),
         }
     }
 

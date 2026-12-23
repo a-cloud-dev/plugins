@@ -1,10 +1,12 @@
 mod losses;
 mod package;
+mod quotes;
 mod theme;
 
 use serde_json::{Value, json};
 
 pub use losses::losses;
+pub use quotes::{german, german_quote};
 pub use theme::Theme;
 
 #[cfg(target_family = "wasm")]
