@@ -1,4 +1,5 @@
-import { CommandPicker, Hotkey, useState } from '@a-cloud/ui'
+import { CommandPicker, useState } from '@a-cloud/ui'
+import { Key } from './key.tsx'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { get } from './generated.ts'
@@ -36,7 +37,7 @@ export function CommandMenu({ frame, onCreate }: { frame: Frame; onCreate: () =>
   }
   return (
     <>
-      <Hotkey keys="." label={t('prj.command.title')} onPress={() => setOpen(true)} />
+      <Key keys="." label={t('prj.command.title')} onPress={() => setOpen(true)} />
       <CommandPicker label={t('prj.command.title')} open={open} placeholder={t('prj.command.placeholder')} empty={t('prj.command.empty')} options={options} onChoose={choose} onClose={() => setOpen(false)} />
     </>
   )

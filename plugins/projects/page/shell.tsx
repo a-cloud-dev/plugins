@@ -1,4 +1,5 @@
-import { Hotkey, NavAction, NavItem, NavSection, Page, useState, type ComponentProps } from '@a-cloud/ui'
+import { NavAction, NavItem, NavSection, Page, useState, type ComponentProps } from '@a-cloud/ui'
+import { Key, silence } from './key.tsx'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { CommandMenu } from './command-menu.tsx'
@@ -25,6 +26,7 @@ type ShellProps = {
 }
 
 export function Shell({ frame, title, active, back, current, creating, onCreating, children }: ShellProps) {
+  silence(!frame.keys)
   const t = useText()
   const visit = useTurn()
   const [adding, setAdding] = useState(false)
@@ -57,14 +59,14 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
       ) : null}
       {children}
       <CommandMenu frame={frame} onCreate={() => onCreating({})} />
-      <Hotkey keys="g h" label={t('prj.nav.work')} onPress={() => void visit('get', get('/'))} />
-      <Hotkey keys="g d" label={t('prj.nav.dashboard')} onPress={() => void visit('get', get('/dashboard'))} />
-      <Hotkey keys="g r" label={t('prj.nav.plan')} onPress={() => void visit('get', get('/plan'))} />
-      <Hotkey keys="g o" label={t('prj.nav.goals')} onPress={() => void visit('get', get('/goals'))} />
-      <Hotkey keys="g t" label={t('prj.nav.time')} onPress={() => void visit('get', get('/timesheet'))} />
-      <Hotkey keys="/" label={t('prj.nav.search')} onPress={() => void visit('get', get('/search'))} />
-      <Hotkey keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
-      <Hotkey keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
+      <Key keys="g w" label={t('prj.nav.work')} onPress={() => void visit('get', get('/'))} />
+      <Key keys="g d" label={t('prj.nav.dashboard')} onPress={() => void visit('get', get('/dashboard'))} />
+      <Key keys="g r" label={t('prj.nav.plan')} onPress={() => void visit('get', get('/plan'))} />
+      <Key keys="g o" label={t('prj.nav.goals')} onPress={() => void visit('get', get('/goals'))} />
+      <Key keys="g t" label={t('prj.nav.time')} onPress={() => void visit('get', get('/timesheet'))} />
+      <Key keys="/" label={t('prj.nav.search')} onPress={() => void visit('get', get('/search'))} />
+      <Key keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
+      <Key keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
       <CreateIssue request={creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />
       <CreateProject projects={frame.projects} open={adding} onClose={() => setAdding(false)} />
     </Page>

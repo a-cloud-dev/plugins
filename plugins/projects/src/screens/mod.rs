@@ -26,6 +26,7 @@ pub struct Frame {
     pub me: String,
     pub projects: Vec<ProjectView>,
     pub filters: Vec<FilterView>,
+    pub keys: bool,
 }
 
 #[acloud::data]
@@ -103,6 +104,7 @@ fn frame() -> Result<Frame> {
         me: access::person(),
         projects: directory::open()?,
         filters: filters::list()?,
+        keys: crate::keys::are_on()?,
     })
 }
 

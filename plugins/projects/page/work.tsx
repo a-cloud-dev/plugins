@@ -1,7 +1,8 @@
-import { AppHeader, Button, Empty, IconButton, List, ListItem, Section, useState } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, IconButton, List, ListItem, Menu, Section, useState } from '@a-cloud/ui'
+import { useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
-import { get } from './generated.ts'
+import { get, put } from './generated.ts'
 import { filled } from './list-columns.ts'
 import { IssueTable } from './issue-table.tsx'
 import { dateTime, useText } from './model.ts'
@@ -32,6 +33,7 @@ function Answers({ waiting }: { waiting: Waiting[] }) {
 
 export function YourWork({ frame, work, names }: { frame: Frame; work: Work; names: Names }) {
   const t = useText()
+  const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [choosing, setChoosing] = useState(false)
   const isIdle = work.assigned.length + work.recent.length + work.waiting.length === 0
@@ -41,6 +43,7 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: Work; nam
     <Shell frame={frame} title={t('prj.nav.work')} active="work" back={get('/')} creating={creating} onCreating={setCreating}>
       <AppHeader title={t('prj.nav.work')}>
         <IconButton icon="bell" label={t('prj.notices.title')} onPress={() => setChoosing(true)} />
+        <Menu label={t('prj.more')} icon="more" items={[{ id: 'keys', label: t('prj.keys'), checked: frame.keys }]} onChoose={() => void visit('put', put('/keys'), { on: !frame.keys, back: get('/') })} />
       </AppHeader>
       {choosing ? <Notices frame={frame} onClose={() => setChoosing(false)} /> : null}
       {isIdle ? (

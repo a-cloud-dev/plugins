@@ -1,5 +1,5 @@
 export const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, rights: { comment: 2, sprints: 3, archive: 3, remove: 3 }, openIssues: 2, description: '', leadId: 'maya' }
-export const frame = { me: 'maya', projects: [project], filters: [] }
+export const frame = { me: 'maya', projects: [project], filters: [], keys: true }
 export const config = {
   types: [{ id: 1, name: 'Task', icon: 'task_alt', color: '#1a73e8', level: 1 }],
   statuses: [

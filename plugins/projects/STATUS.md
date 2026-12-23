@@ -1,8 +1,8 @@
 # Status of Projects, 2026-12-23
 
-**Now:** a list of all keys and a switch to turn them off. Done today: rules of a.cloud with one test program, files from the Drive, files as tiles or list.
+**Now:** more gadgets on the dashboard. Done today: rules of a.cloud with one test program, files from the Drive, files as tiles or list, keys switched off per person.
 
-**Next:** more gadgets; stage 5 without the network (development links, forms).
+**Next:** stage 5 without the network (development links, forms).
 
 **Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): empty column of a board, faces as filters, cells edited in place, members of a group for `membersOf`; ring and steps in `Chart`; links to the web; `Calendar`; `#[event]` without a comment; servers that an administrator adds (see 1).
 

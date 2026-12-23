@@ -61,3 +61,10 @@ pub struct Quiet {
     #[references(Project, on_delete = cascade)]
     pub project_id: Option<i64>,
 }
+
+#[derive(Table)]
+pub struct WithoutKeys {
+    pub id: Id,
+    #[unique]
+    pub user_id: String,
+}

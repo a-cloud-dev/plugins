@@ -1,5 +1,5 @@
 {
-  "migration": 24,
+  "migration": 25,
   "floor": 5,
   "tables": [
     {
@@ -1916,6 +1916,19 @@
           "type": "text",
           "nullable": false,
           "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "without_keys",
+      "columns": [
+        {
+          "name": "user_id",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
           "index": false,
           "references": null
         }

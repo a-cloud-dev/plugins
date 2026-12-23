@@ -1,5 +1,7 @@
 use crate::common::{ANNA, BEN, MIA, World, doc};
-use acloud::serde_json::json;
+use acloud::http::Method;
+use acloud::pages::Answer;
+use acloud::serde_json::{Value, from_str, json};
 
 fn told(w: &mut World, issue: i64, words: &str) -> usize {
     w.act(ANNA);
@@ -44,4 +46,33 @@ fn a_person_hears_only_what_they_chose() {
     let foreign = json!({"projects": [project]});
     assert_eq!(w.app.put("/quiet", &foreign).status, 404);
     assert_eq!(w.read("/quiet"), json!({"kinds": [], "projects": []}));
+}
+
+#[test]
+fn a_person_turns_the_keys_off_for_themselves_and_on_again() {
+    let mut w = World::new();
+    w.project("KEY");
+    w.member("KEY", BEN, "viewer");
+    let shown = |w: &mut World| {
+        let page = w.app.visit(Method::Get, "/KEY/board", &json!({}));
+        let Answer::Page(page) = page else {
+            panic!("{page:?}");
+        };
+        let props: Value = from_str(&page.props).unwrap();
+        props["frame"]["keys"].clone()
+    };
+    let turn = |w: &mut World, on: bool| {
+        let body = json!({"on": on, "back": "/"});
+        let answer = w.app.visit(Method::Put, "/keys", &body);
+        assert!(matches!(answer, Answer::Redirect(_)), "{answer:?}");
+    };
+    assert_eq!(shown(&mut w), true);
+    turn(&mut w, false);
+    turn(&mut w, false);
+    assert_eq!(shown(&mut w), false);
+    w.act(BEN);
+    assert_eq!(shown(&mut w), true);
+    w.act(ANNA);
+    turn(&mut w, true);
+    assert_eq!(shown(&mut w), true);
 }

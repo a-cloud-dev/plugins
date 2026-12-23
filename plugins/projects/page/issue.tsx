@@ -1,4 +1,5 @@
-import { Button, Callout, Hotkey, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
+import { Key } from './key.tsx'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
@@ -105,7 +106,7 @@ export function Issue(props: IssueProps) {
   return (
     <Stack gap={3}>
       <Head {...props} />
-      <Hotkey keys="m" label={t('prj.comment.add')} onPress={write} />
+      <Key keys="m" label={t('prj.comment.add')} onPress={write} />
       <IssueKeys data={props.data} back={props.back} full={props.full} />
       {props.full ? (
         <Stack gap={6} aside>

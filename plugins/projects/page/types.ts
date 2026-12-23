@@ -16,7 +16,7 @@ export type ProjectView = {
 
 export type FilterView = { id: number; name: string; query: string; ownerName: string; mine: boolean }
 
-export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[] }
+export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[]; keys: boolean }
 
 export type IssueType = { id: number; name: string; icon: string; color: string; level: number; layout?: Layout | null }
 

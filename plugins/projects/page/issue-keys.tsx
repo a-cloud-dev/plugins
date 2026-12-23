@@ -1,4 +1,5 @@
-import { Callout, CommandPicker, Hotkey, useState } from '@a-cloud/ui'
+import { Callout, CommandPicker, useState } from '@a-cloud/ui'
+import { Key } from './key.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, post } from './generated.ts'
 import type { IssueProps } from './issue.tsx'
@@ -24,12 +25,12 @@ export function IssueKeys({ data, back, full }: Pick<IssueProps, 'data' | 'back'
   return (
     <>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-      {full ? null : <Hotkey keys="o" label={t('prj.issue.openFull')} onPress={() => void visit('get', get(`/${project.key}/issues/${issue.key}`))} />}
+      {full ? null : <Key keys="o" label={t('prj.issue.openFull')} onPress={() => void visit('get', get(`/${project.key}/issues/${issue.key}`))} />}
       {detail.mayEdit ? (
         <>
-          <Hotkey keys="i" label={t('prj.issue.assignMe')} onPress={() => assign(me)} />
-          <Hotkey keys="a" label={t('prj.issue.assign')} onPress={() => setAsking('assignee')} />
-          <Hotkey keys="s" label={t('prj.issue.changeStatus')} onPress={() => setAsking('status')} />
+          <Key keys="i" label={t('prj.issue.assignMe')} onPress={() => assign(me)} />
+          <Key keys="a" label={t('prj.issue.assign')} onPress={() => setAsking('assignee')} />
+          <Key keys="s" label={t('prj.issue.changeStatus')} onPress={() => setAsking('status')} />
         </>
       ) : null}
       {asking ? <CommandPicker label={t(asking === 'status' ? 'prj.issue.changeStatus' : 'prj.issue.assign')} open placeholder={issue.key} options={options} onChoose={choose} onClose={() => setAsking(null)} /> : null}

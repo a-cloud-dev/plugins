@@ -232,6 +232,9 @@ export const general: Texts = {
   unstar: {
     '': ['Remove star', 'Markierung entfernen'],
   },
+  keys: {
+    '': ['Keyboard shortcuts', 'Tastenkürzel'],
+  },
   notices: {
     assigned: ['An issue is assigned to me', 'Mir ein Vorgang zugewiesen wird'],
     changed: ['An issue I watch moves to another status or sprint', 'Ein beobachteter Vorgang Status oder Sprint wechselt'],

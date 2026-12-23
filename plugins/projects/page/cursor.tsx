@@ -1,5 +1,5 @@
-import { Hotkey } from '@a-cloud/ui'
 import { useText } from './model.ts'
+import { Key } from './key.tsx'
 
 type CursorProps = { keys: readonly string[]; selected?: string; onOpen: (key: string) => void }
 
@@ -12,8 +12,8 @@ export function Cursor({ keys, selected, onOpen }: CursorProps) {
   }
   return (
     <>
-      <Hotkey keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
-      <Hotkey keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
+      <Key keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
+      <Key keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
     </>
   )
 }

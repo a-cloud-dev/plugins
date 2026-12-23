@@ -1,4 +1,5 @@
-import { Board, Button, Callout, Empty, Hotkey, Row, SearchField, Spacer, Text, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Board, Button, Callout, Empty, Row, SearchField, Spacer, Text, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Key } from './key.tsx'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
 import { besideKey, boardCards, boardColumns, moveOf, nextKey, viewOf } from './board-model.ts'
@@ -95,10 +96,10 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
         onQuickadd={canEdit ? (entry) => void add(entry) : undefined}
       />
       )}
-      <Hotkey keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
-      <Hotkey keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
-      <Hotkey keys="n" label={t('prj.board.nextColumn')} onPress={() => beside(1)} />
-      <Hotkey keys="p" label={t('prj.board.previousColumn')} onPress={() => beside(-1)} />
+      <Key keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
+      <Key keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
+      <Key keys="n" label={t('prj.board.nextColumn')} onPress={() => beside(1)} />
+      <Key keys="p" label={t('prj.board.previousColumn')} onPress={() => beside(-1)} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )

@@ -11,6 +11,7 @@ mod heard;
 mod http_api;
 mod input;
 mod issue;
+mod keys;
 mod lookup;
 mod names;
 mod offered;

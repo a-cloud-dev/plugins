@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 42 equal, 17 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 163 tests of the server and 59 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 43 equal, 16 worse and 7 missing. The page has 132,630 bytes when compressed, of 250 KB, the built plugin 3,950,062. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 164 tests of the server and 60 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -80,7 +80,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Watch many. *Watch multiple work items*° | 1 | equal | `tests/views.rs`, B |
 | Export. *Export search results*° | 1 | worse | `tests/surfaces.rs`: CSV only, no Excel, Word or XML |
 | Import. *Import data to Jira using a CSV file* | 1 | worse | `tests/surfaces.rs`: also reads an export of Jira. At most 1,000 rows per file, no importers for other products |
-| Keys. *Use keyboard shortcuts*° | 2 | worse | B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more. No list of commands, cannot be switched off |
+| Keys. *Use keyboard shortcuts*° | 2 | equal | `tests/quiet.rs`, `page/work.test.ts`, B: `c`, `/`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s` and more; `?` lists those of the page, `.` the commands; each person turns the single keys off under "Your work" |
 
 ### Reports and overview
 
@@ -124,7 +124,6 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Summary, ring (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
-| Keys (2) | us |
 | Dashboards, more gadgets (2) | us |
 | Automation, web requests (2) | us |
 | Forms (2), development panel (2) | us, stage 5 |
@@ -256,7 +255,7 @@ Found this way and corrected: a wrong query named a position in a text nobody ha
 
 ## Languages, keys, screen readers
 
-Every text exists in both languages, and none is unused: `page/messages.test.ts`. Nine screens were read in German on the real server. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g h`, `g d`, `g p`, `g r`, `g o`, `g t`, `mod+enter`. Tried in the browser: `j`, `s` with typing and Enter, `i`, `a`, `c` and Escape, `g d`, Tab to a row and Enter. On ten pages every button, field and link has a name and the headings are in order; no screen reader has been listened to.
+Every text exists in both languages, and none is unused: `page/messages.test.ts`. Nine screens were read in German on the real server. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g w`, `g d`, `g p`, `g r`, `g o`, `g t`, `mod+enter`. Tried in the browser: `j`, `s` with typing and Enter, `i`, `a`, `c` and Escape, `g d`, Tab to a row and Enter. On ten pages every button, field and link has a name and the headings are in order; no screen reader has been listened to.
 
 ## Answers to the first review
 

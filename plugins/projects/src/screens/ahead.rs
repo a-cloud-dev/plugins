@@ -67,6 +67,12 @@ pub struct TimeBody {
 }
 
 #[acloud::data]
+pub struct KeysBody {
+    pub on: bool,
+    pub back: String,
+}
+
+#[acloud::data]
 pub struct FromDrive {
     pub node: String,
     pub back: String,
@@ -160,7 +166,7 @@ pub mod pages {
     use acloud::pages::Answer;
     use acloud::prelude::*;
 
-    use super::{Decision, FromDrive, GoalBody, GoalsOpen, TimeBody, TimeOpen};
+    use super::{Decision, FromDrive, GoalBody, GoalsOpen, KeysBody, TimeBody, TimeOpen};
     use crate::issue::{self, attach, worklogs};
     use crate::planning::calendar::CalendarOpen;
     use crate::project::change;
@@ -204,6 +210,12 @@ pub mod pages {
     #[post("/issues/{id}/attachments/drive")]
     fn attach_from_drive(id: i64, input: Json<FromDrive>) -> Result<Answer> {
         attach::attach_from_drive(id, &input.node)?;
+        return_to(&input.back)
+    }
+
+    #[put("/keys")]
+    fn turn_keys(input: Json<KeysBody>) -> Result<Answer> {
+        crate::keys::turn(input.on)?;
         return_to(&input.back)
     }
 
