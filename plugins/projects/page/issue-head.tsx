@@ -5,7 +5,7 @@ import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
 import { StatusChoice } from './issue-fields.tsx'
 import type { IssueProps } from './issue.tsx'
-import { may, typeLook, useText } from './model.ts'
+import { labelSignal, may, typeLook, useText } from './model.ts'
 
 export function Head({ data, projects, back, closed, full }: IssueProps) {
   const t = useText()
@@ -45,9 +45,9 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
   }
   return (
     <Stack gap={2}>
-      <Row gap={2} align="between">
+      <Row gap={2} align="between" wrap>
         <Row gap={2}>
-          {parent ? <Tag label={parent} to={get(`/${project.key}/issues/${parent}`)} /> : null}
+          {parent ? <Tag label={(detail.issue.parentSummary ?? parent).slice(0, 60)} signal={labelSignal(parent)} to={get(`/${project.key}/issues/${parent}`)} /> : null}
           <Icon {...typeLook(type)} label={type?.name ?? ''} />
           <Text tone="muted">{detail.issue.key}</Text>
           {detail.issue.flagged ? <StatusChip label={t('prj.issue.flagged')} signal="red" /> : null}

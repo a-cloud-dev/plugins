@@ -11,8 +11,8 @@ use crate::{fail, input};
 const MOST_BOARDS: usize = 20;
 const MOST_QUERIES: usize = 10;
 const LANES: [&str; 6] = ["none", "assignee", "priority", "epic", "parent", "query"];
-const CARD_FIELDS: [&str; 7] = [
-    "priority", "points", "due", "parent", "labels", "estimate", "updated",
+const CARD_FIELDS: [&str; 8] = [
+    "priority", "points", "start", "due", "parent", "labels", "age", "updated",
 ];
 
 #[acloud::data]

@@ -179,3 +179,35 @@ fn a_comment_for_a_role_stays_hidden_from_everyone_else() {
     assert_eq!(seen["comments"][0]["id"], comment);
     assert_eq!(seen["comments"].as_array().unwrap().len(), 1);
 }
+
+#[test]
+fn parents_labels_reporter_and_watchers_are_chosen_on_the_issue() {
+    let mut w = World::new();
+    w.project("PCK");
+    w.member("PCK", BEN, "member");
+    let epic_type = w.named("PCK", "types", "Epic");
+    let epic = w.send(
+        "/PCK/issues",
+        json!({"typeId": epic_type, "summary": "Harbour"}),
+    );
+    let id = w.issue("PCK", "Lamp");
+    let changed = w.app.patch(
+        &format!("/issue/{id}"),
+        &json!({"labels": ["light"], "reporterId": "ben", "parentId": epic["id"]}),
+    );
+    let changed = w.ok(changed);
+    assert_eq!(changed["reporterName"], "Ben");
+    let told = changed["activity"].as_array().unwrap();
+    assert!(told.iter().any(|entry| entry["field"] == "reporter"));
+    let picks = w.read(&format!("/issue/{id}/picks"));
+    assert_eq!(picks["labels"], json!(["light"]));
+    assert_eq!(picks["parents"][0]["id"], epic["id"]);
+    assert_eq!(picks["parents"].as_array().unwrap().len(), 1);
+
+    let path = format!("/issue/{id}/watch");
+    w.put(&path, json!({"watching": true, "person": "ben"}));
+    let foreign = json!({"watching": true, "person": "mia"});
+    assert_eq!(w.app.put(&path, &foreign).status, 422);
+    w.act(MIA);
+    assert_eq!(w.get(&format!("/issue/{id}/picks")).status, 404);
+}

@@ -11,6 +11,7 @@ pub mod history;
 pub mod links;
 pub mod movement;
 pub mod patch;
+pub mod picks;
 pub mod relocate;
 pub mod rows;
 pub mod votes;

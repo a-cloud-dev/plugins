@@ -33,6 +33,11 @@ export function weekly<P extends { at: number; created: number; resolved: number
   return weeks
 }
 
+export function begun(flow: Report['flow']): Report['flow'] {
+  const first = flow.findIndex((point) => point.todo + point.progress + point.done > 0)
+  return first === -1 ? [] : flow.slice(Math.max(0, first - 1))
+}
+
 export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null {
   const label = t(`prj.report.${kind}`)
   const col = (id: string) => t(`prj.report.col.${id}`)
@@ -45,7 +50,10 @@ export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null 
     burndown: () => ({ label, kind: 'line', x: days(report.burndown.map(({ at }) => at)), series: [line('remaining', 'blue', of(report.burndown, (point) => point.remaining))], target: { label: col('ideal'), values: of(report.burndown, (point) => point.ideal) } }),
     burnup: () => ({ label, kind: 'line', x: days(report.burndown.map(({ at }) => at)), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
     velocity: () => ({ label, kind: 'bar', x: words('velocity', report.velocity.map((bar) => bar.sprint)), series: [line('committed', 'gray', report.velocity.map((bar) => some(bar.committed))), line('completed', 'green', report.velocity.map((bar) => some(bar.completed)))], average: { label: t('prj.report.averageDone'), value: rounded(mean(report.velocity.map((bar) => bar.completed))) } }),
-    flow: () => ({ label, kind: 'area', stacked: true, x: days(report.flow.map(({ at }) => at)), series: [line('done', 'green', of(report.flow, (point) => point.done)), line('progress', 'amber', of(report.flow, (point) => point.progress)), line('todo', 'gray', of(report.flow, (point) => point.todo))] }),
+    flow: () => {
+      const points = begun(report.flow)
+      return { label, kind: 'area', stacked: true, x: days(points.map(({ at }) => at)), series: [line('done', 'green', of(points, (point) => point.done)), line('progress', 'amber', of(points, (point) => point.progress)), line('todo', 'gray', of(points, (point) => point.todo))] }
+    },
     throughput: () => {
       const points = weekly(report.throughput)
       return { label, kind: 'bar', x: days(points.map(({ at }) => at), points === report.throughput ? undefined : points.map(() => t('prj.report.week'))), series: [line('created', 'amber', of(points, (point) => point.created)), line('resolved', 'green', of(points, (point) => point.resolved))] }

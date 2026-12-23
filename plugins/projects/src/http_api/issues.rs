@@ -11,7 +11,7 @@ use crate::issue::movement::{self, MoveTo};
 use crate::issue::patch::{self, Patch};
 use crate::issue::relocate::{self, RelocateInput};
 use crate::issue::worklogs::{self, WorklogInput};
-use crate::issue::{self, attach, comments, links, votes, watch};
+use crate::issue::{self, attach, comments, links, picks, votes, watch};
 use crate::project::directory::resolve;
 use crate::search::run::{self, IssuePage};
 
@@ -45,6 +45,8 @@ struct LinkBody {
 #[acloud::data]
 struct Watching {
     watching: bool,
+    #[serde(default)]
+    person: Option<String>,
 }
 
 #[acloud::data]
@@ -144,9 +146,14 @@ fn delete_link(id: i64) -> Result<Json<Detail>> {
     again(links::remove(id)?)
 }
 
+#[get("/issue/{id}/picks", read_only)]
+fn show_picks(id: i64) -> Result<Json<picks::Picks>> {
+    picks::of(id).map(Json)
+}
+
 #[put("/issue/{id}/watch")]
 fn set_watching(id: i64, input: Json<Watching>) -> Result<()> {
-    watch::set(id, input.watching)
+    watch::set(id, input.person.as_deref(), input.watching)
 }
 
 #[put("/issue/{id}/vote")]

@@ -115,6 +115,8 @@ pub struct PatchBody {
 #[acloud::data]
 pub struct Watching {
     pub watching: bool,
+    #[serde(default)]
+    pub person: Option<String>,
     pub back: String,
 }
 

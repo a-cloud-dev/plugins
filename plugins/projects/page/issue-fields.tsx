@@ -1,8 +1,11 @@
-import { Avatar, Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, TextField, useRemember } from '@a-cloud/ui'
+import { Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
+import { Labels } from './issue-labels.tsx'
+import { ParentRow, PersonRow, Tracked, TypeRow, WatcherRow } from './issue-people.tsx'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
-import { minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
+import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
+import { usePicks } from './picks.ts'
 import type { IssueProps } from './issue.tsx'
 import type { OwnField } from './types.ts'
 
@@ -40,7 +43,6 @@ function planning({ data, change }: Rows, t: (key: string) => string): Entry[] {
       if (minutes !== undefined) change({ [id]: minutes })
     })
   return [
-    line('labels', 'prj.field.labels', issue.labels.join(' '), (text) => change({ labels: text.split(/\s+/).filter(Boolean) })),
     line('points', 'prj.field.points', issue.points === null ? '' : String(issue.points), (text) => change({ points: numberOf(text) })),
     date('startDate'),
     date('dueDate'),
@@ -113,23 +115,13 @@ export function StatusChoice({ data, back }: Pick<IssueProps, 'data' | 'back'>) 
 
 function Choices({ data, change }: Rows) {
   const t = useText()
-  const { detail, people } = data
-  const issue = detail.issue
-  const disabled = !detail.mayEdit
-  const face = (name: string) => ({ kind: 'avatar', name }) as const
-  const assignee = issue.assigneeId ?? ''
-  const known = people.map((person) => ({ value: person.id, label: person.name, mark: face(person.name) }))
-  const gone = issue.assigneeName ?? t('prj.deletedUser')
-  const current = assignee === '' || known.some((entry) => entry.value === assignee) ? [] : [{ value: assignee, label: gone, mark: face(gone) }]
-  const unassigned = { value: '', label: t('prj.unassigned'), mark: { kind: 'avatar', label: t('prj.unassigned') } as const }
+  const { issue, mayEdit } = data.detail
   const priorities = PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key), mark: priorityMark(entry.value, t(entry.key)) }))
   return (
     <>
-      <Property label={t('prj.field.assignee')}>
-        <Select label={t('prj.field.assignee')} search={people.length > 12} disabled={disabled} value={assignee} options={[unassigned, ...known, ...current]} onChange={(value) => change({ assigneeId: value === '' ? null : value })} />
-      </Property>
+      <PersonRow data={data} label={t('prj.field.assignee')} value={issue.assigneeId ?? ''} name={issue.assigneeName} empty={t('prj.unassigned')} onChange={(value) => change({ assigneeId: value === '' ? null : value })} />
       <Property label={t('prj.field.priority')}>
-        <Select label={t('prj.field.priority')} disabled={disabled} value={String(issue.priority)} options={priorities} onChange={(value) => change({ priority: Number(value) })} />
+        <Select label={t('prj.field.priority')} disabled={!mayEdit} value={String(issue.priority)} options={priorities} onChange={(value) => change({ priority: Number(value) })} />
       </Property>
     </>
   )
@@ -139,25 +131,34 @@ export function Fields({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const [all, setAll] = useRemember(false, 'all-fields')
-  const { detail } = data
-  const change: Change = (changes) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: changes, back })
-  const hidden = data.config.types.find((type) => type.id === detail.issue.typeId)?.layout?.hidden ?? []
+  const { detail, config, me } = data
+  const { issue } = detail
+  const picks = usePicks(issue.id, detail.mayEdit)
+  const change: Change = (changes) => void act('patch', patch(`/issues/${issue.id}`), { patch: changes, back })
+  const hidden = config.types.find((type) => type.id === issue.typeId)?.layout?.hidden ?? []
   const isHidden = (id: string) => hidden.includes(id === 'remainingEstimate' ? 'originalEstimate' : id)
-  const entries = [...planning({ data, change }, t), ...catalogue({ data, change }, t)].filter((entry) => !entry.empty || !isHidden(entry.id))
+  const entries: Entry[] = [
+    { id: 'labels', empty: issue.labels.length === 0, row: <Labels key="labels" value={issue.labels} known={picks.labels} disabled={!detail.mayEdit} onChange={(labels) => change({ labels })} /> },
+    ...planning({ data, change }, t),
+    ...(detail.timeSpent > 0 ? [{ id: 'tracked', empty: false, row: <Tracked key="tracked" detail={detail} /> }] : []),
+    ...catalogue({ data, change }, t),
+    { id: 'watchers', empty: detail.watchers.every((person) => person.id === me), row: <WatcherRow key="watchers" data={data} back={back} act={act} /> },
+    { id: 'type', empty: true, row: <TypeRow key="type" data={data} change={change} /> },
+  ].filter((entry) => !entry.empty || !isHidden(entry.id))
   const empty = entries.filter((entry) => entry.empty)
   return (
     <Stack gap={2}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Properties label={detail.issue.key}>
+      <Properties label={issue.key}>
         <Choices data={data} change={change} />
+        <ParentRow data={data} picks={picks} change={change} />
         <SprintRow data={data} back={back} act={act} />
-        <Property label={t('prj.field.reporter')}>
-          <Avatar name={detail.reporterName ?? t('prj.deletedUser')} showName />
-        </Property>
+        <PersonRow data={data} label={t('prj.field.reporter')} value={issue.reporterId ?? ''} name={detail.reporterName} onChange={(reporterId) => change({ reporterId })} />
         {entries.filter((entry) => !entry.empty).map((entry) => entry.row)}
         {all ? empty.map((entry) => entry.row) : null}
       </Properties>
       {empty.length > 0 && detail.mayEdit ? <Row gap={2}><Button variant="text" onPress={() => setAll(!all)}>{all ? t('prj.issue.fewerFields') : t('prj.issue.moreFields', { n: empty.length })}</Button></Row> : null}
+      <Text tone="muted" size="small">{t('prj.issue.dates', { created: dateTime(issue.createdAt, t), updated: dateTime(issue.updatedAt, t) })}</Text>
     </Stack>
   )
 }

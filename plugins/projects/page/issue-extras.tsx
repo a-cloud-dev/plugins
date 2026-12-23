@@ -1,17 +1,33 @@
-import { Button, Callout, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useEffect, useForm, useState } from '@a-cloud/ui'
-import { useAct, useTurn } from './act.ts'
+import { Button, Callout, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
+import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post, remove } from './generated.ts'
-import { LINK_KINDS, typeMark, useText } from './model.ts'
+import { assigneeMark, LINK_KINDS, statusSignal, typeMark, useText } from './model.ts'
 import type { IssueProps, PartProps } from './issue.tsx'
+import { IssueSearch } from './issue-search.tsx'
+import type { IssueRow } from './types.ts'
 
-export function Subtasks({ data, onSubtask }: IssueProps) {
+export function Subtasks({ data, back, onSubtask }: IssueProps) {
   const t = useText()
+  const call = useCall()
+  const visit = useTurn()
+  const refusal = useRefusal()
+  const [error, setError] = useState('')
   const { detail, config, project } = data
   const done = detail.subtasks.filter((issue) => issue.resolved).length
   const total = detail.subtasks.length
   const level = config.types.find((type) => type.id === detail.issue.typeId)?.level ?? 1
   const canAdd = detail.mayEdit && config.types.some((type) => type.level === level + 1)
+  const kind = config.types.find((type) => type.level === level + 1)
+  const quick = async (summary: string) => {
+    const { errors } = await call('post', post(`/${project.key}/issues`), { issue: { typeId: kind?.id, summary, parentId: detail.issue.id } })
+    setError(refusal(errors) ?? '')
+    void visit('get', back as `/${string}`)
+  }
+  const ends = (issue: IssueRow): Mark[] => {
+    const status = config.statuses.find((entry) => entry.id === issue.statusId)
+    return [...(status ? [{ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) } as const] : []), assigneeMark(issue, t('prj.unassigned'))]
+  }
   if (total === 0) return null
   return (
     <Stack gap={2}>
@@ -19,14 +35,15 @@ export function Subtasks({ data, onSubtask }: IssueProps) {
         <Text>{t('prj.subtasks')}</Text>
         {canAdd ? <IconButton icon="plus" label={t('prj.subtask.add')} onPress={() => onSubtask({ parent: detail.issue.id, childLevel: level + 1 })} /> : null}
       </Row>
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       {total > 0 ? <ProgressBar value={done / total} label={t('prj.release.progress', { done, total })} /> : null}
-      <List label={t('prj.subtasks')}>
+      <List label={t('prj.subtasks')} {...(canAdd ? { add: t('prj.subtask.add'), onAdd: (summary: string) => void quick(summary) } : {})}>
         {detail.subtasks.map((issue) => (
           <ListItem
             key={issue.id}
             title={issue.summary.slice(0, 500)}
             struck={issue.resolved}
-            meta={config.statuses.find((status) => status.id === issue.statusId)?.name}
+            trailing={ends(issue)}
             leading={[typeMark(config.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' }]}
             to={get(`/${project.key}/issues/${issue.key}`)}
           />
@@ -67,8 +84,8 @@ export function Links({ data, back, adding, onAdding }: PartProps) {
       <Dialog title={t('prj.link.add')} open={adding} onClose={() => onAdding(false)}>
         <Form error={form.error} onSubmit={submit}>
           <Select label={t('prj.link.kind')} value={form.data.kind} options={LINK_KINDS.map((kind) => ({ value: kind, label: t(`prj.link.${kind}`) }))} onChange={(kind) => form.setData({ kind })} />
-          <TextField label={t('prj.link.issue')} required autoFocus value={form.data.issue} error={form.errors.issue} onChange={(issue) => form.setData({ issue: issue.toUpperCase() })} />
-          <Button type="submit" variant="filled" disabled={form.processing}>{t('prj.add')}</Button>
+          <IssueSearch label={t('prj.link.issue')} value={form.data.issue} error={form.errors.issue} without={detail.issue.key} onChange={(issue) => form.setData({ issue })} />
+          <Button type="submit" variant="filled" disabled={form.processing || form.data.issue === ''}>{t('prj.add')}</Button>
         </Form>
       </Dialog>
     </Stack>

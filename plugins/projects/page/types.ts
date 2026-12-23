@@ -71,6 +71,7 @@ export type IssueRow = {
   priority: number
   assigneeId: string | null
   assigneeName: string | null
+  reporterId: string | null
   dueDate: string | null
   startDate: string | null
   points: number | null
@@ -94,7 +95,7 @@ export type BoardRef = { id: number; name: string; kind: string }
 
 export type Placed = { issue: number; column: number | null; lane: string | null }
 
-export type BoardData = { setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprints: { id: number; name: string }[] }
+export type BoardData = { since: { issue: number; at: number }[]; setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprints: Sprint[] }
 
 export type Doc = { type: string; text?: string; marks?: { type: string; attrs?: { href?: string } }[]; content?: Doc[] }
 
@@ -111,13 +112,14 @@ export type Detail = {
   versionIds: number[]
   values: Record<string, unknown>
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
+  watchers: Person[]
   watching: boolean
   votes: number
   voted: boolean
   attachments: { id: number; name: string; mediaType: string; size: number; preview: boolean; addedBy: string | null; createdAt: number }[]
   subtasks: IssueRow[]
   comments: Comment[]
-  activity: { id: number; actorName: string | null; at: number; field: string; oldValue: string | null; newValue: string | null }[]
+  activity: { id: number; actorId: string; actorName: string | null; at: number; field: string; oldValue: string | null; newValue: string | null }[]
   transitions: { toStatusId: number }[]
   mayEdit: boolean
   reporterName: string | null
@@ -127,7 +129,9 @@ export type PanelData = { me: string; detail: Detail; project: ProjectView; conf
 
 export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number }
 
-export type RoadmapData = { epics: IssueRow[]; progress: { epicId: number; total: number; done: number }[]; children: IssueRow[]; links: { source: number; target: number }[]; milestones: { date: string; name: string }[] }
+export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved'>
+
+export type RoadmapData = { epics: Bar[]; progress: { epicId: number; total: number; done: number }[]; children: Bar[]; links: { source: number; target: number }[]; milestones: { date: string; name: string }[] }
 
 export type Closed = { id: number; key: string; summary: string; at: number; cycle: number; lead: number }
 

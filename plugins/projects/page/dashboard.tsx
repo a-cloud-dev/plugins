@@ -2,8 +2,8 @@ import { AppHeader, Button, Empty, Menu, Select, Stack, Text, useState } from '@
 import { AskName } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
-import { GadgetDialog, type GadgetDraft } from './gadget-dialog.tsx'
-import { Gadget, type GadgetAction } from './gadget.tsx'
+import { GadgetDialog, type GadgetAction, type GadgetDraft } from './gadget-dialog.tsx'
+import { Gadget } from './gadget.tsx'
 import { get, post } from './generated.ts'
 import { useText } from './model.ts'
 import { ShareWith } from './share-with.tsx'
@@ -37,7 +37,6 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen }: Dashboa
     if (await change(wanted)) close()
   }
   const onGadget = (gadget: GadgetView, action: GadgetAction) => {
-    if (action === 'edit') return open('gadget', gadget)
     if (action === 'remove') return void change({ action: 'removeGadget', id: gadget.id })
     void change({ action: 'moveGadget', id: gadget.id, by: action === 'up' ? -1 : 1 })
   }
@@ -68,9 +67,9 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen }: Dashboa
       {dashboard && !dashboard.mine ? <Text tone="muted">{t('prj.dashboard.foreign', { name: dashboard.ownerName })}</Text> : null}
       {gadgets.length === 0 ? <Empty icon="chart" title={t('prj.dashboard.empty')} body={t('prj.dashboard.emptyBody')}>{button}</Empty> : null}
       <Stack gap={4} columns={2}>
-        {gadgets.map((data, index) => <Gadget key={data.gadget.id} data={data} names={names} place={{ first: index === 0, last: index === gadgets.length - 1 }} onAct={canEdit ? (action) => onGadget(data.gadget, action) : undefined} />)}
+        {gadgets.map((data) => <Gadget key={data.gadget.id} data={data} names={names} onEdit={canEdit ? () => open('gadget', data.gadget) : undefined} />)}
       </Stack>
-      {opened === 'gadget' ? <GadgetDialog gadget={edited} filters={frame.filters} error={error} onSave={save} onClose={close} /> : null}
+      {opened === 'gadget' ? <GadgetDialog gadget={edited} place={{ first: gadgets[0]?.gadget.id === edited?.id, last: gadgets.at(-1)?.gadget.id === edited?.id }} onAct={(action) => { if (edited) onGadget(edited, action) }} filters={frame.filters} error={error} onSave={save} onClose={close} /> : null}
       {opened === 'new' ? <AskName title={t('prj.dashboard.new')} label={t('prj.dashboard.name')} save={t('prj.create')} error={error} onSave={(name) => void named({ action: 'add', name })} onClose={close} /> : null}
       {opened === 'rename' ? <AskName title={t('prj.dashboard.rename')} label={t('prj.dashboard.name')} start={dashboard?.name} error={error} onSave={(name) => void named({ action: 'rename', id: chosen, name })} onClose={close} /> : null}
       {opened === 'share' && chosen !== null ? <ShareWith kind="dashboard" id={chosen} title={t('prj.dashboard.shareTitle', { name: titled(dashboard) })} hint={t('prj.dashboard.shareHint')} onClose={close} /> : null}

@@ -2,7 +2,8 @@ import { Checkbox, Dialog, Form, Select, Text, TextField, useCall, useState } fr
 import { Buttons } from './ask.tsx'
 import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
-import { get, patch, post } from './generated.ts'
+import { patch, post } from './generated.ts'
+import { IssueSearch, type Hit } from './issue-search.tsx'
 import { ROLE, useText } from './model.ts'
 import type { PanelData, ProjectView } from './types.ts'
 
@@ -63,32 +64,23 @@ function Relocate({ data, projects, onClose }: ActionProps) {
   )
 }
 
-type Hit = { id: number; key: string }
-
 function Convert({ data, back, onClose }: ActionProps) {
   const t = useText()
-  const call = useCall()
   const { act, error } = useAct()
   const { issue } = data.detail
   const { types } = data.config
   const isSubtask = types.find((type) => type.id === issue.typeId)?.level === 2
   const offered = types.filter((type) => type.level === (isSubtask ? 1 : 2))
   const [type, setType] = useState(String(offered[0]?.id ?? ''))
-  const [parent, setParent] = useState(`${data.project.key}-`)
-  const [unknown, setUnknown] = useState('')
+  const [parent, setParent] = useState<Hit | null>(null)
   const submit = async () => {
-    const wanted = parent.trim().toUpperCase()
-    const { data: found } = isSubtask ? { data: [] } : await call('get', get(`/quick?q=${encodeURIComponent(wanted)}` as '/quick'))
-    const hit = ((found as Hit[] | undefined) ?? []).find((entry) => entry.key === wanted)
-    if (!isSubtask && !hit) return setUnknown(t('prj.issue.convert.unknown'))
-    const done = await act('patch', patch(`/issues/${issue.id}`), { patch: { typeId: Number(type), parentId: hit?.id ?? null }, back })
-    if (done) onClose()
+    if (await act('patch', patch(`/issues/${issue.id}`), { patch: { typeId: Number(type), parentId: parent?.id ?? null }, back })) onClose()
   }
   return (
     <Form error={error} onSubmit={() => void submit()}>
       <Select label={t('prj.field.type')} value={type} options={offered.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={setType} />
-      {isSubtask ? null : <TextField label={t('prj.issue.convert.parent')} required autoFocus value={parent} error={unknown === '' ? undefined : unknown} onChange={(value) => { setUnknown(''); setParent(value) }} />}
-      <Buttons label={t('prj.issue.convert.go')} disabled={type === ''} onClose={onClose} />
+      {isSubtask ? null : <IssueSearch label={t('prj.issue.convert.parent')} value="" without={issue.key} onChange={(_, hit) => setParent(hit ?? null)} />}
+      <Buttons label={t('prj.issue.convert.go')} disabled={type === '' || (!isSubtask && parent === null)} onClose={onClose} />
     </Form>
   )
 }

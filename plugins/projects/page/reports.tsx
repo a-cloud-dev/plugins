@@ -70,7 +70,7 @@ function SprintSummary({ report }: { report: Report }) {
   const t = useText()
   const sprint = report.sprint
   if (sprint === null) return null
-  const burned = (sprint.committedPoints ?? 0) - (report.burndown.findLast((point) => point.remaining !== null)?.remaining ?? 0)
+  const burned = report.burndown.findLast((point) => point.done !== null)?.done ?? 0
   const points = { completed: rounded(sprint.completedPoints ?? burned), committed: rounded(sprint.committedPoints ?? 0) }
   return (
     <Row gap={2}>

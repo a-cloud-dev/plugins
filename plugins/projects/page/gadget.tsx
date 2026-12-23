@@ -1,4 +1,4 @@
-import { Chart, List, ListItem, Menu, Row, Section, Text, type Signal } from '@a-cloud/ui'
+import { Chart, List, ListItem, Section, Text, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { IssueTable } from './issue-table.tsx'
@@ -76,28 +76,17 @@ function Content({ data, names }: { data: GadgetData; names: Names }) {
   return <IssueTable label={title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={filled(['key', 'status'], data.issues)} />
 }
 
-export type GadgetAction = 'edit' | 'up' | 'down' | 'remove'
+type GadgetProps = { data: GadgetData; names: Names; onEdit?: (() => void) | undefined }
 
-type GadgetProps = { data: GadgetData; names: Names; place: { first: boolean; last: boolean }; onAct?: ((action: GadgetAction) => void) | undefined }
-
-export function Gadget({ data, names, place, onAct }: GadgetProps) {
+export function Gadget({ data, names, onEdit }: GadgetProps) {
   const t = useText()
   const visit = useTurn()
   const { gadget, total, error } = data
-  const items = [
-    { id: 'edit', label: t('prj.edit'), icon: 'edit' } as const,
-    ...(place.first ? [] : [{ id: 'up', label: t('prj.dashboard.up') } as const]),
-    ...(place.last ? [] : [{ id: 'down', label: t('prj.dashboard.down') } as const]),
-    { id: 'remove', label: t('prj.dashboard.remove'), icon: 'trash', danger: true, separator: true } as const,
-  ]
+  const actions = [{ id: 'open', label: t('prj.release.issues') }, ...(onEdit ? [{ id: 'edit', label: t('prj.edit') }] : [])]
+  const act = (id: string) => (id === 'edit' ? onEdit?.() : void visit('get', listAddress('/search', { q: gadget.query })))
   return (
-    <Section title={`${gadget.title} (${total})`} actions={[{ id: 'open', label: t('prj.release.issues') }]} onAction={() => void visit('get', listAddress('/search', { q: gadget.query }))}>
+    <Section title={`${gadget.title} (${total})`} actions={actions} onAction={act}>
       {error === null ? <Content data={data} names={names} /> : <Text tone="danger">{error}</Text>}
-      {onAct ? (
-        <Row gap={1} align="end">
-          <Menu label={`${t('prj.more')}: ${gadget.title}`} icon="more" items={items} onChoose={(id) => onAct(id as GadgetAction)} />
-        </Row>
-      ) : null}
     </Section>
   )
 }

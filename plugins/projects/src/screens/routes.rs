@@ -290,7 +290,9 @@ pub mod issues {
 
     use crate::issue::copy::{self, CopyInput};
     use crate::issue::relocate::{self, RelocateInput};
-    use crate::issue::{attach, bulk, comments, links, movement, patch, votes, watch, worklogs};
+    use crate::issue::{
+        attach, bulk, comments, links, movement, patch, picks, votes, watch, worklogs,
+    };
     use crate::screens::bodies::*;
     use crate::screens::return_to;
 
@@ -312,9 +314,14 @@ pub mod issues {
         return_to(&input.back)
     }
 
+    #[get("/issues/{id}/picks", read_only)]
+    fn show_picks(id: i64) -> Result<Answer> {
+        data(&picks::of(id)?)
+    }
+
     #[put("/issues/{id}/watch")]
     fn set_watching(id: i64, input: Json<Watching>) -> Result<Answer> {
-        watch::set(id, input.watching)?;
+        watch::set(id, input.person.as_deref(), input.watching)?;
         return_to(&input.back)
     }
 

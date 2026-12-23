@@ -1,4 +1,4 @@
-import { Dialog, Form, Select, TextField, useState } from '@a-cloud/ui'
+import { Dialog, Form, Menu, Select, TextField, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useText } from './model.ts'
 import type { Frame, Gadget } from './types.ts'
@@ -9,9 +9,11 @@ const FIRST_QUERY = 'assignee = currentUser() AND statusCategory != Done'
 
 export type GadgetDraft = Omit<Gadget, 'id'>
 
-type GadgetDialogProps = { gadget: Gadget | null; filters: Frame['filters']; error: string; onSave: (gadget: GadgetDraft) => Promise<boolean>; onClose: () => void }
+export type GadgetAction = 'up' | 'down' | 'remove'
 
-export function GadgetDialog({ gadget, filters, error, onSave, onClose }: GadgetDialogProps) {
+type GadgetDialogProps = { gadget: Gadget | null; place: { first: boolean; last: boolean }; onAct: (action: GadgetAction) => void; filters: Frame['filters']; error: string; onSave: (gadget: GadgetDraft) => Promise<boolean>; onClose: () => void }
+
+export function GadgetDialog({ gadget, place, onAct, filters, error, onSave, onClose }: GadgetDialogProps) {
   const t = useText()
   const [draft, setDraft] = useState({ title: gadget?.title ?? '', kind: gadget?.kind ?? 'list', query: gadget?.query ?? FIRST_QUERY, groupBy: gadget?.groupBy ?? 'status', across: gadget?.across ?? 'status' })
   const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })
@@ -25,6 +27,11 @@ export function GadgetDialog({ gadget, filters, error, onSave, onClose }: Gadget
     if (filter) set({ query: filter.query, title: draft.title || filter.name })
   }
   const groups = GROUPS.map((id) => ({ value: id, label: t(`prj.group.${id}`) }))
+  const items = [
+    ...(place.first ? [] : [{ id: 'up', label: t('prj.dashboard.up') } as const]),
+    ...(place.last ? [] : [{ id: 'down', label: t('prj.dashboard.down') } as const]),
+    { id: 'remove', label: t('prj.dashboard.remove'), icon: 'trash', danger: true, separator: true } as const,
+  ]
   return (
     <Dialog title={gadget?.title ?? t('prj.dashboard.add')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
@@ -34,7 +41,9 @@ export function GadgetDialog({ gadget, filters, error, onSave, onClose }: Gadget
         {draft.kind === 'matrix' ? <Select label={t('prj.dashboard.across')} value={draft.across} options={groups} onChange={(across) => set({ across })} /> : null}
         {filters.length > 0 ? <Select label={t('prj.dashboard.filter')} value={String(filters.find((filter) => filter.query === draft.query)?.id ?? '')} options={[{ value: '', label: '—' }, ...filters.map((filter) => ({ value: String(filter.id), label: filter.name }))]} onChange={pick} /> : null}
         <TextField label={t('prj.dashboard.query')} maxLength={2000} value={draft.query} onChange={(query) => set({ query })} />
-        <Buttons label={t(gadget ? 'prj.save' : 'prj.create')} disabled={draft.title.trim() === ''} onClose={onClose} />
+        <Buttons label={t(gadget ? 'prj.save' : 'prj.create')} disabled={draft.title.trim() === ''} onClose={onClose}>
+          {gadget ? <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => { onClose(); onAct(id as GadgetAction) }} /> : null}
+        </Buttons>
       </Form>
     </Dialog>
   )

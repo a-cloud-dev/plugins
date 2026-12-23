@@ -7,6 +7,7 @@ import { Rich } from './rich.tsx'
 import type { Comment, Doc, PanelData } from './types.ts'
 
 const EVERYONE = '0'
+const TOGETHER_SECONDS = 60
 
 function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
   const t = useText()
@@ -31,28 +32,25 @@ function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
   )
 }
 
-export function Comments(props: IssueProps) {
+function Write(props: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const [written, setWritten] = useState(0)
   const [audience, setAudience] = useState(EVERYONE)
   const { detail, project } = props.data
-  const canWrite = may(project, 'comment') && !detail.issue.archived && !project.archived
   const audiences = [EVERYONE, ...(project.role >= ROLE.member ? ['2'] : []), ...(project.role >= ROLE.admin ? ['3'] : [])]
   const add = async (body: Doc | null) => {
     if (body && (await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back }))) setWritten(written + 1)
   }
   return (
-    <Stack gap={3}>
+    <Stack gap={1}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      {canWrite ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
-      {canWrite && audiences.length > 1 ? (
+      <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
+      {audiences.length > 1 ? (
         <Row gap={2}>
           <Select compact label={t('prj.comment.audience')} value={audience} options={audiences.map((value) => ({ value, label: t(`prj.comment.only.${value}`) }))} onChange={setAudience} />
         </Row>
       ) : null}
-      {detail.comments.length === 0 ? <Text tone="muted">{t('prj.comment.none')}</Text> : null}
-      {[...detail.comments].reverse().map((comment) => <Entry key={comment.id} comment={comment} {...props} />)}
     </Stack>
   )
 }
@@ -83,14 +81,46 @@ function told(entry: PanelData['detail']['activity'][number], t: Translate): str
   return t('prj.activity.edited', { field: name })
 }
 
-export function Activity({ data }: IssueProps) {
+function Changes({ who, at, lines }: { who: string; at: number; lines: string[] }) {
   const t = useText()
   return (
-    <Stack gap={1}>
-      {data.detail.activity.map((entry) => {
-        const what = told(entry, t)
-        return <Text key={entry.id} size="small">{`${entry.actorName ?? t('prj.deletedUser')} ${what} · ${dateTime(entry.at, t)}`}</Text>
-      })}
+    <Row gap={2} wrap>
+      <Avatar name={who} />
+      <Text size="small">{`${who} ${lines.join(', ')}`}</Text>
+      <Text tone="subtle" size="small">{dateTime(at, t)}</Text>
+    </Row>
+  )
+}
+
+type Told = PanelData['detail']['activity'][number]
+
+export function together(activity: Told[]): Told[][] {
+  return activity.reduce<Told[][]>((groups, entry) => {
+    const last = groups.at(-1)
+    const first = last?.[0]
+    if (last && first && first.actorId === entry.actorId && first.at - entry.at < TOGETHER_SECONDS) last.push(entry)
+    else groups.push([entry])
+    return groups
+  }, [])
+}
+
+export type Shown = 'all' | 'comments' | 'history'
+
+export function Stream({ shown, ...props }: IssueProps & { shown: Shown }) {
+  const t = useText()
+  const { detail, project } = props.data
+  const canWrite = shown !== 'history' && may(project, 'comment') && !detail.issue.archived && !project.archived
+  const comments = shown === 'history' ? [] : detail.comments.map((comment) => ({ at: comment.createdAt, entry: <Entry key={`c${comment.id}`} comment={comment} {...props} /> }))
+  const changes = shown === 'comments' ? [] : together(detail.activity).map((group) => {
+    const { id, at, actorName } = group[0]!
+    return { at, entry: <Changes key={`a${id}`} who={actorName ?? t('prj.deletedUser')} at={at} lines={group.map((entry) => told(entry, t))} /> }
+  })
+  const entries = [...comments, ...changes].sort((a, b) => b.at - a.at)
+  return (
+    <Stack gap={3}>
+      {canWrite ? <Write {...props} /> : null}
+      {entries.length === 0 ? <Text tone="muted">{t('prj.comment.none')}</Text> : null}
+      {entries.map(({ entry }) => entry)}
     </Stack>
   )
 }

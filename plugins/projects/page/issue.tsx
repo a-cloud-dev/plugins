@@ -1,7 +1,7 @@
-import { Callout, Menu, Row, Stack, Tabs, Text, TitleField, useState } from '@a-cloud/ui'
+import { Callout, Menu, Row, Stack, Tabs, Text, TitleField, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
-import { Activity, Comments } from './issue-comments.tsx'
+import { Stream, type Shown } from './issue-comments.tsx'
 import { Files, Links, Subtasks } from './issue-extras.tsx'
 import { Fields } from './issue-fields.tsx'
 import { Head } from './issue-head.tsx'
@@ -64,7 +64,7 @@ function Description({ data, back }: IssueProps) {
 
 export function Issue(props: IssueProps) {
   const t = useText()
-  const [tab, setTab] = useState('comments')
+  const [tab, setTab] = useRemember('all', 'activity')
   const [part, setPart] = useState<Part | null>(null)
   const { detail } = props.data
   const opened = (name: Part) => ({ adding: part === name, onAdding: (open: boolean) => setPart(open ? name : null) })
@@ -81,10 +81,10 @@ export function Issue(props: IssueProps) {
       <Tabs
         label={t('prj.activity')}
         active={tab}
-        onChange={setTab}
-        items={[{ id: 'comments', label: `${t('prj.comments')} (${detail.comments.length})` }, { id: 'activity', label: t('prj.activity') }]}
+        onChange={(id) => setTab(id)}
+        items={[{ id: 'all', label: t('prj.activity.all') }, { id: 'comments', label: `${t('prj.comments')} (${detail.comments.length})` }, { id: 'history', label: t('prj.activity.history') }]}
       />
-      {tab === 'comments' ? <Comments {...props} /> : <Activity {...props} />}
+      <Stream shown={tab as Shown} {...props} />
     </Stack>
   )
   return (

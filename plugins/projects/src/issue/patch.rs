@@ -24,6 +24,7 @@ pub struct Patch {
     pub priority: Option<i32>,
     #[serde(deserialize_with = "nullable")]
     pub assignee_id: Option<Option<String>>,
+    pub reporter_id: Option<String>,
     #[serde(deserialize_with = "nullable")]
     pub parent_id: Option<Option<i64>>,
     pub labels: Option<Vec<String>>,
@@ -189,6 +190,22 @@ fn assignment(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result
     Ok(true)
 }
 
+fn reporter(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
+    let wanted = patch.reporter_id.as_ref();
+    let Some(person) = wanted.filter(|person| issue.reporter_id.as_ref() != Some(*person)) else {
+        return Ok(());
+    };
+    let person = fields::assignee(issue.project_id, person)?;
+    let names = Names::load(issue.reporter_id.iter().chain([&person]).cloned())?;
+    changes.note(
+        "reporter",
+        names.of(issue.reporter_id.as_deref()),
+        names.get(&person),
+    );
+    issue.reporter_id = Some(person);
+    Ok(())
+}
+
 fn tell(issue: &Issue, key: &str, reassigned: bool) -> Result<()> {
     if reassigned {
         let Some(person) = &issue.assignee_id else {
@@ -215,6 +232,7 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     schedule(&mut issue, patch, &mut changes)?;
     hierarchy(&mut issue, patch, &mut changes)?;
     let reassigned = assignment(&mut issue, patch, &mut changes)?;
+    reporter(&mut issue, patch, &mut changes)?;
     super::catalogue::apply(&issue, patch, &mut changes)?;
     gate::demand(&issue, &needs, &before)?;
     if changes.is_empty() {

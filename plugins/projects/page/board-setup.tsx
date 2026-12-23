@@ -10,7 +10,7 @@ import { Columns } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
 import type { BoardSettings, BoardSetup, Config, Frame, NamedQuery, ProjectView } from './types.ts'
 
-const CARD_FIELDS = ['priority', 'points', 'start', 'due', 'parent', 'labels', 'updated'] as const
+const CARD_FIELDS = ['priority', 'points', 'start', 'due', 'parent', 'labels', 'age', 'updated'] as const
 const MOST_QUERIES = 10
 
 type QueriesProps = { title: string; hint: string; queries: NamedQuery[]; onSave: (queries: NamedQuery[]) => Promise<boolean> }

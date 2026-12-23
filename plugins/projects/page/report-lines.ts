@@ -1,4 +1,4 @@
-import type { ComponentProps, Mark } from '@a-cloud/ui'
+import type { ComponentProps } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
 import { minutesText } from './model.ts'
 import type { Report } from './types.ts'
@@ -37,16 +37,8 @@ function linesOf(kind: Kind, report: Report, project: string, t: Text): Line[] {
 
 export function tableOf(kind: Kind, report: Report, project: string, t: Text): Pick<Table, 'columns' | 'rows'> {
   const lines = linesOf(kind, report, project, t)
-  const peaks = new Map<string, number>()
-  for (const part of lines.flatMap((line) => line.parts)) peaks.set(part.key, Math.max(peaks.get(part.key) ?? 0, part.value))
-  const cell = (part: Part): string | Mark[] => {
-    if (part.shown !== undefined) return part.shown
-    const text = String(rounded(part.value))
-    const peak = peaks.get(part.key) ?? 0
-    return [{ kind: 'progress', value: peak === 0 ? 0 : Math.min(1, Math.max(0, part.value / peak)), label: text }, { kind: 'text', text }]
-  }
   return {
-    columns: [{ key: 'title', title: t(`prj.report.first.${kind}`), grow: true }, ...(lines[0]?.parts ?? []).map((part, index) => ({ key: part.key, title: t(`prj.report.col.${part.key}`), hideOnNarrow: index > 0, ...(part.shown === undefined ? {} : { align: 'end' as const }) }))],
-    rows: lines.map((line) => ({ id: line.id, cells: [line.title, ...line.parts.map(cell)], ...(line.to ? { to: line.to as `/${string}` } : {}) })),
+    columns: [{ key: 'title', title: t(`prj.report.first.${kind}`), grow: true }, ...(lines[0]?.parts ?? []).map((part, index) => ({ key: part.key, title: t(`prj.report.col.${part.key}`), hideOnNarrow: index > 0, align: 'end' as const }))],
+    rows: lines.map((line) => ({ id: line.id, cells: [line.title, ...line.parts.map((part) => part.shown ?? String(rounded(part.value)))], ...(line.to ? { to: line.to as `/${string}` } : {}) })),
   }
 }

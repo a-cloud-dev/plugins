@@ -1,6 +1,6 @@
 import type { Mark } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, flagMarks, DAY_SECONDS, labelSignal, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, flagMarks, DAY_SECONDS, labelSignal, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -12,15 +12,16 @@ export type View = {
   types: IssueType[]
   setup: BoardSetup
   placed: Map<number, Placed>
+  since: Map<number, number>
   grouping: Group
   t: Translate
   canEdit: boolean
 }
 
-const PLAIN_FIELDS: readonly string[] = ['priority', 'points', 'due', 'parent', 'labels']
+const PLAIN_FIELDS: readonly string[] = ['priority', 'points', 'due', 'parent', 'labels', 'age']
 
 export function viewOf(board: BoardData, config: Config, shown: Pick<View, 'issues' | 'grouping' | 't' | 'canEdit'>): View {
-  return { ...shown, config, columns: board.columns, types: [...config.types, ...board.types], setup: board.setup, placed: new Map(board.placed.map((place) => [place.issue, place])) }
+  return { ...shown, config, columns: board.columns, types: [...config.types, ...board.types], setup: board.setup, placed: new Map(board.placed.map((place) => [place.issue, place])), since: new Map(board.since.map(({ issue, at }) => [issue, at])) }
 }
 
 const LABELS_ON_CARD = 3
@@ -43,26 +44,33 @@ function columnOf(view: View, issue: IssueRow): string | undefined {
 }
 
 export function boardColumns(view: View) {
+  const points = (id: string) => view.issues.reduce((sum, issue) => (columnOf(view, issue) === id ? sum + (issue.points ?? 0) : sum), 0)
+  const titled = (column: Column) => {
+    const sum = Math.round(points(String(column.id)) * 10) / 10
+    return sum === 0 ? column.name : view.t(sum === 1 ? 'prj.board.points.one' : 'prj.board.points.other', { name: column.name, n: sum })
+  }
   return view.columns.map((column) => ({
     id: String(column.id),
-    title: column.name,
+    title: titled(column),
     signal: statusSignal(view.config.statuses.find((status) => status.id === column.statusIds[0]), view.config.statuses),
     limit: column.wipLimit ?? undefined,
     add: view.canEdit ? `${view.t('prj.issue.create')}: ${column.name}` : undefined,
   }))
 }
 
-type Look = Pick<View, 'types' | 't'> & { fields?: readonly string[] }
+type Look = Pick<View, 'types' | 't'> & { since?: ReadonlyMap<number, number>; fields?: readonly string[] }
 
 function details(view: Look, issue: IssueRow): Mark[] {
   const date = (value: string | null, label: string): Mark[] => (value === null ? [] : [{ kind: 'tag', label: `${label}${shortDate(value, view.t)}`, icon: 'calendar' }])
-  const parent = issue.parentSummary ?? issue.parentKey
+  const parent = parentMark(issue)
+  const days = Math.floor((Date.now() / 1000 - (view.since?.get(issue.id) ?? issue.createdAt)) / DAY_SECONDS)
   const marks: Record<string, Mark[]> = {
     priority: [priorityMark(issue.priority, view.t(priorityOf(issue.priority).key))],
     points: issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }],
     start: date(issue.startDate, '→ '),
     due: date(issue.dueDate, ''),
-    parent: parent === null ? [] : [{ kind: 'tag', label: parent.slice(0, 100), strong: true }],
+    parent: parent === null ? [] : [parent],
+    age: view.since === undefined || issue.resolved || days < 1 ? [] : [{ kind: 'tag', label: view.t('prj.card.days', { n: days }), icon: 'clock' }],
     labels: issue.labels.slice(0, LABELS_ON_CARD).map((label) => ({ kind: 'tag', label, signal: labelSignal(label) })),
     updated: [{ kind: 'text', text: shortDate(new Date(issue.updatedAt * 1000).toISOString().slice(0, 10), view.t), tone: 'muted' }],
   }
@@ -81,7 +89,7 @@ export function cardOf(view: Look, issue: IssueRow) {
 }
 
 export function boardCards(view: View) {
-  const look = { types: view.types, t: view.t, fields: view.setup.settings.cardFields }
+  const look = { types: view.types, t: view.t, since: view.since, fields: view.setup.settings.cardFields }
   return view.issues.flatMap((issue) => {
     const column = columnOf(view, issue)
     if (column === undefined) return []

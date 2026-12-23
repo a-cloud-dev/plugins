@@ -49,7 +49,7 @@ impl Default for BoardSettings {
         Self {
             everywhere: false,
             swimlane: "none".to_owned(),
-            card_fields: ["priority", "points", "due", "parent", "labels"]
+            card_fields: ["priority", "points", "due", "parent", "labels", "age"]
                 .map(str::to_owned)
                 .to_vec(),
             quick_filters: Vec::new(),

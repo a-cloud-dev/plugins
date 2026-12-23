@@ -30,7 +30,7 @@ const issue = (id: number, statusId: number, assigneeId: string | null) => ({
   points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, flagged: false, archived: false, updatedAt: 0,
 })
 const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['priority', 'points'], quickFilters: [{ name: 'Urgent', query: 'priority = Highest' }], lanes: [] } }
-const board = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], board: { setup, types: [], placed: [], columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprints: [] }, panel: null }
+const board = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], board: { setup, types: [], placed: [], since: [], columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprints: [] }, panel: null }
 
 test('a dropped card moves to the status of its column, between its neighbours', async () => {
   const page = await openPage({ view: 'ProjectBoard', data: board })
@@ -92,8 +92,9 @@ test('a planned sprint starts with the dates of the dialog', async () => {
 
 const detail = {
   issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, worklogs: [], componentIds: [], versionIds: [], values: {},
-  links: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
+  links: [], watchers: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
 }
+const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }] }
 const panel = { me: 'maya', detail, project, config, people: [] }
 
 test('a quick filter narrows the board and stacks with the others', async () => {
@@ -146,20 +147,48 @@ test('a picked file is attached to the issue', async () => {
   await page.fire(page.find('Menu', 'Add'), 'choose', 'files')
   await page.fire(page.find('FileField', 'Attach a file'), 'change', [{ id: 'up-1', name: 'plan.pdf', size: 9 }])
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1'] }])
+  expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1'] }])
   page.close()
 })
 
 test('an issue is cloned from its menu and the copy opens', async () => {
-  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel }, visit: (): Reply => ({ value: { key: 'WEB-9' } }) })
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel }, visit: ({ path }): Reply => ({ value: path.endsWith('/picks') ? picks : { key: 'WEB-9' } }) })
 
   await page.fire(page.find('Menu', 'More'), 'choose', 'clone')
   await page.press(page.find('Button', 'Clone'))
 
-  expect(page.visits).toMatchObject([
+  expect(page.visits.filter((visit) => !visit.path.endsWith('/picks'))).toMatchObject([
     { method: 'post', path: '/issues/1/copy', data: { summary: 'CLONE - Issue 1', subtasks: false, links: false } },
     { method: 'get', path: '/WEB/issues/WEB-9' },
   ])
+  page.close()
+})
+
+test('parent, label, watcher and reporter change in place and one stream tells what happened', async () => {
+  const activity = [
+    { id: 9, actorId: 'maya', actorName: 'Maya', at: 1803891630, field: 'priority', oldValue: '3', newValue: '4' },
+    { id: 8, actorId: 'maya', actorName: 'Maya', at: 1803891600, field: 'flag', oldValue: null, newValue: 'on' },
+  ]
+  const comments = [{ id: 3, authorId: 'maya', authorName: 'Maya', body: null, bodyText: '', createdAt: 1803891700, editedAt: null, audience: null }]
+  const people = [{ id: 'maya', name: 'Maya' }, { id: 'jonas', name: 'Jonas' }]
+  const data = { frame, project, panel: { ...panel, people, detail: { ...panel.detail, activity, comments } } }
+  const page = await openPage({ view: 'ProjectIssue', data, visit: (): Reply => ({ value: picks }) })
+
+  await page.fire(page.find('Select', 'Parent'), 'change', '4')
+  await page.fire(page.find('Select', 'Reporter'), 'change', 'jonas')
+  await page.press(page.all('Button').find((button) => JSON.stringify(button).includes('More fields')) ?? page.find('Button', 'More fields'))
+  await page.fire(page.find('MultiSelectField', 'Watchers'), 'change', ['jonas'])
+  await page.fire(page.find('MultiSelectField', 'Labels'), 'change', [' new'])
+  await page.fire(page.find('TextField', 'New label…'), 'commit', 'deck  night')
+
+  const back = '/WEB/issues/WEB-1'
+  expect(page.visits.filter((visit) => visit.method !== 'get')).toMatchObject([
+    { method: 'patch', path: '/issues/1', data: { patch: { parentId: 4 }, back } },
+    { method: 'patch', path: '/issues/1', data: { patch: { reporterId: 'jonas' }, back } },
+    { method: 'put', path: '/issues/1/watch', data: { person: 'jonas', watching: true, back } },
+    { method: 'patch', path: '/issues/1', data: { patch: { labels: ['deck', 'night'] }, back } },
+  ])
+  expect(page.find('Text', 'Maya changed the priority from 3 to 4, flagged the issue')).toBeDefined()
   page.close()
 })
 

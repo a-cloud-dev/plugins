@@ -9,6 +9,7 @@ import { QuickLine } from './quick-line.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
+import { SprintState } from './board-sprint.tsx'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
@@ -87,9 +88,8 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
         <Spacer />
         {board.sprints.length > 1 ? (
           <Select label={t('prj.field.sprint')} compact value={sprint ? chosen : ALL} options={[{ value: ALL, label: t('prj.board.allSprints') }, ...board.sprints.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={setChosen} />
-        ) : target ? (
-          <Text tone="muted">{target.name}</Text>
         ) : null}
+        {target ? <SprintState project={project} config={config} sprint={target} issues={board.issues} back={back} named={board.sprints.length === 1} /> : null}
         <Select label={t('prj.board.group')} compact value={grouping} options={groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={setGroup} />
         <BoardTools project={project} boards={boards} board={board} />
       </Row>
