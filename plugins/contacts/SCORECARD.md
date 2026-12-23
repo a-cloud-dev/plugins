@@ -164,4 +164,6 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 
 **Nothing typed is lost (B).** A form left without saving is offered on every other page and comes back as it was, also after a reload (a new photo only without one); Cancel, Save and Discard forget it. Two forms open at once each keep their own words. A note changed in two windows keeps both versions until one is chosen. `what was typed into a form and not saved comes back to its own contact only`, `a note two people changed keeps my words, shows theirs and asks`.
 
+**The window for a photo (B, server a2f98fe7).** Taken by click, by Enter on the picture and by Enter on the button, each time saved and on the card; Escape closes the window and leaves the form.
+
 **Names for a screen reader (B).** On 11 pages every button, link, field and frame has a name, every page has one heading of the first level, one main part and its language. This is a check of the markup, not a run with a screen reader.
