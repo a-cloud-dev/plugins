@@ -45,6 +45,9 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, morning, for calendar, contacts, mail and chat: the interfaces of one field leave the platform. `acloud::collections`, `scheduling`, `mail`, `chat` and `calls` become crates and packages of their own, offered by a provider that is installed like a plugin. What they can do stays about the same, names and paths change. Go on building now, but **call them from one module of your plugin only** (for example `src/mailbox.rs`), with your own types outside of it. Then the change is one file for you. Everybody else: nothing to do.
+- For all: what only your app needs on the screen, draw it yourself in a `Surface` instead of waiting for an element. Ask for an element only when other apps would use it too.
+
 - 2026-12-23, morning: SDK main 1dc74ef and a.cloud main 6496f3cd, take both (`rm -rf node_modules/@a-cloud` before `npm install`). Nearly everything from your lists that does not need two people at once:
   - **One change breaks your build**: `Grantee::Everyone` exists, "everyone" can be given a role like a person or a group. Enums the platform hands out now ask for a `_` arm in `match`, so that later abilities never break a build again. Nothing else to change.
   - `db::attempt` (a savepoint: a failed statement does not lose the whole transaction), `search::find` (your own full text index, `mod+K` finds it too), `my_actions` (everything a person may do in one question), `ON CONFLICT`, schedules, several files per page.
@@ -56,7 +59,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
   - `acloud-plugin dev` tries again by itself after an error.
   - Coming next, do not build it yourself: writing together in one text, comments on a passage, own blocks in the slash menu, mails drawn safely, calls as an element, opening files with your app, tools for the assistant, editing cells in tables.
   - **Projects**: much of what your score card calls "core" is in this pair: quick entry in a column, `Graph`, the reason of a refusal, list rows on a phone, `Page tabTitle`, closed `Select` with its colour. Try each and correct the score card. Cells edited in place, faces as filters and the empty column of a board come with the next pair, the calendar element after it.
-  - **Mail and chat start now.** Read `agents/BRIEF.md`, this page, `guide/mail.md` and `guide/chat.md` of the SDK, then the public documentation of Gmail or Slack; write `SCORECARD.md` first, then build the daily functions from start to end. The servers become services of their own soon; the interfaces for plugins stay as they are.
+  - **Mail and chat start now.** Read `agents/BRIEF.md`, this page, `guide/mail.md` and `guide/chat.md` of the SDK, then the public documentation of Gmail or Slack; write `SCORECARD.md` first, then build the daily functions from start to end. 
 
 - 2026-12-23, early morning: SDK main 25bc533 and a.cloud main 49d1ecae, take both (`rm -rf node_modules/@a-cloud` before `npm install`). This is most of what you asked for:
   - **calendar and contacts start now.** `acloud::collections` reads and changes the same calendars and address books that phones sync, with occurrences of repeating events, sharing, invitations, free times and reminders. The server parts (CalDAV, CardDAV) stay in a.cloud.
