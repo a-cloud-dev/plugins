@@ -4,11 +4,15 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::frame::{RoomLine, saved_events};
 use crate::messages::{Around, MessageView, shown};
+use crate::people::PersonLine;
 use crate::tables::Pin;
 
 const PER_ANSWER: usize = 40;
 const PER_CALL: u32 = 100;
 const MOST_CALLS: usize = 6;
+
+const LEAST_NAME: usize = 2;
+const MOST_PEOPLE: usize = 5;
 
 #[data]
 #[derive(Clone, Default, PartialEq, Debug)]
@@ -267,6 +271,16 @@ fn hits(entries: Vec<Entry>, asked: &Asked<'_>) -> Vec<Hit> {
             })
         })
         .collect()
+}
+
+pub fn people(caller: &Caller, wanted: &Wanted, query: &str) -> Result<Vec<PersonLine>> {
+    let words = wanted.words.join(" ");
+    if words.chars().count() < LEAST_NAME || words != query.trim() {
+        return Ok(Vec::new());
+    }
+    let mut found = crate::people::find(caller, &words)?;
+    found.truncate(MOST_PEOPLE);
+    Ok(found)
 }
 
 pub fn files(caller: &Caller, rooms: &[RoomLine], room: &str) -> Result<Vec<MessageView>> {

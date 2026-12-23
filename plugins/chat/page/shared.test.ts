@@ -18,7 +18,7 @@ import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
 import { spanOf } from './shared/clock.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
-import { wordsIn } from './screens/Search.tsx'
+import { readQuery, wordsIn, writeQuery } from './shared/query.ts'
 import { railOf } from './shared/rail.ts'
 import { plainOf } from './shared/plain.ts'
 import { readReminder } from './shared/remind.ts'
@@ -219,6 +219,15 @@ test('a typed name that nobody has never reaches the plugin as a person', () => 
   const entries = [{ id: '7', title: 'Ben Cole' }, { id: 'x', title: 'x', typed: true }, { id: 'y', title: 'y', invalid: true }]
   expect(sorted(entries).known).toEqual([{ id: '7', name: 'Ben Cole' }])
   expect(sorted(entries).unknown.map((one) => [one.title, one.invalid])).toEqual([['x', true], ['y', true]])
+})
+
+test('filters of a search are read from its words and written back', () => {
+  const now = new Date(2026, 4, 20, 12).getTime()
+  const typed = 'rope from:"Ben Cole" in:harbour-tours after:2026-05-13 has:file -wet before:2026-05-19'
+  const asked = readQuery(typed, now)
+  expect(asked).toEqual({ words: 'rope -wet before:2026-05-19', from: 'Ben Cole', inside: 'harbour-tours', since: 'week', flags: ['has:file'] })
+  expect(readQuery(writeQuery(asked, now), now)).toEqual(asked)
+  expect(readQuery('"two words" after:2020-01-01', now)).toMatchObject({ words: '"two words" after:2020-01-01', since: '' })
 })
 
 test('a search sets off its words, not its filters', () => {

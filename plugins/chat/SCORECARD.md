@@ -160,4 +160,19 @@ Run on 2026-12-23. **Keyboard alone:** every control is reached with Tab in the 
 
 ## 6. Open
 
+**Walk of 2026-12-24, as somebody who comes from Teams.** What disappointed, most annoying first:
+
+| What | Now |
+| --- | --- |
+| Search speaks in codes (`from:`, `has:file`) | from whom, where and when are chosen from lists, the rest by a tap; typed codes still work, `filters of a search are read from its words and written back` |
+| Search finds only messages, no people and chats | people and chats stand above the messages, a press opens the chat, `a_name_finds_the_person_only_without_filters` |
+| A new message takes three steps: choose, open, write | written and sent in one form (run); the chat opens with it |
+| In a chat of two: "Leave conversation", "No topic yet" | gone |
+| A ringing call pushes the page or is missing | a card above every page, the calendar waits for CR 23 |
+| A call ends when one opens another app | goes on in a small window |
+| Files over 20 MB | open, CR 24 |
+| Search and saved messages stand without the list of chats beside them | open |
+| No presence that sets itself | open, CR 16 |
+| No picture and sound | open, CR 15 |
+
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

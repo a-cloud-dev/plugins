@@ -1,4 +1,4 @@
-import { Button, Empty, List, ListItem, Row, SearchField, Section, useState, useT } from '@a-cloud/ui'
+import { Button, Empty, List, ListItem, SearchField, Section, useState, useT } from '@a-cloud/ui'
 import { NewChannel } from '../dialogs/NewChannel.tsx'
 import { post, type Channels as Data } from '../generated.ts'
 import { useAct } from '../shared/act.ts'
@@ -15,11 +15,8 @@ export function Channels({ frame, listed }: Data) {
   const own = matching(frame.rooms.filter(isChannel), typed.trim())
   const teamOf = (id: number | null) => frame.teams.find((team) => team.id === id)?.name ?? ''
   return (
-    <Frame title={t('nav.browse')} frame={frame} at="teams" act={act}>
-      <Row gap={2}>
-        <SearchField label={t('channels.find')} placeholder={t('channels.find')} value={typed} onChange={setTyped} autoFocus />
-        <Button variant="filled" onPress={() => setCreating(true)}>{t('channel.new')}</Button>
-      </Row>
+    <Frame title={t('nav.browse')} frame={frame} at="teams" act={act} actions={<Button variant="filled" onPress={() => setCreating(true)}>{t('channel.new')}</Button>}>
+      <SearchField label={t('channels.find')} placeholder={t('channels.find')} value={typed} onChange={setTyped} autoFocus wide />
       <Section title={t('channels.open')} hint={t('channels.openHint')}>
         <List label={t('channels.open')} empty={t('channels.noneOpen')}>
           {open.map((channel) => (

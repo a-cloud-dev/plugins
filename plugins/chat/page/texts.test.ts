@@ -34,6 +34,8 @@ const FAMILIES: Record<string, string[]> = {
   'react.': ['0', '1', '2', '3'],
   'remind.': ['in20', 'in60', 'in180', 'tomorrow', 'monday'],
   'role.': ['admin', 'moderator'],
+  'search.': ['has:file', 'has:link', 'has:pin', 'is:saved', 'is:thread'],
+  'search.since.': ['any', 'today', 'week', 'month'],
   'status.preset.': ['meeting', 'commuting', 'sick', 'holiday', 'remote'],
   'status.until.': ['never', 'half', 'hour', 'four', 'today', 'week'],
   'week.': ['work', 'week', 'day', 'list'],
@@ -41,7 +43,7 @@ const FAMILIES: Record<string, string[]> = {
   'team.sure.': ['leave', 'dissolve'],
 }
 
-const WORDS = new Set(['member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel'])
+const WORDS = new Set(['any', 'member', 'archived', 'done', 'open', 'never', 'direct', 'rung', 'declined', 'available', 'chat', 'reaction', 'call', 'join', 'leave', 'dissolve', 'channel'])
 
 const page = import.meta.glob(['./**/*.{ts,tsx}', '../surface/**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./**/*.test.tsx'], { query: '?raw', import: 'default', eager: true })
 const server = import.meta.glob(['../src/**/*.rs'], { query: '?raw', import: 'default', eager: true })

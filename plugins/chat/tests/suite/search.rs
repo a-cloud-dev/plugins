@@ -65,3 +65,19 @@ fn a_search_without_a_word_or_place_says_what_is_missing() {
     let shown = office.props("/search?query=from:ben");
     assert_eq!(shown["problem"], "problem.searchMore");
 }
+
+#[test]
+fn a_name_finds_the_person_only_without_filters() {
+    let mut office = Office::start();
+    let names = |props: &Value| {
+        let people = props["people"].as_array().cloned().unwrap_or_default();
+        people
+            .iter()
+            .filter_map(|person| person["id"].as_str().map(str::to_owned))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(names(&office.props("/search?query=ben")), ["ben"]);
+    assert!(names(&office.props("/search?query=ben+from:me")).is_empty());
+    assert!(names(&office.props("/search?query=b")).is_empty());
+    assert!(names(&office.props("/search?query=ada")).is_empty());
+}

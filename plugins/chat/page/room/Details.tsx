@@ -144,8 +144,10 @@ function About({ data: { room, head, meeting, call }, act }: Props) {
 
 export function Details(props: Props) {
   const t = useT()
-  const { data: { room }, panel } = props
-  const tabs = (['members', 'pins', 'about'] as const).map((id) => ({ id, label: t(`panel.${id}`), to: pathOf(room.id, { panel: id }) }))
+  const { data: { room } } = props
+  const isDirect = room.kind === 'direct'
+  const panel = isDirect && props.panel === 'about' ? 'members' : props.panel
+  const tabs = (['members', 'pins', 'about'] as const).filter((id) => !(isDirect && id === 'about')).map((id) => ({ id, label: t(`panel.${id}`), to: pathOf(room.id, { panel: id }) }))
   return (
     <SidePanel label={titleOf(room, t('room.nameless'))} onClose={props.onClose}>
       <Tabs label={t('panel.title')} items={tabs} active={panel} />

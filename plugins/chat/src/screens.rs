@@ -69,6 +69,7 @@ struct People {
 struct Search {
     frame: Frame,
     query: String,
+    people: Vec<PersonLine>,
     hits: Vec<Hit>,
     next: Option<String>,
     problem: Option<String>,
@@ -242,6 +243,11 @@ mod pages {
         let typed = typed.0;
         let query = typed.query.unwrap_or_default();
         let wanted = search::parsed(&query, typed.offset.unwrap_or_default());
+        let people = if typed.after.is_none() {
+            search::people(&caller, &wanted, &query)?
+        } else {
+            Vec::new()
+        };
         let found = if query.trim().is_empty() {
             Ok(search::Found::default())
         } else {
@@ -257,6 +263,7 @@ mod pages {
         let answer = show(&Search {
             frame,
             query,
+            people,
             hits: found.hits,
             next: found.next,
             problem,
