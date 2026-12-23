@@ -30,10 +30,7 @@ fn member(field: Field, values: Vec<Value>, negate: bool) -> Expr {
             negate,
         };
     }
-    let empty = Expr::Empty {
-        field,
-        negate,
-    };
+    let empty = Expr::Empty { field, negate };
     if values.is_empty() {
         return empty;
     }

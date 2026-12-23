@@ -9,7 +9,7 @@ use crate::access::{self, Level};
 use crate::dates::{self, DAY};
 use crate::project::workdays::DaysOff;
 use crate::secrecy;
-use crate::tables::{Issue, Project, Sprint};
+use crate::tables::{Issue, Sprint};
 
 const MAX_POINTS: i64 = 366;
 const BEGUN_SPRINTS: usize = 100;
@@ -107,7 +107,8 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
     let known = sprint.completed_at.unwrap_or(i64::MAX).min(dates::now());
     let last = end.max(sprint.completed_at.unwrap_or(end));
     let first_day = start.div_euclid(DAY) * DAY;
-    let off = DaysOff::of(&Project::get(Id::from(sprint.project_id))?);
+    let (project, _) = access::project(sprint.project_id, Level::Viewer)?;
+    let off = DaysOff::of(&project);
     let span = off.worked(first_day, end).max(1) as f64;
     Ok((0..MAX_POINTS)
         .map(|n| first_day + n * DAY)

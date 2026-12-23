@@ -5,6 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::access::Visible;
+use crate::own;
 
 pub enum Named {
     Project,
@@ -108,6 +109,17 @@ impl<'a> Scope<'a> {
     pub fn ids(&self, named: Named, names: &[String]) -> Result<BTreeSet<String>> {
         if names.is_empty() {
             return Ok(BTreeSet::new());
+        }
+        if let (Named::Project, Some(own)) = (&named, own::held()) {
+            let named = |word: &str| names.contains(&word.to_lowercase());
+            let fitting = own
+                .projects
+                .iter()
+                .filter(|p| self.visible.ids.contains(&p.id.get()));
+            return Ok(fitting
+                .filter(|p| named(&p.key) || named(&p.name))
+                .map(|p| p.id.get().to_string())
+                .collect());
         }
         let found: Vec<(String,)> = acloud::db::statement(named.text())
             .bind(self.visible.parameter())

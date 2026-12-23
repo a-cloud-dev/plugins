@@ -77,6 +77,11 @@ impl Clause {
         clause
     }
 
+    pub fn projects(&self) -> Option<Vec<i64>> {
+        let found = self.sets.get("project")?;
+        Some(found.iter().filter_map(|id| id.parse().ok()).collect())
+    }
+
     pub fn only(&mut self, ids: BTreeSet<String>) {
         self.add(Atom::In("id", ids));
     }

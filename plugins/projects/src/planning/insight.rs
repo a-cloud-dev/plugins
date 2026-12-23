@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use crate::access;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
-use crate::tables::{Activity, Issue, Sprint};
+use crate::tables::{Issue, Sprint};
 
 const MOST_CLOSED: usize = 2_000;
 const CLOSED_SHOWN: usize = 366;
@@ -65,31 +65,45 @@ pub struct Tracked {
     pub remaining: Option<i64>,
 }
 
-fn sprint_changes(sprint: &Sprint) -> Result<Vec<Activity>> {
-    let since = sprint.starts_at.unwrap_or(i64::MAX);
-    let found = Activity::query()
-        .filter(Activity::FIELD.eq("sprint".to_owned()))
-        .filter(Activity::AT.gt(since))
-        .order_by("id")
-        .all()?;
-    let project = sprint.project_id;
-    let ids: Vec<i64> = found.iter().map(|change| change.issue_id).collect();
-    let own: Vec<i64> = rows::load(&ids)?
-        .into_iter()
-        .filter(|issue| issue.project_id == project)
-        .map(|issue| issue.id)
-        .collect();
+const CHANGES: &str = concat!(
+    r#"SELECT a."issue_id", a."at", coalesce(a."old_value" = $3, false), coalesce(a."new_value" = $3, false)
+   FROM "issue" i JOIN "activity" a ON a."issue_id" = i."id"
+   WHERE i."project_id" = $1 AND a."field" = 'sprint' AND a."at" > $2
+     AND (a."old_value" = $3 OR a."new_value" = $3)"#,
+    seen!("i", "$4"),
+    r#" ORDER BY a."id""#
+);
+
+struct Change {
+    issue: i64,
+    at: i64,
+    left: bool,
+    joined: bool,
+}
+
+fn sprint_changes(sprint: &Sprint) -> Result<Vec<Change>> {
+    let found: Vec<(i64, i64, bool, bool)> = acloud::db::statement(CHANGES)
+        .bind(sprint.project_id)
+        .bind(sprint.starts_at.unwrap_or(i64::MAX))
+        .bind(sprint.name.clone())
+        .bind(access::sight()?)
+        .rows()?;
     Ok(found
         .into_iter()
-        .filter(|change| own.contains(&change.issue_id))
+        .map(|(issue, at, left, joined)| Change {
+            issue,
+            at,
+            left,
+            joined,
+        })
         .collect())
 }
 
 pub fn joined(sprint: &Sprint) -> Result<HashMap<i64, i64>> {
     Ok(sprint_changes(sprint)?
         .into_iter()
-        .filter(|change| change.new_value.as_ref() == Some(&sprint.name))
-        .map(|change| (change.issue_id, change.at))
+        .filter(|change| change.joined)
+        .map(|change| (change.issue, change.at))
         .collect())
 }
 
@@ -98,9 +112,9 @@ pub fn outcome(sprint: &Sprint, held: &[Issue]) -> Result<Outcome> {
     let ends = sprint.completed_at.unwrap_or(i64::MAX);
     let gone: BTreeMap<i64, i64> = changes
         .iter()
-        .filter(|change| change.old_value.as_ref() == Some(&sprint.name))
-        .filter(|change| held.iter().all(|issue| issue.id.get() != change.issue_id))
-        .map(|change| (change.issue_id, change.at))
+        .filter(|change| change.left)
+        .filter(|change| held.iter().all(|issue| issue.id.get() != change.issue))
+        .map(|change| (change.issue, change.at))
         .collect();
     let left = |after: bool| -> Vec<i64> {
         let fitting = gone.iter().filter(|(_, at)| (**at >= ends) == after);
@@ -119,8 +133,8 @@ pub fn outcome(sprint: &Sprint, held: &[Issue]) -> Result<Outcome> {
         removed: rows::load(&left(false))?,
         added: changes
             .iter()
-            .filter(|change| change.new_value.as_ref() == Some(&sprint.name) && change.at < ends)
-            .map(|change| change.issue_id)
+            .filter(|change| change.joined && change.at < ends)
+            .map(|change| change.issue)
             .collect(),
     })
 }

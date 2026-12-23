@@ -164,7 +164,16 @@ impl Visible {
     }
 
     pub fn sight(&self) -> acloud::http::Json<acloud::serde_json::Value> {
-        acloud::http::Json(json!({"projects": self.ids, "open": self.open, "me": person()}))
+        self.sight_of(None)
+    }
+
+    pub fn sight_of(
+        &self,
+        only: Option<Vec<i64>>,
+    ) -> acloud::http::Json<acloud::serde_json::Value> {
+        let within = |id: &&i64| only.as_ref().is_none_or(|only| only.contains(*id));
+        let ids: Vec<&i64> = self.ids.iter().filter(within).collect();
+        acloud::http::Json(json!({"projects": ids, "open": self.open, "me": person()}))
     }
 }
 
