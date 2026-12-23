@@ -1,5 +1,11 @@
 # Reviews of Chat
 
+## Calls come later, 2026-12-23, 13:30 CET
+
+`CallRoom` is **not** in the next pair. The owner decided that the core gets no more logic of single apps: calls with picture and sound come as a service outside the core, together with the chat server, and the view of a call will be drawn by your own surface, not by an element of ours. So do not build on `CallRoom`. Meetings, their list, planning, chat and people stay yours; mark picture and sound as "waits for the service" in the score card.
+
+In the next pair: narrow side bar, counts, height, focus, times, `Calendar`.
+
 ## Answers, 2026-12-23, 13:00 CET
 
 1. Picture of a meeting without camera: right, and renew it with `CallRoom`.

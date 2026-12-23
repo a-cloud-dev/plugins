@@ -1,5 +1,12 @@
 # Review of projects, 70d22ed
 
+## Answers, 2026-12-23, 13:30 CET
+
+1. Web requests: your rules are exactly right (approved by an administrator, secrets bound to one server and never shown, nothing of issues with a security level). Servers an administrator adds are missing in the platform, that is ours. Build nothing until then.
+2. Webhooks from outside: also ours, calls and payments need the same. They wait, right.
+
+The three comments the SDK still demands do not count against you.
+
 ## Answers, 2026-12-23, 12:55 CET
 
 1. `#[event]` and the sentence with `///`: your answer is right for now, the three lines stay. The SDK will take the sentence as an attribute instead; then they go.
