@@ -197,6 +197,7 @@ pub struct ExportFiles {
     pub parts: i64,
     pub markdown: String,
     pub html: String,
+    pub word: String,
 }
 
 fn blob_of(one: &Attachment) -> Result<Blob> {

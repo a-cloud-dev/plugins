@@ -67,8 +67,12 @@ fn parts(
 
 impl Pack {
     pub fn new() -> Result<Self> {
+        Self::named("piece", "application/octet-stream")
+    }
+
+    pub fn named(name: &str, kind: &str) -> Result<Self> {
         Ok(Self {
-            upload: blobs::create("piece", "application/octet-stream")?,
+            upload: blobs::create(name, kind)?,
             held: Vec::new(),
             written: 0,
             directory: Vec::new(),
@@ -155,6 +159,27 @@ impl Pack {
             count: self.count,
         })
     }
+
+    pub fn close(mut self) -> Result<Blob> {
+        let start = self.written;
+        let directory = std::mem::take(&mut self.directory);
+        self.write(&directory)?;
+        self.write(&end(self.count, directory.len(), start)?)?;
+        self.upload.write(&self.held)?;
+        self.upload.finish()
+    }
+}
+
+fn end(count: u32, directory: usize, start: u64) -> Result<Vec<u8>> {
+    let count = u16::try_from(count)?;
+    let mut end = END.to_le_bytes().to_vec();
+    end.extend([0; 4]);
+    end.extend(count.to_le_bytes());
+    end.extend(count.to_le_bytes());
+    end.extend(u32::try_from(directory)?.to_le_bytes());
+    end.extend(u32::try_from(start)?.to_le_bytes());
+    end.extend([0, 0]);
+    Ok(end)
 }
 
 fn shifted(mut directory: Vec<u8>, by: u32) -> Option<Vec<u8>> {
@@ -188,14 +213,6 @@ pub fn join(name: &str, pieces: &[Piece]) -> Result<Blob> {
     }
     upload.write(&directory)?;
     let count = pieces.iter().map(|piece| piece.count).sum::<u32>();
-    let count = u16::try_from(count)?;
-    let mut end = END.to_le_bytes().to_vec();
-    end.extend([0; 4]);
-    end.extend(count.to_le_bytes());
-    end.extend(count.to_le_bytes());
-    end.extend(u32::try_from(directory.len())?.to_le_bytes());
-    end.extend(u32::try_from(start)?.to_le_bytes());
-    end.extend([0, 0]);
-    upload.write(&end)?;
+    upload.write(&end(count, directory.len(), start)?)?;
     upload.finish()
 }

@@ -1,5 +1,5 @@
-use crate::archives::zipped;
-use crate::kit::{Wiki, is_refused};
+use crate::archives::{unzipped, zipped};
+use crate::kit::{Wiki, is_refused, stored};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json, to_string};
 
@@ -116,13 +116,15 @@ fn brought_in(wiki: &mut Wiki) -> Value {
     wiki.space("team", json!({}));
     let answer = send(wiki, "plan.docx", &document());
     assert!(matches!(answer, Answer::Redirect(_)), "{answer:?}");
+    newest(wiki, "Winter plan")
+}
+
+fn newest(wiki: &mut Wiki, title: &str) -> Value {
     let tree = wiki.props("/spaces/TEAM/pages")["frame"]["tree"].clone();
-    let page = blocks(&json!({"content": tree}))
-        .iter()
-        .find(|node| node["title"] == "Winter plan")
-        .expect("the page is there")
-        .clone();
-    wiki.props(&format!("/pages/{}", page["id"]))
+    let list = json!({"content": tree});
+    let ids = blocks(&list).iter().filter(|node| node["title"] == title);
+    let id = ids.filter_map(|node| node["id"].as_i64()).max();
+    wiki.props(&format!("/pages/{}", id.expect("the page is there")))
 }
 
 #[test]
@@ -241,4 +243,82 @@ fn a_word_document_that_is_too_long_is_refused_in_plain_words() {
         told.contains("plan.docx is too long for one page"),
         "{told}"
     );
+}
+
+fn as_word(wiki: &mut Wiki, path: &str) -> Vec<u8> {
+    let Answer::Page(export) = wiki.get(path) else {
+        panic!("an export is shown");
+    };
+    let word = export.files.iter().find(|file| file.key == "word");
+    let blob = stored(word.expect("the Word file"));
+    let held = wiki.app.stand_ins();
+    held.blob(&blob).expect("stored").0.to_vec()
+}
+
+fn told(node: &Value) -> Value {
+    let attrs = &node["attrs"];
+    let named =
+        |names: &[&str]| -> Vec<Value> { names.iter().map(|name| attrs[*name].clone()).collect() };
+    let inside: Vec<Value> = node["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(told)
+        .collect();
+    json!([
+        node["type"],
+        node["text"],
+        node["marks"],
+        attrs["list"]["kind"],
+        named(&["level", "colspan", "rowspan", "header", "width", "height"]),
+        inside
+    ])
+}
+
+#[test]
+fn a_page_exported_to_word_comes_back_the_same() {
+    let mut wiki = Wiki::start();
+    let first = brought_in(&mut wiki);
+    let bytes = as_word(&mut wiki, &format!("/pages/{}/export", first["page"]["id"]));
+    let answer = send(&mut wiki, "back.docx", &bytes);
+    assert!(matches!(answer, Answer::Redirect(_)), "{answer:?}");
+    let second = newest(&mut wiki, "Winter plan");
+    let kept = |shown: &Value| -> Vec<Value> {
+        let is_text = |block: &&Value| match block["type"].as_str() {
+            Some("paragraph") => !block["content"].is_null(),
+            kind => kind != Some("pageBreak"),
+        };
+        blocks(&shown["doc"])
+            .iter()
+            .filter(is_text)
+            .map(told)
+            .collect()
+    };
+    assert_ne!(second["page"]["id"], first["page"]["id"]);
+    assert_eq!(kept(&second), kept(&first));
+}
+
+#[test]
+fn a_space_exported_to_word_has_a_list_of_its_pages() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let code = json!({"type": "codeBlock", "content": [{"type": "text", "text": "a < b\n\tc"}]});
+    let panel = json!({"type": "panel", "attrs": {"kind": "warning"}, "content": [crate::kit::paragraph("Wind")]});
+    let page = wiki.page(space, None, "Tide & time", "x");
+    wiki.publish(
+        page,
+        "Tide & time",
+        json!({"type": "doc", "content": [code, panel]}),
+    );
+    let files = unzipped(as_word(&mut wiki, "/spaces/TEAM/export/1"));
+    assert_eq!(files[0].0, "[Content_Types].xml");
+    let body = files.iter().find(|file| file.0 == "word/document.xml");
+    let text = String::from_utf8(body.expect("the text").1.clone()).expect("UTF-8");
+    let at = |part: &str| {
+        text.find(part)
+            .unwrap_or_else(|| panic!("{part} is missing"))
+    };
+    assert!(at("w:anchor=\"m2\"") < at("w:name=\"m2\""));
+    assert!(at("pageBreakBefore") < at("Tide &amp; time</w:t></w:r><w:bookmarkEnd"));
+    assert!(at("a &lt; b") < at("BF8700") && at("BF8700") < at("Wind"));
 }

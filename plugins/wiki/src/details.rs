@@ -85,10 +85,12 @@ fn answer(
         parts,
         markdown: "markdown".to_owned(),
         html: "html".to_owned(),
+        word: "word".to_owned(),
     })?;
     Ok(answer
         .file("markdown", &made.markdown, Presentation::Download)
-        .file("html", &made.html, Presentation::Download))
+        .file("html", &made.html, Presentation::Download)
+        .file("word", &made.word, Presentation::Download))
 }
 
 pub fn page_export(id: Id) -> Result<Answer> {

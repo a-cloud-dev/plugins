@@ -10,7 +10,7 @@ use crate::jobs::FileWork;
 use crate::jobs::work::RELEASE_FILES;
 use crate::markup::escape;
 use crate::tables::{Space, WikiPage};
-use crate::{content, fills, html, markdown};
+use crate::{content, fills, html, markdown, paper::Paper};
 
 const MOST_PAGES: i64 = 200;
 const KEPT: Duration = Duration::from_secs(3900);
@@ -18,6 +18,7 @@ const KEPT: Duration = Duration::from_secs(3900);
 pub struct Export {
     pub markdown: Blob,
     pub html: Blob,
+    pub word: Blob,
     pub pages: usize,
 }
 
@@ -46,6 +47,15 @@ fn file_name(title: &str) -> String {
     }
 }
 
+fn word(name: &str, title: &str, language: &str, parts: &[Part]) -> Result<Blob> {
+    let titles: Vec<&str> = parts.iter().map(|part| part.title.as_str()).collect();
+    let mut paper = Paper::new(&format!("{name}.docx"), &titles)?;
+    for (at, part) in parts.iter().enumerate() {
+        paper.add(at, part.page, &part.title, &part.doc)?;
+    }
+    paper.finish(title, language)
+}
+
 fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
     let mut text = String::new();
     let mut body = String::new();
@@ -69,15 +79,17 @@ fn store(access: &Access, title: &str, parts: &[Part]) -> Result<Export> {
     let page = html::page(title, language, &body);
     let markdown = blobs::store(&format!("{name}.md"), "text/markdown", text.as_bytes())?;
     let html = blobs::store(&format!("{name}.html"), "text/html", page.as_bytes())?;
-    markdown.keep()?;
-    html.keep()?;
-    let files = vec![markdown.id.clone(), html.id.clone()];
+    let word = word(&name, title, language, parts)?;
+    let files = [&markdown, &html, &word];
+    files.iter().try_for_each(|file| file.keep())?;
+    let files = files.iter().map(|file| file.id.clone()).collect();
     RELEASE_FILES
         .at(Timestamp::now().plus(KEPT))
         .enqueue(&FileWork { files })?;
     Ok(Export {
         markdown,
         html,
+        word,
         pages: parts.len(),
     })
 }

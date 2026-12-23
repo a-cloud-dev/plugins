@@ -41,6 +41,7 @@ mod moves;
 mod names;
 mod notify;
 mod pages;
+mod paper;
 mod pixels;
 mod planned;
 mod reader;

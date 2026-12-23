@@ -28,6 +28,7 @@ use crate::language::refuse;
 use crate::pages::{self, Place};
 use crate::tables::{NewTransfer, NewTransferItem, Transfer, TransferItem};
 pub use archive::{Archive, open as open_archive};
+pub use pack::Pack;
 use pack::Piece;
 pub use paths::{joined, last, media_type};
 pub use settle::{Shown, alone, settle_with};

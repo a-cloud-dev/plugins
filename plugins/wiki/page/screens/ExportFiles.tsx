@@ -5,9 +5,9 @@ import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
-export type ExportData = { frame: FrameData; above: number | null; title: string; back: string; pages: number; part: number; parts: number; markdown: string; html: string }
+export type ExportData = { frame: FrameData; above: number | null; title: string; back: string; pages: number; part: number; parts: number; markdown: string; html: string; word: string }
 
-export function ExportFiles({ frame, above, title, back, pages, part, parts, markdown, html }: ExportData) {
+export function ExportFiles({ frame, above, title, back, pages, part, parts, markdown, html, word }: ExportData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
@@ -17,6 +17,7 @@ export function ExportFiles({ frame, above, title, back, pages, part, parts, mar
       <Section title={t('export.ready')} hint={t('export.hint')}>
         <Text tone="muted">{fill(t(pages === 1 ? 'export.page' : 'export.pages'), { n: pages })}</Text>
         <Row gap={4} wrap>
+          <FileLink label={t('export.word')} file={word} />
           <FileLink label={t('export.html')} file={html} />
           <FileLink label={t('export.markdown')} file={markdown} />
         </Row>
