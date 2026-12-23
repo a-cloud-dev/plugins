@@ -211,7 +211,7 @@ fn a_stranger_sees_nothing_of_a_space() {
         json!([])
     );
     let home = ben.props("/");
-    assert_eq!(titles(&home["news"]), ["Home"]);
+    assert_eq!(titles(&home["feed"]), ["Home"]);
 }
 
 #[test]

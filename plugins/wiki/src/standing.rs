@@ -8,6 +8,7 @@ use crate::status::Status;
 pub struct Standing {
     pub starred: bool,
     pub watching: bool,
+    pub following: Option<bool>,
     pub restricted: bool,
     pub draft: bool,
     pub news_since: Option<i32>,
@@ -19,6 +20,7 @@ pub struct Standing {
 type Row = (
     bool,
     bool,
+    Option<bool>,
     bool,
     bool,
     Option<i32>,
@@ -32,6 +34,8 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
     let row: Row = statement(
         "SELECT EXISTS (SELECT 1 FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'star'),
                 EXISTS (SELECT 1 FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'watch'),
+                (SELECT EXISTS (SELECT 1 FROM follow f WHERE f.person = $2 AND f.other = p.owner)
+                 FROM wiki_page p WHERE p.id = $1 AND p.owner <> $2),
                 EXISTS (SELECT 1 FROM guard WHERE page = $1),
                 EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person = $2 AND discarded_at IS NULL),
                 news.seen, news.fresh,
@@ -49,10 +53,11 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
     .bind(me.to_owned())
     .one()?
     .ok_or_else(Error::not_found)?;
-    let (starred, watching, restricted, draft, seen, fresh, labels, given, status) = row;
+    let (starred, watching, following, restricted, draft, seen, fresh, labels, given, status) = row;
     Ok(Standing {
         starred,
         watching,
+        following,
         restricted,
         draft,
         news_since: seen.filter(|_| fresh == Some(true)),

@@ -40,7 +40,7 @@ fn a_view_restriction_hides_the_page_and_everything_below_it() {
         cleo.put(&format!("/pages/{page}/open"), json!({})),
         Answer::NotFound
     );
-    assert!(!titles(&cleo.props("/")["news"]).contains(&"Later".to_owned()));
+    assert!(!titles(&cleo.props("/")["feed"]).contains(&"Later".to_owned()));
     let entry = wiki.app.stand_ins().search[&later.to_string()].clone();
     assert_eq!(entry.about.len(), 2);
 }

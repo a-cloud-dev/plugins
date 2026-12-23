@@ -112,5 +112,5 @@ fn a_version_names_everyone_who_wrote_in_it() {
     let count = wiki.app.run(|| VersionAuthor::query().count());
     assert_eq!(count.expect("a number"), 2);
     let news = wiki.ada().props("/");
-    assert_eq!(titles(&news["news"]), Vec::<&str>::new());
+    assert_eq!(titles(&news["feed"]), Vec::<&str>::new());
 }

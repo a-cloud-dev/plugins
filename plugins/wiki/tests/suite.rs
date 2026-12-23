@@ -6,6 +6,7 @@ mod blog;
 mod branches;
 mod content;
 mod drafts;
+mod feed;
 mod kit;
 mod pages;
 mod publishing;

@@ -50,6 +50,7 @@ export type PageInfo = {
   role: Role
   starred: boolean
   watching: boolean
+  following: boolean | null
   restricted: boolean
   draft: boolean
   news_since: number | null

@@ -179,12 +179,22 @@ pub struct SpaceMark {
 }
 
 #[derive(Table)]
+#[table(unique(person, other))]
+pub struct Follow {
+    pub id: Id,
+    pub person: String,
+    #[index]
+    pub other: String,
+}
+
+#[derive(Table)]
 #[table(unique(page, person), index(person, visited_at))]
 pub struct Visit {
     pub id: Id,
     #[references(WikiPage, on_delete = cascade)]
     pub page: Id,
     pub person: String,
+    #[index]
     pub visited_at: Timestamp,
     pub visits: i32,
 }

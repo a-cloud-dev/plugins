@@ -1,5 +1,5 @@
 {
-  "migration": 11,
+  "migration": 12,
   "floor": 5,
   "tables": [
     {
@@ -350,6 +350,33 @@
         [
           "page",
           "person"
+        ]
+      ]
+    },
+    {
+      "name": "follow",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "other",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "other"
         ]
       ]
     },
@@ -1355,7 +1382,7 @@
           "type": "timestamp",
           "nullable": false,
           "unique": false,
-          "index": false,
+          "index": true,
           "references": null
         },
         {

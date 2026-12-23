@@ -23,7 +23,7 @@ pub struct Recent {
     pub summary: String,
 }
 
-type Row = (Id, String, String, String, Id, Timestamp, Option<String>);
+pub type Row = (Id, String, String, String, Id, Timestamp, Option<String>);
 type News = (
     Id,
     String,
@@ -40,7 +40,7 @@ type News = (
 const MOST_KEEPERS: usize = 6;
 const MONTH: Duration = Duration::from_secs(30 * 86_400);
 
-fn shown(rows: Vec<Row>) -> Result<Vec<Recent>> {
+pub fn shown(rows: Vec<Row>) -> Result<Vec<Recent>> {
     let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
     let shown = rows.into_iter().map(|row| Recent {
         id: row.0,

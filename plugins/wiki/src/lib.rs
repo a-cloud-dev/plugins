@@ -15,6 +15,7 @@ mod drafts;
 mod embed;
 mod exchange;
 mod export;
+mod feed;
 mod frame;
 mod grants;
 mod guards;

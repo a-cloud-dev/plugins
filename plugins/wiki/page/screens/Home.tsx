@@ -1,13 +1,14 @@
 import { AppHeader, Button, Empty, IconButton, List, ListItem, Section, Stack, useState, useT } from '@a-cloud/ui'
 import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct, type Act } from '../shared/act.ts'
-import { named, when } from '../shared/format.ts'
+import { when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { Feed } from '../page/Feed.tsx'
 import { ShortRow } from '../shared/SpaceRow.tsx'
 import { TaskItem } from '../shared/TaskItem.tsx'
-import { hasPersonal, reaches, type FrameData, type Recent, type Space, type TaskRow } from '../shared/types.ts'
+import { hasPersonal, reaches, type FrameData, type Person, type Recent, type Space, type TaskRow } from '../shared/types.ts'
 
-export type HomeData = { frame: FrameData; tasks: TaskRow[]; visited: Recent[]; starred: Recent[]; news: Recent[]; drafts: Recent[]; begun: boolean }
+export type HomeData = { frame: FrameData; tasks: TaskRow[]; visited: Recent[]; starred: Recent[]; show: string; feed: Recent[]; followed: Person[]; me: string; drafts: Recent[]; begun: boolean }
 
 function NextSteps({ space, act }: { space: Space; act: Act }) {
   const t = useT()
@@ -31,28 +32,6 @@ function MyTasks({ tasks, act }: { tasks: TaskRow[]; act: Act }) {
           <TaskItem key={task.id} task={task} act={act} />
         ))}
         {tasks.length > 5 ? <ListItem title={t('home.allTasks')} to="/tasks" /> : null}
-      </List>
-    </Section>
-  )
-}
-
-function News({ pages }: { pages: Recent[] }) {
-  const t = useT()
-  if (pages.length === 0) return null
-  return (
-    <Section title={t('home.news')}>
-      <List label={t('home.news')}>
-        {pages.map((page) => (
-          <ListItem
-            key={page.id}
-            title={named(page.emoji, page.title || t('untitled'))}
-            description={[page.editor, page.space, page.summary].filter(Boolean).join(' · ')}
-            meta={when(t, page.at)}
-            leading={[{ kind: 'avatar', name: page.editor ?? '' }]}
-            trailing={[{ kind: 'chip', label: t(page.seen === null ? 'home.fresh' : 'home.changed'), signal: page.seen === null ? 'green' : 'blue' }]}
-            to={page.seen === null ? `/pages/${page.id}` : `/pages/${page.id}/history?from=${page.seen}&to=${page.version}`}
-          />
-        ))}
       </List>
     </Section>
   )
@@ -100,7 +79,7 @@ function LeftOff({ pages }: { pages: Recent[] }) {
   )
 }
 
-export function Home({ frame, tasks, visited, starred, news, drafts, begun }: HomeData) {
+export function Home({ frame, tasks, visited, starred, show, feed, followed, me, drafts, begun }: HomeData) {
   const t = useT()
   const act = useAct()
   const [creating, setCreating] = useState(false)
@@ -119,7 +98,7 @@ export function Home({ frame, tasks, visited, starred, news, drafts, begun }: Ho
             {!begun && first ? <NextSteps space={first} act={act} /> : null}
             <LeftOff pages={visited} />
             <MyTasks tasks={tasks} act={act} />
-            <News pages={news} />
+            <Feed show={show} pages={feed} followed={followed} me={me} act={act} />
             <Pages title={t('home.drafts')} pages={drafts} edit />
           </Stack>
           <Stack gap={6}>

@@ -351,7 +351,7 @@ fn the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else(
     assert_eq!(wiki.props("/")["begun"], false);
     let page = wiki.page(space, None, "Plan", "one");
     assert_eq!(wiki.props("/")["begun"], true);
-    let news = |wiki: &mut Wiki| wiki.ben().props("/")["news"].clone();
+    let news = |wiki: &mut Wiki| wiki.ben().props("/")["feed"].clone();
     let is_plan = |row: &Value| row["title"] == "Plan";
     let first = news(&mut wiki);
     let row = first.as_array().unwrap().iter().find(|row| is_plan(row));
@@ -366,7 +366,7 @@ fn the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else(
     wiki.ben()
         .props(&format!("/pages/{page}/history?from=1&to=2"));
     assert!(!news(&mut wiki).as_array().unwrap().iter().any(is_plan));
-    assert_eq!(wiki.ada().props("/")["news"], json!([]));
+    assert_eq!(wiki.ada().props("/")["feed"], json!([]));
 }
 
 #[test]

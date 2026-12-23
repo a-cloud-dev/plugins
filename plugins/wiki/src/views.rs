@@ -41,17 +41,6 @@ pub struct Tasks {
 }
 
 #[acloud::view]
-pub struct Home {
-    pub tasks: Vec<TaskRow>,
-    pub frame: Frame,
-    pub visited: Vec<Recent>,
-    pub starred: Vec<Recent>,
-    pub news: Vec<Recent>,
-    pub begun: bool,
-    pub drafts: Vec<Recent>,
-}
-
-#[acloud::view]
 pub struct Spaces {
     pub frame: Frame,
     pub query: String,
@@ -76,6 +65,7 @@ pub struct PageInfo {
     pub role: Role,
     pub starred: bool,
     pub watching: bool,
+    pub following: Option<bool>,
     pub restricted: bool,
     pub draft: bool,
     pub news_since: Option<i32>,
@@ -273,6 +263,7 @@ fn info(
         role,
         starred: standing.starred,
         watching: standing.watching,
+        following: standing.following,
         restricted: standing.restricted,
         draft: standing.draft,
         news_since: standing.news_since,

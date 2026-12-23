@@ -7,6 +7,7 @@ mod handlers {
 
     use crate::access::Access;
     use crate::content;
+    use crate::feed::FeedInput;
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
     use crate::inputs::*;
@@ -20,7 +21,7 @@ mod handlers {
     use crate::tasks::{self, TaskFilter};
     use crate::templates::{self, TemplateInput};
     use crate::{
-        asking, attachments, blog, details, home, moves, pages, planned, removal, search, tree,
+        asking, attachments, blog, details, feed, moves, pages, planned, removal, search, tree,
         versions, views,
     };
 
@@ -29,17 +30,14 @@ mod handlers {
     }
 
     #[get("/", read_only)]
-    fn overview() -> Result<Answer> {
-        let access = Access::load()?;
-        show(&views::Home {
-            frame: Frame::plain(&access)?,
-            tasks: tasks::list(&access, &TaskFilter::default(), 6)?,
-            visited: home::visited(&access, 6)?,
-            starred: home::starred(&access, 20)?,
-            news: home::news(&access, 8)?,
-            begun: home::is_begun(&access)?,
-            drafts: home::drafts(&access, 8)?,
-        })
+    fn overview(asked: Query<FeedInput>) -> Result<Answer> {
+        show(&feed::overview(&Access::load()?, &asked.show)?)
+    }
+
+    #[put("/following/{person}")]
+    fn follow(person: String, input: Json<On>) -> Result<Answer> {
+        feed::follow(&Access::load()?, &person, input.on)?;
+        Ok(done())
     }
 
     #[get("/tasks", read_only)]

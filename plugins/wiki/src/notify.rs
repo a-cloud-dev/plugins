@@ -94,6 +94,8 @@ pub fn published(
     let mut people = space_watchers(page.space)?;
     if number > 1 {
         people.extend(page_watchers(page.id)?);
+    } else {
+        people.extend(crate::feed::followers(access.me())?);
     }
     people.retain(|person| !fresh.contains(person) && !with.contains(person));
     let kind = if number > 1 { "changed" } else { "added" };

@@ -15,6 +15,7 @@ function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boo
     { id: 'history', label: t('page.history'), icon: 'clock' as const },
     { id: 'export', label: t('page.export'), icon: 'download' as const },
     { id: 'watch', label: t('page.watch'), icon: 'bell' as const, checked: page.watching },
+    page.following !== null && { id: 'follow', label: fill(t('page.follow'), { name: page.owner.name }), icon: 'people' as const, checked: page.following },
     { id: 'wide', label: t('page.wide'), checked: wide },
     canEdit && { id: 'attach', label: t('attach.add'), icon: 'paperclip' as const, separator: true },
     canEdit && { id: 'look', label: t('page.look'), icon: 'star' as const },
@@ -40,10 +41,15 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
     const on = name === 'star' ? !page.starred : !page.watching
     void act.run('put', `${path}/marks/${name}`, { on }, name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '')
   }
+  const follow = () => {
+    const on = page.following === false
+    void act.run('put', `/following/${page.owner.id}`, { on }, fill(t(`follow.${on ? 'on' : 'off'}`), { name: page.owner.name }))
+  }
   const choose = (id: string) => {
     if (id === 'below') void visit('get', `/search?under=${page.id}`)
     else if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)
     else if (id === 'watch') mark('watch')
+    else if (id === 'follow') follow()
     else if (id === 'wide') onWide()
     else if (id === 'home') void act.run('put', `${path}/home`, {}, t('page.home.done'))
     else if (id === 'trash') void act.run('put', `${path}/state`, { state: 'trashed' })

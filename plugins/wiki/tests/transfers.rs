@@ -251,7 +251,7 @@ fn an_xml_export_of_confluence_is_brought_in() {
     );
     assert!(wiki.notified().is_empty());
     assert!(
-        crate::kit::titles(&wiki.ben().props("/")["news"])
+        crate::kit::titles(&wiki.ben().props("/")["feed"])
             .iter()
             .all(|title| title == "Home")
     );

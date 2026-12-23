@@ -2,11 +2,11 @@ import { List, ListItem, SearchField, Stack, useEffect, useRef, useState, useT }
 import { useAsk } from '../shared/act.ts'
 import type { Party } from '../shared/types.ts'
 
-type Props = { label: string; without: Party[]; onPick: (party: Party) => void }
+type Props = { label: string; without: Party[]; persons?: boolean; onPick: (party: Party) => void }
 
 export const same = (one: Party, other: Party): boolean => one.kind === other.kind && one.id === other.id
 
-export function PeoplePicker({ label, without, onPick }: Props) {
+export function PeoplePicker({ label, without, persons = false, onPick }: Props) {
   const t = useT()
   const { ask, failed } = useAsk()
   const [query, setQuery] = useState('')
@@ -21,7 +21,7 @@ export function PeoplePicker({ label, without, onPick }: Props) {
     }, 150)
     return () => clearTimeout(timer)
   }, [query])
-  const shown = found.filter((party) => !without.some((other) => same(party, other))).slice(0, 8)
+  const shown = found.filter((party) => !(persons && party.kind !== 'user') && !without.some((other) => same(party, other))).slice(0, 8)
   return (
     <Stack gap={2}>
       <SearchField label={label} placeholder={label} value={query} onChange={setQuery} />
