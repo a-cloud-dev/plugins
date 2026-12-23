@@ -6,7 +6,7 @@ use crate::planning::board::{self, Asked, Board, Roadmap};
 use crate::planning::releases::{self, ReleaseView};
 use crate::planning::reports::{self, Report};
 use crate::planning::setup::{self, BoardInput, BoardRef, BoardView};
-use crate::planning::sprints::{self, SprintStart, SprintView};
+use crate::planning::sprints::{self, Renaming, SprintStart, SprintView};
 use crate::project::directory::resolve;
 use crate::rules::{self, RuleInput, RuleView};
 use crate::transfer::import::{self, ImportResult};
@@ -23,13 +23,6 @@ struct Range {
 struct NewSprintName {
     #[serde(default)]
     name: Option<String>,
-}
-
-#[acloud::data]
-struct Renaming {
-    name: String,
-    #[serde(default)]
-    goal: String,
 }
 
 #[acloud::data]
@@ -110,7 +103,7 @@ fn create_sprint(project: String, input: Json<NewSprintName>) -> Result<Json<Spr
 
 #[put("/sprint/{id}")]
 fn rename_sprint(id: i64, input: Json<Renaming>) -> Result<Json<SprintView>> {
-    sprints::rename(id, &input.name, &input.goal).map(Json)
+    sprints::rename(id, &input).map(Json)
 }
 
 #[post("/sprint/{id}/start")]

@@ -26,7 +26,7 @@ pub struct Board {
     pub placed: Vec<Placed>,
     pub columns: Vec<ColumnView>,
     pub issues: Vec<IssueRow>,
-    pub sprint: Option<SprintView>,
+    pub sprints: Vec<SprintView>,
 }
 
 #[acloud::data]
@@ -35,15 +35,17 @@ pub struct Roadmap {
     pub progress: Vec<EpicProgress>,
 }
 
-pub fn active_sprint(project: i64) -> Result<Option<Sprint>> {
+pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
     Sprint::query()
         .filter(Sprint::PROJECT_ID.eq(project))
         .filter(Sprint::STATE.eq("active".to_owned()))
-        .first()
+        .order_by("id")
+        .all()
 }
 
 const IN_SPRINT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" = $1 AND t."level" > 0 AND i."sprint_id" = $2
+    JOIN "sprint" s ON s."id" = i."sprint_id"
+    WHERE i."project_id" = $1 AND t."level" > 0 AND s."state" = 'active'
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
 const RECENT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
@@ -51,11 +53,10 @@ const RECENT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."i
       AND (i."resolved_at" IS NULL OR i."resolved_at" >= $2)
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
-fn board_issues(project: i64, is_scrum: bool, sprint: Option<i64>) -> Result<Vec<i64>> {
-    let statement = match (is_scrum, sprint) {
-        (true, Some(sprint)) => acloud::db::statement(IN_SPRINT).bind(project).bind(sprint),
-        (true, None) => return Ok(Vec::new()),
-        (false, _) => acloud::db::statement(RECENT)
+fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<i64>> {
+    let statement = match is_scrum {
+        true => acloud::db::statement(IN_SPRINT).bind(project),
+        false => acloud::db::statement(RECENT)
             .bind(project)
             .bind(dates::now() - 14 * dates::DAY),
     };
@@ -76,13 +77,12 @@ fn foreign_types(project: i64, issues: &[IssueRow]) -> Result<Vec<TypeView>> {
 pub fn board(project: i64, asked: &Asked) -> Result<Board> {
     let (found, _) = access::project(project, Level::Viewer)?;
     let held = boards::one(project, asked.board)?;
-    let sprint = match held.kind == "scrum" {
-        true => active_sprint(project)?,
-        false => None,
+    let sprints = match held.kind == "scrum" {
+        true => active_sprints(project)?,
+        false => Vec::new(),
     };
     let wanted = if scope::is_plain(&held, &asked.quick) {
-        let sprint = sprint.as_ref().map(|s| s.id.get());
-        board_issues(project, held.kind == "scrum", sprint)?
+        board_issues(project, held.kind == "scrum")?
     } else {
         scope::issues(&held, &found, &asked.quick, &Visible::load()?)?
     };
@@ -94,7 +94,7 @@ pub fn board(project: i64, asked: &Asked) -> Result<Board> {
         setup: setup::view(&held),
         columns,
         issues,
-        sprint: sprint.map(SprintView::from),
+        sprints: sprints.into_iter().map(SprintView::from).collect(),
     })
 }
 

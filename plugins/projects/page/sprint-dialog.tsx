@@ -9,7 +9,7 @@ const START_HOUR = 9 * 3600
 
 export type Asked = { kind: 'start' | 'complete' | 'edit' | 'remove'; sprint: Sprint }
 
-type DialogProps = { asked: Asked; others: Sprint[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onClose: () => void }
+type DialogProps = { asked: Asked; others: Sprint[]; running: string[]; counts: { done: number; open: number }; path: `/${string}/sprints`; back: string; onClose: () => void }
 
 function day(offset: number): string {
   return new Date((Math.floor(Date.now() / 1000) + offset * DAY_SECONDS) * 1000).toISOString().slice(0, 10)
@@ -20,7 +20,7 @@ function seconds(date: string): number | null {
   return /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(parsed) ? parsed / 1000 + START_HOUR : null
 }
 
-function Start({ asked, path, back, onClose }: DialogProps) {
+function Start({ asked, running, path, back, onClose }: DialogProps) {
   const t = useText()
   const { act, error } = useAct()
   const [name, setName] = useState(asked.sprint.name)
@@ -35,6 +35,7 @@ function Start({ asked, path, back, onClose }: DialogProps) {
   }
   return (
     <Form onSubmit={() => void submit()}>
+      {running.length > 0 ? <Callout tone="info">{t('prj.sprint.alsoRunning', { names: running.join(', ') })}</Callout> : null}
       <TextField label={t('prj.sprint.name')} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} value={goal} multiline onChange={setGoal} />
       <DateField label={t('prj.sprint.starts')} value={start} onChange={setStart} />
@@ -74,16 +75,19 @@ function Edit({ asked, path, back, onClose }: DialogProps) {
   const { act, error } = useAct()
   const [name, setName] = useState(asked.sprint.name)
   const [goal, setGoal] = useState(asked.sprint.goal)
+  const [capacity, setCapacity] = useState(String(asked.sprint.capacity ?? ''))
+  const room = capacity.trim() === '' ? null : Number(capacity.replace(',', '.'))
   const submit = async () => {
-    if (await act('post', post(path), { sprint: { op: 'rename', id: asked.sprint.id, name, goal }, back })) onClose()
+    if (await act('post', post(path), { sprint: { op: 'rename', id: asked.sprint.id, name, goal, capacity: room }, back })) onClose()
   }
   return (
     <Form error={error} onSubmit={() => void submit()}>
       <TextField label={t('prj.sprint.name')} required maxLength={60} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} multiline value={goal} onChange={setGoal} />
+      <TextField label={t('prj.sprint.capacity')} value={capacity} onChange={setCapacity} />
       <Row gap={2} align="end">
         <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-        <Button type="submit" variant="filled" disabled={name.trim() === ''}>{t('prj.save')}</Button>
+        <Button type="submit" variant="filled" disabled={name.trim() === '' || Number.isNaN(room)}>{t('prj.save')}</Button>
       </Row>
     </Form>
   )

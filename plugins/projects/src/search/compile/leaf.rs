@@ -239,6 +239,7 @@ impl Leaf<'_> {
             Field::Points => "points",
             Field::Description => "description",
             Field::Watcher => "watcher",
+            Field::Flagged => "flagged",
             _ => {
                 return Err(unfit(
                     "this field is never empty",

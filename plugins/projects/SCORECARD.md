@@ -13,18 +13,19 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Edit summary, description, assignee, priority, labels, points, dates, estimates, components, versions, own fields | 3 | done | `tests/domain.rs`, B |
 | Change status by drag, by choice, by key | 3 | done | `tests/workflow.rs`, `page/page.test.ts`; key `s` without proof in the browser |
 | Comments with mentions | 3 | done | `tests/collaboration.rs` |
-| Comment only for a role | 2 | missing | stage 2 |
+| Comment only for a role | 2 | done | `tests/collaboration.rs`; not found by the search and not told to people who may not read it |
 | Watch, vote, links, subtasks, attachments, log work | 2 | done | `tests/collaboration.rs`, `relocation.rs`, `workflow.rs`, B |
 | Clone, move to another project, convert to a subtask and back | 2 | done | `tests/relocation.rs`, B |
 | History with old and new value | 2 | done | `tests/domain.rs`, B |
-| Flag an issue | 2 | missing | next |
+| Flag an issue | 2 | done | `tests/workflow.rs`; mark on card, row and page, query `flagged is not empty` |
 | Archive an issue | 1 | missing | stage 3 |
 | Board: columns, limits, swimlanes, card fields, quick filters | 3 | done | `tests/boards.rs`, B |
 | Several boards, boards over projects | 2 | done | `tests/boards.rs`, B |
 | Card colours, days in column | 1 | missing | core |
 | Backlog: create, start, change, complete, delete sprints | 3 | done | `tests/screens.rs`, B |
 | Backlog: move to a sprint, to the top, to the bottom | 3 | partly | picker and layout "Plan", B; dragging in the list needs the core |
-| Backlog: several sprints at once, epic and version panel, capacity | 2 | missing | stage 2; there is a filter by epic |
+| Backlog: several sprints at once, capacity | 2 | done | `tests/domain.rs`; the board shows all running sprints or one |
+| Backlog: epic and version panel | 1 | partly | filter by epic; no filter by version |
 | Issue list with columns, sorting, grouping, pages | 3 | done | `page/page.test.ts`, B |
 | Query language with suggestions, saved and shared filters, export | 3 | done | `tests/queries.rs`, `surfaces.rs` |
 | Query functions, `was`, `changed` | 2 | missing | stage 2 |
@@ -39,7 +40,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Workflow: statuses and allowed steps | 2 | done | `tests/workflow.rs`; no conditions, validators or post functions |
 | Issue types, own fields, components | 1 | done | `tests/domain.rs`; the same for every type |
 | Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs`; no rights per action, no security levels |
-| Import and export as CSV | 1 | partly | `tests/surfaces.rs`; the description is ignored and epics are refused |
+| Import and export as CSV | 1 | partly | `tests/surfaces.rs`; with description and epics, without people, status and parent |
 | Forms, service desk, development links, webhooks, issues from mail | 1 | missing | stage 5 |
 
 ## Effort of the main tasks
@@ -55,7 +56,7 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 | Change the status of several checked issues | 3 clicks after checking | about 8 clicks |
 | Log work | 3 clicks | 2 to 3 clicks |
 | Assign to me | key `i` | key `i` |
-| Comment | 1 click, then save | key `m`, then save, **better there** |
+| Comment | 2 clicks today, see the fault in CORE-REQUESTS.md, then save | key `m`, then save, **better there** |
 
 ## Clearly better than Jira
 
@@ -126,8 +127,7 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 
 ## Next, worst first
 
-1. Flag, comments for a role, several sprints at once, capacity.
-2. CSV import with description and epics.
-3. All screens in all sizes and states.
-4. Query functions and history.
-5. Then stages 3 to 5 of the plan.
+1. Query functions, history (`was`, `changed`) and sorting by own fields.
+2. All screens in all sizes and states.
+3. CSV import with people, status and parent.
+4. Then stages 3 to 5 of the plan.

@@ -43,7 +43,7 @@ export type Config = {
   sprints: Sprint[]
 }
 
-export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null }
+export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null; capacity?: number | null }
 
 export type BacklogAsked = { text: string; mine: boolean; epic: string; shown: number }
 
@@ -68,7 +68,7 @@ export type IssueRow = {
   parentSummary: string | null
   labels: string[]
   sprintId: number | null
-  resolved: boolean
+  resolved: boolean; flagged: boolean
   createdAt: number
   updatedAt: number
 }
@@ -83,11 +83,11 @@ export type BoardRef = { id: number; name: string; kind: string }
 
 export type Placed = { issue: number; column: number | null; lane: string | null }
 
-export type BoardData = { setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprint: { id: number; name: string } | null }
+export type BoardData = { setup: BoardSetup; types: IssueType[]; placed: Placed[]; columns: Column[]; issues: IssueRow[]; sprints: { id: number; name: string }[] }
 
 export type Doc = { type: string; text?: string; marks?: { type: string; attrs?: { href?: string } }[]; content?: Doc[] }
 
-export type Comment = { id: number; authorId: string; authorName: string | null; body: Doc; bodyText: string; createdAt: number; editedAt: number | null }
+export type Comment = { id: number; authorId: string; authorName: string | null; body: Doc; bodyText: string; createdAt: number; editedAt: number | null; audience: number | null }
 
 export type Detail = {
   issue: IssueRow

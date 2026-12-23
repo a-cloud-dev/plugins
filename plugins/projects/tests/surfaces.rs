@@ -36,6 +36,24 @@ fn issues_import_from_csv_and_export_without_formula_injection() {
     assert!(!text.contains(",=HYPERLINK"));
 }
 
+#[test]
+fn an_import_takes_descriptions_and_epics() {
+    let mut w = World::new();
+    w.project("CSV");
+    let file = "Type,Summary,Description\nEpic,Harbour,\"First line\n\nThird line\"\n";
+    let imported = w.send("/CSV/import", json!({"csv": file}));
+    assert_eq!(
+        (&imported["created"], &imported["failed"]),
+        (&json!(1), &json!([]))
+    );
+    assert_eq!(w.found("description ~ third AND type = Epic"), ["CSV-1"]);
+    let detail = w.read("/CSV/issues/CSV-1");
+    assert_eq!(
+        detail["description"]["content"].as_array().unwrap().len(),
+        3
+    );
+}
+
 fn add_rules(w: &mut World, done: i64) {
     for rule in [
         json!({"name": "Triage", "event": "created", "action": "label", "argument": "triage"}),

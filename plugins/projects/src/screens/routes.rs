@@ -301,7 +301,7 @@ pub mod issues {
 
     #[post("/issues/{id}/comments")]
     fn add_comment(id: i64, input: Json<CommentBody>) -> Result<Answer> {
-        comments::add(id, &input.body)?;
+        comments::add(id, &input.body, input.audience)?;
         return_to(&input.back)
     }
 

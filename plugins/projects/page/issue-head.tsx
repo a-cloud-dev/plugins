@@ -1,6 +1,6 @@
-import { Button, Callout, Dialog, Icon, Menu, Row, Stack, Tag, Text, Toast, useState } from '@a-cloud/ui'
+import { Button, Callout, Dialog, Icon, Menu, Row, Stack, StatusChip, Tag, Text, Toast, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
-import { get, put, remove } from './generated.ts'
+import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
 import { StatusChoice } from './issue-fields.tsx'
 import type { IssueProps } from './issue.tsx'
@@ -24,6 +24,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     { id: 'copy', label: t('prj.issue.copyLink'), icon: 'link', copy: get(page) } as const,
     ...(full ? [] : [{ id: 'open', label: t('prj.issue.openFull'), icon: 'open' } as const]),
     ...(detail.mayEdit ? [
+      { id: 'flag', label: t(detail.issue.flagged ? 'prj.issue.unflag' : 'prj.issue.flag'), icon: 'flag', checked: detail.issue.flagged } as const,
       { id: 'clone', label: t('prj.issue.clone'), icon: 'copy', separator: true } as const,
       ...(level === 2 ? [] : [{ id: 'relocate', label: t('prj.issue.relocate'), icon: 'folder' } as const]),
       ...(level === 0 ? [] : [{ id: 'convert', label: t(level === 2 ? 'prj.issue.toIssue' : 'prj.issue.toSubtask'), icon: 'subtask' } as const]),
@@ -34,6 +35,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
     if (id === 'watch') void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })
     if (id === 'vote') void act('put', put(`/issues/${detail.issue.id}/vote`), { voted: !detail.voted, back })
     if (id === 'clone' || id === 'relocate' || id === 'convert') setDoing(id)
+    if (id === 'flag') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { flagged: !detail.issue.flagged }, back })
     if (id === 'copy') setCopied(copied + 1)
     if (id === 'open') void visit('get', get(page))
     if (id === 'delete') setAsking(true)
@@ -45,6 +47,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
           {parent ? <Tag label={parent} to={get(`/${project.key}/issues/${parent}`)} /> : null}
           <Icon {...typeLook(type)} label={type?.name ?? ''} />
           <Text tone="muted">{detail.issue.key}</Text>
+          {detail.issue.flagged ? <StatusChip label={t('prj.issue.flagged')} signal="red" /> : null}
         </Row>
         <Row gap={2}>
           <StatusChoice data={data} back={back} />

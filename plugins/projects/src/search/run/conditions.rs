@@ -193,7 +193,7 @@ macro_rules! anywhere {
         concat!(
             " AND (", $clause, " -> 'text' -> ", $slot, " IS NULL OR (i.\"summary\" ILIKE ", $clause, " -> 'text' -> ", $slot,
             " ->> 1 OR i.\"description_text\" ILIKE ", $clause, " -> 'text' -> ", $slot,
-            " ->> 1 OR i.\"id\" IN (SELECT \"issue_id\" FROM \"comment\" WHERE \"body_text\" ILIKE ", $clause, " -> 'text' -> ", $slot,
+            " ->> 1 OR i.\"id\" IN (SELECT \"issue_id\" FROM \"comment\" WHERE \"audience\" IS NULL AND \"body_text\" ILIKE ", $clause, " -> 'text' -> ", $slot,
             " ->> 1)) = cast(", $clause, " -> 'text' -> ", $slot, " ->> 0 AS boolean))"
         )
     };

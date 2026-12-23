@@ -32,6 +32,8 @@ struct Created {
 #[acloud::data]
 struct CommentBody {
     body: Value,
+    #[serde(default)]
+    audience: Option<i32>,
 }
 
 #[acloud::data]
@@ -117,7 +119,7 @@ fn move_issue(id: i64, input: Json<MoveTo>) -> Result<Json<Detail>> {
 
 #[post("/issue/{id}/comments")]
 fn add_comment(id: i64, input: Json<CommentBody>) -> Result<Json<Detail>> {
-    comments::add(id, &input.body)?;
+    comments::add(id, &input.body, input.audience)?;
     again(id)
 }
 

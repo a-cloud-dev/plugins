@@ -14,6 +14,7 @@ import { useAct, useTurn } from './act.ts'
 import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
 
 const MOST_CARDS = 1000
+const ALL = 'all'
 
 type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; panel?: PanelData | null }
 
@@ -44,6 +45,7 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
   const [mine, setMine] = useRemember(false, `mine:${project.key}`)
   const [recent, setRecent] = useRemember(false, `recent:${project.key}`)
   const [group, setGroup] = useRemember('', `lanes:${setup.id}`)
+  const [chosen, setChosen] = useRemember(ALL, `sprint:${setup.id}`)
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [writing, setWriting] = useState<string | null>(null)
   const which = { board: boards[0]?.id === setup.id ? undefined : setup.id, quick }
@@ -51,7 +53,9 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
   const selected = panel?.detail.issue.key
   const back = boardAddress(project.key, { ...which, issue: selected })
   const canEdit = project.role >= ROLE.member
-  const issues = quickly(board.issues, { text, mine, recent }, frame.me)
+  const sprint = board.sprints.find((entry) => String(entry.id) === chosen)
+  const target = sprint ?? board.sprints[0]
+  const issues = quickly(sprint ? board.issues.filter((issue) => issue.sprintId === sprint.id) : board.issues, { text, mine, recent }, frame.me)
   const grouping = GROUPS.find((entry) => entry === (group === '' ? setup.settings.swimlane : group)) ?? 'none'
   const view = viewOf(board, config, { issues, grouping, t, canEdit })
   const open = (key: string) => void visit('get', boardAddress(project.key, { ...which, issue: key }))
@@ -81,15 +85,19 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
           <ToggleChip key={at} label={filter.name} pressed={quick.includes(at)} onChange={(on) => narrow(at, on)} />
         ))}
         <Spacer />
-        {board.sprint ? <Text tone="muted">{board.sprint.name}</Text> : null}
+        {board.sprints.length > 1 ? (
+          <Select label={t('prj.field.sprint')} compact value={sprint ? chosen : ALL} options={[{ value: ALL, label: t('prj.board.allSprints') }, ...board.sprints.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={setChosen} />
+        ) : target ? (
+          <Text tone="muted">{target.name}</Text>
+        ) : null}
         <Select label={t('prj.board.group')} compact value={grouping} options={groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={setGroup} />
         <BoardTools project={project} boards={boards} board={board} />
       </Row>
       {error ? <Callout tone="danger">{error}</Callout> : null}
       {board.issues.length >= MOST_CARDS ? <Text tone="muted">{t('prj.board.full', { n: MOST_CARDS })}</Text> : null}
-      {column ? <QuickLine key={column.id} project={project} config={config} where={column.name} place={{ statusId: column.statusIds[0], sprintId: board.sprint?.id }} back={back} onClose={() => setWriting(null)} /> : null}
+      {column ? <QuickLine key={column.id} project={project} config={config} where={column.name} place={{ statusId: column.statusIds[0], sprintId: target?.id }} back={back} onClose={() => setWriting(null)} /> : null}
       {setup.kind === 'scrum' && board.issues.length === 0 && quick.length === 0 ? (
-        <Empty icon="board" title={t(board.sprint ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
+        <Empty icon="board" title={t(target ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
           <Button variant="filled" onPress={() => void visit('get', get(`/${project.key}/backlog`))}>{t('prj.board.toBacklog')}</Button>
         </Empty>
       ) : (

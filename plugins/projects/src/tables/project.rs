@@ -36,6 +36,7 @@ pub struct Sprint {
     pub completed_at: Option<i64>,
     pub committed_points: Option<f64>,
     pub completed_points: Option<f64>,
+    pub capacity: Option<f64>,
     pub created_at: i64,
 }
 

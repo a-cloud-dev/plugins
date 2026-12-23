@@ -26,6 +26,7 @@ pub struct Patch {
     #[serde(deserialize_with = "nullable")]
     pub parent_id: Option<Option<i64>>,
     pub labels: Option<Vec<String>>,
+    pub flagged: Option<bool>,
     #[serde(deserialize_with = "nullable")]
     pub start_date: Option<Option<String>>,
     #[serde(deserialize_with = "nullable")]
@@ -59,6 +60,11 @@ fn basics(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<()>
         let priority = fields::priority(priority)?;
         changes.note("priority", text(Some(issue.priority)), text(Some(priority)));
         issue.priority = priority;
+    }
+    if let Some(flagged) = patch.flagged.filter(|f| *f != issue.flagged_at.is_some()) {
+        let word = |on: bool| on.then(|| "on".to_owned());
+        changes.note("flag", word(!flagged), word(flagged));
+        issue.flagged_at = flagged.then(dates::now);
     }
     if let Some(labels) = &patch.labels {
         let labels = fields::labels(labels)?;

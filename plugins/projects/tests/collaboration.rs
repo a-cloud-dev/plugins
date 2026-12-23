@@ -145,3 +145,37 @@ fn the_home_page_lists_issues_assigned_to_the_user_and_due() {
     assert_eq!(agenda.len(), 1);
     assert_eq!(agenda[0].path, "/HOME/issues/HOME-1");
 }
+
+#[test]
+fn a_comment_for_a_role_stays_hidden_from_everyone_else() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "viewer");
+    w.member("WEB", MIA, "member");
+    let issue = w.issue("WEB", "Quay wall");
+    w.act(BEN);
+    w.put(&format!("/issue/{issue}/watch"), json!({"watching": true}));
+    w.act(ANNA);
+    let path = format!("/issue/{issue}/comments");
+    let secret = json!({"body": doc("The budget is granite"), "audience": 2});
+    let made = w.send(&path, secret);
+    assert_eq!(made["comments"][0]["audience"], 2);
+    let comment = made["comments"][0]["id"].as_i64().unwrap();
+    assert!(w.found("text ~ granite").is_empty());
+
+    w.act(MIA);
+    let seen = w.read(&format!("/issue/{issue}"));
+    assert_eq!(seen["comments"].as_array().unwrap().len(), 1);
+    let above = json!({"body": doc("For the chiefs"), "audience": 3});
+    assert_eq!(w.app.post(&path, &above).status, 422);
+
+    w.act(BEN);
+    assert_eq!(w.read(&format!("/issue/{issue}"))["comments"], json!([]));
+    w.act(ANNA);
+    w.member("WEB", BEN, "member");
+    w.send(&path, json!({"body": doc("Chiefs only"), "audience": 3}));
+    w.act(BEN);
+    let seen = w.read(&format!("/issue/{issue}"));
+    assert_eq!(seen["comments"][0]["id"], comment);
+    assert_eq!(seen["comments"].as_array().unwrap().len(), 1);
+}

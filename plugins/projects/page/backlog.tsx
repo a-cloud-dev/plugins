@@ -18,7 +18,7 @@ import { Shell } from './shell.tsx'
 import { SprintDialog, type Asked } from './sprint-dialog.tsx'
 import type { BacklogData, Config, Frame, IssueRow, PanelData, Person, ProjectView, Sprint } from './types.ts'
 
-const MOST_CHECKED = 200
+const MOST_CHECKED = 1000
 const PORTION = 100
 
 type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: BacklogData; people: Person[]; panel?: PanelData | null }
@@ -28,7 +28,6 @@ type SectionProps = {
   issues: IssueRow[]
   config: Config
   canEdit: boolean
-  blocked: boolean
   canManage: boolean
   onOpen: (key: string) => void
   onAsk: (asked: Asked) => void
@@ -41,7 +40,7 @@ type SectionProps = {
   onCheck: (ids: number[]) => void
 }
 
-function Actions({ sprint, isEmpty, blocked, canManage, onAsk, onCreateSprint }: Pick<SectionProps, 'sprint' | 'blocked' | 'canManage' | 'onAsk' | 'onCreateSprint'> & { isEmpty: boolean }) {
+function Actions({ sprint, isEmpty, canManage, onAsk, onCreateSprint }: Pick<SectionProps, 'sprint' | 'canManage' | 'onAsk' | 'onCreateSprint'> & { isEmpty: boolean }) {
   const t = useText()
   if (sprint === null) return <Button variant="outlined" onPress={onCreateSprint}>{t('prj.sprint.create')}</Button>
   const items = [
@@ -53,7 +52,7 @@ function Actions({ sprint, isEmpty, blocked, canManage, onAsk, onCreateSprint }:
       {!canManage ? null : sprint.state === 'active' ? (
         <Button variant="outlined" onPress={() => onAsk({ kind: 'complete', sprint })}>{t('prj.sprint.complete')}</Button>
       ) : (
-        <Button variant="filled" disabled={blocked || isEmpty} onPress={() => onAsk({ kind: 'start', sprint })}>{t('prj.sprint.start')}</Button>
+        <Button variant="filled" disabled={isEmpty} onPress={() => onAsk({ kind: 'start', sprint })}>{t('prj.sprint.start')}</Button>
       )}
       <Menu label={`${t('prj.more')}: ${sprint.name}`} icon="more" items={items} onChoose={(id) => onAsk({ kind: id === 'remove' ? 'remove' : 'edit', sprint })} />
     </>
@@ -70,12 +69,13 @@ function Stretch(props: SectionProps) {
   const dates = sprint?.startsAt && sprint.endsAt ? [`${shortDate(dayOf(sprint.startsAt), t)} – ${shortDate(dayOf(sprint.endsAt), t)}`] : []
   const state = sprint ? [t(`prj.sprint.${sprint.state}`), ...dates] : []
   return (
-    <Section title={title} hint={[...state, plural('prj.backlog.issues', more ? more.total : issues.length), t('prj.backlog.points', { points })].join(' · ')}>
+    <Section title={title} hint={[...state, plural('prj.backlog.issues', more ? more.total : issues.length), sprint?.capacity ? t('prj.backlog.ofCapacity', { points, capacity: sprint.capacity }) : t('prj.backlog.points', { points })].join(' · ')}>
       {props.canEdit ? (
         <Row gap={2} align="end">
           <Actions {...props} isEmpty={!more && issues.length === 0} />
         </Row>
       ) : null}
+      {sprint?.capacity && points > sprint.capacity ? <Callout tone="warning">{t('prj.sprint.tooMuch', { over: points - sprint.capacity })}</Callout> : null}
       {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
       <IssueTable label={title} issues={issues} names={config} columns={PLANNING} empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')} onOpen={props.onOpen} {...(props.canEdit ? { checked: props.checked, onCheck: props.onCheck, onMove: props.onMove } : {})} />
       {more ? (
@@ -109,13 +109,12 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   const base = backlogAddress(project.key, backlog.asked)
   const back = backlogAddress(project.key, backlog.asked, selected)
   const sprints = backlog.sprints.filter((sprint) => sprint.state !== 'closed')
-  const active = sprints.some((sprint) => sprint.state === 'active')
   const ofSprint = (id: number | null) => issues.filter((issue) => issue.sprintId === id)
   const open = (key: string) => void visit('get', backlogAddress(project.key, backlog.asked, key))
   const path = `/${project.key}/sprints` as const
   const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
-  const shared = { config, canEdit, canManage: canEdit && project.role >= ROLE.admin, blocked: active, onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const shared = { config, canEdit, canManage: canEdit && project.role >= ROLE.admin, onOpen: open, onAsk: setAsked, checked, onCheck: check }
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + PORTION }, selected))
@@ -145,6 +144,7 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
         <SprintDialog
           key={`${asked.kind}${asked.sprint.id}`}
           asked={asked}
+          running={sprints.filter((sprint) => sprint.state === 'active').map((sprint) => sprint.name)}
           others={sprints.filter((sprint) => sprint.id !== asked.sprint.id)}
           counts={{ done: counted(asked.sprint.id, true), open: counted(asked.sprint.id, false) }}
           path={path}

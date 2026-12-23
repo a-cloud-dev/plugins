@@ -57,7 +57,7 @@ fn sprints_start_once_and_completing_moves_open_issues_on() {
     assert_eq!(started["state"], "active");
     assert_eq!(started["committedPoints"].as_f64(), Some(5.0));
     let again = w.app.post(&format!("/sprint/{second}/start"), &start);
-    assert!(again.status == 409 || again.status == 422);
+    assert_eq!(again.status, 422);
     let done = w.named("WEB", "statuses", "Done");
     w.send(&format!("/issue/{one}/move"), json!({"statusId": done}));
     let closed = w.send(
@@ -256,4 +256,29 @@ fn a_new_project_can_start_with_examples_that_fill_every_screen() {
     let body = json!({"key": "KAN", "name": "Demo", "kind": "kanban", "examples": true});
     w.send("/", body);
     assert!(w.read("/KAN/board")["issues"].as_array().unwrap().len() > 5);
+}
+
+#[test]
+fn sprints_run_side_by_side_and_know_their_capacity() {
+    let mut w = World::new();
+    w.send(
+        "/",
+        json!({"key": "TWO", "name": "Two teams", "kind": "scrum"}),
+    );
+    let start = json!({"goal": "", "startsAt": 1_000_000, "endsAt": 2_209_600});
+    for team in ["North", "South"] {
+        let sprint = w.send("/TWO/sprints", json!({"name": team}));
+        let sprint = sprint["id"].as_i64().unwrap();
+        let issue = w.issue("TWO", team);
+        w.send(&format!("/issue/{issue}/move"), json!({"sprintId": sprint}));
+        w.send(&format!("/sprint/{sprint}/start"), start.clone());
+        let path = format!("/sprint/{sprint}");
+        let named = w.put(&path, json!({"name": team, "capacity": 20.0}));
+        assert_eq!(named["capacity"].as_f64(), Some(20.0));
+        let wrong = json!({"name": team, "capacity": -1.0});
+        assert_eq!(w.app.put(&path, &wrong).status, 422);
+    }
+    let board = w.read("/TWO/board");
+    assert_eq!(board["sprints"].as_array().unwrap().len(), 2);
+    assert_eq!(board["issues"].as_array().unwrap().len(), 2);
 }

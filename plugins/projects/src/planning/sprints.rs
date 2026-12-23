@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::issue::fields;
 use crate::project::boards;
 use crate::tables::{Issue, NewSprint, Sprint};
 use crate::{dates, fail, input, signals};
@@ -19,6 +20,7 @@ pub struct SprintView {
     pub completed_at: Option<i64>,
     pub committed_points: Option<f64>,
     pub completed_points: Option<f64>,
+    pub capacity: Option<f64>,
 }
 
 impl From<Sprint> for SprintView {
@@ -34,6 +36,7 @@ impl From<Sprint> for SprintView {
             completed_at: s.completed_at,
             committed_points: s.committed_points,
             completed_points: s.completed_points,
+            capacity: s.capacity,
         }
     }
 }
@@ -79,14 +82,26 @@ pub fn create(project: i64, name: Option<&str>) -> Result<SprintView> {
         completed_at: None,
         committed_points: None,
         completed_points: None,
+        capacity: None,
         created_at: dates::now(),
     })?;
     changed(project)?;
     Ok(sprint.into())
 }
 
-pub fn rename(id: i64, name: &str, goal: &str) -> Result<SprintView> {
+#[acloud::data]
+pub struct Renaming {
+    pub name: String,
+    #[serde(default)]
+    pub goal: String,
+    #[serde(default)]
+    pub capacity: Option<f64>,
+}
+
+pub fn rename(id: i64, wanted: &Renaming) -> Result<SprintView> {
     let mut sprint = load(id, Level::Member)?;
+    let (name, goal) = (&wanted.name, &wanted.goal);
+    sprint.capacity = wanted.capacity.map(fields::points).transpose()?;
     sprint.name = input::name(name, 80)?;
     sprint.goal = input::short(goal, 500)?;
     sprint.update()?;
@@ -122,16 +137,6 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
         return Err(fail::invalid(
             "Put issues into the sprint before you start it.",
             "Bitte zuerst Vorgänge in den Sprint legen.",
-        ));
-    }
-    let active = Sprint::query()
-        .filter(Sprint::PROJECT_ID.eq(sprint.project_id))
-        .filter(Sprint::STATE.eq("active".to_owned()))
-        .count()?;
-    if active > 0 {
-        return Err(fail::invalid(
-            "Another sprint is already active.",
-            "Ein anderer Sprint läuft bereits.",
         ));
     }
     if let Some(name) = input.name.as_deref().filter(|n| !n.trim().is_empty()) {

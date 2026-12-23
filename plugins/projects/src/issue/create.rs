@@ -120,6 +120,7 @@ fn assembled(
         created_at: now,
         updated_at: now,
         resolved_at: done.then_some(now),
+        flagged_at: None,
     };
     Ok(new)
 }
@@ -170,5 +171,9 @@ pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
 }
 
 pub fn plain(project: i64, draft: &Draft, status: &Status) -> Result<NewIssue> {
-    assembled(project, draft, None, String::new(), status)
+    let text = match &draft.description {
+        Some(document) => rich::plain_text(document)?,
+        None => String::new(),
+    };
+    assembled(project, draft, None, text, status)
 }

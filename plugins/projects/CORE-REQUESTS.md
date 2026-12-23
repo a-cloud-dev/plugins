@@ -22,6 +22,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | Graph editor | Drawing a workflow. | `Graph nodes edges onMove onConnect` |
 | Actions in the header of a `Section` | "Start sprint" stands in its own line under the title. | `Section actions` |
 | A colour choice | The project colour is a list of colour names. | `ColourField` |
+| **Fault:** a `RichText` with `onSave` opens without focus | After a click on "Add a comment" or on a description the editor is open, but the first letters go to the page and run its keys: an `s` opens the status picker. Seen with a.cloud 2f877ebd: `document.activeElement` stays `BODY` for more than 3 s. People have to click twice. | `Editing` in `ui/RichText/field/RichField.tsx` calls `engine.focus()` when it opens |
 | Focus for a `RichText` from the page | Key `m` to comment, as in the yardstick. | `autoFocus` or `open` |
 | Hotkeys with Ctrl or Cmd, and Enter inside a dialog with a text area | Ctrl+Enter to send. | `keys="mod+enter"` |
 | Sign that a tab bar goes on, on a phone | The tabs are cut without a hint. | in the host |

@@ -1,12 +1,24 @@
 use acloud::prelude::*;
 
-use crate::planning::sprints::{self, SprintStart};
+use crate::planning::sprints::{self, Renaming, SprintStart};
 use crate::screens::bodies::SprintOp;
 
 pub fn sprint(project: i64, op: SprintOp) -> Result<()> {
     match op {
         SprintOp::Create => sprints::create(project, None).map(drop),
-        SprintOp::Rename { id, name, goal } => sprints::rename(id, &name, &goal).map(drop),
+        SprintOp::Rename {
+            id,
+            name,
+            goal,
+            capacity,
+        } => {
+            let wanted = Renaming {
+                name,
+                goal,
+                capacity,
+            };
+            sprints::rename(id, &wanted).map(drop)
+        }
         SprintOp::Remove { id } => sprints::remove(id),
         SprintOp::Start {
             id,

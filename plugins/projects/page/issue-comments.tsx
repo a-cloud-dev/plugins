@@ -1,10 +1,12 @@
-import { Avatar, Callout, IconButton, Row, Stack, Text, useState } from '@a-cloud/ui'
+import { Avatar, Callout, IconButton, Row, Select, Stack, Tag, Text, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, put, remove } from './generated.ts'
 import { dateTime, ROLE, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
 import { Rich } from './rich.tsx'
 import type { Comment, Doc, PanelData } from './types.ts'
+
+const EVERYONE = '0'
 
 function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
   const t = useText()
@@ -18,6 +20,7 @@ function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
         <Row gap={2}>
           <Avatar name={name} showName />
           <Text tone="muted" size="small">{dateTime(comment.createdAt, t)}</Text>
+          {comment.audience ? <Tag label={t(`prj.comment.only.${comment.audience}`)} icon="lock" /> : null}
           {comment.editedAt ? <Text tone="subtle" size="small">{t('prj.comment.edited')}</Text> : null}
         </Row>
         {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => void act('delete', remove(`/comments/${comment.id}`), { back })} /> : null}
@@ -32,14 +35,21 @@ export function Comments(props: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const [written, setWritten] = useState(0)
+  const [audience, setAudience] = useState(EVERYONE)
   const { detail, project } = props.data
+  const audiences = [EVERYONE, '2', ...(project.role >= ROLE.admin ? ['3'] : [])]
   const add = async (body: Doc | null) => {
-    if (body && (await act('post', post(`/issues/${detail.issue.id}/comments`), { body, back: props.back }))) setWritten(written + 1)
+    if (body && (await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back }))) setWritten(written + 1)
   }
   return (
     <Stack gap={3}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
       {project.role >= ROLE.member ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
+      {project.role >= ROLE.member ? (
+        <Row gap={2}>
+          <Select compact label={t('prj.comment.audience')} value={audience} options={audiences.map((value) => ({ value, label: t(`prj.comment.only.${value}`) }))} onChange={setAudience} />
+        </Row>
+      ) : null}
       {detail.comments.length === 0 ? <Text tone="muted">{t('prj.comment.none')}</Text> : null}
       {[...detail.comments].reverse().map((comment) => <Entry key={comment.id} comment={comment} {...props} />)}
     </Stack>
@@ -62,6 +72,7 @@ function told(entry: PanelData['detail']['activity'][number], t: Translate): str
   const { field, oldValue: from, newValue: to } = entry
   if (field === 'created') return t('prj.activity.created')
   if (field === 'attachment') return to ? t('prj.activity.attached', { file: to }) : t('prj.activity.detached', { file: from ?? '' })
+  if (field === 'flag') return t(to ? 'prj.activity.flagged' : 'prj.activity.unflagged')
   if (field === 'link') return t(to ? 'prj.activity.linked' : 'prj.activity.unlinked', { link: linkText(to ?? from ?? '', t) })
   const name = fieldName(field, t)
   if (from && to) return t('prj.activity.changed', { field: name, from, to })

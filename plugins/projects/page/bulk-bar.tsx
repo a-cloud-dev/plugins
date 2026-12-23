@@ -10,6 +10,7 @@ type Asked = { change: Change; what: string }
 type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; onDone: (said: string) => void; onNone: () => void }
 
 const NONE = 'none'
+const AT_ONCE = 100
 
 function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number; onYes: () => void; onClose: () => void }) {
   const t = useText()
@@ -45,13 +46,21 @@ function Label({ onAdd, onClose }: { onAdd: (label: string) => void; onClose: ()
 export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBarProps) {
   const t = useText()
   const call = useCall()
+  const [done, setDone] = useState<number | null>(null)
   const [asked, setAsked] = useState<Asked | null>(null)
   const [labelling, setLabelling] = useState(false)
   const run = async (change: Change) => {
     setAsked(null)
-    const { data, errors } = await call('post', post('/bulk'), { bulk: { ids, ...change } })
-    const result = data as { changed: number; failed: number } | undefined
-    onDone(result ? t('prj.bulk.done', result) : (Object.values(errors)[0] ?? ''))
+    const total = { changed: 0, failed: 0 }
+    for (let at = 0; at < ids.length; at += AT_ONCE) {
+      setDone(at)
+      const { data, errors } = await call('post', post('/bulk'), { bulk: { ids: ids.slice(at, at + AT_ONCE), ...change } })
+      const result = data as { changed: number; failed: number } | undefined
+      if (!result) return onDone(Object.values(errors)[0] ?? '')
+      total.changed += result.changed
+      total.failed += result.failed
+    }
+    onDone(t('prj.bulk.done', total))
   }
   const menu = (field: string, entries: { id: string; label: string }[], change: (id: string) => Change) =>
     entries.length === 0 ? null : (
@@ -59,6 +68,7 @@ export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBa
     )
   const named = (entries: { id: number; name: string }[]) => entries.slice(0, 49).map((entry) => ({ id: String(entry.id), label: entry.name }))
   const persons = people.slice(0, 49).map((person) => ({ id: person.id, label: person.name }))
+  if (done !== null) return <Text>{t('prj.bulk.running', { done, total: ids.length })}</Text>
   return (
     <Row gap={2} wrap>
       <Text>{t('prj.bulk.selected', { n: ids.length })}</Text>

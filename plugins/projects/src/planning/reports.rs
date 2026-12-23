@@ -56,7 +56,7 @@ fn sprint_of(project: i64, wanted: Option<i64>) -> Result<Option<Sprint>> {
     if let Some(id) = wanted {
         return Sprint::find(Id::from(id)).map(|s| s.filter(|s| s.project_id == project));
     }
-    if let Some(active) = super::board::active_sprint(project)? {
+    if let Some(active) = super::board::active_sprints(project)?.into_iter().next() {
         return Ok(Some(active));
     }
     Sprint::query()

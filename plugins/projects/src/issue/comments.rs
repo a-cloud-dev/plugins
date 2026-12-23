@@ -21,13 +21,31 @@ pub struct CommentView {
     pub body_text: String,
     pub created_at: i64,
     pub edited_at: Option<i64>,
+    pub audience: Option<i32>,
 }
 
-pub fn list(issue: i64) -> Result<Vec<CommentView>> {
+fn seen(comment: &Comment, level: Level, person: &str) -> bool {
+    comment.author_id == person || comment.audience.is_none_or(|least| level as i32 >= least)
+}
+
+fn audience(wanted: Option<i32>, level: Level) -> Result<Option<i32>> {
+    match wanted {
+        None | Some(0 | 1) => Ok(None),
+        Some(least @ (2 | 3)) if least <= level as i32 => Ok(Some(least)),
+        Some(_) => Err(fail::invalid(
+            "Choose a role that you have yourself.",
+            "Bitte eine Rolle wählen, die du selbst hast.",
+        )),
+    }
+}
+
+pub fn list(issue: i64, level: Level) -> Result<Vec<CommentView>> {
     let mut found = Comment::query()
         .filter(Comment::ISSUE_ID.eq(issue))
         .order_by("id")
         .all()?;
+    let person = access::person();
+    found.retain(|comment| seen(comment, level, &person));
     found.truncate(COMMENT_LIMIT);
     let names = Names::load(found.iter().map(|c| c.author_id.clone()))?;
     Ok(found
@@ -40,6 +58,7 @@ pub fn list(issue: i64) -> Result<Vec<CommentView>> {
             body_text: c.body_text,
             created_at: c.created_at,
             edited_at: c.edited_at,
+            audience: c.audience,
         })
         .collect())
 }
@@ -77,12 +96,28 @@ pub fn mentioned(project: i64, text: &str) -> Result<Vec<String>> {
     Ok(found)
 }
 
-fn announce(loaded: &Loaded, mentions: &[String]) -> Result<()> {
+fn allowed(project: i64, people: Vec<String>, audience: Option<i32>) -> Result<Vec<String>> {
+    let least = match audience {
+        None => return Ok(people),
+        Some(3) => Level::Admin,
+        Some(_) => Level::Member,
+    };
+    let mut kept = Vec::new();
+    for person in people {
+        if access::may(project, &person, least)? {
+            kept.push(person);
+        }
+    }
+    Ok(kept)
+}
+
+fn announce(loaded: &Loaded, mentions: &[String], audience: Option<i32>) -> Result<()> {
     let Loaded { issue, project } = loaded;
     let watchers: Vec<String> = watch::of(issue.id.get())?
         .into_iter()
         .filter(|id| !mentions.contains(id))
         .collect();
+    let watchers = allowed(project.id.get(), watchers, audience)?;
     signals::notify(signals::Kind::Mentioned, issue, &project.key, mentions)?;
     signals::notify(signals::Kind::Commented, issue, &project.key, &watchers)?;
     for person in mentions.iter().chain([&access::person()]) {
@@ -91,9 +126,10 @@ fn announce(loaded: &Loaded, mentions: &[String]) -> Result<()> {
     Ok(())
 }
 
-pub fn write(loaded: &Loaded, body: &Value) -> Result<i64> {
+pub fn write(loaded: &Loaded, body: &Value, audience: Option<i32>) -> Result<i64> {
     let text = words(body)?;
-    let mentions = mentioned(loaded.project.id.get(), &text)?;
+    let project = loaded.project.id.get();
+    let mentions = allowed(project, mentioned(project, &text)?, audience)?;
     let comment = Comment::insert(NewComment {
         issue_id: loaded.issue.id.get(),
         author_id: access::person(),
@@ -101,18 +137,20 @@ pub fn write(loaded: &Loaded, body: &Value) -> Result<i64> {
         body_text: text,
         created_at: dates::now(),
         edited_at: None,
+        audience,
     })?;
     let mut issue = Issue::get(loaded.issue.id)?;
     issue.updated_at = dates::now();
     issue.update()?;
-    announce(loaded, &mentions)?;
+    announce(loaded, &mentions, audience)?;
     signals::issue_changed(&issue, &loaded.project.key)?;
     Ok(comment.id.get())
 }
 
-pub fn add(issue: i64, body: &Value) -> Result<()> {
+pub fn add(issue: i64, body: &Value, wanted: Option<i32>) -> Result<()> {
     let loaded = load(issue, Level::Member)?;
-    write(&loaded, body)?;
+    let level = access::require(loaded.project.id.get(), Level::Member)?;
+    write(&loaded, body, audience(wanted, level)?)?;
     Ok(())
 }
 
@@ -120,6 +158,9 @@ fn own(id: i64) -> Result<(Comment, Loaded, Level)> {
     let comment = Comment::find(Id::from(id))?.ok_or_else(fail::not_found)?;
     let loaded = load(comment.issue_id, Level::Member)?;
     let level = access::require(loaded.project.id.get(), Level::Member)?;
+    if !seen(&comment, level, &access::person()) {
+        return Err(fail::not_found());
+    }
     Ok((comment, loaded, level))
 }
 

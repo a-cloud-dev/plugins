@@ -202,7 +202,7 @@ fn comment(loaded: &crate::issue::Loaded, text: &str) -> Result<()> {
         "type": "doc",
         "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}]
     });
-    comments::write(loaded, &body).map(drop)
+    comments::write(loaded, &body, None).map(drop)
 }
 
 pub fn apply(wanted: &RuleRun) -> Result<()> {

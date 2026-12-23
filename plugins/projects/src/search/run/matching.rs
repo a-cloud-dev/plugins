@@ -30,6 +30,7 @@ macro_rules! matching {
             absent!($clause, "resolution", "i.\"resolution\" IS NULL"),
             absent!($clause, "points", "i.\"points\" IS NULL"),
             absent!($clause, "resolved", "i.\"resolved_at\" IS NULL"),
+            absent!($clause, "flagged", "i.\"flagged_at\" IS NULL"),
             absent!($clause, "due", "i.\"due_date\" IS NULL"),
             absent!($clause, "start", "i.\"start_date\" IS NULL"),
             absent!($clause, "label", "i.\"labels\" = '[]'"),

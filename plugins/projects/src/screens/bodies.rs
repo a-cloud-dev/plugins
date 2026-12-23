@@ -130,6 +130,8 @@ pub fn created(made: &Loaded) -> Created {
 #[acloud::data]
 pub struct CommentBody {
     pub body: Value,
+    #[serde(default)]
+    pub audience: Option<i32>,
     pub back: String,
 }
 
@@ -154,6 +156,8 @@ pub enum SprintOp {
         id: i64,
         name: String,
         goal: String,
+        #[serde(default)]
+        capacity: Option<f64>,
     },
     Remove {
         id: i64,

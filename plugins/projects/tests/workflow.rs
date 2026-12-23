@@ -9,6 +9,11 @@ fn change(w: &mut World, key: &str, body: Value) -> u16 {
     w.app.post(&format!("/{key}/config"), &body).status
 }
 
+fn patch(w: &mut World, id: i64, body: Value) -> Value {
+    let response = w.app.patch(&format!("/issue/{id}"), &body);
+    w.ok(response)
+}
+
 #[test]
 fn issue_keys_count_up_per_project_and_keys_are_validated() {
     let mut w = World::new();
@@ -191,4 +196,18 @@ fn comments_are_edited_by_their_author_and_deleted_by_author_or_administrator() 
     assert!(edit.status == 403 || edit.status == 404);
     let response = w.app.delete(&format!("/comment/{comment}"));
     w.ok(response);
+}
+
+#[test]
+fn a_flag_is_set_found_and_taken_away() {
+    let mut w = World::new();
+    w.project("WEB");
+    let issue = w.issue("WEB", "Crane is stuck");
+    w.issue("WEB", "Crane runs");
+    let flagged = patch(&mut w, issue, json!({"flagged": true}));
+    assert_eq!(flagged["issue"]["flagged"], true);
+    assert_eq!(flagged["activity"][0]["field"], "flag");
+    assert_eq!(w.found("flagged is not empty"), ["WEB-1"]);
+    patch(&mut w, issue, json!({"flagged": false}));
+    assert!(w.found("flagged is not empty").is_empty());
 }

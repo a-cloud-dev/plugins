@@ -1,5 +1,5 @@
 {
-  "migration": 2,
+  "migration": 4,
   "floor": 0,
   "tables": [
     {
@@ -249,6 +249,14 @@
         {
           "name": "edited_at",
           "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "audience",
+          "type": "i32",
           "nullable": true,
           "unique": false,
           "index": false,
@@ -654,6 +662,14 @@
         },
         {
           "name": "resolved_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "flagged_at",
           "type": "i64",
           "nullable": true,
           "unique": false,
@@ -1162,6 +1178,14 @@
         },
         {
           "name": "completed_points",
+          "type": "f64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "capacity",
           "type": "f64",
           "nullable": true,
           "unique": false,

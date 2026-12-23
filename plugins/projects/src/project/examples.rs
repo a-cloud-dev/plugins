@@ -194,6 +194,7 @@ fn sprint(project: &Project, number: i64, state: &str, starts: Option<i64>) -> R
         completed_at: starts.filter(|_| is_past).map(|at| at + length),
         committed_points: starts.map(|_| if is_past { 10.0 } else { 13.0 }),
         completed_points: is_past.then_some(10.0),
+        capacity: Some(15.0),
         created_at: dates::now(),
     })?;
     Ok(made.id.get())
@@ -270,6 +271,7 @@ impl Seed<'_> {
             created_at: ago(19),
             updated_at: ago(item.done.or(item.began).unwrap_or(19)),
             resolved_at: item.done.map(ago),
+            flagged_at: None,
         })?;
         self.log(&issue, item, &ago)?;
         history::activity(issue.id.get(), "created", None, None)?;

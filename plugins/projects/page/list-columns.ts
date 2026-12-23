@@ -1,5 +1,5 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
-import { assigneeMark, dateOf, dayOf, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, dateOf, dayOf, flagMarks, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
@@ -33,8 +33,9 @@ export function columnsOf(columns: readonly string[], t: Text, sorts: boolean): 
   ]
 }
 
-function first(issue: IssueRow, names: Names, columns: readonly string[]): Mark[] {
+function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
   return [
+    ...flagMarks(issue, t('prj.issue.flagged')),
     ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
     { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary },
   ]
@@ -52,7 +53,7 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     status: () => (status ? { kind: 'chip', label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
-  return [first(issue, names, columns), ...own(columns).map((column) => cells[column]?.() ?? '')]
+  return [first(issue, names, columns, t), ...own(columns).map((column) => cells[column]?.() ?? '')]
 }
 
 export function isLate(issue: IssueRow): boolean {

@@ -29,6 +29,7 @@ pub struct Issue {
     pub created_at: i64,
     pub updated_at: i64,
     pub resolved_at: Option<i64>,
+    pub flagged_at: Option<i64>,
 }
 
 #[derive(Table)]
@@ -86,6 +87,7 @@ pub struct Comment {
     pub body_text: String,
     pub created_at: i64,
     pub edited_at: Option<i64>,
+    pub audience: Option<i32>,
 }
 
 #[derive(Table)]

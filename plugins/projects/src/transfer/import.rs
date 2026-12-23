@@ -10,6 +10,7 @@ use crate::transfer::store;
 use crate::{dates, fail};
 use acloud::Error;
 use acloud::blobs::Blob;
+use acloud::serde_json::{Value, json};
 
 const MAX_BYTES: usize = 1_048_576;
 const MAX_ROWS: usize = 1000;
@@ -48,7 +49,7 @@ fn kind_of(types: &[IssueType], name: &str) -> Result<i64> {
     }
     types
         .iter()
-        .find(|t| t.level > 0 && t.name.eq_ignore_ascii_case(name))
+        .find(|t| t.name.eq_ignore_ascii_case(name))
         .map(|t| t.id.get())
         .ok_or_else(|| {
             fail::invalid(
@@ -74,6 +75,20 @@ fn priority_of(text: &str) -> Result<Option<i32>> {
         .ok_or_else(|| fail::invalid("The priority is 1 to 5.", "Die Priorität ist 1 bis 5."))
 }
 
+fn paragraphs(text: &str) -> Option<Value> {
+    if text.is_empty() {
+        return None;
+    }
+    let lines: Vec<Value> = text
+        .lines()
+        .map(|line| match line.trim() {
+            "" => json!({"type": "paragraph"}),
+            words => json!({"type": "paragraph", "content": [{"type": "text", "text": words}]}),
+        })
+        .collect();
+    Some(json!({"type": "doc", "content": lines}))
+}
+
 fn draft(columns: &Columns, row: &csv::StringRecord, types: &[IssueType]) -> Result<Draft> {
     let points = columns.read(row, "points");
     let points = match points.is_empty() {
@@ -95,6 +110,7 @@ fn draft(columns: &Columns, row: &csv::StringRecord, types: &[IssueType]) -> Res
     Ok(Draft {
         type_id: kind_of(types, columns.read(row, "type"))?,
         summary: columns.read(row, "summary").to_owned(),
+        description: paragraphs(columns.read(row, "description")),
         priority: priority_of(columns.read(row, "priority"))?,
         labels,
         points,

@@ -135,7 +135,7 @@ fn people(issue: &Issue) -> Result<(Vec<Who>, bool, Option<String>)> {
 pub fn of(loaded: &Loaded) -> Result<Detail> {
     let issue = &loaded.issue;
     let id = issue.id.get();
-    let may_edit = access::level(loaded.project.id.get())? >= Some(Level::Member);
+    let level = access::level(loaded.project.id.get())?.unwrap_or(Level::Viewer);
     let (worklogs, time_spent) = worklogs::list(id)?;
     let (watchers, watching, reporter_name) = people(issue)?;
     let voters = votes::of(id)?;
@@ -157,10 +157,10 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         voted: voters.contains(&access::person()),
         attachments: attach::views(id)?,
         subtasks: subtasks(id)?,
-        comments: comments::list(id)?,
+        comments: comments::list(id, level)?,
         activity: activity(id)?,
         transitions: next_statuses(issue)?,
-        may_edit,
+        may_edit: level >= Level::Member,
         reporter_name,
     })
 }

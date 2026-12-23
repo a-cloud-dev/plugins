@@ -25,6 +25,7 @@ pub enum Field {
     Points,
     Watcher,
     Rank,
+    Flagged,
 }
 
 impl Field {
@@ -55,6 +56,7 @@ impl Field {
             "points" | "storypoints" => Self::Points,
             "watcher" => Self::Watcher,
             "rank" => Self::Rank,
+            "flagged" => Self::Flagged,
             _ => return None,
         })
     }
