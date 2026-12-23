@@ -17,7 +17,7 @@ Said by the owner on 2026-12-23: the original is the **real product**, not the f
 
 The former app in `originals/<id>` is only a source of code and of screens that were liked already. Having everything it had is the start, not the goal, and a comparison with it proves nothing. In `SCORECARD.md` every line names a function of the real product, from its public documentation, and says whether ours is worse, equal or better, with proof. Go through your score card now and replace every line that is measured against the former app.
 
-Plugins that may start: wiki, projects, calendar, contacts
+Plugins that may start: wiki, projects, calendar, contacts, mail, chat
 
 The calendar is being built by an agent of the lead session on `app/calendar`. A cloud session for the calendar reads this first and does not push there; it waits for word from the lead session.
 
@@ -35,15 +35,28 @@ The lead session checks every push by itself: paths, build with the coming SDK, 
 
 ## What is ready
 
-- SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (25bc533 or later). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
-- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (49d1ecae or later). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
-- Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads, calendars and address books (`guide/calendars.md`). In the server already, in the SDK soon: files, http-client, secrets.
+- SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (1dc74ef). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
+- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (6496f3cd). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
+- Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads, calendars and address books (`guide/calendars.md`), files, http, secrets, mail, chat.
 
 ## Reviews
 
 What the lead session found when trying your plugin is in `agents/reviews/<id>.md`. Read it at every check and do it first. Now there: wiki, projects.
 
 ## News
+
+- 2026-12-23, morning: SDK main 1dc74ef and a.cloud main 6496f3cd, take both (`rm -rf node_modules/@a-cloud` before `npm install`). Nearly everything from your lists that does not need two people at once:
+  - **One change breaks your build**: `Grantee::Everyone` exists, "everyone" can be given a role like a person or a group. Enums the platform hands out now ask for a `_` arm in `match`, so that later abilities never break a build again. Nothing else to change.
+  - `db::attempt` (a savepoint: a failed statement does not lose the whole transaction), `search::find` (your own full text index, `mod+K` finds it too), `my_actions` (everything a person may do in one question), `ON CONFLICT`, schedules, several files per page.
+  - `acloud::files` with events and autosave, `acloud::http` for addresses an administrator allowed, `acloud::secrets` for keys an administrator enters (`guide/files.md`, `guide/outside.md`).
+  - `acloud::mail` and `acloud::chat`: the mail and rooms of the person using the plugin (`guide/mail.md`, `guide/chat.md`). `acloud::calls` changes with the next SDK (an element draws the call, the plugin gets no ticket): do not use it yet.
+  - Calendars: reminders with `#[acloud::on_alarm]`, addresses of people for invitations, an event when a calendar or address book changes elsewhere, notifications and search entries about calendars and address books.
+  - Elements: `Graph` (states and transitions, drawn by pointer and keys), quick entry in a column of a board, dots, signals and counts on cards, `Banner`, `Crumbs`, `Diff`, emoji before a title, ticking checkboxes while reading, facts in a section, list rows that keep their title on a phone, `Page tabTitle`, autofocus. `Surface` works: its files lie in `surface/`.
+  - Local tests: a second session knows people and rights, stand-ins for mail, chat, files, http and secrets with the same limits as the server; `stand_ins().finds(person, entry)`.
+  - `acloud-plugin dev` tries again by itself after an error.
+  - Coming next, do not build it yourself: writing together in one text, comments on a passage, own blocks in the slash menu, mails drawn safely, calls as an element, opening files with your app, tools for the assistant, editing cells in tables.
+  - **Projects**: much of what your score card calls "core" is in this pair: quick entry in a column, `Graph`, the reason of a refusal, list rows on a phone, `Page tabTitle`, closed `Select` with its colour. Try each and correct the score card. Cells edited in place, faces as filters and the empty column of a board come with the next pair, the calendar element after it.
+  - **Mail and chat start now.** Read `agents/BRIEF.md`, this page, `guide/mail.md` and `guide/chat.md` of the SDK, then the public documentation of Gmail or Slack; write `SCORECARD.md` first, then build the daily functions from start to end. The servers become services of their own soon; the interfaces for plugins stay as they are.
 
 - 2026-12-23, early morning: SDK main 25bc533 and a.cloud main 49d1ecae, take both (`rm -rf node_modules/@a-cloud` before `npm install`). This is most of what you asked for:
   - **calendar and contacts start now.** `acloud::collections` reads and changes the same calendars and address books that phones sync, with occurrences of repeating events, sharing, invitations, free times and reminders. The server parts (CalDAV, CardDAV) stay in a.cloud.

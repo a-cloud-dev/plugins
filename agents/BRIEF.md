@@ -43,8 +43,8 @@ Repository `a-cloud-dev/plugins`, branch `app/<id>`, only the folder `plugins/<i
 | projects | Jira | plan `projects-jira.md`; continue branch `platform2/projects` |
 | calendar | Google Calendar | server stays CalDAV in the core: needs its interface |
 | contacts | Google Contacts | server stays CardDAV in the core: needs its interface |
-| mail | Gmail | server stays in the core: needs its interface |
-| chat | Slack | Matrix server stays in the core: needs its interface |
+| mail | Gmail | the mail server stays native, use `acloud::mail` |
+| chat | Slack | the Matrix server stays native, use `acloud::chat` |
 | office | Microsoft Word, Excel, PowerPoint | one suite plugin; layout and flows as in Microsoft Office; needs files, drawing surface, large assets, live channel |
 | pdf | Adobe Acrobat | needs files, drawing surface, large assets |
 
