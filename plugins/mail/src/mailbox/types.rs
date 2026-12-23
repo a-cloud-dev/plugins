@@ -144,9 +144,7 @@ pub struct Letter {
     pub cc: Vec<Contact>,
     pub bcc: Vec<Contact>,
     pub text: String,
-    pub html: Option<String>,
     pub parts: Vec<Part>,
-    pub cut: bool,
 }
 
 impl From<mail::Message> for Letter {
@@ -174,9 +172,7 @@ impl From<mail::Message> for Letter {
             cc: people(found.copies),
             bcc: people(found.blind_copies),
             text: found.text,
-            html: found.html,
             parts: parts.collect(),
-            cut: found.truncated,
             head,
         }
     }

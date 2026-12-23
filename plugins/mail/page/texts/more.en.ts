@@ -57,7 +57,6 @@ export const actsEn = {
   'keys.some': 'Select unread, starred',
   'keys.answer': 'Reply, reply to all, forward',
   'keys.read': 'Mark as read, unread',
-  'keys.note': 'Keys with *, #, ! and Shift work while the list has the focus.',
 }
 
 export const settingsEn = {

@@ -6,6 +6,21 @@ use crate::tables::{NewShown, Shown};
 
 pub const SOURCE: i32 = -1;
 const KEPT_FOR: i64 = 2 * 3600;
+const PIECE: u32 = 1024 * 1024;
+
+fn copied(lent: &Blob) -> Result<Blob> {
+    let mut copy = blobs::create(&lent.name, &lent.media_type)?;
+    let mut done = 0;
+    while done < lent.size {
+        let piece = lent.read(done, PIECE)?;
+        if piece.is_empty() {
+            return Err(Error::internal("an attachment ended early"));
+        }
+        copy.write(&piece)?;
+        done += piece.len() as u64;
+    }
+    copy.finish()
+}
 
 pub fn blob(person: &str, message: &str, part: i32) -> Result<Blob> {
     let held = Shown::query()
@@ -25,7 +40,7 @@ pub fn blob(person: &str, message: &str, part: i32) -> Result<Blob> {
         Shown::delete(row.id)?;
     }
     let blob = match u32::try_from(part) {
-        Ok(index) => mailbox::part(message, index)?,
+        Ok(index) => copied(&mailbox::part(message, index)?)?,
         Err(_) => mailbox::source(message)?,
     };
     blobs::keep(&blob.id)?;

@@ -1,4 +1,4 @@
-import { Menu, RichText, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
+import { MailBody, Menu, RichText, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
 import { full, short, type Texts } from '../shared/format.ts'
@@ -6,7 +6,6 @@ import { nameOf, written } from '../shared/people.ts'
 import { linked } from '../shared/words.ts'
 import { Attachments } from './Attachments.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
-import { MessageText } from './MessageText.tsx'
 import type { Body, Contact, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
@@ -122,7 +121,7 @@ function Opened({ allFirst, message, body, last, answering, withFiles, teller, o
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
   return (
     <>
-      <MessageText body={body} />
+      <MailBody message={message.id} />
       <Attachments message={message.id} files={body.files} withFiles={withFiles} teller={teller} />
       {body.unsubscribe ? <RichText label={t('unsubscribe')} value={linked(t('unsubscribe'), body.unsubscribe)} readOnly /> : null}
       {last && !answering ? (

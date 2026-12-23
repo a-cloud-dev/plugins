@@ -1,7 +1,8 @@
 use acloud::prelude::*;
+use acloud::serde_json::Value;
 
 use crate::filters;
-use crate::mailbox::Letter;
+use crate::mailbox::{self, Letter};
 use crate::people;
 use crate::tables::{NewSubscription, Subscription};
 
@@ -54,36 +55,32 @@ fn fits(link: &str) -> bool {
     link.starts_with("https://") && link.len() < LONGEST && !link.contains(char::is_whitespace)
 }
 
-fn in_html(html: &str) -> Option<String> {
-    let lower = html.to_ascii_lowercase();
-    for (at, _) in lower.match_indices("<a ") {
-        let end = lower[at..].find("</a>").map_or(lower.len(), |end| at + end);
-        let link = &lower[at..end];
-        if !WORDS.iter().any(|word| link.contains(word)) {
-            continue;
+fn says_so(words: &str) -> bool {
+    let words = words.to_lowercase();
+    WORDS.iter().any(|word| words.contains(word))
+}
+
+fn in_drawn(piece: &Value) -> Option<String> {
+    match piece {
+        Value::Array(pieces) => pieces.iter().find_map(in_drawn),
+        Value::Object(fields) => {
+            let field = |name: &str| fields.get(name).and_then(Value::as_str);
+            if let (Some(words), Some(link)) = (field("text"), field("link"))
+                && fits(link)
+                && (says_so(words) || says_so(link))
+            {
+                return Some(link.to_owned());
+            }
+            fields.values().find_map(in_drawn)
         }
-        let Some(start) = link.find("href=\"").map(|start| at + start + 6) else {
-            continue;
-        };
-        let Some(close) = html[start..].find('"') else {
-            continue;
-        };
-        let to = html[start..start + close].replace("&amp;", "&");
-        if fits(&to) {
-            return Some(to);
-        }
+        _ => None,
     }
-    None
 }
 
 fn in_text(text: &str) -> Option<String> {
     let lines: Vec<&str> = text.lines().collect();
-    let says = |line: &str| {
-        let line = line.to_lowercase();
-        WORDS.iter().any(|word| line.contains(word))
-    };
     for (at, line) in lines.iter().enumerate().rev() {
-        if !says(line) {
+        if !says_so(line) {
             continue;
         }
         let near = lines[at..].iter().take(2);
@@ -99,13 +96,17 @@ fn in_text(text: &str) -> Option<String> {
     None
 }
 
-pub fn way_out(letter: &Letter) -> Option<String> {
-    let html = letter.html.as_deref().and_then(in_html);
-    html.or_else(|| in_text(&letter.text))
+pub fn way_out(letter: &Letter) -> Result<Option<String>> {
+    let found = in_text(&letter.text);
+    if found.is_some() || !says_so(&letter.text) {
+        return Ok(found);
+    }
+    let drawn = mailbox::drawn(&letter.head.id)?;
+    Ok(in_drawn(&acloud::serde_json::from_str(&drawn)?))
 }
 
 pub fn note(person: &str, letter: &Letter) -> Result<()> {
-    let Some(link) = way_out(letter) else {
+    let Some(link) = way_out(letter)? else {
         return Ok(());
     };
     let address = letter.from.address.to_lowercase();
@@ -160,4 +161,25 @@ pub fn all(person: &str) -> Result<Vec<SubscriptionRow>> {
         last_at: row.last_at,
     });
     Ok(shown.collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use acloud::serde_json::json;
+
+    use super::in_drawn;
+
+    #[test]
+    fn a_way_out_is_found_in_a_drawn_newsletter() {
+        let words = |text: &str, link: &str| json!({"spans": [{"text": text, "link": link}]});
+        let drawn = json!([
+            words("Read more", "https://example.com/news"),
+            {"rows": [[{"blocks": [words("Unsubscribe", "https://example.com/out")]}]]},
+        ]);
+        assert_eq!(in_drawn(&drawn).as_deref(), Some("https://example.com/out"));
+        assert_eq!(
+            in_drawn(&json!([words("Unsubscribe", "javascript:x")])),
+            None
+        );
+    }
 }

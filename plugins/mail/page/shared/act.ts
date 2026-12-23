@@ -7,7 +7,7 @@ export type Undo = { words: string; run: () => Promise<boolean>; seconds: number
 export type Teller = {
   message: string
   busy: boolean
-  undo: Undo | null
+  undo: (Undo & { at: number }) | null
   say: (message: string) => void
   offer: (undo: Undo) => void
   takeBack: (undo?: Undo) => Promise<void>
@@ -17,21 +17,25 @@ export type Teller = {
 }
 
 const KEPT = 20
+export const TOAST_SECONDS = 8
 
 function useUndo(say: (message: string) => void) {
   const t = useT()
-  const [undo, setUndo] = useState<Undo | null>(null)
+  const [undo, setUndo] = useState<(Undo & { at: number }) | null>(null)
+  const offered = useRef(0)
   const kept = useRef<Undo[]>([])
   const running = useRef<Promise<void>>(Promise.resolve())
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const offer: Teller['offer'] = (next) => {
+  const offer: Teller['offer'] = (given) => {
+    offered.current += 1
+    const next = { ...given, at: offered.current }
     kept.current = [...kept.current, next].slice(-KEPT)
     if (next.quiet) return
     clearTimeout(timer.current)
     setUndo(next)
-    timer.current = setTimeout(() => setUndo(null), next.seconds * 1000)
+    timer.current = setTimeout(() => setUndo(null), (Math.max(next.seconds, TOAST_SECONDS) + 1) * 1000)
   }
   const takeBack: Teller['takeBack'] = (chosen) => {
     kept.current = kept.current.filter((one) => one.until === undefined || one.until > Date.now())

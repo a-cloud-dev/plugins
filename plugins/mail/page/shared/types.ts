@@ -10,7 +10,7 @@ export type SignatureRow = Swap<made.SignatureRow, { body: Doc }>
 export type TemplateRow = Swap<made.TemplateRow, { body: Doc }>
 export type Frame = Swap<made.Frame, { folders: Folder[]; signatures: SignatureRow[] }>
 export type Attached = made.Attached
-export type Body = Swap<made.Body, { text: Doc; trimmed: Doc | null; reply_to: Contact[]; bcc: Contact[] }>
+export type Body = Swap<made.Body, { reply_to: Contact[]; bcc: Contact[] }>
 export type Message = Swap<made.Message, { from: Contact; to: Contact[]; cc: Contact[]; kind: Kind; body: Body | null }>
 export type Conversation = Swap<made.Conversation, { messages: Message[]; away: Kind | null }>
 export type Mail = Swap<made.Mail, { frame: Frame; open: Conversation | null }>
@@ -24,7 +24,7 @@ export type { Absence, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trou
 export type Act =
   | 'archive' | 'trash' | 'delete' | 'spam' | 'inbox' | 'read' | 'unread' | 'star' | 'unstar'
   | 'label' | 'unlabel' | 'category' | 'move' | 'mute' | 'unmute' | 'snooze' | 'unsnooze'
-export type Quote = { message: string; forward: boolean; when: string; answers: string }
+export type Quote = { message: string; forward: boolean; answers: string }
 export type Kept = { message: string; index: number; name: string; size: number }
 export type Draft = { draft: string; from: string; to: Contact[]; cc: Contact[]; bcc: Contact[]; subject: string; body: Doc; quote: Quote; files: Kept[]; talk: string }
 export type Sent = { submission: string; undo_seconds: number; send_at: string; scheduled: boolean }

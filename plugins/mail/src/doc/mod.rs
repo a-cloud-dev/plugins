@@ -6,9 +6,9 @@ mod write;
 #[cfg(test)]
 mod tests;
 
-pub use quote::{forwarded, quoted};
+pub use quote::forwarding;
 pub use read::{from_text, lead, split};
-pub use write::{html, text};
+pub use write::text;
 
 use acloud::serde_json::{Value, json};
 
@@ -34,11 +34,5 @@ fn attribute<'a>(node: &'a Value, name: &str) -> Option<&'a Value> {
 fn word<'a>(node: &'a Value, name: &str) -> &'a str {
     attribute(node, name)
         .and_then(Value::as_str)
-        .unwrap_or_default()
-}
-
-fn number(node: &Value, name: &str) -> i64 {
-    attribute(node, name)
-        .and_then(Value::as_i64)
         .unwrap_or_default()
 }

@@ -23,7 +23,6 @@ export function KeysDialog({ onClose }: { onClose: () => void }) {
             </Properties>
           </Stack>
         ))}
-        <Text tone="muted" size="small">{t('keys.note')}</Text>
       </Stack>
     </Dialog>
   )

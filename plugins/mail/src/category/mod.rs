@@ -134,7 +134,7 @@ impl<'a> Sorter<'a> {
         if let Some(name) = self.taught.get(&address) {
             return Ok((name != PRIMARY).then(|| name.clone()));
         }
-        let way_out = subscriptions::way_out(letter).is_some();
+        let way_out = subscriptions::way_out(letter)?.is_some();
         let Some(found) = rules::guess(letter, way_out) else {
             return Ok(None);
         };

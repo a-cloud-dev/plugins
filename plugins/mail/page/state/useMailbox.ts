@@ -5,7 +5,7 @@ import type { Teller } from '../shared/act.ts'
 import type { Act, Conversation, Listing, Mail, Row } from '../shared/types.ts'
 import { changeOf, didWords, QUIET, type Change } from './deeds.ts'
 
-const UNDO_SECONDS = 10
+const UNDO_SECONDS = 8
 
 export type Deed = { act: Act; talks: string[]; value?: string; name?: string; messages?: string[] }
 

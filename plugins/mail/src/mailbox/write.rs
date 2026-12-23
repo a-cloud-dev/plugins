@@ -51,7 +51,8 @@ pub struct Outbound {
     pub bcc: Vec<Contact>,
     pub subject: String,
     pub text: String,
-    pub html: String,
+    pub document: String,
+    pub quotes: Option<String>,
     pub answers: Option<String>,
     pub files: Vec<Blob>,
     pub taken: Vec<Taken>,
@@ -68,7 +69,8 @@ impl Outbound {
         let mut draft = Draft::from(self.from.clone())
             .subject(self.subject.clone())
             .text(self.text.clone())
-            .html(self.html.clone());
+            .document(self.document.clone());
+        draft.quotes.clone_from(&self.quotes);
         draft.recipients = people(&self.to);
         draft.copies = people(&self.cc);
         draft.blind_copies = people(&self.bcc);

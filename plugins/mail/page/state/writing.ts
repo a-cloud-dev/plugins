@@ -1,5 +1,4 @@
 import type { Doc } from '@a-cloud/ui'
-import { full, type Texts } from '../shared/format.ts'
 import { once, same, shownAll } from '../shared/people.ts'
 import type { Contact, Conversation, Draft, Frame, Kept, Message, Quote, SignatureRow, TemplateRow } from '../shared/types.ts'
 
@@ -24,7 +23,7 @@ export type Writing = {
   title: 'new' | 'reply' | 'forward' | 'draft'
 }
 
-const NO_QUOTE: Quote = { message: '', forward: false, when: '', answers: '' }
+const NO_QUOTE: Quote = { message: '', forward: false, answers: '' }
 export const NOWHERE = { talk: '', message: '', draft: '' }
 const nodes = (doc: Doc | null): Node[] => ((doc as unknown as Whole | null)?.content ?? [])
 const whole = (content: Node[]): Doc => ({ type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph' }] }) as unknown as Doc
@@ -66,7 +65,7 @@ function reached(frame: Frame, message: Message): string {
   return frame.identities.find((one) => everyone.some((other) => same(one, other)))?.address ?? mainOf(frame)
 }
 
-export function answered(t: Texts, frame: Frame, open: Conversation, message: Message, all: boolean): Writing {
+export function answered(frame: Frame, open: Conversation, message: Message, all: boolean): Writing {
   const own: Contact[] = frame.identities
   const replyTo = message.body?.reply_to ?? []
   const to = message.mine ? message.to : replyTo.length > 0 ? replyTo : [message.from]
@@ -79,18 +78,18 @@ export function answered(t: Texts, frame: Frame, open: Conversation, message: Me
     copies: cc.length > 0,
     subject: began(open.subject, /^(re|aw|antw):/i, 'Re'),
     below: { talk: open.id, message: message.id, draft: '' },
-    quote: { message: message.id, forward: false, when: full(t, message.at), answers: message.id },
+    quote: { message: message.id, forward: false, answers: message.id },
   }
 }
 
-export function forwarded(t: Texts, frame: Frame, open: Conversation, message: Message): Writing {
+export function forwarded(frame: Frame, open: Conversation, message: Message): Writing {
   const kept = (message.body?.files ?? []).map(({ index, name, size }) => ({ message: message.id, index, name, size }))
   return {
     ...start(frame, 'forward'),
     from: reached(frame, message),
     subject: began(open.subject, /^(fwd?|wg):/i, 'Fwd'),
     below: { talk: open.id, message: message.id, draft: '' },
-    quote: { message: message.id, forward: true, when: full(t, message.at), answers: '' },
+    quote: { message: message.id, forward: true, answers: '' },
     kept,
   }
 }

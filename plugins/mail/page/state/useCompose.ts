@@ -95,7 +95,7 @@ export function useCompose(frame: Frame, teller: Teller, refresh: () => Promise<
   }
   const begin = (to = '') => void replace(fresh(frame, to))
   const answer: Compose['answer'] = (open, message, kind, isSeen) => {
-    const next = kind === 'forward' ? forwarded(t, frame, open, message) : answered(t, frame, open, message, kind === 'all')
+    const next = kind === 'forward' ? forwarded(frame, open, message) : answered(frame, open, message, kind === 'all')
     void replace(isSeen ? next : { ...next, below: NOWHERE })
   }
   const send = useSending({ box, teller, refresh, resume })

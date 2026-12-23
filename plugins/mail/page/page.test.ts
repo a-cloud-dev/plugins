@@ -21,7 +21,7 @@ const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', con
 const lena = { name: 'Lena Park', address: 'lena@example.com' }
 const ada = { name: 'Ada Berg', address: 'ada@example.org' }
 const tom = { name: 'Tom Fischer', address: 'tom@example.net' }
-const body = { text: doc('In the shed.'), trimmed: null, files: [], reply_to: [], bcc: [], rich: false, cut: false, unsubscribe: null, message_id: '<a@example.com>' }
+const body = { files: [], reply_to: [], bcc: [], unsubscribe: null, message_id: '<a@example.com>' }
 const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: false, at: '2026-12-23T08:00:00Z', read: true, starred: false, draft: false, leaving: false, kind: 'inbox', preview: 'In the shed.', files: false, labels: [], blocked: false, body }
 const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
@@ -34,7 +34,7 @@ test('the list shows people, subject and what is unread', async () => {
   const data = page.find('Surface', 'Messages').props.data as { rows: { who: string; unread: boolean; spoken: string }[] }
   expect(data.rows.map((one) => [one.who, one.unread])).toEqual([['Lena Park', true], ['Lena Park', true]])
   expect(data.rows[0]?.spoken).toContain('Unread, Lena Park, Boat keys')
-  expect(page.find('NavItem', 'Inbox (2)').props.active).toBe(true)
+  expect(page.find('NavItem', 'Inbox').props).toMatchObject({ active: true, count: 2, strong: true })
 })
 
 test('what signs show is also said', async () => {
@@ -48,7 +48,8 @@ test('archiving takes the row away at once and offers undo', async () => {
   const page = await mail({}, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
   await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'act', data: { id: '5', act: 'archive' } })
   expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'archive', talks: ['5'], place: 'inbox' } })
-  await page.press(page.find('Button', 'Undo'))
+  expect(page.find('Toast').props).toMatchObject({ action: 'Undo' })
+  await page.fire(page.find('Toast'), 'action', null)
   expect(found(page.visits, '/undo')).toHaveLength(1)
 })
 
@@ -290,4 +291,11 @@ test('changing everything tells why it stopped', async () => {
   if (!menu) throw new Error('no menu')
   await page.fire(menu, 'choose', 'read')
   expect(page.find('Toast').props.message).toBe('Too many requests')
+})
+
+test('an open message is drawn as it was sent, and signs work as keys', async () => {
+  const page = await mail({ open }, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
+  expect(page.find('MailBody').props.message).toBe('m5')
+  await page.press(page.find('Hotkey', 'Report spam'))
+  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'spam', talks: ['5'] } })
 })

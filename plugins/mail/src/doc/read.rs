@@ -25,7 +25,7 @@ fn inline(line: &str) -> Vec<Value> {
     nodes.collect()
 }
 
-fn paragraph(lines: &[&str]) -> Value {
+pub(super) fn paragraph(lines: &[&str]) -> Value {
     let mut content = Vec::new();
     for (at, line) in lines.iter().enumerate() {
         if at > 0 {
@@ -65,7 +65,8 @@ pub fn from_text(text: &str) -> Value {
 fn is_introduction(line: &str) -> bool {
     let line = line.trim();
     let lower = line.to_lowercase();
-    let ends = lower.ends_with("wrote:") || lower.ends_with("schrieb:");
+    let ours = lower.ends_with(" utc:") && lower.contains("@") && lower.contains(">, ");
+    let ends = ours || lower.ends_with("wrote:") || lower.ends_with("schrieb:");
     ends && line.chars().count() < 300
 }
 
@@ -109,8 +110,15 @@ pub fn split(text: &str) -> (&str, &str) {
 
 const WROTE: [(&str, &str); 2] = [("On ", " wrote:"), ("Am ", " schrieb")];
 
+fn before_heading(preview: &str) -> Option<usize> {
+    let at = preview.find(" UTC: >")?;
+    let from = preview[..at].rfind(" <").or_else(|| preview.find('<'))?;
+    let sentence = preview[..from].rfind(['.', '!', '?', ':', ')']);
+    Some(sentence.map_or(from, |end| end + 1))
+}
+
 pub fn lead(preview: &str) -> &str {
-    let mut end = preview.len();
+    let mut end = before_heading(preview).unwrap_or(preview.len());
     for (start, close) in WROTE {
         let Some(at) = preview.find(close) else {
             continue;

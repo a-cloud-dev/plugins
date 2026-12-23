@@ -104,6 +104,10 @@ pub fn part(message: &str, index: u32) -> Result<Blob> {
     mail::attachment(message, index)
 }
 
+pub fn drawn(message: &str) -> Result<String> {
+    Ok(mail::display(message)?.blocks)
+}
+
 pub fn source(message: &str) -> Result<Blob> {
     mail::source(message)
 }

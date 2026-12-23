@@ -1,9 +1,9 @@
 use acloud::serde_json::json;
 
-use super::{forwarded, from_text, html, quoted, split, text};
+use super::{forwarding, from_text, split, text};
 use crate::mailbox::{Contact, Head, Letter};
 
-fn letter(plain: &str, html: Option<&str>) -> Letter {
+fn letter(plain: &str) -> Letter {
     let lena = Contact {
         name: "Lena Park".to_owned(),
         address: "lena@example.com".to_owned(),
@@ -27,16 +27,14 @@ fn letter(plain: &str, html: Option<&str>) -> Letter {
             labels: Vec::new(),
             folders: Vec::new(),
         },
-        from: lena,
-        to: Vec::new(),
+        from: lena.clone(),
+        to: vec![lena],
         cc: Vec::new(),
         bcc: Vec::new(),
         reply_to: Vec::new(),
         message_id: None,
         text: plain.to_owned(),
-        html: html.map(str::to_owned),
         parts: Vec::new(),
-        cut: false,
     }
 }
 
@@ -57,39 +55,44 @@ fn links_open_and_dangerous_ones_do_not() {
 }
 
 #[test]
-fn formatting_becomes_plain_mail_html() {
+fn a_formatted_text_has_a_plain_version() {
+    let item = |words: &str| {
+        json!({"type": "paragraph", "attrs": {"list": {"kind": "ordered", "level": 0}},
+            "content": [{"type": "text", "text": words}]})
+    };
+    let link = json!([{"type": "link", "attrs": {"href": "https://example.com/plan"}}]);
     let doc = json!({"type": "doc", "content": [
-        {"type": "paragraph", "content": [
-            {"type": "text", "text": "Hi <you>", "marks": [{"type": "bold"}]},
-            {"type": "text", "text": " there", "marks": [{"type": "link", "attrs": {"href": "javascript:x"}}]},
-        ]},
-        {"type": "paragraph", "attrs": {"list": {"kind": "bullet", "level": 0}}, "content": [{"type": "text", "text": "one"}]},
+        {"type": "paragraph", "content": [{"type": "text", "text": "The plan", "marks": link}]},
+        item("one"),
+        item("two"),
     ]});
-    let made = html(&doc);
-    assert!(made.contains("<b>Hi &lt;you&gt;</b> there"));
-    assert!(made.contains("<ul><li>one</li></ul>"));
-    assert!(!made.contains("javascript"));
-    assert!(text(&doc).contains("Hi <you> there"));
-}
-
-#[test]
-fn an_answer_quotes_without_scripts() {
-    let html =
-        "<html><head><title>x</title></head><body><p>Hello</p><script>bad()</script></body></html>";
-    let (plain, rich) = quoted(
-        &letter("Hello\n> older", Some(html)),
-        "On Monday, Lena wrote:",
+    assert_eq!(
+        text(&doc),
+        "The plan <https://example.com/plan>\n\n1. one\n2. two"
     );
-    assert_eq!(plain, "On Monday, Lena wrote:\n> Hello\n>> older");
-    assert!(rich.contains("<p>Hello</p>") && !rich.contains("bad()"));
 }
 
 #[test]
-fn a_forwarded_message_names_its_sender() {
-    let names = ["From", "Date", "Subject", "To", "Cc"];
-    let (plain, rich) = forwarded(&letter("Hello", None), "Forwarded", names, "Monday");
-    assert!(plain.contains("From: Lena Park <lena@example.com>\nDate: Monday"));
-    assert!(rich.contains("Subject: Boat &lt;keys&gt;") && !plain.contains("Cc:"));
+fn a_forwarded_message_says_what_it_was_about() {
+    let names = ["Subject", "To", "Cc"];
+    let whole = forwarding(
+        &from_text("Look"),
+        &letter("Hello"),
+        "Forwarded message",
+        names,
+    );
+    assert_eq!(
+        text(&whole),
+        "Look\n\n---------- Forwarded message ----------\nSubject: Boat <keys>\nTo: Lena Park <lena@example.com>"
+    );
+}
+
+#[test]
+fn the_quote_of_the_cloud_is_split_too() {
+    let words = "Me too!\n\nLena Park <lena@example.com>, 2026-12-22 10:00 UTC:\n> Shall we?";
+    assert_eq!(split(words).0, "Me too!");
+    let flat = "Me too! Lena Park <lena@example.com>, 2026-12-22 10:00 UTC: > Shall we?";
+    assert_eq!(super::lead(flat), "Me too!");
 }
 
 #[test]

@@ -2,7 +2,7 @@ import { AppHeader, Button, Callout, NavAction, NavItem, NavSection, Page, Row, 
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
-import type { Teller } from './act.ts'
+import { TOAST_SECONDS, type Teller } from './act.ts'
 import { count, fill } from './format.ts'
 import { placePath, setupPath } from './paths.ts'
 import { isInbox } from '../state/deeds.ts'
@@ -21,8 +21,7 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
   const late = SPOTS.slice(6)
   const item = (spot: (typeof SPOTS)[number]) => {
     const amount = spot.count?.(frame) ?? 0
-    const name = t(`place.${spot.place}`)
-    return <NavItem key={spot.place} label={amount > 0 ? `${name} (${count(t, amount)})` : name} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
+    return <NavItem key={spot.place} label={t(`place.${spot.place}`)} count={amount > 0 ? amount : undefined} strong={spot.place === 'inbox' && amount > 0} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
   }
   return (
     <NavSection title={t('nav.mail')} action={all ? t('nav.less') : t('nav.more')} onAction={() => setAll(!all)}>
@@ -58,7 +57,7 @@ function Folders({ frame, place, onNew }: Pick<Props, 'frame' | 'place'> & { onN
       {frame.folders
         .filter((folder) => folder.kind === 'folder')
         .map((folder) => (
-          <NavItem key={folder.id} label={folder.unread > 0 ? `${folder.name} (${count(t, folder.unread)})` : folder.name} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
+          <NavItem key={folder.id} label={folder.name} count={folder.unread > 0 ? folder.unread : undefined} icon={icon} to={placePath(`folder:${folder.id}`)} active={place === `folder:${folder.id}`} />
         ))}
     </NavSection>
   )
@@ -90,13 +89,20 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
 export function UndoLine({ teller }: { teller: Teller }) {
   const t = useT()
   const { undo } = teller
-  if (!undo) return null
+  if (!undo || undo.seconds <= TOAST_SECONDS) return null
   return (
     <Row gap={1}>
       <Text size="small">{undo.words}</Text>
       <Button variant="text" onPress={() => void teller.takeBack(undo)}>{t('undo')}</Button>
     </Row>
   )
+}
+
+function Said({ teller }: { teller: Teller }) {
+  const t = useT()
+  const { message, undo } = teller
+  if (message !== '') return <Toast message={message} />
+  return undo ? <Toast key={undo.at} message={undo.words} action={t('undo')} onAction={() => void teller.takeBack(undo)} /> : null
 }
 
 export function Frame({ title, frame, place, here, teller, onCompose, tools, panel, children }: Props) {
@@ -115,7 +121,7 @@ export function Frame({ title, frame, place, here, teller, onCompose, tools, pan
       {children}
       {asked === 'label' ? <LabelDialog labels={frame.labels} here={here} teller={teller} onClose={() => setAsked('')} /> : null}
       {asked === 'folder' ? <FolderDialog here={here} teller={teller} onClose={() => setAsked('')} /> : null}
-      {teller.message === '' ? null : <Toast message={teller.message} />}
+      <Said teller={teller} />
       {panel}
     </Page>
   )

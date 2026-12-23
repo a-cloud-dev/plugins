@@ -1,6 +1,5 @@
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
-use acloud::serde_json::Value;
 
 use crate::category;
 use crate::doc;
@@ -31,13 +30,9 @@ pub struct Attached {
 
 #[data]
 pub struct Body {
-    pub text: Value,
-    pub trimmed: Option<Value>,
     pub files: Vec<Attached>,
     pub reply_to: Vec<Contact>,
     pub bcc: Vec<Contact>,
-    pub rich: bool,
-    pub cut: bool,
     pub unsubscribe: Option<String>,
     pub message_id: String,
 }
@@ -90,23 +85,18 @@ fn attached(message: &str, part: &Part) -> Attached {
     }
 }
 
-fn body(letter: Letter) -> Body {
-    let (own, quoted) = doc::split(&letter.text);
-    Body {
-        text: doc::from_text(own),
-        trimmed: (!quoted.trim().is_empty()).then(|| doc::from_text(quoted)),
+fn body(letter: Letter) -> Result<Body> {
+    Ok(Body {
         files: letter
             .parts
             .iter()
             .map(|part| attached(&letter.head.id, part))
             .collect(),
-        unsubscribe: subscriptions::way_out(&letter),
-        rich: letter.html.is_some(),
-        cut: letter.cut,
+        unsubscribe: subscriptions::way_out(&letter)?,
         message_id: letter.message_id.unwrap_or_default(),
         reply_to: letter.reply_to,
         bcc: letter.bcc,
-    }
+    })
 }
 
 fn kind_of(sight: &Sight<'_>, head: &Head) -> Kind {
@@ -138,8 +128,13 @@ fn opened(sight: &Sight<'_>, heads: &[Head], more: &[String]) -> Vec<String> {
     ids
 }
 
-fn message(sight: &Sight<'_>, blocks: &[Filter], head: Head, letter: Option<Letter>) -> Message {
-    Message {
+fn message(
+    sight: &Sight<'_>,
+    blocks: &[Filter],
+    head: Head,
+    letter: Option<Letter>,
+) -> Result<Message> {
+    Ok(Message {
         from: Contact {
             name: people::shown(&head.sender, &head.address),
             address: head.address.clone(),
@@ -159,9 +154,9 @@ fn message(sight: &Sight<'_>, blocks: &[Filter], head: Head, letter: Option<Lett
             .any(|one| filters::is_blocked(one, &head.address)),
         preview: doc::lead(&head.preview).to_owned(),
         labels: head.labels,
-        body: letter.map(body),
+        body: letter.map(body).transpose()?,
         id: head.id,
-    }
+    })
 }
 
 pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Conversation>> {
@@ -197,7 +192,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         }
         let place = letters.iter().position(|letter| letter.head.id == head.id);
         let letter = place.map(|place| letters.swap_remove(place));
-        messages.push(message(sight, &blocks, head, letter));
+        messages.push(message(sight, &blocks, head, letter)?);
     }
     Ok(Some(Conversation {
         id: talk.to_owned(),

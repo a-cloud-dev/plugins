@@ -23,21 +23,19 @@ fn the_inbox_lists_the_newest_first_with_counts() {
 }
 
 #[test]
-fn a_conversation_shows_its_text_and_trims_what_was_quoted() {
+fn a_forwarded_message_says_what_it_was_about() {
     let mut post = Post::start();
-    let words = "Yes, https://example.com/plan works.\n\nOn Monday, Ada wrote:\n> Does it?";
-    let id = post.arrive("lena@example.com", "Plan", words);
+    let id = post.arrive("lena@example.com", "Plan", "Shall we?");
+    let mut passed = letter("a", "tom@example.net", "Fwd: Plan", "Look.");
+    passed["quote"] = acloud::serde_json::json!({"message": id, "forward": true});
+    post.ask("/send", passed);
+    post.app.stand_ins().mail.send_waiting();
 
-    let open = post.page(&format!("/?open={id}"))["open"].clone();
+    let sent = post.page("/?in=sent")["list"]["rows"][0].clone();
 
-    let body = &open["messages"][0]["body"];
-    let link = &body["text"]["content"][0]["content"][1];
-    assert_eq!(
-        link["marks"][0]["attrs"]["href"],
-        "https://example.com/plan"
-    );
-    assert!(body["trimmed"].to_string().contains("Does it?"));
-    assert!(!body["text"].to_string().contains("Does it?"));
+    let preview = sent["preview"].as_str().unwrap();
+    assert!(preview.starts_with("Look."), "{preview}");
+    assert!(preview.contains("Subject: Plan"), "{preview}");
 }
 
 #[test]
@@ -45,7 +43,7 @@ fn an_answer_joins_the_conversation() {
     let mut post = Post::start();
     let id = post.arrive("lena@example.com", "Plan", "Shall we?");
     let mut answer = letter("a", "lena@example.com", "Re: Plan", "We shall.");
-    answer["quote"] = acloud::serde_json::json!({"message": id, "answers": id, "when": "Monday"});
+    answer["quote"] = acloud::serde_json::json!({"message": id, "answers": id});
     post.ask("/send", answer);
     post.app.stand_ins().mail.send_waiting();
 

@@ -57,7 +57,6 @@ export const actsDe = {
   'keys.some': 'Ungelesene auswählen, markierte',
   'keys.answer': 'Antworten, allen antworten, weiterleiten',
   'keys.read': 'Als gelesen markieren, als ungelesen',
-  'keys.note': 'Tasten mit *, #, ! und Umschalt wirken, solange die Liste aktiv ist.',
 }
 
 export const settingsDe = {

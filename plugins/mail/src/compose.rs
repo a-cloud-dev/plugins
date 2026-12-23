@@ -11,7 +11,6 @@ use crate::people::{Me, is_address};
 use crate::prefs;
 use crate::tables::{NewWriting, Writing};
 
-const FONT: &str = "font-family:Arial,Helvetica,sans-serif;font-size:14px";
 const MOST_PEOPLE: usize = 100;
 const MOST_FILES: usize = 20;
 
@@ -31,8 +30,6 @@ pub struct Quote {
     pub message: String,
     #[serde(default)]
     pub forward: bool,
-    #[serde(default)]
-    pub when: String,
     #[serde(default)]
     pub answers: String,
 }
@@ -91,31 +88,19 @@ pub struct Draft {
     pub talk: String,
 }
 
-fn quoted(quote: &Quote) -> Result<(String, String)> {
-    if quote.message.is_empty() {
-        return Ok(Default::default());
+fn whole(written: &Written) -> Result<Value> {
+    let quote = &written.quote;
+    if quote.message.is_empty() || !quote.forward {
+        return Ok(written.body.clone());
     }
     let letter = mailbox::letter(&quote.message)?;
-    if quote.forward {
-        let title = say("Forwarded message", "Weitergeleitete Nachricht");
-        let names = [
-            say("From", "Von"),
-            say("Date", "Datum"),
-            say("Subject", "Betreff"),
-            say("To", "An"),
-            say("Cc", "Cc"),
-        ];
-        return Ok(doc::forwarded(&letter, title, names, &quote.when));
-    }
-    let from = match letter.from.name.is_empty() {
-        true => letter.from.address.clone(),
-        false => format!("{} <{}>", letter.from.name, letter.from.address),
-    };
-    let introduction = match crate::language::german() {
-        true => format!("Am {} schrieb {from}:", quote.when),
-        false => format!("On {}, {from} wrote:", quote.when),
-    };
-    Ok(doc::quoted(&letter, &introduction))
+    let title = say("Forwarded message", "Weitergeleitete Nachricht");
+    let names = [say("Subject", "Betreff"), say("To", "An"), "Cc"];
+    Ok(doc::forwarding(&written.body, &letter, title, names))
+}
+
+fn named(id: &str) -> Option<String> {
+    (!id.is_empty()).then(|| id.to_owned())
 }
 
 fn drive(ids: &[String]) -> Result<Vec<Blob>> {
@@ -133,17 +118,7 @@ fn outbound(written: &Written) -> Result<(Outbound, Vec<Kept>)> {
             "Eine Nachricht hat höchstens 20 Anhänge.",
         ));
     }
-    let (quote_text, quote_html) = quoted(&written.quote)?;
-    let mut text = doc::text(&written.body);
-    let mut html = format!("<div style=\"{FONT}\">{}</div>", doc::html(&written.body));
-    if !quote_text.is_empty() {
-        text = format!("{text}\n\n{quote_text}");
-        html = format!("{html}<br>{quote_html}");
-    }
-    let answers = match written.quote.answers.is_empty() {
-        true => None,
-        false => Some(written.quote.answers.clone()),
-    };
+    let body = whole(written)?;
     let mut listed = written.kept.clone();
     listed.extend(files.iter().map(|file| Kept {
         message: String::new(),
@@ -157,9 +132,10 @@ fn outbound(written: &Written) -> Result<(Outbound, Vec<Kept>)> {
         cc: written.cc.clone(),
         bcc: written.bcc.clone(),
         subject: written.subject.trim().to_owned(),
-        text,
-        html,
-        answers,
+        text: doc::text(&body),
+        document: body.to_string(),
+        quotes: named(&written.quote.message),
+        answers: named(&written.quote.answers),
         files,
         taken: written
             .kept
