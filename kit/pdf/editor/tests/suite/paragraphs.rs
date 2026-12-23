@@ -130,3 +130,52 @@ fn a_justified_paragraph_stays_justified() {
     desk.undo().unwrap();
     assert_eq!(blocks(&mut desk)[0]["text"], whole);
 }
+
+#[test]
+fn a_justified_paragraph_that_grows_leaves_the_next_one_alone() {
+    let below = "BT /F1 11 Tf 72 532 Td (Short words at the end.) Tj ET\n";
+    let lines: String = ROWS
+        .iter()
+        .enumerate()
+        .map(|(at, text)| format!("BT /F1 11 Tf 72 {} Td ({text}) Tj ET\n", 700 - at * 16))
+        .collect();
+    let mut desk = desk(one_page(stream(&format!("{lines}{below}"))));
+    let whole = ROWS.join(" ");
+    let even = |desk: &mut Desk, text: &str| {
+        act(
+            desk,
+            json!({ "on": "content", "do": "text", "page": 0, "block": 0, "text": text, "letters": { "align": "justify", "width": 344.0 } }),
+        );
+    };
+    even(&mut desk, &whole);
+    let longer = format!("Three more words. Three more words. Boats and gates again. {whole}");
+    even(&mut desk, &longer);
+
+    let after = blocks(&mut desk);
+    let all: Vec<&str> = after
+        .iter()
+        .map(|block| block["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(all.join("\n"), format!("{longer}\nShort words at the end."));
+    assert!((after[0]["box"][2].as_f64().unwrap() - 344.0).abs() < 0.5);
+}
+
+#[test]
+fn a_line_break_in_a_justified_paragraph_is_not_refused() {
+    let mut desk = desk(one_page(rows(&ROWS, 16)));
+    let whole = ROWS.join(" ");
+    act(
+        &mut desk,
+        json!({ "on": "content", "do": "text", "page": 0, "block": 0, "text": whole, "letters": { "align": "justify" } }),
+    );
+    let broken = whole.replacen("close. If", "close.\nIf", 1);
+
+    write(&mut desk, &broken);
+
+    let after = blocks(&mut desk);
+    let all: Vec<&str> = after
+        .iter()
+        .map(|block| block["text"].as_str().unwrap())
+        .collect();
+    assert_eq!(all.join("\n"), broken);
+}

@@ -1,12 +1,13 @@
 use crate::answers;
 use crate::desk::Desk;
 use pdfcraft_engine::{BlockStyle, Edit, TextAlign, TextBlock, TextLine};
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 const CLOSE: f64 = 0.35;
 const NEARLY_FULL: f64 = 0.25;
 const EVEN: f64 = 1.0;
 const NEAR: f64 = 3.0;
+const LOOSE: f64 = 1.15;
 const BULLETS: [char; 6] = ['-', '–', '—', '•', '▪', '*'];
 
 fn begins_a_point(row: &str) -> bool {
@@ -126,12 +127,15 @@ struct Frame {
 }
 
 #[derive(Default)]
-pub(crate) struct Frames(RefCell<Vec<Frame>>);
+pub(crate) struct Frames {
+    known: RefCell<Vec<Frame>>,
+    evened: Cell<bool>,
+}
 
 impl Frames {
     fn width(&self, page: usize, rect: [f64; 4]) -> f64 {
         let own = rect[2] - rect[0];
-        let mut frames = self.0.borrow_mut();
+        let mut frames = self.known.borrow_mut();
         let known = frames.iter().find(|frame| {
             frame.page == page
                 && (frame.left - rect[0]).abs() < EVEN
@@ -168,6 +172,7 @@ impl Desk {
         block: usize,
         mut style: BlockStyle,
     ) -> Result<BlockStyle, String> {
+        self.frames.evened.set(false);
         let document = self.document()?;
         let blocks = document.text_blocks(page);
         let Some(block) = blocks.get(block) else {
@@ -188,11 +193,13 @@ impl Desk {
         }
         if style.align.is_none() && justified(&rows, block.rect[2]) {
             style.align = Some(TextAlign::Justify);
+            self.frames.evened.set(true);
         }
         Ok(style)
     }
 
     pub(crate) fn written(&mut self, edit: Edit) -> Result<(), String> {
+        let guessed = self.frames.evened.take();
         let Edit::EditTextBlock {
             page,
             block,
@@ -202,49 +209,79 @@ impl Desk {
         else {
             return self.apply(edit);
         };
-        if style.align != Some(TextAlign::Justify) || style.underline.is_some() {
+        if style.align != Some(TextAlign::Justify) {
             return self.apply(edit);
         }
-        let (page, block, text) = (*page, *block, text.clone());
-        let evened = BlockStyle {
-            align: style.align,
-            width: style.width,
-            ..BlockStyle::default()
+        if self.evened(*page, *block, &edit, text)? {
+            return Ok(());
+        }
+        let ragged = Edit::EditTextBlock {
+            page: *page,
+            block: *block,
+            text: text.clone(),
+            style: BlockStyle {
+                align: None,
+                ..style.clone()
+            },
         };
-        let plain = BlockStyle {
-            align: Some(TextAlign::Left),
-            ..style.clone()
+        match self.apply(edit) {
+            Err(_) if guessed => self.apply(ragged),
+            done => done,
+        }
+    }
+
+    fn evened(
+        &mut self,
+        page: usize,
+        block: usize,
+        edit: &Edit,
+        text: &str,
+    ) -> Result<bool, String> {
+        let document = self.document()?;
+        let blocks = document.text_blocks(page);
+        let Some(held) = blocks.get(block) else {
+            return Ok(false);
         };
-        let step = |style| Edit::EditTextBlock {
+        let loose = Edit::EditTextBlock {
             page,
             block,
-            text: text.clone(),
-            style,
+            text: flowing(held, &document.text_lines(page)),
+            style: BlockStyle {
+                align: Some(TextAlign::Left),
+                width: Some((held.rect[2] - held.rect[0]) * LOOSE),
+                ..BlockStyle::default()
+            },
         };
-        let count = self.document()?.text_blocks(page).len();
-        self.apply(Edit::Batch {
+        let wanted = letters(blocks.iter().enumerate().map(|(at, held)| {
+            if at == block {
+                text
+            } else {
+                held.editor_text.as_str()
+            }
+        }));
+        let both = Edit::Batch {
             label: "text".into(),
-            edits: vec![step(plain), step(evened)],
-        })?;
-        if self.reads(page, block, count, &text)? {
-            return Ok(());
+            edits: vec![loose, edit.clone()],
+        };
+        if self.apply(both).is_err() {
+            return Ok(false);
+        }
+        let blocks = self.document()?.text_blocks(page);
+        if letters(blocks.iter().map(|held| held.editor_text.as_str())) == wanted {
+            return Ok(true);
         }
         self.session
             .undo(self.doc)
             .map_err(|error| answers::trouble(&error))?;
-        self.apply(edit)
+        Ok(false)
     }
+}
 
-    fn reads(&self, page: usize, block: usize, count: usize, text: &str) -> Result<bool, String> {
-        let blocks = self.document()?.text_blocks(page);
-        let letters = |text: &str| -> String {
-            text.chars()
-                .filter(|letter| !letter.is_whitespace())
-                .collect()
-        };
-        Ok(blocks.len() == count
-            && blocks
-                .get(block)
-                .is_some_and(|block| letters(&block.editor_text) == letters(text)))
-    }
+fn letters<'text>(texts: impl Iterator<Item = &'text str>) -> Vec<char> {
+    let mut letters: Vec<char> = texts
+        .flat_map(str::chars)
+        .filter(|letter| !letter.is_whitespace())
+        .collect();
+    letters.sort_unstable();
+    letters
 }
