@@ -1,26 +1,11 @@
-import { CopyIcon } from 'lucide-react'
 import { Properties, Property } from '@/ui/kit'
 import type { Participant, ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
-import { alertLabel } from './alerts'
-import { copyText } from './copy'
-import { piecesOf } from './links'
-
-function Linked({ text }: { text: string }) {
-  const { t } = useEnv()
-  return piecesOf(text).map((piece, index) =>
-    piece.isLink ? (
-      <button key={index} type="button" title={t('cal.copyLink')} aria-label={`${t('cal.copyLink')}: ${piece.text}`} onClick={() => copyText(piece.text, t)} className="cursor-pointer rounded-sm text-left break-all text-primary underline underline-offset-2 outline-none focus-visible:ring-2 focus-visible:ring-ring/40">
-        {piece.text}
-        <CopyIcon className="ml-1 inline size-3" aria-hidden />
-      </button>
-    ) : (
-      <span key={index}>{piece.text}</span>
-    ),
-  )
-}
+import { reminderText } from '../state/reminders'
+import { richOf } from '../text/rich'
+import { Linked, RichView } from '../text/RichView'
 
 function Guest({ participant }: { participant: Participant }) {
   const { t } = useEnv()
@@ -52,8 +37,10 @@ function Guests({ guests }: { guests: readonly Participant[] }) {
 }
 
 export function EventDetails({ occurrence, calendarName }: { occurrence: Occurrence; calendarName: string }) {
-  const { t } = useEnv()
+  const env = useEnv()
+  const { t } = env
   const { fields } = occurrence
+  const rich = richOf(fields)
   const links = Object.values(fields.links)
   return (
     <Properties>
@@ -61,11 +48,11 @@ export function EventDetails({ occurrence, calendarName }: { occurrence: Occurre
       <Guests guests={Object.values(fields.participants)} />
       {fields.description ? (
         <Property label={t('cal.description')}>
-          <span className="max-h-40 min-w-0 overflow-y-auto break-words whitespace-pre-wrap"><Linked text={fields.description} /></span>
+          <span className="max-h-40 min-w-0 overflow-y-auto break-words whitespace-pre-wrap">{rich === null ? <Linked text={fields.description} /> : <RichView html={rich} />}</span>
         </Property>
       ) : null}
       {links.length > 0 ? <Property label={t('cal.links')}><span className="flex min-w-0 flex-col items-start">{links.map((link) => <Linked key={link.href} text={link.href} />)}</span></Property> : null}
-      {fields.alerts.length > 0 ? <Property label={t('cal.notification')}>{fields.alerts.map(({ minutesBefore }) => alertLabel(minutesBefore, t)).join(', ')}</Property> : null}
+      {fields.alerts.length > 0 ? <Property label={t('cal.notification')}>{fields.alerts.map(({ minutesBefore }) => reminderText(minutesBefore, occurrence.allDay, env)).join(', ')}</Property> : null}
       {fields.freeBusyStatus === 'free' ? <Property label={t('cal.status')}>{t('cal.free')}</Property> : null}
       {fields.privacy === 'public' ? null : <Property label={t('cal.visibility')}>{t(`cal.visibility.${fields.privacy}`)}</Property>}
       <Property label={t('cal.calendar')}>{calendarName}</Property>

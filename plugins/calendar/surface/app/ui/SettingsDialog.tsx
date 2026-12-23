@@ -1,65 +1,52 @@
 import { useReducer, type ReactNode } from 'react'
+import { PlusIcon, XIcon } from 'lucide-react'
 import type { CalendarSettings } from '@/host/api'
 import { notifyError } from '@/ui/hooks/snackbar'
-import { Button } from '@/ui/Button'
-import { Checkbox, Switch } from '@/ui/Fields'
+import { Button, IconButton } from '@/ui/Button'
+import { Switch } from '@/ui/Fields'
 import { Dialog } from '@/ui/Dialog'
+import { Section } from '@/ui/Section'
+import { Combobox } from '@/ui/kit'
 import { Select } from '@/ui/kit/Select'
 import { settingsApi } from '../data/settings'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER } from '../state/range'
-import { alertLabel } from './alerts'
+import { reminderText, usualMinutes } from '../state/reminders'
+import { isWorkable } from '../state/work'
+import { zoneOptions } from '../state/zones'
+import { WorkHours } from './WorkHours'
 
 type Props = { settings: CalendarSettings; zones: readonly string[]; onSaved: (settings: CalendarSettings) => void; onClose: () => void }
+type Part = { draft: CalendarSettings; patch: (change: Partial<CalendarSettings>) => void }
 
-const DAYS = [1, 2, 3, 4, 5, 6, 7]
 const REMINDERS = [null, 0, 5, 10, 15, 30, 60, 1440]
+const LENGTHS = [10, 15, 20, 30, 45, 60, 90, 120, 180]
+const MOST_CLOCKS = 10
+const WIDTH = 220
 const merge = (state: CalendarSettings, change: Partial<CalendarSettings>): CalendarSettings => ({ ...state, ...change })
 
-function Row({ label, children }: { label: string; children: ReactNode }) {
+function Row({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex min-h-row items-center justify-between gap-3 border-b border-border py-1 last:border-b-0">
-      <span className="min-w-0 flex-1 text-sm">{label}</span>
-      <div className="flex w-50 max-w-1/2 shrink-0 justify-end">{children}</div>
+      <span className="min-w-0 flex-1 text-sm">
+        {label}
+        {hint ? <span className="block text-xs text-muted-foreground">{hint}</span> : null}
+      </span>
+      <div className="flex max-w-1/2 shrink-0 justify-end">{children}</div>
     </div>
   )
 }
 
-export function SettingsDialog({ settings, zones, onSaved, onClose }: Props) {
+function Looks({ draft, patch }: Part) {
   const { t, fmt } = useEnv()
-  const [draft, patch] = useReducer(merge, settings)
-  const day = (iso: number) => fmt.weekdayLong(iso + 3)
-  const times = Array.from({ length: 49 }, (_, i) => i * 30)
-  const time = (minutes: number) => fmt.hourLabelIn(Date.UTC(2024, 0, 1, 0, minutes), 'UTC')
-  const save = () => {
-    settingsApi.save(draft).then((saved) => {
-      onSaved(saved)
-      onClose()
-    }, () => notifyError(t('cal.toast.failed')))
-  }
-  const toggleDay = (iso: number, on: boolean) => patch({ workDays: DAYS.filter((candidate) => (candidate === iso ? on : draft.workDays.includes(candidate))) })
   return (
-    <Dialog
-      open
-      onOpenChange={(open) => (open ? undefined : onClose())}
-      title={t('cal.settings.title')}
-      width={480}
-      focusFirstField={false}
-      actions={
-        <>
-          <Button onClick={onClose}>{t('cal.cancel')}</Button>
-          <Button variant="filled" disabled={draft.workStart >= draft.workEnd} onClick={save}>
-            {t('cal.save')}
-          </Button>
-        </>
-      }
-    >
-      <div className="flex flex-col">
+    <Section title={t('cal.settings.looks')}>
+      <div>
         <Row label={t('cal.settings.defaultView')}>
-          <Select field label={t('cal.settings.defaultView')} value={draft.defaultView} width={200} options={VIEW_ORDER.map((view) => ({ value: view, label: t(`cal.view.${view}`) }))} onChange={(defaultView) => patch({ defaultView })} />
+          <Select field label={t('cal.settings.defaultView')} value={draft.defaultView} width={WIDTH} options={VIEW_ORDER.map((view) => ({ value: view, label: t(`cal.view.${view}`) }))} onChange={(defaultView) => patch({ defaultView })} />
         </Row>
         <Row label={t('cal.settings.weekStart')}>
-          <Select field label={t('cal.settings.weekStart')} value={String(draft.weekStart)} width={200} options={[1, 6, 7].map((iso) => ({ value: String(iso), label: day(iso) }))} onChange={(value) => patch({ weekStart: Number(value) })} />
+          <Select field label={t('cal.settings.weekStart')} value={String(draft.weekStart)} width={WIDTH} options={[1, 6, 7].map((iso) => ({ value: String(iso), label: fmt.weekdayLong(iso + 3) }))} onChange={(value) => patch({ weekStart: Number(value) })} />
         </Row>
         <Row label={t('cal.settings.weekends')}>
           <Switch label={t('cal.settings.weekends')} checked={draft.showWeekends} onChange={(showWeekends) => patch({ showWeekends })} />
@@ -67,30 +54,90 @@ export function SettingsDialog({ settings, zones, onSaved, onClose }: Props) {
         <Row label={t('cal.settings.weekNumbers')}>
           <Switch label={t('cal.settings.weekNumbers')} checked={draft.showWeekNumbers} onChange={(showWeekNumbers) => patch({ showWeekNumbers })} />
         </Row>
-        <Row label={t('cal.settings.workStart')}>
-          <Select field label={t('cal.settings.workStart')} value={String(draft.workStart)} width={200} options={times.slice(0, 48).map((minutes) => ({ value: String(minutes), label: time(minutes) }))} onChange={(value) => patch({ workStart: Number(value) })} />
+      </div>
+    </Section>
+  )
+}
+
+function Events({ draft, patch }: Part) {
+  const env = useEnv()
+  const { t } = env
+  return (
+    <Section title={t('cal.settings.events')}>
+      <div>
+        <Row label={t('cal.settings.length')}>
+          <Select field label={t('cal.settings.length')} value={String(draft.eventMinutes)} width={WIDTH} options={LENGTHS.map((minutes) => ({ value: String(minutes), label: t('cal.minutes', { n: minutes }) }))} onChange={(value) => patch({ eventMinutes: Number(value) })} />
         </Row>
-        <Row label={t('cal.settings.workEnd')}>
-          <Select field label={t('cal.settings.workEnd')} value={String(draft.workEnd)} width={200} options={times.slice(1).map((minutes) => ({ value: String(minutes), label: minutes === 1440 ? time(0) : time(minutes) }))} onChange={(value) => patch({ workEnd: Number(value) })} />
+        <Row label={t('cal.settings.quick')} hint={t('cal.settings.quickHint', { minutes: usualMinutes({ ...draft, quickMeetings: true }) })}>
+          <Switch label={t('cal.settings.quick')} checked={draft.quickMeetings} onChange={(quickMeetings) => patch({ quickMeetings })} />
         </Row>
-        <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border py-2" role="group" aria-label={t('cal.settings.workDays')}>
-          {DAYS.map((iso) => (
-            <Checkbox key={iso} label={fmt.weekdayShort(iso + 3)} checked={draft.workDays.includes(iso)} onChange={(event) => toggleDay(iso, event.target.checked)} />
-          ))}
-        </div>
-        <Row label={t('cal.zone.second')}>
-          <Select field label={t('cal.zone.second')} value={draft.secondZone ?? ''} width={200} options={[{ value: '', label: t('cal.zone.none') }, ...zones.map((zone) => ({ value: zone, label: zone }))]} onChange={(value) => patch({ secondZone: value === '' ? null : value })} />
-        </Row>
-        <Row label={t('cal.settings.reminder')}>
+        <Row label={t('cal.settings.reminder')} hint={t('cal.settings.reminderHint')}>
           <Select
             field
             label={t('cal.settings.reminder')}
             value={String(draft.defaultReminder ?? '')}
-            width={200}
-            options={REMINDERS.map((minutes) => ({ value: String(minutes ?? ''), label: minutes === null ? t('cal.settings.reminderNone') : alertLabel(minutes, t) }))}
+            width={WIDTH}
+            options={REMINDERS.map((minutes) => ({ value: String(minutes ?? ''), label: minutes === null ? t('cal.settings.reminderNone') : reminderText(minutes, false, env) }))}
             onChange={(value) => patch({ defaultReminder: value === '' ? null : Number(value) })}
           />
         </Row>
+      </div>
+    </Section>
+  )
+}
+
+function Zones({ draft, patch }: Part) {
+  const { t, fmt, locale, now } = useEnv()
+  const options = zoneOptions(now, locale, fmt)
+  const next = options.find(({ value }) => !draft.clocks.includes(value))
+  const add = draft.clocks.length < MOST_CLOCKS && next ? <IconButton small icon={PlusIcon} label={t('cal.clocks.add')} onClick={() => patch({ clocks: [...draft.clocks, next.value] })} /> : null
+  return (
+    <>
+      <Section title={t('cal.settings.zones')}>
+        <Row label={t('cal.zone.second')}>
+          <Combobox label={t('cal.zone.second')} value={draft.secondZone ?? ''} width={WIDTH} options={[{ value: '', label: t('cal.zone.none'), text: t('cal.zone.none') }, ...options]} onChange={(value) => patch({ secondZone: value === '' ? null : value })} />
+        </Row>
+      </Section>
+      <Section title={t('cal.clocks')} hint={t('cal.clocks.hint')} actions={add}>
+        <ul className="flex flex-col gap-1">
+          {draft.clocks.map((zone, at) => (
+            <li key={zone} className="flex items-center gap-1">
+              <div className="min-w-0 flex-1"><Combobox label={t('cal.clocks.city')} width="100%" value={zone} options={options} onChange={(value) => patch({ clocks: [...new Set(draft.clocks.map((held, index) => (index === at ? value : held)))] })} /></div>
+              <IconButton small icon={XIcon} label={t('cal.clocks.remove')} onClick={() => patch({ clocks: draft.clocks.filter((held) => held !== zone) })} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+    </>
+  )
+}
+
+export function SettingsDialog({ settings, onSaved, onClose }: Props) {
+  const { t } = useEnv()
+  const [draft, patch] = useReducer(merge, settings)
+  const save = () => {
+    settingsApi.save(draft).then((saved) => {
+      onSaved(saved)
+      onClose()
+    }, () => notifyError(t('cal.toast.failed')))
+  }
+  const isFine = isWorkable(draft.work)
+  const actions = (
+    <>
+      <Button onClick={onClose}>{t('cal.cancel')}</Button>
+      <Button variant="filled" disabled={!isFine} onClick={save}>{t('cal.save')}</Button>
+    </>
+  )
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={t('cal.settings.title')} width={600} fullOnPhone focusFirstField={false} actions={actions}>
+      <div className="flex flex-col gap-6">
+        <Looks draft={draft} patch={patch} />
+        <Events draft={draft} patch={patch} />
+        <Section title={t('cal.settings.work')} hint={t('cal.settings.workHint')}>
+          <WorkHours work={draft.work} onChange={(work) => patch({ work })} />
+          {isFine ? null : <p role="alert" className="text-sm text-destructive">{t('cal.work.wrong')}</p>}
+        </Section>
+        <Zones draft={draft} patch={patch} />
       </div>
     </Dialog>
   )

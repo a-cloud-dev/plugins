@@ -6,7 +6,7 @@ import type { Participant } from '../engine/model'
 import { entriesOf, scheduleView } from './schedule'
 import type { CalendarSettings } from '@/host/api'
 
-const SETTINGS: CalendarSettings = { weekStart: 1, showWeekends: true, showWeekNumbers: false, workStart: 540, workEnd: 1020, workDays: [1, 2, 3, 4, 5], secondZone: null, defaultReminder: null, defaultView: 'week' }
+const SETTINGS: CalendarSettings = { weekStart: 1, showWeekends: true, showWeekNumbers: false, work: [], secondZone: null, clocks: [], defaultReminder: null, reminders: {}, eventMinutes: 60, quickMeetings: false, compact: false, defaultView: 'week' }
 
 const t = (key: string) => key
 

@@ -8,6 +8,7 @@ const MAX_RULES: usize = 10;
 const MAX_PEOPLE: usize = 500;
 const MAX_ALERTS: usize = 20;
 const MAX_LINKS: usize = 50;
+const ALERT_SPAN: i32 = 40_320;
 
 pub(super) fn check_text(label: &'static str, text: &str) -> Result<()> {
     if text.len() > MAX_TEXT || text.contains('\0') {
@@ -32,6 +33,14 @@ pub(super) fn check_patch(patch: &EventPatch) -> Result<()> {
     ] {
         check_text(label, text.as_deref().unwrap_or_default())?;
     }
+    check_text(
+        "richDescription",
+        patch
+            .rich_description
+            .as_ref()
+            .and_then(|text| text.as_deref())
+            .unwrap_or_default(),
+    )?;
     if let Some(start) = &patch.start {
         parse_local(start)?;
     }
@@ -66,6 +75,13 @@ pub(super) fn check_patch(patch: &EventPatch) -> Result<()> {
             .is_some_and(|links| links.len() > MAX_LINKS)
     {
         return Err(invalid("alerts", "too many alerts or links"));
+    }
+    if patch.alerts.as_ref().is_some_and(|alerts| {
+        alerts
+            .iter()
+            .any(|alert| !(-1440..=ALERT_SPAN).contains(&alert.minutes_before))
+    }) {
+        return Err(invalid("alerts", "an alert is too far from the event"));
     }
     if patch.links.as_ref().is_some_and(|links| {
         links

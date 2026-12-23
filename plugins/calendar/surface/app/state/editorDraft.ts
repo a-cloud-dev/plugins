@@ -2,6 +2,7 @@ import { isMe } from '../engine/identity'
 import type { CalendarInfo, EventFields, EventKind, EventPatch, FreeBusyStatus, Link, Participant, Privacy, RecurrenceRule } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { formatDuration, formatLocal, formatLocalDate, MS_DAY, MS_MINUTE, parseLocal, zoneTable } from '../engine/time'
+import { plainOf, richOf } from '../text/rich'
 import type { Interval } from '@/ui/schedule/machine'
 import { choiceForRule, type RepeatChoice } from './repeat'
 
@@ -21,6 +22,7 @@ export type EditorDraft = {
   recurrenceRule?: RecurrenceRule
   location: string
   description: string
+  rich: string | null
   busy: FreeBusyStatus
   kind: EventKind
   guests: Guest[]
@@ -57,6 +59,7 @@ export function draftFromInterval(interval: Interval, calendarId: string, title:
     repeat: 'none',
     location: '',
     description: '',
+    rich: null,
     busy: 'busy',
     kind: 'event',
     guests,
@@ -86,6 +89,7 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
   const zone = occurrence.zone === displayZone ? null : occurrence.zone
   const base = draftFromInterval(intervalIn(occurrence, zone ?? displayZone), occurrence.calendarId, occurrence.title, guests)
   const rule = source.recurrenceRules[0]
+  const rich = richOf(fields)
   return {
     ...base,
     occurrenceId: occurrence.id,
@@ -93,7 +97,8 @@ export function draftFromOccurrence(occurrence: Occurrence, displayZone: string)
     repeat: rule ? choiceForRule(rule, base.startDate) : 'none',
     recurrenceRule: rule,
     location: fields.location,
-    description: fields.description,
+    description: rich === null ? fields.description : plainOf(rich),
+    rich,
     busy: fields.freeBusyStatus,
     kind: fields.kind,
     alerts: fields.alerts.map((alert) => alert.minutesBefore),
@@ -166,6 +171,7 @@ export function fieldsOf(draft: EditorDraft, displayZone: string, previous: Reco
     title: draft.title.trim(),
     location: draft.location.trim(),
     description: draft.description,
+    richDescription: draft.rich !== null && plainOf(draft.rich) === draft.description ? draft.rich : null,
     freeBusyStatus: draft.busy,
     kind: draft.kind,
     privacy: draft.privacy,

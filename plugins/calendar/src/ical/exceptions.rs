@@ -29,6 +29,7 @@ fn inherited(wanted: &EventPatch, own: &EventPatch, start: &str) -> EventPatch {
     EventPatch {
         title: unless_own(&wanted.title, &own.title),
         description: unless_own(&wanted.description, &own.description),
+        rich_description: unless_own(&wanted.rich_description, &own.rich_description),
         location: unless_own(&wanted.location, &own.location),
         start: times.map(|_| start.to_owned()),
         time_zone: times.and_then(|patch| unless_own(&patch.time_zone, &own.time_zone)),

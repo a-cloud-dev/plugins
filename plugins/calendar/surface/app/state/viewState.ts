@@ -19,7 +19,7 @@ export type ViewState = {
   anchorDay: number
   selectedId: string | null
   popover: (Anchor & { occurrenceId: string; side?: 'left' | 'right' }) | null
-  quick: (Anchor & { interval: Interval; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; side: 'left' | 'right' }) | null
+  quick: (Anchor & { interval: Interval; minutes: number; title: string; description?: string; calendarId: string; people: string[]; extraGuests?: Guest[]; side: 'left' | 'right' }) | null
   editor: EditorDraft | null
   editorBase: EditorDraft | null
   scope: PendingEdit | null

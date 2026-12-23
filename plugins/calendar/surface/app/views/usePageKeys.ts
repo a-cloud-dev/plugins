@@ -2,6 +2,7 @@ import type { Dispatch } from 'react'
 import { useHotkeys } from '@/ui/hooks/useHotkeys'
 import { draftFromOccurrence } from '../state/editorDraft'
 import type { CalendarEnv } from '../state/env'
+import { usualMinutes } from '../state/reminders'
 import { stepAnchor, viewOfKey } from '../state/range'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { createActions } from './pageActions'
@@ -27,7 +28,7 @@ export function usePageKeys({ env, view, dispatch, model, actions, centre, onGot
   }
   const create = () => {
     const start = (model.days.includes(model.today) ? model.today : view.anchorDay) * 1440 + 9 * 60
-    actions.openQuick({ start, end: start + 60, allDay: false }, centre())
+    actions.openQuick({ start, end: start + usualMinutes(env.prefs), allDay: false }, centre())
   }
   const edit = () => {
     const occurrence = selected()

@@ -4,10 +4,6 @@ import type { BusyInterval, Person, WorkingHours } from '../engine/model'
 
 const OFFICE: WorkingHours = { 1: [[540, 1020]], 2: [[540, 1020]], 3: [[540, 1020]], 4: [[540, 1020]], 5: [[540, 1020]] }
 
-export function workingHoursOf(days: readonly number[], start: number, end: number): WorkingHours {
-  return Object.fromEntries(days.map((day) => [day, [[start, end] as const]]))
-}
-
 export function hueOf(id: string): number {
   return [...id].reduce((sum, letter) => (sum * 31 + letter.charCodeAt(0)) % 997, 7)
 }

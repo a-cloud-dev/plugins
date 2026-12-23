@@ -1,21 +1,19 @@
 import type { CalendarSettings } from '@/host/api'
 
-export type CalendarPrefs = {
-  showWeekends: boolean
-  showWeekNumbers: boolean
+export type CalendarPrefs = CalendarSettings & {
   workStart: number
   workEnd: number
   workDays: readonly number[]
-  defaultReminder: number | null
+  update: (change: Partial<CalendarSettings>) => Promise<void>
 }
 
-export function prefsOf(settings: CalendarSettings): CalendarPrefs {
+export function prefsOf(settings: CalendarSettings, update: CalendarPrefs['update'] = () => Promise.resolve()): CalendarPrefs {
+  const { work } = settings
   return {
-    showWeekends: settings.showWeekends,
-    showWeekNumbers: settings.showWeekNumbers,
-    workStart: settings.workStart,
-    workEnd: settings.workEnd,
-    workDays: settings.workDays,
-    defaultReminder: settings.defaultReminder,
+    ...settings,
+    workStart: work.length === 0 ? 540 : Math.min(...work.map(({ start }) => start)),
+    workEnd: work.length === 0 ? 1020 : Math.max(...work.map(({ end }) => end)),
+    workDays: [...new Set(work.map(({ day }) => day))],
+    update,
   }
 }

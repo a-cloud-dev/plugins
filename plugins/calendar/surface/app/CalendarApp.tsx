@@ -8,12 +8,14 @@ import { notifyError } from '@/ui/hooks/snackbar'
 import { Toaster } from '@/ui/shadcn/sonner'
 import { calendarsApi } from './data/calendars'
 import { allIn, loadRange, type Range } from './data/loadRange'
-import { loadBusy, loadDirectory, workingHoursOf } from './data/people'
+import { loadBusy, loadDirectory } from './data/people'
 import { serverPort } from './data/port'
+import { settingsApi } from './data/settings'
 import type { BusyInterval, Person } from './engine/model'
 import { calendarTranslator } from './messages'
 import { prefsOf } from './state/prefs'
 import { CalendarStore } from './state/store'
+import { workingHoursOf } from './state/work'
 import { CalendarPage } from './views/CalendarPage'
 
 type Shared = { reloadKey: number; directory: Person[]; busy: ReadonlyMap<string, readonly BusyInterval[]> }
@@ -40,7 +42,8 @@ export function CalendarApp({ start }: { start: Start }) {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const search = useDebouncedCallback((query: string) => void loadDirectory(zone, query).then((addPeople) => patch({ addPeople }), () => undefined), 250)
   const { me } = start
-  const mine: Person = { id: 'me', name: me.name, email: me.addresses[0] ?? me.id, timeZone: zone, workingHours: workingHoursOf(settings.workDays, settings.workStart, settings.workEnd), hue: 0 }
+  const mine: Person = { id: 'me', name: me.name, email: me.addresses[0] ?? me.id, timeZone: zone, workingHours: workingHoursOf(settings.work), hue: 0 }
+  const update = (change: Partial<CalendarSettings>) => settingsApi.save({ ...settings, ...change }).then(setSettings)
   const reload = () => {
     store.forget()
     patch({ reloadKey: shared.reloadKey + 1 })
@@ -66,7 +69,7 @@ export function CalendarApp({ start }: { start: Start }) {
         onSearchPeople={search}
         onBusy={(ids, fromMs, toMs) => void loadBusy(ids, fromMs, toMs).then((busy) => patch({ busy }), () => patch({ busy: new Map() }))}
         settings={settings}
-        prefs={prefsOf(settings)}
+        prefs={prefsOf(settings, update)}
         reloadKey={shared.reloadKey}
         onReload={reload}
         onSettings={setSettings}

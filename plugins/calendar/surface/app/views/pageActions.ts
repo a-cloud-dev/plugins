@@ -2,6 +2,7 @@ import type { Dispatch } from 'react'
 import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
 import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
+import { remindersFor, usualMinutes } from '../state/reminders'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/ui/ScheduleGrid'
@@ -29,7 +30,7 @@ type Context = {
 export function derivedInterval(quick: NonNullable<ViewState['quick']>, parsed: QuickParse | null): Interval {
   if (parsed?.startLocal != null) {
     const start = Math.round(parsed.startLocal / MS_MINUTE)
-    const end = parsed.endLocal != null ? Math.round(parsed.endLocal / MS_MINUTE) : start + (parsed.allDay ? 1440 : 60)
+    const end = parsed.endLocal != null ? Math.round(parsed.endLocal / MS_MINUTE) : start + (parsed.allDay ? 1440 : quick.minutes)
     return { start, end: Math.max(end, start + (parsed.allDay ? 1440 : 15)), allDay: parsed.allDay }
   }
   return quick.interval
@@ -93,6 +94,7 @@ export function createActions(ctx: Context) {
         y: at.y,
         side: at.side ?? 'right',
         interval,
+        minutes: usualMinutes(env.prefs),
         title,
         description: extra?.description ?? '',
         calendarId: writableCalendar(env),
@@ -123,7 +125,7 @@ export function createActions(ctx: Context) {
       description: quick.description ?? '',
       recurrenceRules: parsed?.recurrence ? [parsed.recurrence] : [],
       participants,
-      alerts: env.prefs.defaultReminder === null ? [] : [{ minutesBefore: env.prefs.defaultReminder }],
+      alerts: remindersFor(env.prefs, quick.calendarId, interval.allDay).map((minutesBefore) => ({ minutesBefore })),
     })
     store.commit('created', [{ id: event.id, before: null, after: event }], { kind: 'create', event })
     dispatch({ type: 'closeAll' })

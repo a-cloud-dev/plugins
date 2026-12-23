@@ -42,6 +42,7 @@ export type AlertOffset = { minutesBefore: number }
 export type EventFields = {
   title: string
   description: string
+  richDescription: string | null
   location: string
   start: LocalDateTime
   timeZone: string | null
@@ -139,6 +140,7 @@ export const READ_ONLY_RIGHTS: CalendarRights = {
 export const EVENT_DEFAULTS: EventFields = {
   title: '',
   description: '',
+  richDescription: null,
   location: '',
   start: '1970-01-01T00:00:00',
   timeZone: null,

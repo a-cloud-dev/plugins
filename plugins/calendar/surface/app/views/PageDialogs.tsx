@@ -8,6 +8,7 @@ import type { QuickParse } from '../nlp/parse'
 import { draftFromInterval, draftFromOccurrence } from '../state/editorDraft'
 import { useEnv } from '../state/env'
 import { alignedPatch, choiceForRule } from '../state/repeat'
+import { remindersFor, withReminders } from '../state/reminders'
 import type { ViewAction, ViewState } from '../state/viewState'
 import { EventEditor } from '../ui/EventEditor'
 import { EventPopover } from '../ui/EventPopover'
@@ -77,7 +78,7 @@ function Quick({ view, dispatch, model, actions, parsedQuick, quickInterval }: O
   const change = (patch: Partial<typeof quick>) => dispatch({ type: 'quick', value: { ...quick, ...patch } })
   const more = () => {
     const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, guestsOf(quick, parsedQuick, env))
-    const alerts = env.prefs.defaultReminder === null ? [] : [env.prefs.defaultReminder]
+    const alerts = remindersFor(env.prefs, quick.calendarId, quickInterval.allDay)
     const rule = parsedQuick?.recurrence ?? undefined
     dispatch({ type: 'editor', value: { ...draft, alerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', repeat: rule ? choiceForRule(rule, draft.startDate) : 'none', recurrenceRule: rule } })
   }
@@ -124,7 +125,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
           draft={view.editor}
           calendars={model.state.calendars}
           editing={editing !== undefined}
-          onChange={(draft) => dispatch({ type: 'editor', value: draft })}
+          onChange={(draft) => dispatch({ type: 'editor', value: view.editor ? withReminders(draft, view.editor, env.prefs) : draft })}
           onSave={save}
           onClose={() => dispatch({ type: 'editor', value: null })}
         />

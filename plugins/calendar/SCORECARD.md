@@ -12,11 +12,11 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | --- | --- | --- | --- |
 | Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts` |
 | Work week, hiding weekends (6084644) | 2 | equal | **B** key `6`; settings |
-| Working hours in the grid (7638168) | 2 | worse | One span for all chosen days; Google has hours per day and declines meetings outside of them |
+| Working hours in the grid (7638168) | 2 | worse | Every day has its own hours, up to three spans, used when a time is searched: **B** settings; `surface/app/state/work.test.ts`, `tests/text.rs`. The grid still shades one span for all days, and nothing declines meetings outside of them |
 | Previous, next, today, small month, go to a date (37034) | 3 | equal | **B** `n` `p` `t` `g` |
 | Week numbers (6084644) | 1 | equal | **B** in the grid and the small month |
 | Second time zone (37064) | 2 | equal | **B** settings; `surface/app/engine/time.test.ts` |
-| World clock (37064) | 1 | missing | |
+| World clock (37064) | 1 | equal | **B** up to ten cities in the side bar, with the day where it differs |
 | Clock changes | 2 | better | The day says that an hour is skipped or happens twice; the help of Google names nothing like it. `surface/app/engine/time.test.ts`, `src/ical/timezone_tests.rs` |
 | Several calendars shown and hidden, own colours (37095) | 3 | equal | `tests/people.rs::hidden_calendars_and_settings_belong_to_one_person`, `…a_shared_calendar_has_a_colour_of_its_own…` |
 | Search with fields for what, who, where, without, dates (37176) | 2 | worse | Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
@@ -39,7 +39,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | worse | All there, but the text has no formatting, lists or links |
 | Repeating with interval, days, end (37115) | 3 | equal | **B** every week on two days, ending after three, changed to every day later; `tests/events.rs::a_series_gets_another_rule_with_an_end`, `surface/app/state/repeat.test.ts` |
 | This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; days that were changed or removed move along with their series: `tests/series.rs`; **B** |
-| Length of new events, quick meetings (19029742) | 2 | missing | |
+| Length of new events, quick meetings (19029742) | 2 | worse | **B** with the key `c` and from a sentence; `surface/app/state/reminders.test.ts`. A click in the grid still makes one hour |
 | Duplicate, copy to another calendar | 2 | equal | From the menu of the event, opened for changes before it is saved. `surface/app/state/editorDraft.test.ts`; **B** duplicating; copying to a second calendar unproven in a browser |
 | Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
 | Other time zone for one event (37064) | 2 | missing | |

@@ -2,15 +2,19 @@ import type { CalendarEvent, CalendarInfo, EventFields, EventPatch, RecurrenceRu
 import type { Scope } from '@/app/engine/series'
 import type { ViewKind } from '@/app/state/range'
 
+export type WorkSpan = { day: number; start: number; end: number }
 export type CalendarSettings = {
   weekStart: number
   showWeekends: boolean
   showWeekNumbers: boolean
-  workStart: number
-  workEnd: number
-  workDays: number[]
+  work: WorkSpan[]
   secondZone: string | null
+  clocks: string[]
   defaultReminder: number | null
+  reminders: Record<string, { timed: number[]; allDay: number[] }>
+  eventMinutes: number
+  quickMeetings: boolean
+  compact: boolean
   defaultView: ViewKind
 }
 

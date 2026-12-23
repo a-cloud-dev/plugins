@@ -6,8 +6,8 @@ use super::model::{
     ParticipantRole, ParticipationStatus, Privacy,
 };
 use super::read::{
-    BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, alert_minutes, duration_seconds, links,
-    participant, participants, start_of,
+    BUFFER_AFTER_PROP, BUFFER_BEFORE_PROP, KIND_PROP, RICH_PROP, alert_minutes, duration_seconds,
+    links, participant, participants, start_of,
 };
 use super::time::{When, format_duration, local_of, parse_duration, parse_local};
 use super::tree::{Node, Prop, escape};
@@ -186,8 +186,17 @@ fn apply_links(node: &mut Node, wanted: &BTreeMap<String, super::model::Link>) {
     }
 }
 
+fn trigger(minutes_before: i32) -> String {
+    let length = format_duration(i64::from(minutes_before.unsigned_abs()) * 60, false);
+    if minutes_before < 0 {
+        length
+    } else {
+        format!("-{length}")
+    }
+}
+
 fn apply_alerts(node: &mut Node, wanted: &[super::model::AlertOffset]) {
-    let mut missing: Vec<u32> = wanted.iter().map(|alert| alert.minutes_before).collect();
+    let mut missing: Vec<i32> = wanted.iter().map(|alert| alert.minutes_before).collect();
     node.items.retain(|item| match item {
         super::tree::Item::Node(alarm) if alarm.name == "VALARM" => match alert_minutes(alarm) {
             Some(minutes) => missing
@@ -204,11 +213,7 @@ fn apply_alerts(node: &mut Node, wanted: &[super::model::AlertOffset]) {
         let mut alarm = Node::new("VALARM");
         alarm.push(Prop::new("ACTION", &[], "DISPLAY"));
         alarm.push(Prop::new("DESCRIPTION", &[], &escape(&title)));
-        alarm.push(Prop::new(
-            "TRIGGER",
-            &[],
-            &format!("-{}", format_duration(i64::from(minutes) * 60, false)),
-        ));
+        alarm.push(Prop::new("TRIGGER", &[], &trigger(minutes)));
         node.items.push(super::tree::Item::Node(alarm));
     }
 }
@@ -291,6 +296,15 @@ pub fn apply(node: &mut Node, patch: &EventPatch) -> Result<()> {
     }
     if let Some(text) = &patch.description {
         set_text(node, "DESCRIPTION", text);
+        node.remove(RICH_PROP);
+    }
+    match &patch.rich_description {
+        Some(Some(text)) => {
+            let kind = [("FMTTYPE", "text/html")];
+            node.replace(Prop::new(RICH_PROP, &kind, &escape(text)));
+        }
+        Some(None) => node.remove(RICH_PROP),
+        None => {}
     }
     if let Some(text) = &patch.location {
         set_text(node, "LOCATION", text);
@@ -306,6 +320,7 @@ pub fn full_patch(fields: &EventFields) -> EventPatch {
     EventPatch {
         title: Some(fields.title.clone()),
         description: Some(fields.description.clone()),
+        rich_description: Some(fields.rich_description.clone()),
         location: Some(fields.location.clone()),
         start: Some(fields.start.clone()),
         time_zone: Some(fields.time_zone.clone()),

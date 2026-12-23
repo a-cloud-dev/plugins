@@ -51,3 +51,16 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | A surface could not be packaged | SDK, `sdk/surface-package` |
 | Addresses for organizer and guests, and which of them is me | `scheduling::addresses` and `my_addresses`, SDK `sdk/addresses`, core `platform2/scheduling-addresses` |
 | A plugin with `#[acloud::on_alarm]` could not be built | SDK `sdk/addresses` |
+
+## Things
+
+| Kind | Its card | Slots of its pages |
+| --- | --- | --- |
+| Event | Title, day and time in the reader's zone, place, calendar colour, own answer with Yes, Maybe, No | `event.body` about the event, below the description in its card and in the editor, full width, up to 240 pixels: files, notes, a call. `event.actions`, in the menu of the event |
+| Calendar | Name, colour, owner, next three events | `calendar.actions`, in the menu of the calendar |
+
+Buttons Calendar wants to put on things of others:
+
+- On a person: free times, new event with this person.
+- On a mail, an issue, a page or a message: new event about it, with its title and a link back.
+- On an event it asks others for: write to all guests, start or join a call.

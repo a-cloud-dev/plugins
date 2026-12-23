@@ -160,7 +160,7 @@ pub enum EventKind {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AlertOffset {
-    pub minutes_before: u32,
+    pub minutes_before: i32,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -168,6 +168,8 @@ pub struct AlertOffset {
 pub struct EventFields {
     pub title: String,
     pub description: String,
+    #[serde(default)]
+    pub rich_description: Option<String>,
     pub location: String,
     pub start: String,
     pub time_zone: Option<String>,
@@ -215,6 +217,8 @@ pub struct EventPatch {
     pub title: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    #[serde(default, with = "nullable", skip_serializing_if = "Option::is_none")]
+    pub rich_description: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub location: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

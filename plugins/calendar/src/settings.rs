@@ -1,3 +1,6 @@
+use std::collections::BTreeMap;
+use std::ops::RangeInclusive;
+
 use acloud::prelude::*;
 
 use crate::ical;
@@ -7,22 +10,54 @@ const VIEWS: [&str; 7] = [
     "day", "4days", "week", "workweek", "month", "year", "agenda",
 ];
 const DAY_MINUTES: u16 = 1440;
-const DEFAULT_REMINDER: u32 = 30;
-const LONGEST_REMINDER: u32 = 40_320;
+const DEFAULT_REMINDER: i32 = 30;
+const REMINDER_SPAN: RangeInclusive<i32> = -DAY_REMINDER..=40_320;
+const DAY_REMINDER: i32 = 1440;
+const MOST_REMINDERS: usize = 5;
+const MOST_CLOCKS: usize = 10;
+const MOST_SPANS: usize = 21;
+const EVENT_MINUTES: [u16; 9] = [10, 15, 20, 30, 45, 60, 90, 120, 180];
 const MOST_HIDDEN: usize = 200;
 
 #[acloud::data]
 #[derive(Clone)]
+pub struct WorkSpan {
+    pub day: u8,
+    pub start: u16,
+    pub end: u16,
+}
+
+#[acloud::data]
+#[derive(Clone)]
 #[serde(rename_all = "camelCase")]
+pub struct Reminders {
+    pub timed: Vec<i32>,
+    pub all_day: Vec<i32>,
+}
+
+impl Reminders {
+    fn is_fitting(&self) -> bool {
+        [&self.timed, &self.all_day]
+            .iter()
+            .all(|list| list.len() <= MOST_REMINDERS && list.iter().all(is_reminder))
+    }
+}
+
+#[acloud::data]
+#[derive(Clone)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub week_start: u8,
     pub show_weekends: bool,
     pub show_week_numbers: bool,
-    pub work_start: u16,
-    pub work_end: u16,
-    pub work_days: Vec<u8>,
+    pub work: Vec<WorkSpan>,
     pub second_zone: Option<String>,
-    pub default_reminder: Option<u32>,
+    pub clocks: Vec<String>,
+    pub default_reminder: Option<i32>,
+    pub reminders: BTreeMap<String, Reminders>,
+    pub event_minutes: u16,
+    pub quick_meetings: bool,
+    pub compact: bool,
     pub default_view: String,
 }
 
@@ -32,11 +67,20 @@ impl Default for Settings {
             week_start: 1,
             show_weekends: true,
             show_week_numbers: true,
-            work_start: 540,
-            work_end: 1020,
-            work_days: vec![1, 2, 3, 4, 5],
+            work: (1..=5)
+                .map(|day| WorkSpan {
+                    day,
+                    start: 540,
+                    end: 1020,
+                })
+                .collect(),
             second_zone: None,
+            clocks: Vec::new(),
             default_reminder: Some(DEFAULT_REMINDER),
+            reminders: BTreeMap::new(),
+            event_minutes: 60,
+            quick_meetings: false,
+            compact: false,
             default_view: "week".to_owned(),
         }
     }
@@ -46,21 +90,47 @@ fn is_weekday(day: &u8) -> bool {
     (1..=7).contains(day)
 }
 
+fn is_reminder(minutes: &i32) -> bool {
+    REMINDER_SPAN.contains(minutes)
+}
+
+fn is_work(spans: &[WorkSpan]) -> bool {
+    let fits =
+        |span: &WorkSpan| is_weekday(&span.day) && span.start < span.end && span.end <= DAY_MINUTES;
+    let overlaps = |at: usize, span: &WorkSpan| {
+        spans
+            .iter()
+            .skip(at + 1)
+            .any(|other| other.day == span.day && other.start < span.end && span.start < other.end)
+    };
+    spans.len() <= MOST_SPANS
+        && spans
+            .iter()
+            .enumerate()
+            .all(|(at, span)| fits(span) && !overlaps(at, span))
+}
+
 impl Settings {
     fn check(&self) -> Result<()> {
         let refused = |reason: &str| Err(Error::invalid(reason));
-        if !is_weekday(&self.week_start) || !self.work_days.iter().all(is_weekday) {
+        if !is_weekday(&self.week_start) {
             return refused("weekdays go from 1 for Monday to 7 for Sunday");
         }
-        if self.work_start >= self.work_end || self.work_end > DAY_MINUTES {
+        if !is_work(&self.work) {
             return refused("the working day must end after it starts");
         }
-        if self
-            .default_reminder
-            .is_some_and(|minutes| minutes > LONGEST_REMINDER)
+        if !self.default_reminder.iter().all(is_reminder)
+            || self.reminders.len() > MOST_HIDDEN
+            || !self.reminders.values().all(Reminders::is_fitting)
         {
             return refused("a reminder comes at most four weeks before");
         }
+        if !EVENT_MINUTES.contains(&self.event_minutes) || self.clocks.len() > MOST_CLOCKS {
+            return refused("unknown length or too many clocks");
+        }
+        self.clocks
+            .iter()
+            .try_for_each(|zone| ical::check_zone(Some(zone)))?;
         if !VIEWS.contains(&self.default_view.as_str()) {
             return refused("unknown view");
         }

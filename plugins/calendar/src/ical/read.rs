@@ -11,6 +11,7 @@ use super::time::{When, format_duration, format_local, local_of, parse_duration}
 use super::tree::{Node, Prop, unescape};
 use acloud::Result;
 
+pub const RICH_PROP: &str = "X-ALT-DESC";
 pub const KIND_PROP: &str = "X-ACLOUD-KIND";
 pub const BUFFER_BEFORE_PROP: &str = "X-ACLOUD-BUFFER-BEFORE";
 pub const BUFFER_AFTER_PROP: &str = "X-ACLOUD-BUFFER-AFTER";
@@ -133,13 +134,13 @@ pub fn links(node: &Node) -> BTreeMap<String, Link> {
         .collect()
 }
 
-pub fn alert_minutes(alarm: &Node) -> Option<u32> {
+pub fn alert_minutes(alarm: &Node) -> Option<i32> {
     let trigger = alarm.get("TRIGGER")?;
     if trigger.param("VALUE") == Some("DATE-TIME") || trigger.param("RELATED") == Some("END") {
         return None;
     }
     let seconds = parse_duration(&trigger.value)?;
-    u32::try_from(-seconds / 60).ok().filter(|_| seconds <= 0)
+    i32::try_from(-seconds / 60).ok()
 }
 
 fn alerts(node: &Node) -> Vec<AlertOffset> {
@@ -156,6 +157,16 @@ fn number(node: &Node, name: &str) -> u32 {
         .unwrap_or(0)
 }
 
+fn rich_text(node: &Node) -> Option<String> {
+    node.all(RICH_PROP)
+        .find(|prop| {
+            prop.param("FMTTYPE")
+                .is_some_and(|kind| kind.eq_ignore_ascii_case("text/html"))
+        })
+        .map(|prop| unescape(&prop.value))
+        .filter(|text| !text.is_empty())
+}
+
 pub fn fields(node: &Node) -> Result<EventFields> {
     let start = start_of(node)?;
     let is_date = start.is_date();
@@ -163,6 +174,7 @@ pub fn fields(node: &Node) -> Result<EventFields> {
     Ok(EventFields {
         title: node.text("SUMMARY").unwrap_or_default(),
         description: node.text("DESCRIPTION").unwrap_or_default(),
+        rich_description: rich_text(node),
         location: node.text("LOCATION").unwrap_or_default(),
         start: format_local(start.local()),
         time_zone: start.zone_name(),
@@ -221,6 +233,7 @@ pub fn diff(base: &EventFields, other: &EventFields, recurrence_id: &str) -> Eve
     EventPatch {
         title: changed(&base.title, &other.title),
         description: changed(&base.description, &other.description),
+        rich_description: changed(&base.rich_description, &other.rich_description),
         location: changed(&base.location, &other.location),
         start: (other.start != recurrence_id).then(|| other.start.clone()),
         time_zone: changed(&base.time_zone, &other.time_zone),
