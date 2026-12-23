@@ -1,5 +1,6 @@
 import { List, ListItem, SearchField, Stack, useEffect, useRef, useState, useT } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
+import { wordsOf } from '../shared/format.ts'
 import type { FoundPage } from '../shared/types.ts'
 
 type Props = { label: string; near?: number; without?: number; selected?: number | null; onPick: (page: FoundPage) => void }
@@ -26,7 +27,7 @@ export function PagePicker({ label, near, without, selected, onPick }: Props) {
           .filter((page) => page.id !== without)
           .slice(0, 8)
           .map((page) => (
-            <ListItem key={page.id} title={page.title || t('untitled')} description={page.space} selected={page.id === selected} onPress={() => onPick(page)} />
+            <ListItem key={page.id} title={page.title || t('untitled')} description={page.space} marked={wordsOf(query)} selected={page.id === selected} onPress={() => onPick(page)} />
           ))}
       </List>
     </Stack>

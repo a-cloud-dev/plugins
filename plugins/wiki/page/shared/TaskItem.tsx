@@ -14,8 +14,8 @@ export function TaskItem({ task, named = false, act }: { task: TaskRow; named?: 
       description={`${task.title} · ${task.space}`}
       struck={task.done}
       trailing={[...(task.due === null ? [] : [{ kind: 'chip' as const, label: day(t, task.due), signal: late ? ('red' as const) : ('gray' as const) }]), ...(named && task.person ? [{ kind: 'avatar' as const, name: task.person.name }] : [])]}
-      actions={task.editable ? [{ id: 'tick', icon: 'check', pressed: task.done, label: t(task.done ? 'tasks.reopen' : 'tasks.tick') }] : undefined}
-      onAction={tick}
+      checked={task.editable ? task.done : undefined}
+      onCheck={tick}
       to={`/pages/${task.page}`}
     />
   )

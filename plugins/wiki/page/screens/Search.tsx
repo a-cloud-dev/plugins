@@ -1,6 +1,6 @@
 import { AppHeader, Empty, List, ListItem, Row, SearchField, Select, ToggleChip, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAct, useAsk } from '../shared/act.ts'
-import { fill, named, when } from '../shared/format.ts'
+import { fill, named, when, wordsOf } from '../shared/format.ts'
 import { Frame, Loading } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
@@ -61,6 +61,7 @@ export function Search({ frame, filter, place, hits, few, labels, editors }: Sea
   const waiting = wanted !== forms.of && wanted !== ''
   const all = waiting ? hits : withForms(hits, wanted === '' ? [] : forms.hits)
   const change = (changes: Partial<Filter>) => setAsked({ ...asked, ...changes })
+  const words = wordsOf(filter.q)
   const blank = Object.values({ ...asked, titles: '' }).every((value) => value.trim() === '')
   const people = [{ value: 'me', label: t('search.mine') }, ...editors.map(({ id, name }) => ({ value: id, label: name }))]
   const spaces = frame.spaces.map((space) => ({ value: space.key, label: named(space.emoji, space.name) }))
@@ -96,6 +97,7 @@ export function Search({ frame, filter, place, hits, few, labels, editors }: Sea
               key={`${hit.id} ${hit.comment ?? ''} ${hit.file ?? ''}`}
               title={named(hit.emoji, hit.title)}
               description={[hit.space, hit.file ?? '', hit.excerpt].filter(Boolean).join(' · ')}
+              marked={words}
               leading={beside(hit, t)}
               meta={hit.edited_at ? when(t, hit.edited_at) : undefined}
               trailing={hit.editor ? [{ kind: 'avatar', name: hit.editor }] : undefined}
