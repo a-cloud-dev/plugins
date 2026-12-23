@@ -241,6 +241,7 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.copyTo': 'In Kalender kopieren',
   'cal.copied': 'Kopiert',
   'cal.copyFailed': 'Kopieren nicht möglich',
+  'cal.openLink': 'Link öffnen',
   'cal.copyLink': 'Link kopieren',
   'cal.links': 'Links',
   'cal.cancelled': 'Abgesagt',

@@ -1,4 +1,5 @@
 import type { Dispatch } from 'react'
+import { clockLocale } from '@/ui/schedule/format'
 import { ScheduleGrid } from '@/ui/ScheduleGrid'
 import { spanOfInterval } from '@/ui/schedule/items'
 import type { Interval } from '@/ui/schedule/machine'
@@ -39,7 +40,7 @@ export function ViewArea({ env, isLoaded, view, dispatch, model, actions, draft,
       entries={model.entries}
       timeZone={zone}
       secondTimeZone={view.secondZone}
-      locale={env.locale}
+      locale={clockLocale(env.locale, env.prefs.clock)}
       labels={{ ...scheduleLabels(env.t), ...(isLoaded ? {} : { empty: '' }) }}
       selectedKey={view.selectedId}
       draft={draft ? { ...spanOfInterval(draft, zone), title: draftTitle, color: draftColor } : null}

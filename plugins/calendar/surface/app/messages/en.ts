@@ -239,6 +239,7 @@ export const enCalendar = {
   'cal.copyTo': 'Copy to calendar',
   'cal.copied': 'Copied',
   'cal.copyFailed': 'Could not be copied',
+  'cal.openLink': 'Open link',
   'cal.copyLink': 'Copy link',
   'cal.links': 'Links',
   'cal.cancelled': 'Cancelled',

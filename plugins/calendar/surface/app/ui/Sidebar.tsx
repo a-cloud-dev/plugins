@@ -1,5 +1,5 @@
 import { useReducer } from 'react'
-import { BellIcon, DownloadIcon, LogOutIcon, PencilIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
+import { BellIcon, DownloadIcon, LogOutIcon, PencilIcon, PlusIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import { FilePicker } from '@/ui/FilePicker'
@@ -25,6 +25,7 @@ type Props = {
   today: number
   findTimeOpen: boolean
   onFindTime: () => void
+  onCreate?: () => void
   onPick: (day: number) => void
   onMonth: (day: number) => void
   onToggle: (id: string, visible: boolean) => void
@@ -63,6 +64,7 @@ export function Sidebar(props: Props) {
     }))
   return (
     <div className="flex flex-col gap-2">
+      {props.onCreate ? <Button variant="filled" large icon={PlusIcon} onClick={props.onCreate}>{t('cal.create')}</Button> : null}
       <MiniMonth anchorDay={props.anchorDay} today={props.today} onPick={props.onPick} onMonth={props.onMonth} />
       <Button variant={props.findTimeOpen ? 'tonal' : 'text'} icon={UsersIcon} block align="start" aria-pressed={props.findTimeOpen} onClick={props.onFindTime}>
         {t('cal.ft.title')}

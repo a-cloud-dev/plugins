@@ -3,6 +3,7 @@ import type { Scope } from '@/app/engine/series'
 import type { ViewKind } from '@/app/state/range'
 
 export type WorkSpan = { day: number; start: number; end: number }
+export type HourClock = 'auto' | '12' | '24'
 export type CalendarSettings = {
   weekStart: number
   showWeekends: boolean
@@ -16,6 +17,7 @@ export type CalendarSettings = {
   quickMeetings: boolean
   compact: boolean
   defaultView: ViewKind
+  clock: HourClock
 }
 
 export type CalendarView = CalendarInfo

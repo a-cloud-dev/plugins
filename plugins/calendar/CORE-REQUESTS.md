@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 1dc74ef and a.cloud 6496f3cd, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK d71ddcb and a.cloud 9628b4f1, by reading the source unless a line says otherwise.
 
 Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
 
@@ -18,15 +18,11 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | --- | --- | --- |
 | Time grid | Week, day and month are the app. The host has them as `ui/ScheduleGrid`. | `Schedule` with the properties of `ScheduleGridProps`: `view, columns, items, busy, onCreate, onMove, onResize, onOpen` |
 | Small month in the side bar | Jumping to a date. Until then it opens from the title of the view. | `MonthPicker value marked weekNumbers onChange`, allowed as a child of `Page` beside `NavSection` |
-| Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` only is a link. Until then the calendars stay in a side bar of the page's own, closed at the start. | `NavItem checked onCheck actions onAction`, with `colour` beside the tick |
-| A surface hears whether the page is dark | With a dark system theme `app.html` sets `data-theme` on load but not the class `dark`, which `surfaceTheme()` reads, so `theme.dark` is false beside dark tokens. `surface/host/theme.ts` looks at the background instead. | `dark: document.documentElement.dataset.theme === 'dark'` in `ui/hooks/surfaceEnvironment.ts` |
-| Side bar entries that act | "Find a time" has to be a link to `/?find=n` that counts up, so that a second press is heard. | `NavItem onPress pressed` instead of `to` |
+| Side bar entries that can be ticked | Every calendar needs its colour, a tick and a menu; `NavItem` only is a link. Until then the calendars stay in a side bar of the page's own, and the page asks for `nav="none"`. | `NavItem checked onCheck actions onAction`, with `colour` beside the tick |
+| Side bar entries that act, or keep the page | A `NavItem` of the page that is open draws it anew, so a `Surface` starts again and loses the week and what is written; seen in the browser. Every app with a surface or a filter in its side bar meets this. | `NavItem onPress pressed` instead of `to`, or links within one view visited with `preserveState` as `useVisit` does |
+| A single `NavAction` without a menu | With `nav="none"` "New" opens a menu with one entry, one click more. | the shell runs the only action at once, with its own label |
 | A button in the head of a section | "New calendar" beside "My calendars". | `NavSection action={{ icon, label }} onAction` |
-| Time of day | The host has `ui/kit/TimeField`. | `TimeField` |
-| Message with a way back | "Event moved. Undo" is how a calendar forgives. `Toast` has no action. | `Toast action={{ label, onPress }}` |
 | `Hotkey` for `mod+z`, `delete` and the arrows | Keys work in the surface only while it has the focus. | the same names as today |
-| Links out of a surface | A video call or a place opens in a new tab; the frame may not open anything. | `surface.open(address)`, which the host asks about |
-| A surface as high as the room that is left | `height` takes pixels or the default `calc(100dvh - 12rem)`, so the page scrolls or leaves a gap. | `height="fill"` |
 
 ## Notices
 
@@ -42,7 +38,6 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Working hours and time zone of others | Suggestions for a common time should respect them. | in `scheduling::free_busy` |
 | Repeating events and time zones in the test stand-ins | `between` reads all times as UTC and shows a series once, so clock changes can only be tested in the plugin's own functions and on a real server. | the expansion of the server in the test kit |
 | Search in all of an event | `collections::entries` looks at titles only, so a place or a guest finds nothing. | `Filter { text, within: Title \| Everything }` |
-| Import without invitations | An imported event with guests would invite them again. `Batch` of 1dc74ef has no `quietly`, so the import marks organizer and guests with `SCHEDULE-AGENT=CLIENT`, and later changes then reach nobody either. | `Batch::quietly()` |
 | A note with an answer, and another time | "Yes, but ten minutes late" and "How about Thursday?" reach nobody: `scheduling::respond` takes only the answer. | `respond(key, reply, note)` and `propose(key, start, end, note)`, which the organizer accepts with one click |
 | Birthdays | Another app may not read the birthdays of the address book as a calendar. | a calendar `birthdays` the core fills, like the holidays of a region |
 
@@ -51,6 +46,7 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Entry | State |
 | --- | --- |
 | Many events at once | a.cloud round 4 |
+| Import without invitations, links out of a surface, a surface as high as the room, the right dark theme, `TimeField`, `Toast action` | SDK d71ddcb and a.cloud 9628b4f1; the first four are used |
 | Reminders reach everybody who sees the calendar | a.cloud 6496f3cd |
 | A surface could not be packaged | SDK, `sdk/surface-package` |
 | Addresses for organizer and guests, and which of them is me | `scheduling::addresses` and `my_addresses`, SDK `sdk/addresses`, core `platform2/scheduling-addresses` |

@@ -50,6 +50,10 @@ export function tell(type: string, data: object = {}): void {
   area?.send(type, data as never)
 }
 
+export function openAddress(address: string): Promise<void> {
+  return area?.open(address) ?? Promise.reject(new Refusal('closed'))
+}
+
 export function printArea(): void {
   area?.print()
 }

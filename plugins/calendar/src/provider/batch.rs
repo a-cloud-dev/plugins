@@ -12,6 +12,10 @@ impl Batch {
         Self::default()
     }
 
+    pub fn quietly(self) -> Self {
+        Self(self.0.quietly())
+    }
+
     pub fn add(self, calendar: &str, uid: &str, data: String) -> Self {
         Self(self.0.add(calendar, uid, data))
     }

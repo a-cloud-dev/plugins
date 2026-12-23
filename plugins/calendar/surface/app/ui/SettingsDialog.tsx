@@ -48,6 +48,9 @@ function Looks({ draft, patch }: Part) {
         <Row label={t('cal.settings.weekStart')}>
           <Select field label={t('cal.settings.weekStart')} value={String(draft.weekStart)} width={WIDTH} options={[1, 6, 7].map((iso) => ({ value: String(iso), label: fmt.weekdayLong(iso + 3) }))} onChange={(value) => patch({ weekStart: Number(value) })} />
         </Row>
+        <Row label={t('cal.settings.clock')}>
+          <Select field label={t('cal.settings.clock')} value={draft.clock} width={WIDTH} options={(['auto', '12', '24'] as const).map((value) => ({ value, label: t(`cal.clock.${value}`) }))} onChange={(clock) => patch({ clock })} />
+        </Row>
         <Row label={t('cal.settings.density')}>
           <Select field label={t('cal.settings.density')} value={draft.compact ? 'compact' : 'comfortable'} width={WIDTH} options={(['comfortable', 'compact'] as const).map((value) => ({ value, label: t(`cal.density.${value}`) }))} onChange={(value) => patch({ compact: value === 'compact' })} />
         </Row>

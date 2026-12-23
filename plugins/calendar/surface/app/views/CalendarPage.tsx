@@ -7,7 +7,7 @@ import { Button } from '@/ui/Button'
 import { notifyError } from '@/ui/hooks/snackbar'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
-import { makeFormatter } from '@/ui/schedule/format'
+import { clockLocale, makeFormatter } from '@/ui/schedule/format'
 import { calendarsApi } from '../data/calendars'
 import { useNamedGuests } from '../data/useNamedGuests'
 import type { BusyInterval, Person } from '../engine/model'
@@ -64,7 +64,7 @@ function useEnvOf(props: CalendarPageProps): CalendarEnv {
   const locale = useLocale()
   const now = useMinuteClock()
   const { store, displayZone, myAddresses, people, busy, prefs } = props
-  return { store, displayZone, myAddresses, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(locale, displayZone), now, reload: props.onReload }
+  return { store, displayZone, myAddresses, people, busy, prefs, weekStart: props.settings.weekStart, locale, t: calendarTranslator(locale), fmt: makeFormatter(clockLocale(locale, prefs.clock), displayZone), now, reload: props.onReload }
 }
 
 export function CalendarPage(props: CalendarPageProps) {
@@ -78,7 +78,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(dayNumberOf(nowLocal), props.initialView, props.settings.secondZone))
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [gotoOpen, setGotoOpen] = useState(false)
-  const [sideOpen, setSideOpen] = useState(false)
+  const [sideOpen, setSideOpen] = useState(!compact)
   const [isAdding, setAdding] = useState(false)
   const model = useCalendarModel(env, view)
   const { fromDay, toDay } = model.range
@@ -179,6 +179,7 @@ export function CalendarPage(props: CalendarPageProps) {
                 if (compact) setSideOpen(false)
                 dispatch({ type: 'findTime', value: { open: !view.findTime.open, picked: null } })
               }}
+              onCreate={compact ? undefined : () => create()}
               onPick={goto}
               onMonth={(day) => dispatch({ type: 'goto', day })}
               onToggle={toggle}
@@ -186,7 +187,7 @@ export function CalendarPage(props: CalendarPageProps) {
           </SideColumn>
           <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
             <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
-            {phone && !view.quick ? (
+            {compact && !view.quick ? (
               <div className="absolute right-4 bottom-4 z-10">
                 <Button variant="filled" large icon={PlusIcon} onClick={() => create()}>{t('cal.create')}</Button>
               </div>

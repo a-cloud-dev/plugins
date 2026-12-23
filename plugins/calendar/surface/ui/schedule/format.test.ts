@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { makeFormatter } from './format'
+import { clockLocale, makeFormatter } from './format'
 
 const at = (text: string) => Date.parse(`2026-06-17T${text}:00Z`)
 const plain = (text: string) => text.replace(/\s/g, ' ')
@@ -13,4 +13,14 @@ test('a range names the half of the day once when both ends share it', () => {
 test('a range over midnight shows no dates', () => {
   const { timeRange } = makeFormatter('de', 'UTC')
   expect(plain(timeRange(at('22:00'), at('22:00') + 4 * 3_600_000))).not.toMatch(/17|18/)
+})
+
+test('the chosen clock wins over the one of the language', () => {
+  const said = (locale: string, clock: 'auto' | '12' | '24') => {
+    const { hourLabel, hour12, timeIn } = makeFormatter(clockLocale(locale, clock), 'UTC')
+    return [hourLabel(13), timeIn(Date.UTC(2027, 0, 1, 9), 'UTC'), hour12].map((part) => String(part).replace(/\s/g, ' '))
+  }
+  expect(said('en', '24')).toEqual(['13:00', '09:00', 'false'])
+  expect(said('de', '12')).toEqual(['1 PM', '9:00 AM', 'true'])
+  expect(said('en', 'auto')).toEqual(['1 PM', '9:00 AM', 'true'])
 })

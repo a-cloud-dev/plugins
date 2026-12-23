@@ -60,7 +60,7 @@ export function FindTimePanel(props: Props) {
           <h3 className="mb-1 text-xs font-medium text-muted-foreground">{t('cal.ft.people')}</h3>
           <SearchField label={t('cal.ft.search')} placeholder={t('cal.ft.search')} value={query} onChange={(text) => { setQuery(text); props.onSearch?.(text) }} onClear={() => setQuery('')} />
           <div className="scroll-thin mt-1 max-h-40 overflow-y-auto">
-            {shown.length === 0 ? <p className="py-2 text-sm text-muted-foreground">{t('cal.ft.noPeople')}</p> : null}
+            {shown.length === 0 && query.trim() !== '' ? <p className="py-2 text-sm text-muted-foreground">{t('cal.ft.noPeople')}</p> : null}
             {shown
               .map((person) => (
                 <Checkbox key={person.id} className="w-full" label={person.name} checked={props.selected.includes(person.id)} onChange={(event) => toggle(person.id, event.target.checked)} />

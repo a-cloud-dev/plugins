@@ -45,7 +45,7 @@ fn put(batch: Batch, calendar: &str, entry: &Entry, old: Option<&Stored>) -> Bat
 fn one_by_one(calendar: &str, entries: &[Entry], old: &HashMap<String, Stored>) -> Imported {
     entries.iter().fold(Imported::default(), |done, entry| {
         let known = old.get(&entry.uid);
-        match put(Batch::new(), calendar, entry, known).apply() {
+        match put(Batch::new().quietly(), calendar, entry, known).apply() {
             Ok(_) if known.is_some() => Imported {
                 updated: done.updated + 1,
                 ..done
@@ -74,7 +74,7 @@ fn save(calendar: &str, entries: &[Entry], old: &HashMap<String, Stored>) -> Imp
     if entries.is_empty() {
         return Imported::default();
     }
-    let batch = entries.iter().fold(Batch::new(), |batch, entry| {
+    let batch = entries.iter().fold(Batch::new().quietly(), |batch, entry| {
         put(batch, calendar, entry, old.get(&entry.uid))
     });
     let updated = entries

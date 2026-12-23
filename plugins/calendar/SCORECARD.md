@@ -22,7 +22,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Search with fields for what, who, where, without, dates (37176) | 2 | worse | Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
 | Print (41067) | 1 | equal | **B** `Ctrl` `P`: month as weeks, week as columns, day and schedule as a list, the year as months without events; a month printed to PDF was looked at. `surface/app/views/printing.test.ts` |
 | Events filled with the colour of their calendar, open, declined and past ones look different | 3 | equal | Text on every colour has at least 4.5:1 in both themes: `surface/ui/theme/entryFill.test.ts`, `surface/ui/schedule/chip.test.ts`; **B** |
-| 12 or 24 hours | 2 | worse | One clock everywhere, but it follows the language; Google has a setting. `surface/ui/kit/dateText.test.ts` |
+| 12 or 24 hours | 2 | equal | **B** As the language has it, or 12 or 24 hours by choice, everywhere at once and in reminders; `surface/ui/schedule/format.test.ts`, `tests/text.rs::settings_are_kept_and_wrong_ones_refused` |
 | Dark theme, density (15240542, 15619910) | 2 | equal | **B** both; compact shows a third more hours |
 | Without a connection (1340696) | 1 | missing | |
 | Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |

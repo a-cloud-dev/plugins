@@ -1,4 +1,4 @@
-import { Button, Dialog, FileLink, NavAction, NavItem, NavSection, Page, Row, Surface, definePlugin, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, FileLink, NavAction, Page, Row, Surface, definePlugin, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { de, en } from './messages.ts'
 import { isAsk, relay, type Json } from './relay.ts'
 
@@ -8,10 +8,6 @@ type CalendarProps = { me: Json; calendars: Json; settings: Json; asked: Asked; 
 function pathOf(asked: Asked): string {
   const wanted = Object.entries(asked).flatMap(([key, value]) => (value === null || value === undefined ? [] : [`${key}=${encodeURIComponent(String(value))}`]))
   return `/?${wanted.join('&')}`
-}
-
-function nextFind(asked: Asked): string {
-  return `/?find=${(Number(asked.find) || 0) + 1}`
 }
 
 function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarProps) {
@@ -37,13 +33,14 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     if (type === 'ask' && isAsk(data)) void relay(call, data).then((reply) => grid.send('answer', reply))
     if (type === 'export') void visit('get', `/calendars/${encodeURIComponent((data as { id: string }).id)}/export`)
   }
+  const create = () => {
+    grid.focus()
+    grid.send('create', {})
+  }
   return (
-    <Page title={t('cal.title')} width="full">
-      <NavAction label={t('cal.create')} icon="plus" onPress={() => grid.send('create', {})} />
-      <NavSection title={t('cal.tools')}>
-        <NavItem label={t('cal.find')} icon="people" to={nextFind(asked)} />
-      </NavSection>
-      <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} onMessage={({ type, data }) => hear(type, data)} />
+    <Page title={t('cal.title')} fill nav="none">
+      <NavAction label={t('cal.create')} icon="plus" onPress={create} />
+      <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
       <Dialog title={t('cal.export.ready')} open={exported} onClose={() => void visit('get', '/')}>
         <FileLink label={t('cal.export.save')} file="export" />
         <Row>

@@ -8,3 +8,7 @@ export function piecesOf(text: string): Piece[] {
     .map((part, index) => ({ text: part, isLink: index % 2 === 1 }))
     .filter((piece) => piece.text !== '')
 }
+
+export function canOpen(address: string): boolean {
+  return /^(?:https:\/\/|mailto:|tel:)/i.test(address)
+}

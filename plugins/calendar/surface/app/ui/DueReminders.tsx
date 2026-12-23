@@ -8,21 +8,22 @@ import { allIn } from '../data/loadRange'
 import { expandEvent } from '../engine/expand'
 import type { CalendarEvent, CalendarInfo } from '../engine/model'
 import { MS_DAY, MS_MINUTE } from '../engine/time'
-import { makeFormatter } from '@/ui/schedule/format'
+import type { HourClock } from '@/host/api'
+import { clockLocale, makeFormatter } from '@/ui/schedule/format'
 import { calendarTranslator } from '../messages'
 import { dismissed, dueNow, mine, snoozed, type Due, type Handled } from '../state/due'
 
-type Props = { zone: string; myAddresses: readonly string[]; calendars: readonly CalendarInfo[] }
+type Props = { zone: string; myAddresses: readonly string[]; calendars: readonly CalendarInfo[]; clock: HourClock }
 
 const AHEAD_MS = 8 * MS_DAY
 const RENEW_MS = 6 * 60 * MS_MINUTE
 const MOST_SHOWN = 3
 const SNOOZE = 5
 
-export function DueReminders({ zone, myAddresses, calendars }: Props) {
+export function DueReminders({ zone, myAddresses, calendars, clock }: Props) {
   const locale = useLocale()
   const t = calendarTranslator(locale)
-  const fmt = makeFormatter(locale, zone)
+  const fmt = makeFormatter(clockLocale(locale, clock), zone)
   const now = useMinuteClock()
   const [since] = useState(now)
   const [events, setEvents] = useState<CalendarEvent[]>([])

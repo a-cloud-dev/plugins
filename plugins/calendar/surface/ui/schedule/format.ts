@@ -32,6 +32,11 @@ export type Formatter = {
   hour12: boolean
 }
 
+export function clockLocale(locale: string, clock: 'auto' | '12' | '24'): string {
+  if (clock === 'auto') return locale
+  return `${locale}-u-hc-${clock === '12' ? 'h12' : 'h23'}`
+}
+
 export function makeFormatter(locale: string, zone: string): Formatter {
   const utc = (day: number) => new Date(day * MS_DAY)
   const day = (options: Intl.DateTimeFormatOptions) => (value: number) => formatter(locale, 'UTC', options).format(utc(value))

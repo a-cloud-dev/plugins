@@ -58,12 +58,14 @@ fn settings_are_kept_and_wrong_ones_refused() {
     ]);
     wanted["clocks"] = json!(["Asia/Tokyo"]);
     wanted["eventMinutes"] = json!(30);
+    wanted["clock"] = json!("24");
     assert_eq!(w.call(Method::Put, "/settings", &wanted), wanted);
     assert_eq!(w.page("/")["settings"], wanted);
 
     for (key, value) in [
         ("clocks", json!(["Mars/Base"])),
         ("eventMinutes", json!(7)),
+        ("clock", json!("13")),
         ("defaultReminder", json!(-2000)),
         (
             "work",
