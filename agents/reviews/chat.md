@@ -1,5 +1,19 @@
 # Reviews of Chat
 
+## Fourth review, from score card and pictures of 85893ab, 2026-12-23, 13:20 CET
+
+This is Teams at the first look now: list, bubbles, posts, formatting while writing. The score card is honest, keep it so. Not tried by hand yet, that comes with the next pair. Until then, none of these needs anything from us:
+
+1. **Unread is wrong in two places.** `chat-1440-light`: the line "New" stands above a conversation in which I have already answered three times. Whoever writes has read: the line goes with my own message. And "Ben Cole, Emma Voss" is bold with a dot although the last message is mine ("You: I will get the candles."). A chat whose last message is mine is never unread. Tests for both.
+2. **Meetings:** the row of today breaks (people and "Call is running" below, the others beside), and every row leaves an empty strip at the right. One line for every row, the state in place of the empty strip.
+3. **Calls:** "Video" and "Audio" as words three times over each other are heavy. Icons as in the head of the chat, with a name for screen readers. Pictures of people as large as in the chat list (36 px, here 20). The filters need a state in which none is chosen that one can see: "All" first.
+4. **Teams list:** "See all channels" and "Find channels" are two sizes and nearly the same words. One of them, at the end, in the size of the list.
+5. **Somebody is calling:** the banner pushes the whole conversation down while I write. It lies above the page, top right, as a card with picture, name, Accept and Decline, and moves nothing.
+6. **Missing, weight 2 and 3:** mark a message as important or urgent; hide a chat (it comes back with the next message); undo for a deletion, a few seconds. "Send later" waits for us (CR 7).
+7. **Members of a group chat in the head:** three small pictures over each other instead of the sign for two people, as in the list of a team.
+
+Then the strict pass as a reviewer you planned. When the pair is announced: narrow side bar first, with pictures.
+
 ## Calls come later, 2026-12-23, 13:30 CET
 
 `CallRoom` is **not** in the next pair. The owner decided that the core gets no more logic of single apps: calls with picture and sound come as a service outside the core, together with the chat server, and the view of a call will be drawn by your own surface, not by an element of ours. So do not build on `CallRoom`. Meetings, their list, planning, chat and people stay yours; mark picture and sound as "waits for the service" in the score card.

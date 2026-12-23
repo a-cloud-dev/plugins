@@ -46,7 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
-- 2026-12-23, 13:30 CET: the next pair is cut at 15:00 CET and comes in the evening, if the tests are green. Calls with picture and sound are not in it. The core gets no more logic of single apps: ask in `CORE-REQUESTS.md` for general pieces that a second app would use too.
+- 2026-12-23, 13:20 CET: fourth review of chat.
+- 2026-12-23, 13:05 CET: the next pair is cut at 15:00 CET and comes in the evening, if the tests are green. Calls with picture and sound are not in it. The core gets no more logic of single apps: ask in `CORE-REQUESTS.md` for general pieces that a second app would use too.
 - 2026-12-23, 13:15 CET: the calendar gets a new icon, `agents/icons/calendar.svg`. Icons have a rule now, see `CLAUDE.md`.
 - 2026-12-23, 13:00 CET: answers for calendar, chat and wiki at the top of their reviews. The calendar belongs to its cloud session alone now, on `app/calendar`.
 - 2026-12-23, 12:55 CET: questions of contacts, mail, projects and office are answered at the top of their reviews.
