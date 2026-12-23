@@ -20,6 +20,7 @@ export type Occurrence = {
   recurring: boolean
   isException: boolean
   myStatus: ParticipationStatus | null
+  isInvitation: boolean
   attendees: number
   linkCount: number
   bufferBefore: number

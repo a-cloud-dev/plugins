@@ -146,3 +146,27 @@ fn hidden_calendars_and_settings_belong_to_one_person() {
     assert_eq!(theirs["calendars"][0]["isVisible"], true);
     assert_eq!(theirs["settings"], settings);
 }
+
+#[test]
+fn a_shared_calendar_has_a_colour_of_its_own_that_never_reaches_the_owner() {
+    let mut w = World::new();
+    let own = w.own();
+    share(&mut w, &own, "manage");
+    let before = w.read("/calendars")[0].clone();
+    w.act(BEN);
+
+    let all = w.read("/calendars");
+    let shown = all.as_array().unwrap();
+    let theirs = shown.iter().find(|one| one["id"] == own).unwrap();
+    let mine = shown.iter().find(|one| one["id"] != own).unwrap();
+    assert_ne!(theirs["color"], mine["color"]);
+    let same = json!({"name": theirs["name"], "color": theirs["color"]});
+    w.call(Method::Put, &format!("/calendars/{own}"), &same);
+
+    w.act(ANNA);
+    let after = w.read("/calendars")[0].clone();
+    assert_eq!(
+        (&after["name"], &after["color"]),
+        (&before["name"], &before["color"])
+    );
+}

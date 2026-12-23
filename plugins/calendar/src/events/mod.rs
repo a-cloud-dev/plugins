@@ -1,4 +1,5 @@
 mod commit;
+pub mod days;
 pub mod edit;
 pub mod range;
 pub mod search;

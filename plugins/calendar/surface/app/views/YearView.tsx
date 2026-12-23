@@ -1,24 +1,40 @@
+import { useEffect, useState } from 'react'
 import { RowButton } from '@/ui/kit'
 import { cn } from '@/ui/cn'
-import { useEnv } from '../state/env'
-import { dayOfYmd, isoWeekday, startOfWeekDay, ymdOfDay, daysInMonthOf } from '../engine/time'
-import type { Occurrence } from '../engine/occurrence'
+import { notifyError } from '@/ui/hooks/snackbar'
+import type { DayCounts } from '@/host/api'
+import { countsOf, loadDayCounts } from '../data/dayCounts'
+import { useEnv, useStoreState } from '../state/env'
+import { MS_DAY, zoneTable, dayOfYmd, isoWeekday, startOfWeekDay, ymdOfDay, daysInMonthOf } from '../engine/time'
 
 type Props = {
   anchorDay: number
   today: number
-  occurrences: readonly Occurrence[]
   onGotoDay: (day: number) => void
   onGotoMonth: (day: number) => void
 }
 
-function busyDays(occurrences: readonly Occurrence[]): Map<number, number> {
-  const counts = new Map<number, number>()
-  for (const o of occurrences) {
-    const last = Math.max(o.startDay, o.endDay - (o.allDay || o.endMs > o.startMs ? 1 : 0))
-    for (let day = o.startDay; day <= Math.min(last, o.startDay + 31); day += 1) counts.set(day, (counts.get(day) ?? 0) + 1)
-  }
-  return counts
+const NOTHING: DayCounts = { calendars: {} }
+
+function useDayCounts(year: number): Map<number, number> {
+  const { store, displayZone, t } = useEnv()
+  const { events, calendars } = useStoreState(store)
+  const [found, setFound] = useState(NOTHING)
+  useEffect(() => setFound(NOTHING), [year])
+  useEffect(() => {
+    let isCurrent = true
+    const table = zoneTable(displayZone)
+    const at = (of: number) => table.localToInstant(dayOfYmd(of, 1, 1) * MS_DAY)
+    loadDayCounts(at(year), at(year + 1), displayZone).then(
+      (counts) => isCurrent && setFound(counts),
+      () => isCurrent && notifyError(t('cal.load.failed')),
+    )
+    return () => {
+      isCurrent = false
+    }
+  }, [year, displayZone, events])
+  const shown = new Set(calendars.filter((calendar) => calendar.isVisible).map((calendar) => calendar.id))
+  return countsOf(found, (id) => shown.has(id))
 }
 
 function Month({ first, props, counts }: { first: number; props: Props; counts: Map<number, number> }) {
@@ -62,7 +78,7 @@ function Month({ first, props, counts }: { first: number; props: Props; counts: 
 export function YearView(props: Props) {
   const { t } = useEnv()
   const year = ymdOfDay(props.anchorDay).year
-  const counts = busyDays(props.occurrences)
+  const counts = useDayCounts(year)
   return (
     <div role="group" aria-label={t('cal.year.label')} className="min-h-0 flex-1 overflow-y-auto px-4 py-2 sm:px-6">
       <div className="grid grid-cols-2 gap-x-2 gap-y-2 md:grid-cols-3 xl:grid-cols-4">

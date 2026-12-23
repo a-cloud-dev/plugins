@@ -7,6 +7,7 @@ const VIEWS: [&str; 7] = [
     "day", "4days", "week", "workweek", "month", "year", "agenda",
 ];
 const DAY_MINUTES: u16 = 1440;
+const DEFAULT_REMINDER: u32 = 30;
 const LONGEST_REMINDER: u32 = 40_320;
 const MOST_HIDDEN: usize = 200;
 
@@ -35,7 +36,7 @@ impl Default for Settings {
             work_end: 1020,
             work_days: vec![1, 2, 3, 4, 5],
             second_zone: None,
-            default_reminder: None,
+            default_reminder: Some(DEFAULT_REMINDER),
             default_view: "week".to_owned(),
         }
     }

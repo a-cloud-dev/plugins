@@ -36,6 +36,7 @@ fn view(share: Share) -> ShareView {
     let (kind, party) = match share.grantee {
         Grantee::User(id) => ("user", id),
         Grantee::Group(id) => ("group", id),
+        Grantee::Everyone => ("everyone", String::new()),
     };
     ShareView {
         id: share.id,

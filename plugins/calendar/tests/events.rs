@@ -4,7 +4,7 @@ mod common;
 
 use acloud::http::Method;
 use acloud::pages::Answer;
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 use common::*;
 
 const MARCH: i64 = 1_803_859_200;
@@ -121,4 +121,46 @@ fn an_event_found_by_its_title() {
     w.create(&own, fields("Dentist", "2027-03-02T09:00:00"), json!([]));
     let found = w.read("/search?q=dent");
     assert_eq!(found[0]["title"], "Dentist");
+}
+
+#[test]
+fn a_year_is_counted_by_local_day_and_calendar() {
+    let mut w = World::new();
+    let own = w.own();
+    let at = |title, start, change: Value| {
+        let mut all = fields(title, start);
+        all.as_object_mut()
+            .unwrap()
+            .extend(change.as_object().unwrap().clone());
+        all
+    };
+    let utc = json!({"timeZone": "UTC"});
+    let whole = json!({"timeZone": null, "duration": "P1D", "showWithoutTime": true});
+    w.create(
+        &own,
+        at("Late", "2027-03-02T23:30:00", utc.clone()),
+        json!([]),
+    );
+    w.create(&own, at("Early", "2027-03-03T00:15:00", utc), json!([]));
+    w.create(&own, at("Trip", "2027-03-04T00:00:00", whole), json!([]));
+
+    let mut counted = |zone: &str| {
+        let found = w.read(&format!("/days?from={MARCH}&to={APRIL}&zone={zone}"));
+        found["calendars"][&own].clone()
+    };
+
+    assert_eq!(counted("UTC"), json!({"20879": 1, "20880": 2, "20881": 1}));
+    assert_eq!(counted("America/New_York"), json!({"20879": 2, "20881": 1}));
+}
+
+#[test]
+fn an_unknown_zone_or_a_longer_span_is_not_counted() {
+    let mut w = World::new();
+    for asked in [
+        format!("from={MARCH}&to={APRIL}&zone=Mars/Base"),
+        format!("from=0&to={APRIL}&zone=UTC"),
+    ] {
+        let answer = w.visit(Method::Get, &format!("/days?{asked}"), &json!({}));
+        assert!(!matches!(answer, Answer::Data(_)), "{answer:?}");
+    }
 }

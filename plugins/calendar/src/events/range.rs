@@ -22,10 +22,15 @@ pub struct EventRange {
     pub next: Option<String>,
 }
 
-pub fn between(asked: &Asked) -> Result<EventRange> {
-    if asked.from >= asked.to || asked.to - asked.from > LONGEST_SPAN {
+pub fn check_span(from: i64, to: i64) -> Result<()> {
+    if from >= to || to - from > LONGEST_SPAN {
         return Err(Error::invalid("ask for a span of up to 14 months"));
     }
+    Ok(())
+}
+
+pub fn between(asked: &Asked) -> Result<EventRange> {
+    check_span(asked.from, asked.to)?;
     let held = calendars::held()?;
     let ids: Vec<&str> = held.iter().map(|found| found.id.as_str()).collect();
     if ids.is_empty() {

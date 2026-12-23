@@ -25,7 +25,7 @@ type Props = {
 export function ViewArea({ env, view, dispatch, model, actions, draft, draftTitle, draftColor }: Props) {
   const zone = env.displayZone
   if (view.view === 'year') {
-    return <YearView anchorDay={view.anchorDay} today={model.today} occurrences={model.occurrences} onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })} onGotoMonth={(day) => dispatch({ type: 'gotoView', day, view: 'month' })} />
+    return <YearView anchorDay={view.anchorDay} today={model.today} onGotoDay={(day) => dispatch({ type: 'gotoView', day, view: 'day' })} onGotoMonth={(day) => dispatch({ type: 'gotoView', day, view: 'month' })} />
   }
   return (
     <ScheduleGrid

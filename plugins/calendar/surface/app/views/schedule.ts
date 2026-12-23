@@ -31,7 +31,7 @@ export function entriesOf(occurrences: readonly Occurrence[], colors: ReadonlyMa
     allDay: occurrence.allDay,
     color: signalFor(occurrence.color ?? colors.get(occurrence.calendarId) ?? DEFAULT_COLOR),
     state: stateOf(occurrence),
-    editable: editable.has(occurrence.calendarId),
+    editable: editable.has(occurrence.calendarId) && !occurrence.isInvitation,
     declined: occurrence.myStatus === 'declined',
     detail: occurrence.location,
     bufferMinutes: occurrence.bufferBefore,

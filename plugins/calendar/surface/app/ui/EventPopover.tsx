@@ -49,7 +49,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
             {occurrence.recurring ? <p className="text-sm text-muted-foreground">{t('cal.recurring')}</p> : null}
           </div>
           <div className="-mt-1 -mr-1 flex shrink-0">
-            {canEdit ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
+            {canEdit && !occurrence.isInvitation ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
             {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
             <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
           </div>

@@ -5,6 +5,9 @@ use crate::settings;
 
 const EVENTS: &str = "VEVENT";
 const DEFAULT_COLOR: &str = "#1a73e8";
+const COLORS: [&str; 8] = [
+    "#3d9a5b", "#8a5cc6", "#d4940f", "#2e9a92", "#dc7633", "#c65a8c", "#d4544e", "#3b7bd4",
+];
 const LONGEST_NAME: usize = 200;
 
 #[acloud::data]
@@ -105,10 +108,31 @@ pub fn one(id: &str) -> Result<Collection> {
 
 pub fn list() -> Result<Vec<CalendarView>> {
     let hidden = settings::mine()?.hidden;
-    Ok(held()?
-        .into_iter()
-        .map(|found| view(found, &hidden))
-        .collect())
+    let shown = held()?.into_iter().map(|found| view(found, &hidden));
+    Ok(told_apart(shown.collect()))
+}
+
+fn told_apart(calendars: Vec<CalendarView>) -> Vec<CalendarView> {
+    let mut taken: Vec<String> = calendars
+        .iter()
+        .filter(|found| !found.leavable)
+        .map(|found| found.color.clone())
+        .collect();
+    let mut told = Vec::with_capacity(calendars.len());
+    for found in calendars {
+        let is_clash = found.leavable && taken.contains(&found.color);
+        let free = COLORS
+            .iter()
+            .find(|color| is_clash && !is_in(&taken, color));
+        let color = free.map_or(found.color.clone(), |color| (*color).to_owned());
+        taken.push(color.clone());
+        told.push(CalendarView { color, ..found });
+    }
+    told
+}
+
+fn is_in(taken: &[String], color: &str) -> bool {
+    taken.iter().any(|one| one.eq_ignore_ascii_case(color))
 }
 
 fn check(wanted: &Wanted) -> Result<()> {
@@ -139,11 +163,22 @@ pub fn create(wanted: &Wanted) -> Result<CalendarView> {
 pub fn update(id: &str, wanted: &Wanted) -> Result<CalendarView> {
     check(wanted)?;
     let found = one(id)?;
+    let shown = list()?.into_iter().find(|shown| shown.id == id);
+    let is_shown_name = shown.as_ref().is_some_and(|one| one.name == wanted.name);
+    let is_shown_color = shown.is_some_and(|one| one.color == wanted.color);
     let saved = collections::update(
         id,
         &Details {
-            name: wanted.name.trim().to_owned(),
-            color: wanted.color.clone(),
+            name: if is_shown_name {
+                found.name
+            } else {
+                wanted.name.trim().to_owned()
+            },
+            color: if is_shown_color {
+                found.color
+            } else {
+                wanted.color.clone()
+            },
             description: found.description,
             timezone: found.timezone,
         },

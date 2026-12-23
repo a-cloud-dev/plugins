@@ -5,7 +5,7 @@ export type NewUndo = { person: string; steps: unknown }
 export type Calendar = { me: Me; calendars: Array<unknown>; settings: unknown; asked: unknown; exported: boolean; seen: number }
 export type Me = { id: string; name: string; addresses: Array<string> }
 
-export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | '/events' | '/people' | '/search'
+export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | '/days' | '/events' | '/people' | '/search'
 export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/undo'
 export type PutPath = `/calendars/${string}` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | '/events' | '/settings'
 export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}`

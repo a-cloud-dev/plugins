@@ -29,6 +29,7 @@ pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
 use scope::Edit;
 use time::When;
 use tree::{Item, Node, Prop};
+pub use zones::zone;
 
 pub const PRODUCT: &str = "-//a.cloud//Calendar//EN";
 

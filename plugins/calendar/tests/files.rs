@@ -2,6 +2,7 @@
 
 mod common;
 
+use acloud::collections::Key;
 use acloud::http::Method;
 use acloud::pages::{Answer, FileSource};
 use acloud::serde_json::json;
@@ -32,5 +33,5 @@ fn a_file_is_imported_once_without_inviting_anybody_and_exported() {
     let text = String::from_utf8_lossy(bytes).replace("\r\n ", "");
     assert!(is_kept);
     assert!(text.contains("SUMMARY:Imported"));
-    assert_eq!(text.matches("SCHEDULE-AGENT=CLIENT").count(), 2);
+    assert!(stand_ins.calendars.was_quiet(&Key::new(&own, "one")));
 }

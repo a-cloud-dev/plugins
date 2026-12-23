@@ -35,6 +35,12 @@ describe('events as schedule entries', () => {
     expect(entryOf({}, false).editable).toBe(false)
   })
 
+  test('only who organizes a meeting can move it', () => {
+    const me = (roles: Participant['roles']): Participant => ({ email: 'me@example.org', name: 'Me', participationStatus: 'accepted', roles, kind: 'individual' })
+    expect(entryOf({ participants: { me: me(['owner', 'attendee']) } }).editable).toBe(true)
+    expect(entryOf({ participants: { me: me(['attendee']) } }).editable).toBe(false)
+  })
+
   test('an open invitation offers both answers', () => {
     const attendee: Participant = { email: 'me@example.org', name: 'Me', participationStatus: 'needs-action', roles: ['attendee'], kind: 'individual' }
     const entry = entryOf({ participants: { me: attendee } })

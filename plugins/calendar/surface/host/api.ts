@@ -16,6 +16,7 @@ export type CalendarSettings = {
 
 export type CalendarView = CalendarInfo
 export type Me = { id: string; name: string; addresses: string[] }
+export type DayCounts = { calendars: Record<string, Record<string, number>> }
 export type EventRange = { events: CalendarEvent[]; next: string | null }
 export type EventChanges = { status: 'done' | 'stale'; changeId: string | null; changes: Array<{ id: string; after: CalendarEvent | null }>; notNotified: string[] }
 export type CreateEventRequest = { calendarId: string; fields: EventFields; recurrenceRules: RecurrenceRule[] }

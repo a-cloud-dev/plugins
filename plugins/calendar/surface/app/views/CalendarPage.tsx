@@ -74,9 +74,11 @@ export function CalendarPage(props: CalendarPageProps) {
   const [sideOpen, setSideOpen] = useState(!compact)
   const model = useCalendarModel(env, view)
   const { fromDay, toDay } = model.range
+  const isYear = view.view === 'year'
   useEffect(() => {
+    if (isYear) return
     onRange({ fromMs: table.localToInstant((fromDay - MARGIN_DAYS) * MS_DAY), toMs: table.localToInstant((toDay + MARGIN_DAYS) * MS_DAY) })
-  }, [fromDay, toDay, displayZone, props.reloadKey])
+  }, [fromDay, toDay, isYear, displayZone, props.reloadKey])
   const asked = view.findTime.people.join(',')
   useEffect(() => {
     const from = Math.floor(now / MS_DAY) * MS_DAY

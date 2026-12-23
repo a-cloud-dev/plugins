@@ -67,6 +67,7 @@ mod pages {
 
     use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
     use crate::calendars::{self, Wanted};
+    use crate::events::days::{self, Asked as DaysAsked};
     use crate::events::edit::{self, Create, Delete, Reply, Update};
     use crate::events::range::{self, Asked as Span};
     use crate::events::{search, undo};
@@ -155,6 +156,11 @@ mod pages {
     #[get("/events", read_only)]
     fn list_events(span: Query<Span>) -> Result<Answer> {
         data(&range::between(&span)?)
+    }
+
+    #[get("/days", read_only)]
+    fn count_days(asked: Query<DaysAsked>) -> Result<Answer> {
+        data(&days::count(&asked)?)
     }
 
     #[post("/events")]

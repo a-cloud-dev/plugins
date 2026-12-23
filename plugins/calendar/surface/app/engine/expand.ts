@@ -62,6 +62,7 @@ function build(event: CalendarEvent, key: string | null, resolved: Resolved, ctx
     recurring: event.recurrenceRules.length > 0,
     isException,
     myStatus: mine ? mine.participationStatus : null,
+    isInvitation: mine !== undefined && !mine.roles.includes('owner'),
     attendees: Object.keys(fields.participants).length,
     linkCount: Object.keys(fields.links).length,
     bufferBefore: fields.bufferBefore,

@@ -9,7 +9,7 @@ use crate::calendars;
 use crate::ical::{self, Entry};
 use crate::work::jobs;
 
-const AT_ONCE: usize = 100;
+const AT_ONCE: usize = 200;
 const PAGE: u32 = 200;
 const KEPT_SECONDS: i64 = 86_400;
 
@@ -54,7 +54,7 @@ fn put(batch: Batch, calendar: &str, entry: &Entry, old: Option<&Object>) -> Bat
 fn one_by_one(calendar: &str, entries: &[Entry], old: &HashMap<String, Object>) -> Imported {
     entries.iter().fold(Imported::default(), |done, entry| {
         let known = old.get(&entry.uid);
-        match put(Batch::new(), calendar, entry, known).apply() {
+        match put(Batch::new(), calendar, entry, known).quietly().apply() {
             Ok(_) if known.is_some() => Imported {
                 updated: done.updated + 1,
                 ..done
@@ -71,19 +71,45 @@ fn one_by_one(calendar: &str, entries: &[Entry], old: &HashMap<String, Object>) 
     })
 }
 
-fn take(calendar: &str, entries: &[Entry]) -> Result<Imported> {
-    let old = present(calendar, entries)?;
+fn plus(sum: &Imported, done: &Imported) -> Imported {
+    Imported {
+        added: sum.added + done.added,
+        updated: sum.updated + done.updated,
+        skipped: sum.skipped + done.skipped,
+    }
+}
+
+fn save(calendar: &str, entries: &[Entry], old: &HashMap<String, Object>) -> Imported {
+    if entries.is_empty() {
+        return Imported::default();
+    }
     let batch = entries.iter().fold(Batch::new(), |batch, entry| {
         put(batch, calendar, entry, old.get(&entry.uid))
     });
-    Ok(match batch.apply() {
+    let updated = entries
+        .iter()
+        .filter(|entry| old.contains_key(&entry.uid))
+        .count();
+    match batch.quietly().apply() {
         Ok(_) => Imported {
-            added: entries.len() - old.len(),
-            updated: old.len(),
+            added: entries.len() - updated,
+            updated,
             skipped: 0,
         },
-        Err(_) => one_by_one(calendar, entries, &old),
-    })
+        Err(_) => one_by_one(calendar, entries, old),
+    }
+}
+
+fn take(calendar: &str, entries: &[Entry]) -> Result<Imported> {
+    let old = present(calendar, entries)?;
+    let (known, new): (Vec<Entry>, Vec<Entry>) = entries
+        .iter()
+        .cloned()
+        .partition(|entry| old.contains_key(&entry.uid));
+    Ok(plus(
+        &save(calendar, &new, &old),
+        &save(calendar, &known, &old),
+    ))
 }
 
 pub fn import(calendar: &str, text: &str) -> Result<Imported> {
@@ -95,14 +121,10 @@ pub fn import(calendar: &str, text: &str) -> Result<Imported> {
         skipped: split.skipped,
         ..Imported::default()
     };
-    split.objects.chunks(AT_ONCE).try_fold(start, |sum, chunk| {
-        let done = take(calendar, chunk)?;
-        Ok(Imported {
-            added: sum.added + done.added,
-            updated: sum.updated + done.updated,
-            skipped: sum.skipped + done.skipped,
-        })
-    })
+    split
+        .objects
+        .chunks(AT_ONCE)
+        .try_fold(start, |sum, chunk| Ok(plus(&sum, &take(calendar, chunk)?)))
 }
 
 pub fn export(calendar: &str) -> Result<Blob> {
