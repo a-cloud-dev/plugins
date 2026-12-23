@@ -2,10 +2,11 @@ use acloud::prelude::*;
 
 use crate::deeds::{Deed, Doer};
 use crate::inputs::{AllDone, AllInput};
-use crate::listing::Sight;
+use crate::listing::{self, Sight};
 use crate::mailbox::{self, Folders};
 use crate::people::Me;
 use crate::places::Place;
+use crate::prefs::{self, Prefs};
 use crate::search;
 
 const A_STEP: u32 = 100;
@@ -15,13 +16,18 @@ const ACTS: [&str; 12] = [
 ];
 
 pub fn run(me: &Me, folders: &Folders, input: AllInput) -> Result<AllDone> {
-    let sight = Sight::load(me, folders)?;
+    let mut sight = Sight::load(me, folders)?;
+    sight.prefs = Some(Prefs::from(&prefs::load(&me.id)?));
     let after = input.after.as_deref();
     let (talks, next) = if input.q.trim().is_empty() {
-        let mut narrow = Place::read(&input.place).narrow(folders)?;
+        let place = Place::read(&input.place);
+        let mut narrow = place.narrow(folders)?;
         narrow.unread = input.unread;
         let page = mailbox::talks(&narrow, after, A_STEP)?;
-        let talks = page.talks;
+        let talks = match place {
+            Place::Inbox => listing::primary(&sight, page.talks)?,
+            _ => page.talks,
+        };
         (talks, page.next)
     } else {
         let found = search::run(&sight, &me.id, &input.q, after)?;

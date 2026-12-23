@@ -1,8 +1,8 @@
 import { CommandPicker, IconButton, Menu, useT, type IconName } from '@a-cloud/ui'
 import { snoozes } from '../shared/moments.ts'
-import { soon } from '../shared/format.ts'
+import { fill, soon } from '../shared/format.ts'
 import type { Act, Frame } from '../shared/types.ts'
-import { actsFor } from '../state/deeds.ts'
+import { actsFor, isInbox } from '../state/deeds.ts'
 import { LabelDialog } from './LabelDialog.tsx'
 import { MomentDialog } from './MomentDialog.tsx'
 import type { Teller } from '../shared/act.ts'
@@ -31,11 +31,14 @@ function MovePicker({ frame, place, asked, ask, run }: Picking) {
   const t = useT()
   const folders = frame.folders.filter((folder) => folder.kind === 'folder' && place !== `folder:${folder.id}`)
   const own = (['inbox', 'spam', 'trash'] as const).filter((one) => one !== place)
-  const options = [...folders.map((folder) => ({ id: folder.id, label: folder.name })), ...own.map((id) => ({ id, label: t(`place.${id}`) }))]
+  const kinds = ['primary', ...frame.prefs.categories].filter((name) => frame.prefs.layout === 'tabs' && frame.prefs.categories.length > 0 && isInbox(place) && place !== (name === 'primary' ? 'inbox' : `category:${name}`))
+  const options = [...kinds.map((name) => ({ id: `category:${name}`, label: fill(t('category.to'), { name: t(`category.${name}`) }) })), ...folders.map((folder) => ({ id: folder.id, label: folder.name })), ...own.map((id) => ({ id, label: t(`place.${id}`) }))]
   const choose = (id: string) => {
     ask('')
     const folder = folders.find((one) => one.id === id)
-    if (folder) run('move', folder.id, folder.name)
+    const [, kind] = id.split('category:')
+    if (kind) run('category', kind, t(`category.${kind}`))
+    else if (folder) run('move', folder.id, folder.name)
     else run(id as Act)
   }
   return <CommandPicker label={t('act.move')} open={asked === 'move'} options={options} onChoose={choose} onClose={() => ask('')} />

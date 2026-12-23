@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
+use crate::category::Sorter;
 use crate::deeds::{Deed, Doer};
 use crate::filters;
 use crate::listing::Sight;
@@ -53,7 +54,8 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         .filter(filters::needs_sorting)
         .collect();
     let muted = mutes(&me.id)?;
-    if wanted.is_empty() && muted.is_empty() {
+    let has_tabs = !row.categories.is_empty() && row.layout == "tabs";
+    if wanted.is_empty() && muted.is_empty() && !has_tabs {
         if !row.token.is_empty() {
             Preference {
                 token: String::new(),
@@ -84,8 +86,17 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         ..row
     }
     .update()?;
-    let changed = sort(me, folders, &fresh, &wanted, &muted)?;
+    let sorted = has_tabs && categorize(me, folders, &heads, &fresh)?;
+    let changed = sort(me, folders, &fresh, &wanted, &muted)? || sorted;
     Ok(changed || news.more)
+}
+
+fn categorize(me: &Me, folders: &Folders, heads: &[Head], fresh: &[&Head]) -> Result<bool> {
+    let ids: Vec<String> = fresh.iter().map(|head| head.id.clone()).collect();
+    if ids.is_empty() {
+        return Ok(false);
+    }
+    Sorter::load(me, folders)?.sort(heads, &mailbox::letters(&ids)?)
 }
 
 fn sort(

@@ -11,6 +11,9 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | `src/doc` | text and HTML of a message to and from the text of the editor |
 | `src/search`, `src/index.rs` | what a person types, and the full text index of their messages |
 | `src/sorting.rs`, `src/filters.rs` | filters, muted conversations, blocked senders |
+| `src/category` | the tabs of the inbox: rules, and what a person corrected |
+| `src/subscriptions.rs` | senders with a link to unsubscribe |
+| `src/bin.rs` | trash and spam older than 30 days |
 | `src/snooze.rs`, `src/jobs.rs` | conversations that come back, cleaning up |
 | `src/shown.rs` | attachments that are open on a page; released after two hours |
 | `src/screens.rs`, `src/writing.rs`, `src/upkeep.rs` | the routes |
@@ -19,8 +22,10 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 
 ## Rules of the data
 
-- Labels are keywords on the messages (`l-…`), so other mail programs keep them.
+- Labels are keywords on the messages, so other mail programs keep them.
 - A message without a folder of its own that left the inbox lies in the archive.
+- The tab of a message is the keyword `$cat-…`. Mail without one is in the first tab, so nothing can get lost by a rule.
+- Reading a message is drawn in `page/parts/MessageText.tsx` only.
 - Snoozing moves a conversation to the archive and brings it back unread. If nobody opens the plugin when the time comes, a notification says so, and the next visit moves it.
 - Filters with one condition become rules of the mail server and work at once. All others run on new mail at the next visit.
 - Everything of a person disappears with the person (`src/hooks.rs`).

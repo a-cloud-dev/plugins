@@ -80,7 +80,7 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
   const [pointed, setCurrent] = useState('')
   const [anchor, setAnchor] = useState('')
   const rows = all.flatMap((row) => (changes[row.id]?.gone ? [] : [{ ...row, ...changes[row.id] }]))
-  const current = rows.some((row) => row.id === pointed) ? pointed : (rows[0]?.id ?? '')
+  const current = [pointed, view.open?.id].find((id) => rows.some((row) => row.id === id)) ?? rows[0]?.id ?? ''
   const openId = view.open?.id ?? ''
   const detail = useRef<Detail>({ id: '', ids: [], files: false })
 

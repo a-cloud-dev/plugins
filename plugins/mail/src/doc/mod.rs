@@ -7,7 +7,7 @@ mod write;
 mod tests;
 
 pub use quote::{forwarded, quoted};
-pub use read::{from_text, split};
+pub use read::{from_text, lead, split};
 pub use write::{html, text};
 
 use acloud::serde_json::{Value, json};

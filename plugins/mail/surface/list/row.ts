@@ -93,6 +93,21 @@ function star(row: ListRow, data: ListData, tell: Tell): HTMLElement {
   return button
 }
 
+export function heading(name: string, data: ListData): HTMLLIElement {
+  const line = made('li', 'heading', data.sections[name] ?? '')
+  line.setAttribute('role', 'heading')
+  line.setAttribute('aria-level', '2')
+  return line
+}
+
+export function under(data: ListData): HTMLElement {
+  const held = made('span', 'under')
+  if (data.swipe === '') return held
+  held.setAttribute('aria-hidden', 'true')
+  held.append(icon(GLYPHS[data.swipe]), made('span', '', data.words[data.swipe === 'read' ? 'read' : data.swipe]))
+  return held
+}
+
 export function looks(row: ListRow, data: ListData): string {
   const names = ['row']
   if (row.unread) names.push('unread')
@@ -111,6 +126,8 @@ export function drawRow(row: ListRow, data: ListData, tell: Tell): HTMLLIElement
   main.setAttribute('aria-label', row.spoken)
   main.append(who(row), what(row, data), when(row, data))
   main.addEventListener('click', (event) => (event.shiftKey && data.selectable ? tell('choose', { id: row.id, shift: true }) : tell('open', row.id)))
-  line.append(box(row, data, tell), star(row, data, tell), main, acts(row, data, tell))
+  const sheet = made('div', 'sheet')
+  sheet.append(box(row, data, tell), star(row, data, tell), main, acts(row, data, tell))
+  line.append(under(data), sheet)
   return line
 }

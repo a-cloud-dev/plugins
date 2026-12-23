@@ -2,12 +2,14 @@ use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
+use crate::category;
 use crate::doc;
 use crate::filters;
 use crate::listing::Sight;
 use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
 use crate::people;
 use crate::shown;
+use crate::subscriptions;
 
 const OPENED: usize = 6;
 const MOST_FILES: usize = 12;
@@ -62,6 +64,7 @@ pub struct Conversation {
     pub id: String,
     pub subject: String,
     pub labels: Vec<String>,
+    pub category: String,
     pub messages: Vec<Message>,
     pub hidden: u32,
     pub muted: bool,
@@ -83,26 +86,6 @@ fn attached(message: &str, part: &Part) -> Attached {
     }
 }
 
-fn unsubscribe(letter: &Letter) -> Option<String> {
-    let html = letter.html.as_deref()?;
-    let lower = html.to_ascii_lowercase();
-    let words = ["unsubscribe", "abmelden", "abbestellen"];
-    for (at, _) in lower.match_indices("<a ") {
-        let end = lower[at..].find("</a>").map_or(lower.len(), |end| at + end);
-        let link = &lower[at..end];
-        if !words.iter().any(|word| link.contains(word)) {
-            continue;
-        }
-        let start = link.find("href=\"").map(|start| at + start + 6)?;
-        let close = html[start..].find('"')?;
-        let to = html[start..start + close].replace("&amp;", "&");
-        if to.starts_with("https://") && to.len() < 2000 {
-            return Some(to);
-        }
-    }
-    None
-}
-
 fn body(letter: Letter) -> Body {
     let (own, quoted) = doc::split(&letter.text);
     Body {
@@ -113,7 +96,7 @@ fn body(letter: Letter) -> Body {
             .iter()
             .map(|part| attached(&letter.head.id, part))
             .collect(),
-        unsubscribe: unsubscribe(&letter),
+        unsubscribe: subscriptions::way_out(&letter),
         rich: letter.html.is_some(),
         cut: letter.cut,
         message_id: letter.message_id.unwrap_or_default(),
@@ -167,6 +150,8 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         .map(|head| head.subject.clone())
         .find(|one| !one.is_empty());
     let is_inbox = heads.iter().any(|head| head.is_in(inbox));
+    let category = heads.iter().find_map(category::of).unwrap_or("primary");
+    let category = category.to_owned();
     let away = heads.last().filter(|head| sight.is_away(head));
     let away = away.map(|head| kind_of(sight, head));
     let mut messages = Vec::with_capacity(heads.len());
@@ -200,7 +185,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
             blocked: blocks
                 .iter()
                 .any(|one| filters::is_blocked(one, &head.address)),
-            preview: head.preview,
+            preview: doc::lead(&head.preview).to_owned(),
             labels: head.labels,
             body: letter.map(body),
             id: head.id,
@@ -210,6 +195,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         id: talk.to_owned(),
         subject: subject.unwrap_or_default(),
         labels,
+        category,
         hidden,
         muted: sight.muted.contains(talk),
         until: sight.snoozed.get(talk).copied(),

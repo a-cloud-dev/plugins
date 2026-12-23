@@ -5,6 +5,7 @@ import { remove } from '../generated.ts'
 import type { Teller } from './act.ts'
 import { count, fill } from './format.ts'
 import { placePath, setupPath } from './paths.ts'
+import { isInbox } from '../state/deeds.ts'
 import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
 
@@ -21,7 +22,7 @@ function Spots({ frame, place }: Pick<Props, 'frame' | 'place'>) {
   const item = (spot: (typeof SPOTS)[number]) => {
     const amount = spot.count?.(frame) ?? 0
     const name = t(`place.${spot.place}`)
-    return <NavItem key={spot.place} label={amount > 0 ? `${name} (${count(t, amount)})` : name} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place} />
+    return <NavItem key={spot.place} label={amount > 0 ? `${name} (${count(t, amount)})` : name} icon={spot.icon} to={placePath(spot.place)} active={place === spot.place || (spot.place === 'inbox' && isInbox(place))} />
   }
   return (
     <NavSection title={t('nav.mail')} action={all ? t('nav.less') : t('nav.more')} onAction={() => setAll(!all)}>

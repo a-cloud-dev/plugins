@@ -106,3 +106,21 @@ pub fn split(text: &str) -> (&str, &str) {
     }
     (own.trim_end(), quoted)
 }
+
+const WROTE: [(&str, &str); 2] = [("On ", " wrote:"), ("Am ", " schrieb")];
+
+pub fn lead(preview: &str) -> &str {
+    let mut end = preview.len();
+    for (start, close) in WROTE {
+        let Some(at) = preview.find(close) else {
+            continue;
+        };
+        if let Some(from) = preview[..at].rfind(start) {
+            end = end.min(from);
+        }
+    }
+    match preview[..end].trim_end() {
+        "" => preview,
+        own => own,
+    }
+}

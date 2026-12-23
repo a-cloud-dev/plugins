@@ -9,11 +9,11 @@ declare global {
   }
 }
 
-const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'unlabel', 'move', 'mute', 'unmute', 'snooze', 'unsnooze']
+const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'unlabel', 'category', 'move', 'mute', 'unmute', 'snooze', 'unsnooze']
 const places = SPOTS.map((spot) => spot.place)
 
 const FAMILIES: Record<string, string[]> = {
-  'act.': ACTS.filter((act) => act !== 'unlabel'),
+  'act.': ACTS.filter((act) => !['unlabel', 'category'].includes(act)),
   'ask.': ['subject', 'subject.why', 'file', 'file.why'],
   'compose.': ['new', 'reply', 'forward', 'draft'],
   'colour.': ['blue', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'gray'],
@@ -23,9 +23,12 @@ const FAMILIES: Record<string, string[]> = {
   'empty.now.': ['spam', 'trash'],
   'filter.': ['read', 'star', 'never_spam'],
   'place.': places,
+  'category.': ['primary', 'promotions', 'social', 'updates', 'forums'],
   'pref.after.': ['list', 'next'],
-  'pref.pane.': ['none', 'right'],
-  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence'],
+  'pref.density.': ['roomy', 'normal', 'compact'],
+  'pref.layout.': ['tabs', 'unread', 'starred'],
+  'pref.pane.': ['none', 'right', 'below'],
+  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions'],
 }
 
 const COUNTED = ['chosen', 'everything.done', 'filter.applied', 'hidden', 'messages'].flatMap((key) => [`${key}.one`, `${key}.more`])

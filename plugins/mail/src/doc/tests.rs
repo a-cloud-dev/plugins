@@ -91,3 +91,12 @@ fn a_forwarded_message_names_its_sender() {
     assert!(plain.contains("From: Lena Park <lena@example.com>\nDate: Monday"));
     assert!(rich.contains("Subject: Boat &lt;keys&gt;") && !plain.contains("Cc:"));
 }
+
+#[test]
+fn the_first_words_end_before_what_was_quoted() {
+    let preview = "Me too! Mia On Tue, 22 Dec 2026, Tom <tom@example.net> wrote: > Yes";
+    assert_eq!(super::lead(preview), "Me too! Mia");
+    assert_eq!(super::lead("On time"), "On time");
+    let only = "On Tue, 22 Dec 2026, Tom wrote: > Yes";
+    assert_eq!(super::lead(only), only);
+}

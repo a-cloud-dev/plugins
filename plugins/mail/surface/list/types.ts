@@ -14,6 +14,7 @@ export type ListRow = {
   when: string
   full: string
   spoken: string
+  section: string
 }
 
 export type Action = 'archive' | 'trash' | 'delete' | 'read' | 'snooze' | 'inbox' | 'unsnooze'
@@ -27,6 +28,8 @@ export type ListData = {
   open: string
   more: boolean
   previews: boolean
+  density: string
+  sections: Record<string, string>
   acts: Action[]
   swipe: Action | ''
   selectable: boolean

@@ -6,15 +6,18 @@ export type Change = Partial<Pick<Row, 'unread' | 'starred' | 'labels'>> & { gon
 
 const LEAVING: Act[] = ['archive', 'trash', 'delete', 'spam', 'move', 'mute', 'snooze']
 
+export const isInbox = (place: string): boolean => place === 'inbox' || place.startsWith('category:')
+
 function leaves(act: Act, place: string, value: string): boolean {
   if (act === 'unsnooze') return place === 'snoozed'
   if (act === 'inbox') return ['spam', 'trash', 'snoozed'].includes(place)
+  if (act === 'category') return place === 'inbox' ? value !== 'primary' : place.startsWith('category:') && place !== `category:${value}`
   if (act === 'unlabel') return place === `label:${value}`
   if (act === 'unstar') return place === 'starred'
   if (!LEAVING.includes(act)) return false
   if (act === 'move') return place !== `folder:${value}`
-  if (act === 'archive' || act === 'mute') return place === 'inbox' || place.startsWith('folder:')
-  if (act === 'snooze') return place === 'inbox'
+  if (act === 'archive' || act === 'mute') return isInbox(place) || place.startsWith('folder:')
+  if (act === 'snooze') return isInbox(place)
   return true
 }
 

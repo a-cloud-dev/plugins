@@ -22,3 +22,11 @@ export function listener(): (keys: Keys, key: string, now?: number) => void {
     keys[name]?.()
   }
 }
+
+const WORDS: Record<string, string> = {
+  j: 'key.next', n: 'key.next', k: 'key.previous', p: 'key.previous', o: 'keys.open', enter: 'keys.open', u: 'back', x: 'choose', c: 'compose', z: 'undo',
+  e: 'act.archive', m: 'act.mute', s: 'act.star', b: 'act.snooze', l: 'act.label', v: 'act.move', r: 'reply', a: 'reply.all', f: 'forward', '/': 'search', '?': 'keys',
+  'g i': 'place.inbox', 'g s': 'place.starred', 'g b': 'place.snoozed', 'g t': 'place.sent', 'g d': 'place.drafts', 'g a': 'place.all',
+}
+
+export const keyName = (key: string): string => WORDS[key] ?? 'keys'

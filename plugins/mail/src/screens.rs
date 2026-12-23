@@ -3,6 +3,7 @@ mod handlers {
     use acloud::pages::{Answer, Presentation, data, done, show};
     use acloud::prelude::*;
 
+    use crate::category;
     use crate::conversation;
     use crate::deeds::{self, Deed, Doer, Undo};
     use crate::everything;
@@ -47,10 +48,16 @@ mod handlers {
             folders = Folders::load()?;
         }
         let place = known(Place::read(&query.r#in), &folders);
+        let tabs = match (&place, query.q.is_empty()) {
+            (Place::Inbox | Place::Category(_), true) => category::tabs(&folders, shown.tabs())?,
+            _ => Vec::new(),
+        };
         let mut sight = Sight::load(&me, &folders)?;
+        sight.prefs = Some(shown.clone());
         let mut list = listed(&sight, &query, &place)?;
         if place == Place::Inbox && snooze::answered(&me.id, &folders, &list)? {
             sight = Sight::load(&me, &folders)?;
+            sight.prefs = Some(shown.clone());
             list = listed(&sight, &query, &place)?;
         }
         let more: Vec<String> = query.show.split(',').map(str::to_owned).collect();
@@ -66,6 +73,7 @@ mod handlers {
             place: place.name(),
             query: query.q.clone(),
             unread: query.unread == "1",
+            tabs,
             list,
             gone: !query.open.is_empty() && open.is_none(),
             open,
@@ -75,14 +83,15 @@ mod handlers {
         if let Some(open) = view.open.as_ref().filter(|open| open.with_files) {
             answer = conversation::show_files(answer, &me.id, open)?;
         }
-        Ok(answer.watch(boxes(&me.id), &["frame", "list", "open"]))
+        Ok(answer.watch(boxes(&me.id), &["frame", "tabs", "list", "open"]))
     }
 
     #[get("/more")]
     fn more(query: Query<MailQuery>) -> Result<Answer> {
         let me = Me::load()?;
         let folders = Folders::load()?;
-        let sight = Sight::load(&me, &folders)?;
+        let mut sight = Sight::load(&me, &folders)?;
+        sight.prefs = Some(prefs::Prefs::from(&prefs::load(&me.id)?));
         data(&listed(&sight, &query, &Place::read(&query.r#in))?)
     }
 
@@ -119,7 +128,7 @@ mod handlers {
 
     #[post("/index")]
     fn learn() -> Result<Answer> {
-        data(&index::step(&me()?.id)?)
+        data(&index::step()?)
     }
 
     #[post("/keep")]

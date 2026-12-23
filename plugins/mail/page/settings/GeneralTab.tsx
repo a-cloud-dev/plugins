@@ -4,6 +4,7 @@ import { fill } from '../shared/format.ts'
 import type { Prefs } from '../shared/types.ts'
 import type { TabProps } from './tab.ts'
 
+const CATEGORIES = ['promotions', 'social', 'updates', 'forums']
 const SECONDS = ['5', '10', '20', '30', '60']
 
 export function GeneralTab({ view, teller, here }: TabProps) {
@@ -14,11 +15,19 @@ export function GeneralTab({ view, teller, here }: TabProps) {
     setPrefs(next)
     void teller.run('put', put('/prefs'), next, here, t('saved')).then((done) => (done ? undefined : setPrefs(prefs)))
   }
+  const flip = (name: string, on: boolean) => change({ categories: CATEGORIES.filter((one) => (one === name ? on : prefs.categories.includes(one))) })
   return (
     <>
+      <Section title={t('place.inbox')}>
+        <Stack gap={3}>
+          <Select label={t('pref.layout')} value={prefs.layout} options={['tabs', 'unread', 'starred'].map((value) => ({ value, label: t(`pref.layout.${value}`) }))} onChange={(layout) => change({ layout })} />
+          {prefs.layout === 'tabs' ? CATEGORIES.map((name) => <Checkbox key={name} label={t(`category.${name}`)} checked={prefs.categories.includes(name)} onChange={(on) => flip(name, on)} />) : null}
+          <Select label={t('pref.density')} value={prefs.density} options={['roomy', 'normal', 'compact'].map((value) => ({ value, label: t(`pref.density.${value}`) }))} onChange={(density) => change({ density })} />
+        </Stack>
+      </Section>
       <Section title={t('pref.reading')}>
         <Stack gap={3}>
-          <Select label={t('pref.pane')} value={prefs.pane} options={['none', 'right'].map((value) => ({ value, label: t(`pref.pane.${value}`) }))} onChange={(pane) => change({ pane })} />
+          <Select label={t('pref.pane')} value={prefs.pane} options={['none', 'right', 'below'].map((value) => ({ value, label: t(`pref.pane.${value}`) }))} onChange={(pane) => change({ pane })} />
           <Select label={t('pref.after')} value={prefs.after} options={['list', 'next'].map((value) => ({ value, label: t(`pref.after.${value}`) }))} onChange={(after) => change({ after })} />
           <Checkbox label={t('pref.previews')} checked={prefs.previews} onChange={(previews) => change({ previews })} />
         </Stack>

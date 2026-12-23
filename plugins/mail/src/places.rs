@@ -1,5 +1,6 @@
 use acloud::prelude::*;
 
+use crate::category;
 use crate::mailbox::{Folders, Kind, Narrow};
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -15,6 +16,7 @@ pub enum Place {
     Trash,
     Label(String),
     Folder(String),
+    Category(String),
 }
 
 impl Place {
@@ -22,6 +24,9 @@ impl Place {
         match name.split_once(':') {
             Some(("label", keyword)) => return Self::Label(keyword.to_owned()),
             Some(("folder", id)) => return Self::Folder(id.to_owned()),
+            Some(("category", name)) if category::ALL.contains(&name) => {
+                return Self::Category(name.to_owned());
+            }
             _ => {}
         }
         match name {
@@ -50,12 +55,13 @@ impl Place {
             Self::Trash => "trash".to_owned(),
             Self::Label(keyword) => format!("label:{keyword}"),
             Self::Folder(id) => format!("folder:{id}"),
+            Self::Category(name) => format!("category:{name}"),
         }
     }
 
     pub fn folder(&self, folders: &Folders) -> Result<Option<String>> {
         let kind = match self {
-            Self::Inbox => Kind::Inbox,
+            Self::Inbox | Self::Category(_) => Kind::Inbox,
             Self::Sent => Kind::Sent,
             Self::Drafts => Kind::Drafts,
             Self::Spam => Kind::Spam,
@@ -75,6 +81,7 @@ impl Place {
             starred: *self == Self::Starred,
             label: match self {
                 Self::Label(keyword) => keyword.clone(),
+                Self::Category(name) => category::keyword(name),
                 _ => String::new(),
             },
             ..Narrow::default()

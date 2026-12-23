@@ -14,6 +14,7 @@ pub mod handlers {
     use crate::prefs::{self, Prefs};
     use crate::snippets;
     use crate::sorting;
+    use crate::subscriptions;
     use crate::views::Setup;
 
     #[get("/settings")]
@@ -28,6 +29,10 @@ pub mod handlers {
             filters: filters::all(&me.id, &folders)?,
             absence: mailbox::absence()?,
             templates: snippets::templates(&me.id)?,
+            subscriptions: match query.tab.as_str() {
+                "subscriptions" => subscriptions::all(&me.id)?,
+                _ => Vec::new(),
+            },
         })
     }
 

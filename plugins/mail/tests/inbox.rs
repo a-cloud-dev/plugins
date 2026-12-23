@@ -1,0 +1,167 @@
+mod kit;
+
+use acloud::db::statement;
+use acloud::serde_json::{Value, json};
+use kit::Post;
+
+const LEAVE: &str = "New tents.\n\nUnsubscribe: https://example.net/leave?id=7";
+
+fn prefs(changes: Value) -> Value {
+    let mut all = json!({
+        "undo_seconds": 10, "pane": "none", "after": "list", "reply_all": false,
+        "previews": true, "layout": "tabs", "density": "normal",
+        "categories": ["promotions", "social", "updates"],
+    });
+    for (name, value) in changes.as_object().unwrap() {
+        all[name] = value.clone();
+    }
+    all
+}
+
+#[test]
+fn new_mail_is_sorted_into_tabs() {
+    let mut post = Post::start();
+    post.arrive("lena@example.com", "Boat", "Text");
+    post.page("/");
+    post.arrive("newsletter@example.net", "20% off tents", LEAVE);
+    post.arrive("noreply@example.com", "Your invoice", "Attached.");
+    post.arrive("mia@example.com", "Dinner", "At eight?");
+
+    assert_eq!(post.subjects("/"), ["Dinner", "Boat"]);
+    assert_eq!(post.subjects("/?in=category:promotions"), ["20% off tents"]);
+    assert_eq!(post.subjects("/?in=category:updates"), ["Your invoice"]);
+    let page = post.page("/");
+    assert_eq!(page["tabs"][0], json!({"name": "promotions", "unread": 1}));
+    assert_eq!(page["tabs"][1], json!({"name": "social", "unread": 0}));
+}
+
+#[test]
+fn older_mail_is_sorted_while_it_is_learned() {
+    let mut post = Post::start();
+    post.arrive("newsletter@example.net", "20% off tents", LEAVE);
+    assert_eq!(post.subjects("/"), ["20% off tents"]);
+
+    post.learn();
+
+    assert!(post.subjects("/").is_empty());
+    assert_eq!(post.subjects("/?in=category:promotions"), ["20% off tents"]);
+}
+
+#[test]
+fn moving_a_message_teaches_its_sender_and_is_undone() {
+    let mut post = Post::start();
+    post.page("/");
+    let id = post.arrive("newsletter@example.net", "Tents", LEAVE);
+    post.page("/");
+
+    let undo = post.deed("category", &[&id], "category:promotions", "primary");
+    post.arrive("newsletter@example.net", "More tents", LEAVE);
+    assert_eq!(post.subjects("/"), ["More tents", "Tents"]);
+
+    post.post("/undo", undo);
+    post.arrive("newsletter@example.net", "Even more tents", LEAVE);
+    assert_eq!(post.subjects("/"), ["More tents"]);
+    assert_eq!(post.subjects("/?in=category:promotions").len(), 2);
+}
+
+#[test]
+fn people_i_wrote_to_stay_in_the_first_tab() {
+    let mut post = Post::start();
+    post.page("/");
+    let letter = kit::letter("k1", "service@example.net", "Question", "Hello");
+    post.post("/send", letter);
+    post.app.stand_ins().mail.send_waiting();
+    post.arrive("service@example.net", "Our answer", "Gladly.");
+
+    assert_eq!(post.subjects("/"), ["Our answer"]);
+}
+
+#[test]
+fn a_tab_that_is_switched_off_shows_its_mail_in_the_first() {
+    let mut post = Post::start();
+    post.page("/");
+    post.arrive("newsletter@example.net", "Tents", LEAVE);
+    assert!(post.subjects("/").is_empty());
+
+    post.put("/prefs", prefs(json!({"categories": ["social"]})));
+
+    assert_eq!(post.subjects("/"), ["Tents"]);
+}
+
+#[test]
+fn everything_in_the_first_tab_leaves_the_others_alone() {
+    let mut post = Post::start();
+    post.page("/");
+    post.arrive("newsletter@example.net", "Tents", LEAVE);
+    post.arrive("lena@example.com", "Boat", "Text");
+    post.page("/");
+
+    let input = json!({"act": "archive", "place": "inbox", "after": null});
+    assert_eq!(post.ask("/everything", input)["changed"], 1);
+
+    assert!(post.subjects("/").is_empty());
+    assert_eq!(post.subjects("/?in=category:promotions"), ["Tents"]);
+}
+
+#[test]
+fn unread_or_starred_mail_comes_first() {
+    let mut post = Post::start();
+    let first = post.arrive("lena@example.com", "Oldest", "Text");
+    let second = post.arrive("lena@example.net", "Middle", "Text");
+    let third = post.arrive("lena@example.org", "Newest", "Text");
+    post.deed("read", &[&second, &third], "inbox", "");
+    post.deed("star", &[&second], "inbox", "");
+
+    post.put("/prefs", prefs(json!({"layout": "unread"})));
+    assert_eq!(post.subjects("/"), ["Oldest", "Newest", "Middle"]);
+    assert_eq!(post.row("/", "Oldest")["section"], "unread");
+    assert_eq!(post.row("/", "Newest")["section"], "rest");
+
+    post.put("/prefs", prefs(json!({"layout": "starred"})));
+    assert_eq!(post.subjects("/"), ["Middle", "Newest", "Oldest"]);
+    assert_eq!(post.row("/", "Oldest")["id"], json!(first));
+}
+
+#[test]
+fn senders_with_a_way_out_are_listed_for_their_reader_only() {
+    let mut post = Post::start();
+    post.arrive("newsletter@example.net", "Tents", LEAVE);
+    post.arrive("lena@example.com", "Boat", "Text");
+    post.learn();
+
+    let rows = post.page("/settings?tab=subscriptions")["subscriptions"].clone();
+    assert_eq!(rows.as_array().unwrap().len(), 1);
+    assert_eq!(rows[0]["address"], "newsletter@example.net");
+    assert_eq!(rows[0]["link"], "https://example.net/leave?id=7");
+
+    let others = post.ben().page("/settings?tab=subscriptions");
+    assert_eq!(others["subscriptions"], json!([]));
+}
+
+fn a_month_passes(post: &mut Post) {
+    post.app
+        .run(|| {
+            statement("UPDATE binned SET since = since - interval '31 days'").execute()?;
+            statement("UPDATE preference SET binned_at = 0").execute()
+        })
+        .unwrap();
+}
+
+#[test]
+fn the_trash_empties_itself_after_30_days() {
+    let mut post = Post::start();
+    let old = post.arrive("lena@example.com", "Old", "Text");
+    let back = post.arrive("mia@example.com", "Back again", "Text");
+    post.arrive("tom@example.com", "Kept", "Text");
+    post.deed("trash", &[&old, &back], "inbox", "");
+    post.learn();
+    assert_eq!(post.subjects("/?in=trash").len(), 2);
+
+    a_month_passes(&mut post);
+    post.deed("inbox", &[&back], "trash", "");
+    post.deed("trash", &[&back], "inbox", "");
+    post.learn();
+
+    assert_eq!(post.subjects("/?in=trash"), ["Back again"]);
+    assert_eq!(post.subjects("/"), ["Kept"]);
+}

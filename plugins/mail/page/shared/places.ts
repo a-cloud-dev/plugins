@@ -22,6 +22,7 @@ export const SPOTS: Spot[] = [
 export function placeName(t: Texts, frame: Frame, place: string): string {
   const [kind = '', name = ''] = place.split(/:(.*)/s)
   if (kind === 'label') return frame.labels.find((label) => label.keyword === name)?.name ?? name
+  if (kind === 'category') return t('place.inbox')
   if (kind === 'folder') return frame.folders.find((folder) => folder.id === name)?.name ?? name
   return t(`place.${kind}`)
 }

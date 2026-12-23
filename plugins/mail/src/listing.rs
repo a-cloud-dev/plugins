@@ -2,12 +2,17 @@ use std::collections::{HashMap, HashSet};
 
 use acloud::prelude::*;
 
-use crate::mailbox::{self, Folders, Head, Kind};
+use crate::category;
+use crate::doc;
+use crate::mailbox::{self, Folders, Head, Kind, Narrow};
 use crate::people::{self, Me};
 use crate::places::Place;
+use crate::prefs::Prefs;
 use crate::tables::{Mute, Snooze};
 
 pub const PAGE: u32 = 50;
+const PAGES_AT_ONCE: usize = 8;
+const ENOUGH: usize = 25;
 
 #[data]
 #[derive(Clone)]
@@ -20,6 +25,7 @@ pub struct Row {
     pub drafts: u32,
     pub subject: String,
     pub preview: String,
+    pub section: String,
     pub labels: Vec<String>,
     pub count: u32,
     pub unread: bool,
@@ -46,6 +52,7 @@ pub struct Sight<'a> {
     pub muted: HashSet<String>,
     pub snoozed: HashMap<String, Timestamp>,
     pub leaving: HashSet<String>,
+    pub prefs: Option<Prefs>,
 }
 
 impl<'a> Sight<'a> {
@@ -63,6 +70,7 @@ impl<'a> Sight<'a> {
                 .map(|row| (row.thread, row.until))
                 .collect(),
             leaving: crate::outbox::waiting_drafts(&me.id)?,
+            prefs: None,
         })
     }
 
@@ -139,7 +147,8 @@ impl<'a> Sight<'a> {
             to,
             drafts: kept.iter().filter(|head| self.is_draft(head)).count() as u32,
             subject: last.subject.clone(),
-            preview: last.preview.clone(),
+            preview: doc::lead(&last.preview).to_owned(),
+            section: String::new(),
             labels,
             count: kept.iter().filter(|head| !self.is_draft(head)).count() as u32,
             unread: within.iter().any(|head| !head.read && !head.draft),
@@ -178,6 +187,80 @@ pub fn rows(sight: &Sight<'_>, talks: &[String], place: &Place) -> Result<Vec<Ro
     Ok(found.collect())
 }
 
+fn is_apart(heads: &[&Head], apart: &[String]) -> bool {
+    let mut found = heads.iter().filter_map(|head| category::of(head));
+    found.any(|name| apart.iter().any(|one| one == name))
+}
+
+pub fn primary(sight: &Sight<'_>, talks: Vec<String>) -> Result<Vec<String>> {
+    let apart = sight.prefs.as_ref().map_or(&[][..], Prefs::tabs);
+    if apart.is_empty() || talks.is_empty() {
+        return Ok(talks);
+    }
+    let heads = mailbox::heads(&talks)?;
+    let grouped = grouped(&heads);
+    let is_here = |talk: &String| {
+        let heads = grouped.get(talk.as_str());
+        heads.is_none_or(|heads| !is_apart(heads, apart))
+    };
+    Ok(talks.into_iter().filter(is_here).collect())
+}
+
+fn sifted(
+    sight: &Sight<'_>,
+    narrow: &Narrow,
+    after: Option<&str>,
+    keep: impl Fn(&Row, &[&Head]) -> bool,
+) -> Result<Listing> {
+    let mut found = Listing {
+        rows: Vec::new(),
+        next: after.map(str::to_owned),
+    };
+    for _ in 0..PAGES_AT_ONCE {
+        let page = mailbox::talks(narrow, found.next.as_deref(), PAGE)?;
+        let heads = mailbox::heads(&page.talks)?;
+        let grouped = grouped(&heads);
+        for talk in &page.talks {
+            let Some(heads) = grouped.get(talk.as_str()) else {
+                continue;
+            };
+            let row = sight.row(heads, &Place::Inbox);
+            found.rows.extend(row.filter(|row| keep(row, heads)));
+        }
+        found.next = page.next;
+        if found.next.is_none() || found.rows.len() >= ENOUGH {
+            break;
+        }
+    }
+    Ok(found)
+}
+
+fn sections(sight: &Sight<'_>, prefs: &Prefs, after: Option<&str>) -> Result<Listing> {
+    let is_unread = prefs.layout == "unread";
+    let is_first = |row: &Row| if is_unread { row.unread } else { row.starred };
+    let narrow = Place::Inbox.narrow(sight.folders)?;
+    let mut list = sifted(sight, &narrow, after, |row, _| !is_first(row))?;
+    for row in &mut list.rows {
+        row.section = "rest".to_owned();
+    }
+    if after.is_some() {
+        return Ok(list);
+    }
+    let first = Narrow {
+        unread: is_unread,
+        starred: !is_unread,
+        ..narrow
+    };
+    let talks = mailbox::talks(&first, None, PAGE)?.talks;
+    let mut top = rows(sight, &talks, &Place::Inbox)?;
+    for row in &mut top {
+        row.section.clone_from(&prefs.layout);
+    }
+    top.append(&mut list.rows);
+    list.rows = top;
+    Ok(list)
+}
+
 pub fn load(
     sight: &Sight<'_>,
     place: &Place,
@@ -191,6 +274,16 @@ pub fn load(
     }
     let mut narrow = place.narrow(sight.folders)?;
     narrow.unread = unread;
+    if let (Place::Inbox, Some(prefs)) = (place, &sight.prefs) {
+        if prefs.layout != "tabs" && !unread {
+            return sections(sight, prefs, after);
+        }
+        if !prefs.tabs().is_empty() {
+            return sifted(sight, &narrow, after, |_, heads| {
+                !is_apart(heads, prefs.tabs())
+            });
+        }
+    }
     let page = mailbox::talks(&narrow, after, PAGE)?;
     let talks = page.talks;
     Ok(Listing {

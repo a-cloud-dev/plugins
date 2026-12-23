@@ -13,12 +13,14 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Open, download attachments (7280128) | = | `reading::attachments_are_handed_over_when_asked_for`, walk |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
-| 2 | Reading pane (18522) | ⬇ right only, no pane below | – |
-| 2 | Default, starred, unread, priority inbox (18522) | ⬇ all and unread only | walk |
-| 2 | Categories as tabs (3094499) | – | |
+| 2 | Reading pane beside or below the list (18522) | = | walk |
+| 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, walk |
+| 1 | Priority inbox, several inboxes (18522) | – | |
+| 2 | Categories as tabs, with the number of unread mail (3094499) | = Rules by sender, words and way out; people one wrote to stay in the first tab | `inbox::new_mail_is_sorted_into_tabs`, `inbox::people_i_wrote_to_stay_in_the_first_tab`, `pictures/promotions-1440-light.png` |
+| 2 | Correct a category by moving, for later mail too | = Gmail asks a second time, here the undo takes it back | `inbox::moving_a_message_teaches_its_sender_and_is_undone` |
 | 1 | Original message, download | = | `reading::the_original_shows_what_arrived` |
 | 1 | Print (8255) | – core request 11 | |
-| 1 | Density of the list | – one density | |
+| 1 | Density of the list, three steps | = | walk |
 | 1 | Translate, summaries | – | |
 
 ## Putting away
@@ -38,8 +40,8 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Report spam, not spam (1366858) | ⬇ moves only, teaches nothing | `acting::the_trash_and_spam_are_emptied` |
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
 | 1 | Unsubscribe (15433283) | ⬇ opens the link of the message | – |
-| 1 | List of all subscriptions (15621070) | – | |
-| 1 | Trash empties itself after 30 days | – | |
+| 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender, no number of messages | `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
+| 1 | Trash and spam empty themselves after 30 days | ⬇ with the first visit after that time | `inbox::the_trash_empties_itself_after_30_days` |
 
 ## Writing
 
@@ -87,9 +89,26 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | Keys (6594): j k o u x e # ! r a f c / ? s b l v z g+… *+… | ⬇ `#`, `!`, `*` and capitals only in the list, core request 8 | `page: keys of the list…`, walk |
-| 3 | Phone: swipe to archive | = | – not walked |
+| 3 | Phone: swipe to archive | = names what it will do while the finger moves | walk with touch at 375 px |
 | 3 | Dark | = | pictures of the walk |
 | 2 | Two languages | = | `texts.test.ts` |
+
+## The ten most frequent tasks
+
+Walked in a real a.cloud (server without optimisation, 90 messages). Seconds: from the first press until the result is seen, typing by a script. Moves with the mouse are not counted.
+
+| Task | Gmail clicks / keys | Ours clicks / keys | Ours seconds |
+| --- | --- | --- | --- |
+| Read a message | 1 / 1 (`Enter`) | 1 / 1 | 0.4 / 0.3 |
+| Archive from the list | 1 / 1 (`e`) | 1 / 1 | 0.1 / 0.1 |
+| Delete from the list | 1 / 1 (`#`) | 1 / 1 | 0.1 |
+| Archive three | 4 / 6 (`x j x j x e`) | 4 / 6 | 0.2 |
+| Answer and send | 2 / 2 (`r`, `Ctrl+Enter`) | 2 / worse: no key from the text, request 1 | 0.5 |
+| Write to somebody known | 2 / 5 | 2 / worse for the same reason | 1.0 |
+| Give a label | 3 / 2 (`l`, name, `Enter`) | 3 / 2 | 0.2 |
+| Snooze until the first suggestion | 2 / 2 (`b`, `Enter`) | 2 / 2 | 0.3 |
+| Search a word | 1 / 2 (`/`, word, `Enter`) | 1 / 2 | 0.4 |
+| Undo the last action | 1 / 1 (`z`) | 1 / 1 | not measured |
 
 ## Clearly better, still to be proven
 
@@ -97,6 +116,6 @@ Fewer than three have a proof so far, so this part is not done. Candidates: oper
 
 ## Not done
 
-- Ten most frequent tasks with clicks, keys and seconds beside Gmail: not counted yet.
+- Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
 - 10,000 messages: measured only on a server without optimisation (median 100 to 225 ms for a whole page). To be repeated on an optimised build before it counts.
 - Screen reader: names and roles are set, no walk with one yet.

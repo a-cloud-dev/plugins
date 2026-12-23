@@ -9,13 +9,13 @@ const frame = {
   labels: [{ id: 1, keyword: 'l-trips', name: 'Trips', colour: 'teal', hidden: false }],
   identities: [{ address: 'ada@example.org', name: 'Ada Berg', default: true }],
   signatures: [],
-  prefs: { undo_seconds: 10, pane: 'none', after: 'list', reply_all: false, previews: true },
+  prefs: { undo_seconds: 10, pane: 'none', after: 'list', reply_all: false, previews: true, layout: 'tabs', categories: ['promotions'], density: 'normal' },
   scheduled: 0,
   snoozed: 0,
   away: false,
   troubles: [],
 }
-const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, people: ['Lena Park'], address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', labels: [], count: 1, unread: true, starred: false, files: false, inbox: true, muted: false, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
+const row = (id: string, subject: string, changes: object = {}) => ({ id, message: `m${id}`, people: ['Lena Park'], address: 'lena@example.com', to: false, drafts: 0, subject, preview: 'In the shed.', section: '', labels: [], count: 1, unread: true, starred: false, files: false, inbox: true, muted: false, at: '2026-12-23T08:00:00Z', until: null, submission: '', trouble: '', ...changes })
 const list = { rows: [row('5', 'Boat keys'), row('6', 'Dinner')], next: null }
 const doc = (text: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
 const lena = { name: 'Lena Park', address: 'lena@example.com' }
@@ -23,10 +23,10 @@ const ada = { name: 'Ada Berg', address: 'ada@example.org' }
 const tom = { name: 'Tom Fischer', address: 'tom@example.net' }
 const body = { text: doc('In the shed.'), trimmed: null, files: [], reply_to: [], bcc: [], rich: false, cut: false, unsubscribe: null, message_id: '<a@example.com>' }
 const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: false, at: '2026-12-23T08:00:00Z', read: true, starred: false, draft: false, leaving: false, kind: 'inbox', preview: 'In the shed.', files: false, labels: [], blocked: false, body }
-const open = { id: '5', subject: 'Boat keys', labels: [], messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
+const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
 const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en') =>
-  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', unread: false, list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale })
+  openPage({ view: 'Mail', data: JSON.parse(JSON.stringify({ frame, place: 'inbox', query: '', unread: false, tabs: [], list, open: null, gone: false, compose: '', ...changes })), visit: answer, locale })
 const found = (visits: Visit[], path: string) => visits.filter((visit) => visit.path === path && visit.method === 'post')
 
 test('the list shows people, subject and what is unread', async () => {
@@ -94,7 +94,7 @@ test('an empty inbox says so, in German too', async () => {
 })
 
 test('a filter needs a condition and an action', async () => {
-  const setup = { frame, tab: 'filters', filters: [], templates: [], absence: { enabled: false, subject: '', text: '', start: null, end: null } }
+  const setup = { frame, tab: 'filters', filters: [], templates: [], subscriptions: [], absence: { enabled: false, subject: '', text: '', start: null, end: null } }
   const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en' })
   await page.press(page.find('Button', 'New filter'))
   expect(page.find('Button', 'Save').props.disabled).toBe(true)
@@ -102,4 +102,12 @@ test('a filter needs a condition and an action', async () => {
   await page.fire(page.find('Checkbox', 'Star it'), 'change', true)
   await page.press(page.find('Button', 'Save'))
   expect(found(page.visits, '/filters')[0]).toMatchObject({ data: { conditions: { from: 'news@example.net' }, actions: { star: true } } })
+})
+
+test('tabs name their unread mail, and a conversation is moved between them', async () => {
+  const page = await mail({ tabs: [{ name: 'promotions', unread: 3 }] }, (visit) => (visit.path === '/do' ? { value: {} } : {}))
+  expect(page.find('Tabs', 'Kinds of mail').props.items.map((item) => item.label)).toEqual(['Primary', 'Promotions (3)'])
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'v' })
+  await page.fire(page.find('CommandPicker', 'Move to'), 'choose', 'category:promotions')
+  expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'category', value: 'promotions', talks: ['5'] } })
 })

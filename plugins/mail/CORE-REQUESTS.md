@@ -40,7 +40,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 ## 7. Search in the mail server
 
-- **What:** the platform finds words in sender and subject. The text of a message, attachment names and operators are not covered, and there are no totals.
+- **What:** the platform finds words in sender and subject. The text of a message, attachment names and operators are not covered, there are no totals, and a list cannot leave out a label. The first tab of the inbox therefore reads further pages until it is full.
 - **What this costs:** the plugin keeps a second full text index of its own, filled page by page while a person uses it.
 - **Wished:** text search with the operators of `src/search/parse.rs`, and a total.
 
@@ -56,7 +56,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 ## 10. A message with an action
 
-- **What:** `Toast` has only text.
+- **What:** `Toast` has only text in the pair we may take (SDK 1dc74ef, elements 0.34). The review names an action since 0.41; the undo moves there as soon as that pair is under News.
 - **What a person notices:** undo stands in the bar above the list and is not read out by itself.
 - **Wished:** `Toast` with one action and a time, announced to screen readers.
 
@@ -64,8 +64,10 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 - Icons: archive, reply, reply to all, forward, send, spam, arrows, refresh.
 - `IconButton` that opens a `Popover`, or a `Popover` that a hotkey can open.
+- `Avatar` in a `Row` beside a long `Stack` gets narrower than its picture at 375 px, so the picture touches the name.
 - Printing one conversation without the navigation.
-- The `List-Unsubscribe` header, so that unsubscribing works without looking for a link.
+- The headers `List-Unsubscribe` and `List-Id`, so that unsubscribing works without looking for a link and mailing lists are known for certain.
+- `recent_people` names everybody who ever wrote. Whether the person wrote to somebody has to be searched in the sent folder.
 - Forwarding of all mail, somebody else reading a mailbox, absence replies only to people one knows.
 - An own name and signature for each address.
 - Generated types: a struct with `#[serde(default)]` or an enum inside another struct becomes `unknown`.

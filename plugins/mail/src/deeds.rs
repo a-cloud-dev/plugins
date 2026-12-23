@@ -1,5 +1,9 @@
+use std::collections::{BTreeMap, BTreeSet};
+
 use acloud::prelude::*;
 
+use crate::bin;
+use crate::category::{self, Taught};
 use crate::index;
 use crate::language::refuse;
 use crate::mailbox::{self, Folders, Head, Kind, Marks, Narrow};
@@ -55,6 +59,8 @@ pub struct Undo {
     pub snoozed: Vec<String>,
     #[serde(default)]
     pub muted: Vec<String>,
+    #[serde(default)]
+    pub taught: Vec<Taught>,
 }
 
 pub struct Doer<'a> {
@@ -123,6 +129,7 @@ impl<'a> Doer<'a> {
                 }),
             }
         }
+        bin::forget(&self.me.id, messages)?;
         mailbox::move_to(messages, to)
     }
 
@@ -153,7 +160,7 @@ impl<'a> Doer<'a> {
         self.moving(&from, &archive)
     }
 
-    fn to_inbox(&mut self) -> Result<()> {
+    fn move_to_inbox(&mut self) -> Result<()> {
         let sent = self.folders.of(Kind::Sent)?.to_owned();
         let inbox = self.folders.of(Kind::Inbox)?.to_owned();
         let away = self.outside(&[Kind::Inbox, Kind::Sent, Kind::Drafts])?;
@@ -199,7 +206,46 @@ impl<'a> Doer<'a> {
         self.marking(chosen, marks)
     }
 
-    fn to_folder(&mut self, folder: &str) -> Result<()> {
+    fn categorize(&mut self, name: &str) -> Result<()> {
+        if !category::is_known(name) {
+            return Err(Error::invalid("unknown category"));
+        }
+        let add = category::ALL
+            .contains(&name)
+            .then(|| category::keyword(name));
+        let foreign = self
+            .heads
+            .iter()
+            .filter(|head| !self.me.is(&head.address) && !head.draft);
+        let foreign: Vec<Head> = foreign.cloned().collect();
+        let mut groups: BTreeMap<Option<String>, Vec<String>> = BTreeMap::new();
+        for head in &foreign {
+            let before = category::of(head).map(category::keyword);
+            if before != add {
+                groups.entry(before).or_default().push(head.id.clone());
+            }
+        }
+        for (before, messages) in groups {
+            let marks = Marks {
+                add: add.iter().cloned().collect(),
+                remove: before.into_iter().collect(),
+                ..Marks::default()
+            };
+            self.marking(messages, marks)?;
+        }
+        let addresses: BTreeSet<String> = foreign
+            .iter()
+            .map(|head| head.address.to_lowercase())
+            .collect();
+        for address in addresses {
+            self.undo
+                .taught
+                .push(category::teach(&self.me.id, &address, Some(name))?);
+        }
+        Ok(())
+    }
+
+    fn move_to_folder(&mut self, folder: &str) -> Result<()> {
         let folder = self.folders.get(folder).ok_or_else(Error::not_found)?;
         let id = folder.id.clone();
         let chosen = match folder.kind {
@@ -266,7 +312,7 @@ impl<'a> Doer<'a> {
                 let spam = self.folders.of(Kind::Spam)?.to_owned();
                 self.moving(&chosen, &spam)?;
             }
-            "inbox" => self.to_inbox()?,
+            "inbox" => self.move_to_inbox()?,
             "read" => {
                 let chosen = ids(self.heads.iter().filter(|head| !head.read));
                 self.marking(chosen, read(true))?;
@@ -274,7 +320,8 @@ impl<'a> Doer<'a> {
             "unread" => self.unread()?,
             "star" | "unstar" => self.star(deed.act == "star")?,
             "label" | "unlabel" => self.label(&deed.value, deed.act == "label")?,
-            "move" => self.to_folder(&deed.value)?,
+            "move" => self.move_to_folder(&deed.value)?,
+            "category" => self.categorize(&deed.value)?,
             "mute" | "unmute" => self.mute(&deed.talks, deed.act == "mute")?,
             "snooze" => self.snooze(&deed.talks, &deed.value)?,
             "unsnooze" => snooze::end(&self.me.id, self.folders, &deed.talks)?,
@@ -295,6 +342,9 @@ fn unmute(person: &str, talk: &str) -> Result<()> {
 pub fn undo(person: &str, folders: &Folders, undo: &Undo) -> Result<()> {
     for talk in &undo.muted {
         unmute(person, talk)?;
+    }
+    for one in &undo.taught {
+        category::teach(person, &one.address, one.before.as_deref())?;
     }
     snooze::end(person, folders, &undo.snoozed)?;
     for moved in &undo.moved {

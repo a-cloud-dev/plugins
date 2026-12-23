@@ -61,6 +61,13 @@ fn from_books(text: &str) -> Result<Vec<Contact>> {
     Ok(cards.iter().flat_map(|card| read(&card.data)).collect())
 }
 
+pub fn has(address: &str) -> Result<bool> {
+    let found = from_books(address)?;
+    Ok(found
+        .iter()
+        .any(|one| one.address.eq_ignore_ascii_case(address)))
+}
+
 pub fn suggest(text: &str) -> Result<Vec<Contact>> {
     let text: String = text.trim().chars().take(60).collect();
     if text.is_empty() {

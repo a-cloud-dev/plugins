@@ -2,12 +2,14 @@ const START = 12
 const FAR = 90
 
 export function swipes(line: HTMLElement, done: () => void): void {
+  const sheet = line.querySelector<HTMLElement>('.sheet') ?? line
   let from: { x: number; y: number } | null = null
   let moved = 0
   const still = () => {
     from = null
     line.classList.add('slid')
-    line.style.transform = ''
+    line.classList.remove('sliding', 'leftwards')
+    sheet.style.transform = ''
   }
   line.addEventListener('pointerdown', (event) => {
     if (event.pointerType !== 'touch') return
@@ -19,7 +21,11 @@ export function swipes(line: HTMLElement, done: () => void): void {
     if (!from) return
     moved = event.clientX - from.x
     if (Math.abs(event.clientY - from.y) > START && Math.abs(moved) < START) return still()
-    if (Math.abs(moved) > START) line.style.transform = `translateX(${moved}px)`
+    if (Math.abs(moved) <= START) return
+    line.classList.add('sliding')
+    line.classList.toggle('leftwards', moved < 0)
+    line.classList.toggle('far', Math.abs(moved) > FAR)
+    sheet.style.transform = `translateX(${moved}px)`
   })
   line.addEventListener('pointerup', () => {
     const far = from !== null && Math.abs(moved) > FAR

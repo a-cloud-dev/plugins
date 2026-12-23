@@ -51,6 +51,7 @@ fn row(found: Handed) -> Row {
         drafts: 0,
         subject: found.subject,
         preview: String::new(),
+        section: String::new(),
         labels: Vec::new(),
         count: 1,
         unread: false,

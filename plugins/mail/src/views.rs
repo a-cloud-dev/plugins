@@ -1,6 +1,7 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
+use crate::category::Tab;
 use crate::conversation::Conversation;
 use crate::filters::FilterRow;
 use crate::labels::LabelRow;
@@ -9,6 +10,7 @@ use crate::mailbox::{Absence, Contact, Folder, Identity, Letter};
 use crate::outbox::Trouble;
 use crate::prefs::Prefs;
 use crate::snippets::{SignatureRow, TemplateRow};
+use crate::subscriptions::SubscriptionRow;
 
 #[data]
 pub struct Frame {
@@ -30,6 +32,7 @@ pub struct Mail {
     pub place: String,
     pub query: String,
     pub unread: bool,
+    pub tabs: Vec<Tab>,
     pub list: Listing,
     pub open: Option<Conversation>,
     pub gone: bool,
@@ -43,6 +46,7 @@ pub struct Setup {
     pub filters: Vec<FilterRow>,
     pub absence: Absence,
     pub templates: Vec<TemplateRow>,
+    pub subscriptions: Vec<SubscriptionRow>,
 }
 
 const SHOWN_BYTES: u64 = 180 * 1024;

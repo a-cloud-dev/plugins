@@ -32,6 +32,7 @@ function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
     snoozed: row.until !== null,
     when: coming ? soon(t, at) : short(t, at),
     full: full(t, at),
+    section: row.section,
     spoken: [row.unread ? t('unread') : '', who, subject, full(t, at)].filter(Boolean).join(', '),
   }
 }
@@ -48,6 +49,8 @@ export function MessageList({ frame, box, open, height, onKey, onAct, onOpen }: 
     open,
     more: box.more,
     previews: frame.prefs.previews,
+    density: frame.prefs.density,
+    sections: { unread: t('unread'), starred: t('place.starred'), rest: t('section.rest') },
     acts,
     swipe: acts[0] ?? '',
     selectable: place !== 'scheduled' && place !== 'drafts',

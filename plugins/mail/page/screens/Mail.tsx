@@ -14,10 +14,12 @@ import { mailPath, placePath } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
-import { forPage, listener, type Keys } from '../state/keys.ts'
+import { forPage, keyName, listener, type Keys } from '../state/keys.ts'
 import { useCompose } from '../state/useCompose.ts'
 import { useLearning } from '../state/useLearning.ts'
 import { useMailbox } from '../state/useMailbox.ts'
+
+const BELOW = 280
 
 export function Mail(view: View) {
   const t = useT()
@@ -45,7 +47,8 @@ export function Mail(view: View) {
   }, [view.gone])
 
   const { place } = box.where
-  const isSplit = frame.prefs.pane === 'right'
+  const isSplit = frame.prefs.pane !== 'none'
+  const isBelow = frame.prefs.pane === 'below' && open !== null
   const listed = !open || isSplit
   const aimed = open ? [open.id] : box.chosen.length > 0 ? box.chosen : box.current ? [box.current] : []
   const touched = box.rows.filter((row) => aimed.includes(row.id))
@@ -132,18 +135,18 @@ export function Mail(view: View) {
   const list = (
     <Stack gap={2}>
       <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
-      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
+      {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
   const conversation = open ? <ConversationView frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
     <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => compose.begin()} tools={<SearchBar where={box.where} focus={focus} onFilter={setFilter} />} panel={compose.writing ? <ComposePanel frame={frame} compose={compose} teller={teller} /> : null}>
-      {isSplit && open ? <Stack columns={2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
+      {isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}
       {forPage(keys).map((key) => (
-        <Hotkey key={key} keys={key} label={key} onPress={() => keys[key]?.()} />
+        <Hotkey key={key} keys={key} label={t(keyName(key))} onPress={() => keys[key]?.()} />
       ))}
     </Frame>
   )

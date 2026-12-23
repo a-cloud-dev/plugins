@@ -1,8 +1,12 @@
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
 
-use crate::mailbox::{self, Letter, Narrow};
+use crate::bin;
+use crate::category::Sorter;
+use crate::mailbox::{self, Folders, Letter, Narrow};
+use crate::people::Me;
 use crate::prefs;
+use crate::subscriptions;
 use crate::tables::Preference;
 
 const HITS: u32 = 50;
@@ -73,27 +77,33 @@ fn entry(about: &Subject, letter: &Letter) -> Entry {
     }
 }
 
-fn put(about: &Subject, talks: &[String]) -> Result<()> {
-    let ids: Vec<String> = mailbox::heads(talks)?
-        .into_iter()
-        .filter(|head| !head.draft)
-        .map(|head| head.id)
-        .collect();
+fn put(me: &Me, about: &Subject, sorter: &Sorter<'_>, talks: &[String]) -> Result<()> {
+    let heads = mailbox::heads(talks)?;
+    let written = heads.iter().filter(|head| !head.draft);
+    let ids: Vec<String> = written.map(|head| head.id.clone()).collect();
     for some in ids.chunks(mailbox::LETTERS_AT_ONCE) {
         let letters = mailbox::letters(some)?;
         let entries: Vec<Entry> = letters.iter().map(|one| entry(about, one)).collect();
         search::put(&entries)?;
+        for letter in letters.iter().filter(|one| !me.is(&one.head.address)) {
+            subscriptions::note(&me.id, letter)?;
+        }
+        sorter.sort(&heads, &letters)?;
         acloud::db::save()?;
     }
     Ok(())
 }
 
-pub fn step(person: &str) -> Result<Progress> {
-    let row = prefs::load(person)?;
+pub fn step() -> Result<Progress> {
+    let me = Me::load()?;
+    let folders = Folders::load()?;
+    bin::sweep(prefs::load(&me.id)?, &folders, Timestamp::now())?;
+    let sorter = Sorter::load(&me, &folders)?;
+    let row = prefs::load(&me.id)?;
     let about = subject(row.id);
     let news = mailbox::news(&row.index_token, NEWS_A_STEP)?;
     if !row.index_token.is_empty() {
-        put(&about, &news.talks)?;
+        put(&me, &about, &sorter, &news.talks)?;
     }
     let mut place = row.index_place.clone();
     let mut complete = row.indexed_all;
@@ -101,7 +111,7 @@ pub fn step(person: &str) -> Result<Progress> {
         let after = (!place.is_empty()).then_some(place.as_str());
         let page = mailbox::talks(&Narrow::default(), after, TALKS_A_STEP)?;
         let talks = page.talks;
-        put(&about, &talks)?;
+        put(&me, &about, &sorter, &talks)?;
         complete = page.next.is_none();
         place = page.next.unwrap_or_default();
     }

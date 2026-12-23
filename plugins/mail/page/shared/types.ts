@@ -19,11 +19,11 @@ export type Conditions = { from: string; to: string; subject: string; words: str
 export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: string[]; folder: string }
 export type FilterRow = Swap<made.FilterRow, { conditions: Conditions; actions: Actions }>
 export type Setup = Swap<made.Setup, { frame: Frame; filters: FilterRow[]; templates: TemplateRow[] }>
-export type { Absence, LabelRow, Listing, Prefs, Row, Trouble } from '../generated.ts'
+export type { Absence, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
 
 export type Act =
   | 'archive' | 'trash' | 'delete' | 'spam' | 'inbox' | 'read' | 'unread' | 'star' | 'unstar'
-  | 'label' | 'unlabel' | 'move' | 'mute' | 'unmute' | 'snooze' | 'unsnooze'
+  | 'label' | 'unlabel' | 'category' | 'move' | 'mute' | 'unmute' | 'snooze' | 'unsnooze'
 export type Quote = { message: string; forward: boolean; when: string; answers: string }
 export type Kept = { message: string; index: number; name: string; size: number }
 export type Draft = { draft: string; from: string; to: Contact[]; cc: Contact[]; bcc: Contact[]; subject: string; body: Doc; quote: Quote; files: Kept[]; talk: string }

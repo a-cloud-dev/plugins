@@ -1,0 +1,168 @@
+mod rules;
+
+use std::cell::RefCell;
+use std::collections::HashMap;
+
+use acloud::prelude::*;
+
+use crate::contacts;
+use crate::mailbox::{self, Folders, Head, Kind, Letter, Marks, Narrow};
+use crate::people::Me;
+use crate::subscriptions;
+use crate::tables::{NewSender, Sender};
+
+pub const ALL: [&str; 4] = ["promotions", "social", "updates", "forums"];
+const PRIMARY: &str = "primary";
+const SIGN: &str = "$cat-";
+const MOST_COUNTED: u32 = 100;
+
+#[data]
+pub struct Tab {
+    pub name: String,
+    pub unread: usize,
+}
+
+#[data]
+#[derive(Clone)]
+pub struct Taught {
+    pub address: String,
+    pub before: Option<String>,
+}
+
+pub fn keyword(name: &str) -> String {
+    format!("{SIGN}{name}")
+}
+
+pub fn of(head: &Head) -> Option<&str> {
+    let mut found = head.labels.iter().filter_map(|one| one.strip_prefix(SIGN));
+    found.next()
+}
+
+pub fn is_known(name: &str) -> bool {
+    name == PRIMARY || ALL.contains(&name)
+}
+
+pub fn tabs(folders: &Folders, names: &[String]) -> Result<Vec<Tab>> {
+    let inbox = folders.of(Kind::Inbox)?.to_owned();
+    let count = |name: &String| {
+        let narrow = Narrow {
+            folder: Some(inbox.clone()),
+            label: keyword(name),
+            unread: true,
+            ..Narrow::default()
+        };
+        Ok(Tab {
+            name: name.clone(),
+            unread: mailbox::talks(&narrow, None, MOST_COUNTED)?.talks.len(),
+        })
+    };
+    names.iter().map(count).collect()
+}
+
+fn held(person: &str, address: &str) -> Result<Option<Sender>> {
+    Sender::query()
+        .filter(Sender::PERSON.eq(person.to_owned()))
+        .filter(Sender::ADDRESS.eq(address.to_lowercase()))
+        .first()
+}
+
+pub fn teach(person: &str, address: &str, category: Option<&str>) -> Result<Taught> {
+    let row = held(person, address)?;
+    let before = row.as_ref().map(|row| row.category.clone());
+    if let Some(row) = row {
+        Sender::delete(row.id)?;
+    }
+    if let Some(category) = category {
+        Sender::insert(NewSender {
+            person: person.to_owned(),
+            address: address.to_lowercase(),
+            category: category.to_owned(),
+        })?;
+    }
+    Ok(Taught {
+        address: address.to_owned(),
+        before,
+    })
+}
+
+pub struct Sorter<'a> {
+    me: &'a Me,
+    folders: &'a Folders,
+    taught: HashMap<String, String>,
+    known: RefCell<HashMap<String, bool>>,
+}
+
+impl<'a> Sorter<'a> {
+    pub fn load(me: &'a Me, folders: &'a Folders) -> Result<Self> {
+        let rows = Sender::query()
+            .filter(Sender::PERSON.eq(me.id.clone()))
+            .all()?;
+        Ok(Self {
+            me,
+            folders,
+            taught: rows
+                .into_iter()
+                .map(|row| (row.address, row.category))
+                .collect(),
+            known: RefCell::default(),
+        })
+    }
+
+    fn knows(&self, address: &str) -> Result<bool> {
+        if let Some(known) = self.known.borrow().get(address) {
+            return Ok(*known);
+        }
+        let narrow = Narrow {
+            folder: Some(self.folders.of(Kind::Sent)?.to_owned()),
+            text: address.to_owned(),
+            ..Narrow::default()
+        };
+        let written = !mailbox::talks(&narrow, None, 1)?.talks.is_empty();
+        let known = written || contacts::has(address)?;
+        self.known.borrow_mut().insert(address.to_owned(), known);
+        Ok(known)
+    }
+
+    fn judge(&self, letter: &Letter) -> Result<Option<String>> {
+        let address = letter.from.address.to_lowercase();
+        if let Some(name) = self.taught.get(&address) {
+            return Ok((name != PRIMARY).then(|| name.clone()));
+        }
+        let way_out = subscriptions::way_out(letter).is_some();
+        let Some(found) = rules::guess(letter, way_out) else {
+            return Ok(None);
+        };
+        let is_person = ["promotions", "updates"].contains(&found) && self.knows(&address)?;
+        Ok((!is_person).then(|| found.to_owned()))
+    }
+
+    pub fn sort(&self, heads: &[Head], letters: &[Letter]) -> Result<bool> {
+        let mut sorted: HashMap<String, Vec<String>> = HashMap::new();
+        for letter in letters {
+            let head = &letter.head;
+            if head.draft || of(head).is_some() || self.me.is(&head.address) {
+                continue;
+            }
+            let mut talk = heads.iter().filter(|one| one.talk == head.talk);
+            if talk.any(|one| self.me.is(&one.address) && !one.draft) {
+                continue;
+            }
+            let mut talk = heads.iter().filter(|one| one.talk == head.talk);
+            let name = match talk.find_map(of) {
+                Some(name) => Some(name.to_owned()),
+                None => self.judge(letter)?,
+            };
+            if let Some(name) = name {
+                sorted.entry(name).or_default().push(head.id.clone());
+            }
+        }
+        for (name, messages) in &sorted {
+            let marks = Marks {
+                add: vec![keyword(name)],
+                ..Marks::default()
+            };
+            mailbox::mark(messages, &marks)?;
+        }
+        Ok(!sorted.is_empty())
+    }
+}

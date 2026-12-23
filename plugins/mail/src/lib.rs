@@ -1,3 +1,5 @@
+mod bin;
+mod category;
 mod compose;
 mod contacts;
 mod conversation;
@@ -24,6 +26,7 @@ mod shown;
 mod snippets;
 mod snooze;
 mod sorting;
+mod subscriptions;
 pub mod tables;
 mod upkeep;
 mod views;

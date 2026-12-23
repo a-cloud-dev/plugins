@@ -14,6 +14,10 @@ pub struct Preference {
     pub after: String,
     pub reply_all: bool,
     pub previews: bool,
+    pub layout: String,
+    pub categories: String,
+    pub density: String,
+    pub binned_at: i64,
     pub token: String,
     pub swept: i64,
     pub index_token: String,
@@ -121,4 +125,33 @@ pub struct Shown {
     pub blob: String,
     #[index]
     pub seen_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Sender {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub category: String,
+}
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Subscription {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub name: String,
+    pub link: String,
+    pub last_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(person, message))]
+pub struct Binned {
+    pub id: Id,
+    pub person: String,
+    pub message: String,
+    pub since: Timestamp,
 }

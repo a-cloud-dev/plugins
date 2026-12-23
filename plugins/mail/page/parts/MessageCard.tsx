@@ -3,6 +3,8 @@ import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { full, short, size } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
+import { linked } from '../shared/words.ts'
+import { MessageText } from './MessageText.tsx'
 import type { Attached, Body, Contact, Message } from '../shared/types.ts'
 
 export type Answer = 'reply' | 'all' | 'forward' | 'edit'
@@ -50,15 +52,11 @@ function Files({ message, body, withFiles, teller }: { message: Message; body: B
 
 function Opened({ allFirst, message, body, last, withFiles, teller, onAnswer }: Omit<Props, 'onAct' | 'onFold'> & { body: Body }) {
   const t = useT()
-  const [all, setAll] = useState(false)
   const several = message.to.length + message.cc.length > 1
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
   return (
     <Stack gap={3}>
-      <RichText label={t('message')} value={body.text} readOnly />
-      {body.trimmed ? <Button variant="text" onPress={() => setAll(!all)}>{all ? t('quote.hide') : t('quote.show')}</Button> : null}
-      {all && body.trimmed ? <RichText label={t('quote')} value={body.trimmed} readOnly /> : null}
-      {body.cut ? <Text tone="muted" size="small">{t('message.cut')}</Text> : null}
+      <MessageText body={body} />
       <Files message={message} body={body} withFiles={withFiles} teller={teller} />
       {last ? (
         <Row gap={2} wrap>
@@ -116,7 +114,7 @@ export function MessageCard(props: Props) {
   const receivers = [...message.to, ...message.cc].map((one) => nameOf(one)).join(', ')
   return (
     <Stack gap={3}>
-      <Row gap={2}>
+      <Row gap={3}>
         <Avatar name={nameOf(message.from)} />
         <Stack gap={0}>
           <Text>{message.mine ? `${nameOf(message.from)} (${t('me')})` : nameOf(message.from)}</Text>
@@ -137,7 +135,7 @@ export function MessageCard(props: Props) {
         </Stack>
       ) : null}
       {body ? <Opened {...props} body={body} /> : <Text tone="muted">{t('loading')}</Text>}
-      {body?.unsubscribe ? <RichText label={t('unsubscribe')} value={link(t('unsubscribe'), body.unsubscribe)} readOnly /> : null}
+      {body?.unsubscribe ? <RichText label={t('unsubscribe')} value={linked(t('unsubscribe'), body.unsubscribe)} readOnly /> : null}
       {body && body.files.length > 0 && !props.withFiles ? <FilesHint /> : null}
     </Stack>
   )
@@ -147,8 +145,3 @@ function FilesHint() {
   const t = useT()
   return <Text tone="muted" size="small">{t('files.loading')}</Text>
 }
-
-function link(words: string, href: string): Body['text'] {
-  return { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: words, marks: [{ type: 'link', attrs: { href } }] }] }] } as Body['text']
-}
-

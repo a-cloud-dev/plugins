@@ -1,6 +1,6 @@
 import './list.css'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
-import { drawRow } from './list/row.ts'
+import { drawRow, heading } from './list/row.ts'
 import { swipes } from './list/swipe.ts'
 import type { ListData, Tell } from './list/types.ts'
 
@@ -40,7 +40,16 @@ export default function draw(surface: SurfaceArea<ListData>): void {
       known?.line.replaceWith(line)
       return next.set(row.id, { print: wanted, line })
     })
-    const lines: HTMLElement[] = [...next.values()].map((held) => held.line)
+    const lines: HTMLElement[] = []
+    let section = ''
+    for (const row of data.rows) {
+      const held = next.get(row.id)
+      if (!held) continue
+      if (row.section !== section) lines.push(heading(row.section, data))
+      section = row.section
+      lines.push(held.line)
+    }
+    list.dataset.density = data.density
     if (data.more) {
       const end = document.createElement('li')
       end.className = 'end'
