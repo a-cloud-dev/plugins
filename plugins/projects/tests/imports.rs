@@ -27,6 +27,11 @@ fn board() -> String {
             {"id": "l3", "name": "Done", "closed": false},
             {"id": "l4", "name": "Old", "closed": true}
         ],
+        "actions": [
+            {"type": "commentCard", "date": "2026-11-03T09:00:00.000Z", "memberCreator": {"fullName": "Mia Berg"}, "data": {"card": {"id": "c1"}, "text": "**More** ice; please"}},
+            {"type": "commentCard", "date": "2026-11-01T09:00:00.000Z", "memberCreator": {"fullName": "Ben"}, "data": {"card": {"id": "c1"}, "text": "First try"}},
+            {"type": "updateCard", "date": "2026-11-01T09:00:00.000Z", "data": {"card": {"id": "c1"}}}
+        ],
         "checklists": [{"idCard": "c1", "name": "Shopping", "checkItems": [
             {"name": "Lemons", "state": "complete"}, {"name": "Ice", "state": "incomplete"}]}],
         "cards": [
@@ -129,4 +134,74 @@ fn files_of_gitlab_linear_and_asana_fit_as_they_are() {
     assert_eq!(rows(&sent(&mut w, "ALL", asana, false)), [0_u64; 0]);
     assert_eq!(w.found("status = Done AND labels = dry-dock"), ["ALL-5"]);
     assert_eq!(w.found("parent = ALL-5"), ["ALL-6"]);
+}
+
+fn comments(w: &mut World, issue: &str) -> Vec<(String, String, i64)> {
+    let project = issue.split('-').next().unwrap();
+    let shown = w.read(&format!("/{project}/issues/{issue}"));
+    let held = shown["comments"].as_array().unwrap();
+    let text = |body: &Value| {
+        let blocks = body["content"].as_array().unwrap().iter();
+        let words = blocks.flat_map(|block| block["content"].as_array().unwrap());
+        words
+            .map(|word| word["text"].as_str().unwrap())
+            .collect::<Vec<_>>()
+            .join("|")
+    };
+    held.iter()
+        .map(|one| {
+            let author = one["authorId"].as_str().unwrap().to_owned();
+            (
+                author,
+                text(&one["body"]),
+                one["createdAt"].as_i64().unwrap(),
+            )
+        })
+        .collect()
+}
+
+#[test]
+fn comments_come_along_with_their_day_and_the_name_of_who_wrote_them() {
+    let mut w = World::new();
+    w.project("PTY");
+    sent(&mut w, "PTY", &board(), true);
+    let told = comments(&mut w, "PTY-1");
+    assert_eq!(told[0].1, "Ben, 2026-11-01|First try");
+    assert_eq!(told[1].1, "Mia Berg, 2026-11-03|More| ice; please");
+    assert!(told[0].2 < told[1].2);
+    assert_eq!(told[0].0, ANNA.0);
+    let jira = "Summary,Comment,Comment\n\
+        Pier,24/Dec/25 10:00 AM;5b10ac8d82e05b22cc7d4ef5;Done; I think,Just a word\n";
+    sent(&mut w, "PTY", jira, false);
+    let told = comments(&mut w, "PTY-3");
+    let words: Vec<&str> = told.iter().map(|one| one.1.as_str()).collect();
+    assert_eq!(words, ["2025-12-24|Done; I think", "Just a word"]);
+}
+
+#[test]
+fn columns_with_other_names_are_chosen_by_hand() {
+    let mut w = World::new();
+    w.project("OWN");
+    let file = "Was;Wer;Zustand;Priorität\nAnker putzen;Anna;Done;high\n";
+    let body = |columns: Value| json!({"csv": file, "columns": columns});
+    assert_eq!(w.app.post("/OWN/import", &body(json!([]))).status, 422);
+    let wrong = json!([{"title": "Was", "field": "colour"}]);
+    assert_eq!(w.app.post("/OWN/import", &body(wrong)).status, 422);
+    let right = json!([
+        {"title": "Was", "field": "summary"},
+        {"title": "Zustand", "field": "status"},
+        {"title": "Priorität", "field": ""}
+    ]);
+    let imported = w.send("/OWN/import", body(right));
+    assert_eq!(imported["created"], 1);
+    assert_eq!(
+        w.found("summary ~ anker AND status = Done AND priority = medium"),
+        ["OWN-1"]
+    );
+    let german = "Zusammenfassung,Vorgangstyp,Beschreibung,Stichwörter,Fälligkeitsdatum\nSteg,Epic,Holz,\"nass, alt\",2027-04-01\n";
+    sent(&mut w, "OWN", german, false);
+    assert_eq!(
+        w.found("type = Epic AND labels = nass AND due = 2027-04-01"),
+        ["OWN-2"]
+    );
 }

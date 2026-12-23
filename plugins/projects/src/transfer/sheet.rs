@@ -1,55 +1,21 @@
-use std::collections::HashMap;
-
 use acloud::Error;
 use acloud::prelude::*;
 
+use super::columns::{self, ColumnChoice, Columns};
 use super::foreign;
 use crate::{dates, fail};
 
 pub const MAX_BYTES: usize = 4 * 1_048_576;
 const MAX_ROWS: usize = 5000;
+const EXAMPLE: usize = 60;
 const MONTHS: [&str; 12] = [
     "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
 ];
 
-const OTHER_NAMES: [(&str, &str); 30] = [
-    ("issue type", "type"),
-    ("issue key", "key"),
-    ("issue id", "id"),
-    ("task id", "id"),
-    ("card id", "id"),
-    ("due date", "due"),
-    ("story points", "points"),
-    ("story point estimate", "points"),
-    ("custom field (story points)", "points"),
-    ("custom field (story point estimate)", "points"),
-    ("parent id", "parent"),
-    ("parent key", "parent"),
-    ("epic link", "parent"),
-    ("custom field (epic link)", "parent"),
-    ("custom field (parent link)", "parent"),
-    ("label", "labels"),
-    ("start date", "start"),
-    ("custom field (start date)", "start"),
-    ("state", "status"),
-    ("section/column", "status"),
-    ("list name", "status"),
-    ("notes", "description"),
-    ("card description", "description"),
-    ("tags", "labels"),
-    ("estimate", "points"),
-    ("weight", "points"),
-    ("assignee username", "assignee"),
-    ("parent issue", "parent"),
-    ("parent task", "parent name"),
-    ("completed at", "completed"),
-];
-const FOREIGN_SUMMARIES: [&str; 3] = ["title", "card name", "name"];
-
 pub struct Sheet {
-    columns: HashMap<String, Vec<usize>>,
+    columns: Columns,
+    pub titles: Vec<String>,
     pub rows: Vec<csv::StringRecord>,
-    pub is_foreign: bool,
     pub first_line: u64,
 }
 
@@ -65,14 +31,6 @@ pub fn too_large() -> Error {
         "The file is larger than 4 MiB.",
         "Die Datei ist größer als 4 MiB.",
     )
-}
-
-fn column(title: &str) -> String {
-    let title = title.trim().to_lowercase();
-    OTHER_NAMES
-        .iter()
-        .find(|(other, _)| *other == title)
-        .map_or(title, |(_, own)| (*own).to_owned())
 }
 
 fn separator(text: &str) -> u8 {
@@ -91,7 +49,7 @@ fn unguarded(cell: &str) -> &str {
 }
 
 impl Sheet {
-    pub fn parse(text: &str) -> Result<Self> {
+    pub fn parse(text: &str, choices: &[ColumnChoice]) -> Result<Self> {
         if text.len() > MAX_BYTES {
             return Err(too_large());
         }
@@ -99,8 +57,7 @@ impl Sheet {
         if text.trim_start().starts_with(['{', '[']) {
             let table = foreign::read(text)?;
             let rows = table.rows.into_iter().map(csv::StringRecord::from);
-            let titles = table.titles.iter().map(String::as_str);
-            return Self::of(titles, rows.collect(), 1);
+            return Self::of(table.titles, rows.collect(), 1, &[]);
         }
         let mut reader = csv::ReaderBuilder::new()
             .flexible(true)
@@ -108,32 +65,16 @@ impl Sheet {
             .from_reader(text.as_bytes());
         let titles = reader.headers().map_err(|_| broken())?.clone();
         let rows: std::result::Result<Vec<_>, _> = reader.records().take(MAX_ROWS + 1).collect();
-        Self::of(titles.iter(), rows.map_err(|_| broken())?, 2)
+        let titles = titles.iter().map(str::to_owned).collect();
+        Self::of(titles, rows.map_err(|_| broken())?, 2, choices)
     }
 
-    fn of<'a>(
-        titles: impl Iterator<Item = &'a str>,
+    fn of(
+        titles: Vec<String>,
         rows: Vec<csv::StringRecord>,
         first_line: u64,
+        choices: &[ColumnChoice],
     ) -> Result<Self> {
-        let mut columns: HashMap<String, Vec<usize>> = HashMap::new();
-        for (at, title) in titles.enumerate() {
-            columns.entry(column(title)).or_default().push(at);
-        }
-        let mut is_foreign = false;
-        if !columns.contains_key("summary") {
-            let held = FOREIGN_SUMMARIES
-                .iter()
-                .find_map(|name| columns.remove(*name));
-            let held = held.ok_or_else(|| {
-                fail::invalid(
-                    "A Summary column is required.",
-                    "Eine Spalte Summary ist nötig.",
-                )
-            })?;
-            columns.insert("summary".to_owned(), held);
-            is_foreign = true;
-        }
         if rows.len() > MAX_ROWS {
             return Err(fail::invalid(
                 "Only 5,000 rows are imported at once.",
@@ -141,11 +82,43 @@ impl Sheet {
             ));
         }
         Ok(Self {
-            columns,
+            columns: columns::read(&titles, choices)?,
+            titles,
             rows,
-            is_foreign,
             first_line,
         })
+    }
+
+    pub fn checked(self) -> Result<Self> {
+        if self.columns.places.contains_key("summary") {
+            return Ok(self);
+        }
+        Err(fail::invalid(
+            "Choose which column is the summary.",
+            "Wähle, welche Spalte die Zusammenfassung ist.",
+        ))
+    }
+
+    pub fn is_foreign(&self) -> bool {
+        self.columns.is_foreign
+    }
+
+    pub fn field_at(&self, at: usize) -> Option<&'static str> {
+        let mut places = self.columns.places.iter();
+        let found = places.find(|(_, places)| places.contains(&at));
+        found.map(|(field, _)| *field)
+    }
+
+    pub fn example(&self, at: usize) -> String {
+        let cells = self.rows.iter().filter_map(|row| row.get(at));
+        let first = cells.map(str::trim).find(|cell| !cell.is_empty());
+        let words = first.unwrap_or_default().split_whitespace();
+        let line = words.take(EXAMPLE).collect::<Vec<_>>().join(" ");
+        line.chars().take(EXAMPLE).collect()
+    }
+
+    pub fn is_table(&self) -> bool {
+        self.first_line > 1
     }
 
     pub fn line(&self, row: usize) -> u64 {
@@ -154,7 +127,7 @@ impl Sheet {
 
     pub fn labels(&self, row: usize) -> Vec<String> {
         let cells = self.all(row, "labels");
-        if !self.is_foreign {
+        if !self.is_foreign() {
             let words = cells.flat_map(|cell| cell.split([' ', ',']));
             return words
                 .filter(|word| !word.is_empty())
@@ -171,7 +144,7 @@ impl Sheet {
 
     pub fn all<'a>(&'a self, row: usize, name: &str) -> impl Iterator<Item = &'a str> {
         let record = &self.rows[row];
-        let places = self.columns.get(name).map_or(&[][..], Vec::as_slice);
+        let places = self.columns.places.get(name).map_or(&[][..], Vec::as_slice);
         places
             .iter()
             .filter_map(|&at| record.get(at))

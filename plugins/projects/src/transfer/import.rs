@@ -4,8 +4,10 @@ use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 
+use super::columns::{self, ColumnChoice, ImportColumns};
 use super::kinds::Kinds;
 use super::markdown;
+use super::said;
 use super::sheet::{self, Sheet};
 use super::stages::{self, plain_name};
 use super::store::{self, Ready};
@@ -30,6 +32,7 @@ pub struct ImportPart {
     pub from: usize,
     pub first: i64,
     pub statuses: bool,
+    pub columns: Vec<ColumnChoice>,
 }
 
 #[acloud::data]
@@ -86,7 +89,7 @@ fn draft(sheet: &Sheet, row: usize, type_id: i64) -> Result<Draft> {
     Ok(Draft {
         type_id,
         summary: sheet.read(row, "summary").to_owned(),
-        description: match sheet.is_foreign {
+        description: match sheet.is_foreign() {
             true => markdown::document(sheet.read(row, "description")),
             false => paragraphs(sheet.read(row, "description")),
         },
@@ -97,13 +100,26 @@ fn draft(sheet: &Sheet, row: usize, type_id: i64) -> Result<Draft> {
     })
 }
 
-pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportResult> {
+fn text_of(file: Option<Blob>) -> Result<String> {
     let file = file.ok_or_else(|| fail::invalid("Choose a file.", "Wähle eine Datei."))?;
     if file.size > sheet::MAX_BYTES as u64 {
         return Err(sheet::too_large());
     }
-    let bytes = file.bytes()?;
-    import(project, &String::from_utf8_lossy(&bytes), part)
+    Ok(String::from_utf8_lossy(&file.bytes()?).into_owned())
+}
+
+pub fn from_file(project: i64, file: Option<Blob>, part: &ImportPart) -> Result<ImportResult> {
+    import(project, &text_of(file)?, part)
+}
+
+pub fn columns_of(project: i64, file: Option<Blob>) -> Result<ImportColumns> {
+    access::require(project, Level::Member)?;
+    let sheet = Sheet::parse(&text_of(file)?, &[])?;
+    let mut found = columns::shown(&sheet);
+    if !sheet.is_table() {
+        found.columns.clear();
+    }
+    Ok(found)
 }
 
 struct Reading<'a> {
@@ -157,7 +173,7 @@ impl Reading<'_> {
             return Ok(None);
         }
         match sheet::date(&text) {
-            Err(_) if self.sheet.is_foreign => {
+            Err(_) if self.sheet.is_foreign() => {
                 self.note(
                     row,
                     &format!("The date {text} is not readable and was left out."),
@@ -230,6 +246,7 @@ impl Reading<'_> {
         Ok(Ready {
             row,
             level,
+            comments: said::read(&self.sheet, row),
             issue: create::plain(self.project.id.get(), &draft, &status)?,
         })
     }
@@ -294,7 +311,7 @@ fn started(project: &Project, total: usize, part: &ImportPart) -> Result<i64> {
 
 pub fn import(project: i64, text: &str, part: &ImportPart) -> Result<ImportResult> {
     let (project_row, _) = access::project(project, Level::Member)?;
-    let sheet = Sheet::parse(text)?;
+    let sheet = Sheet::parse(text, &part.columns)?.checked()?;
     if part.statuses && part.from == 0 {
         stages::add(project, &sheet)?;
     }

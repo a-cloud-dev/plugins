@@ -3,8 +3,9 @@ use std::collections::{HashMap, HashSet};
 use acloud::prelude::*;
 use acloud::{live, search};
 
+use super::said::Said;
 use crate::issue::create;
-use crate::tables::{Activity, Issue, NewActivity, NewIssue, NewStatusLog, NewWatcher};
+use crate::tables::{Activity, Comment, Issue, NewActivity, NewIssue, NewStatusLog, NewWatcher};
 use crate::tables::{Project, Status, StatusLog, Watcher};
 use crate::{access, dates, rank, rules, signals};
 
@@ -14,6 +15,7 @@ pub struct Ready {
     pub row: usize,
     pub level: i32,
     pub issue: NewIssue,
+    pub comments: Vec<Said>,
 }
 
 fn placed(project: &Project, issues: &mut [Ready], first: i64) -> Result<()> {
@@ -100,7 +102,20 @@ pub fn all(
         return Ok(());
     }
     placed(project, &mut issues, first)?;
-    let stored = Issue::insert_all(issues.into_iter().map(|one| one.issue))?;
+    let mut said: HashMap<i64, Vec<Said>> = HashMap::new();
+    let mut plain = Vec::new();
+    for one in issues {
+        if !one.comments.is_empty() {
+            said.insert(one.issue.number, one.comments);
+        }
+        plain.push(one.issue);
+    }
+    let stored = Issue::insert_all(plain)?;
+    let comments = stored.iter().flat_map(|issue| {
+        let held = said.remove(&issue.number).unwrap_or_default();
+        held.into_iter().map(|one| one.comment(issue.id.get()))
+    });
+    Comment::insert_all(comments.collect::<Vec<_>>())?;
     history(statuses, &stored)?;
     announce(project, &stored)
 }

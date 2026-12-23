@@ -83,7 +83,7 @@ impl Kinds {
         let name = sheet.read(row, "type");
         let found = match self.named(name) {
             Some(kind) => Some(kind),
-            None if name.is_empty() || sheet.is_foreign => self.assumed(sheet, row),
+            None if name.is_empty() || sheet.is_foreign() => self.assumed(sheet, row),
             None => None,
         };
         found.ok_or_else(|| {

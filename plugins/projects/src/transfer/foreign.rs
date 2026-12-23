@@ -21,6 +21,7 @@ const TITLES: [&str; 9] = [
 struct Entry {
     fields: [String; 9],
     labels: Vec<String>,
+    comments: Vec<String>,
 }
 
 pub struct Table {
@@ -64,6 +65,32 @@ fn checklist(entry: &Value) -> String {
         .join("\n")
 }
 
+fn comment(day: &str, name: &str, words: &str) -> String {
+    let name = name.replace(';', ",");
+    format!("{day};{name};{words}")
+}
+
+fn told_on_cards(board: &Value) -> HashMap<String, Vec<String>> {
+    let mut found: HashMap<String, Vec<String>> = HashMap::new();
+    let actions = list(board, "actions");
+    for action in actions.iter().filter(|one| one["type"] == "commentCard") {
+        let name = text(&action["memberCreator"], "fullName");
+        let words = text(&action["data"], "text");
+        let held = found.entry(text(&action["data"]["card"], "id"));
+        held.or_default()
+            .push(comment(&text(action, "date"), &name, &words));
+    }
+    found
+}
+
+fn told_on_issue(issue: &Value) -> Vec<String> {
+    let one = |entry: &Value| {
+        let name = text(&entry["author"], "login");
+        comment(&text(entry, "createdAt"), &name, &text(entry, "body"))
+    };
+    list(issue, "comments").iter().map(one).collect()
+}
+
 fn trello(board: &Value) -> Vec<Entry> {
     let open: Vec<&Value> = list(board, "lists")
         .iter()
@@ -88,11 +115,13 @@ fn trello(board: &Value) -> Vec<Entry> {
         })
         .collect();
     placed.sort_by_key(|(place, _)| *place);
+    let mut said = told_on_cards(board);
     let entry = |(place, card): (usize, &Value)| {
         let id = text(card, "id");
         let mut told = vec![text(card, "desc")];
         told.extend(checks.remove(&id).unwrap_or_default());
         told.retain(|part| !part.is_empty());
+        let comments = said.remove(&id).unwrap_or_default();
         let member = card["idMembers"][0].as_str().unwrap_or_default();
         Entry {
             fields: [
@@ -113,6 +142,7 @@ fn trello(board: &Value) -> Vec<Entry> {
                     name => name,
                 })
                 .collect(),
+            comments,
         }
     };
     placed.into_iter().map(entry).collect()
@@ -142,19 +172,23 @@ fn github(issues: &[Value]) -> Vec<Entry> {
                         .unwrap_or_default(),
                 ],
                 labels: labels_of(issue),
+                comments: told_on_issue(issue),
             }
         })
         .collect()
 }
 
 fn table(entries: Vec<Entry>) -> Table {
-    let titles = TITLES.iter().map(|title| (*title).to_owned());
+    let most = entries.iter().map(|entry| entry.comments.len()).max();
+    let more = std::iter::repeat_n("comment", most.unwrap_or(0));
+    let titles = TITLES.into_iter().chain(["labels"]).chain(more);
     let row = |entry: Entry| {
         let labels = entry.labels.join(",");
-        entry.fields.into_iter().chain([labels]).collect()
+        let fields = entry.fields.into_iter().chain([labels]);
+        fields.chain(entry.comments).collect()
     };
     Table {
-        titles: titles.chain(["labels".to_owned()]).collect(),
+        titles: titles.map(str::to_owned).collect(),
         rows: entries.into_iter().map(row).collect(),
     }
 }

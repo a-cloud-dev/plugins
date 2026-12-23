@@ -2,6 +2,7 @@ import { Button, Checkbox, Dialog, FileField, Form, List, ListItem, ProgressBar,
 import { Buttons } from './ask.tsx'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
+import { ImportColumns, isReady, type Found } from './import-columns.tsx'
 import { useText } from './model.ts'
 
 const SHOWN = 50
@@ -37,15 +38,17 @@ export function ImportDialog({ projectKey, mayAdd, onClose }: { projectKey: stri
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [reached, setReached] = useState(NOTHING)
+  const [found, setFound] = useState<Found | null>(null)
   const [adding, setAdding] = useState(mayAdd)
   const stopped = useRef(false)
+  const latest = useRef('')
   const isDone = reached.next === null
   const submit = async () => {
     setBusy(true)
     setError('')
     let all = reached
     while (all.next !== null && !stopped.current) {
-      const { data, errors } = await call('post', post(`/${projectKey}/import`), { ...all.next, statuses: adding }, { files })
+      const { data, errors } = await call('post', post(`/${projectKey}/import`), { ...all.next, statuses: adding, columns: (found?.columns ?? []).map(({ title, field }) => ({ title, field })) }, { files })
       if (data === undefined) {
         setError(refusal(errors) ?? t('prj.refused'))
         break
@@ -55,9 +58,18 @@ export function ImportDialog({ projectKey, mayAdd, onClose }: { projectKey: stri
     }
     setBusy(false)
   }
-  const choose = (picked: { id: string }[]) => {
-    setFiles(picked.map((file) => file.id))
+  const choose = async (picked: { id: string }[]) => {
+    const chosen = picked.map((file) => file.id)
+    latest.current = chosen[0] ?? ''
+    setFiles(chosen)
     setReached(NOTHING)
+    setFound(null)
+    setError('')
+    if (chosen.length === 0) return
+    const { data, errors } = await call('post', post(`/${projectKey}/import/columns`), {}, { files: chosen })
+    if (latest.current !== chosen[0]) return
+    if (data === undefined) setError(refusal(errors) ?? t('prj.refused'))
+    else setFound(data as Found)
   }
   const close = () => {
     stopped.current = true
@@ -76,10 +88,11 @@ export function ImportDialog({ projectKey, mayAdd, onClose }: { projectKey: stri
         </Stack>
       ) : (
         <Form error={error} onSubmit={() => void submit()}>
-          <FileField label={t('prj.import.file')} accept=".csv,.json,text/csv,application/json" onChange={choose} />
+          <FileField label={t('prj.import.file')} accept=".csv,.json,text/csv,application/json" onChange={(picked) => void choose(picked)} />
+          {found ? <ImportColumns key={files[0]} found={found} disabled={busy || reached.total > 0} onChange={(columns) => setFound({ ...found, columns })} /> : null}
           {mayAdd ? <Checkbox label={t('prj.import.statuses')} checked={adding} onChange={setAdding} /> : null}
           {reached.next !== null && reached.next.from > 0 ? <ProgressBar value={reached.next.from / reached.total} label={t('prj.import.running', { done: reached.next.from, total: reached.total })} /> : null}
-          <Buttons label={t(reached.total > 0 && !busy ? 'prj.import.resume' : 'prj.import.action')} disabled={busy || files.length === 0} onClose={close} />
+          <Buttons label={t(reached.total > 0 && !busy ? 'prj.import.resume' : 'prj.import.action')} disabled={busy || found === null || !isReady(found)} onClose={close} />
         </Form>
       )}
     </Dialog>
