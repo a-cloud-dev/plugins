@@ -308,4 +308,6 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.repeat.unit.days': 'Tage',
   'cal.repeat.unit.weeks': 'Wochen',
   'cal.minutes': '{n} Minuten',
+  'cal.print': 'Drucken',
+  'cal.print.none': 'Keine Termine',
 }

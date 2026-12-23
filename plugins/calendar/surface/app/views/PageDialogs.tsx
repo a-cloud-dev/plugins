@@ -17,6 +17,7 @@ import { ScopeDialog } from '../ui/ScopeDialog'
 import { ShortcutsDialog } from '../ui/ShortcutsDialog'
 import { guestsOf } from './guests'
 import { toastLabel, type createActions } from './pageActions'
+import { PrintSheet } from './PrintSheet'
 import { saveDraft } from './saveDraft'
 import type { CalendarModel } from './useCalendarModel'
 
@@ -131,6 +132,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
         />
       ) : null}
       <Scopes view={view} dispatch={dispatch} model={model} actions={actions} />
+      {view.printing ? <PrintSheet view={view} model={model} onDone={() => dispatch({ type: 'printing', value: false })} /> : null}
       <ShortcutsDialog open={view.shortcuts} onClose={() => dispatch({ type: 'shortcuts', value: false })} />
     </>
   )

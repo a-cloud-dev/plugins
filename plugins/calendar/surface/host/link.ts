@@ -46,6 +46,10 @@ export function tell(type: string, data: object = {}): void {
   area?.send(type, data as never)
 }
 
+export function printArea(): void {
+  area?.print()
+}
+
 export function call<T>(method: Method, path: string, body: object = {}): Promise<T> {
   asked += 1
   const id = asked

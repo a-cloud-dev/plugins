@@ -26,6 +26,7 @@ export type ViewState = {
   deleting: { eventId: string; recurrenceId: string | null } | null
   findTime: { open: boolean; people: string[]; duration: number; picked: number | null; relax: boolean }
   shortcuts: boolean
+  printing: boolean
   hourHeight: number
   secondZone: string | null
   announcement: string
@@ -44,6 +45,7 @@ export type ViewAction =
   | { type: 'deleting'; value: ViewState['deleting'] }
   | { type: 'findTime'; value: Partial<ViewState['findTime']> }
   | { type: 'shortcuts'; value: boolean }
+  | { type: 'printing'; value: boolean }
   | { type: 'hourHeight'; value: number }
   | { type: 'secondZone'; value: string | null }
   | { type: 'announce'; value: string }
@@ -63,6 +65,7 @@ export function initialViewState(today: number, view: ViewKind, secondZone: stri
     deleting: null,
     findTime: { open: false, people: [], duration: 60, picked: null, relax: false },
     shortcuts: false,
+    printing: false,
     hourHeight: 48,
     secondZone,
     announcement: '',
@@ -92,6 +95,8 @@ export function reduceView(state: ViewState, action: ViewAction): ViewState {
       return { ...state, deleting: action.value, popover: null }
     case 'findTime':
       return { ...state, findTime: { ...state.findTime, ...action.value } }
+    case 'printing':
+      return { ...state, printing: action.value }
     case 'shortcuts':
       return { ...state, shortcuts: action.value }
     case 'hourHeight':

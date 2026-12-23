@@ -20,7 +20,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Clock changes | 2 | better | The day says that an hour is skipped or happens twice; the help of Google names nothing like it. `surface/app/engine/time.test.ts`, `src/ical/timezone_tests.rs` |
 | Several calendars shown and hidden, own colours (37095) | 3 | equal | `tests/people.rs::hidden_calendars_and_settings_belong_to_one_person`, `…a_shared_calendar_has_a_colour_of_its_own…` |
 | Search with fields for what, who, where, without, dates (37176) | 2 | worse | Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
-| Print (41067) | 1 | missing | |
+| Print (41067) | 1 | equal | **B** `Ctrl` `P`: month as weeks, week as columns, day and schedule as a list, the year as months without events; a month printed to PDF was looked at. `surface/app/views/printing.test.ts` |
 | Dark theme, density (15240542, 15619910) | 2 | worse | Dark: **B**. No choice of density |
 | Without a connection (1340696) | 1 | missing | |
 | Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
@@ -68,7 +68,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 
 | Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Several notifications per event, default for new events (37242) | 3 | worse | One default for all calendars, none for all-day events. **B** |
+| Several notifications per event, default for each calendar, also for all-day events (37242) | 3 | equal | **B** a calendar with its own, taken by a new event with a time and by one of a whole day; `surface/app/state/reminders.test.ts`, `tests/text.rs::an_all_day_event_reminds_in_the_morning_of_its_day` |
 | Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | The reminder only appears in the bell of a.cloud, up to a minute late; a click opens the event. **B**; `tests/around.rs::a_reminder_leads_to_its_event` |
 | Notification by mail, changes per calendar (37242) | 2 | missing | |
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |

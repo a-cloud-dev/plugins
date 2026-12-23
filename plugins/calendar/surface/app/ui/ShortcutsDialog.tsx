@@ -16,6 +16,7 @@ const ROWS: ReadonlyArray<readonly [string, CalendarMessageKey]> = [
   ['/', 'cal.search'],
   ['+', 'cal.manage.create'],
   ['r', 'cal.shortcut.reload'],
+  ['Ctrl+P', 'cal.print'],
   ['s', 'cal.settings.open'],
   ['Enter', 'cal.shortcut.open'],
   ['Shift + ← → ↑ ↓', 'cal.shortcut.move'],

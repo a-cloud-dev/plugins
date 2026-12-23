@@ -63,6 +63,11 @@ export function usePageKeys({ env, view, dispatch, model, actions, centre, onGot
       else env.store.undo()
       return
     }
+    if ((event.ctrlKey || event.metaKey) && key === 'p') {
+      event.preventDefault()
+      dispatch({ type: 'printing', value: true })
+      return
+    }
     if (event.ctrlKey || event.metaKey || event.altKey) return
     if (key === 'escape') {
       if (view.popover) dispatch({ type: 'popover', value: null })

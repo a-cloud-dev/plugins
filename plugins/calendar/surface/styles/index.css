@@ -9,3 +9,16 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 @custom-variant can-hover (@media (hover: hover));
+
+@media print {
+  body:has(> [data-slot='print-sheet']) > :not([data-slot='print-sheet']) {
+    display: none !important;
+  }
+
+  html:has([data-slot='print-sheet']),
+  body:has(> [data-slot='print-sheet']) {
+    height: auto !important;
+    overflow: visible !important;
+    background: white !important;
+  }
+}

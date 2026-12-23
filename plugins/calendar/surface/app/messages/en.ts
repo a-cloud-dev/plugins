@@ -305,4 +305,6 @@ export const enCalendar = {
   'cal.repeat.unit.days': 'days',
   'cal.repeat.unit.weeks': 'weeks',
   'cal.minutes': '{n} minutes',
+  'cal.print': 'Print',
+  'cal.print.none': 'No events',
 }
