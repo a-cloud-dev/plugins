@@ -14,6 +14,9 @@ export const general: Texts = {
     '': ['Details', 'Details'],
   },
   bulk: {
+    fields: ['Change several fields', 'Mehrere Felder ändern'],
+    'fields.which': ['Fields to change', 'Zu ändernde Felder'],
+    'fields.hint': ['A chosen field that stays empty is cleared.', 'Ein gewähltes Feld, das leer bleibt, wird geleert.'],
     addLabel: ['Add label', 'Label hinzufügen'],
     apply: ['Apply', 'Anwenden'],
     confirm: ['Change these issues?', 'Diese Vorgänge ändern?'],

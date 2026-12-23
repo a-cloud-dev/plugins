@@ -49,7 +49,7 @@ export function BulkBar({ ids, project, projects, config, people, canPlace = fal
       {menu('prj.field.components', named(config.components), (id) => ({ patch: { componentIds: [Number(id)] } }))}
       {menu('prj.field.versions', named(config.versions.filter((version) => !version.archived)), (id) => ({ patch: { versionIds: [Number(id)] } }))}
       {config.security.length > 0 ? menu('prj.field.security', [{ id: NONE, label: t('prj.security.everyone') }, ...named(config.security)], (id) => ({ patch: { securityId: id === NONE ? null : Number(id) } })) : null}
-      <BulkMore project={project} projects={projects} canPlace={canPlace} onRun={(change) => void run(change)} onAsk={setAsked} />
+      <BulkMore config={config} people={people} project={project} projects={projects} canPlace={canPlace} onRun={(change) => void run(change)} onAsk={setAsked} />
       {may(project, 'remove') ? <Button variant="danger" onPress={() => setAsked({ change: { delete: true }, what: t('prj.bulk.deleteWarning') })}>{t('prj.delete')}</Button> : null}
       <Button variant="text" onPress={onNone}>{t('prj.list.selectNone')}</Button>
       {asked ? <Confirm asked={asked} count={ids.length} onYes={() => void run(asked.change)} onClose={() => setAsked(null)} /> : null}

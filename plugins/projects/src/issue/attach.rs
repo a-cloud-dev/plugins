@@ -1,4 +1,6 @@
-use acloud::blobs::Blob;
+use std::io::BufRead;
+
+use acloud::blobs::{self, Blob};
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 
@@ -9,6 +11,7 @@ use crate::tables::{Attachment, NewAttachment};
 use crate::{dates, fail, signals};
 
 const AT_MOST: i64 = 50;
+const MOST_COPIED: u64 = 100 * 1024 * 1024;
 const PREVIEWED: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
 #[acloud::data]
@@ -88,6 +91,44 @@ pub fn attach(issue: i64, files: Vec<Blob>) -> Result<()> {
         })?;
     }
     signals::issue_changed(&loaded.issue, &loaded.project.key)
+}
+
+fn doubled(file: &Blob) -> Result<Blob> {
+    let mut upload = blobs::create(&file.name, &file.media_type)?;
+    let mut reader = file.reader();
+    loop {
+        let read = reader
+            .fill_buf()
+            .map_err(|error| Error::internal(error.to_string()))?;
+        if read.is_empty() {
+            break;
+        }
+        let length = read.len();
+        upload.write(read)?;
+        reader.consume(length);
+    }
+    let made = upload.finish()?;
+    made.keep()?;
+    Ok(made)
+}
+
+pub fn copy(from: i64, to: i64) -> Result<()> {
+    let held = of(from)?;
+    if held.iter().map(|a| a.file.0.size).sum::<u64>() > MOST_COPIED {
+        return Err(fail::invalid(
+            "The files are larger than 100 MB together. Clone without them.",
+            "Die Dateien sind zusammen größer als 100 MB. Bitte ohne sie klonen.",
+        ));
+    }
+    for attachment in held {
+        Attachment::insert(NewAttachment {
+            issue_id: to,
+            file: Json(doubled(&attachment.file.0)?),
+            added_by: attachment.added_by,
+            created_at: attachment.created_at,
+        })?;
+    }
+    Ok(())
 }
 
 fn readable(id: i64, need: Level) -> Result<(Attachment, super::Loaded)> {

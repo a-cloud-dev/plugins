@@ -2,9 +2,10 @@ use std::collections::{BTreeMap, HashMap};
 
 use acloud::prelude::*;
 
-use crate::access;
+use crate::access::{self, Level};
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
+use crate::project::workdays::DaysOff;
 use crate::tables::{Issue, Sprint};
 
 const MOST_CLOSED: usize = 2_000;
@@ -152,6 +153,8 @@ const CLOSED: &str = concat!(
 type ClosedRow = (i64, String, String, i64, Option<i64>, i64);
 
 pub fn cycle(project: i64, since: i64) -> Result<Cycle> {
+    let (held, _) = access::project(project, Level::Viewer)?;
+    let off = DaysOff::of(&held);
     let found: Vec<ClosedRow> = acloud::db::statement(CLOSED)
         .bind(project)
         .bind(since)
@@ -166,8 +169,8 @@ pub fn cycle(project: i64, since: i64) -> Result<Cycle> {
                 key,
                 summary,
                 at,
-                cycle: (at - started?).max(0),
-                lead: (at - created).max(0),
+                cycle: off.worked_seconds(started?, at),
+                lead: off.worked_seconds(created, at),
             })
         })
         .collect();

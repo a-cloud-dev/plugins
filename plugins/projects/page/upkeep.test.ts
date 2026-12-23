@@ -1,3 +1,4 @@
+import { changeOf } from './bulk-fields.tsx'
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
@@ -47,4 +48,13 @@ test('own work names who waits for an answer and shows an issue due soon only on
   expect(page.find('Table', 'Overdue or due within 7 days').props.rows.map((row) => row.id)).toHaveLength(1)
   expect(page.find('Table', 'Assigned to you').props.rows).toHaveLength(1)
   page.close()
+})
+
+test('several fields are changed at once, own ones too, and an empty one is cleared', () => {
+  const fields = [{ id: 4, name: 'Cost', kind: 'number', options: [] }, { id: 5, name: 'Pier', kind: 'select', options: ['East'] }]
+  const draft = { status: '10', priority: '5', dueDate: '', 'own:4': '12.5', 'own:5': 'East', points: '3' }
+
+  expect(changeOf(['status', 'priority', 'dueDate', 'own:4', 'own:5'], draft, { fields })).toEqual({ statusId: 10, patch: { priority: 5, dueDate: null, values: { 4: 12.5, 5: 'East' } } })
+  expect(changeOf(['sprint'], {}, { fields })).toEqual({ sprintId: null })
+  expect(changeOf(['status'], {}, { fields })).toEqual({})
 })

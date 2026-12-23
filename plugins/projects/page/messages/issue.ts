@@ -120,6 +120,8 @@ export const issue: Texts = {
     assignMe: ['Assign to me', 'Mir zuweisen'],
     changeStatus: ['Change status', 'Status ändern'],
     clone: ['Clone', 'Klonen'],
+    'clone.comments': ['With comments', 'Mit Kommentaren'],
+    'clone.files': ['With files', 'Mit Dateien'],
     'clone.links': ['With links', 'Mit Verknüpfungen'],
     'clone.prefix': ['CLONE - {summary}', 'KLON - {summary}'],
     'clone.sprint': ['Into the same sprint', 'In denselben Sprint'],

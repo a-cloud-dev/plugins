@@ -1,8 +1,9 @@
 import { useCall } from '@a-cloud/ui'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
+import type { OwnValue } from './own-field.tsx'
 
-export type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; removeLabel?: string; watch?: boolean; project?: string; delete?: boolean; place?: 'top' | 'bottom'; beforeId?: number; afterId?: number; patch?: { typeId?: number; componentIds?: number[]; priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[]; securityId?: number | null } }
+export type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; removeLabel?: string; watch?: boolean; project?: string; delete?: boolean; place?: 'top' | 'bottom'; beforeId?: number; afterId?: number; patch?: { typeId?: number; componentIds?: number[]; priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[]; securityId?: number | null; dueDate?: string | null; startDate?: string | null; points?: number | null; values?: Record<string, OwnValue> } }
 
 export type Total = { changed: number; failed: number }
 

@@ -1,12 +1,13 @@
 import { Dialog, Form, Menu, Select, Text, useState, type IconName } from '@a-cloud/ui'
 import { AskName, Buttons } from './ask.tsx'
+import { BulkFields } from './bulk-fields.tsx'
 import { may, ROLE, useText } from './model.ts'
 import type { Change } from './moving.ts'
-import type { ProjectView } from './types.ts'
+import type { Config, Person, ProjectView } from './types.ts'
 
 export type Asked = { change: Change; what: string }
 
-type MoreProps = { project: ProjectView; projects: ProjectView[]; canPlace: boolean; onRun: (change: Change) => void; onAsk: (asked: Asked) => void }
+type MoreProps = { config: Config; people: Person[]; project: ProjectView; projects: ProjectView[]; canPlace: boolean; onRun: (change: Change) => void; onAsk: (asked: Asked) => void }
 
 function Relocate({ projects, onChoose, onClose }: { projects: ProjectView[]; onChoose: (key: string) => void; onClose: () => void }) {
   const t = useText()
@@ -22,11 +23,12 @@ function Relocate({ projects, onChoose, onClose }: { projects: ProjectView[]; on
   )
 }
 
-export function BulkMore({ project, projects, canPlace, onRun, onAsk }: MoreProps) {
+export function BulkMore({ config, people, project, projects, canPlace, onRun, onAsk }: MoreProps) {
   const t = useText()
-  const [open, setOpen] = useState<'addLabel' | 'removeLabel' | 'relocate' | null>(null)
+  const [open, setOpen] = useState<'fields' | 'addLabel' | 'removeLabel' | 'relocate' | null>(null)
   const others = projects.filter((entry) => entry.id !== project.id && !entry.archived && entry.role >= ROLE.member)
   const items: { id: string; label: string; icon: IconName }[] = [
+    { id: 'fields', label: t('prj.bulk.fields'), icon: 'edit' },
     { id: 'addLabel', label: t('prj.bulk.addLabel'), icon: 'tag' },
     { id: 'removeLabel', label: t('prj.bulk.removeLabel'), icon: 'close' },
     ...(canPlace ? [{ id: 'top', label: t('prj.bulk.place.top'), icon: 'list' as const }, { id: 'bottom', label: t('prj.bulk.place.bottom'), icon: 'list' as const }] : []),
@@ -52,6 +54,7 @@ export function BulkMore({ project, projects, canPlace, onRun, onAsk }: MoreProp
   return (
     <>
       <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+      {open === 'fields' ? <BulkFields config={config} people={people} scrum={project.kind === 'scrum'} onApply={run} onClose={() => setOpen(null)} /> : null}
       {open === 'relocate' ? <Relocate projects={others} onChoose={(key) => run({ project: key })} onClose={() => setOpen(null)} /> : null}
       {open === 'addLabel' || open === 'removeLabel' ? <AskName title={t(`prj.bulk.${open}`)} label={t('prj.bulk.label')} save={t('prj.bulk.apply')} most={50} onSave={label} onClose={() => setOpen(null)} /> : null}
     </>

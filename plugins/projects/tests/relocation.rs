@@ -135,3 +135,47 @@ fn an_issue_with_subtasks_keeps_its_level() {
         .patch(&format!("/issue/{two}"), &json!({"typeId": subtask}));
     assert_eq!(refused.status, 422);
 }
+
+#[test]
+fn a_copy_takes_its_own_files_and_the_comments_its_maker_may_read() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.member("WEB", BEN, "member");
+    let one = w.issue("WEB", "Seats on deck");
+    w.app
+        .stand_ins()
+        .attach("plan.png", "image/png", b"generated");
+    let back = json!({"back": "/WEB/issues/WEB-1"});
+    let address = format!("/issues/{one}/attachments");
+    w.app.visit(acloud::http::Method::Post, &address, &back);
+    let comments = format!("/issue/{one}/comments");
+    let made = w.send(&comments, json!({"body": doc("Twelve rows")}));
+    let first = &made["comments"][0]["id"];
+    let answers = format!("/comment/{first}/answers");
+    w.send(&answers, json!({"body": doc("Eleven")}));
+    w.send(
+        &comments,
+        json!({"body": doc("For the chiefs"), "audience": 3}),
+    );
+
+    w.act(BEN);
+    let copy = w.send(
+        &format!("/issue/{one}/copy"),
+        json!({"summary": "Seats again", "files": true, "comments": true}),
+    );
+    w.act(ANNA);
+    let copied = w.read(&format!("/issue/{}", copy["id"]));
+    let said = copied["comments"].as_array().unwrap();
+    assert_eq!(said.len(), 2, "what Ben cannot read is not copied");
+    assert_eq!(said[1]["answersId"], said[0]["id"]);
+    assert_eq!(said[0]["authorName"], made["comments"][0]["authorName"]);
+
+    let of = |w: &mut World, id: &acloud::serde_json::Value| {
+        w.read(&format!("/issue/{id}"))["attachments"][0]["id"].clone()
+    };
+    let (old, new) = (of(&mut w, &json!(one)), of(&mut w, &copy["id"]));
+    let gone = w.app.delete(&format!("/attachment/{old}"));
+    assert!(gone.status < 300);
+    let kept = w.get(&format!("/attachment/{new}"));
+    assert_eq!(kept.status, 200, "the copy has a file of its own");
+}

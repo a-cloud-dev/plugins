@@ -54,8 +54,38 @@ impl DaysOff {
             || self.dates.contains(&dates::date_text(day * DAY))
     }
 
+    pub fn worked_seconds(&self, from: i64, until: i64) -> i64 {
+        let free = (from.div_euclid(DAY)..=until.div_euclid(DAY))
+            .map(|day| day * DAY)
+            .filter(|day| self.has(*day))
+            .map(|day| (until.min(day + DAY) - from.max(day)).max(0));
+        (until - from - free.sum::<i64>()).max(0)
+    }
+
     pub fn worked(&self, after: i64, until: i64) -> i64 {
         let days = after.div_euclid(DAY) + 1..=until.div_euclid(DAY);
         days.filter(|day| !self.has(day * DAY)).count() as i64
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn free_days_do_not_count_into_the_time_worked() {
+        let off = DaysOff {
+            weekdays: vec![5, 6],
+            dates: Vec::new(),
+        };
+        let friday_noon = 1_798_200_000 / DAY * DAY;
+        let friday = (0..7)
+            .map(|n| friday_noon + n * DAY)
+            .find(|day| (day.div_euclid(DAY) + 3).rem_euclid(7) == 4)
+            .unwrap_or_default()
+            + DAY / 2;
+        assert_eq!(off.worked_seconds(friday, friday + 3 * DAY), DAY);
+        assert_eq!(off.worked_seconds(friday, friday + DAY), DAY / 2);
+        assert_eq!(DaysOff::default().worked_seconds(friday, friday + DAY), DAY);
     }
 }

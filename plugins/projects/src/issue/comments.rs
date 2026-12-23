@@ -1,3 +1,5 @@
+use std::collections::HashMap;
+
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
@@ -70,6 +72,33 @@ pub fn list(issue: i64, level: Level) -> Result<Vec<CommentView>> {
             reactions: given.remove(&c.id.get()).unwrap_or_default(),
         })
         .collect())
+}
+
+pub fn copy(from: i64, to: i64) -> Result<()> {
+    let loaded = load(from, Level::Viewer)?;
+    let level = access::level(loaded.issue.project_id)?.ok_or_else(fail::not_found)?;
+    let person = access::person();
+    let held = Comment::query().filter(Comment::ISSUE_ID.eq(from));
+    let mut made: HashMap<i64, i64> = HashMap::new();
+    for comment in held.order_by("id").all()? {
+        if !seen(&comment, level, &person) || made.len() >= COMMENT_LIMIT {
+            continue;
+        }
+        let copied = Comment::insert(NewComment {
+            issue_id: to,
+            author_id: comment.author_id,
+            body: comment.body,
+            body_text: comment.body_text,
+            created_at: comment.created_at,
+            edited_at: comment.edited_at,
+            audience: comment.audience,
+            answers_id: comment
+                .answers_id
+                .and_then(|first| made.get(&first).copied()),
+        })?;
+        made.insert(comment.id.get(), copied.id.get());
+    }
+    Ok(())
 }
 
 fn words(document: &Value) -> Result<String> {

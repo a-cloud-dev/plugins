@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::create::{self, Draft};
-use super::{Loaded, catalogue, detail, load, patch};
+use super::{Loaded, attach, catalogue, comments, detail, load, patch};
 use crate::access::Level;
 use crate::project::config;
 use crate::tables::{Issue, IssueLink, NewIssueLink, Project};
@@ -17,6 +17,8 @@ pub struct CopyInput {
     pub subtasks: bool,
     pub links: bool,
     pub sprint: bool,
+    pub files: bool,
+    pub comments: bool,
 }
 
 struct Wanted<'a> {
@@ -107,6 +109,12 @@ pub fn run(id: i64, input: &CopyInput) -> Result<Loaded> {
         },
     )?;
     let copy = made.id.get();
+    if input.files {
+        attach::copy(id, copy)?;
+    }
+    if input.comments {
+        comments::copy(id, copy)?;
+    }
     if input.links {
         links(id, copy)?;
     }
