@@ -85,10 +85,23 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
     }
 }
 
+fn status_of_organizer(node: &Node, organizer: &Prop) -> ParticipationStatus {
+    let address = plain(&organizer.value);
+    node.all("ATTENDEE")
+        .find(|prop| plain(&prop.value).eq_ignore_ascii_case(&address))
+        .map_or(ParticipationStatus::Accepted, |prop| {
+            participant(prop, false).participation_status
+        })
+}
+
 pub fn participants(node: &Node) -> BTreeMap<String, Participant> {
     let mut found = BTreeMap::new();
     for prop in node.all("ORGANIZER") {
-        found.insert(plain(&prop.value).to_lowercase(), participant(prop, true));
+        let organizer = Participant {
+            participation_status: status_of_organizer(node, prop),
+            ..participant(prop, true)
+        };
+        found.insert(plain(&prop.value).to_lowercase(), organizer);
     }
     for prop in node.all("ATTENDEE") {
         let key = plain(&prop.value).to_lowercase();

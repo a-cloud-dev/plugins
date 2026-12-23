@@ -6,6 +6,8 @@ mod expand;
 mod feed;
 mod finish;
 pub mod model;
+#[cfg(test)]
+mod participant_tests;
 mod read;
 mod rrule;
 mod scope;

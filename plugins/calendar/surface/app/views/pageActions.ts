@@ -108,7 +108,7 @@ export function createActions(ctx: Context) {
 
   const open = (id: string, at: ScheduleAnchor) => {
     dispatch({ type: 'select', id })
-    dispatch({ type: 'popover', value: { occurrenceId: id, x: at.x, y: at.y } })
+    dispatch({ type: 'popover', value: { occurrenceId: id, ...at } })
   }
 
   const createAt = (span: ScheduleSpan, at: ScheduleAnchor) => openQuick(intervalOfSpan(span, zone), at)

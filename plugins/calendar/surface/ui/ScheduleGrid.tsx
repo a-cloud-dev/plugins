@@ -11,6 +11,7 @@ import type { Emit } from './schedule/machine'
 import { daysFrom, monthWeekStarts, timeGridDays, weekdayShown } from './schedule/range'
 import { dayNumberOf, dayOfIso, formatLocalDate, zoneTable } from './schedule/time'
 import { TimeGrid } from './schedule/TimeGrid'
+import { besideEntry } from './schedule/beside'
 import type { ScheduleAnchor, ScheduleGridProps, ScheduleLane, ScheduleWorkHours } from './schedule/types'
 
 export type { ScheduleAction, ScheduleAnchor, ScheduleChange, ScheduleDraft, ScheduleEntry, ScheduleGridProps, ScheduleLabels, ScheduleLane, ScheduleSpan, ScheduleView, ScheduleWorkHours } from './schedule/types'
@@ -36,7 +37,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
   const onItemKey = itemKeyHandler({ items, zone, registry, onSelect: props.onSelect, onOpen, onChange, onDelete: props.onDelete })
   const openItem = (key: string, at: ScheduleAnchor) => onOpen?.(key, at)
   const onEmit = (emit: Emit, at: ScheduleAnchor) => {
-    if (emit.kind === 'click-event') openItem(emit.id, at)
+    if (emit.kind === 'click-event') openItem(emit.id, besideEntry(document.querySelector(`[data-occ="${CSS.escape(emit.id)}"]`), at, window.innerWidth))
     else if (emit.kind === 'create') onCreate?.(spanOfInterval(emit.interval, zone), at)
     else if (emit.kind === 'move') onChange?.(emit.id, spanOfInterval(emit.interval, zone), { kind: 'move', copy: emit.copy })
     else if (emit.kind === 'resize') onChange?.(emit.id, spanOfInterval(emit.interval, zone), { kind: 'resize', copy: false })

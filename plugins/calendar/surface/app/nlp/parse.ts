@@ -2,6 +2,7 @@ import { de, en, type ParsedResult } from 'chrono-node'
 import type { RecurrenceRule, Weekday } from '../engine/model'
 import { WEEKDAYS } from '../engine/model'
 import { dayNumberOf, isoWeekday, MS_DAY, MS_HOUR } from '../engine/time'
+import { isBareRange, writeOutHours } from './hours'
 import { findRecurrence } from './recurrence-phrases'
 
 export type QuickParse = {
@@ -52,8 +53,11 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
   const recurrence = findRecurrence(text)
   if (recurrence) text = `${text.slice(0, recurrence.index)} ${text.slice(recurrence.index + recurrence.text.length)}`
   text = text.replace(ALL_DAY_WORDS, ' ')
-  const { results, language } = pickLanguage(text, new Date(nowLocal), preferred)
-  const usable = results.filter((result) => !DAYPART_ONLY.test(result.text.trim()))
+  const now = new Date(nowLocal)
+  const dates = pickLanguage(text, now, preferred).results.filter((result) => !isBareRange(result.text))
+  text = writeOutHours(text, dates)
+  const { results, language } = pickLanguage(text, now, preferred)
+  const usable = results.filter((result) => !DAYPART_ONLY.test(result.text.trim()) && !isBareRange(result.text))
   const found = usable[0]
   let startLocal: number | null = found ? fieldsToLocal(found.start) : null
   let timedByDefault = false

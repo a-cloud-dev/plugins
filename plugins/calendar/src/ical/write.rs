@@ -104,7 +104,7 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
             &full(&person.email),
         )
     });
-    let changed = |keep: fn(&Participant) -> bool| {
+    let changed = |keep: fn(&Participant) -> ParticipationStatus| {
         before.as_ref().is_none_or(|old| keep(old) != keep(person))
     };
     if !person.name.is_empty() && before.as_ref().is_none_or(|old| old.name != person.name) {
@@ -123,11 +123,7 @@ fn person_prop(existing: Option<&Prop>, person: &Participant) -> Prop {
         .map_or("REQ-PARTICIPANT", |(_, code)| code);
         prop = prop.with_param("ROLE", role);
     }
-    if !is_owner && changed(|who| who.participation_status == ParticipationStatus::NeedsAction)
-        || before
-            .as_ref()
-            .is_some_and(|old| old.participation_status != person.participation_status)
-    {
+    if prop.name == "ATTENDEE" && changed(|who| who.participation_status) {
         let status = match person.participation_status {
             ParticipationStatus::NeedsAction => "NEEDS-ACTION",
             ParticipationStatus::Accepted => "ACCEPTED",
@@ -152,7 +148,7 @@ fn key_of_prop(prop: &Prop) -> String {
     plain(&prop.value).to_lowercase()
 }
 
-fn apply_participants(node: &mut Node, wanted: &BTreeMap<String, Participant>) {
+pub(super) fn apply_participants(node: &mut Node, wanted: &BTreeMap<String, Participant>) {
     let current = participants(node);
     node.retain_props(|prop| {
         !matches!(prop.name.as_str(), "ATTENDEE" | "ORGANIZER")
@@ -162,21 +158,13 @@ fn apply_participants(node: &mut Node, wanted: &BTreeMap<String, Participant>) {
         if current.get(key) == Some(person) {
             continue;
         }
-        let existing = node
-            .props()
-            .find(|prop| {
-                matches!(prop.name.as_str(), "ATTENDEE" | "ORGANIZER") && key_of_prop(prop) == *key
-            })
-            .cloned();
-        let rebuilt = person_prop(existing.as_ref(), person);
-        if existing.is_some() {
-            node.map_props(|prop| {
-                (matches!(prop.name.as_str(), "ATTENDEE" | "ORGANIZER")
-                    && key_of_prop(prop) == *key)
-                    .then(|| rebuilt.clone())
-            });
+        let is_theirs = |prop: &Prop| {
+            matches!(prop.name.as_str(), "ATTENDEE" | "ORGANIZER") && key_of_prop(prop) == *key
+        };
+        if node.props().any(is_theirs) {
+            node.map_props(|prop| is_theirs(prop).then(|| person_prop(Some(prop), person)));
         } else {
-            node.push(rebuilt);
+            node.push(person_prop(None, person));
         }
     }
 }

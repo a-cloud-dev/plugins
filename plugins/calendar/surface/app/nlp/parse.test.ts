@@ -42,6 +42,25 @@ describe('quick creation parsing', () => {
     expect(parsed.title).toBe('Workshop')
   })
 
+  test.each([
+    ['Review tomorrow 14-15', 'Review', '14:00', '15:00'],
+    ['Lunch with Anna tomorrow 12-13 at Cafe Nord', 'Lunch with Anna', '12:00', '13:00'],
+    ['Mittag mit Anna morgen 12-13 im Café Nord', 'Mittag mit Anna', '12:00', '13:00'],
+    ['Zahnarzt morgen 9:30–10:15', 'Zahnarzt', '09:30', '10:15'],
+    ['Teamrunde morgen 9 bis 10 Uhr', 'Teamrunde', '09:00', '10:00'],
+    ['Call tomorrow 9-10am', 'Call', '09:00', '10:00'],
+    ['Call tomorrow 2-3pm', 'Call', '14:00', '15:00'],
+  ])('hours from and to: %s', (text, title, from, to) => {
+    const parsed = parseQuick(text, now, 'en')
+    expect(parsed).toMatchObject({ title, allDay: false })
+    expect([show(parsed.startLocal), show(parsed.endLocal)]).toEqual([`2026-12-17T${from}:00`, `2026-12-17T${to}:00`])
+  })
+
+  test('numbers that are no hours stay in the title', () => {
+    expect(parseQuick('Read chapter 2-3', now, 'en')).toMatchObject({ title: 'Read chapter 2-3', startLocal: null })
+    expect(parseQuick('Read pages 30-45 tomorrow', now, 'en')).toMatchObject({ title: 'Read pages 30-45', allDay: true })
+  })
+
   test('plain text keeps the title and no time', () => {
     const parsed = parseQuick('Steuererklärung', now, 'de')
     expect(parsed.title).toBe('Steuererklärung')

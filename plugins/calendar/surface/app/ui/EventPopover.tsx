@@ -13,7 +13,7 @@ import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 
 type Props = {
   occurrence: Occurrence | null
-  anchor: { x: number; y: number } | null
+  anchor: { x: number; y: number; side?: 'left' | 'right' } | null
   calendarName: string
   calendarColor: string
   canEdit: boolean
@@ -37,7 +37,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
   const rsvpLabel = (status: ParticipationStatus) => (status === 'accepted' ? t('cal.rsvp.yes') : status === 'declined' ? t('cal.rsvp.no') : t('cal.rsvp.maybe'))
   const myStatus = occurrence.myStatus
   return (
-    <Card at={anchor} width={416} label={occurrence.title || t('cal.noTitle')} onClose={onClose}>
+    <Card at={anchor} side={anchor.side} width={416} label={occurrence.title || t('cal.noTitle')} onClose={onClose}>
       <div className="flex flex-col gap-3 p-4">
         <div className="flex items-start gap-2">
           <div className="min-w-0 flex-1">
