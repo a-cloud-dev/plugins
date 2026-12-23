@@ -4,6 +4,7 @@ use super::releases::{self, EpicProgress};
 use crate::access::{self, Level};
 use crate::dates::{self, DAY};
 use crate::issue::detail::ActivityView;
+use crate::issue::picks;
 use crate::names::Names;
 use crate::secrecy;
 use crate::tables::Activity;
@@ -57,6 +58,7 @@ pub struct Overview {
     pub epics: Vec<EpicLine>,
     pub components: Vec<ComponentLine>,
     pub changes: Vec<Happened>,
+    pub labels: Vec<String>,
 }
 
 const CELLS: &str = concat!(
@@ -65,7 +67,8 @@ const CELLS: &str = concat!(
       count(*) FILTER (WHERE i."updated_at" >= $3),
       count(*) FILTER (WHERE i."created_at" >= $3),
       count(*) FILTER (WHERE i."resolved_at" IS NULL AND i."due_date" >= $4 AND i."due_date" <= $5)
-    FROM "issue" i WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    FROM "issue" i WHERE i."project_id" = $1 AND i."archived_at" IS NULL
+      AND ($6 = '[]' OR i."labels" ?| ARRAY(SELECT jsonb_array_elements_text($6)))"#,
     seen!("i", "$2"),
     r#" GROUP BY i."status_id", i."type_id", i."priority", coalesce(i."assignee_id", '')"#
 );
@@ -92,7 +95,8 @@ const CHANGES: &str = concat!(
       i."type_id", i."priority", coalesce(i."assignee_id", '')
     FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id" JOIN "project" p ON p."id" = i."project_id"
     WHERE a."issue_id" IN (SELECT i."id" FROM "issue" i
-        WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+        WHERE i."project_id" = $1 AND i."archived_at" IS NULL
+          AND ($4 = '[]' OR i."labels" ?| ARRAY(SELECT jsonb_array_elements_text($4)))"#,
     seen!("i", "$2"),
     r#" ORDER BY i."updated_at" DESC, i."id" DESC LIMIT 20)
     ORDER BY a."id" DESC LIMIT $3"#
@@ -106,7 +110,7 @@ const CHANGES_OF: &str = r#"SELECT a."id", concat(p."key", '-', i."number"), i."
 
 type CellRow = (i64, i64, i32, String, i64, i64, i64, i64, i64);
 
-fn cells(project: i64) -> Result<Vec<Cell>> {
+fn cells(project: i64, labels: &[String]) -> Result<Vec<Cell>> {
     let now = dates::now();
     let found: Vec<CellRow> = acloud::db::statement(CELLS)
         .bind(project)
@@ -114,6 +118,7 @@ fn cells(project: i64) -> Result<Vec<Cell>> {
         .bind(now - LATELY * DAY)
         .bind(dates::date_text(now))
         .bind(dates::date_text(now + LATELY * DAY))
+        .bind(Json(labels.to_vec()))
         .rows()?;
     let people = found.iter().map(|cell| cell.3.clone());
     let names = Names::load(people.filter(|person| !person.is_empty()))?;
@@ -174,11 +179,12 @@ fn epics(project: i64) -> Result<Vec<EpicLine>> {
 
 type ChangeRow = (i64, String, String, i64, i32, String);
 
-fn changes(project: i64) -> Result<Vec<Happened>> {
+fn changes(project: i64, labels: &[String]) -> Result<Vec<Happened>> {
     let found: Vec<ChangeRow> = acloud::db::statement(CHANGES)
         .bind(project)
         .bind(access::sight()?)
         .bind(MOST_CHANGES as i64)
+        .bind(Json(labels.to_vec()))
         .rows()?;
     happened(found)
 }
@@ -210,12 +216,13 @@ fn happened(found: Vec<ChangeRow>) -> Result<Vec<Happened>> {
     Ok(found.into_iter().filter_map(one).collect())
 }
 
-pub fn of(project: i64) -> Result<Overview> {
+pub fn of(project: i64, labels: &[String]) -> Result<Overview> {
     access::require(project, Level::Viewer)?;
     Ok(Overview {
-        cells: cells(project)?,
+        cells: cells(project, labels)?,
         epics: epics(project)?,
         components: components(project)?,
-        changes: changes(project)?,
+        changes: changes(project, labels)?,
+        labels: picks::labels(project)?,
     })
 }

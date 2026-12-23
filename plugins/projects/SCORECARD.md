@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 51 equal, 10 worse and 5 missing. The page has 147,344 bytes when compressed, of 250 KB, the built plugin 4,432,646. Checked with SDK 8e4924b and a.cloud 7d7c1397: `acloud-plugin check` and `build` are green, 196 tests of the server and 94 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 51 equal, 10 worse and 5 missing. The page has 147,558 bytes when compressed, of 250 KB, the built plugin 4,437,289. Checked with SDK 8e4924b and a.cloud 7d7c1397: `acloud-plugin check` and `build` are green, 197 tests of the server and 94 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -41,7 +41,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Summary. *What is the summary view*° | 2 | worse | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics, components. Every number and every bar opens its list; filters by type, person and priority work at once and go along into the list. Missing: a ring for the status (core), a filter by label |
+| Summary. *What is the summary view*° | 2 | equal | `tests/views.rs`, `page/calendar.test.ts`, B: completed, updated, created and due within 7 days, status, activity, workload, priorities, types, epics, components. Every number and every bar opens its list; filters by type, person, priority and label narrow all of it and go along into the list; with 10,000 issues and a label 70 ms (12 calls, slowest 86). The status is one bar with counts and shares where Jira draws a ring |
 | Calendar, week. *Schedule work in your calendar*°, *Manage work items in your calendar*° | 2 | equal | `tests/views.rs`, `page/calendar.test.ts`, B: dragged by mouse and by keys, created on a day, issues without a date beside it, sprints and releases, start of the week can be chosen. About five of seven days fit in 1440 px |
 | Calendar, month. *What is the calendar*° | 2 | equal | `page/calendar.test.ts`, B: bars over days, dragged with the mouse and with Shift and the arrows; a day pressed or several days drawn open a line beside them, and the issue has these dates; overdue in red, sprints and releases too; at 768 px all seven days fit, on a phone a list by due date; `19-month`. A bar is stretched only with Shift, Alt and the arrows (core) |
 | Backlog. *Use your scrum backlog* | 3 | equal | `tests/screens.rs`, `tests/planning.rs`, `page/columns.test.ts`, `25-backlog`, B: every sign in its place, one line per row beside an open issue from about 1100 px on, own rows on a phone; also with 1,500 rows; Jira stops at 5,000, ours at 1,500 (core) |

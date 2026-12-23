@@ -155,7 +155,7 @@ test('an issue is linked to a web page, whose address may miss its beginning', a
 
 test('shortcuts of a project stand on its summary and administrators change them', async () => {
   const shortcuts = [{ id: 3, title: 'Tides', url: 'https://example.org/tides' }]
-  const overview = { components: [], cells: [], epics: [], changes: [] }
+  const overview = { labels: [], components: [], cells: [], epics: [], changes: [] }
   const page = await openPage({ view: 'ProjectSummary', data: { frame, project, config, overview, shortcuts } })
   expect(page.find('Section', 'Shortcuts').props.actions?.[0]?.label).toBe('Change')
   await page.fire(page.find('Section', 'Shortcuts'), 'action', 'change')

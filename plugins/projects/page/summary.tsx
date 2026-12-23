@@ -2,6 +2,7 @@ import { Chart, List, ListItem, Section, Stack, Surface, Text, useState, type Ma
 import { useTurn } from './act.ts'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
+import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { Changes } from './changes.tsx'
 import { priorityMark, PRIORITIES, ROLE, statusSignal, typeMark, usePlural, useText } from './model.ts'
@@ -123,22 +124,24 @@ function Shortcuts({ project, shortcuts, back }: { project: ProjectView; shortcu
   )
 }
 
-export function ProjectSummary({ frame, project, config, overview, shortcuts = [] }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData; shortcuts?: WebLink[] }) {
+export function ProjectSummary({ frame, project, config, overview, shortcuts = [], labels = [] }: { frame: Frame; project: ProjectView; config: Config; overview: OverviewData; shortcuts?: WebLink[]; labels?: string[] }) {
   const t = useText()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [chosen, setChosen] = useState(NONE)
-  const back = `/${project.key}/summary` as const
+  const narrowed = isNarrowed(chosen) || labels.length > 0
+  const addressOf = (words: string[]) => (words.length === 0 ? `/${project.key}/summary` : `/${project.key}/summary?labels=${encodeURIComponent(words.join(' '))}`) as `/${string}/summary`
+  const back = addressOf(labels)
   const cells = overview.cells.filter((cell) => fits(chosen, cell))
   const counts = Object.fromEntries(COUNTS.map(({ id }) => [id, cells.reduce((sum, cell) => sum + cell[id], 0)])) as Counts
-  const list = (q: string) => void visit('get', listAddress(`/${project.key}/issues`, { q: narrowedQuery(q, chosen, overview.cells, config.types) }))
+  const list = (q: string) => void visit('get', listAddress(`/${project.key}/issues`, { q: narrowedQuery(q, chosen, labels, overview.cells, config.types) }))
   const { statuses, priorities, types, people } = linesOf(cells, config, t)
   const own = <Shortcuts project={project} shortcuts={shortcuts} back={back} />
   return (
     <Shell frame={frame} title={project.name} active="summary" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="summary" back={back} />
       <Stack gap={4}>
-        <SummaryFilter cells={overview.cells} types={config.types} chosen={chosen} onChange={setChosen} />
+        <SummaryFilter cells={overview.cells} types={config.types} chosen={chosen} labels={{ all: overview.labels, chosen: labels }} onChange={setChosen} onLabels={(words) => void visit('get', get(addressOf(words)))} />
         <Overview counts={counts} statuses={statuses} onOpen={list} />
         <Stack gap={4} columns={2}>
           <Stack gap={4}>
@@ -150,8 +153,8 @@ export function ProjectSummary({ frame, project, config, overview, shortcuts = [
             <Section title={t('prj.summary.changes')}>
               <Changes label={t('prj.summary.changes')} changes={overview.changes.filter((change) => fits(chosen, change))} />
             </Section>
-            {isNarrowed(chosen) ? null : <Epics projectKey={project.key} epics={overview.epics} />}
-            {isNarrowed(chosen) ? null : <Components components={overview.components} onOpen={list} />}
+            {narrowed ? null : <Epics projectKey={project.key} epics={overview.epics} />}
+            {narrowed ? null : <Components components={overview.components} onOpen={list} />}
             <Shares title={t('prj.summary.types')} lines={types} onOpen={list} />
             {shortcuts.length > 0 ? null : own}
           </Stack>

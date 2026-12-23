@@ -68,7 +68,7 @@ test('a card dropped on another day of the week moves its dates', async () => {
 
 test('the summary adds up and leads to the issues behind a number', async () => {
   const cell = (status: number, person: string, name: string | null, count: number) => ({ status, kind: 1, priority: 4, person, name, count, completed: 0, updated: count, created: 0, due: 0 })
-  const overview = { components: [{ name: 'Pier', lead: 'Maya', open: 2, total: 3 }], cells: [cell(1, '', null, 3), cell(1, 'maya', 'Maya', 1), cell(2, 'maya', 'Maya', 4)], epics: [], changes: [] }
+  const overview = { labels: ['ui'], components: [{ name: 'Pier', lead: 'Maya', open: 2, total: 3 }], cells: [cell(1, '', null, 3), cell(1, 'maya', 'Maya', 1), cell(2, 'maya', 'Maya', 4)], epics: [], changes: [] }
   const page = await openPage({ view: 'ProjectSummary', data: { frame, project, config, overview } })
 
   const row = (title: string) => page.all('ListItem').find((item) => item.props.title === title)!
@@ -88,7 +88,15 @@ test('the summary adds up and leads to the issues behind a number', async () => 
   expect(page.find('Surface', 'Summary').props.data).toMatchObject({ numbers: [{ count: 0 }, { count: 3 }, { count: 0 }, { count: 0 }] })
   await page.press(row('Unassigned'))
   expect(page.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('assignee is empty AND resolved is empty AND assignee in (EMPTY)')}`)
+  await page.change(page.find('MultiSelectField', 'Labels'), ['ui', 'a,b'])
+  expect(page.visits.at(-1)?.path).toBe('/WEB/summary?labels=ui%20a%2Cb')
   page.close()
+  const labelled = await openPage({ view: 'ProjectSummary', data: { frame, project, config, overview, labels: ['ui'] } })
+  await labelled.fire(labelled.find('Surface', 'Summary'), 'message', { type: 'open', data: '1' })
+  expect(labelled.visits.at(-1)?.path).toBe(`/WEB/issues?q=${encodeURIComponent('status = "To Do" AND labels in ("ui")')}`)
+  await labelled.press(labelled.find('Button', 'Clear filters'))
+  expect(labelled.visits.at(-1)?.path).toBe('/WEB/summary')
+  labelled.close()
 })
 
 test('the list is edited in its cells, also points and a day as written in German', async () => {

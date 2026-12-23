@@ -232,6 +232,7 @@ export type SummaryCell = { status: number; kind: number; priority: number; pers
 
 export type OverviewData = {
   cells: SummaryCell[]
+  labels: string[]
   components: { name: string; lead: string | null; open: number; total: number }[]
   epics: { id: number; key: string; summary: string; progress: { total: number; done: number } }[]
   changes: { key: string; summary: string; kind: number; priority: number; person: string; change: PanelData['detail']['activity'][number] }[]

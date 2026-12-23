@@ -45,6 +45,19 @@ pub struct ProjectSummary {
     pub config: ConfigView,
     pub overview: Overview,
     pub shortcuts: Vec<WebLinkView>,
+    pub labels: Vec<String>,
+}
+
+#[acloud::data]
+pub struct SummaryOpen {
+    #[serde(default)]
+    pub labels: String,
+}
+
+impl SummaryOpen {
+    fn labels(&self) -> Vec<String> {
+        self.labels.split_whitespace().map(str::to_owned).collect()
+    }
 }
 
 #[acloud::data]
@@ -149,14 +162,16 @@ fn show_calendar(project: &str, open: &CalendarOpen) -> Result<Answer> {
     with_files(screen, issue)
 }
 
-fn show_summary(project: &str) -> Result<Answer> {
+fn show_summary(project: &str, open: &SummaryOpen) -> Result<Answer> {
     let id = directory::resolve(project)?;
+    let labels = open.labels();
     show(&ProjectSummary {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        overview: overview::of(id)?,
+        overview: overview::of(id, &labels)?,
         shortcuts: web_links::list(Place::Project(id))?,
+        labels,
     })
 }
 
@@ -182,7 +197,9 @@ pub mod pages {
     use acloud::pages::Answer;
     use acloud::prelude::*;
 
-    use super::{Decision, FromDrive, GoalBody, GoalsOpen, KeysBody, TimeBody, TimeOpen};
+    use super::{
+        Decision, FromDrive, GoalBody, GoalsOpen, KeysBody, SummaryOpen, TimeBody, TimeOpen,
+    };
     use super::{WebLinkBody, WebLinkChange};
     use crate::issue::{self, attach, worklogs};
     use crate::planning::calendar::CalendarOpen;
@@ -221,8 +238,8 @@ pub mod pages {
     }
 
     #[get("/{project}/summary")]
-    fn show_summary(project: String) -> Result<Answer> {
-        once::during(|| super::show_summary(&project))
+    fn show_summary(project: String, query: Query<SummaryOpen>) -> Result<Answer> {
+        once::during(|| super::show_summary(&project, &query))
     }
 
     #[get("/goals")]

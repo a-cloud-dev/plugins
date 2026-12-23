@@ -198,3 +198,28 @@ fn the_examples_tell_one_history_on_every_screen() {
     assert_eq!(first["at"], opened["issue"]["createdAt"]);
     assert_eq!(opened["sprintName"], "DEMO Sprint 1");
 }
+
+#[test]
+fn the_summary_counts_only_issues_with_a_chosen_label() {
+    let mut w = World::new();
+    w.project("WEB");
+    for (title, label) in [("One", "ui"), ("Two", "sound"), ("Three", "")] {
+        let id = w.issue("WEB", title);
+        let labels: Vec<&str> = Some(label)
+            .filter(|word| !word.is_empty())
+            .into_iter()
+            .collect();
+        let response = w
+            .app
+            .patch(&format!("/issue/{id}"), &json!({"labels": labels}));
+        w.ok(response);
+    }
+    for (chosen, count) in [("", 3), ("ui", 1), ("ui%20sound", 2), ("none", 0)] {
+        let address = format!("/WEB/summary?labels={chosen}");
+        let shown = page(&mut w, &address)["overview"].clone();
+        assert_eq!(sum_of(&shown, "count"), count, "{chosen}");
+        assert_eq!(shown["labels"], json!(["sound", "ui"]));
+        let changed = shown["changes"].as_array().unwrap();
+        assert_eq!(changed.is_empty(), count == 0);
+    }
+}
