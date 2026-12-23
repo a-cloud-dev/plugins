@@ -197,10 +197,3 @@ pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
     crate::live::text_changed(page)?;
     crate::live::tree_changed(WikiPage::get(page)?.space)
 }
-
-pub fn is_restricted(page: &WikiPage) -> Result<bool> {
-    let found: Option<(i64,)> = statement("SELECT count(*) FROM guard WHERE page = $1")
-        .bind(page.id)
-        .one()?;
-    Ok(found.is_some_and(|(count,)| count > 0))
-}

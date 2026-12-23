@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -8,7 +8,7 @@ use crate::access::{Access, Role};
 
 const MOST_CHILDREN: i64 = 1000;
 const MOST_OPEN: i64 = 200;
-const MOST_ROWS: i64 = 2000;
+pub const MOST_ROWS: usize = 2000;
 
 #[data]
 #[derive(Clone, Debug)]
@@ -70,19 +70,6 @@ pub fn ancestors(access: &Access, page: Id) -> Result<Vec<Node>> {
     Ok(rows.into_iter().map(node).collect())
 }
 
-fn opened(access: &Access, space: Id) -> Result<BTreeSet<Id>> {
-    let rows: Vec<(Id,)> = statement(
-        "SELECT m.page FROM page_mark m JOIN wiki_page p ON p.id = m.page
-         WHERE m.person = $1 AND m.kind = 'open' AND p.space = $2 AND p.state = 'current'
-         ORDER BY m.created_at DESC LIMIT $3",
-    )
-    .bind(access.me().to_owned())
-    .bind(space)
-    .bind(MOST_OPEN)
-    .rows()?;
-    Ok(rows.into_iter().map(|(page,)| page).collect())
-}
-
 pub fn open(access: &Access, page: Id) -> Result<Vec<Node>> {
     let found = access.page(page, Role::View)?.page;
     statement(
@@ -96,11 +83,7 @@ pub fn open(access: &Access, page: Id) -> Result<Vec<Node>> {
     children(access, found.space, Some(page))
 }
 
-fn levels(
-    access: &Access,
-    space: Id,
-    open: &BTreeSet<Id>,
-) -> Result<BTreeMap<Option<Id>, Vec<Node>>> {
+fn levels(access: &Access, space: Id, path: &[Id]) -> Result<BTreeMap<Option<Id>, Vec<Node>>> {
     access.require_space(space, Role::View)?;
     let rows: Vec<Row> = access
         .ask(crate::visible!(
@@ -110,13 +93,17 @@ fn levels(
             ")
              FROM wiki_page p
              WHERE p.space = $5 AND p.state = 'current'
-               AND (p.parent IS NULL OR p.parent IN (SELECT value::bigint FROM jsonb_array_elements_text($6::jsonb))) AND ",
+               AND (p.parent IS NULL OR p.parent IN (SELECT value::bigint FROM jsonb_array_elements_text($6::jsonb))
+                    OR p.parent IN (SELECT m.page FROM page_mark m JOIN wiki_page o ON o.id = m.page
+                                    WHERE m.person = $1 AND m.kind = 'open' AND o.space = $5 AND o.state = 'current'
+                                    ORDER BY m.created_at DESC LIMIT $8)) AND ",
             crate::may_see!(),
             " ORDER BY p.parent IS NOT NULL, p.position, p.id LIMIT $7"
         ))
         .bind(space)
-        .bind(to_string(open)?)
-        .bind(MOST_ROWS)
+        .bind(to_string(path)?)
+        .bind(MOST_ROWS as i64)
+        .bind(MOST_OPEN)
         .rows()?;
     let mut levels: BTreeMap<Option<Id>, Vec<Node>> = BTreeMap::new();
     for found in rows.into_iter().map(node) {
@@ -126,9 +113,7 @@ fn levels(
 }
 
 pub fn open_tree(access: &Access, space: Id, path: &[Id]) -> Result<Vec<Node>> {
-    let mut open = opened(access, space)?;
-    open.extend(path);
-    let mut levels = levels(access, space, &open)?;
+    let mut levels = levels(access, space, path)?;
     let mut waiting = levels.remove(&None).unwrap_or_default();
     waiting.reverse();
     let mut nodes = Vec::new();
@@ -138,4 +123,12 @@ pub fn open_tree(access: &Access, space: Id, path: &[Id]) -> Result<Vec<Node>> {
         nodes.push(node);
     }
     Ok(nodes)
+}
+
+pub fn below(access: &Access, tree: &[Node], space: Id, page: Id) -> Result<Vec<Node>> {
+    if tree.len() >= MOST_ROWS {
+        return children(access, space, Some(page));
+    }
+    let found = tree.iter().filter(|node| node.parent == Some(page));
+    Ok(found.cloned().collect())
 }

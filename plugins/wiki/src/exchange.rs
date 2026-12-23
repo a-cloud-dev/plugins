@@ -1,0 +1,60 @@
+#[acloud::pages(part)]
+pub mod handlers {
+    use acloud::pages::{Answer, data, done};
+    use acloud::prelude::*;
+
+    use crate::access::Access;
+    use crate::comments::{self, CommentInput};
+    use crate::frame;
+    use crate::inputs::{BodyInput, LabelInput, On, ReactionInput};
+    use crate::social::{self, Mark};
+
+    #[get("/spaces/{key}/labels", read_only)]
+    fn known_labels(key: String) -> Result<Answer> {
+        let access = Access::load()?;
+        let space = frame::by_key(&access, &key)?.id;
+        data(&social::known_labels(&access, Some(space))?)
+    }
+
+    #[put("/pages/{id}/labels")]
+    fn set_labels(id: Id, input: Json<LabelInput>) -> Result<Answer> {
+        social::set_labels(&Access::load()?, id, &input.labels)?;
+        Ok(done())
+    }
+
+    #[put("/pages/{id}/marks/{mark}")]
+    fn mark_page(id: Id, mark: String, input: Json<On>) -> Result<Answer> {
+        social::mark_page(&Access::load()?, id, Mark::read(&mark)?, input.on)?;
+        Ok(done())
+    }
+
+    #[put("/pages/{id}/reaction")]
+    fn react(id: Id, input: Json<ReactionInput>) -> Result<Answer> {
+        social::react(&Access::load()?, id, &input.emoji, input.on)?;
+        Ok(done())
+    }
+
+    #[post("/pages/{id}/comments")]
+    fn comment(id: Id, input: Json<CommentInput>) -> Result<Answer> {
+        comments::add(&Access::load()?, id, input.0)?;
+        Ok(done())
+    }
+
+    #[put("/comments/{id}")]
+    fn edit_comment(id: Id, input: Json<BodyInput>) -> Result<Answer> {
+        comments::edit(&Access::load()?, id, input.0.body)?;
+        Ok(done())
+    }
+
+    #[delete("/comments/{id}")]
+    fn delete_comment(id: Id) -> Result<Answer> {
+        comments::delete(&Access::load()?, id)?;
+        Ok(done())
+    }
+
+    #[put("/comments/{id}/resolved")]
+    fn resolve_comment(id: Id, input: Json<On>) -> Result<Answer> {
+        comments::resolve(&Access::load()?, id, input.on)?;
+        Ok(done())
+    }
+}

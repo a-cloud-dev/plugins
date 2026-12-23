@@ -154,13 +154,24 @@ impl Frame {
     pub fn in_space(access: &Access, space: &Space) -> Result<Self> {
         let mut frame = Self::plain(access)?;
         frame.enter(access, space.id)?;
-        frame.tree = open_tree(access, space.id, &[])?;
+        frame.tree = open_tree(
+            access,
+            space.id,
+            &space
+                .home_page
+                .into_iter()
+                .map(Id::from)
+                .collect::<Vec<_>>(),
+        )?;
         Ok(frame)
     }
 
     pub fn on_page(access: &Access, page: &WikiPage) -> Result<Self> {
         let mut frame = Self::plain(access)?;
-        frame.enter(access, page.space)?;
+        match frame.spaces.iter().find(|space| space.id == page.space) {
+            Some(space) => frame.show(space.clone()),
+            None => frame.enter(access, page.space)?,
+        }
         frame.page = Some(page.id);
         let above = ancestors(access, page.id)?;
         frame.crumbs.extend(above.iter().map(|node| Crumb {
@@ -170,18 +181,22 @@ impl Frame {
         if page.state == "current" {
             let mut open: Vec<Id> = above.iter().map(|node| node.id).collect();
             open.push(page.id);
+            open.extend(frame.space.as_ref().and_then(|space| space.home));
             frame.tree = open_tree(access, page.space, &open)?;
         }
         Ok(frame)
     }
 
     fn enter(&mut self, access: &Access, id: Id) -> Result<()> {
-        let space = one(access, id)?;
+        self.show(one(access, id)?);
+        Ok(())
+    }
+
+    fn show(&mut self, space: SpaceView) {
         self.crumbs.push(Crumb {
             label: space.name.clone(),
             path: path_of(&space),
         });
         self.space = Some(space);
-        Ok(())
     }
 }

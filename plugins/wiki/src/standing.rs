@@ -1,0 +1,58 @@
+use acloud::db::statement;
+use acloud::prelude::*;
+use acloud::serde_json::from_str;
+
+use crate::social::{ReactionRow, reactions};
+
+pub struct Standing {
+    pub starred: bool,
+    pub watching: bool,
+    pub restricted: bool,
+    pub draft: bool,
+    pub news_since: Option<i32>,
+    pub labels: Vec<String>,
+    pub reactions: Vec<ReactionRow>,
+}
+
+type Row = (
+    bool,
+    bool,
+    bool,
+    bool,
+    Option<i32>,
+    Option<bool>,
+    String,
+    String,
+);
+
+pub fn of(page: Id, me: &str) -> Result<Standing> {
+    let row: Row = statement(
+        "SELECT EXISTS (SELECT 1 FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'star'),
+                EXISTS (SELECT 1 FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'watch'),
+                EXISTS (SELECT 1 FROM guard WHERE page = $1),
+                EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person = $2),
+                news.seen, news.fresh,
+                (SELECT coalesce(jsonb_agg(label ORDER BY label), '[]')::text FROM page_label WHERE page = $1),
+                (SELECT coalesce(jsonb_agg(jsonb_build_array(emoji, people, mine)), '[]')::text FROM (
+                    SELECT emoji, count(*) AS people, bool_or(person = $2) AS mine
+                    FROM reaction WHERE page = $1 GROUP BY emoji) given)
+         FROM (SELECT max(v.number) FILTER (WHERE v.created_at <= s.visited_at) AS seen,
+                      bool_or(v.created_at > s.visited_at AND v.author <> $2) AS fresh
+               FROM page_version v JOIN visit s ON s.page = v.page AND s.person = $2
+               WHERE v.page = $1) news",
+    )
+    .bind(page)
+    .bind(me.to_owned())
+    .one()?
+    .ok_or_else(Error::not_found)?;
+    let (starred, watching, restricted, draft, seen, fresh, labels, given) = row;
+    Ok(Standing {
+        starred,
+        watching,
+        restricted,
+        draft,
+        news_since: seen.filter(|_| fresh == Some(true)),
+        labels: from_str(&labels)?,
+        reactions: reactions(&from_str::<Vec<(String, i64, bool)>>(&given)?),
+    })
+}

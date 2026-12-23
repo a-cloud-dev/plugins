@@ -47,14 +47,6 @@ fn clean_label(raw: &str) -> Option<String> {
     (!label.is_empty() && label.chars().count() <= MOST_LABEL).then_some(label)
 }
 
-pub fn labels(page: Id) -> Result<Vec<String>> {
-    let rows = PageLabel::query()
-        .filter(PageLabel::PAGE.eq(page))
-        .order_by(PageLabel::LABEL)
-        .all()?;
-    Ok(rows.into_iter().map(|row| row.label).collect())
-}
-
 pub fn set_labels(access: &Access, page: Id, wanted: &[String]) -> Result<()> {
     access.editable(page)?;
     let mut clean: Vec<String> = wanted.iter().filter_map(|one| clean_label(one)).collect();
@@ -86,22 +78,16 @@ pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
     Ok(rows.into_iter().map(|(label, _)| label).collect())
 }
 
-pub fn reactions(page: Id, me: &str) -> Result<Vec<ReactionRow>> {
-    let rows: Vec<(String, i64, bool)> = statement(
-        "SELECT emoji, count(*), bool_or(person = $2) FROM reaction WHERE page = $1 GROUP BY emoji",
-    )
-    .bind(page)
-    .bind(me.to_owned())
-    .rows()?;
+pub fn reactions(given: &[(String, i64, bool)]) -> Vec<ReactionRow> {
     let shown = REACTIONS.iter().map(|emoji| {
-        let found = rows.iter().find(|(name, _, _)| name == emoji);
+        let found = given.iter().find(|(name, _, _)| name == emoji);
         ReactionRow {
             emoji: (*emoji).to_owned(),
             count: found.map_or(0, |(_, count, _)| *count),
             mine: found.is_some_and(|(_, _, mine)| *mine),
         }
     });
-    Ok(shown.collect())
+    shown.collect()
 }
 
 pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
@@ -167,19 +153,7 @@ pub fn mark_space(access: &Access, space: Id, mark: Mark, on: bool) -> Result<()
     Ok(())
 }
 
-pub fn news_since(page: Id, me: &str) -> Result<Option<i32>> {
-    let found: Option<(Option<i32>, Option<bool>)> = statement(
-        "SELECT max(v.number) FILTER (WHERE v.created_at <= s.visited_at),
-                bool_or(v.created_at > s.visited_at AND v.author <> $2)
-         FROM page_version v JOIN visit s ON s.page = v.page AND s.person = $2 WHERE v.page = $1",
-    )
-    .bind(page)
-    .bind(me.to_owned())
-    .one()?;
-    Ok(found.and_then(|(seen, news)| seen.filter(|_| news == Some(true))))
-}
-
-pub fn record_visit(page: Id, me: &str) -> Result<i64> {
+pub fn record_visit(page: Id, me: &str) -> Result<()> {
     let now = Timestamp::now();
     let seen = statement(
         "UPDATE visit SET visited_at = $3, visits = visits + 1 WHERE page = $1 AND person = $2",
@@ -197,10 +171,7 @@ pub fn record_visit(page: Id, me: &str) -> Result<i64> {
         .bind(now)
         .execute()?;
     }
-    let found: Option<(i64,)> = statement("SELECT count(*) FROM visit WHERE page = $1")
-        .bind(page)
-        .one()?;
-    Ok(found.map_or(0, |(count,)| count))
+    Ok(())
 }
 
 pub fn forget_person(person: &str) -> Result<()> {

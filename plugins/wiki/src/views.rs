@@ -5,7 +5,7 @@ use acloud::serde_json::Value;
 
 use crate::access::{Access, Role};
 use crate::attachments::{self, AttachmentRow};
-use crate::comments::{self, CommentRow};
+use crate::comments::{CommentRow, Remarks};
 use crate::content::{self, DraftView, OtherDraft};
 use crate::diff::DiffLine;
 use crate::document::UPLOAD;
@@ -15,12 +15,13 @@ use crate::home::Recent;
 use crate::names::{Names, PersonRef};
 use crate::removal::Removed;
 use crate::search::{Filter, Hit};
-use crate::social::{self, Mark, ReactionRow};
-use crate::tables::{Attachment, PageMark, WikiPage};
+use crate::social::{self, ReactionRow};
+use crate::standing::{self, Standing};
+use crate::tables::{Attachment, WikiPage};
 use crate::templates::TemplateRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
-use crate::{document, restrictions, tree};
+use crate::{document, tree};
 
 #[acloud::view]
 pub struct Home {
@@ -57,8 +58,7 @@ pub struct PageInfo {
     pub restricted: bool,
     pub draft: bool,
     pub news_since: Option<i32>,
-    pub readers: i64,
-    pub home: bool,
+    pub me: String,
 }
 
 #[data]
@@ -75,7 +75,7 @@ pub struct WikiPageView {
     pub images: Vec<Picture>,
     pub children: Vec<Node>,
     pub labels: Vec<String>,
-    pub known_labels: Vec<String>,
+    pub commenting: bool,
     pub reactions: Vec<ReactionRow>,
     pub backlinks: Vec<Backlink>,
     pub attachments: Vec<AttachmentRow>,
@@ -201,27 +201,14 @@ pub fn with_files(mut answer: Answer, held: &[Attachment], downloads: bool) -> A
     answer
 }
 
-fn marked(page: Id, me: &str) -> Result<Vec<PageMark>> {
-    PageMark::query()
-        .filter(PageMark::PAGE.eq(page))
-        .filter(PageMark::PERSON.eq(me))
-        .all()
-}
-
 fn info(
     access: &Access,
     page: &WikiPage,
     role: Role,
-    space: &Option<SpaceView>,
-) -> Result<PageInfo> {
-    let names = Names::of(
-        [Some(&page.owner), page.editor.as_ref()]
-            .into_iter()
-            .flatten(),
-    )?;
-    let marks = marked(page.id, access.me())?;
-    let has = |mark: Mark| marks.iter().any(|found| found.kind == mark.name());
-    Ok(PageInfo {
+    names: &Names,
+    standing: &Standing,
+) -> PageInfo {
+    PageInfo {
         id: page.id,
         title: page.title.clone(),
         emoji: page.emoji.clone(),
@@ -233,14 +220,13 @@ fn info(
         editor: page.editor.as_ref().map(|person| names.person(person)),
         edited_at: page.edited_at,
         role,
-        starred: has(Mark::Star),
-        watching: has(Mark::Watch),
-        restricted: restrictions::is_restricted(page)?,
-        draft: content::has_draft(page.id, access.me())?,
-        news_since: social::news_since(page.id, access.me())?,
-        readers: social::record_visit(page.id, access.me())?,
-        home: space.as_ref().and_then(|space| space.home) == Some(page.id),
-    })
+        starred: standing.starred,
+        watching: standing.watching,
+        restricted: standing.restricted,
+        draft: standing.draft,
+        news_since: standing.news_since,
+        me: access.actor.name.clone(),
+    }
 }
 
 fn backlinks(access: &Access, page: Id) -> Result<Vec<Backlink>> {
@@ -257,29 +243,33 @@ fn backlinks(access: &Access, page: Id) -> Result<Vec<Backlink>> {
     Ok(shown.collect())
 }
 
-pub fn page(access: &Access, id: Id) -> Result<Answer> {
+pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let found = access.page(id, Role::View)?;
     let page = found.page;
     let frame = Frame::on_page(access, &page)?;
     let held = attachments::of(id)?;
     let children = if page.state == "current" {
-        tree::children(access, page.space, Some(id))?
+        tree::below(access, &frame.tree, page.space, id)?
     } else {
         Vec::new()
     };
-    let (comments, comments_cut) = comments::list(id, access.me())?;
+    let remarks = Remarks::on(id)?;
+    let standing = standing::of(id, access.me())?;
+    let own = [Some(&page.owner), page.editor.as_ref()];
+    let names = Names::of(remarks.people().chain(own.into_iter().flatten()))?;
+    social::record_visit(id, access.me())?;
     let answer = show(&WikiPageView {
-        page: info(access, &page, found.role, &frame.space)?,
+        page: info(access, &page, found.role, &names, &standing),
         doc: content::shown_doc(access, &page)?,
         images: pictures(&held),
         children,
-        labels: social::labels(id)?,
-        known_labels: social::known_labels(access, Some(page.space))?,
-        reactions: social::reactions(id, access.me())?,
+        labels: standing.labels,
+        reactions: standing.reactions,
         backlinks: backlinks(access, id)?,
-        attachments: attachments::rows(&held)?,
-        comments,
-        comments_cut,
+        attachments: attachments::rows(&held),
+        comments_cut: remarks.are_cut,
+        comments: remarks.shown(&names, access.me()),
+        commenting: comments,
         frame,
     })?;
     let answer = with_files(answer, &held, true);

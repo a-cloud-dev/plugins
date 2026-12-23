@@ -3,7 +3,7 @@ import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { PageTree, useRelocate, type Typed } from './PageTree.tsx'
 import type { Act } from './act.ts'
 import { named } from './format.ts'
-import { reaches, type FrameData, type Crumb } from './types.ts'
+import { hasPersonal, reaches, type FrameData } from './types.ts'
 
 type Place = 'overview' | 'spaces' | 'search' | 'pages' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
@@ -85,12 +85,10 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, ch
         onChoose={(id) => start(Number(id))}
         onClose={() => open(null)}
       />
-      {opened === 'space' ? <NewSpace onClose={() => open(null)} /> : null}
+      {opened === 'space' ? <NewSpace personal={hasPersonal(frame.spaces)} onClose={() => open(null)} /> : null}
     </Page>
   )
 }
-
-export const placeOf = (crumbs: Crumb[]): string => crumbs.map((crumb) => crumb.label).join(' / ').slice(0, 500)
 
 export function Loading() {
   return <Text tone="muted">{useT()('loading')}</Text>

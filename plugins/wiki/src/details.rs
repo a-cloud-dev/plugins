@@ -10,7 +10,10 @@ use crate::{attachments, diff, versions};
 fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
     let old = versions::find(page, from)?;
     let new = versions::find(page, to)?;
-    let mut lines = diff::compare(&[old.title.clone()], &[new.title.clone()]);
+    let mut lines = diff::compare(
+        std::slice::from_ref(&old.title),
+        std::slice::from_ref(&new.title),
+    );
     lines.extend(diff::compare(
         &diff::lines(&old.doc),
         &diff::lines(&new.doc),

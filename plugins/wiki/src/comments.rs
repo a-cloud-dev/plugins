@@ -15,6 +15,7 @@ const MOST_CHARACTERS: usize = 10_000;
 const MOST_QUOTE: usize = 400;
 const MOST_BYTES: usize = 48 * 1024;
 const MOST_LISTED: i64 = 400 * 1024;
+const MOST_ROWS: i64 = 600;
 
 #[data]
 pub struct CommentInput {
@@ -39,47 +40,66 @@ pub struct CommentRow {
     pub mine: bool,
 }
 
-pub fn list(page: Id, me: &str) -> Result<(Vec<CommentRow>, bool)> {
-    let kept: Vec<(Id, bool)> = statement(
-        "SELECT id, size > $2 FROM (
-             SELECT id, coalesce(parent, id) AS thread, sum(octet_length(body::text) + 600)
-                 OVER (ORDER BY coalesce(parent, id) DESC, id) AS size
-             FROM comment WHERE page = $1) one
-         ORDER BY thread DESC, id LIMIT 600",
-    )
-    .bind(page)
-    .bind(MOST_LISTED)
-    .rows()?;
-    let is_cut = kept.iter().any(|(_, over)| *over);
-    let ids: Vec<Id> = kept
-        .into_iter()
-        .filter(|(_, over)| !over)
-        .map(|(id, _)| id)
-        .collect();
-    let found = Comment::query()
-        .filter(Comment::PAGE.eq(page))
-        .filter(Comment::ID.is_in(ids))
-        .order_by(Comment::ID)
-        .all()?;
-    let names = Names::of(
-        found
+type Row = (
+    Id,
+    Option<Id>,
+    String,
+    Json<Value>,
+    Option<String>,
+    Option<Timestamp>,
+    Option<String>,
+    Timestamp,
+    Option<Timestamp>,
+    i64,
+);
+
+pub struct Remarks {
+    rows: Vec<Row>,
+    pub are_cut: bool,
+}
+
+impl Remarks {
+    pub fn on(page: Id) -> Result<Self> {
+        let mut rows: Vec<Row> = statement(
+            "SELECT c.id, c.parent, c.author, c.body, c.quote, c.resolved_at, c.resolved_by, c.created_at, c.edited_at, one.total
+             FROM comment c JOIN (
+                 SELECT id, coalesce(parent, id) AS thread, count(*) OVER () AS total,
+                        sum(octet_length(body::text) + 600) OVER (ORDER BY coalesce(parent, id) DESC, id) AS size
+                 FROM comment WHERE page = $1) one ON one.id = c.id
+             WHERE one.size <= $2 ORDER BY one.thread DESC, c.id LIMIT $3",
+        )
+        .bind(page)
+        .bind(MOST_LISTED)
+        .bind(MOST_ROWS)
+        .rows()?;
+        let are_cut = rows.first().is_some_and(|row| row.9 > rows.len() as i64);
+        rows.sort_by_key(|row| row.0);
+        Ok(Self { rows, are_cut })
+    }
+
+    pub fn people(&self) -> impl Iterator<Item = &String> {
+        let named = self
+            .rows
             .iter()
-            .flat_map(|one| [Some(&one.author), one.resolved_by.as_ref()])
-            .flatten(),
-    )?;
-    let shown = found.into_iter().map(|one| CommentRow {
-        id: one.id,
-        parent: one.parent,
-        mine: one.author == me,
-        author: names.person(&one.author),
-        body: one.body.0,
-        quote: one.quote,
-        resolved_by: one.resolved_by.map(|person| names.name(&person)),
-        resolved_at: one.resolved_at,
-        created_at: one.created_at,
-        edited: one.edited_at.is_some(),
-    });
-    Ok((shown.collect(), is_cut))
+            .flat_map(|row| [Some(&row.2), row.6.as_ref()]);
+        named.flatten()
+    }
+
+    pub fn shown(self, names: &Names, me: &str) -> Vec<CommentRow> {
+        let shown = self.rows.into_iter().map(|row| CommentRow {
+            id: row.0,
+            parent: row.1,
+            mine: row.2 == me,
+            author: names.person(&row.2),
+            body: row.3.0,
+            quote: row.4,
+            resolved_at: row.5,
+            resolved_by: row.6.map(|person| names.name(&person)),
+            created_at: row.7,
+            edited: row.8.is_some(),
+        });
+        shown.collect()
+    }
 }
 
 fn check_body(body: &Value) -> Result<String> {

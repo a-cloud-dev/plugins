@@ -1,11 +1,10 @@
-#[acloud::pages]
+#[acloud::pages(with = [crate::exchange::handlers])]
 mod handlers {
     use acloud::directory::PartyKind;
     use acloud::pages::{Answer, data, done, files, invalid, redirect, show};
     use acloud::prelude::*;
 
     use crate::access::Access;
-    use crate::comments::{self, CommentInput};
     use crate::content;
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
@@ -33,7 +32,7 @@ mod handlers {
             frame: Frame::plain(&access)?,
             visited: home::visited(&access, 8)?,
             starred: home::starred(&access, 20)?,
-            updated: home::updated(&access, 6)?,
+            updated: home::updated(&access, 12)?,
             drafts: home::drafts(&access, 8)?,
         })
     }
@@ -179,8 +178,8 @@ mod handlers {
     }
 
     #[get("/pages/{id}")]
-    fn page(id: Id) -> Result<Answer> {
-        views::page(&Access::load()?, id)
+    fn page(id: Id, query: Query<PageQuery>) -> Result<Answer> {
+        views::page(&Access::load()?, id, query.comments)
     }
 
     #[put("/pages/{id}/open")]
@@ -271,24 +270,6 @@ mod handlers {
         Ok(done())
     }
 
-    #[put("/pages/{id}/labels")]
-    fn set_labels(id: Id, input: Json<LabelInput>) -> Result<Answer> {
-        social::set_labels(&Access::load()?, id, &input.labels)?;
-        Ok(done())
-    }
-
-    #[put("/pages/{id}/marks/{mark}")]
-    fn mark_page(id: Id, mark: String, input: Json<On>) -> Result<Answer> {
-        social::mark_page(&Access::load()?, id, Mark::read(&mark)?, input.on)?;
-        Ok(done())
-    }
-
-    #[put("/pages/{id}/reaction")]
-    fn react(id: Id, input: Json<ReactionInput>) -> Result<Answer> {
-        social::react(&Access::load()?, id, &input.emoji, input.on)?;
-        Ok(done())
-    }
-
     #[put("/pages/{id}/home")]
     fn set_home(id: Id) -> Result<Answer> {
         spaces::set_home(&Access::load()?, id)?;
@@ -338,30 +319,6 @@ mod handlers {
     #[get("/pages/{id}/export")]
     fn export_page(id: Id) -> Result<Answer> {
         details::page_export(id)
-    }
-
-    #[post("/pages/{id}/comments")]
-    fn comment(id: Id, input: Json<CommentInput>) -> Result<Answer> {
-        comments::add(&Access::load()?, id, input.0)?;
-        Ok(done())
-    }
-
-    #[put("/comments/{id}")]
-    fn edit_comment(id: Id, input: Json<BodyInput>) -> Result<Answer> {
-        comments::edit(&Access::load()?, id, input.0.body)?;
-        Ok(done())
-    }
-
-    #[delete("/comments/{id}")]
-    fn delete_comment(id: Id) -> Result<Answer> {
-        comments::delete(&Access::load()?, id)?;
-        Ok(done())
-    }
-
-    #[put("/comments/{id}/resolved")]
-    fn resolve_comment(id: Id, input: Json<On>) -> Result<Answer> {
-        comments::resolve(&Access::load()?, id, input.on)?;
-        Ok(done())
     }
 
     #[get("/search", read_only)]

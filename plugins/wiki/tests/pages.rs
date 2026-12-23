@@ -201,7 +201,6 @@ fn the_look_labels_reactions_and_marks_of_a_page_are_kept() {
     let mine = wiki.ada().props(&path);
     assert_eq!(mine["page"]["starred"], true);
     assert_eq!(mine["page"]["watching"], true);
-    assert_eq!(mine["page"]["readers"], 2);
     let home = wiki.props("/");
     assert_eq!(titles(&home["starred"]), ["Plan"]);
     assert_eq!(titles(&home["visited"]), ["Plan"]);
@@ -340,4 +339,45 @@ fn a_new_page_opens_empty_and_takes_a_template_until_it_is_published() {
         json!({"title": "T", "doc": kit::text("x"), "expected": 0, "summary": "", "quiet": true});
     wiki.post(&format!("{page}/publish"), publication);
     assert!(is_refused(&wiki.post(&format!("{page}/start"), choice)));
+}
+
+#[test]
+fn the_overview_marks_what_others_changed_since_the_last_visit() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let page = wiki.page(space, None, "Plan", "one");
+    let first = wiki.ben().props("/")["updated"][0].clone();
+    assert_eq!(
+        (&first["fresh"], &first["news_since"]),
+        (&json!(true), &json!(null))
+    );
+    let seen = wiki.ben().props(&format!("/pages/{page}?comments=true"));
+    assert_eq!(seen["commenting"], true);
+    assert_eq!(wiki.ben().props("/")["updated"][0]["fresh"], false);
+    wiki.ada().publish(page, "Plan", kit::text("two"));
+    let again = wiki.ben().props("/")["updated"][0].clone();
+    assert_eq!(
+        (&again["fresh"], &again["news_since"]),
+        (&json!(true), &json!(1))
+    );
+    assert!(
+        wiki.ada().props("/")["updated"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+}
+
+#[test]
+fn known_labels_of_a_space_are_only_for_those_who_see_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "one");
+    wiki.put(
+        &format!("/pages/{page}/labels"),
+        json!({"labels": ["quay"]}),
+    );
+    assert_eq!(wiki.data("/spaces/TEAM/labels"), json!(["quay"]));
+    let foreign = wiki.ben().get("/spaces/TEAM/labels");
+    assert!(!matches!(foreign, Answer::Data(_)));
 }

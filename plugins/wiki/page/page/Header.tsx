@@ -1,13 +1,13 @@
 import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
-import { placeOf } from '../shared/Frame.tsx'
+import { headOf } from '../shared/Path.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
 export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | null
-type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void }
+type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void }
 
-function entries(page: PageInfo, archived: boolean, wide: boolean, t: (key: string) => string) {
+function entries(page: PageInfo, archived: boolean, isHome: boolean, wide: boolean, t: (key: string) => string) {
   const canEdit = reaches(page.role, 'edit') && page.state === 'current' && !archived
   const all = [
     { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/pages/${page.id}` },
@@ -22,14 +22,14 @@ function entries(page: PageInfo, archived: boolean, wide: boolean, t: (key: stri
     { id: 'copy', label: t('page.copy'), icon: 'copy' as const, separator: !canEdit },
     canEdit && { id: 'move', label: t('page.move'), icon: 'open' as const },
     canEdit && { id: 'template', label: t('template.save'), icon: 'note' as const },
-    canEdit && !page.home && { id: 'home', label: t('page.home'), icon: 'app' as const },
-    canEdit && !page.home && { id: 'archive', label: t('page.archive'), icon: 'package' as const, separator: true },
-    canEdit && !page.home && { id: 'trash', label: t('page.trash'), icon: 'trash' as const, danger: true },
+    canEdit && !isHome && { id: 'home', label: t('page.home'), icon: 'app' as const },
+    canEdit && !isHome && { id: 'archive', label: t('page.archive'), icon: 'package' as const, separator: true },
+    canEdit && !isHome && { id: 'trash', label: t('page.trash'), icon: 'trash' as const, danger: true },
   ]
   return all.filter((entry) => entry !== false)
 }
 
-export function Header({ page, frame, act, wide, comments, onWide, onTool, onComments }: Props) {
+export function Header({ page, frame, act, wide, panel, comments, onWide, onTool, onComments }: Props) {
   const t = useT()
   const visit = useVisit()
   const path = `/pages/${page.id}`
@@ -51,14 +51,16 @@ export function Header({ page, frame, act, wide, comments, onWide, onTool, onCom
     else if (id === 'move' || id === 'copy' || id === 'restrict' || id === 'template' || id === 'look' || id === 'attach') onTool(id)
   }
   return (
-    <AppHeader title={placeOf(frame.crumbs)}>
+    <AppHeader title={headOf(frame)}>
       <Spacer />
-      <Button variant="text" onPress={onComments}>
-        {fill(t('comments.count'), { n: comments })}
-      </Button>
+      {panel ? null : (
+        <Button variant="text" onPress={onComments}>
+          {comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })}
+        </Button>
+      )}
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
       {canEdit ? <Button onPress={edit}>{t('page.edit')}</Button> : null}
-      <Menu label={t('page.more')} icon="more" items={entries(page, archived, wide, t)} onChoose={choose} />
+      <Menu label={t('page.more')} icon="more" items={entries(page, archived, frame.space?.home === page.id, wide, t)} onChoose={choose} />
       {canEdit ? <Hotkey keys="e" label={t('page.edit')} onPress={edit} /> : null}
       <Hotkey keys="f" label={t('page.star')} onPress={() => mark('star')} />
       <Hotkey keys="w" label={t('page.watch')} onPress={() => mark('watch')} />

@@ -22,6 +22,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **The text at once.** `RichText readOnly` appears after the rest of the page, up to 0.3 s later. What stands below jumps. Wanted: loaded with the page, or its height kept free.
 - **Mentions stay mentions in the compact field.** They become plain text; the plugin finds the people again by name.
 - **`mod+enter` in the text and in the title.** Both keep every form of Enter for themselves (the text makes a page break of it), so `<Hotkey keys="mod+enter">` never fires where people write. Wanted: publish with it, as in Confluence.
+- **The compact field does not look like a field.** Before the first click, `RichText onSave` is grey text without an edge (`Reading` in `RichField.tsx`). Wanted: the edge of a `TextField` around it when it is empty. The picture of the person stands beside it already and `mod+enter` sends. A `TextField multiline` has the edge, but no mentions and no formatting.
 - **Comments on a passage:** `onSelection(range)` and `marks={[{ id, from, to }]}` with a click event, so that a comment starts from the selected text and the passage is marked.
 - **Search for a page while typing a link**, `searchLinks(query) => Promise<Link[]>`, like `searchPeople`.
 - **Own blocks in the slash menu**, `blocks={[{ key, label, icon, render }]}`, for the list of child pages, pages with a label and an included page.
@@ -32,7 +33,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 `Tree` arrived and does nearly everything: levels, emoji, dragging, keys, loading on demand. Left:
 
-- **Show the current page.** Open branches come from the memory of the browser only. Whoever opens a page from the search or from a link does not see it in the tree, although the plugin sends the whole way to it. The way to `current` should be open.
+- **Show the current page.** Open branches come from the memory of the browser only (`plugin:<id>:tree:<label>`). Whoever opens a page from the search or from a link does not see it in the tree, although the plugin sends the whole way to it. Wanted: the way to `current` is open whenever `current` changes, and the row is scrolled into view. This is point 1 of the third review and the most noticeable gap. What the plugin does itself: the pages below the home page stand on the first level, so they always show; pages deeper down still wait for this.
 - **Moving on a touch screen.** Dragging needs a mouse.
 
 ## 5. Page layout
@@ -40,7 +41,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 `Page width` and `TitleField` arrived. Left:
 
 - **A banner** for the cover colour of a page, and room for its emoji beside the title while writing.
-- **`Crumbs` in the title bar** that shorten themselves. Tags in `AppHeader` lie over the buttons on a phone, so the bar shows the place as plain text and the links stand under the title.
+- **`Crumbs` in the title bar** that shorten themselves. Tags in `AppHeader` lie over the buttons on a phone (tried again), so the bar shows the space and the pages above stand once, as links, over the title.
+- **Room for the title bar beside a side panel.** At 768 pixels the panel is 480 wide and the buttons of the bar can run into it. Wanted: the panel as an overlay below 1024 pixels.
 - **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.
 - **An icon for comments**, and a number on an `IconButton`.
 - **A diff** element with added and removed words.

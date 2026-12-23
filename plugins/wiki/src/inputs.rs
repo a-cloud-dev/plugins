@@ -109,3 +109,9 @@ pub struct PartQuery {
     #[serde(default)]
     pub part: String,
 }
+
+#[data]
+pub struct PageQuery {
+    #[serde(default)]
+    pub comments: bool,
+}

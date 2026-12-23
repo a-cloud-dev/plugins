@@ -44,13 +44,13 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | Weight | Function | State | Proof or gap |
 | --- | --- | --- | --- |
 | 3 | Comments, replies, resolve, reopen, edit, delete | works | run 5, `comments_form_threads_that_are_resolved_and_reopened` |
-| 3 | Comment on a passage | part | a comment can quote a passage; it does not start from the selection and the passage is not marked: CR 3 |
+| 3 | Comment on a passage | part | a comment can quote words of the page; it does not start from the selection and the words are not marked: CR 3 |
 | 3 | Mention people | works | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
 | 3 | Notifications | part | reach people with a grant of their own; in a space open to everyone nobody else: CR 1 |
 | 3 | New comments and versions appear by themselves | works | run "live": comment, version, title in the tree and label of someone else after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Whoever loses the right while reading gets an unclear message: CR 2 |
 | 2 | Watch a page or space, star, reactions, labels | works | run 6, `the_look_labels_reactions_and_marks_of_a_page_are_kept` |
 | 2 | Attachments with download | works | run "attach". Dropping a file beside the text: CR 6 |
-| 1 | Who read a page | part | number of readers, not names and no course over time |
+| 1 | Who read a page | missing | the bare number of readers told nobody anything and was taken out after the third review |
 
 ### Finding
 
@@ -111,29 +111,31 @@ Measured on 2026-12-23 in the browser of a signed-in person, from sending the re
 | | Administrator | | Member | |
 | --- | --- | --- | --- | --- |
 | | middle | slow | middle | slow |
-| Start | 46 | 53 | 35 | 49 |
-| Spaces | 25 | 30 | 20 | 25 |
-| Tree of the space | 41 | 46 | 31 | 36 |
-| Page | 81 | 97 | 81 | 85 |
-| Page with 20 child pages | 75 | 107 | 69 | 84 |
-| Editor | 51 | 56 | 55 | 59 |
-| History with comparison | 45 | 55 | 51 | 61 |
-| Search, common word | 82 | 91 | 77 | 87 |
-| Search, two words | 71 | 73 | 61 | 70 |
-| Search, one letter | 85 | 95 | 79 | 81 |
-| Search by label | 52 | 61 | 57 | 64 |
-| Settings, trash | 49 | 62 | 56 | 71 |
-| Open a branch | 38 | 42 | 33 | 39 |
-| Save a draft | 39 | 60 | 34 | 38 |
-| Publish | 62 | 71 | 70 | 75 |
-| Comment | 34 | 37 | 44 | 49 |
-| Star, labels | 28 | 33 | 35 | 39 |
-| Move a page | 52 | 66 | 54 | 58 |
-| Restrict a page with 20 below it | 66 | 100 | 89 | 117 |
+| Start | 31 | 42 | 43 | 49 |
+| Spaces | 19 | 27 | 23 | 25 |
+| Tree of the space | 31 | 35 | 35 | 41 |
+| Page | 40 | 55 | 59 | 65 |
+| Page with 20 child pages | 36 | 42 | 44 | 53 |
+| Editor | 34 | 37 | 46 | 53 |
+| History with comparison | 34 | 44 | 42 | 49 |
+| Search, common word | 81 | 92 | 73 | 84 |
+| Search, two words | 57 | 69 | 70 | 100 |
+| Search, one letter | 68 | 85 | 86 | 95 |
+| Search by label | 47 | 52 | 51 | 58 |
+| Settings, trash | 39 | 50 | 47 | 58 |
+| Open a branch | 30 | 36 | 28 | 32 |
+| Save a draft | 23 | 28 | 25 | 32 |
+| Publish | 56 | 64 | 53 | 62 |
+| Comment | 29 | 34 | 33 | 38 |
+| Star, labels | 25 | 29 | 26 | 29 |
+| Move a page | 39 | 52 | 40 | 47 |
+| Restrict a page with 20 below it | 81 | 166 | 77 | 166 |
 
-First view, from the address until the page can be used: 0.4 to 0.5 s (slowest 0.6 s). Straight after a restart 1 to 1.7 s, from an earlier round.
+First view, from the address until the page can be used: middle 0.3 to 0.6 s, slowest 0.7 s. Straight after a restart 1 to 1.7 s, from an earlier round.
 
-**Not reached:** every middle is below 100 ms, but single calls are above it (page with child pages, three words, restricting: up to 117 ms), and the first view after a restart of the plugin takes longer than a second. A page view sends about 20 queries that take 25 ms together; the rest is the way between plugin and platform.
+Opening a page took 81 before. One query now asks for marks, labels, reactions, draft and news together, the child pages come from the tree, the names are looked up once, and the known labels are loaded when labels are edited. That is 167 statements in the database, counted with those of the platform, instead of 263.
+
+**Not reached:** every middle is below 100 ms, but the second slowest call of restricting a page with 20 below it takes 166 ms. The first view after a restart of the plugin takes longer than a second.
 
 ## 5. Looks
 
@@ -171,6 +173,18 @@ A strict reviewer also read the whole code without knowing its reasons and found
 - Exports ended after 200 pages without a word; large spaces could not be deleted. `a_big_space_is_exported_in_parts_and_erased_with_all_its_files`
 - A comment on a private page told its title to the person mentioned. `a_note_on_a_private_page_tells_nobody`
 - **Without a test of their own:** the nightly emptying of the trash failed on restricted pages (the test app does not refuse what the server refuses to jobs); two moves at the same moment could make a circle; more than 300 spaces; lost answers that looked like empty lists; typing after a refused discard.
+
+Third review (2026-12-23), point by point:
+
+| Point | State | Proof |
+| --- | --- | --- |
+| 1. The tree shows where I am | part | pages below the home page stand on the first level, marked and in view after creating, also after a reload; deeper pages wait for the platform (CR 4). Run "r3", `front.test.ts` |
+| 2. Comments start at the text | open | waits for the selection and marks in `RichText` (CR 3) |
+| 3. The comment field looks like a field | part | picture of the person beside it, on top of the panel, newest comment below it, `Ctrl+Enter` sends; the edge is missing (CR 3) |
+| 4. Phone | done | an address shows the page, a tap opens the panel, "back" closes it. Run "r3" at 375 |
+| 5. "Home" once | done | the bar names the space, the pages above are links over the title, the home page stands in the tree only |
+| 6. Texts, news | done | all texts read again, 20 taken out, 13 rewritten; the overview shows twelve changes of others with "New" or "Changed" since the own last visit. `the_overview_marks_what_others_changed_since_the_last_visit` |
+| 7. Speed of a page | done | 81 to 40 ms, section 4 |
 
 ## 7. Verdict
 

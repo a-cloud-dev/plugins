@@ -1,6 +1,7 @@
 import { Tree, useCall, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import type { Act } from './act.ts'
+import { front, placed, type Move } from './front.ts'
 import { reaches, type FrameData, type Node } from './types.ts'
 
 const MOST = 2000
@@ -46,8 +47,8 @@ export function PageTree({ frame, act, typed, onAdd, onRelocate }: Props) {
     if (data === undefined) act.say(t('load.failed'))
     else setLoaded((held) => joined(held, data as Node[]))
   }
-  const move = (to: { key: string; parent: string | null; before: string | null }) =>
-    void act.run('post', `/pages/${to.key}/move`, { space: space.id, parent: to.parent === null ? null : Number(to.parent), before: to.before === null ? null : Number(to.before) })
+  const nodes = joined(frame.tree, loaded)
+  const move = (to: Move) => void act.run('post', `/pages/${to.key}/move`, { space: space.id, ...placed(nodes, space.home, to) })
   const choose = ({ key, action }: { key: string; action: string }) => {
     if (action === 'edit') void visit('get', `/pages/${key}/edit`)
     else if (action === 'move' || action === 'copy') onRelocate({ kind: action, page: Number(key) })
@@ -57,7 +58,7 @@ export function PageTree({ frame, act, typed, onAdd, onRelocate }: Props) {
     <Tree
       label={t('nav.pages')}
       current={frame.page === null ? undefined : String(frame.page)}
-      nodes={joined(frame.tree, loaded).map((node) => ({
+      nodes={front(nodes, space.home).map((node) => ({
         key: String(node.id),
         parent: node.parent === null ? undefined : String(node.parent),
         title: typed?.id === node.id ? typed.title : node.title,

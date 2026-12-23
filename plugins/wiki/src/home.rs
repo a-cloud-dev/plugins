@@ -13,9 +13,24 @@ pub struct Recent {
     pub space_id: Id,
     pub at: Timestamp,
     pub editor: Option<String>,
+    pub fresh: bool,
+    pub news_since: Option<i32>,
+    pub summary: String,
 }
 
 type Row = (Id, String, String, String, Id, Timestamp, Option<String>);
+type News = (
+    Id,
+    String,
+    String,
+    String,
+    Id,
+    Timestamp,
+    Option<String>,
+    Option<i32>,
+    i32,
+    String,
+);
 
 fn shown(rows: Vec<Row>) -> Result<Vec<Recent>> {
     let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
@@ -27,6 +42,9 @@ fn shown(rows: Vec<Row>) -> Result<Vec<Recent>> {
         space_id: row.4,
         at: row.5,
         editor: row.6.map(|person| names.name(&person)),
+        fresh: false,
+        news_since: None,
+        summary: String::new(),
     });
     Ok(shown.collect())
 }
@@ -46,9 +64,12 @@ pub fn visited(access: &Access, limit: i64) -> Result<Vec<Recent>> {
 }
 
 pub fn updated(access: &Access, limit: i64) -> Result<Vec<Recent>> {
-    let rows = access
+    let rows: Vec<News> = access
         .ask(crate::visible!(
-            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor,
+                    (SELECT max(o.number) FROM page_version o JOIN visit seen ON seen.page = o.page AND seen.person = $1
+                     WHERE o.page = p.id AND o.created_at <= seen.visited_at),
+                    p.published, coalesce((SELECT o.summary FROM page_version o WHERE o.page = p.id AND o.number = p.published), '')
              FROM wiki_page p JOIN space s ON s.id = p.space
              WHERE p.state = 'current' AND p.published IS NOT NULL AND p.editor <> $1 AND s.archived_at IS NULL AND ",
             crate::may_see!(),
@@ -56,7 +77,20 @@ pub fn updated(access: &Access, limit: i64) -> Result<Vec<Recent>> {
         ))
         .bind(limit)
         .rows()?;
-    shown(rows)
+    let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
+    let shown = rows.into_iter().map(|row| Recent {
+        id: row.0,
+        title: row.1,
+        emoji: row.2,
+        space: row.3,
+        space_id: row.4,
+        at: row.5,
+        editor: row.6.map(|person| names.name(&person)),
+        fresh: row.7.is_none_or(|seen| seen < row.8),
+        news_since: row.7.filter(|seen| *seen < row.8),
+        summary: row.9,
+    });
+    Ok(shown.collect())
 }
 
 pub fn starred(access: &Access, limit: i64) -> Result<Vec<Recent>> {

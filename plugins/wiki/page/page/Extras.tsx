@@ -1,15 +1,21 @@
 import { FileField, FileLink, Hotkey, IconButton, List, ListItem, Menu, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
-import type { Act } from '../shared/act.ts'
+import { useAsk, type Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, PageInfo, Reaction } from '../shared/types.ts'
 
 export const REACTIONS = ['👍', '❤️', '🎉', '😄', '🤔', '👀']
 
-type LabelProps = { page: PageInfo; labels: string[]; known: string[]; reactions: Reaction[]; canEdit: boolean; act: Act }
+type LabelProps = { page: PageInfo; labels: string[]; space: string; reactions: Reaction[]; canEdit: boolean; act: Act }
 
-export function Labels({ page, labels, known, reactions, canEdit, act }: LabelProps) {
+export function Labels({ page, labels, space, reactions, canEdit, act }: LabelProps) {
   const t = useT()
+  const { ask } = useAsk()
+  const [known, setKnown] = useState<string[]>([])
   const [typing, setTyping] = useState(false)
+  const type = async () => {
+    setTyping(true)
+    setKnown(await ask<string[]>(`/spaces/${space}/labels`, []))
+  }
   const save = (next: string[]) => act.run('put', `/pages/${page.id}/labels`, { labels: next })
   const commit = async (text: string) => {
     if (await save(text.split(',').map((label) => label.trim()).filter(Boolean))) setTyping(false)
@@ -21,8 +27,8 @@ export function Labels({ page, labels, known, reactions, canEdit, act }: LabelPr
         {labels.map((label) => (
           <Tag key={label} label={label} icon="tag" to={`/search?label=${encodeURIComponent(label)}`} />
         ))}
-        {canEdit ? <IconButton icon={typing ? 'close' : 'tag'} label={t('labels.edit')} onPress={() => setTyping(!typing)} /> : null}
-        {canEdit ? <Hotkey keys="l" label={t('labels.edit')} onPress={() => setTyping(true)} /> : null}
+        {canEdit ? <IconButton icon={typing ? 'close' : 'tag'} label={t('labels.edit')} onPress={() => (typing ? setTyping(false) : void type())} /> : null}
+        {canEdit ? <Hotkey keys="l" label={t('labels.edit')} onPress={() => void type()} /> : null}
         <Reactions page={page} reactions={reactions} act={act} />
       </Row>
       {typing ? <TextField label={t('labels.edit')} hint={t('labels.hint')} value={labels.join(', ')} autoFocus onCommit={(text) => void commit(text)} /> : null}

@@ -20,7 +20,7 @@ const FAMILIES: Record<string, string[]> = {
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
   'role.': ['view', 'comment', 'edit', 'admin'],
-  'starter.': ['blank', 'knowledge', 'project', 'team'],
+  'starter.': ['blank', 'knowledge', 'personal', 'project', 'team'],
 }
 
 const WORDS = new Set(['trashed', 'none', 'page', 'on', 'off'])

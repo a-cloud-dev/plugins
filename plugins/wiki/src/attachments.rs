@@ -10,7 +10,6 @@ use crate::document;
 use crate::jobs::FileWork;
 use crate::jobs::work::RELEASE_FILES;
 use crate::language::refuse;
-use crate::names::Names;
 use crate::tables::{Attachment, NewAttachment};
 
 const MOST_BYTES: u64 = 25 * 1024 * 1024;
@@ -26,8 +25,6 @@ pub struct AttachmentRow {
     pub media_type: String,
     pub size: i64,
     pub blob: String,
-    pub owner: String,
-    pub created_at: Timestamp,
     pub picture: bool,
 }
 
@@ -75,19 +72,16 @@ pub fn of(page: Id) -> Result<Vec<Attachment>> {
         .all()
 }
 
-pub fn rows(found: &[Attachment]) -> Result<Vec<AttachmentRow>> {
-    let names = Names::of(found.iter().map(|one| &one.owner))?;
+pub fn rows(found: &[Attachment]) -> Vec<AttachmentRow> {
     let shown = found.iter().map(|one| AttachmentRow {
         id: one.id,
         name: one.name.clone(),
         media_type: one.media_type.clone(),
         size: one.size,
         blob: one.blob.clone(),
-        owner: names.name(&one.owner),
-        created_at: one.created_at,
         picture: is_picture(&one.media_type),
     });
-    Ok(shown.collect())
+    shown.collect()
 }
 
 fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {

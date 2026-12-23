@@ -42,14 +42,6 @@ pub fn published_doc(page: &WikiPage) -> Result<Option<Value>> {
     Ok(Some(versions::find(page.id, number)?.doc.0))
 }
 
-pub fn has_draft(page: Id, person: &str) -> Result<bool> {
-    Ok(Draft::query()
-        .filter(Draft::PAGE.eq(page))
-        .filter(Draft::PERSON.eq(person))
-        .count()?
-        > 0)
-}
-
 pub fn shown_doc(access: &Access, page: &WikiPage) -> Result<Value> {
     if page.published.is_some() {
         return Ok(blank_if_missing(published_doc(page)?));

@@ -24,7 +24,7 @@ export type Node = { id: number; parent: number | null; title: string; emoji: st
 export type Crumb = { label: string; path: string }
 export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: Node[]; crumbs: Crumb[] }
 
-export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null }
+export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null; fresh: boolean; news_since: number | null; summary: string }
 
 export type PageInfo = {
   id: number
@@ -43,13 +43,12 @@ export type PageInfo = {
   restricted: boolean
   draft: boolean
   news_since: number | null
-  readers: number
-  home: boolean
+  me: string
 }
 
 export type Picture = { src: string; file: string }
 export type Reaction = { emoji: string; count: number; mine: boolean }
-export type Attachment = { id: number; name: string; media_type: string; size: number; blob: string; owner: string; created_at: string; picture: boolean }
+export type Attachment = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean }
 
 export type Remark = {
   id: number
@@ -74,3 +73,5 @@ export type FoundPage = { id: number; title: string; space: string; space_id: nu
 const RANK: Record<Role, number> = { view: 0, comment: 1, edit: 2, admin: 3 }
 
 export const reaches = (role: Role | undefined, needed: Role): boolean => role !== undefined && RANK[role] >= RANK[needed]
+
+export const hasPersonal = (spaces: Space[]): boolean => spaces.some((space) => space.personal && space.role === 'admin')

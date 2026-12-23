@@ -3,7 +3,7 @@ import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { SpaceRow } from '../shared/SpaceRow.tsx'
-import type { FrameData, Space } from '../shared/types.ts'
+import { hasPersonal, type FrameData, type Space } from '../shared/types.ts'
 
 export type SpacesData = { frame: FrameData; query: string; archived: boolean; found: Space[] }
 
@@ -48,7 +48,7 @@ export function Spaces({ frame, query, archived, found }: SpacesData) {
           ))}
         </List>
       )}
-      {creating ? <NewSpace onClose={() => setCreating(false)} /> : null}
+      {creating ? <NewSpace personal={hasPersonal(frame.spaces)} onClose={() => setCreating(false)} /> : null}
     </Frame>
   )
 }
