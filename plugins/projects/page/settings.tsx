@@ -1,4 +1,4 @@
-import { Button, Dialog, Row, Section, Select, Stack, Tabs, Text, TextField, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Dialog, Row, Section, Select, Stack, Tabs, Text, TextField, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post, put, remove } from './generated.ts'
@@ -102,7 +102,7 @@ export function ProjectSettings({ frame, project, config, boards, rules, people 
       <ProjectHeader project={project} active="settings" back={back} />
       <Stack gap={4}>
         <Tabs label={t('prj.tab.settings')} active={part} onChange={setPart} items={PARTS.map((id) => ({ id, label: t(`prj.settings.${id}`) }))} />
-        {error === '' ? null : <Text tone="danger">{error}</Text>}
+        {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <Shown part={part} project={project} config={config} boards={boards} rules={rules} people={people} change={change} send={send} />
       </Stack>
     </Shell>

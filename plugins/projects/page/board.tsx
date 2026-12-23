@@ -1,7 +1,7 @@
-import { Board, Button, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Board, Button, Callout, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Text, ToggleChip, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
-import { boardCards, boardColumns, moveOf, nextKey, quickly, viewOf } from './board-model.ts'
+import { besideKey, boardCards, boardColumns, moveOf, nextKey, quickly, viewOf } from './board-model.ts'
 import { NewBoard } from './board-new.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -12,6 +12,8 @@ import { ROLE, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
+
+const MOST_CARDS = 1000
 
 type BoardProps = { frame: Frame; project: ProjectView; config: Config; boards: BoardRef[]; board: BoardData; quick: number[]; panel?: PanelData | null }
 
@@ -57,6 +59,10 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
     const key = nextKey(view, selected, by)
     if (key) open(key)
   }
+  const beside = (by: number) => {
+    const key = besideKey(view, selected, by)
+    if (key) open(key)
+  }
   const move = (detail: Move) => {
     const wanted = moveOf(view, detail)
     if (wanted) void act('post', post(`/issues/${wanted.id}/move`), { to: wanted.to, back })
@@ -79,7 +85,8 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
         <Select label={t('prj.board.group')} compact value={grouping} options={groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={setGroup} />
         <BoardTools project={project} boards={boards} board={board} />
       </Row>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
+      {board.issues.length >= MOST_CARDS ? <Text tone="muted">{t('prj.board.full', { n: MOST_CARDS })}</Text> : null}
       {column ? <QuickLine key={column.id} project={project} config={config} where={column.name} place={{ statusId: column.statusIds[0], sprintId: board.sprint?.id }} back={back} onClose={() => setWriting(null)} /> : null}
       {setup.kind === 'scrum' && board.issues.length === 0 && quick.length === 0 ? (
         <Empty icon="board" title={t(board.sprint ? 'prj.board.emptySprint' : 'prj.board.noSprint')} body={t('prj.board.emptyBody')}>
@@ -97,11 +104,13 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, pan
           const issue = issues.find((entry) => String(entry.id) === card)
           if (issue) open(issue.key)
         }}
-        onAdd={setWriting}
+        onAdd={canEdit ? setWriting : undefined}
       />
       )}
       <Hotkey keys="j" label={t('prj.list.next')} onPress={() => step(1)} />
       <Hotkey keys="k" label={t('prj.list.previous')} onPress={() => step(-1)} />
+      <Hotkey keys="n" label={t('prj.board.nextColumn')} onPress={() => beside(1)} />
+      <Hotkey keys="p" label={t('prj.board.previousColumn')} onPress={() => beside(-1)} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}
     </Shell>
   )

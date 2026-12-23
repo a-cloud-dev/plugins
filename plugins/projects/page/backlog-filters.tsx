@@ -3,12 +3,12 @@ import { useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { quickly } from './board-model.ts'
 import { useText } from './model.ts'
-import type { BacklogData, IssueRow, ProjectView } from './types.ts'
+import type { BacklogData, ProjectView } from './types.ts'
 
 const NO_EPIC = 'none'
 const TYPING_PAUSE = 300
 
-type FilterProps = { epics: IssueRow[]; layout: string; onLayout: (layout: string) => void; text: string; onText: (text: string) => void; mine: boolean; onMine: (mine: boolean) => void; epic: string; onEpic: (epic: string) => void }
+type FilterProps = { epics: BacklogData['epics']; layout: string; onLayout: (layout: string) => void; text: string; onText: (text: string) => void; mine: boolean; onMine: (mine: boolean) => void; epic: string; onEpic: (epic: string) => void }
 
 export function Filters({ epics, layout, onLayout, text, onText, mine, onMine, epic, onEpic }: FilterProps) {
   const t = useText()

@@ -7,7 +7,7 @@ type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; 
 
 type Asked = { change: Change; what: string }
 
-type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; onDone: (said: string) => void; onAll: () => void; onNone: () => void }
+type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; onDone: (said: string) => void; onNone: () => void }
 
 const NONE = 'none'
 
@@ -42,7 +42,7 @@ function Label({ onAdd, onClose }: { onAdd: (label: string) => void; onClose: ()
   )
 }
 
-export function BulkBar({ ids, project, config, people, onDone, onAll, onNone }: BulkBarProps) {
+export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBarProps) {
   const t = useText()
   const call = useCall()
   const [asked, setAsked] = useState<Asked | null>(null)
@@ -69,7 +69,6 @@ export function BulkBar({ ids, project, config, people, onDone, onAll, onNone }:
       {menu('prj.field.versions', named(config.versions.filter((version) => !version.archived)), (id) => ({ patch: { versionIds: [Number(id)] } }))}
       <Button variant="outlined" onPress={() => setLabelling(true)}>{t('prj.bulk.addLabel')}</Button>
       {project.role >= ROLE.admin ? <Button variant="danger" onPress={() => setAsked({ change: { delete: true }, what: t('prj.bulk.deleteWarning') })}>{t('prj.delete')}</Button> : null}
-      <Button variant="text" onPress={onAll}>{t('prj.list.selectAll')}</Button>
       <Button variant="text" onPress={onNone}>{t('prj.list.selectNone')}</Button>
       {asked ? <Confirm asked={asked} count={ids.length} onYes={() => void run(asked.change)} onClose={() => setAsked(null)} /> : null}
       {labelling ? <Label onAdd={(addLabel) => { setLabelling(false); setAsked({ change: { addLabel }, what: `${t('prj.bulk.addLabel')} → ${addLabel}` }) }} onClose={() => setLabelling(false)} /> : null}

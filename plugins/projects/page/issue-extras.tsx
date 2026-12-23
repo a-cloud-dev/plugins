@@ -1,4 +1,4 @@
-import { Button, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useEffect, useForm, useState } from '@a-cloud/ui'
+import { Button, Callout, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, TextField, useEffect, useForm, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post, remove } from './generated.ts'
@@ -50,7 +50,7 @@ export function Links({ data, back, adding, onAdding }: PartProps) {
         <Text>{t('prj.links')}</Text>
         {detail.mayEdit ? <IconButton icon="plus" label={t('prj.link.add')} onPress={() => onAdding(true)} /> : null}
       </Row>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <List label={t('prj.links')}>
         {detail.links.map((link) => (
           <ListItem

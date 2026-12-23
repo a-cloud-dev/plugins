@@ -1,24 +1,12 @@
-import { AppHeader, Button, Empty, List, ListItem, Section, useState } from '@a-cloud/ui'
-import { issueAddress } from './address.ts'
+import { AppHeader, Button, Empty, Section, useState } from '@a-cloud/ui'
 import type { IssueRequest } from './create-issue.tsx'
 import { get } from './generated.ts'
-import { columnMarks, leading, second } from './list-columns.ts'
+import { IssueTable } from './issue-table.tsx'
 import { useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, IssueRow, Names } from './types.ts'
 
 const SHOWN = ['priority', 'type', 'key', 'due', 'status']
-
-export function IssueLinks({ label, issues, names, empty, columns = SHOWN }: { label: string; issues: IssueRow[]; names: Names; empty?: string; columns?: string[] }) {
-  const t = useText()
-  return (
-    <List label={label} empty={empty}>
-      {issues.map((issue) => (
-        <ListItem key={issue.id} title={issue.summary} struck={issue.resolved} leading={leading(issue, names, columns, t)} description={second(issue, names, columns, t)} trailing={columnMarks(issue, columns, t)} to={issueAddress(issue.projectKey, issue.key)} />
-      ))}
-    </List>
-  )
-}
 
 export function YourWork({ frame, work, names }: { frame: Frame; work: { assigned: IssueRow[]; recent: IssueRow[] }; names: Names }) {
   const t = useText()
@@ -34,11 +22,11 @@ export function YourWork({ frame, work, names }: { frame: Frame; work: { assigne
       ) : (
         <>
           <Section title={t('prj.work.assigned')} hint={String(work.assigned.length)}>
-            <IssueLinks label={t('prj.work.assigned')} issues={work.assigned} names={names} empty={t('prj.work.noneAssigned')} />
+            <IssueTable label={t('prj.work.assigned')} issues={work.assigned} names={names} columns={SHOWN} empty={t('prj.work.noneAssigned')} />
           </Section>
           {work.recent.length > 0 ? (
             <Section title={t('prj.work.recent')}>
-              <IssueLinks label={t('prj.work.recent')} issues={work.recent} names={names} columns={[...SHOWN, 'assignee']} />
+              <IssueTable label={t('prj.work.recent')} issues={work.recent} names={names} columns={[...SHOWN, 'assignee']} />
             </Section>
           ) : null}
         </>

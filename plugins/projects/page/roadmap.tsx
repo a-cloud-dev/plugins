@@ -1,4 +1,4 @@
-import { Board, Button, DateField, Empty, ListItem, List, Row, Section, Select, Spacer, Stack, Text, ToggleChip, useRemember, useState, useT, type Mark } from '@a-cloud/ui'
+import { Board, Button, Callout, DateField, Empty, List, ListItem, Row, Section, Select, Spacer, Stack, ToggleChip, useRemember, useState, useT, type Mark } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
@@ -101,7 +101,7 @@ export function ProjectRoadmap({ frame, project, config, roadmap, panel }: Proje
           <Spacer />
           {canEdit ? <Button variant="filled" onPress={createEpic}>{t('prj.roadmap.create')}</Button> : null}
         </Row>
-        {error === '' ? null : <Text tone="danger">{error}</Text>}
+        {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {roadmap.epics.length === 0 ? <Empty icon="bolt" title={t('prj.roadmap.empty')} body={t('prj.roadmap.emptyBody')} /> : null}
         {epics.length > 0 && layout === 'timeline' ? <Timeline {...shared} zoom={zoom as Zoom} /> : null}
         {epics.length > 0 && layout === 'dates' ? (

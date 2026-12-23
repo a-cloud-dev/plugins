@@ -1,4 +1,4 @@
-import { Button, DateField, Dialog, Empty, Form, List, ListItem, Row, Spacer, Switch, Text, TextField, useState, type Mark } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Empty, Form, List, ListItem, Row, Spacer, Switch, Text, TextField, useState, type Mark } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -73,7 +73,7 @@ export function ProjectReleases({ frame, project, releases }: { frame: Frame; pr
         <Switch label={t('prj.release.showArchived')} checked={archived} onChange={setArchived} />
         {create}
       </Row>
-      {error === '' ? null : <Text tone="danger">{error}</Text>}
+      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       {visible.length === 0 ? (
         <Empty icon="package" title={t('prj.release.empty')} body={t('prj.release.emptyBody')} />
       ) : (

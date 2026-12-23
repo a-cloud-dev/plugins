@@ -6,7 +6,7 @@ use crate::access::{self, Level};
 use crate::issue::rows::{self, IssueRow};
 use crate::tables::Sprint;
 
-const PORTION: i64 = 200;
+const PORTION: i64 = 100;
 const MOST: i64 = 2000;
 
 #[acloud::data]
@@ -20,9 +20,15 @@ pub struct BacklogAsked {
 }
 
 #[acloud::data]
+pub struct EpicName {
+    pub id: i64,
+    pub summary: String,
+}
+
+#[acloud::data]
 pub struct Backlog {
     pub issues: Vec<IssueRow>,
-    pub epics: Vec<IssueRow>,
+    pub epics: Vec<EpicName>,
     pub sprints: Vec<SprintView>,
     pub asked: BacklogAsked,
     pub total: i64,
@@ -35,7 +41,7 @@ const IN_SPRINTS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON 
       AND (i."resolved_at" IS NULL OR s."state" = 'active')
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
-const EPICS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+const EPICS: &str = r#"SELECT i."id", i."summary" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     WHERE i."project_id" = $1 AND t."level" = 0
     ORDER BY i."rank", i."id" LIMIT 500"#;
 
@@ -45,7 +51,7 @@ const WAITING: &str = r#"SELECT i."id", count(*) OVER (),
     JOIN "project" p ON p."id" = i."project_id"
     WHERE i."project_id" = $1 AND t."level" > 0 AND i."resolved_at" IS NULL
       AND i."sprint_id" IS NULL
-      AND ($2 = '' OR lower(i."summary") LIKE $2 OR lower(concat(p."key", '-', i."number")) LIKE $2)
+      AND ($2 = '' OR i."summary" ILIKE $2 OR lower(concat(p."key", '-', i."number")) LIKE $2)
       AND ($3 = '' OR i."assignee_id" = $3)
       AND ($4 = 0 OR ($4 = -1 AND i."parent_id" IS NULL) OR i."parent_id" = $4)
     ORDER BY i."rank", i."id" LIMIT $5"#;
@@ -87,7 +93,7 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
         ..asked
     };
     let mut shown = ids(acloud::db::statement(IN_SPRINTS).bind(project))?;
-    let epics = ids(acloud::db::statement(EPICS).bind(project))?;
+    let epics: Vec<(i64, String)> = acloud::db::statement(EPICS).bind(project).rows()?;
     let waiting = waiting(project, &asked)?;
     let (total, points) = waiting.first().map_or((0, 0.0), |row| (row.1, row.2));
     shown.extend(waiting.iter().map(|row| row.0));
@@ -98,7 +104,10 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
         .all()?;
     Ok(Backlog {
         issues: rows::load(&shown)?,
-        epics: rows::load(&epics)?,
+        epics: epics
+            .into_iter()
+            .map(|(id, summary)| EpicName { id, summary })
+            .collect(),
         sprints: sprints.into_iter().map(SprintView::from).collect(),
         asked,
         total,

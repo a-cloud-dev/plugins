@@ -1,4 +1,4 @@
-import { Button, DateField, Dialog, Form, Row, Select, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Form, Row, Select, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post } from './generated.ts'
 import { DAY_SECONDS, useText } from './model.ts'
@@ -39,7 +39,7 @@ function Start({ asked, path, back, onClose }: DialogProps) {
       <TextField label={t('prj.sprint.goal')} value={goal} multiline onChange={setGoal} />
       <DateField label={t('prj.sprint.starts')} value={start} onChange={setStart} />
       <DateField label={t('prj.sprint.ends')} value={end} onChange={setEnd} />
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <Row gap={2} align="end">
         <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
         <Button type="submit" variant="filled" disabled={from === null || to === null || to < from || name.trim() === ''}>{t('prj.sprint.start')}</Button>
@@ -60,7 +60,7 @@ function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
     <Form onSubmit={() => void submit()}>
       <Text>{t('prj.sprint.completeSummary', counts)}</Text>
       <Select label={t('prj.sprint.moveOpen')} value={target} options={[{ value: '', label: t('prj.backlog.title') }, ...others.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))]} onChange={setTarget} />
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <Row gap={2} align="end">
         <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
         <Button type="submit" variant="filled">{t('prj.sprint.complete')}</Button>
@@ -98,7 +98,7 @@ function Remove({ asked, path, back, onClose }: DialogProps) {
   return (
     <>
       <Text>{t('prj.sprint.deleteHint')}</Text>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <Row gap={2} align="end">
         <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
         <Button variant="danger" onPress={() => void submit()}>{t('prj.sprint.delete')}</Button>

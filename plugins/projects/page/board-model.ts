@@ -99,6 +99,14 @@ export function moveOf(view: View, move: { card: string; column: string; lane?: 
   return { id: moving.id, to: { columnId: stays ? undefined : column.id, afterId: others.slice(0, move.index).findLast(same)?.id, beforeId: others.slice(move.index).find(same)?.id } }
 }
 
+export function besideKey(view: View, selected: string | undefined, step: number): string | undefined {
+  const filled = view.columns.map((column) => view.issues.filter((issue) => columnOf(view, issue) === String(column.id))).filter((issues) => issues.length > 0)
+  const at = filled.findIndex((issues) => issues.some((issue) => issue.key === selected))
+  const row = filled[at]?.findIndex((issue) => issue.key === selected) ?? 0
+  const next = filled[at === -1 ? 0 : at + step]
+  return next?.[Math.min(Math.max(row, 0), next.length - 1)]?.key
+}
+
 export function nextKey(view: View, selected: string | undefined, step: number): string | undefined {
   const ordered = view.columns.flatMap((column) => view.issues.filter((issue) => columnOf(view, issue) === String(column.id)))
   const at = ordered.findIndex((issue) => issue.key === selected)

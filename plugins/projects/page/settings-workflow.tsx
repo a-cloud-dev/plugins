@@ -84,13 +84,15 @@ export function Columns({ config, change, partial }: ColumnsProps) {
     <Section title={t('prj.settings.columns')} hint={t('prj.settings.columnsHint')}>
       <Stack gap={3}>
         {config.columns.map((column, index) => (
-          <Row key={column.id} gap={2} wrap>
+          <Stack key={column.id} gap={2} columns={3}>
             <TextField label={t('prj.settings.columnName')} maxLength={60} value={column.name} onCommit={(name) => { if (name.trim() !== '' && name !== column.name) replace(index, { name }) }} />
             <TextField label={t('prj.settings.wip')} maxLength={4} value={column.wipLimit === null ? '' : String(column.wipLimit)} onCommit={(text) => limit(index, text)} />
             <MultiSelectField label={t('prj.settings.columnStatuses')} values={column.statusIds.map(String)} options={config.statuses.map((status) => ({ value: String(status.id), label: status.name }))} onChange={(ids) => claim(index, ids.map(Number))} />
-            <Button variant="text" disabled={index === 0} onPress={() => swap(index)}>{t('prj.settings.moveLeft')}</Button>
-            <IconButton icon="trash" label={`${t('prj.delete')}: ${column.name}`} disabled={columns.length === 1} onPress={() => drop(index)} />
-          </Row>
+            <Row gap={2}>
+              <Button variant="text" disabled={index === 0} onPress={() => swap(index)}>{t('prj.settings.moveLeft')}</Button>
+              <IconButton icon="trash" label={`${t('prj.delete')}: ${column.name}`} disabled={columns.length === 1} onPress={() => drop(index)} />
+            </Row>
+          </Stack>
         ))}
         <Row gap={2}>
           <Button variant="outlined" disabled={columns.length >= MOST_COLUMNS} onPress={() => save([...columns, { name: t('prj.settings.newColumn'), wipLimit: null, statusIds: [] }])}>{t('prj.settings.addColumn')}</Button>

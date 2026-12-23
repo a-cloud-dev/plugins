@@ -1,4 +1,4 @@
-import { Button, Dialog, Icon, Menu, Row, Stack, Tag, Text, Toast, useState } from '@a-cloud/ui'
+import { Button, Callout, Dialog, Icon, Menu, Row, Stack, Tag, Text, Toast, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { get, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
@@ -52,7 +52,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
         </Row>
       </Row>
       {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <IssueActions key={doing ?? 'none'} doing={doing} data={data} projects={projects} back={back} onClose={() => setDoing(null)} />
       <Dialog title={`${t('prj.delete')}: ${detail.issue.key}`} open={asking} onClose={() => setAsking(false)}>
         <Row gap={2} align="end">

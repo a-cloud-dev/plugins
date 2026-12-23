@@ -47,7 +47,7 @@ export type Sprint = { id: number; name: string; goal: string; state: string; st
 
 export type BacklogAsked = { text: string; mine: boolean; epic: string; shown: number }
 
-export type BacklogData = { issues: IssueRow[]; epics: IssueRow[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
+export type BacklogData = { issues: IssueRow[]; epics: { id: number; summary: string }[]; sprints: Sprint[]; asked: BacklogAsked; total: number; points: number }
 
 export type IssueRow = {
   id: number

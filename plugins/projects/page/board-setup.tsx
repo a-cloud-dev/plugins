@@ -1,4 +1,4 @@
-import { Button, IconButton, MultiSelectField, Row, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Callout, IconButton, MultiSelectField, Row, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { boardAddress } from './address.ts'
 import { GROUPS } from './board-lanes.ts'
@@ -27,23 +27,30 @@ function Queries({ title, hint, queries, onSave }: QueriesProps) {
     <Section title={title} hint={hint}>
       <Stack gap={2}>
         {queries.map((entry, at) => (
-          <Row key={`${at}${entry.name}`} gap={2} wrap>
+          <Stack key={`${at}${entry.name}`} gap={2} columns={3}>
             <TextField label={t('prj.board.queryName')} maxLength={60} value={entry.name} onCommit={(name) => replace(at, { name })} />
             <TextField label={t('prj.board.query')} maxLength={2000} value={entry.query} onCommit={(query) => replace(at, { query })} />
-            <Button variant="text" disabled={at === 0} onPress={() => raise(at)}>{t('prj.board.up')}</Button>
-            <IconButton icon="trash" label={`${t('prj.delete')}: ${entry.name}`} onPress={() => void onSave(queries.filter((_, index) => index !== at))} />
-          </Row>
+            <Row gap={2}>
+              <Button variant="text" disabled={at === 0} onPress={() => raise(at)}>{t('prj.board.up')}</Button>
+              <IconButton icon="trash" label={`${t('prj.delete')}: ${entry.name}`} onPress={() => void onSave(queries.filter((_, index) => index !== at))} />
+            </Row>
+          </Stack>
         ))}
         {queries.length < MOST_QUERIES ? (
-          <Row gap={2} wrap>
+          <Stack gap={2} columns={3}>
             <TextField label={t('prj.board.queryName')} maxLength={60} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
-            <TextField label={t('prj.board.query')} placeholder="labels = design" maxLength={2000} value={draft.query} onChange={(query) => setDraft({ ...draft, query })} />
-            <Button variant="outlined" disabled={draft.name.trim() === '' || draft.query.trim() === ''} onPress={() => void add()}>{t('prj.add')}</Button>
-          </Row>
+            <TextField label={t('prj.board.query')} maxLength={2000} value={draft.query} onChange={(query) => setDraft({ ...draft, query })} />
+            <Row gap={2}><Button variant="outlined" disabled={draft.name.trim() === '' || draft.query.trim() === ''} onPress={() => void add()}>{t('prj.add')}</Button></Row>
+          </Stack>
         ) : null}
       </Stack>
     </Section>
   )
+}
+
+function laned(swimlane: string, lanes: NamedQuery[]): string {
+  if (lanes.length === 0) return swimlane === 'query' ? 'none' : swimlane
+  return swimlane === 'none' ? 'query' : swimlane
 }
 
 type Save = (changes: Partial<Omit<BoardSetup, 'settings'>>, settings?: Partial<BoardSettings>) => Promise<boolean>
@@ -70,7 +77,7 @@ function Cards({ board, save }: { board: BoardSetup; save: Save }) {
     <Section title={t('prj.board.look')}>
       <Stack gap={3}>
         <MultiSelectField label={t('prj.board.cardFields')} values={cardFields} options={CARD_FIELDS.map((value) => ({ value, label: t(`prj.card.${value}`) }))} onChange={(wanted) => void save({}, { cardFields: ordered(wanted) })} />
-        <Select label={t('prj.board.swimlane')} value={swimlane} options={GROUPS.map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={(next) => void save({}, { swimlane: next })} />
+        <Select label={t('prj.board.swimlane')} value={swimlane} options={GROUPS.filter((value) => value !== 'query' || board.settings.lanes.length > 0).map((value) => ({ value, label: t(`prj.group.${value}`) }))} onChange={(next) => void save({}, { swimlane: next })} />
       </Stack>
     </Section>
   )
@@ -99,11 +106,11 @@ export function ProjectBoardSetup({ frame, project, config, board, isMain }: Set
             <Button variant="filled" onPress={() => void visit('get', shown)}>{t('prj.board.show')}</Button>
           </Row>
         </Row>
-        {error === '' ? null : <Text tone="danger">{error}</Text>}
+        {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <General board={board} save={save} />
         <Columns config={config} change={change} partial={!isMain} />
         <Cards board={board} save={save} />
-        <Queries title={t('prj.board.lanes')} hint={t('prj.board.lanesHint')} queries={board.settings.lanes} onSave={(lanes) => save({}, { lanes })} />
+        <Queries title={t('prj.board.lanes')} hint={t('prj.board.lanesHint')} queries={board.settings.lanes} onSave={(lanes) => save({}, { lanes, swimlane: laned(board.settings.swimlane, lanes) })} />
         <Queries title={t('prj.board.quick')} hint={t('prj.board.quickHint')} queries={board.settings.quickFilters} onSave={(quickFilters) => save({}, { quickFilters })} />
       </Stack>
     </Shell>

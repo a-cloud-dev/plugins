@@ -1,4 +1,4 @@
-import { Button, DateField, Dialog, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, remove } from './generated.ts'
 import { dateOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
@@ -40,7 +40,7 @@ export function Worklog({ data, back, adding, onAdding }: PartProps) {
           />
         ))}
       </List>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <Dialog title={t('prj.worklog.add')} open={adding} onClose={() => onAdding(false)}>
         <Form error={error} onSubmit={() => void submit()}>
           <TextField label={t('prj.worklog.time')} required autoFocus value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />

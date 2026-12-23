@@ -1,4 +1,4 @@
-import { Avatar, IconButton, Row, Stack, Text, useState } from '@a-cloud/ui'
+import { Avatar, Callout, IconButton, Row, Stack, Text, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, put, remove } from './generated.ts'
 import { dateTime, ROLE, useText } from './model.ts'
@@ -22,7 +22,7 @@ function Entry({ comment, data, back }: IssueProps & { comment: Comment }) {
         </Row>
         {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => void act('delete', remove(`/comments/${comment.id}`), { back })} /> : null}
       </Row>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <Rich label={own ? t('prj.comment.edit') : t('prj.comment.field')} value={comment.body} projectKey={data.project.key} onSave={own ? save : undefined} />
     </Stack>
   )
@@ -38,7 +38,7 @@ export function Comments(props: IssueProps) {
   }
   return (
     <Stack gap={3}>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       {project.role >= ROLE.member ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
       {detail.comments.length === 0 ? <Text tone="muted">{t('prj.comment.none')}</Text> : null}
       {[...detail.comments].reverse().map((comment) => <Entry key={comment.id} comment={comment} {...props} />)}

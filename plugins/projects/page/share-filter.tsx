@@ -1,4 +1,4 @@
-import { Dialog, List, ListItem, SearchField, Stack, Text, useCall, useEffect, useState } from '@a-cloud/ui'
+import { Callout, Dialog, List, ListItem, SearchField, Stack, Text, useCall, useEffect, useState } from '@a-cloud/ui'
 import { get, post, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { Candidates, FilterView, Person, Share } from './types.ts'
@@ -39,7 +39,7 @@ export function ShareFilter({ filter, onClose }: { filter: FilterView; onClose: 
     <Dialog title={t('prj.filter.shareTitle', { name: filter.name })} open onClose={onClose}>
       <Stack gap={3}>
         <SearchField label={t('prj.filter.shareWith')} placeholder={t('prj.filter.shareWith')} autoFocus value={words} onChange={(text) => void search(text)} />
-        {error === '' ? null : <Text tone="danger">{error}</Text>}
+        {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <List label={t('prj.query.suggestions')}>
           {found.people.filter(isNew).map((person) => <ListItem key={person.id} title={person.name} leading={[{ kind: 'avatar', name: person.name }]} onPress={() => void add({ userId: person.id })} />)}
           {found.groups.filter(isNew).map((group) => <ListItem key={group.id} title={group.name} leading={[{ kind: 'icon', icon: 'people', label: t('prj.member.group') }]} onPress={() => void add({ groupId: group.id })} />)}

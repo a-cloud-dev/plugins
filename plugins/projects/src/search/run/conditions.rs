@@ -191,9 +191,9 @@ macro_rules! spelled {
 macro_rules! anywhere {
     ($clause:literal, $slot:literal) => {
         concat!(
-            " AND (", $clause, " -> 'text' -> ", $slot, " IS NULL OR (lower(i.\"summary\") LIKE ", $clause, " -> 'text' -> ", $slot,
-            " ->> 1 OR lower(i.\"description_text\") LIKE ", $clause, " -> 'text' -> ", $slot,
-            " ->> 1 OR i.\"id\" IN (SELECT \"issue_id\" FROM \"comment\" WHERE lower(\"body_text\") LIKE ", $clause, " -> 'text' -> ", $slot,
+            " AND (", $clause, " -> 'text' -> ", $slot, " IS NULL OR (i.\"summary\" ILIKE ", $clause, " -> 'text' -> ", $slot,
+            " ->> 1 OR i.\"description_text\" ILIKE ", $clause, " -> 'text' -> ", $slot,
+            " ->> 1 OR i.\"id\" IN (SELECT \"issue_id\" FROM \"comment\" WHERE \"body_text\" ILIKE ", $clause, " -> 'text' -> ", $slot,
             " ->> 1)) = cast(", $clause, " -> 'text' -> ", $slot, " ->> 0 AS boolean))"
         )
     };

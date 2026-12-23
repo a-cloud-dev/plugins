@@ -1,0 +1,49 @@
+# What Projects needs from the core
+
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK 34dc9c7 and a.cloud 2f877ebd.
+
+## Page elements
+
+| Missing | Why | Could look like |
+| --- | --- | --- |
+| Lists or tables whose rows can be dragged, inside and between sections | Dragging into a sprint is the main gesture of a backlog. Now a row has "Move" with a picker, and the "Plan" layout uses `Board`. | `Table` with `group`, `onReorder({ row, before, group })` |
+| One word mark that gets shorter, not drawn over the next one | In a narrow `Table` cell several `text` marks overlap, seen at 375 px. Key and summary are one text now. | `text` marks truncate, the last one takes the room |
+| A quiet second line in a cell, or `below` on a phone | The status needs its own column on a phone, so the summary has about 130 px. | `cells: [{ text, below }]` |
+| The open row in a `Table` | With the issue beside the list, nothing shows which row is open. `ListItem` has `selected`. | `Table current="id"` |
+| Shift to check a range in a `Table` | Checking 30 issues takes 30 clicks or all of them. | in the host, no interface |
+| `Select` that shows its colour when closed | The status is the most used control of an issue and looks like any other choice. | keep `signal` on the closed control |
+| Same start for all values in `Property` | `Avatar` starts 8 px before a `Select`, a `TextField` 3 px after it. | in the host |
+| `placeholder` of a `TextField` with `onChange` | It is in the contract but only drawn for fields with `onCommit`. | in the host |
+| Entry line inside a `Board` column and at the end of a `Table` | Quick entry stands above the board, not in the column that was pressed. | `onQuickAdd(column, text)` |
+| Colour on a card of `Board` | Card colours by type, priority or query. | `card.colour` |
+| Days in a column on a card | Dots for how long a card rests. | a `dots` mark |
+| Chart: lines, bars, areas | Burndown, velocity, cumulative flow and control chart are lists of numbers today. | `Chart kind series` with a table for screen readers |
+| Timeline with bars, dependencies and zoom | The roadmap is a board of months. | `Timeline rows bars links onMove` |
+| Graph editor | Drawing a workflow. | `Graph nodes edges onMove onConnect` |
+| Actions in the header of a `Section` | "Start sprint" stands in its own line under the title. | `Section actions` |
+| A colour choice | The project colour is a list of colour names. | `ColourField` |
+| Focus for a `RichText` from the page | Key `m` to comment, as in the yardstick. | `autoFocus` or `open` |
+| Hotkeys with Ctrl or Cmd, and Enter inside a dialog with a text area | Ctrl+Enter to send. | `keys="mod+enter"` |
+| Sign that a tab bar goes on, on a phone | The tabs are cut without a hint. | in the host |
+
+## Data and server
+
+| Missing | Why | Could look like |
+| --- | --- | --- |
+| `#[acloud::pages(part)]` in another file | The generated `acloud_route` is `pub(super)`, so all page routes must stand in one file. It has reached 380 of 400 lines. | generate `pub(crate)` |
+| One question for all rights on a resource | "May I read, write, manage" are three calls; each host call costs about three statements. | `resource.my_actions()`, kept for the request |
+| Cheaper host calls | A page with 25 calls spends about half of its time on the platform's own statements. | keep caller, grants and plugin for one request |
+| Savepoints | A bulk change stops at the first refused statement. | `acloud::db::savepoint(|| …)` |
+| Files service | Issue attachments cannot point to a file in Drive. | in work |
+| HTTP client and secrets | Webhooks and development links. | in work |
+| Tools for the assistant | "Create an issue", "my open issues" from chat. | `#[acloud::tool]` |
+| Mail in | Issues from mail. | event `mail.received` with an address per project |
+| Upload over 1 MiB for an import | A CSV with 10,000 issues has about 2 MiB. | stream of an upload |
+
+## Tools
+
+| Seen | Effect |
+| --- | --- |
+| Installing takes over 30 s while the machine is busy | `acloud-plugin dev` says "Server Error" although the install would finish. |
+| First view right after an install under load | "This app page stopped". It has not come back with the release server. |
+| The test kit has one organisation and one connection | Two people who change the same rank at the same time cannot be tested. |

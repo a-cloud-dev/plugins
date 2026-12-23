@@ -74,7 +74,7 @@ export type Frame = { me: string; projects: Array<unknown>; filters: Array<unkno
 export type Names = { types: Array<unknown>; statuses: Array<StatusView> }
 export type GadgetData = { gadget: unknown; total: number; issues: Array<unknown>; buckets: Array<Bucket>; error: string | null }
 export type ConfigView = { types: Array<unknown>; statuses: Array<StatusView>; transitions: Array<unknown>; columns: Array<unknown>; components: Array<ComponentView>; versions: Array<unknown>; fields: Array<FieldView>; members: Array<unknown>; sprints: Array<unknown> }
-export type Backlog = { issues: Array<unknown>; epics: Array<unknown>; sprints: Array<unknown>; asked: unknown; total: number; points: number }
+export type Backlog = { issues: Array<unknown>; epics: Array<EpicName>; sprints: Array<unknown>; asked: unknown; total: number; points: number }
 export type Person = { id: string; name: string }
 export type Panel = { me: string; detail: unknown; project: unknown; config: ConfigView; people: Array<Person> }
 export type BoardRef = { id: number; name: string; kind: string }
@@ -85,6 +85,7 @@ export type StatusView = { id: number; name: string; category: string; position:
 export type Bucket = { label: string; count: number }
 export type ComponentView = { id: number; name: string }
 export type FieldView = { id: number; name: string; kind: string; options: unknown }
+export type EpicName = { id: number; summary: string }
 export type IssuePage = { issues: Array<unknown>; total: number }
 
 export type GetPath = '/' | '/dashboard' | '/directory' | `/filters/${string}/candidates` | `/filters/${string}/shares` | `/options/${string}` | '/quick' | '/search' | `/${string}/backlog` | `/${string}/board` | `/${string}/boards/${string}` | `/${string}/candidates` | `/${string}/issues` | `/${string}/issues/${string}` | `/${string}/people` | `/${string}/releases` | `/${string}/reports` | `/${string}/roadmap` | `/${string}/settings`

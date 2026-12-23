@@ -18,7 +18,7 @@ export function boardAddress(projectKey: string, asked: { board?: number; quick?
   return get((parts.length === 0 ? `/${projectKey}/board` : `/${projectKey}/board?${parts.join('&')}`) as `/${string}/board`)
 }
 
-const PORTION = 200
+const PORTION = 100
 
 export function backlogAddress(projectKey: string, asked: BacklogAsked, issue?: string) {
   const text = asked.text.trim()

@@ -29,9 +29,9 @@ export function QuickLine({ project, config, where, place, back, onClose }: Quic
   }
   const label = t('prj.quick.label', { where })
   return (
-    <Form label={label} error={error} onSubmit={() => void submit()}>
+    <Form error={error} onSubmit={() => void submit()}>
       <Row gap={2}>
-        <TextField label={label} placeholder={t('prj.quick.placeholder')} autoFocus maxLength={255} value={summary} onChange={setSummary} />
+        <TextField label={label} autoFocus maxLength={255} value={summary} onChange={setSummary} />
         <IconButton icon="close" label={t('prj.quick.close')} onPress={onClose} />
       </Row>
     </Form>

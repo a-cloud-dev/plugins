@@ -1,4 +1,4 @@
-import { Button, List, ListItem, Menu, Row, Section, Text, useRemember, useState, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { Button, Callout, Menu, Row, Section, Text, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { Filters, useFiltered } from './backlog-filters.tsx'
@@ -6,7 +6,8 @@ import { BulkBar } from './bulk-bar.tsx'
 import { BacklogBoard } from './backlog-board.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
-import { columnMarks, leading, PLANNING, second } from './list-columns.ts'
+import { IssueTable } from './issue-table.tsx'
+import { PLANNING } from './list-columns.ts'
 import { MoveTo } from './move-to.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { post } from './generated.ts'
@@ -18,7 +19,7 @@ import { SprintDialog, type Asked } from './sprint-dialog.tsx'
 import type { BacklogData, Config, Frame, IssueRow, PanelData, Person, ProjectView, Sprint } from './types.ts'
 
 const MOST_CHECKED = 200
-const PORTION = 200
+const PORTION = 100
 
 type BacklogProps = { frame: Frame; project: ProjectView; config: Config; backlog: BacklogData; people: Person[]; panel?: PanelData | null }
 
@@ -26,7 +27,6 @@ type SectionProps = {
   sprint: Sprint | null
   issues: IssueRow[]
   config: Config
-  selected?: string
   canEdit: boolean
   blocked: boolean
   canManage: boolean
@@ -38,7 +38,7 @@ type SectionProps = {
   onMove: (issue: IssueRow) => void
   more?: { total: number; points: number; onMore: () => void }
   checked: number[]
-  onCheck: (id: number) => void
+  onCheck: (ids: number[]) => void
 }
 
 function Actions({ sprint, isEmpty, blocked, canManage, onAsk, onCreateSprint }: Pick<SectionProps, 'sprint' | 'blocked' | 'canManage' | 'onAsk' | 'onCreateSprint'> & { isEmpty: boolean }) {
@@ -63,7 +63,7 @@ function Actions({ sprint, isEmpty, blocked, canManage, onAsk, onCreateSprint }:
 function Stretch(props: SectionProps) {
   const t = useText()
   const plural = usePlural()
-  const { sprint, issues, config, selected } = props
+  const { sprint, issues, config } = props
   const { more } = props
   const points = more ? more.points : issues.reduce((sum, issue) => sum + (issue.points ?? 0), 0)
   const title = sprint?.name ?? t('prj.backlog.title')
@@ -77,26 +77,7 @@ function Stretch(props: SectionProps) {
         </Row>
       ) : null}
       {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
-      <List label={title} empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')}>
-        {issues.map((issue) => {
-          const isChecked = props.checked.includes(issue.id)
-          const picked: Mark[] = isChecked ? [{ kind: 'icon', icon: 'check', label: t('prj.list.selected'), signal: 'blue' }] : []
-          return (
-            <ListItem
-              key={issue.id}
-              title={issue.summary}
-              leading={[...picked, ...leading(issue, config, PLANNING, t)]}
-              description={second(issue, config, PLANNING, t)}
-              trailing={columnMarks(issue, PLANNING, t)}
-              struck={issue.resolved}
-              selected={selected === issue.key}
-              onPress={() => props.onOpen(issue.key)}
-              actions={props.canEdit ? [{ id: 'move', icon: 'rocket', label: `${t('prj.backlog.move')}: ${issue.key}` }, { id: 'check', icon: 'check', label: `${t('prj.list.select')}: ${issue.key}`, pressed: isChecked }] : undefined}
-              onAction={(id) => (id === 'move' ? props.onMove(issue) : props.onCheck(issue.id))}
-            />
-          )
-        })}
-      </List>
+      <IssueTable label={title} issues={issues} names={config} columns={PLANNING} empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')} onOpen={props.onOpen} {...(props.canEdit ? { checked: props.checked, onCheck: props.onCheck, onMove: props.onMove } : {})} />
       {more ? (
         <Row gap={2}>
           <Text tone="muted">{t('prj.backlog.shown', { shown: issues.length, total: more.total })}</Text>
@@ -133,8 +114,8 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   const open = (key: string) => void visit('get', backlogAddress(project.key, backlog.asked, key))
   const path = `/${project.key}/sprints` as const
   const canEdit = project.role >= ROLE.member && !project.archived
-  const check = (id: number) => setChecked(checked.includes(id) ? checked.filter((entry) => entry !== id) : [...checked, id])
-  const shared = { config, selected, canEdit, canManage: canEdit && project.role >= ROLE.admin, blocked: active, onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
+  const shared = { config, canEdit, canManage: canEdit && project.role >= ROLE.admin, blocked: active, onOpen: open, onAsk: setAsked, checked, onCheck: check }
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + PORTION }, selected))
@@ -149,8 +130,8 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
     <Shell frame={frame} title={project.name} active="backlog" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="backlog" back={back} />
       <Filters epics={backlog.epics} layout={layout} onLayout={setLayout} {...filters} />
-      {error ? <Text tone="danger">{error}</Text> : null}
-      {checked.length > 0 ? <BulkBar ids={checked} project={project} config={{ ...config, sprints }} people={people} onDone={changed} onAll={() => setChecked(ordered.map((issue) => issue.id).slice(0, MOST_CHECKED))} onNone={() => setChecked([])} /> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
+      {checked.length > 0 ? <BulkBar ids={checked} project={project} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
       {layout === 'plan' ? (
         <BacklogBoard issues={issues} sprints={sprints} config={config} selected={panel?.detail.issue.id} canEdit={canEdit} onOpen={open} onAdd={(sprint) => setCreating({ sprint })} onMove={(id, to) => void act('post', post(`/issues/${id}/move`), { to, back })} />
       ) : (

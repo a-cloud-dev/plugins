@@ -1,4 +1,4 @@
-import { Avatar, Button, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
+import { Avatar, Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch, post } from './generated.ts'
 import { minutesText, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
@@ -116,7 +116,7 @@ export function StatusChoice({ data, back }: Pick<IssueProps, 'data' | 'back'>) 
   return (
     <>
       <Select compact label={t('prj.field.status')} disabled={!detail.mayEdit} value={String(issue.statusId)} options={statuses} onChange={(value) => void act('post', post(`/issues/${issue.id}/move`), { to: { statusId: Number(value) }, back })} />
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
     </>
   )
 }
@@ -155,7 +155,7 @@ export function Fields({ data, back }: IssueProps) {
   const empty = entries.filter((entry) => entry.empty)
   return (
     <Stack gap={2}>
-      {error ? <Text tone="danger">{error}</Text> : null}
+      {error ? <Callout tone="danger">{error}</Callout> : null}
       <Properties label={detail.issue.key}>
         <Choices data={data} change={change} />
         <SprintRow data={data} back={back} act={act} />

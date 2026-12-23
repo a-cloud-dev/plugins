@@ -222,7 +222,7 @@ fn a_long_backlog_comes_in_portions_and_filters_all_of_it() {
         })
         .expect("rows");
     let first = w.read("/WEB/backlog");
-    assert_eq!(first["issues"].as_array().unwrap().len(), 200);
+    assert_eq!(first["issues"].as_array().unwrap().len(), 100);
     assert_eq!(
         (&first["total"], &first["points"]),
         (&json!(451), &json!(450.0))

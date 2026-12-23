@@ -1,4 +1,4 @@
-import { Button, Empty, IconButton, List, ListItem, Menu, Row, Section, Select, Spacer, Stack, Toast, useRemember, useState, type Mark } from '@a-cloud/ui'
+import { Button, Empty, IconButton, Menu, Row, Section, Select, Spacer, Stack, Toast, useRemember, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { BulkBar } from './bulk-bar.tsx'
@@ -7,32 +7,19 @@ import { Cursor } from './cursor.tsx'
 import { ProjectHeader } from './header.tsx'
 import { ImportDialog } from './import-dialog.tsx'
 import { groupsOf, GROUPS, type GroupId } from './list-groups.ts'
-import { columnMarks, COLUMNS, DEFAULT_COLUMNS, isColumn, leading, second } from './list-columns.ts'
+import { IssueTable } from './issue-table.tsx'
+import { COLUMNS, DEFAULT_COLUMNS, isColumn } from './list-columns.ts'
 import { ROLE, useText } from './model.ts'
+import { Pager, paging } from './pager.tsx'
 import { Panel } from './panel.tsx'
 import { QueryBar } from './query-bar.tsx'
 import { Shell } from './shell.tsx'
 import { orderOf, ordered } from './suggest.ts'
-import type { Config, Found, Frame, IssueRow, PanelData, Person, ProjectView } from './types.ts'
-
-export const PAGE_ROWS = 50
+import type { Config, Found, Frame, PanelData, Person, ProjectView } from './types.ts'
 
 type ProjectIssuesProps = { frame: Frame; project: ProjectView; config: Config; people: Person[]; found: Found; panel?: PanelData | null }
 
 const ORDERS = ['', 'key ASC', 'priority DESC', 'updated DESC', 'created DESC', 'due ASC', 'status ASC', 'assignee ASC']
-
-export function Pager({ found, onPage }: { found: Found; onPage: (offset: number) => void }) {
-  const t = useText()
-  const { offset, page } = found
-  if (page.total <= PAGE_ROWS) return null
-  return (
-    <Row gap={3}>
-      <Button variant="outlined" disabled={offset === 0} onPress={() => onPage(Math.max(0, offset - PAGE_ROWS))}>{t('prj.list.previous')}</Button>
-      <Button variant="text" disabled>{`${offset + 1}–${Math.min(offset + PAGE_ROWS, page.total)} / ${page.total}`}</Button>
-      <Button variant="outlined" disabled={offset + PAGE_ROWS >= page.total} onPress={() => onPage(offset + PAGE_ROWS)}>{t('prj.list.next')}</Button>
-    </Row>
-  )
-}
 
 type ToolsProps = { group: GroupId; onGroup: (group: GroupId) => void; columns: string[]; onColumns: (columns: string[]) => void; query: string; onOrder: (order: string) => void; onImport?: () => void }
 
@@ -54,34 +41,6 @@ function Tools({ group, onGroup, columns, onColumns, query, onOrder, onImport }:
   )
 }
 
-type RowsProps = { issues: IssueRow[]; config: Config; columns: string[]; label: string; selected?: string; checked: number[]; canEdit: boolean; onOpen: (key: string) => void; onCheck: (id: number) => void }
-
-function IssueRows({ issues, config, columns, label, selected, checked, canEdit, onOpen, onCheck }: RowsProps) {
-  const t = useText()
-  return (
-    <List label={label}>
-      {issues.map((issue) => {
-        const isChecked = checked.includes(issue.id)
-        const picked: Mark[] = isChecked ? [{ kind: 'icon', icon: 'check', label: t('prj.list.selected'), signal: 'blue' }] : []
-        return (
-          <ListItem
-            key={issue.id}
-            title={issue.summary}
-            leading={[...picked, ...leading(issue, config, columns, t)]}
-            description={second(issue, config, columns, t) || undefined}
-            trailing={columnMarks(issue, columns, t)}
-            struck={issue.resolved}
-            selected={selected === issue.key}
-            onPress={() => onOpen(issue.key)}
-            actions={canEdit ? [{ id: 'check', icon: 'check', label: `${t('prj.list.select')}: ${issue.key}`, pressed: isChecked }] : undefined}
-            onAction={() => onCheck(issue.id)}
-          />
-        )
-      })}
-    </List>
-  )
-}
-
 export function ProjectIssues({ frame, project, config, people, found, panel }: ProjectIssuesProps) {
   const t = useText()
   const visit = useTurn()
@@ -99,13 +58,22 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
   const columns = stored.split(',').filter(isColumn)
   const canEdit = project.role >= ROLE.member && !project.archived
   const open = (key: string) => void visit('get', listAddress(path, { q, offset, issue: key }))
-  const check = (id: number) => setChecked(checked.includes(id) ? checked.filter((entry) => entry !== id) : [...checked, id])
   const done = (text: string) => {
     setSaid(text)
     setChecked([])
     void visit('get', closed)
   }
-  const rows = { config, columns, selected, checked, canEdit, onOpen: open, onCheck: check }
+  const goto = (next: number) => void visit('get', listAddress(path, { q, offset: next }))
+  const [by, way] = orderOf(q).split(' ')
+  const rows = {
+    names: config,
+    columns,
+    checked,
+    onOpen: open,
+    onCheck: canEdit ? setChecked : undefined,
+    sort: by === undefined || by === '' ? undefined : { column: by.toLowerCase(), descending: way?.toLowerCase() === 'desc' },
+    onSort: (sort: { column: string; descending: boolean }) => void visit('get', listAddress(path, { q: ordered(q, `${sort.column} ${sort.descending ? 'DESC' : 'ASC'}`) })),
+  }
   return (
     <Shell frame={frame} title={project.name} active="issues" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="issues" back={back} />
@@ -120,21 +88,21 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
           onOrder={(order) => void visit('get', listAddress(path, { q: ordered(q, order) }))}
           onImport={canEdit ? () => setImporting(true) : undefined}
         />
-        {checked.length > 0 ? <BulkBar ids={checked} project={project} config={config} people={people} onDone={done} onAll={() => setChecked(page.issues.map((issue) => issue.id))} onNone={() => setChecked([])} /> : null}
+        {checked.length > 0 ? <BulkBar ids={checked} project={project} config={config} people={people} onDone={done} onNone={() => setChecked([])} /> : null}
         {page.issues.length === 0 ? (
           <Empty icon="search" title={t('prj.list.empty')} body={t('prj.list.emptyBody')}>
             {canEdit ? <Button variant="filled" onPress={() => setCreating({})}>{t('prj.issue.create')}</Button> : null}
           </Empty>
         ) : group === 'none' ? (
-          <IssueRows {...rows} issues={page.issues} label={t('prj.tab.issues')} />
+          <IssueTable {...rows} issues={page.issues} label={t('prj.tab.issues')} {...paging(found, goto)} />
         ) : (
           groupsOf(group as GroupId, page.issues, config, t).map((entry) => (
             <Section key={entry.id} title={entry.title} hint={String(entry.issues.length)}>
-              <IssueRows {...rows} issues={entry.issues} label={entry.title} />
+              <IssueTable {...rows} issues={entry.issues} label={entry.title} />
             </Section>
           ))
         )}
-        <Pager found={found} onPage={(next) => void visit('get', listAddress(path, { q, offset: next }))} />
+        {group === 'none' ? null : <Pager found={found} onPage={goto} />}
       </Stack>
       <Cursor keys={page.issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {said === '' ? null : <Toast message={said} />}

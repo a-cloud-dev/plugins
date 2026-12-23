@@ -1,10 +1,11 @@
-import { IconButton, Menu, Row, Stack, Tabs, Text, TextField, useState } from '@a-cloud/ui'
+import { Callout, Menu, Row, Stack, Tabs, Text, TitleField, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Activity, Comments } from './issue-comments.tsx'
 import { Files, Links, Subtasks } from './issue-extras.tsx'
 import { Fields } from './issue-fields.tsx'
 import { Head } from './issue-head.tsx'
+import { IssueKeys } from './issue-keys.tsx'
 import { Worklog } from './issue-worklog.tsx'
 import type { Child } from './create-issue.tsx'
 import { useText } from './model.ts'
@@ -20,19 +21,14 @@ export type PartProps = IssueProps & { adding: boolean; onAdding: (open: boolean
 function Title({ data, back }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
-  const [editing, setEditing] = useState(false)
   const { issue, mayEdit } = data.detail
   const save = (summary: string) => {
-    setEditing(false)
     if (summary.trim() !== '') void act('patch', patch(`/issues/${issue.id}`), { patch: { summary }, back })
   }
   return (
     <Stack gap={1}>
-      <Row gap={2} align="between">
-        {editing ? <TextField label={t('prj.field.summary')} autoFocus maxLength={255} value={issue.summary} onCommit={save} /> : <Text size="large">{issue.summary}</Text>}
-        {mayEdit ? <IconButton icon="edit" label={t('prj.issue.rename')} pressed={editing} onPress={() => setEditing(!editing)} /> : null}
-      </Row>
-      {error === '' ? null : <Text tone="danger">{error}</Text>}
+      <TitleField label={t('prj.field.summary')} value={issue.summary} readOnly={!mayEdit} onCommit={save} />
+      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
     </Stack>
   )
 }
@@ -60,7 +56,7 @@ function Description({ data, back }: IssueProps) {
   return (
     <Stack gap={1}>
       <Text tone="muted">{t('prj.description')}</Text>
-      {error === '' ? null : <Text tone="danger">{error}</Text>}
+      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       <Rich label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={detail.description} projectKey={project.key} onSave={detail.mayEdit ? save : undefined} />
     </Stack>
   )
@@ -94,6 +90,7 @@ export function Issue(props: IssueProps) {
   return (
     <Stack gap={3}>
       <Head {...props} />
+      <IssueKeys data={props.data} back={props.back} full={props.full} />
       {props.full ? (
         <Stack gap={6} aside>
           {body}

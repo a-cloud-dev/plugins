@@ -6,7 +6,7 @@ import { get, post, remove } from './generated.ts'
 import { priorityOf, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, GadgetData, Names } from './types.ts'
-import { IssueLinks } from './work.tsx'
+import { IssueTable } from './issue-table.tsx'
 
 const HOME = get('/dashboard')
 const KINDS = ['list', 'count']
@@ -37,7 +37,7 @@ function Gadget({ data, names, onRemove }: { data: GadgetData; names: Names; onR
         <IconButton icon="close" label={`${t('prj.dashboard.remove')}: ${gadget.title}`} onPress={onRemove} />
       </Row>
       {error === null ? null : <Text tone="danger">{error}</Text>}
-      {gadget.kind === 'list' ? <IssueLinks label={gadget.title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={['priority', 'key', 'status']} /> : <Buckets data={data} />}
+      {gadget.kind === 'list' ? <IssueTable label={gadget.title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={['priority', 'key', 'status']} /> : <Buckets data={data} />}
     </Section>
   )
 }

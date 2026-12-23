@@ -1,45 +1,58 @@
-import type { Mark } from '@a-cloud/ui'
-import { assigneeMark, dateOf, dayOf, priorityMark, priorityOf, typeMark } from './model.ts'
+import type { ComponentProps, Mark } from '@a-cloud/ui'
+import { assigneeMark, dateOf, dayOf, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
+type Column = ComponentProps<'Table'>['columns'][number]
+type Cell = string | Mark | Mark[]
 
-export const COLUMNS = ['priority', 'type', 'key', 'parent', 'labels', 'points', 'due', 'updated', 'status', 'assignee'] as const
-
-export const PLANNING: readonly string[] = ['priority', 'type', 'key', 'parent', 'points', 'status', 'assignee']
+export const COLUMNS = ['type', 'key', 'parent', 'labels', 'points', 'due', 'updated', 'priority', 'status', 'assignee'] as const
 
 export const DEFAULT_COLUMNS: readonly string[] = ['priority', 'type', 'key', 'due', 'status', 'assignee']
 
+export const PLANNING: readonly string[] = ['priority', 'type', 'key', 'parent', 'points', 'status', 'assignee']
+
+const LEADING: readonly string[] = ['type', 'key']
+const SORTABLE: readonly string[] = ['priority', 'points', 'due', 'updated', 'status', 'assignee']
 const MOST_LABELS = 3
 
 export const isColumn = (name: string): boolean => COLUMNS.some((column) => column === name)
 
-export function leading(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
-  const type = names.types.find((entry) => entry.id === issue.typeId)
+const own = (columns: readonly string[]) => COLUMNS.filter((column) => columns.includes(column) && !LEADING.includes(column))
+
+export function columnsOf(columns: readonly string[], t: Text, sorts: boolean): Column[] {
   return [
-    ...(columns.includes('priority') ? [priorityMark(issue.priority, t(priorityOf(issue.priority).key))] : []),
-    ...(columns.includes('type') ? [typeMark(type)] : []),
+    { key: 'summary', title: t('prj.col.summary'), grow: true, sortable: sorts },
+    ...own(columns).map((column) => ({
+      key: column,
+      title: t(`prj.col.${column}`),
+      sortable: sorts && SORTABLE.includes(column),
+      hideOnNarrow: column !== 'status',
+      ...(column === 'points' ? { align: 'end' as const } : {}),
+    })),
   ]
 }
 
-export function second(issue: IssueRow, names: Names, columns: readonly string[], t: Text): string {
-  const parts: Record<string, string | null | undefined> = {
-    key: issue.key,
-    status: names.statuses.find((entry) => entry.id === issue.statusId)?.name,
-    parent: issue.parentSummary ?? issue.parentKey,
-    updated: dateOf(dayOf(issue.updatedAt), t),
-  }
-  return ['key', 'status', 'parent', 'updated'].filter((column) => columns.includes(column) && parts[column]).map((column) => parts[column]).join(' · ')
+function first(issue: IssueRow, names: Names, columns: readonly string[]): Mark[] {
+  return [
+    ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
+    { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary },
+  ]
 }
 
-export function columnMarks(issue: IssueRow, columns: readonly string[], t: Text): Mark[] {
-  const shown: Record<string, Mark[]> = {
-    labels: issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
-    points: issue.points === null ? [] : [{ kind: 'tag', label: String(issue.points) }],
-    due: issue.dueDate === null ? [] : [{ kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', signal: isLate(issue) ? 'red' : 'gray' }],
-    assignee: [assigneeMark(issue, t('prj.unassigned'))],
+export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Cell[] {
+  const status = names.statuses.find((entry) => entry.id === issue.statusId)
+  const cells: Record<string, () => Cell> = {
+    priority: () => [priorityMark(issue.priority, ''), { kind: 'text', text: t(priorityOf(issue.priority).key) }],
+    parent: () => issue.parentSummary ?? issue.parentKey ?? '',
+    labels: () => issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
+    points: () => (issue.points === null ? '' : String(issue.points)),
+    due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', signal: isLate(issue) ? 'red' : 'gray' }),
+    updated: () => dateOf(dayOf(issue.updatedAt), t),
+    status: () => (status ? { kind: 'chip', label: status.name, signal: statusSignal(status, names.statuses) } : ''),
+    assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
-  return COLUMNS.filter((column) => columns.includes(column)).flatMap((column) => shown[column] ?? [])
+  return [first(issue, names, columns), ...own(columns).map((column) => cells[column]?.() ?? '')]
 }
 
 export function isLate(issue: IssueRow): boolean {
