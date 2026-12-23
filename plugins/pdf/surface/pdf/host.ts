@@ -121,5 +121,5 @@ const FIRST_TOOL: Partial<Record<Panel, Tool>> = { edit: 'content', redact: 'cov
 export function openPanel(host: Host, panel: Panel | null): void {
   const own = panel ? FIRST_TOOL[panel] : undefined
   if (own || panel === 'form') void host.session.ready()
-  host.frame.set({ panel, tool: own ?? 'select', piece: null, field: null, ...(narrow() ? { rail: null } : {}) })
+  host.frame.set({ panel, tool: own ?? 'select', piece: null, field: null, comment: null, ...(narrow() ? { rail: null } : {}) })
 }

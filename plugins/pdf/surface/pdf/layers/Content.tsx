@@ -5,6 +5,7 @@ import { IconButton } from '../../ui/Button.tsx'
 import { useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Content as Found, Picture, TextBlock } from '../model.ts'
 import { pickedFiles } from '../picked.ts'
+import { useBeside } from './beside.ts'
 import { grown, moved, shifted, useDragging } from './dragging.ts'
 
 export const familyOf = (font: string): string => (/cour|mono|consol/i.test(font) ? 'Courier New, monospace' : /times|serif|roman|georgia|garamond|book|cambria|tinos/i.test(font) && !/sans/i.test(font) ? 'Times New Roman, serif' : 'Helvetica, Arial, sans-serif')
@@ -83,6 +84,7 @@ function PicturePart({ page, picture, scale }: { page: number; picture: Picture;
   const chosen = useFrame(({ piece }) => piece?.kind === 'picture' && piece.page === page && piece.at === index)
   const change = (what: Record<string, unknown>, payload?: Uint8Array<ArrayBuffer>) => session.act({ on: 'content', do: 'picture', page, index, change: what }, payload)
   const { shift, start } = useDragging(true, (by, size) => change({ do: 'place', area: size ? grown(box, by, scale) : moved(box, by, scale) }))
+  const beside = useBeside(page, box, scale)
   const swap = async () => {
     const [file] = await pickedFiles('image/png,image/jpeg')
     if (file) await change({ do: 'swap', name: file.name }, file.bytes)
@@ -92,7 +94,7 @@ function PicturePart({ page, picture, scale }: { page: number; picture: Picture;
       <button type="button" aria-label={say(['Picture', 'Bild'])} aria-pressed={chosen} onPointerDown={chosen ? start(false) : undefined} onClick={() => frame.set({ piece: { page, kind: 'picture', at: index } })} />
       {chosen ? <i data-handle="" onPointerDown={start(true)} /> : null}
       {chosen && !shift ? (
-        <div className="mini" role="toolbar" aria-label={say(['Picture', 'Bild'])} style={{ position: 'absolute', left: 0, top: box[3] * scale > innerHeight / 2 ? 8 : box[3] * scale + 10 }}>
+        <div className="mini" role="toolbar" aria-label={say(['Picture', 'Bild'])} style={beside}>
           <IconButton icon={RotateCw} words={['Turn right', 'Nach rechts drehen']} onPress={() => void change({ do: 'turn', by: 90 })} />
           <IconButton icon={FlipHorizontal2} words={['Mirror', 'Spiegeln']} onPress={() => void change({ do: 'flip', across: true })} />
           <IconButton icon={ImagePlus} words={['Replace picture', 'Bild ersetzen']} onPress={() => void swap()} />

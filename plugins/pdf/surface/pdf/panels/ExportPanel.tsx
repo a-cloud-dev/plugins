@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { MOST_FILES } from '../../core/saving.ts'
 import { useWords, type Words } from '../../core/words.ts'
 import { useHost, useSession } from '../host.ts'
 import { sizeOf } from '../rails/Attachments.tsx'
-import { MOST_PICTURES, pagePictures } from '../pictures.ts'
+import { pagePictures } from '../pictures.ts'
 import type { Bytes } from '../model.ts'
 import { PanelFrame } from './Panel.tsx'
 
@@ -47,7 +48,7 @@ export function ExportPanel() {
     <PanelFrame words={['Export', 'Exportieren']}>
       <p className="soft">{say(['The new file goes to Files. This PDF stays as it is.', 'Die neue Datei kommt in „Dateien“. Dieses PDF bleibt, wie es ist.'])}</p>
       <ul className="formats">
-        {[...FORMATS, ...(pages <= MOST_PICTURES ? [PICTURES] : []), ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
+        {[...FORMATS, ...(pages <= MOST_FILES ? [PICTURES] : []), ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
           <li key={format.as}>
             <button type="button" disabled={busy !== null} aria-busy={busy === format.as} onClick={() => void make(format)}>
               <b>{format.name}</b>

@@ -19,7 +19,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Organise pages: turn, move, copy, delete, insert, extract | yes | yes, with one undo each | equal | tried; `sheets.rs` |
 | Combine, split | yes, from many places | from Files or the computer, order can be changed, one undo each | equal | combining tried; `sheets.rs` |
 | Print | yes, with many settings | all, this one or chosen pages, each on paper of its size, or two, four or a booklet on one sheet | equal | tried up to the window of the browser, not on paper; `surface/tests/imposing.test.ts` |
-| Saving | by hand on the desktop | by itself; a change by somebody else is never overwritten | better | tried; `tests/suite/visits.rs`, `surface/tests/saving.test.ts` |
+| Saving | by hand on the desktop | by itself after 1.5 s; from the 16th save of an hour on every few minutes, because the server refuses more (`CORE-REQUESTS.md`, 0), at once with Ctrl+S or when the tab is left; a change by somebody else is never overwritten | better | tried; `tests/suite/visits.rs`, `surface/tests/saving.test.ts`, `pace.test.ts` |
 
 ## Weekly
 
@@ -31,7 +31,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
 | Compress | 4 clicks | 3 clicks, says how much it saves before anything is written | better | tried; `files.rs` |
 | Protect with a password | yes | yes, also limits for others | equal | tried: set, opened again, asked for; `files.rs` |
-| Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | also a picture of each page; no Excel | worse | pictures tried; Word and text: `files.rs` |
+| Export: Word, PowerPoint, web page, text | yes, Excel and pictures too | also a picture of each page, up to 30 pages; no Excel | worse | pictures tried; Word and text: `files.rs` |
 | Compare | only in the dearer editions | choose the older version, list and marks | equal | tried |
 | Bookmarks | yes | read, add, name, move; made from headings | equal | tried |
 | Attached files | yes | read, add, remove | equal | tried; `files.rs` |

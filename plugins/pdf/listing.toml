@@ -29,10 +29,45 @@ Ordne Seiten: drehen, verschieben, löschen, einfügen und aufteilen. Führe meh
 Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten. Die Datei verlässt deine Cloud nie, und Skripte in einem PDF laufen nie. Digitale Signaturen mit Zertifikat werden angezeigt, aber noch nicht geprüft.
 """
 
+[[screenshots]]
+file = "assets/read.webp"
+
+[screenshots.alt]
+en = "A plan with a highlighted sentence, a chart and two comments beside it"
+de = "Ein Plan mit hervorgehobenem Satz, einem Diagramm und zwei Kommentaren daneben"
+
+[[screenshots]]
+file = "assets/edit.webp"
+
+[screenshots.alt]
+en = "A headline of the page is chosen, with font, size and colour beside it"
+de = "Eine Überschrift der Seite ist gewählt, daneben Schrift, Größe und Farbe"
+
+[[screenshots]]
+file = "assets/sign.webp"
+
+[screenshots.alt]
+en = "A drawn signature on the line at the end of a plan"
+de = "Eine gezeichnete Unterschrift auf der Linie am Ende eines Plans"
+
+[[screenshots]]
+file = "assets/pages.webp"
+
+[screenshots.alt]
+en = "Four pages in a grid, with buttons to turn, insert and split"
+de = "Vier Seiten in einem Raster, mit Knöpfen zum Drehen, Einfügen und Aufteilen"
+
+[[screenshots]]
+file = "assets/redact.webp"
+
+[screenshots.alt]
+en = "A name is marked to be removed before a copy is given away"
+de = "Ein Name ist markiert und wird entfernt, bevor eine Kopie weitergegeben wird"
+
 [[changelog]]
 version = "0.1.0"
 date = "2026-12-23"
 
 [changelog.entries]
-en = ["Read, comment, sign, arrange, combine, protect and export."]
-de = ["Lesen, kommentieren, unterschreiben, ordnen, zusammenführen, schützen und exportieren."]
+en = ["Read, edit, comment, sign, arrange, combine, redact, compare, protect and export."]
+de = ["Lesen, bearbeiten, kommentieren, unterschreiben, ordnen, zusammenführen, schwärzen, vergleichen, schützen und exportieren."]

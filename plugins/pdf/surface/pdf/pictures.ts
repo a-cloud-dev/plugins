@@ -2,7 +2,6 @@ import type { Bytes } from './model.ts'
 import type { Session } from './session.ts'
 
 const SCALE = 150 / 72
-export const MOST_PICTURES = 200
 
 export async function pagePictures(session: Session, stem: string, told: (page: number) => void): Promise<{ name: string; bytes: Bytes }[]> {
   const { pages, state } = session.store.get().view

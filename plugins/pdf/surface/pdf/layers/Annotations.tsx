@@ -6,6 +6,7 @@ import { openRail, useFrame, useHost, useMay, useSession, type Host } from '../h
 import { Colors } from '../LookPicker.tsx'
 import { sameComment, type Comment } from '../model.ts'
 import { placedStyle } from '../Sheet.tsx'
+import { useBeside } from './beside.ts'
 import { grown, shifted, useDragging } from './dragging.ts'
 
 const STILL = new Set(['Highlight', 'Underline', 'StrikeOut', 'Squiggly', 'Redact'])
@@ -40,8 +41,9 @@ function Bar({ comment, scale }: { comment: Comment; scale: number }) {
   const host = useHost()
   const say = useWords()
   const { page, index, box } = comment
+  const beside = useBeside(page, box, scale)
   return (
-    <div className="mini" role="toolbar" aria-label={say(['Comment', 'Kommentar'])} style={{ position: 'absolute', left: 0, top: box[3] * scale + 10 }} onPointerDown={(event) => event.stopPropagation()}>
+    <div className="mini" role="toolbar" aria-label={say(['Comment', 'Kommentar'])} style={beside} onPointerDown={(event) => event.stopPropagation()}>
       {comment.kind === 'Stamp' || comment.kind === 'Redact' ? null : <Colors value={comment.color ?? undefined} onChange={(color) => void host.session.act({ on: 'comment', do: 'look', page, index, color })} />}
       <IconButton
         icon={MessageSquare}

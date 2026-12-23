@@ -79,6 +79,11 @@ function Frame({ goer }: { goer: Goer }) {
   const host = useHost()
   const dialog = useFrame((frame) => frame.dialog)
   useKeys(host)
+  useEffect(() => {
+    const hidden = () => void (document.visibilityState === 'hidden' && host.saving.now())
+    document.addEventListener('visibilitychange', hidden)
+    return () => document.removeEventListener('visibilitychange', hidden)
+  }, [host])
   useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise button')?.focus(QUIETLY)), [host])
   useEffect(() => {
     const { session } = host
