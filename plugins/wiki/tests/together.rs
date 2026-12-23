@@ -272,7 +272,47 @@ fn a_shared_draft_is_published_at_the_planned_time() {
 fn a_new_page_stays_with_its_author() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "admin");
     let page = wiki.draft(space, None, "Plan");
-    let edit = wiki.props(&format!("/pages/{page}/edit"));
-    assert_eq!(edit["room"], Value::Null);
+    let path = format!("/pages/{page}");
+    let room = enter(&mut wiki, page);
+    assert!(!may_enter(wiki.ben(), room));
+    assert!(matches!(
+        wiki.ben().get(&format!("{path}/edit")),
+        Answer::NotFound
+    ));
+    assert!(may_enter(wiki.ada(), room));
+}
+
+#[test]
+fn two_windows_of_the_author_write_one_new_page() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let page = wiki.draft(space, None, "Plan");
+    let path = format!("/pages/{page}");
+    let room = enter(&mut wiki, page);
+    assert_eq!(enter(&mut wiki, page), room);
+    write(&mut wiki, page, room, ("1", "first and second"));
+    let alone = json!({"title": "Plan", "doc": text("first"), "force": true});
+    let late = wiki.put(&format!("{path}/draft"), alone);
+    assert!(is_refused(&late));
+    let edit = wiki.props(&format!("{path}/edit"));
+    assert_eq!(edit["draft"]["doc"], text("first and second"));
+    assert_eq!(edit["old"], Value::Null);
+    wiki.delete(&format!("{path}/draft/old"));
+    assert_eq!(shown(&mut wiki, page)["doc"], text("first and second"));
+    assert!(!may_enter(wiki.ben(), room));
+    let there = json!({"room": room});
+    enter(wiki.ada(), page);
+    let sent = publish(&mut wiki, page, room, None);
+    assert_eq!(sent, Answer::Redirect(path.clone()));
+    assert_eq!(shown(wiki.ben(), page)["doc"], text("first and second"));
+    let next = enter(wiki.ben(), page);
+    assert!(may_enter(&mut wiki, next));
+    wiki.ada().post(&format!("{path}/room/leave"), there);
+    let new = wiki.draft(space, None, "Tmp");
+    enter(&mut wiki, new);
+    let gone = wiki.delete(&format!("/pages/{new}/room/draft"));
+    assert_eq!(gone, Answer::Redirect("/".to_owned()));
+    assert!(wiki.is_closed(new));
 }

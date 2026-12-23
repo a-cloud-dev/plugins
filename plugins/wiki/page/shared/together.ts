@@ -168,5 +168,5 @@ export function useTogether({ id, draft }: EditData, room: number, act: Act): Wr
     if (typeof reach === 'string') act.say(reach)
     return typeof reach === 'number'
   }
-  return { ...text, conflict: false, save, complete, publish, overwrite: publish, discard }
+  return { ...text, conflict: false, newer: false, keepMine: () => undefined, takeOther: () => undefined, save, complete, publish, overwrite: publish, discard }
 }

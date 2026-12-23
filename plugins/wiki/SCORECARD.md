@@ -50,7 +50,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 1 | Blog posts in a space | d | equal | a blog in every space, by month, newest first, with own drafts and a mark for what is new. Posts have comments, labels, versions and restrictions like pages and stay out of the tree: `posts_stand_in_the_blog_by_day_and_not_in_the_tree`, `others_see_new_posts_marked_but_no_drafts_and_nothing_restricted`, `a_post_never_gets_into_the_tree_but_a_copy_of_it_can`, `the_day_of_a_post_is_set_by_hand_but_never_ahead` |
 | 1 | Ask the assistant: find, read, list tasks, draft a page, comment | – | equal | it does what the person may do and nothing more, and a draft stays a draft until the person publishes it: `tests/assistant.rs`. Not tried with a real assistant |
 | 1 | Whiteboards, databases, automation | – | **missing** | products of their own; a.cloud has them as other plugins |
-| 1 | Write without a connection | – | **worse** | a page that is open goes on, and what was not saved comes back after the page is loaded again in the same tab: `page/draft.test.ts`, tried in the browser with the connection cut. Closing the tab loses it, and a new page cannot be started without a connection |
+| 1 | Write without a connection | – | **worse** | a page that is open goes on, and the words arrive once the connection is back, run "restart". Loading the page again or closing the tab before that loses them, and a new page cannot be started without a connection |
 
 ### Versions
 
@@ -270,7 +270,8 @@ The reviews of the lead session, what is open:
 | Fourth | nothing. Writing together is built as agreed, section 8 |
 | Fifth | nothing. "Quote words from the page" is gone, comments start from the selection |
 | Sixth, of 554f8b8 | the search counts as worse until words can be marked, with the next version. The pictures of the store were taken again after writing together was built |
-| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved survive loading the page again. The rights of a session are in use, section 8 |
+| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved arrive when the connection is back. The rights of a session are in use, section 8 |
+| Eighth, of 8191363 | nothing. A new page with two windows of its author lost words; it has a room now, section 8. The export page has one row for each format, the status stands under the title as a quiet sign |
 
 ## 7. Verdict
 
@@ -278,11 +279,12 @@ Not finished. Of the 55 functions above, counted without weight: 9 better, 37 eq
 
 ## 8. Writing together
 
-A published page has one draft, shared by all who may edit it. A page that was never published belongs to its author alone, as before.
+A published page has one draft, shared by all who may edit it. A page that was never published is written in the same room, but only its author gets in. So two windows, or a window and a phone, are one draft there too.
 
 | Question | Answer | Proof |
 | --- | --- | --- |
 | Who gets in? | Whoever may edit the page: `S edit`, and for every restriction that holds for it, its own and those from above, one of: the right in it, `S share`, being the owner. The lists are said again when a restriction changes or the page moves, and the editor locks within two seconds | `a_room_opens_only_to_those_who_may_edit`, `a_restriction_from_above_closes_the_room_and_opens_it_again`, `a_moved_page_takes_the_rights_of_its_new_space`, run "hard cases" |
+| Two windows of the author on a new page? | One draft, both see each other's words, and nothing is lost after loading again, publishing from the second and going on in the first. After the first publication the room opens to all who may edit | `two_windows_of_the_author_write_one_new_page`, `a_new_page_stays_with_its_author`, run "two windows" |
 | Who publishes? | Anyone who may edit. The others keep writing on top of the new version | `a_page_has_one_draft_that_everybody_writes_and_anybody_publishes`, run "together" |
 | Is the last letter in it? | Publishing locks the editor, waits for the echo of what was typed, saves and only then publishes. 30 times typed and published at once, in three browsers side by side: nothing lost, 0.35 to 0.66 seconds | `publishing_waits_for_words_that_are_not_saved_yet`, run "last letter" |
 | Whose version is it? | Everybody's who had the page open while the text changed | same tests |
@@ -294,10 +296,10 @@ A published page has one draft, shared by all who may edit it. A page that was n
 | Drafts from before | The own draft becomes the shared one if it starts from the current version and there is none yet. Any other stays readable until its author deletes it | `an_own_draft_from_before_stays_readable_until_it_is_deleted`, run "phone" (390 pixels, dark, German) |
 | Browser of another member | Only the page that stored the last state may save the text | `only_the_page_that_stored_the_text_last_saves_it` |
 
-Opening the editor takes 40 ms, the middle of 15, the slowest 55.
+Creating a page and opening its editor takes 50 ms, the middle of 15, the slowest 66. Opening the editor of a published page takes 40 ms, the middle of 15, the slowest 55.
 
 **Limits:**
 
 - A version names everybody who was in the editor while the text changed, also someone who only watched. The platform does not say who typed (CR 9).
 - Whoever leaves the editor by a link within two seconds after the last letter leaves these words in the room, not in the draft. The page says "There are unpublished changes", the words are there when the editor opens again, but publishing asks for one more letter (CR 9). A plan made before does not contain them.
-- Below more than nine restricted pages a guard has no room for more lists. There everybody keeps a draft of their own, and the second to publish is shown the changes first: `two_people_publishing_at_once_do_not_overwrite_each_other`.
+- Below more than nine restricted pages a guard has no room for more lists. There everybody keeps a draft of their own, and the second to publish is shown the changes first: `two_people_publishing_at_once_do_not_overwrite_each_other`. A save there names the state it started from; if another window saved since, the person chooses which text stays: `an_older_window_never_replaces_a_newer_draft_silently`, run "nine".

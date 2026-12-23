@@ -32,6 +32,14 @@ pub fn others(page: Id, me: &str) -> Result<Vec<(String, Timestamp)>> {
     .rows()
 }
 
+pub fn keeper(page: &WikiPage) -> &str {
+    if page.published.is_some() {
+        SHARED
+    } else {
+        &page.owner
+    }
+}
+
 pub fn holder(page: Id, me: &str) -> Result<&str> {
     Ok(if own(page, SHARED)?.is_some() {
         SHARED
@@ -54,8 +62,8 @@ pub fn hand_over(page: &WikiPage, me: &str) -> Result<()> {
     Ok(())
 }
 
-pub fn add_writers(page: Id, people: Vec<String>) -> Result<()> {
-    let Some(draft) = own(page, SHARED)? else {
+pub fn add_writers(page: &WikiPage, people: Vec<String>) -> Result<()> {
+    let Some(draft) = own(page.id, keeper(page))? else {
         return Ok(());
     };
     let known = draft.writers.map(|held| held.0).unwrap_or_default();

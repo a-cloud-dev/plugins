@@ -231,22 +231,11 @@ mod handlers {
         }
     }
 
-    #[put("/pages/{id}/draft")]
-    fn save_draft(id: Id, input: Json<DraftInput>) -> Result<Answer> {
-        let input = input.0;
-        let access = Access::load()?;
-        let saved_at = content::save_draft(&access, id, input, &files())?;
-        data(&Saved { saved_at })
-    }
-
     #[post("/pages/{id}/start")]
     fn use_template(id: Id, input: Json<TemplateChoice>) -> Result<Answer> {
         let access = Access::load()?.speaking(&input.language);
-        data(&pages::use_template(
-            &access,
-            id,
-            (&input.template, &input.values),
-        )?)
+        pages::use_template(&access, id, (&input.template, &input.values))?;
+        Ok(redirect(format!("/pages/{id}/edit")))
     }
 
     #[put("/pages/{id}/plan")]
@@ -278,7 +267,7 @@ mod handlers {
         attachments::adopt(&access, id, &input.doc, &files())?;
         match content::publish(&access, id, input) {
             Ok(_) => to_page(id),
-            Err(error) if error.kind() == acloud::ErrorKind::Conflict => {
+            Err(error) if error.kind() == ErrorKind::Conflict => {
                 Ok(invalid("version", error.message()))
             }
             Err(error) => Err(error),

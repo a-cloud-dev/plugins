@@ -314,7 +314,7 @@ fn a_cover_is_uploaded_moved_and_copied_by_those_who_may_edit() {
     let space = wiki.space("team", json!({"default_role": "view"}));
     let page = wiki.page(space, None, "Plan", "x");
     let cover = format!("/pages/{page}/cover");
-    let mut hang = |wiki: &mut Wiki, bytes: &[u8]| {
+    let hang = |wiki: &mut Wiki, bytes: &[u8]| {
         wiki.app.stand_ins().attach("pier.png", "image/png", bytes);
         wiki.post(&cover, json!({}))
     };

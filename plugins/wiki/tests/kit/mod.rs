@@ -187,7 +187,7 @@ pub fn is_refused(answer: &Answer) -> bool {
 pub fn save(wiki: &mut Wiki, page: i64, title: &str, doc: Value) -> Answer {
     wiki.put(
         &format!("/pages/{page}/draft"),
-        json!({"title": title, "doc": doc}),
+        json!({"title": title, "doc": doc, "force": true}),
     )
 }
 

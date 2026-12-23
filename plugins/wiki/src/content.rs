@@ -7,13 +7,13 @@ use acloud::serde_json::Value;
 
 use crate::access::Access;
 use crate::blocks::renewed;
-use crate::drafts::{self, SHARED};
+use crate::drafts;
 use crate::inputs::{DraftInput, PublishInput};
 use crate::language::refuse;
 use crate::pages::{blank_if_missing, clean_title};
 use crate::tables::WikiPage;
 use crate::versions::Authors;
-use crate::{attachments, document, notify, removal, together, versions};
+use crate::{attachments, document, notify, removal, rooms, together, versions};
 
 #[data]
 pub struct DraftView {
@@ -52,7 +52,7 @@ pub struct DraftText {
 }
 
 pub fn shared_state(page: &WikiPage) -> Result<DraftText> {
-    Ok(match drafts::own(page.id, SHARED)? {
+    Ok(match drafts::own(page.id, drafts::keeper(page))? {
         Some(draft) => DraftText {
             title: draft.title,
             doc: draft.doc.0,
@@ -86,10 +86,33 @@ pub fn edit_state(holder: &str, page: &WikiPage) -> Result<DraftView> {
     })
 }
 
+fn require_newest(access: &Access, page: &WikiPage, input: &DraftInput) -> Result<()> {
+    if page.published.is_none() && rooms::of(page.id)?.is_some() {
+        return Err(refuse(
+            "This page is open in a newer window. Open it again",
+            "Diese Seite ist in einem neueren Fenster offen. Öffne sie noch einmal",
+        ));
+    }
+    let held = drafts::own(page.id, access.me())?;
+    let is_newest = held.is_none_or(|draft| {
+        Some(draft.updated_at) == input.since
+            || (draft.title == input.title.trim() && draft.doc.0 == input.doc)
+    });
+    if input.force || is_newest {
+        return Ok(());
+    }
+    Err(Error::conflict(crate::language::pick(
+        access.german(),
+        "Dieser Entwurf wurde in einem anderen Fenster geändert",
+        "This draft was changed in another window",
+    )))
+}
+
 pub fn save_draft(access: &Access, id: Id, input: DraftInput, files: &[Blob]) -> Result<Timestamp> {
     let page = access.editable(id)?.page;
     document::check(&input.doc)?;
     let title = clean_title(&input.title)?;
+    require_newest(access, &page, &input)?;
     let doc = input.doc;
     attachments::adopt(access, id, &doc, files)?;
     let current = page.published.unwrap_or(0);

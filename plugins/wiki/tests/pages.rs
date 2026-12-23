@@ -337,10 +337,9 @@ fn a_new_page_opens_empty_and_takes_a_template_until_it_is_published() {
     let page = path.trim_end_matches("/edit").to_owned();
     let list = wiki.data("/spaces/TEAM/templates");
     let choice = json!({"template": list[0]["id"]});
-    let Answer::Data(text) = wiki.post(&format!("{page}/start"), choice.clone()) else {
-        panic!("no template");
-    };
-    assert!(format!("{text:?}").contains("heading"));
+    wiki.post(&format!("{page}/start"), choice.clone());
+    let text = wiki.props(&path)["draft"]["doc"].to_string();
+    assert!(text.contains("heading"));
     let publication = json!({"title": "T", "doc": crate::kit::text("x"), "expected": 0, "summary": "", "quiet": true});
     wiki.post(&format!("{page}/publish"), publication);
     assert!(is_refused(&wiki.post(&format!("{page}/start"), choice)));

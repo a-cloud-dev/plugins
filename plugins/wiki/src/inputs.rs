@@ -67,6 +67,10 @@ pub struct DraftInput {
     pub doc: Value,
     #[serde(default)]
     pub base: Option<i32>,
+    #[serde(default)]
+    pub since: Option<Timestamp>,
+    #[serde(default)]
+    pub force: bool,
 }
 
 #[data]

@@ -7,8 +7,10 @@ use crate::access::{Access, Role};
 use crate::gaps::Values;
 use crate::language::refuse;
 use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
-use crate::templates::Loaded;
-use crate::{attachments, blog, covers, document, guards, social, templates, versions};
+use crate::{
+    attachments, blog, covers, document, drafts, guards, rooms, social, templates, together,
+    versions,
+};
 
 const MOST_TITLE: usize = 250;
 #[derive(Clone, Copy)]
@@ -146,16 +148,18 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
     Ok(page.id)
 }
 
-pub fn use_template(
-    access: &Access,
-    id: Id,
-    (template, values): (&str, &Values),
-) -> Result<Loaded> {
+pub fn use_template(access: &Access, id: Id, (template, values): (&str, &Values)) -> Result<()> {
     let page = access.editable(id)?.page;
     if page.published.is_some() {
         return Err(refuse(
             "Templates are for new pages",
             "Vorlagen sind für neue Seiten",
+        ));
+    }
+    if !together::is_blank(access, &page)? {
+        return Err(refuse(
+            "There is already text on this page",
+            "Auf dieser Seite steht schon etwas",
         ));
     }
     let mut loaded = templates::load(access, page.space, template)?;
@@ -166,7 +170,9 @@ pub fn use_template(
         ..page
     }
     .update()?;
-    Ok(loaded)
+    drafts::put(id, access.me(), loaded.title, loaded.doc, 0)?;
+    rooms::close(id)?;
+    crate::live::draft_changed(id)
 }
 
 pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()> {

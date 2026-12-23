@@ -1,7 +1,7 @@
 use acloud::pages::Answer;
-use acloud::serde_json::{from_str, json};
+use acloud::serde_json::json;
 
-use crate::kit::{Wiki, text};
+use crate::kit::{Wiki, is_refused, text};
 
 #[test]
 fn a_template_brings_its_labels_and_asks_for_its_gaps() {
@@ -30,13 +30,16 @@ fn a_template_brings_its_labels_and_asks_for_its_gaps() {
     let new = wiki.draft(space, None, "");
     wiki.put(&format!("/pages/{new}/labels"), json!({"labels": ["own"]}));
     let input = json!({"template": id, "values": {"Customer": "Quay Ltd", "Day": ""}});
-    let Answer::Data(started) = wiki.post(&format!("/pages/{new}/start"), input) else {
-        panic!("the template was not used");
-    };
-    let started: acloud::serde_json::Value = from_str(&started).expect("JSON");
+    let path = format!("/pages/{new}");
+    let room = wiki.props(&format!("{path}/edit"))["room"].clone();
+    let opened = Answer::Redirect(format!("{path}/edit"));
+    assert_eq!(wiki.post(&format!("{path}/start"), input.clone()), opened);
+    assert!(is_refused(&wiki.post(&format!("{path}/start"), input)));
+    let edit = wiki.props(&format!("{path}/edit"));
+    assert_ne!(edit["room"], room);
+    let started = &edit["draft"];
     assert_eq!(started["title"], "Visit Quay Ltd");
     assert_eq!(started["doc"], text("Meet Quay Ltd on {{Day}}"));
-    let path = format!("/pages/{new}");
     wiki.publish(new, "Visit", text("x"));
     let labels = wiki.props(&path)["labels"].clone();
     assert_eq!(labels, json!(["own", "sales", "visit"]));

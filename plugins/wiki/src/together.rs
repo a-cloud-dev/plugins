@@ -32,13 +32,10 @@ fn room_of(page: Id, room: Id) -> Result<Room> {
 }
 
 pub fn enter(access: &Access, page: &WikiPage) -> Result<Option<Room>> {
-    if page.published.is_none() {
-        return Ok(None);
-    }
     let Some((room, is_new)) = rooms::open(page)? else {
         return Ok(None);
     };
-    if is_new {
+    if is_new && page.published.is_some() {
         drafts::hand_over(page, access.me())?;
     }
     rooms::enter(room.id, access.me())?;
@@ -59,7 +56,7 @@ pub fn leave(access: &Access, page: Id, room: Id) -> Result<()> {
     let Ok(found) = access.editable(page) else {
         return Ok(());
     };
-    if drafts::own(page, SHARED)?.is_some() {
+    if drafts::own(page, drafts::keeper(&found.page))?.is_some() {
         return Ok(());
     }
     if is_behind(&room)? {
@@ -74,8 +71,8 @@ pub fn leave(access: &Access, page: Id, room: Id) -> Result<()> {
 fn announce(access: &Access, page: &WikiPage) -> Result<()> {
     let text = content::shared_state(page)?;
     let base = page.published.unwrap_or(0);
-    drafts::put(page.id, SHARED, text.title, text.doc, base)?;
-    drafts::add_writers(page.id, vec![access.me().to_owned()])?;
+    drafts::put(page.id, drafts::keeper(page), text.title, text.doc, base)?;
+    drafts::add_writers(page, vec![access.me().to_owned()])?;
     live::draft_changed(page.id)
 }
 
@@ -113,16 +110,15 @@ fn newest(access: &Access, room: &Room, doc: Option<Value>) -> Result<Option<(Va
     Ok(Some((doc, saved)))
 }
 
-fn hold(page: Id) -> Result<()> {
+fn hold(access: &Access, page: Id) -> Result<WikiPage> {
     statement("SELECT id FROM wiki_page WHERE id = $1 FOR UPDATE")
         .bind(page)
         .one::<(Id,)>()?;
-    Ok(())
+    Ok(access.editable(page)?.page)
 }
 
 pub fn save(access: &Access, id: Id, input: TogetherInput, files: &[Blob]) -> Result<Timestamp> {
-    let page = access.editable(id)?.page;
-    hold(id)?;
+    let page = hold(access, id)?;
     let room = room_of(id, input.room)?;
     attachments::take(access, id, files)?;
     let title = input.title.as_deref().map(clean_title).transpose()?;
@@ -137,18 +133,18 @@ pub fn save(access: &Access, id: Id, input: TogetherInput, files: &[Blob]) -> Re
     let before = content::shared_state(&page)?;
     let (doc, saved) = doc.unwrap_or((before.doc, room.saved));
     let title = title.unwrap_or(before.title);
-    drafts::put(id, SHARED, title, doc, page.published.unwrap_or(0))?;
+    let base = page.published.unwrap_or(0);
+    drafts::put(id, drafts::keeper(&page), title, doc, base)?;
     let mut writers = rooms::present(room.id)?;
     writers.push(access.me().to_owned());
-    drafts::add_writers(id, writers)?;
+    drafts::add_writers(&page, writers)?;
     rooms::note_saved(room.id, saved)?;
     live::draft_changed(id)?;
     Ok(now)
 }
 
 pub fn publish(access: &Access, id: Id, input: &RoomInput) -> Result<Answer> {
-    let page = access.editable(id)?.page;
-    hold(id)?;
+    let page = hold(access, id)?;
     let room = room_of(id, input.room)?;
     if input.reach.is_some_and(|reach| room.saved < reach) {
         return Ok(invalid("waiting", "-"));
@@ -164,7 +160,8 @@ pub fn bring_out(access: &Access, page: &WikiPage, note: &RoomInput) -> Result<(
         Some(room) => ticks::carry(page.id, room.opened_at, &mut text.doc)?,
         None => false,
     };
-    let with = drafts::writers(page.id, SHARED, access.me())?;
+    let keeper = drafts::keeper(page);
+    let with = drafts::writers(page.id, keeper, access.me())?;
     let input = PublishInput {
         title: note.title.clone().unwrap_or(text.title),
         doc: text.doc,
@@ -173,7 +170,7 @@ pub fn bring_out(access: &Access, page: &WikiPage, note: &RoomInput) -> Result<(
         quiet: note.quiet,
     };
     content::bring_out(access, page.id, input, &with)?;
-    drafts::clear(page.id, SHARED)?;
+    drafts::clear(page.id, keeper)?;
     let Some(room) = room else {
         return Ok(());
     };
@@ -181,11 +178,15 @@ pub fn bring_out(access: &Access, page: &WikiPage, note: &RoomInput) -> Result<(
     if has_ticks || rooms::present(room.id)?.is_empty() {
         return rooms::close(page.id);
     }
+    rooms::align(&[page.id])?;
     live::draft_changed(page.id)
 }
 
 pub fn discard(access: &Access, id: Id) -> Result<Answer> {
-    access.editable(id)?;
+    if access.editable(id)?.page.published.is_none() {
+        content::discard_draft(access, id)?;
+        return Ok(redirect("/"));
+    }
     start_again(id)?;
     Ok(redirect(format!("/pages/{id}")))
 }
@@ -193,4 +194,18 @@ pub fn discard(access: &Access, id: Id) -> Result<Answer> {
 pub fn start_again(page: Id) -> Result<()> {
     drafts::discard(page, SHARED)?;
     rooms::close(page)
+}
+
+pub fn is_blank(access: &Access, page: &WikiPage) -> Result<bool> {
+    let text = content::shared_state(page)?;
+    let is_behind = match rooms::of(page.id)? {
+        Some(room) => is_behind(&room)?,
+        None => false,
+    };
+    let is_empty = |node: &Value| {
+        node.get("type").is_some_and(|kind| kind == "paragraph")
+            && document::children(node).is_empty()
+    };
+    let has_text = !document::children(&text.doc).iter().all(is_empty);
+    Ok(!is_behind && !has_text && access.me() == page.owner)
 }

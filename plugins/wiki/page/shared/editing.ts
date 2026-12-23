@@ -26,6 +26,9 @@ export type Writing = {
   open: boolean
   locked: boolean
   conflict: boolean
+  newer: boolean
+  keepMine: () => void
+  takeOther: () => void
   change: (changes: { title?: string; doc?: Doc }) => void
   add: (file: string) => void
   save: () => Promise<boolean>

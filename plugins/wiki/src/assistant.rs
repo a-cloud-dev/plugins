@@ -143,6 +143,8 @@ pub mod tools {
             title,
             doc: written(&text),
             base: None,
+            since: None,
+            force: true,
         };
         content::save_draft(&access, page, draft, &[])?;
         let link = format!("{}/edit", address(page));

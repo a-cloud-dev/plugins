@@ -5,7 +5,7 @@ import type { EditData, Writing } from './editing.ts'
 
 const STILL_HERE = 1000
 
-export function useOwn({ id, me, draft }: EditData, act: Act): Writing {
+export function useOwn({ id, me, draft }: EditData, act: Act, onAgain: () => void): Writing {
   const visit = useVisit()
   const text = useDraft(id, me, draft)
   const [conflict, setConflict] = useState(draft.base < draft.version)
@@ -26,13 +26,21 @@ export function useOwn({ id, me, draft }: EditData, act: Act): Writing {
     text.stop()
     if (!(await act.run('delete', `/pages/${id}/draft`))) text.resume()
   }
+  const take = async () => {
+    text.stop()
+    const errors = await visit('get', `/pages/${id}/edit`)
+    if (Object.keys(errors).length > 0) text.resume()
+    else onAgain()
+  }
   return {
     ...text,
     open: true,
     locked: false,
     conflict,
-    save: text.flush,
-    complete: text.flush,
+    save: () => text.flush(),
+    complete: () => text.flush(),
+    keepMine: () => void text.flush(true),
+    takeOther: () => void take(),
     publish: (summary, notify) => send(draft.base, summary, notify),
     overwrite: () => send(draft.version),
     discard,

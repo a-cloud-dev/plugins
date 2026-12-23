@@ -38,11 +38,19 @@ pub struct Presence {
 
 struct Locks {
     text: String,
+    is_private: bool,
     restrictions: Vec<Id>,
 }
 
 impl Locks {
     fn of(page: &WikiPage) -> Result<Option<Self>> {
+        if page.published.is_none() {
+            return Ok(Some(Self {
+                text: to_string(&json!([page.space, page.owner, "author"]))?,
+                is_private: true,
+                restrictions: Vec::new(),
+            }));
+        }
         let rows: Vec<(Id,)> = statement(
             "SELECT DISTINCT ON (r.page) r.id FROM guard g JOIN restriction r ON r.id = g.restriction
              WHERE g.page = $1 ORDER BY r.page, r.kind",
@@ -54,7 +62,11 @@ impl Locks {
             return Ok(None);
         }
         let text = to_string(&json!([page.space, page.owner, restrictions]))?;
-        Ok(Some(Self { text, restrictions }))
+        Ok(Some(Self {
+            text,
+            is_private: false,
+            restrictions,
+        }))
     }
 
     fn set(&self, room: Id, page: &WikiPage) -> Result<()> {
@@ -65,6 +77,10 @@ impl Locks {
         }
         let item = Room::item(room);
         let mut guard = item.live().guard().require(&[space.right("edit")]);
+        if self.is_private {
+            let alone = author(&page.owner)?.ok_or_else(Error::not_found)?;
+            guard = guard.require(&[alone]);
+        }
         for restriction in &self.restrictions {
             let mut one_of = vec![Restriction::item(*restriction).right("view")];
             one_of.extend(keys.iter().cloned());

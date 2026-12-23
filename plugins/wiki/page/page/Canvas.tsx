@@ -1,4 +1,5 @@
-import { RichText, TitleField, useState, useT, type Doc } from '@a-cloud/ui'
+import { RichText, Row, TitleField, useState, useT, type Doc } from '@a-cloud/ui'
+import type { StatusLine } from './StatusLine.tsx'
 import { paragraph } from '../shared/doc.ts'
 import type { Fill, Offer, Picture } from '../shared/types.ts'
 import { useBlocks } from '../shared/blocks.ts'
@@ -6,11 +7,11 @@ import { useMentions } from '../shared/people.ts'
 import { usePages } from '../shared/pages.ts'
 
 type Text = { title: string; doc: Doc | null }
-type Props = Text & { page: number; space?: number; room: number | null; locked: boolean; fills: Fill[]; offers: Offer[]; emoji: string; images: Picture[]; onChange: (changes: { title?: string; doc?: Doc }) => void; onFile: (file: string) => void }
+type Props = Text & { below: ReturnType<typeof StatusLine>; page: number; space?: number; room: number | null; locked: boolean; fills: Fill[]; offers: Offer[]; emoji: string; images: Picture[]; onChange: (changes: { title?: string; doc?: Doc }) => void; onFile: (file: string) => void }
 
 const MOST_TITLE = 250
 
-export function Canvas({ page, space, room, locked, fills, offers, title, emoji, doc, images, onChange, onFile }: Props) {
+export function Canvas({ below, page, space, room, locked, fills, offers, title, emoji, doc, images, onChange, onFile }: Props) {
   const t = useT()
   const mentions = useMentions()
   const blocks = useBlocks(page, doc, fills, offers)
@@ -19,6 +20,7 @@ export function Canvas({ page, space, room, locked, fills, offers, title, emoji,
   return (
     <>
       <TitleField label={t('page.title')} placeholder={t('page.title.placeholder')} value={title} mark={emoji || undefined} autoFocus={fresh} onChange={(next) => onChange({ title: next.slice(0, MOST_TITLE) })} />
+      {below === null ? null : <Row gap={2}>{below}</Row>}
       <RichText
         label={t('edit.canvas')}
         placeholder={t('edit.placeholder')}

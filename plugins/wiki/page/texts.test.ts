@@ -13,6 +13,7 @@ const FAMILIES: Record<string, string[]> = {
   'blog.': ['move.title', 'copy.title'],
   'cover.': ['none', 'space', 'sky', 'mint', 'sand', 'rose', 'plum', 'night', 'forest', 'stone'],
   'edit.': ['saved', 'saving', 'unsaved', 'failed', 'fresh'],
+  'export.': ['word', 'html', 'markdown', 'word.good', 'html.good', 'markdown.good'],
   'people.': ['user', 'group'],
   'page.': ['move', 'copy'],
   'page.is.': ['trashed', 'archived'],

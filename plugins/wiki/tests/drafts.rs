@@ -1,13 +1,13 @@
-use crate::kit::{Wiki, mention, text, titles};
+use crate::kit::{Wiki, is_refused, mention, text, titles};
 use acloud::db::statement;
 use acloud::pages::Answer;
 use acloud::prelude::*;
-use acloud::serde_json::{Value, json};
+use acloud::serde_json::{Value, from_str, json};
 use wiki::rooms::Room;
 use wiki::tables::{Draft, VersionAuthor};
 
 fn change(wiki: &mut Wiki, page: i64, words: &str) {
-    let draft = json!({"title": "Plan", "doc": text(words), "base": 1});
+    let draft = json!({"title": "Plan", "doc": text(words), "base": 1, "force": true});
     let saved = wiki.put(&format!("/pages/{page}/draft"), draft);
     assert!(matches!(saved, Answer::Data(_)));
 }
@@ -129,4 +129,33 @@ fn a_page_that_can_no_longer_be_edited_is_shown_instead() {
     wiki.put("/spaces/TEAM/archived", json!({"on": true}));
     assert_eq!(wiki.get(&edit), Answer::Redirect(shown));
     assert_eq!(wiki.ben().get(&edit), Answer::NotFound);
+}
+
+#[test]
+fn an_older_window_never_replaces_a_newer_draft_silently() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let path = format!("/pages/{page}/draft");
+    let send = |wiki: &mut Wiki, words: &str, since: Value| {
+        let draft = json!({"title": "Plan", "doc": text(words), "since": since});
+        wiki.put(&path, draft)
+    };
+    let since = |answer: &Answer| match answer {
+        Answer::Data(held) => from_str::<Value>(held).expect("JSON")["saved_at"].clone(),
+        other => panic!("not saved: {other:?}"),
+    };
+    let first = since(&send(&mut wiki, "one", Value::Null));
+    let second = since(&send(&mut wiki, "one two", first.clone()));
+    let Answer::Invalid(errors) = send(&mut wiki, "one three", first) else {
+        panic!("the older window won");
+    };
+    assert!(format!("{errors:?}").contains("newer"));
+    assert!(matches!(
+        send(&mut wiki, "one two", Value::Null),
+        Answer::Data(_)
+    ));
+    assert!(is_refused(&send(&mut wiki, "one four", second)));
+    let force = json!({"title": "Plan", "doc": text("mine"), "force": true});
+    assert!(matches!(wiki.put(&path, force), Answer::Data(_)));
 }

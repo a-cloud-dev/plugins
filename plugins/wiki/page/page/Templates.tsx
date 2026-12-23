@@ -1,11 +1,11 @@
-import { Button, Form, List, ListItem, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useCall, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useEffect, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
 import type { TemplateRow } from '../shared/types.ts'
 import { Reader } from './Reader.tsx'
 
 type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: { name: string; choices: string[] }[] }
 type Values = { [name: string]: string }
-type Props = { page: number; space: string; onUse: (loaded: Loaded) => void }
+type Props = { page: number; space: string; onUse: () => void }
 
 const GROUPS = ['meetings', 'planning', 'decisions', 'guides', 'own']
 
@@ -51,21 +51,22 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
 export function Templates({ page, space, onUse }: Props) {
   const t = useT()
   const { ask, failed } = useAsk()
-  const call = useCall()
+  const visit = useVisit()
   const [templates, setTemplates] = useState<TemplateRow[]>([])
   const [group, setGroup] = useState('meetings')
   const [query, setQuery] = useState('')
   const [picked, setPicked] = useState('')
-  const [lost, setLost] = useState(false)
+  const [failure, setFailure] = useState<string | undefined>()
   useEffect(() => {
     void ask<TemplateRow[]>(`/spaces/${space}/templates?language=${t('locale')}`, []).then(setTemplates)
   }, [space])
   const use = async (template: string, values: Values) => {
-    const { data } = await call('post', `/pages/${page}/start`, { template, values, language: t('locale') })
-    if (data === undefined) setLost(true)
-    else onUse(data as Loaded)
+    const errors = await visit('post', `/pages/${page}/start`, { template, values, language: t('locale') })
+    const [reason] = Object.values(errors)
+    setFailure(reason)
+    if (reason === undefined) onUse()
   }
-  if (failed || lost) return <Text tone="danger">{t('load.failed')}</Text>
+  if (failed || failure !== undefined) return <Text tone="danger">{failure ?? t('load.failed')}</Text>
   if (templates.length === 0) return null
   const rows = offered(templates, group, query)
   const chosen = rows.find((row) => row.id === picked) ?? rows[0]

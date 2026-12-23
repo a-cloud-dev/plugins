@@ -1,15 +1,11 @@
-import { Button, IconButton, StatusChip, useT } from '@a-cloud/ui'
+import { IconButton, StatusChip, useT } from '@a-cloud/ui'
 import { signalOf, statusLabel } from '../shared/status.ts'
 import type { Status } from '../shared/types.ts'
 
 export function StatusLine({ status, onChange }: { status: Status | null; onChange?: () => void }) {
   const t = useT()
   if (status === null) {
-    return onChange ? (
-      <Button variant="text" onPress={onChange}>
-        {t('status.add')}
-      </Button>
-    ) : null
+    return onChange ? <IconButton icon="flag" label={t('status.add')} onPress={onChange} /> : null
   }
   return (
     <>

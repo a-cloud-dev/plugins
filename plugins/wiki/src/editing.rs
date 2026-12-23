@@ -6,12 +6,13 @@ use crate::access::Access;
 use crate::attachments;
 use crate::content::{self, DraftView, OtherDraft};
 use crate::document;
-use crate::drafts::{self, SHARED};
+use crate::drafts;
 use crate::fills::{self, Fill, Offer};
 use crate::frame::Frame;
 use crate::live;
 use crate::names::{Names, PersonRef};
 use crate::status::{self, Status};
+use crate::tables::WikiPage;
 use crate::together;
 use crate::views::{ShownPicture, pictures, with_files};
 
@@ -39,8 +40,11 @@ pub struct OldDraft {
     pub updated_at: Timestamp,
 }
 
-fn old(page: Id, me: &str) -> Result<Option<OldDraft>> {
-    Ok(drafts::own(page, me)?.map(|draft| OldDraft {
+fn old(page: &WikiPage, me: &str) -> Result<Option<OldDraft>> {
+    if page.published.is_none() {
+        return Ok(None);
+    }
+    Ok(drafts::own(page.id, me)?.map(|draft| OldDraft {
         title: draft.title,
         doc: draft.doc.0,
         updated_at: draft.updated_at,
@@ -52,7 +56,7 @@ pub fn show_page(access: &Access, id: Id) -> Result<Answer> {
     let room = together::enter(access, &page)?;
     let me = access.me();
     let (holder, others, old) = match room {
-        Some(_) => (SHARED, Vec::new(), old(id, me)?),
+        Some(_) => (drafts::keeper(&page), Vec::new(), old(&page, me)?),
         None => (me, drafts::others(id, me)?, None),
     };
     let held = attachments::of(id)?;

@@ -8,6 +8,7 @@ const LOST = /^failed \d+$/
 type Text = { title: string; doc: Doc | null }
 export type Status = 'saved' | 'saving' | 'unsaved' | 'failed' | 'fresh'
 type State = { status: Status; reason: string }
+type Failure = { reason: string; isNewer: boolean }
 
 const EMPTY: Doc = { type: 'doc', content: [{ type: 'paragraph' }] }
 
@@ -31,18 +32,20 @@ function useSender(id: number, me: string, start: Text & { base: number; saved_a
   const saved = useRef<Text>({ title: start.title, doc: start.doc })
   const latest = useRef<Text>(unsent.found ? { title: unsent.found.title, doc: unsent.found.doc } : saved.current)
   const files = useRef<string[]>(unsent.found?.files ?? [])
+  const since = useRef(start.saved_at)
   const isSaved = () => latest.current === saved.current
   const keep = (now?: boolean) => unsent.keep({ ...latest.current, files: files.current }, now)
-  const send = async (): Promise<string | undefined> => {
+  const send = async (force: boolean): Promise<Failure | undefined> => {
     const sent = latest.current
     const sending = files.current
     keep(true)
-    const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY, base: start.base }, { files: sending })
+    const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY, base: start.base, since: since.current, force }, { files: sending })
     const failure = Object.values(errors)[0] ?? (data === undefined ? '' : undefined)
-    if (failure !== undefined) return told(failure)
+    if (failure !== undefined) return { reason: told(failure), isNewer: errors['newer'] !== undefined }
     saved.current = sent
     files.current = files.current.filter((file) => !sending.includes(file))
-    unsent.saved((data as { saved_at: string }).saved_at)
+    since.current = (data as { saved_at: string }).saved_at
+    unsent.saved(since.current)
     if (isSaved()) unsent.drop()
     else keep(true)
   }
@@ -54,28 +57,30 @@ export function useDraft(id: number, me: string, start: Text & { base: number; s
   const { latest, files, add, send, isSaved, keep, drop, close } = useSender(id, me, start)
   const [text, setText] = useState<Text>(latest.current)
   const [state, setState] = useState<State>({ status: start.saved_at === null ? 'fresh' : 'saved', reason: '' })
+  const [newer, setNewer] = useState(false)
   const stopped = useRef(false)
   const gone = useRef(false)
   const since = useRef(0)
   const running = useRef<Promise<boolean> | null>(null)
   const timer = useTimer()
-  const save = async (): Promise<boolean> => {
+  const save = async (force = false): Promise<boolean> => {
     if (stopped.current || isSaved()) return true
     since.current = Date.now()
     setState((now) => ({ ...now, status: 'saving' }))
-    const failure = await send()
+    const failure = await send(force)
+    setNewer(failure?.isNewer ?? false)
     if (failure !== undefined) {
-      setState((now) => ({ ...now, status: 'failed', reason: failure }))
-      if (failure === '' && !gone.current) timer.start(() => void flush(), AGAIN)
+      setState((now) => ({ ...now, status: 'failed', reason: failure.reason }))
+      if (failure.reason === '' && !gone.current) timer.start(() => void flush(), AGAIN)
       return false
     }
     setState({ status: isSaved() ? 'saved' : 'unsaved', reason: '' })
     return save()
   }
-  const flush = async (): Promise<boolean> => {
+  const flush = async (force = false): Promise<boolean> => {
     timer.stop()
     if (running.current) await running.current
-    running.current = save()
+    running.current = save(force)
     return running.current.finally(() => (running.current = null))
   }
   const change = (changes: Partial<Text>) => {
@@ -106,5 +111,5 @@ export function useDraft(id: number, me: string, start: Text & { base: number; s
     stopped.current = false
     if (!isSaved()) void flush()
   }
-  return { ...text, doc: text.doc ?? EMPTY, ...state, change, flush, add, stop, resume }
+  return { ...text, doc: text.doc ?? EMPTY, ...state, newer, change, flush, add, stop, resume }
 }

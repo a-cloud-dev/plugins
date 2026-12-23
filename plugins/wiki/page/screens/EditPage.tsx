@@ -29,6 +29,21 @@ function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () =>
   )
 }
 
+function Newer({ text }: { text: Writing }) {
+  const t = useT()
+  return (
+    <Callout tone="warning" title={t('newer.title')}>
+      <Text>{t('newer.help')}</Text>
+      <Row gap={2}>
+        <Button onPress={text.takeOther}>{t('newer.take')}</Button>
+        <Button variant="danger" onPress={text.keepMine}>
+          {t('newer.keep')}
+        </Button>
+      </Row>
+    </Callout>
+  )
+}
+
 const SIGNS: Record<Writing['status'], Signal> = { fresh: 'gray', unsaved: 'gray', saving: 'gray', saved: 'green', failed: 'red' }
 
 function Saving({ text }: { text: Writing }) {
@@ -118,7 +133,7 @@ function Asking({ data, text, act, asking, setAsking }: { data: EditData; text: 
   return null
 }
 
-function Editor({ data, text, act }: { data: EditData; text: Writing; act: Act }) {
+function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; act: Act; onAgain: () => void }) {
   const t = useT()
   const visit = useVisit()
   const [asking, setAsking] = useState<Asked>(null)
@@ -148,16 +163,13 @@ function Editor({ data, text, act }: { data: EditData; text: Writing; act: Act }
       </AppHeader>
       {titled && asking === null ? <Hotkey keys="mod+enter" label={t('publish')} onPress={() => void text.publish()} /> : null}
       <Asking data={data} text={text} act={act} asking={asking} setAsking={setAsking} />
+      {text.newer ? <Newer text={text} /> : null}
       {text.conflict ? <Conflict busy={act.busy} onPublish={() => void text.overwrite()} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
       {draft.publish_at === null ? null : <Planned at={draft.publish_at} busy={act.busy} onCancel={() => void act.run('delete', `/pages/${id}/plan`)} />}
       {data.old === null ? null : <Old draft={data.old} busy={act.busy} onDelete={() => void act.run('delete', `/pages/${id}/draft/old`)} />}
       <Company data={data} />
-      {frame.space?.home === id ? null : (
-        <Row gap={2}>
-          <StatusLine status={status} onChange={() => setAsking('status')} />
-        </Row>
-      )}
       <Canvas
+        below={frame.space?.home === id ? null : <StatusLine status={status} onChange={() => setAsking('status')} />}
         page={id}
         space={frame.space?.id}
         room={text.open ? room : null}
@@ -171,21 +183,25 @@ function Editor({ data, text, act }: { data: EditData; text: Writing; act: Act }
         onChange={text.change}
         onFile={text.add}
       />
-      {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
+      {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={() => onAgain()} /> : null}
     </Frame>
   )
 }
 
-function Alone(data: EditData) {
+type Shown = { data: EditData; onAgain: () => void }
+
+function Alone({ data, onAgain }: Shown) {
   const act = useAct()
-  return <Editor data={data} text={useOwn(data, act)} act={act} />
+  return <Editor data={data} text={useOwn(data, act, onAgain)} act={act} onAgain={onAgain} />
 }
 
-function Together({ data, room }: { data: EditData; room: number }) {
+function Together({ data, room, onAgain }: Shown & { room: number }) {
   const act = useAct()
-  return <Editor data={data} text={useTogether(data, room, act)} act={act} />
+  return <Editor data={data} text={useTogether(data, room, act)} act={act} onAgain={onAgain} />
 }
 
 export function EditPage(data: EditData) {
-  return data.room === null ? <Alone key="alone" {...data} /> : <Together key={data.room} data={data} room={data.room} />
+  const [round, setRound] = useState(0)
+  const again = () => setRound(round + 1)
+  return data.room === null ? <Alone key={`alone-${round}`} data={data} onAgain={again} /> : <Together key={data.room} data={data} room={data.room} onAgain={again} />
 }

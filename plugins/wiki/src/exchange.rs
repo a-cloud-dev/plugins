@@ -1,19 +1,21 @@
 #[acloud::pages(part)]
 pub mod handlers {
-    use acloud::pages::{Answer, data, done, files, redirect};
+    use acloud::ErrorKind;
+    use acloud::pages::{Answer, data, done, files, invalid, redirect};
     use acloud::prelude::*;
 
     use crate::access::Access;
     use crate::asking::{self, AskInput};
     use crate::blog;
     use crate::comments::{self, CommentInput};
+    use crate::content;
     use crate::digest;
     use crate::drafts;
     use crate::fills::{self, KeysInput};
     use crate::frame;
     use crate::inputs::{
-        BodyInput, CoverInput, DayInput, LabelInput, On, ReactionInput, RoomInput, RoomQuery,
-        Saved, TogetherInput,
+        BodyInput, CoverInput, DayInput, DraftInput, LabelInput, On, ReactionInput, RoomInput,
+        RoomQuery, Saved, TogetherInput,
     };
     use crate::pages;
     use crate::rooms;
@@ -99,6 +101,19 @@ pub mod handlers {
         Ok(redirect(format!("/pages/{id}/edit")))
     }
 
+    #[put("/pages/{id}/draft")]
+    fn save_draft(id: Id, input: Json<DraftInput>) -> Result<Answer> {
+        let input = input.0;
+        let access = Access::load()?;
+        match content::save_draft(&access, id, input, &files()) {
+            Ok(saved_at) => data(&Saved { saved_at }),
+            Err(error) if error.kind() == ErrorKind::Conflict => {
+                Ok(invalid("newer", error.message()))
+            }
+            Err(error) => Err(error),
+        }
+    }
+
     #[put("/pages/{id}/room")]
     fn save_together(id: Id, input: Json<TogetherInput>) -> Result<Answer> {
         let saved_at = together::save(&Access::load()?, id, input.0, &files())?;
@@ -147,8 +162,9 @@ pub mod handlers {
     #[delete("/pages/{id}/draft/old")]
     fn forget_old_draft(id: Id) -> Result<Answer> {
         let access = Access::load()?;
-        access.editable(id)?;
-        drafts::clear(id, access.me())?;
+        if access.editable(id)?.page.published.is_some() {
+            drafts::clear(id, access.me())?;
+        }
         Ok(redirect(format!("/pages/{id}/edit")))
     }
 

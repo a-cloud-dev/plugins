@@ -1,4 +1,4 @@
-import { AppHeader, Callout, FileLink, List, ListItem, Row, Section, Text, ToggleChip, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, List, ListItem, Row, Section, Spacer, Text, ToggleChip, useT, useVisit } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
 import { Archive } from '../shared/Archive.tsx'
 import { fill } from '../shared/format.ts'
@@ -7,20 +7,30 @@ import type { FrameData } from '../shared/types.ts'
 
 export type ExportData = { frame: FrameData; above: number | null; title: string; back: string; pages: number; part: number; parts: number; markdown: string; html: string; word: string }
 
+const ICONS = { word: 'note', html: 'app', markdown: 'list' } as const
+
 export function ExportFiles({ frame, above, title, back, pages, part, parts, markdown, html, word }: ExportData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
+  const files = [
+    { kind: 'word', file: word },
+    { kind: 'html', file: html },
+    { kind: 'markdown', file: markdown },
+  ] as const
   return (
     <Frame title={fill(t('export.title'), { title })} frame={frame} at="page" act={act} readable>
-      <AppHeader title={fill(t('export.title'), { title })} />
-      <Section title={t('export.ready')} hint={t('export.hint')}>
+      <AppHeader title={fill(t('export.title'), { title })}>
+        <Spacer />
+        <Button onPress={() => void visit('get', back)}>{t(back.startsWith('/pages/') ? 'history.back' : 'export.back')}</Button>
+      </AppHeader>
+      <Section title={t('export.ready')}>
         <Text tone="muted">{fill(t(pages === 1 ? 'export.page' : 'export.pages'), { n: pages })}</Text>
-        <Row gap={4} wrap>
-          <FileLink label={t('export.word')} file={word} />
-          <FileLink label={t('export.html')} file={html} />
-          <FileLink label={t('export.markdown')} file={markdown} />
-        </Row>
+        <List label={t('export.ready')}>
+          {files.map(({ kind, file }) => (
+            <ListItem key={kind} title={t(`export.${kind}`)} description={t(`export.${kind}.good`)} file={file} leading={[{ kind: 'icon', icon: ICONS[kind], label: t(`export.${kind}`) }]} trailing={[{ kind: 'icon', icon: 'download', label: t('export.download') }]} />
+          ))}
+        </List>
         {parts > 1 ? (
           <Callout tone="warning" title={fill(t('export.parts'), { part, parts })}>
             <Row gap={2} wrap>
@@ -32,9 +42,6 @@ export function ExportFiles({ frame, above, title, back, pages, part, parts, mar
         ) : null}
       </Section>
       {above === null ? null : <Archive title={t('export.below')} path={`/pages/${above}/export`} act={act} />}
-      <List>
-        <ListItem title={fill(t('export.back'), { title })} to={back} leading={[{ kind: 'icon', icon: 'note', label: t('page') }]} />
-      </List>
     </Frame>
   )
 }
