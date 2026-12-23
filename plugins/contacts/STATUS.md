@@ -1,10 +1,11 @@
 # Status of contacts
 
-2026-12-23, 18:15 CET
+2026-12-23, 18:32 CET
 
-- **Now:** on the new pair (SDK d71ddcb; the server 9628b4f1 is still being built here). Built in: pictures in lists, links and copying, counts in the navigation, `Version::new`. All tests are green, the browser pictures are still to come.
-- **Next:** look at every screen on the new server, measure 10,000 contacts again, then raise the lines of the score card that earned it.
-- **Waits for:** row actions and `AppHeader` actions, since 2026-12-23, 11:20 CET. None of the four general pieces is needed here.
+- **Now:** on the new pair (server 9628b4f1, SDK d71ddcb), looked at in the browser. New: pictures in lists, mail and call from the list, copying, counts in the navigation. Two faults of commit c0f7fd4 are fixed: more than 9,999 contacts stopped the page, and the large picture covered the name.
+- **For every plugin:** `count` of `NavItem` above 9,999 stops the whole page, and a large `Avatar` in a `Row` covers the text beside it (`CORE-REQUESTS.md`, 8).
+- **Next:** a contact keeps its address after deleting and undoing; the merge suggestions faster than 144 ms.
+- **Waits for:** row actions and `AppHeader` actions, since 2026-12-23, 11:20 CET.
 
 ## Questions
 

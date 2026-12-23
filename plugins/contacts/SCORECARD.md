@@ -4,7 +4,7 @@ State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd. The yardstick is Google Cont
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
-**43 functions: 14 better, 19 equal, 8 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
+**43 functions: 14 better, 22 equal, 5 worse, 2 missing.** Not finished: the worse and missing rows below stay open.
 
 ## Function by function
 
@@ -16,10 +16,10 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Choose the columns and their order *(known)* | 1 | equal | `a_contact_is_sorted_as_it_is_filed_and_columns_keep_their_order`, B: birthday and city included, order by dragging or the menu of a line |
 | Actions of a row: star, edit, delete under the pointer [7280886] | 3 | worse | B. They work, but stand in every row at all times (core request 1) |
 | Search by name, address, number while typing, key `/` [6174430] | 3 | better | `search_finds_every_field_without_accents_and_numbers_as_typed`, B: also in notes, dates, own fields and labels, without accents, a number in any spelling. What is not found is created from the same words |
-| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. A photo is large and round; without one there are small letters (delivered with SDK d71ddcb and built in, not yet looked at in the browser), and the ways to reach somebody are links, not round buttons |
+| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. Photo or initials stand large above the name, 64 pixels, smaller than there. The ways to reach somebody are links, not round buttons |
 | Write a mail, call, message, open the map from the contact | 3 | worse | B: mail, call, messenger and map. No short message to a mobile number (core request 3). A mail opens in the program for mail of the device |
-| Mail or call from the list | 2 | worse | the address is plain text there (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
-| Copy an address or a number *(known)* | 2 | worse | by marking it (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
+| Mail or call from the list | 2 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: one click on the address or the number, the list stays where it is. On a phone the columns are hidden, there it takes the page of the contact |
+| Copy an address or a number *(known)* | 2 | equal | `every way to reach a person is a link and can be copied`, B: a button beside every address and number, clipboard read back |
 | Star, starred on top *(known)* | 2 | equal | `the_list_is_sorted_…`, B |
 | Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B with 3,000 invented mails. Counted from the 500 newest conversations in "Sent"; Google also counts other apps |
 | Recent mails and meetings with a person *(known)* | 2 | worse | `the_last_mails_with_a_person_are_found_and_stay_with_their_owner`, B: the five newest mails on the page of the contact. They cannot be opened from there (core request 5), meetings are missing |
@@ -36,7 +36,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Write a note [15147365] | 3 | better | B: on the page of the contact, without the form |
 | All fields: prefix, middle, suffix, phonetic, nickname, file as, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, `a_contact_is_sorted_as_it_is_filed_…`, B. In addition messengers with their link. |
 | Several values with a label, also an own label [15147365] | 3 | equal | the same |
-| Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. It is not shown in the list (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
+| Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. The list, the merge suggestions and the frequently contacted show it too, `a_photo_is_kept_shown_and_removed` |
 | Up to 500 fields and 1,024 characters each [148779] | 1 | equal | 1,000 characters each; what is longer on a phone stays as it is |
 
 ### Order
@@ -46,7 +46,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Create, rename, delete a label [30970] | 2 | equal | `labels_are_made_given_renamed_and_deleted`, `a_label_can_take_its_contacts_with_it`, B |
 | Label one or many contacts [30970] | 2 | better | the same, B: on the page of the contact without the form, and for many with a new label in the same panel |
 | Mail to everyone with a label [30970] | 2 | equal | `a_label_gives_the_addresses_of_its_contacts_only`, `a mail to many hides the addresses…`, B: for a label or the chosen ones, as blind copies. Above about 60 addresses they are copied, a link cannot hold more |
-| Number of contacts at each label *(known)* | 1 | worse | visible after opening the label (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
+| Number of contacts at each label *(known)* | 1 | equal | `the list shows faces and leads to a mail and a call, the navigation counts`, B: beside each label and address book. An empty label has no number, and from 10,000 on the number is left out (core request 8) |
 | Choose several, choose all [6174430] | 3 | equal | B: with shift for a range, also all of a search over all pages |
 | Several address books, move and copy between them | 1 | better | `contacts_move_between_books_and_back`, B. Google has one book for each account |
 
@@ -139,11 +139,11 @@ Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HT
 | History | 63 | 67 | | | |
 | Bin | 40 | 45 | | | |
 
-Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards and reads each before (fixed in the code with `Version::new` of SDK d71ddcb, not yet measured again). Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
+Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards; since SDK d71ddcb it no longer reads them first, which saved little: 304/317 ms with 33,507 contacts. Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (79 tests against PostgreSQL 17) and `build` are green, 31 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (79 tests against PostgreSQL 17) and `build` are green, 32 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -158,7 +158,7 @@ Still open: a run with a screen reader.
 | Import of 390 pictures, 24 MB | about 15 s | 10 |
 | Export of 9,507 contacts with 530 pictures, 37 MB | 17.9 s | 16 |
 
-A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. The loading state was looked at in 1440 light, 768 dark and 375 light.
+A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. On server 9628b4f1 with the same 33,507 contacts: the list 110/140 ms, search 55/64, merge suggestions 144/216, a contact 44/47, export of all as vCard with 530 pictures 32 s. The loading state was looked at in 1440 light, 768 dark and 375 light.
 
 **Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
 

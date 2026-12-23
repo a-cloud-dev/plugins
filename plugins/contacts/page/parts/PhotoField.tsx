@@ -14,9 +14,14 @@ export function PhotoField({ name, stored, photo, onChange }: Props) {
   const words = Object.fromEntries(['choose', 'drop', 'zoom', 'use', 'cancel', 'move', 'broken', 'other'].map((key) => [key, t(`crop.${key}`)]))
   return (
     <Stack gap={2}>
-      {has ? <Portrait label={t('photo')} picture={photo ?? ''} /> : null}
+      {has ? (
+        <Portrait label={t('photo')} picture={photo ?? ''} />
+      ) : (
+        <Row>
+          <Avatar name={name.slice(0, 100) || '?'} size="large" />
+        </Row>
+      )}
       <Row gap={3}>
-        {has ? null : <Avatar name={name.slice(0, 100) || '?'} size="large" />}
         <Button onPress={() => setOpen(true)}>{t(has ? 'photo.change' : 'photo.add')}</Button>
         {has ? (
           <Button variant="text" onPress={() => onChange('')}>

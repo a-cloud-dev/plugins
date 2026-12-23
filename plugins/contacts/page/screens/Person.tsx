@@ -22,9 +22,11 @@ function Head({ frame, person, title, act, children }: HeadProps) {
   const t = useT()
   return (
     <Stack gap={2}>
-      <Row gap={3} align="start">
+      <Row>
         <Avatar name={title.slice(0, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? fill(t('photo.of'), { name: title }).slice(0, 200) : undefined} />
-        <Stack gap={1}>
+      </Row>
+      <Row gap={3} align="start">
+        <Stack gap={2}>
           <TitleField readOnly label={t('column.name')} value={title} />
           {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
           <Labels frame={frame} person={person} act={act} />

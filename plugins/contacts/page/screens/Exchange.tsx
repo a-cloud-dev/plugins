@@ -1,6 +1,6 @@
 import { Button, FileField, Form, Row, Section, Select, Text, useForm, useState, useT, useVisit } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
-import { useAct } from '../shared/act.ts'
+import { useAct, type Act } from '../shared/act.ts'
 import { count, fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { canWrite, usual, type FrameData } from '../shared/types.ts'
@@ -28,9 +28,8 @@ function Import({ frame }: { frame: FrameData }) {
   )
 }
 
-function Export({ frame, label, book }: ExchangeData) {
+function Export({ frame, label, book, act }: ExchangeData & { act: Act }) {
   const t = useT()
-  const act = useAct()
   const [source, setSource] = useState(label !== '' ? `label:${label}` : book !== '' ? `book:${book}` : '')
   const [format, setFormat] = useState('vcard')
   const sources = [
@@ -66,7 +65,7 @@ export function Exchange(data: ExchangeData) {
   return (
     <Frame title={t('nav.exchange')} frame={data.frame} at="exchange" act={act} here={here} readable>
       {first ? null : <Import frame={data.frame} />}
-      {data.frame.total > 0 ? <Export {...data} /> : <Text tone="muted">{t('export.nothing')}</Text>}
+      {data.frame.total > 0 ? <Export {...data} act={act} /> : <Text tone="muted">{t('export.nothing')}</Text>}
     </Frame>
   )
 }

@@ -246,3 +246,9 @@ test('more contacts than the navigation can count do not stop the page', async (
   expect(page.find('NavItem', 'Choir').props.count).toBeUndefined()
   expect(page.find('NavItem', 'Work').props.count).toBe(9999)
 })
+
+test('an export that cannot begin says why', async () => {
+  const page = await openPage({ view: 'Exchange', data: JSON.parse(JSON.stringify({ frame, label: '', book: '' })), visit: (visit) => (visit.path === '/export' ? { errors: { '': 'There is nothing to export' } } : {}) })
+  await page.fire(page.find('Form', 'Export'), 'submit', null)
+  expect(told(page)).toContain('There is nothing to export')
+})

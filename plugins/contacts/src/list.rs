@@ -11,6 +11,7 @@ use crate::text;
 
 pub const AT_ONCE: i64 = 100;
 const MOST_IDS: i64 = 1000;
+const IDS_AT_ONCE: usize = 20_000;
 pub const EVERYONE: &str = "everyone";
 
 #[data]
@@ -214,18 +215,29 @@ pub fn ids(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
 }
 
 pub fn every_id(books: &Books, query: &ListQuery) -> Result<Vec<Id>> {
-    let mut query = ListQuery {
-        page: 0,
-        ..query.clone()
-    };
+    let mirrors = ids_json(&books.within(Some(&query.book))?);
     let mut found = Vec::new();
     loop {
-        let rows = raw(books, &query, false, MOST_IDS)?;
-        let is_full = i64::try_from(rows.len())? == MOST_IDS;
-        found.extend(rows.into_iter().map(|row| row.0));
-        if !is_full {
+        let (ids,): (String,) = statement(
+            "SELECT coalesce(string_agg(id::text, ',' ORDER BY first COLLATE \"C\", id), '')
+             FROM (SELECT id, first FROM card
+               WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
+                 AND ($2 = '' OR EXISTS (SELECT 1 FROM jsonb_array_elements_text(labels) l WHERE l.value = $2))
+                 AND ($5 OR id NOT IN (SELECT card FROM hidden WHERE person = $6))
+               ORDER BY first COLLATE \"C\", id LIMIT $3 OFFSET $4) portion",
+        )
+        .bind(mirrors.clone())
+        .bind(query.label.clone())
+        .bind(i64::try_from(IDS_AT_ONCE)?)
+        .bind(i64::try_from(found.len())?)
+        .bind(query.view == EVERYONE)
+        .bind(me()?.id)
+        .one()?
+        .unwrap_or_default();
+        let before = found.len();
+        found.extend(ids.split(',').filter_map(|id| id.parse::<Id>().ok()));
+        if found.len() - before < IDS_AT_ONCE {
             return Ok(found);
         }
-        query.page += MOST_IDS / AT_ONCE;
     }
 }
