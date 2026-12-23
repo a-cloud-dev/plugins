@@ -1,4 +1,5 @@
 mod bodies;
+mod plan;
 mod planning;
 mod routes;
 mod shown;
@@ -124,6 +125,14 @@ impl Panel {
 
 fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
     (!key.is_empty()).then(|| panel(project, key)).transpose()
+}
+
+fn beside_any(key: &str) -> Result<Option<Panel>> {
+    if key.is_empty() {
+        return Ok(None);
+    }
+    let (_, home) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
+    panel(home.id.get(), key).map(Some)
 }
 
 fn with_files(screen: Answer, issue: Option<i64>) -> Result<Answer> {

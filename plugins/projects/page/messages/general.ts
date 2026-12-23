@@ -157,6 +157,7 @@ export const general: Texts = {
     filters: ['Filters', 'Filter'],
     projects: ['Projects', 'Projekte'],
     search: ['Search issues', 'Vorgänge suchen'],
+    plan: ['Plan', 'Plan'],
     work: ['Your work', 'Deine Arbeit'],
   },
   query: {

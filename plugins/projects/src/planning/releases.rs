@@ -27,18 +27,18 @@ pub struct ReleaseView {
     pub done: i64,
 }
 
-pub fn epic_progress(project: i64) -> Result<Vec<EpicProgress>> {
+pub fn epic_progress(projects: &[i64]) -> Result<Vec<EpicProgress>> {
     let rows: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
            JOIN "issue" e ON e."id" = i."parent_id"
            JOIN "issue_type" t ON t."id" = e."type_id"
-           WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0"#,
+           WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL AND t."level" = 0"#,
         seen!("i", "$2"),
         seen!("e", "$2"),
         r#"
            GROUP BY i."parent_id" ORDER BY i."parent_id""#
     ))
-    .bind(project)
+    .bind(acloud::http::Json(projects.to_vec()))
     .bind(access::sight()?)
     .rows()?;
     Ok(rows

@@ -10,7 +10,7 @@ import { linesOf } from './roadmap-lines.ts'
 import { Shell } from './shell.tsx'
 import type { Config, Frame, PanelData, ProjectView, RoadmapData } from './types.ts'
 
-const ZOOMS = ['week', 'month', 'quarter'] as const
+export const ZOOMS = ['week', 'month', 'quarter'] as const
 
 type ProjectRoadmapProps = { frame: Frame; project: ProjectView; config: Config; roadmap: RoadmapData; panel?: PanelData | null }
 

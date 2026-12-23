@@ -357,3 +357,25 @@ test('settings from another project are shown as such and can be left', async ()
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'follow', project: null } })
   page.close()
 })
+
+test('dates tried out in a plan stay with me until they are applied together', async () => {
+  const other = { ...project, id: 2, key: 'OPS', name: 'Operations' }
+  const epic = (id: number, projectId: number) => ({ id, projectId, key: `E-${id}`, summary: `Epic ${id}`, startDate: '2027-01-04', dueDate: '2027-01-08', parentId: null, sprintId: null, resolved: false })
+  const roadmap = { epics: [epic(1, 1), epic(2, 2)], progress: [], children: [], links: [{ source: 1, target: 2 }], milestones: [] }
+  const sprints = [{ id: 7, projectId: 1, name: 'Sprint 7', state: 'active', startsAt: null, endsAt: null, points: 18, unsizedIssues: 0, capacity: 15, usual: null }]
+  const plan = { projects: [1, 2], roadmap, sprints, people: [] }
+  const page = await openPage({ view: 'Plans', data: { frame: { ...frame, projects: [project, other] }, plan, asked: '', panel: null }, visit: () => ({}) })
+  const rows = () => page.find('Timeline', 'Plan').props.rows
+  expect(rows().map((row) => row.id)).toEqual(['p1', '1', 'p2', '2'])
+  expect(page.find('ListItem', 'Sprint 7').props.meta).toBe('18 of 15 points · 3 points too many')
+
+  await page.change(page.find('ToggleChip', 'Try out'), true)
+  await page.fire(page.find('Timeline', 'Plan'), 'move', { id: '2', start: '2027-02-01', end: '2027-02-05' })
+  expect(page.visits).toEqual([])
+  expect(rows()[3]).toMatchObject({ start: '2027-02-01', end: '2027-02-05' })
+  await page.fire(page.find('Timeline', 'Plan'), 'move', { id: 'p1', start: '2027-01-11', end: '2027-01-15' })
+  expect(rows()[1]).toMatchObject({ start: '2027-01-11', end: '2027-01-15' })
+  await page.press(page.find('Button', 'Apply'))
+  expect(page.visits[0]).toMatchObject({ method: 'post', path: '/plan', data: { shifts: [{ id: 2, start: '2027-02-01', end: '2027-02-05' }, { id: 1, start: '2027-01-11', end: '2027-01-15' }], back: '/plan' } })
+  page.close()
+})

@@ -135,9 +135,13 @@ export type PanelData = { me: string; detail: Detail; project: ProjectView; conf
 
 export type Release = { id: number; name: string; startDate: string | null; releaseDate: string | null; description: string; released: boolean; archived: boolean; total: number; done: number }
 
-export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved'>
+export type Bar = Pick<IssueRow, 'id' | 'key' | 'summary' | 'startDate' | 'dueDate' | 'parentId' | 'sprintId' | 'resolved' | 'projectId'>
 
-export type RoadmapData = { epics: Bar[]; progress: { epicId: number; total: number; done: number }[]; children: Bar[]; links: { source: number; target: number }[]; milestones: { date: string; name: string }[] }
+export type RoadmapData = { epics: Bar[]; progress: { epicId: number; total: number; done: number }[]; children: Bar[]; links: { source: number; target: number }[]; milestones: { projectId: number; date: string; name: string }[] }
+
+export type SprintLoad = { id: number; projectId: number; name: string; state: string; startsAt: number | null; endsAt: number | null; points: number; unsizedIssues: number; capacity: number | null; usual: number | null }
+
+export type PlanData = { projects: number[]; roadmap: RoadmapData; sprints: SprintLoad[]; people: { id: string; name: string; points: number; issues: number; late: number }[] }
 
 export type Closed = { id: number; key: string; summary: string; at: number; cycle: number; lead: number }
 

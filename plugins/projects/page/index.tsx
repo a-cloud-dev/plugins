@@ -1,4 +1,5 @@
 import { definePlugin } from '@a-cloud/ui'
+import { Plans } from './plan.tsx'
 import { ProjectBacklog } from './backlog.tsx'
 import { ProjectBoard } from './board.tsx'
 import { ProjectBoardSetup } from './board-setup.tsx'
@@ -15,6 +16,6 @@ import { YourWork } from './work.tsx'
 import { de, en } from './messages/index.ts'
 
 definePlugin({
-  views: { Dashboard, Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, Search, YourWork },
+  views: { Dashboard, Directory, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, Search, YourWork },
   messages: { en, de },
 })

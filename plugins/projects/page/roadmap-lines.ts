@@ -5,16 +5,18 @@ import type { Bar, RoadmapData, Sprint } from './types.ts'
 type TimelineProps = ComponentProps<'Timeline'>
 type Line = TimelineProps['rows'][number]
 
+export type Dated = Pick<Sprint, 'id' | 'startsAt' | 'endsAt'>
+
 const MOST_OPEN = 5
 
-function spanOf(issue: Bar, sprint: Sprint | undefined): Pick<Line, 'start' | 'end'> {
+function spanOf(issue: Bar, sprint: Dated | undefined): Pick<Line, 'start' | 'end'> {
   const start = issue.startDate ?? issue.dueDate
   const end = issue.dueDate ?? issue.startDate
   if (start !== null && end !== null) return { start, end }
   return sprint?.startsAt && sprint.endsAt ? { start: dayOf(sprint.startsAt), end: dayOf(sprint.endsAt) } : {}
 }
 
-export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Sprint[]): { rows: Line[]; links: NonNullable<TimelineProps['links']> } {
+export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Dated[]): { rows: Line[]; links: NonNullable<TimelineProps['links']> } {
   const line = (issue: Bar, extra: Partial<Line>): Line => ({ id: String(issue.id), title: `${issue.key} ${issue.summary}`, ...spanOf(issue, sprints.find((sprint) => sprint.id === issue.sprintId)), ...extra })
   const rows = epics.flatMap((epic) => {
     const { done, total } = roadmap.progress.find((entry) => entry.epicId === epic.id) ?? { done: 0, total: 0 }

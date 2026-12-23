@@ -14,7 +14,7 @@ use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue};
-use crate::screens::{Panel, beside, frame, panel, with_files};
+use crate::screens::{Panel, beside, beside_any, frame, panel, with_files};
 use crate::search;
 use crate::signals;
 use crate::transfer::export;
@@ -84,7 +84,7 @@ pub fn show_roadmap(project: &str, query: &Open) -> Result<Answer> {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
-        roadmap: crate::planning::roadmap::of(id)?,
+        roadmap: crate::planning::roadmap::of(&[id])?,
         panel,
     })?;
     with_files(screen, issue)
@@ -151,17 +151,9 @@ pub fn projects(query: &Listing) -> Result<Answer> {
     })
 }
 
-fn beside_board(key: &str) -> Result<Option<Panel>> {
-    if key.is_empty() {
-        return Ok(None);
-    }
-    let (_, home) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
-    panel(home.id.get(), key).map(Some)
-}
-
 pub fn show_board(project: &str, query: &BoardOpen) -> Result<Answer> {
     let id = resolve(project)?;
-    let panel = beside_board(&query.issue)?;
+    let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let quick = query.quick.split('.').filter_map(|at| at.parse().ok());
     let asked = board::Asked {

@@ -85,7 +85,7 @@ fn show_backlog(project: String, query: Query<BacklogAsked>) -> Result<Json<Back
 
 #[get("/{project}/roadmap", read_only)]
 fn show_roadmap(project: String) -> Result<Json<Roadmap>> {
-    roadmap::of(resolve(&project)?).map(Json)
+    roadmap::of(&[resolve(&project)?]).map(Json)
 }
 
 #[get("/{project}/releases", read_only)]

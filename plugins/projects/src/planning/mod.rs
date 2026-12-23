@@ -2,6 +2,7 @@ pub mod backlog;
 pub mod board;
 pub mod gathered;
 pub mod insight;
+pub mod plan;
 pub mod releases;
 pub mod reports;
 pub mod roadmap;

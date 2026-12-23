@@ -34,6 +34,7 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
       <NavAction label={t('prj.issue.create')} icon="plus" onPress={() => onCreating({})} />
       <NavSection>
         <NavItem label={t('prj.nav.work')} to={get('/')} icon="inbox" active={active === 'work'} />
+        <NavItem label={t('prj.nav.plan')} to={get('/plan')} icon="calendar" active={active === 'plan'} />
         <NavItem label={t('prj.nav.dashboard')} to={get('/dashboard')} icon="chart" active={active === 'dashboard'} />
         <NavItem label={t('prj.nav.search')} to={get('/search')} icon="search" active={active === 'search'} />
       </NavSection>
@@ -54,6 +55,7 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
       <CommandMenu frame={frame} onCreate={() => onCreating({})} />
       <Hotkey keys="g h" label={t('prj.nav.work')} onPress={() => void visit('get', get('/'))} />
       <Hotkey keys="g d" label={t('prj.nav.dashboard')} onPress={() => void visit('get', get('/dashboard'))} />
+      <Hotkey keys="g r" label={t('prj.nav.plan')} onPress={() => void visit('get', get('/plan'))} />
       <Hotkey keys="/" label={t('prj.nav.search')} onPress={() => void visit('get', get('/search'))} />
       <Hotkey keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
       <Hotkey keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
