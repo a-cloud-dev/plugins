@@ -159,11 +159,23 @@ pub struct Import {
     pub made_at: Timestamp,
 }
 
+#[acloud::data]
+#[derive(Clone)]
+pub struct Part {
+    pub blob: String,
+    pub widths: Vec<usize>,
+}
+
 #[derive(Table)]
 pub struct Export {
     pub id: Id,
     #[index]
     pub person: String,
+    pub format: String,
+    pub cards: Json<Vec<Id>>,
+    pub place: i64,
+    pub count: i64,
+    pub parts: Json<Vec<Part>>,
     pub blob: String,
     pub made_at: Timestamp,
 }

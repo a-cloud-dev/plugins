@@ -1,3 +1,7 @@
+use std::io::Read;
+
+use acloud::prelude::*;
+
 use crate::vcard::{Address, Fields, Labeled};
 
 type Lists = [(&'static str, fn(&Fields) -> &Vec<Labeled>, bool); 7];
@@ -52,8 +56,19 @@ fn written(rows: Vec<Vec<String>>) -> String {
     String::from_utf8(bytes).unwrap_or_default()
 }
 
-fn widest(all: &[Fields], count: impl Fn(&Fields) -> usize) -> usize {
+fn width(all: &[Fields], count: impl Fn(&Fields) -> usize) -> usize {
     all.iter().map(count).max().unwrap_or_default()
+}
+
+pub fn widest<'a>(parts: impl Iterator<Item = &'a [usize]>) -> Vec<usize> {
+    let mut found: Vec<usize> = Vec::new();
+    for part in parts {
+        found.resize(found.len().max(part.len()), 0);
+        for (known, width) in found.iter_mut().zip(part) {
+            *known = (*known).max(*width);
+        }
+    }
+    found
 }
 
 fn capital(label: &str) -> String {
@@ -71,22 +86,53 @@ fn given(one: &Fields) -> String {
     }
 }
 
-pub fn google(all: &[Fields]) -> String {
-    let widths = LISTS.map(|(_, pick, _)| widest(all, |one| pick(one).len()));
-    let places = widest(all, |one| one.addresses.len());
+pub fn google(all: &[Fields]) -> (String, Vec<usize>) {
+    let lists = LISTS.map(|(_, pick, _)| width(all, |one| pick(one).len()));
+    let places = width(all, |one| one.addresses.len());
+    let rows = all.iter().map(|one| google_row(one, &lists, places));
+    let mut widths = lists.to_vec();
+    widths.push(places);
+    (written(rows.collect()), widths)
+}
+
+pub fn google_head(widths: &[usize]) -> String {
     let mut head: Vec<String> = HEAD.map(str::to_owned).to_vec();
     for ((name, ..), width) in LISTS.iter().zip(widths) {
-        for number in 1..=width {
+        for number in 1..=*width {
             head.push(format!("{name} {number} - Label"));
             head.push(format!("{name} {number} - Value"));
         }
     }
-    for number in 1..=places {
+    for number in 1..=widths.last().copied().unwrap_or_default() {
         head.extend(PLACE.map(|part| format!("Address {number} - {part}")));
     }
-    let mut rows = vec![head];
-    rows.extend(all.iter().map(|one| google_row(one, &widths, places)));
-    written(rows)
+    format!("\u{feff}{}", written(vec![head]))
+}
+
+pub fn padded(
+    reader: impl Read,
+    from: &[usize],
+    to: &[usize],
+    mut write: impl FnMut(&[u8]) -> Result<()>,
+) -> Result<()> {
+    let mut rows = csv::ReaderBuilder::new()
+        .has_headers(false)
+        .from_reader(reader);
+    let mut row = csv::StringRecord::new();
+    while rows
+        .read_record(&mut row)
+        .map_err(|_| Error::invalid("the export is gone, start it again"))?
+    {
+        let mut cells = row.iter().map(str::to_owned);
+        let mut line: Vec<String> = cells.by_ref().take(HEAD.len()).collect();
+        for (at, (from, to)) in from.iter().zip(to).enumerate() {
+            let cells_each = if at == LISTS.len() { PLACE.len() } else { 2 };
+            line.extend(cells.by_ref().take(from * cells_each));
+            line.extend(vec![String::new(); (to - from) * cells_each]);
+        }
+        write(written(vec![line]).as_bytes())?;
+    }
+    Ok(())
 }
 
 fn google_row(one: &Fields, widths: &[usize; 7], places: usize) -> Vec<String> {
@@ -209,8 +255,15 @@ fn labeled(list: &[Labeled], label: &str) -> String {
     found.map(|entry| entry.value.clone()).unwrap_or_default()
 }
 
+pub fn outlook_head() -> String {
+    format!(
+        "\u{feff}{}",
+        written(vec![OUTLOOK.map(str::to_owned).to_vec()])
+    )
+}
+
 pub fn outlook(all: &[Fields]) -> String {
-    let mut rows = vec![OUTLOOK.map(str::to_owned).to_vec()];
+    let mut rows = Vec::new();
     for one in all {
         let mut row = vec![
             given(one),

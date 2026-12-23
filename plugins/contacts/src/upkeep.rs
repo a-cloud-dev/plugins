@@ -67,11 +67,10 @@ pub mod handlers {
     }
 
     #[get("/exchange")]
-    fn exchange(query: Query<Wanted>) -> Result<Answer> {
+    fn exchange(query: Query<ExchangeQuery>) -> Result<Answer> {
         let books = Books::load()?;
         show(&views::Exchange {
             frame: Frame::load(&books, &me()?.id)?,
-            ids: query.ids.clone(),
             label: query.label.clone(),
             book: query.book.clone(),
         })
@@ -108,16 +107,30 @@ pub mod handlers {
         Ok(done())
     }
 
-    #[get("/export")]
-    fn export(query: Query<Wanted>) -> Result<Answer> {
+    #[post("/export")]
+    fn begin_export(input: Json<Wanted>) -> Result<Answer> {
+        let id = export::begin(&Books::load()?, &input)?;
+        Ok(redirect(format!("/export/{id}")))
+    }
+
+    #[get("/export/{id}")]
+    fn exporting(id: Id) -> Result<Answer> {
         let books = Books::load()?;
-        let made = export::write(&books, &query)?;
+        let (state, file) = export::state(id)?;
         let answer = show(&views::Exported {
             frame: Frame::load(&books, &me()?.id)?,
-            count: made.count,
-            format: query.format.clone(),
+            state,
         })?;
-        Ok(answer.file("export", &made.file, Presentation::Download))
+        Ok(match file {
+            Some(file) => answer.file("export", &file, Presentation::Download),
+            None => answer,
+        })
+    }
+
+    #[post("/export/{id}/next")]
+    fn proceed_export(id: Id) -> Result<Answer> {
+        export::proceed(&Books::load()?, id)?;
+        Ok(done())
     }
 
     #[get("/history")]

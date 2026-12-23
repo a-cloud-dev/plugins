@@ -39,12 +39,14 @@ fn ada() -> Fields {
 
 #[test]
 fn what_was_exported_for_google_comes_back_the_same() {
-    assert_eq!(read(&sheet::google(&[ada(), Fields::default()]))[0], ada());
+    let (rows, widths) = sheet::google(&[ada(), Fields::default()]);
+    let text = sheet::google_head(&widths) + &rows;
+    assert_eq!(read(&text)[0], ada());
 }
 
 #[test]
 fn what_was_exported_for_outlook_keeps_the_known_columns() {
-    let found = read(&sheet::outlook(&[ada()])).remove(0);
+    let found = read(&(sheet::outlook_head() + &sheet::outlook(&[ada()]))).remove(0);
     assert_eq!(found.given, "Ada");
     assert_eq!(found.phones, ada().phones);
     assert_eq!(found.birthday, "1980-04-12");

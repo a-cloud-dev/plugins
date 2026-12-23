@@ -5,7 +5,7 @@ import { count, fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
 import { canWrite, usual, type FrameData } from '../shared/types.ts'
 
-export type ExchangeData = { frame: FrameData; ids: string; label: string; book: string }
+export type ExchangeData = { frame: FrameData; label: string; book: string }
 
 function Import({ frame }: { frame: FrameData }) {
   const t = useT()
@@ -28,14 +28,12 @@ function Import({ frame }: { frame: FrameData }) {
   )
 }
 
-function Export({ frame, ids, label, book }: ExchangeData) {
+function Export({ frame, label, book }: ExchangeData) {
   const t = useT()
-  const visit = useVisit()
-  const chosen = ids === '' ? 0 : ids.split(',').length
-  const [source, setSource] = useState(chosen > 0 ? 'ids' : label !== '' ? `label:${label}` : book !== '' ? `book:${book}` : '')
+  const act = useAct()
+  const [source, setSource] = useState(label !== '' ? `label:${label}` : book !== '' ? `book:${book}` : '')
   const [format, setFormat] = useState('vcard')
   const sources = [
-    ...(chosen > 0 ? [{ value: 'ids', label: fill(t('export.chosen'), { n: chosen }) }] : []),
     { value: '', label: fill(t('export.all'), { n: count(t, frame.total) }) },
     ...frame.labels.map((one) => ({ value: `label:${one.name}`, label: fill(t('export.label'), { name: one.name, n: count(t, one.count) }) })),
     ...(frame.books.length > 1 ? frame.books.map((one) => ({ value: `book:${one.id}`, label: fill(t('export.book'), { name: one.name, n: count(t, one.count) }) })) : []),
@@ -43,7 +41,7 @@ function Export({ frame, ids, label, book }: ExchangeData) {
   const run = () => {
     const [kind, ...rest] = source.split(':')
     const value = rest.join(':')
-    void visit('get', withQuery('/export', { format, ids: kind === 'ids' ? ids : '', label: kind === 'label' ? value : '', book: kind === 'book' ? value : '' }))
+    void act.run('post', '/export', { format, label: kind === 'label' ? value : '', book: kind === 'book' ? value : '' })
   }
   return (
     <Section title={t('export')} hint={t('export.hint')}>
@@ -51,7 +49,7 @@ function Export({ frame, ids, label, book }: ExchangeData) {
         <Select label={t('export.what')} value={source} options={sources.slice(0, 500)} onChange={setSource} />
         <Select label={t('export.format')} value={format} options={['vcard', 'google', 'outlook'].map((value) => ({ value, label: t(`format.${value}`) }))} onChange={setFormat} />
         <Row>
-          <Button type="submit" variant="filled">
+          <Button type="submit" variant="filled" disabled={act.busy}>
             {t('export')}
           </Button>
         </Row>
@@ -63,8 +61,8 @@ function Export({ frame, ids, label, book }: ExchangeData) {
 export function Exchange(data: ExchangeData) {
   const t = useT()
   const act = useAct()
-  const here = withQuery('/exchange', { ids: data.ids, label: data.label, book: data.book })
-  const first = data.ids + data.label + data.book !== ''
+  const here = withQuery('/exchange', { label: data.label, book: data.book })
+  const first = data.label + data.book !== ''
   return (
     <Frame title={t('nav.exchange')} frame={data.frame} at="exchange" act={act} here={here} readable>
       <AppHeader title={t('nav.exchange')} />

@@ -1,8 +1,9 @@
-import { AppHeader, Button, List, ListItem, ProgressBar, Row, Section, Text, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { AppHeader, Button, List, ListItem, ProgressBar, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { count, fill, type Texts } from '../shared/format.ts'
 import { listPath } from '../shared/paths.ts'
+import { useSteps } from '../shared/steps.ts'
 import type { FrameData } from '../shared/types.ts'
 
 type Report = { id: number; name: string; book: string; label: string; place: number; total: number; created: number; skipped: number; failed: string[]; step: string; done: boolean }
@@ -19,22 +20,7 @@ export function Importing({ frame, report }: ImportingData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
-  const asked = useRef(-1)
-  const [stopped, stop] = useState(false)
-  const next = async () => {
-    const errors = await visit('post', `/import/${report.id}/next`, undefined, { background: true })
-    if (Object.keys(errors).length > 0) stop(true)
-  }
-  useEffect(() => {
-    if (report.done || stopped || asked.current === report.place) return
-    asked.current = report.place
-    void next()
-  }, [report.place, report.done, stopped])
-  const again = () => {
-    asked.current = report.place
-    stop(false)
-    void next()
-  }
+  const { stopped, again } = useSteps(`/import/${report.id}/next`, report.place, report.done)
   return (
     <Frame title={t('import')} frame={frame} at="exchange" act={act} here={`/import/${report.id}`} readable>
       <AppHeader title={fill(t('import.title'), { name: report.name })} />

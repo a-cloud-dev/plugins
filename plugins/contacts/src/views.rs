@@ -3,6 +3,7 @@ use acloud::serde_json::Value;
 
 use crate::books::Books;
 use crate::deeds::Deeds;
+use crate::exchange::export::State;
 use crate::exchange::import::Report;
 use crate::history;
 use crate::history::{Events, Undo};
@@ -78,7 +79,6 @@ pub struct MergeChosen {
 #[acloud::view]
 pub struct Exchange {
     pub frame: Frame,
-    pub ids: String,
     pub label: String,
     pub book: String,
 }
@@ -92,8 +92,7 @@ pub struct Importing {
 #[acloud::view]
 pub struct Exported {
     pub frame: Frame,
-    pub count: usize,
-    pub format: String,
+    pub state: State,
 }
 
 #[acloud::view]

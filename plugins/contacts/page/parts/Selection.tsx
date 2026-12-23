@@ -8,7 +8,7 @@ import { canWrite, type FrameData, type Query, type Row as Person } from '../sha
 type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void }
 type Opened = 'delete' | null
 
-const EXPORT_BY_ID = 150
+const FORMATS = ['vcard', 'google', 'outlook']
 
 function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | 'rows' | 'ids' | 'act'> & { onClose: () => void }) {
   const t = useT()
@@ -16,7 +16,7 @@ function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | '
   const [marked, mark] = useState<string[]>(frame.labels.map((label) => label.name).filter((name) => known.length > 0 && known.every((row) => row.labels.includes(name))))
   const [fresh, setFresh] = useState<string[]>([])
   const [before] = useState(marked)
-  const names = [...frame.labels.map((label) => label.name), ...fresh]
+  const names = [...fresh, ...frame.labels.map((label) => label.name)]
   const save = async () => {
     const add = marked.filter((name) => !before.includes(name))
     const remove = before.filter((name) => !marked.includes(name))
@@ -32,13 +32,13 @@ function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | '
   return (
     <Popover label={t('nav.labels')} onClose={onClose}>
       <Stack gap={2}>
-        {names.map((name) => (
-          <Checkbox key={name} label={name} checked={marked.includes(name)} onChange={(on) => mark(on ? [...marked, name] : marked.filter((one) => one !== name))} />
-        ))}
-        <NameField key={fresh.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={() => undefined} />
         <Button variant="filled" disabled={act.busy} onPress={() => void save()}>
           {t('apply')}
         </Button>
+        <NameField key={fresh.length} label={t('label.new')} placeholder={t('label.new')} onSave={create} onCancel={() => undefined} />
+        {names.map((name) => (
+          <Checkbox key={name} label={name} checked={marked.includes(name)} onChange={(on) => mark(on ? [...marked, name] : marked.filter((one) => one !== name))} />
+        ))}
       </Stack>
     </Popover>
   )
@@ -63,13 +63,13 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
     const [action, book] = item.split(':', 2)
     if (action === 'delete') return open('delete')
     if (action === 'star' || action === 'unstar') return void act.run('put', '/star', { ids, on: action === 'star' })
-    if (action === 'export') return void visit('get', ids.length > EXPORT_BY_ID ? withQuery('/exchange', { label: query.label, book: query.book }) : withQuery('/exchange', { ids: ids.join(',') }))
+    if (action === 'export') return void act.run('post', '/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
   const items = [
     { id: 'star', label: t('star'), icon: 'star' as const },
     { id: 'unstar', label: t('unstar') },
-    { id: 'export', label: t('export'), icon: 'download' as const },
+    ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
     ...(canMove ? others.flatMap((book) => [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }, { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]) : []),
     { id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true },
   ]

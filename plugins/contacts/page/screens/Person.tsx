@@ -40,7 +40,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
     const [action = '', book = ''] = item.split(':', 2)
     if (action === 'history') onHistory()
     else if (action === 'delete') onDelete()
-    else if (action === 'export') void visit('get', withQuery('/export', { ids: String(person.id), format: 'vcard' }))
+    else if (action === 'export') void act.run('post', '/export', { ids: [person.id], format: 'vcard' })
     else if (action !== 'link') void carry(book, action === 'copy')
   }
   const moves = targets.flatMap((book) => [...(person.can_write ? [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }] : []), { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }])

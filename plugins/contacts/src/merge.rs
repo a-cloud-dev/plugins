@@ -123,11 +123,11 @@ fn shared(mirrors: &[Id]) -> Result<Vec<Shared>> {
 }
 
 fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
-    let rows = shared(&writable(books))?;
+    let mut rows = shared(&writable(books))?;
     let dismissed = dismissed(person)?;
     let mut parents: BTreeMap<Id, Id> = BTreeMap::new();
-    let mut why: BTreeMap<Id, String> = BTreeMap::new();
-    for (key, mut ids) in rows {
+    let mut why: BTreeMap<Id, usize> = BTreeMap::new();
+    for (index, (_, ids)) in rows.iter_mut().enumerate() {
         ids.sort_unstable();
         let near = if dismissed.is_empty() { 1 } else { ids.len() };
         for (at, a) in ids.iter().enumerate() {
@@ -138,8 +138,8 @@ fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
                 let (from, to) = (root(&mut parents, *b), root(&mut parents, *a));
                 parents.insert(from, to);
                 parents.entry(to).or_insert(to);
-                why.entry(*a).or_insert_with(|| key.clone());
-                why.entry(*b).or_insert_with(|| key.clone());
+                why.entry(*a).or_insert(index);
+                why.entry(*b).or_insert(index);
             }
         }
     }
@@ -151,7 +151,10 @@ fn find(books: &Books, person: &str) -> Result<Vec<Found>> {
     }
     let shown = groups.into_values().filter(|ids| ids.len() > 1).map(|ids| {
         let key = ids.iter().filter_map(|id| why.get(id)).min();
-        let (reason, shared) = key.and_then(|key| key.split_once(':')).unwrap_or_default();
+        let key = key.and_then(|index| rows.get(*index));
+        let (reason, shared) = key
+            .and_then(|(key, _)| key.split_once(':'))
+            .unwrap_or_default();
         Found {
             reason: reason.to_owned(),
             shared: shared.to_owned(),

@@ -111,3 +111,11 @@ pub struct NewQuery {
     #[serde(default)]
     pub name: String,
 }
+
+#[data]
+pub struct ExchangeQuery {
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub book: String,
+}

@@ -11,7 +11,7 @@ fn import(kit: &mut Kit, name: &str, text: &str, label: &str) -> Value {
     let Answer::Redirect(path) = kit.post("/import", json!({"label": label})) else {
         panic!("not taken")
     };
-    for _ in 0..20 {
+    for _ in 0..40 {
         let report = kit.props(&path)["report"].clone();
         if report["done"] == true {
             return report;
@@ -21,8 +21,14 @@ fn import(kit: &mut Kit, name: &str, text: &str, label: &str) -> Value {
     panic!("never done")
 }
 
-fn exported(kit: &mut Kit, path: &str) -> String {
-    let Answer::Page(screen) = kit.get(path) else {
+fn exported(kit: &mut Kit, wanted: Value) -> String {
+    let Answer::Redirect(path) = kit.post("/export", wanted) else {
+        panic!("not begun")
+    };
+    while kit.props(&path)["state"]["done"] == false {
+        assert_eq!(kit.post(&format!("{path}/next"), json!({})), Answer::Done);
+    }
+    let Answer::Page(screen) = kit.get(&path) else {
         panic!("no page")
     };
     let acloud::pages::FileSource::Blob(id) = &screen.files[0].source else {
@@ -160,13 +166,13 @@ fn a_table_is_taken_and_given_back() {
                 Ida,Lund,Mobile,0151 1234567,Crew ::: * myContacts\n,,,,\n";
     let report = import(&mut kit, "contacts.csv", text, "");
     assert_eq!(report["created"], 1);
-    let google = exported(&mut kit, "/export?format=google");
+    let google = exported(&mut kit, json!({"format": "google"}));
     assert!(google.contains("Ida,,Lund"), "{google}");
     assert!(google.contains("Mobile,0151 1234567"));
-    let outlook = exported(&mut kit, "/export?format=outlook&label=Crew");
+    let outlook = exported(&mut kit, json!({"format": "outlook", "label": "Crew"}));
     assert!(outlook.contains("0151 1234567"));
     let id = kit.id("Ida Lund");
-    let cards = exported(&mut kit, &format!("/export?ids={id}"));
+    let cards = exported(&mut kit, json!({"ids": [id]}));
     assert_eq!(cards.matches("BEGIN:VCARD").count(), 1);
 }
 
@@ -208,4 +214,44 @@ fn birthdays_are_on_the_home_page_and_for_other_plugins() {
         .map(|one| (one.date.as_str(), one.age))
         .collect();
     assert_eq!(days, [("2026-04-12", Some(46)), ("2026-04-13", None)]);
+}
+
+#[test]
+fn a_large_export_is_made_in_steps_and_loses_nothing() {
+    let mut kit = Kit::start();
+    let mut text = "First Name,E-mail 1 - Value,Phone 1 - Value\r\n".to_owned();
+    for n in 0..2100 {
+        text += &format!("Pia{n:04},pia{n}@example.org,555{n:05}\r\n");
+    }
+    import(&mut kit, "people.csv", &text, "");
+    let last = kit.props("/?page=20")["found"]["rows"][99]["id"].clone();
+    let version = kit.props(&format!("/c/{last}/edit"))["person"]["version"].clone();
+    let more = json!([{"label": "home", "value": "a@example.org"}, {"label": "work", "value": "b@example.org"}]);
+    kit.put(
+        &format!("/c/{last}"),
+        json!({"patch": {"emails": more, "notes": "two\nlines, \"said\""}, "version": version}),
+    );
+    let google = exported(&mut kit, json!({"format": "google"}));
+    let mut rows = csv::Reader::from_reader(google.trim_start_matches('\u{feff}').as_bytes());
+    let head = rows.headers().expect("a head").clone();
+    let at = |name: &str| head.iter().position(|one| one == name).expect("a column");
+    let (mail, second, phone, notes) = (
+        at("E-mail 1 - Value"),
+        at("E-mail 2 - Value"),
+        at("Phone 1 - Value"),
+        at("Notes"),
+    );
+    let all: Vec<csv::StringRecord> = rows.records().map(|row| row.expect("a row")).collect();
+    assert_eq!(all.len(), 2100);
+    assert_eq!(
+        (&all[5][0], &all[5][mail], &all[5][phone]),
+        ("Pia0005", "pia5@example.org", "55500005")
+    );
+    let changed = all.iter().find(|row| !row[second].is_empty()).expect("one");
+    assert_eq!(
+        (&changed[second], &changed[notes]),
+        ("b@example.org", "two\nlines, \"said\"")
+    );
+    let cards = exported(&mut kit, json!({}));
+    assert_eq!(cards.matches("BEGIN:VCARD").count(), 2100);
 }

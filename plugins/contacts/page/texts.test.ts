@@ -23,6 +23,7 @@ const FAMILIES: Record<string, string[]> = {
   'role.': ['view', 'edit', 'manage', 'owner'],
   'party.': ['user', 'group'],
   'format.': ['vcard', 'google', 'outlook'],
+  'format.short.': ['vcard', 'google', 'outlook'],
   'import.why.': ['unreadable', 'nameless', 'group', 'empty', 'invalid'],
   'merge.by.': ['e', 'p', 'n'],
   'colour.': ['blue', 'gray', 'amber', 'indigo', 'green', 'red', 'violet', 'orange', 'teal', 'pink'],
