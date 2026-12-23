@@ -1,4 +1,4 @@
-import { useReducer, useRef } from 'react'
+import { useReducer } from 'react'
 import { BellIcon, DownloadIcon, LogOutIcon, PencilIcon, Trash2Icon, UploadIcon, UserPlusIcon, UsersIcon } from 'lucide-react'
 import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
@@ -8,7 +8,6 @@ import { SideList, type SideEntry } from '@/ui/SideList'
 import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { Dot } from '@/ui/kit/Dot'
 import { calendarsApi } from '../data/calendars'
-import { icsOfCsv } from '../data/csv'
 import type { CalendarInfo } from '../engine/model'
 import { useEnv } from '../state/env'
 import { CalendarManager, type ManageTarget } from './CalendarManager'
@@ -17,6 +16,7 @@ import { CalendarRemindersDialog } from './CalendarRemindersDialog'
 import { MiniMonth } from './MiniMonth'
 import { signalFor } from './palette'
 import { TimeSpent } from './TimeSpent'
+import { useImport } from './useImport'
 import { WorldClock } from './WorldClock'
 
 type Props = {
@@ -32,34 +32,6 @@ type Props = {
 
 type Manage = { target: ManageTarget | null; sharing: CalendarInfo | null; reminding: CalendarInfo | null }
 const mergeManage = (state: Manage, change: Partial<Manage>): Manage => ({ ...state, ...change })
-
-function useImport() {
-  const { t, reload, displayZone } = useEnv()
-  const picker = useRef<HTMLInputElement>(null)
-  const into = useRef<string | null>(null)
-  const start = (id: string) => {
-    into.current = id
-    picker.current?.click()
-  }
-  const take = (file: File) => {
-    const id = into.current
-    if (!id) return
-    const read = async () => {
-      const text = await file.text()
-      const { ics, skipped } = text.includes('BEGIN:VCALENDAR') ? { ics: text, skipped: 0 } : icsOfCsv(text, displayZone)
-      const done = await calendarsApi.importFile(id, ics)
-      return { ...done, skipped: done.skipped + skipped }
-    }
-    read().then(
-      (done) => {
-        reload()
-        notify(t('cal.import.done', { added: done.added, updated: done.updated, skipped: done.skipped }))
-      },
-      () => notifyError(t('cal.import.failed')),
-    )
-  }
-  return { picker, start, take }
-}
 
 export function Sidebar(props: Props) {
   const { t } = useEnv()

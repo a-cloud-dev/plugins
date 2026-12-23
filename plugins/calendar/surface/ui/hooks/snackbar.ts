@@ -11,7 +11,7 @@ export function dismissSnackbar(id?: string | number): void {
 export function notify(message: string, options: Options = {}): void {
   const { action, id, tone = 'neutral', durationMs = action ? 8000 : 5000 } = options
   const settings = { id, duration: durationMs, action: action ? { label: action.label, onClick: action.run } : undefined }
-  if (shown !== null) toast.dismiss(shown)
+  if (shown !== null && shown !== id) toast.dismiss(shown)
   shown = tone === 'error' ? toast.error(message, settings) : toast(message, settings)
 }
 

@@ -24,6 +24,8 @@ export const deCalendar: Record<keyof typeof enCalendar, string> = {
   'cal.import': '.ics- oder .csv-Datei importieren',
   'cal.export': 'Als .ics exportieren',
   'cal.import.done': '{added} neue und {updated} geänderte Termine importiert, {skipped} übersprungen.',
+  'cal.import.running': 'Import läuft, {percent} % fertig',
+  'cal.import.stopped': 'Der Import brach nach {percent} % ab. Was importiert ist, bleibt. Importiere die Datei noch einmal für den Rest.',
   'cal.import.failed': 'Die Datei konnte nicht importiert werden.',
   'cal.mini.previous': 'Voriger Monat',
   'cal.mini.next': 'Nächster Monat',

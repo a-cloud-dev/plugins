@@ -77,6 +77,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Notification by mail, changes per calendar (37242) | 2 | missing | |
 | Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
 | Loading and failing | 1 | unproven | A bar while loading, a notice with a way to try again when it fails, and never "no events" before the answer is there: **B** in three sizes; `surface/app/state/loading.test.ts`. What Google shows was not looked at |
+| Keys stay out of open dialogs | 1 | unproven | Settings, date, new calendar and shortcuts open, then `c` and `m`: nothing happens behind them: **B** |
 | Import and export (37118) | 2 | worse | `.ics` and `.csv` as Google writes it, also with days first; a second import changes instead of doubling, bad rows are counted, zones of Outlook are understood: **B**; `surface/app/data/csv.test.ts`, `tests/files.rs`. No zip of all calendars |
 | Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
 | Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
@@ -114,7 +115,7 @@ Measured again on 2026-12-23 after look and functions came together, on Linux wi
 | Year, 6 requests | 29 ms | 42 ms |
 | Search while typing, 14 requests | 62 ms | 76 ms |
 
-Opening the page until the events stand: 476 to 671 ms, 5 times. Import of the 10,000 events: 46 s, much slower than the 2.4 s on the Mac; why is not looked into yet.
+Opening the page until the events stand: 476 to 671 ms, 5 times. Import of the 10,000 events: 46 s, much slower than the 2.4 s on the Mac; 3,000 events took 6 s, so about 2 ms each, spent in the answers of the server. The page says how far it is.
 
 ### Clicks for the main tasks
 

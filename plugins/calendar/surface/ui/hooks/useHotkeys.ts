@@ -7,6 +7,12 @@ export function isTypingTarget(target: EventTarget | null): boolean {
   return target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)
 }
 
+const COVERS = '[data-slot="dialog-content"], [role="alertdialog"], [role="menu"], [role="listbox"]'
+
+export function isPageCovered(): boolean {
+  return document.querySelector(COVERS) !== null
+}
+
 export function useHotkeys(handler: (event: HotkeyEvent) => void, enabled = true): void {
   const onKey = useEffectEvent(handler)
   useEffect(() => {

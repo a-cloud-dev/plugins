@@ -14,22 +14,59 @@ en = """
 The calendar your phone already syncs with, in the browser.
 
 - Day, week, month, year and agenda, with a second time zone
-- Type "Lunch tomorrow at 12:30" and the event is there
+- Type "Lunch with Ben tomorrow at 12:30" and Ben is invited
 - Move, stretch and undo with the mouse or the keyboard
 - Repeating events, changed once, from here on or all at once
 - Several calendars in their own colours, shared with people and groups
 - Invitations with answers, and a time that suits everybody
+- Bring your events along from an .ics or .csv file
 """
 de = """
 Der Kalender, mit dem dein Telefon schon abgleicht, im Browser.
 
 - Tag, Woche, Monat, Jahr und Terminübersicht, mit zweiter Zeitzone
-- „Mittagessen morgen um 12:30“ schreiben, und der Termin steht
+- „Mittagessen mit Ben morgen um 12:30“ schreiben, und Ben ist eingeladen
 - Verschieben, verlängern und rückgängig machen mit Maus oder Tastatur
 - Wiederkehrende Termine einmal, ab hier oder alle zusammen ändern
 - Mehrere Kalender in eigenen Farben, geteilt mit Personen und Gruppen
 - Einladungen mit Antworten, und eine Zeit, die allen passt
+- Termine aus einer .ics- oder .csv-Datei mitbringen
 """
+
+[[screenshots]]
+file = "assets/screenshots/week.webp"
+
+[screenshots.alt]
+en = 'A week with work, family and sports in their own colours'
+de = 'Eine Woche mit Arbeit, Familie und Sport in eigenen Farben'
+
+[[screenshots]]
+file = "assets/screenshots/create.webp"
+
+[screenshots.alt]
+en = 'Writing "Coffee with Ben at Casa Verde" fills in the place and the guest'
+de = '„Coffee with Ben at Casa Verde“ schreiben, und Ort und Gast sind eingetragen'
+
+[[screenshots]]
+file = "assets/screenshots/month-dark.webp"
+
+[screenshots.alt]
+en = 'The month in dark colours'
+de = 'Der Monat in dunklen Farben'
+
+[[screenshots]]
+file = "assets/screenshots/event.webp"
+
+[screenshots.alt]
+en = 'An event with place, description, notifications and guests'
+de = 'Ein Termin mit Ort, Beschreibung, Benachrichtigungen und Gästen'
+
+[[screenshots]]
+file = "assets/screenshots/phone.webp"
+
+[screenshots.alt]
+en = 'The coming days as a list on a phone'
+de = 'Die nächsten Tage als Liste auf dem Telefon'
 
 [[changelog]]
 version = "3.0.0"

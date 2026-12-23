@@ -11,9 +11,11 @@ export const calendarsApi = {
   remove: (id: string) => call<null>('delete', one(id)),
   leave: (id: string) => call<null>('post', `${one(id)}/leave`),
   show: (id: string, shown: boolean) => call<null>('put', `${one(id)}/shown`, { shown }),
-  importFile: async (id: string, text: string) => {
+  importFile: async (id: string, text: string, onProgress: (percent: number) => void) => {
     let sum: ImportResult = { added: 0, updated: 0, skipped: 0 }
-    for (const part of partsOf(text)) {
+    const parts = partsOf(text)
+    for (const [index, part] of parts.entries()) {
+      onProgress(Math.round((index / parts.length) * 100))
       const done = await call<ImportResult>('post', `${one(id)}/import`, { text: part })
       sum = { added: sum.added + done.added, updated: sum.updated + done.updated, skipped: sum.skipped + done.skipped }
     }

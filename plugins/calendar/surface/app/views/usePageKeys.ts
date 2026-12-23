@@ -1,5 +1,5 @@
 import type { Dispatch } from 'react'
-import { useHotkeys } from '@/ui/hooks/useHotkeys'
+import { isPageCovered, useHotkeys } from '@/ui/hooks/useHotkeys'
 import { draftFromOccurrence } from '../state/editorDraft'
 import type { CalendarEnv } from '../state/env'
 import { stepAnchor, viewOfKey } from '../state/range'
@@ -53,6 +53,7 @@ export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onA
   }
 
   useHotkeys((event) => {
+    if (isPageCovered()) return
     const key = event.key.toLowerCase()
     if ((event.ctrlKey || event.metaKey) && key === 'z') {
       event.preventDefault()

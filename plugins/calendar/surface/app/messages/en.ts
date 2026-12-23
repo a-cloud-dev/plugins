@@ -22,6 +22,8 @@ export const enCalendar = {
   'cal.import': 'Import .ics or .csv file',
   'cal.export': 'Export as .ics',
   'cal.import.done': 'Imported {added} new and {updated} changed events, {skipped} skipped.',
+  'cal.import.running': 'Importing, {percent} % done',
+  'cal.import.stopped': 'The import stopped after {percent} %. What was imported stays. Import the file again to get the rest.',
   'cal.import.failed': 'The file could not be imported.',
   'cal.mini.previous': 'Previous month',
   'cal.mini.next': 'Next month',
