@@ -16,7 +16,6 @@ pub struct Space {
     pub kind: String,
     #[index]
     pub owner: String,
-    pub default_role: Option<i32>,
     pub home_page: Option<i64>,
     pub archived_at: Option<Timestamp>,
     pub created_at: Timestamp,

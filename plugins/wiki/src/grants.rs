@@ -26,8 +26,7 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<GrantRow>> {
     let shares = Space::item(space).shares()?;
     let held: Vec<(Party, Role)> = shares
         .iter()
-        .filter_map(|share| Some((Party::of(&share.grantee), Role::of(&share.actions)?)))
-        .filter(|(party, _)| !party.is_everyone())
+        .filter_map(|share| Some((Party::of(&share.grantee)?, Role::of(&share.actions)?)))
         .collect();
     let parties: Vec<Party> = held.iter().map(|(party, _)| party.clone()).collect();
     let mut rows: Vec<GrantRow> = named(&parties)?
@@ -40,36 +39,37 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<GrantRow>> {
             role,
         })
         .collect();
-    rows.sort_by_key(|row| (std::cmp::Reverse(row.role), row.name.to_lowercase()));
+    rows.sort_by_key(|row| {
+        let is_person = row.kind != EVERYONE;
+        (
+            is_person,
+            std::cmp::Reverse(row.role),
+            row.name.to_lowercase(),
+        )
+    });
     Ok(rows)
 }
 
-fn set_everyone(space: Id, role: Option<Role>) -> Result<()> {
-    let found = Space::get(space)?;
-    if found.kind == "personal" {
-        return Err(refuse(
-            "A personal space belongs to one person",
-            "Ein persönlicher Bereich gehört einer Person",
-        ));
-    }
+fn check_everyone(space: Id, role: Option<Role>) -> Result<()> {
     if role == Some(Role::Admin) {
         return Err(refuse(
             "Not everyone can be an admin",
             "Nicht alle können verwalten",
         ));
     }
-    Space {
-        default_role: role.map(Role::rank),
-        ..found
+    if role.is_some() && Space::get(space)?.kind == "personal" {
+        return Err(refuse(
+            "A personal space belongs to one person",
+            "Ein persönlicher Bereich gehört einer Person",
+        ));
     }
-    .update()?;
     Ok(())
 }
 
 pub fn set(access: &Access, space: Id, input: &GrantInput) -> Result<()> {
     access.require_space(space, Role::Admin)?;
     if input.party.kind == EVERYONE {
-        return set_everyone(space, input.role);
+        check_everyone(space, input.role)?;
     }
     let item = Space::item(space);
     let shares = item.shares()?;

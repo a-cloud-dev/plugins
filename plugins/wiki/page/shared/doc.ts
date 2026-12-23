@@ -28,3 +28,11 @@ const words = (node: Doc): number => (node.type === 'text' ? (node.text ?? '').s
 export const minutes = (doc: Doc | null): number => (doc === null ? 0 : Math.round(words(doc) / 200))
 
 export const isBlank = (doc: Doc | null): boolean => (doc?.content ?? []).every((node) => node.type === 'paragraph' && !(node.content ?? []).some((child) => child.type !== 'text' || (child.text ?? '').trim() !== ''))
+
+const DONE = ['☑', '☒']
+
+export const boxes = (node: Doc | null): boolean[] => {
+  if (node === null) return []
+  const mark = (node.attrs?.list as { text?: string } | null | undefined)?.text ?? ''
+  return [...(mark === '☐' || DONE.includes(mark) ? [DONE.includes(mark)] : []), ...(node.content ?? []).flatMap(boxes)]
+}

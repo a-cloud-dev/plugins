@@ -2,7 +2,7 @@ mod kit;
 
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, text, titles};
+use kit::{Wiki, is_refused, mention, text, titles};
 
 fn person(id: &str) -> Value {
     json!({"kind": "user", "id": id})
@@ -177,4 +177,28 @@ fn comments_are_changed_by_their_author_and_deleted_by_an_admin_too() {
     assert_eq!(wiki.ada().delete(&comment), Answer::Done);
     wiki.grant("TEAM", "user", "2", "none");
     assert_eq!(wiki.ben().delete(&comment), Answer::NotFound);
+}
+
+#[test]
+fn whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("open", json!({"default_role": "view"}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let on = json!({"on": true});
+    wiki.cleo().put("/spaces/OPEN/marks/watch", on);
+    wiki.notified();
+    wiki.ada().publish(page, "Plan", mention(2));
+    let told = [
+        ("mention".to_owned(), vec!["2".to_owned()]),
+        ("changed".to_owned(), vec!["3".to_owned()]),
+    ];
+    assert_eq!(wiki.notified(), told);
+    let entry = page.to_string();
+    assert!(wiki.app.stand_ins().finds("3", &entry));
+    let closed = json!({"party": {"kind": "everyone", "id": ""}, "role": null});
+    assert_eq!(wiki.ada().put("/spaces/OPEN/grants", closed), Answer::Done);
+    assert!(!wiki.app.stand_ins().finds("3", &entry));
+    wiki.publish(page, "Plan", mention(2));
+    assert!(wiki.notified().is_empty());
+    assert_eq!(wiki.cleo().get(&format!("/pages/{page}")), Answer::NotFound);
 }

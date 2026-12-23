@@ -33,6 +33,8 @@ function Details({ space, act }: { space: Space; act: Act }) {
 
 function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Act }) {
   const t = useT()
+  const everyone = grants.find((grant) => grant.kind === 'everyone')
+  const people = grants.filter((grant) => grant !== everyone)
   const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role })
   return (
     <Section title={t('settings.access')} hint={t('settings.access.hint')}>
@@ -44,13 +46,13 @@ function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
             <Select
               label={fill(t('settings.roleFor'), { name: t('people.everyone') })}
               compact
-              value={space.default_role ?? ''}
+              value={everyone?.role ?? ''}
               onChange={(value) => set(EVERYONE, readRole(value))}
               options={ACCESS.map((value) => ({ value, label: value === '' ? t('access.closed') : t(`role.${value}`) }))}
             />
           </Row>
         )}
-        {grants.map((grant) => (
+        {people.map((grant) => (
           <Row key={`${grant.kind}:${grant.id}`} gap={2}>
             <Avatar name={grant.name} showName />
             {grant.kind === 'group' ? <Tag label={t('people.group')} icon="people" /> : null}

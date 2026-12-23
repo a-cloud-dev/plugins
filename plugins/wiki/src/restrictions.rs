@@ -61,6 +61,7 @@ impl Party {
         match self.kind.as_str() {
             "user" => Ok(Grantee::User(self.id.clone())),
             "group" => Ok(Grantee::Group(self.id.clone())),
+            EVERYONE => Ok(Grantee::Everyone),
             _ => Err(refuse(
                 "Pick a person or a group",
                 "Wähle eine Person oder Gruppe",
@@ -68,17 +69,17 @@ impl Party {
         }
     }
 
-    #[allow(unreachable_patterns)]
-    pub fn of(grantee: &Grantee) -> Self {
+    pub fn of(grantee: &Grantee) -> Option<Self> {
         let (kind, id) = match grantee {
-            Grantee::User(id) => ("user", id),
-            Grantee::Group(id) => ("group", id),
-            _ => (EVERYONE, &String::new()),
+            Grantee::User(id) => ("user", id.as_str()),
+            Grantee::Group(id) => ("group", id.as_str()),
+            Grantee::Everyone => (EVERYONE, ""),
+            _ => return None,
         };
-        Self {
+        Some(Self {
             kind: kind.to_owned(),
-            id: id.clone(),
-        }
+            id: id.to_owned(),
+        })
     }
 }
 
@@ -87,16 +88,22 @@ pub fn named(parties: &[Party]) -> Result<Vec<NamedParty>> {
         .iter()
         .map(Party::grantee)
         .collect::<Result<Vec<_>>>()?;
+    let known: Vec<Grantee> = grantees
+        .iter()
+        .filter(|grantee| **grantee != Grantee::Everyone)
+        .cloned()
+        .collect();
     let mut names = Vec::new();
-    for some in grantees.chunks(100) {
+    for some in known.chunks(100) {
         names.extend(acloud::directory::lookup(some)?);
     }
     let shown = parties.iter().zip(&grantees).map(|(party, grantee)| {
         let found = names.iter().find(|name| &name.grantee() == grantee);
+        let unknown = if party.is_everyone() { "" } else { "?" };
         NamedParty {
             kind: party.kind.clone(),
             id: party.id.clone(),
-            name: found.map_or_else(|| "?".to_owned(), |party| party.name.clone()),
+            name: found.map_or_else(|| unknown.to_owned(), |party| party.name.clone()),
         }
     });
     Ok(shown.collect())

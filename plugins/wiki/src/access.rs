@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::to_string;
 use acloud::sharing::{Held, accessible};
 
-use crate::language::{is_german, refuse, speaking};
+use crate::language::{Speaker, refuse};
 use crate::tables::{Restriction, Space, WikiPage};
 
 #[data]
@@ -21,16 +21,6 @@ pub enum Role {
 impl Role {
     pub fn rank(self) -> i32 {
         self as i32
-    }
-
-    pub fn from_rank(rank: i32) -> Option<Self> {
-        match rank {
-            1 => Some(Self::View),
-            2 => Some(Self::Comment),
-            3 => Some(Self::Edit),
-            4 => Some(Self::Admin),
-            _ => None,
-        }
     }
 
     pub fn actions(self) -> &'static [&'static str] {
@@ -109,7 +99,7 @@ macro_rules! may_see {
 }
 
 pub struct Access {
-    pub actor: Actor,
+    pub actor: Speaker,
     roles: BTreeMap<i64, Role>,
     keys: Vec<i64>,
     spaces_text: String,
@@ -136,19 +126,8 @@ impl Access {
                 roles.insert(id, role);
             }
         }
-        let open: Vec<(i64, i32)> = statement(
-            "SELECT id, default_role FROM space WHERE default_role IS NOT NULL ORDER BY id LIMIT 5000",
-        )
-        .rows()?;
-        for (id, rank) in open {
-            let Some(role) = Role::from_rank(rank) else {
-                continue;
-            };
-            let entry = roles.entry(id).or_insert(role);
-            *entry = role.max(*entry);
-        }
         let keys = ids(&accessible("restriction", "view")?);
-        Self::with(me()?, roles, keys)
+        Self::with(Speaker::me()?, roles, keys)
     }
 
     pub fn of_author(id: &str, name: &str, page: &WikiPage) -> Result<Self> {
@@ -174,8 +153,6 @@ impl Access {
                 role = Some(found);
             }
         }
-        let open = Space::get(space)?.default_role;
-        let role = role.max(open.and_then(Role::from_rank));
         let mut keys = Vec::new();
         for guard in guards {
             let holders = Restriction::item(*guard).who_may("view", &person)?;
@@ -183,19 +160,16 @@ impl Access {
                 keys.push(guard.get());
             }
         }
-        let actor = Actor {
+        let actor = Speaker {
             id: id.to_owned(),
             name: name.to_owned(),
             language: None,
-            time_zone: None,
-            is_service: false,
-            is_anonymous: false,
         };
         let roles = role.map(|role| (space.get(), role));
         Self::with(actor, roles.into_iter().collect(), keys)
     }
 
-    fn with(actor: Actor, roles: BTreeMap<i64, Role>, keys: Vec<i64>) -> Result<Self> {
+    fn with(actor: Speaker, roles: BTreeMap<i64, Role>, keys: Vec<i64>) -> Result<Self> {
         let admin: Vec<i64> = roles
             .iter()
             .filter(|(_, role)| **role == Role::Admin)
@@ -216,12 +190,12 @@ impl Access {
     }
 
     pub fn speaking(mut self, language: &str) -> Self {
-        self.actor = speaking(self.actor, language);
+        self.actor = self.actor.speaking(language);
         self
     }
 
     pub fn german(&self) -> bool {
-        is_german(&self.actor)
+        self.actor.is_german()
     }
 
     pub fn ask(&self, text: &'static str) -> acloud::db::Statement {

@@ -16,7 +16,6 @@ export type Space = {
   personal: boolean
   archived: boolean
   home: number | null
-  default_role: Role | null
   role: Role
   starred: boolean
   watching: boolean

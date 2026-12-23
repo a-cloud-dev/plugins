@@ -126,9 +126,6 @@ pub fn changed(access: &Access, space: Id, without: Id, limit: i64) -> Result<Ve
 
 pub fn keepers(space: Id) -> Result<Vec<String>> {
     let item = Space::item(space);
-    if !item.can("view")? {
-        return Ok(Vec::new());
-    }
     let rows: Vec<(String,)> = statement(
         "SELECT owner FROM (
              SELECT owner, 0 AS place FROM space WHERE id = $1

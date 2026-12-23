@@ -2,7 +2,7 @@ use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::access::{Access, Role};
-use crate::language::refuse;
+use crate::language::{Speaker, refuse};
 use crate::starters::{Starter, starter_pages};
 use crate::tables::{NewSpace, Space, WikiPage};
 use crate::{index, jobs, pages};
@@ -93,7 +93,7 @@ fn key_is_taken(key: &str) -> Result<bool> {
     Ok(Space::query().filter(Space::KEY.eq(key)).count()? > 0)
 }
 
-pub fn create(actor: &Actor, input: &SpaceInput) -> Result<Space> {
+pub fn create(actor: &Speaker, input: &SpaceInput) -> Result<Space> {
     check(input)?;
     let key = clean_key(&input.key)?;
     if key_is_taken(&key)? {
@@ -110,15 +110,14 @@ pub fn create(actor: &Actor, input: &SpaceInput) -> Result<Space> {
         colour: clean_colour(&input.colour)?,
         kind: "team".to_owned(),
         owner: actor.id.clone(),
-        default_role: input.default_role.map(Role::rank),
         home_page: None,
         archived_at: None,
         created_at: Timestamp::now(),
     })?;
-    finish(actor, space, input.starter)
+    finish(actor, space, input.starter, input.default_role)
 }
 
-pub fn personal(actor: &Actor) -> Result<Space> {
+pub fn personal(actor: &Speaker) -> Result<Space> {
     let key = format!("~{}", actor.id);
     let existing = Space::query().filter(Space::KEY.eq(key.clone())).first()?;
     if let Some(space) = existing {
@@ -132,18 +131,24 @@ pub fn personal(actor: &Actor) -> Result<Space> {
         colour: "#5f6368".to_owned(),
         kind: "personal".to_owned(),
         owner: actor.id.clone(),
-        default_role: None,
         home_page: None,
         archived_at: None,
         created_at: Timestamp::now(),
     })?;
-    finish(actor, space, Starter::Blank)
+    finish(actor, space, Starter::Blank, None)
 }
 
-fn finish(actor: &Actor, space: Space, starter: Starter) -> Result<Space> {
-    let german = crate::language::is_german(actor);
+fn finish(
+    actor: &Speaker,
+    space: Space,
+    starter: Starter,
+    everyone: Option<Role>,
+) -> Result<Space> {
+    let german = actor.is_german();
     let owner = Grantee::User(actor.id.clone());
-    Space::item(space.id).register_shared(&[(owner, Role::Admin.actions())])?;
+    let mut shares = vec![(owner, Role::Admin.actions())];
+    shares.extend(everyone.map(|role| (Grantee::Everyone, role.actions())));
+    Space::item(space.id).register_shared(&shares)?;
     let mut home = None;
     let mut made = Vec::new();
     for page in starter_pages(starter, german) {

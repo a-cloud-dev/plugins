@@ -1,4 +1,4 @@
-import { AppHeader, Button, Empty, List, ListItem, RichText, Row, Section, Spacer, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { AppHeader, Button, Diff, Empty, List, ListItem, Row, Section, Spacer, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { changes } from '../shared/changes.ts'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
@@ -23,7 +23,17 @@ function Compared({ compared }: { compared: NonNullable<HistoryData['compared']>
   const title = fill(t('history.compared'), { from: compared.from, to: compared.to })
   return (
     <Section title={title}>
-      {compared.lines.length > 0 ? <RichText label={title} value={changes(compared.lines, (count) => fill(t('history.skipped'), { count }))} readOnly /> : <Empty title={t('history.same')} />}
+      {compared.lines.length === 0 ? <Empty title={t('history.same')} /> : null}
+      <Stack gap={2}>
+        {changes(compared.lines).map((line, at) => {
+          if (line.kind === 'changed') return <Diff key={at} label={t('history.changed')} before={line.before} after={line.after} />
+          return (
+            <Text key={at} size="small" tone="muted">
+              {line.kind === 'skipped' ? fill(t('history.skipped'), { count: line.after }) : line.after}
+            </Text>
+          )
+        })}
+      </Stack>
     </Section>
   )
 }

@@ -7,10 +7,13 @@ use acloud::serde_json::json;
 use crate::access::{Access, Role};
 use crate::index;
 use crate::names::{Names, PersonRef};
+use crate::tables::Space;
 use crate::views::Backlink;
 
 const MOST_HITS: i64 = 50;
 const TERMS: usize = 6;
+const FEW: usize = 10;
+const OTHER_FORMS: u32 = 20;
 const MOST_EDITORS: i64 = 100;
 
 #[data]
@@ -96,11 +99,14 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
     if words.is_empty() && !(has_filter && filter.q.trim().is_empty()) {
         return Ok(Vec::new());
     }
-    let rows = if words.is_empty() {
+    let mut rows = if words.is_empty() {
         by_filter(access, filter)?
     } else {
         by_words(access, filter, &words)?
     };
+    if !words.is_empty() && filter.titles.is_empty() && rows.len() < FEW {
+        rows.extend(by_forms(access, filter, &rows)?);
+    }
     let names = Names::of(rows.iter().filter_map(|row| row.6.as_ref()))?;
     let shown = rows.into_iter().map(|row| Hit {
         id: row.0,
@@ -182,6 +188,38 @@ fn by_filter(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
         " ORDER BY p.edited_at DESC, p.id LIMIT $10"
     ));
     narrowed(query, access, filter).rows()
+}
+
+fn by_forms(access: &Access, filter: &Filter, known: &[Row]) -> Result<Vec<Row>> {
+    let about = known_space(filter)?;
+    let ids: Vec<i64> = acloud::search::find(&filter.q, about.as_ref(), OTHER_FORMS)?
+        .iter()
+        .filter_map(|hit| hit.id.parse().ok())
+        .filter(|id| known.iter().all(|row| row.0.get() != *id))
+        .collect();
+    if ids.is_empty() {
+        return Ok(Vec::new());
+    }
+    let query = access.ask(crate::visible_with!(
+        below!(),
+        " SELECT p.id, p.title, p.emoji, s.name, NULL::text, p.excerpt, p.editor, p.edited_at, 0
+          FROM jsonb_array_elements_text($11::jsonb) WITH ORDINALITY AS wanted(id, place)
+          JOIN wiki_page p ON p.id = wanted.id::bigint JOIN space s ON s.id = p.space WHERE ",
+        wanted!(),
+        crate::may_see!(),
+        " ORDER BY wanted.place LIMIT $10"
+    ));
+    narrowed(query, access, filter)
+        .bind(Json(json!(ids)))
+        .rows()
+}
+
+fn known_space(filter: &Filter) -> Result<Option<Subject>> {
+    let Some(key) = present(&filter.space) else {
+        return Ok(None);
+    };
+    let found = Space::query().filter(Space::KEY.eq(key)).first()?;
+    Ok(found.map(|space| Subject::new("space", space.id)))
 }
 
 fn narrowed(query: Statement, access: &Access, filter: &Filter) -> Statement {

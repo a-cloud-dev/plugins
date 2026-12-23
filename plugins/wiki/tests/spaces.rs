@@ -118,11 +118,8 @@ fn the_home_page_shows_the_space_its_changes_and_who_looks_after_it() {
     assert_eq!(shown["banner"], true);
     assert_eq!(titles(&shown["children"]), ["Plan"]);
     assert_eq!(shown["home"]["description"], "Cranes and ropes");
-    assert_eq!(shown["home"]["keepers"], json!([]));
+    assert_eq!(shown["home"]["keepers"], json!(["Ada Berg"]));
     assert_eq!(titles(&shown["home"]["changed"]), ["Plan"]);
-    wiki.ada().grant("TEAM", "user", "2", "view");
-    let granted = wiki.ben().props(&format!("/pages/{home}"));
-    assert_eq!(granted["home"]["keepers"], json!(["Ada Berg"]));
     let plain = wiki.ada().props(&format!("/pages/{page}"));
     assert_eq!(
         (&plain["home"], &plain["banner"]),

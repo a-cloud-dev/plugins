@@ -1,6 +1,6 @@
 {
-  "migration": 4,
-  "floor": 0,
+  "migration": 5,
+  "floor": 5,
   "tables": [
     {
       "name": "attachment",
@@ -672,14 +672,6 @@
           "nullable": false,
           "unique": false,
           "index": true,
-          "references": null
-        },
-        {
-          "name": "default_role",
-          "type": "i32",
-          "nullable": true,
-          "unique": false,
-          "index": false,
           "references": null
         },
         {

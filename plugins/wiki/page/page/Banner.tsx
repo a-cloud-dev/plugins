@@ -1,12 +1,12 @@
-import { Image, List, ListItem, Row, Section, Stack, Avatar, useT } from '@a-cloud/ui'
+import { Banner, List, ListItem, Row, Section, Stack, Avatar, useT } from '@a-cloud/ui'
 import { when } from '../shared/format.ts'
 import type { Attachment, PageInfo, SpaceHome } from '../shared/types.ts'
 
-export function Banner({ page, attachments, drawn }: { page: PageInfo; attachments: Attachment[]; drawn: boolean }) {
+export function Cover({ page, attachments, drawn }: { page: PageInfo; attachments: Attachment[]; drawn: boolean }) {
   const t = useT()
   const own = attachments.find((one) => page.cover === `attachment:${one.id}`)
-  if (own) return <Image file={`picture-${own.id}`} alt={t('look.cover')} />
-  return drawn ? <Image file="banner" alt="" /> : null
+  if (own) return <Banner file={`picture-${own.id}`} alt={t('look.cover')} />
+  return drawn ? <Banner file="banner" /> : null
 }
 
 export function AboutSpace({ home }: { home: SpaceHome }) {

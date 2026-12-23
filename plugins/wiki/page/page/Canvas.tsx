@@ -4,17 +4,17 @@ import type { Picture } from '../shared/types.ts'
 import { useMentions } from '../shared/people.ts'
 
 type Text = { title: string; doc: Doc }
-type Props = Text & { images: Picture[]; onChange: (changes: Partial<Text>) => void; onFile: (file: string) => void }
+type Props = Text & { emoji: string; images: Picture[]; onChange: (changes: Partial<Text>) => void; onFile: (file: string) => void }
 
 const MOST_TITLE = 250
 
-export function Canvas({ title, doc, images, onChange, onFile }: Props) {
+export function Canvas({ title, emoji, doc, images, onChange, onFile }: Props) {
   const t = useT()
   const mentions = useMentions()
   const [fresh] = useState(title === '')
   return (
     <>
-      <TitleField label={t('page.title')} placeholder={t('page.title.placeholder')} value={title} autoFocus={fresh} onChange={(next) => onChange({ title: next.slice(0, MOST_TITLE) })} />
+      <TitleField label={t('page.title')} placeholder={t('page.title.placeholder')} value={title} mark={emoji || undefined} autoFocus={fresh} onChange={(next) => onChange({ title: next.slice(0, MOST_TITLE) })} />
       <RichText
         label={t('edit.canvas')}
         placeholder={t('edit.placeholder')}

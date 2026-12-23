@@ -131,6 +131,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
   return (
     <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} readable>
       <AppHeader title={headOf(frame)}>
+        <Path frame={frame} />
         <Spacer />
         <Status text={text} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
@@ -154,8 +155,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
           {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
         </Text>
       ))}
-      <Path frame={frame} />
-      <Canvas title={text.title} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
+      <Canvas title={text.title} emoji={frame.tree.find((node) => node.id === id)?.emoji ?? ''} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
       {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
       {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={() => setAsking(null)} /> : null}
       {asking === 'link' ? <LinkDialog id={id} onPick={link} onClose={() => setAsking(null)} /> : null}

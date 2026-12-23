@@ -1,7 +1,7 @@
 use acloud::blobs::Blob;
-use acloud::pages::{Answer, Picture, Presentation, show};
+use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
-use acloud::serde_json::Value;
+use acloud::serde_json::{Value, from_value, json};
 
 use crate::access::{Access, Role};
 use crate::attachments::{self, AttachmentRow};
@@ -83,7 +83,7 @@ pub struct WikiPageView {
     pub frame: Frame,
     pub page: PageInfo,
     pub doc: Value,
-    pub images: Vec<Picture>,
+    pub images: Vec<ShownPicture>,
     pub children: Vec<Node>,
     pub labels: Vec<String>,
     pub commenting: bool,
@@ -102,7 +102,7 @@ pub struct EditPage {
     pub id: Id,
     pub draft: DraftView,
     pub published: bool,
-    pub images: Vec<Picture>,
+    pub images: Vec<ShownPicture>,
     pub others: Vec<OtherDraft>,
 }
 
@@ -187,30 +187,27 @@ pub struct ExportFiles {
     pub html: String,
 }
 
-fn blob_of(one: &Attachment) -> Blob {
-    Blob {
-        id: one.blob.clone(),
-        name: one.name.clone(),
-        media_type: one.media_type.clone(),
-        size: u64::try_from(one.size).unwrap_or_default(),
-    }
+fn blob_of(one: &Attachment) -> Result<Blob> {
+    let held =
+        json!({"id": one.blob, "name": one.name, "media_type": one.media_type, "size": one.size});
+    Ok(from_value(held)?)
 }
 
-pub fn pictures(held: &[Attachment]) -> Vec<Picture> {
+pub fn pictures(held: &[Attachment]) -> Vec<ShownPicture> {
     let pictures = held
         .iter()
         .filter(|one| attachments::is_picture(&one.media_type));
     pictures
-        .map(|one| Picture {
+        .map(|one| ShownPicture {
             src: format!("{UPLOAD}{}", one.blob),
             file: format!("picture-{}", one.id),
         })
         .collect()
 }
 
-pub fn with_files(mut answer: Answer, held: &[Attachment], downloads: bool) -> Answer {
+pub fn with_files(mut answer: Answer, held: &[Attachment], downloads: bool) -> Result<Answer> {
     for one in held {
-        let blob = blob_of(one);
+        let blob = blob_of(one)?;
         if attachments::is_picture(&one.media_type) {
             answer = answer.file(&format!("picture-{}", one.id), &blob, Presentation::Inline);
         }
@@ -218,7 +215,7 @@ pub fn with_files(mut answer: Answer, held: &[Attachment], downloads: bool) -> A
             answer = answer.file(&format!("file-{}", one.id), &blob, Presentation::Download);
         }
     }
-    answer
+    Ok(answer)
 }
 
 fn info(
@@ -319,7 +316,7 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
         commenting: comments,
         frame,
     })?;
-    let mut answer = with_files(answer, &held, true);
+    let mut answer = with_files(answer, &held, true)?;
     if let Some(banner) = banner {
         answer = answer.file("banner", &banner, Presentation::Inline);
     }
@@ -345,7 +342,7 @@ pub fn edit(access: &Access, id: Id) -> Result<Answer> {
             })
             .collect(),
     })?;
-    Ok(with_files(answer, &held, false))
+    with_files(answer, &held, false)
 }
 
 pub fn found_pictures(held: &[Attachment], doc: &Value) -> Vec<ShownPicture> {
@@ -353,9 +350,5 @@ pub fn found_pictures(held: &[Attachment], doc: &Value) -> Vec<ShownPicture> {
     pictures(held)
         .into_iter()
         .filter(|one| used.iter().any(|blob| one.src.ends_with(blob.as_str())))
-        .map(|one| ShownPicture {
-            src: one.src,
-            file: one.file,
-        })
         .collect()
 }

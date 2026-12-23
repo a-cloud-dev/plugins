@@ -18,7 +18,6 @@ pub struct SpaceView {
     pub personal: bool,
     pub archived: bool,
     pub home: Option<Id>,
-    pub default_role: Option<Role>,
     pub role: Role,
     pub starred: bool,
     pub watching: bool,
@@ -50,7 +49,6 @@ type Row = (
     String,
     bool,
     Option<i64>,
-    Option<i32>,
     bool,
     bool,
     i64,
@@ -68,17 +66,16 @@ fn view(access: &Access, row: Row) -> Option<SpaceView> {
         personal: row.6 == "personal",
         archived: row.7,
         home: row.8.map(Id::from),
-        default_role: row.9.and_then(Role::from_rank),
-        starred: row.10,
-        watching: row.11,
-        pages: row.12,
+        starred: row.9,
+        watching: row.10,
+        pages: row.11,
     })
 }
 
 macro_rules! space_row {
     ($description:literal) => {
         concat!("SELECT s.id, s.key, s.name, ", $description, ", s.emoji, s.colour, s.kind, s.archived_at IS NOT NULL,
-                s.home_page, s.default_role,
+                s.home_page,
                 EXISTS (SELECT 1 FROM space_mark m WHERE m.space = s.id AND m.person = $1 AND m.kind = 'star') AS starred,
                 EXISTS (SELECT 1 FROM space_mark m WHERE m.space = s.id AND m.person = $1 AND m.kind = 'watch'),
                 0::bigint

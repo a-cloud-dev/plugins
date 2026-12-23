@@ -1,9 +1,15 @@
 import { expect, test } from 'vitest'
 import { changes } from './shared/changes.ts'
 
-test('a changed line marks what came and what went, and not by colour alone', () => {
-  const doc = changes([{ kind: 'changed', parts: [{ kind: 'same', text: 'Pier ' }, { kind: 'removed', text: '2' }, { kind: 'added', text: '3' }] }, { kind: 'skipped', parts: [{ kind: 'skipped', text: '4' }] }], (count) => `${count} more`)
-  const [line, rest] = doc.content ?? []
-  expect(line?.content?.map((part) => [part.text, part.marks?.[0]?.type])).toEqual([['Pier ', 'textStyle'], ['2', 'strike'], ['3', 'underline']])
-  expect(rest?.content?.[0]?.text).toBe('4 more')
+test('a changed line is given as it was and as it is', () => {
+  const lines = changes([
+    { kind: 'changed', parts: [{ kind: 'same', text: 'Pier ' }, { kind: 'removed', text: '2' }, { kind: 'added', text: '3' }] },
+    { kind: 'skipped', parts: [{ kind: 'skipped', text: '4' }] },
+    { kind: 'same', parts: [{ kind: 'same', text: 'Rope' }] },
+  ])
+  expect(lines).toEqual([
+    { kind: 'changed', before: 'Pier 2', after: 'Pier 3' },
+    { kind: 'skipped', before: '4', after: '4' },
+    { kind: 'same', before: 'Rope', after: 'Rope' },
+  ])
 })

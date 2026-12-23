@@ -1,7 +1,7 @@
 import { AppHeader, Button, Callout, Hotkey, IconButton, Menu, Spacer, useT, useVisit } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
-import { headOf } from '../shared/Path.tsx'
+import { headOf, Path } from '../shared/Path.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
 export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | null
@@ -52,11 +52,10 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
   }
   return (
     <AppHeader title={headOf(frame)}>
+      <Path frame={frame} />
       <Spacer />
       {panel ? null : (
-        <Button variant="text" onPress={onComments}>
-          {comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })}
-        </Button>
+        <IconButton icon="comment" label={comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })} count={comments} onPress={onComments} />
       )}
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
       {canEdit ? <Button onPress={edit}>{t('page.edit')}</Button> : null}

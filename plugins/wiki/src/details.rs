@@ -58,7 +58,7 @@ pub fn history(
         shown,
         compared,
     })?;
-    Ok(views::with_files(answer, &held, false))
+    views::with_files(answer, &held, false)
 }
 
 fn answer(

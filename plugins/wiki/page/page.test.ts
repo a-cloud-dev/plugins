@@ -2,7 +2,7 @@ import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { offered } from './page/Templates.tsx'
-import { minutes, paragraph, text } from './shared/doc.ts'
+import { boxes, minutes, paragraph, text } from './shared/doc.ts'
 import type { TemplateRow } from './shared/types.ts'
 
 test('starts', async () => {
@@ -23,4 +23,10 @@ test('reading time counts the words of all blocks', () => {
   const long = { type: 'doc', content: [paragraph(text('one two '.repeat(200))), paragraph(text('three '.repeat(200)))] }
   expect(minutes(long)).toBe(3)
   expect(minutes(null)).toBe(0)
+})
+
+test('the boxes of a checklist are counted in their order', () => {
+  const item = (mark: string) => ({ ...paragraph(text('x')), attrs: { list: { text: mark } } })
+  expect(boxes({ type: 'doc', content: [item('☐'), paragraph(text('y')), item('•'), { type: 'quote', content: [item('☑')] }] })).toEqual([false, true])
+  expect(boxes(null)).toEqual([])
 })

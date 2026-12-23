@@ -1,18 +1,17 @@
-import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Look } from '../dialogs/Look.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
 import { SaveTemplate } from '../dialogs/SaveTemplate.tsx'
-import { AboutSpace, Banner } from '../page/Banner.tsx'
+import { AboutSpace, Cover } from '../page/Banner.tsx'
 import { Comments } from '../page/Comments.tsx'
 import { Content } from '../page/Content.tsx'
 import { Attachments, Backlinks, Labels } from '../page/Extras.tsx'
 import { Gone, Header, type Tool } from '../page/Header.tsx'
 import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
-import { fill, named, when } from '../shared/format.ts'
+import { fill, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { Path } from '../shared/Path.tsx'
 import { reaches, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
@@ -73,18 +72,21 @@ export function WikiPage(data: WikiPageData) {
   const canComment = live && reaches(page.role, 'comment')
   const open = comments.filter((one) => one.parent === null && one.resolved_at === null).length
   const close = () => setTool(null)
+  const waiting = useRef<Promise<unknown>>(Promise.resolve())
+  const tick = (item: number, done: boolean) => {
+    waiting.current = waiting.current.then(() => act.run('put', `/pages/${page.id}/tick`, { version: page.version, item, done }))
+  }
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} readable={!wide && data.home === null}>
       <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => setPanel(!panel)} />
       <Gone page={page} act={act} />
-      <Banner page={page} attachments={attachments} drawn={data.banner} />
-      <Path frame={frame} />
-      <TitleField label={t('page.title')} value={named(page.emoji, page.title || t('untitled'))} readOnly />
+      <Cover page={page} attachments={attachments} drawn={data.banner} />
+      <TitleField label={t('page.title')} value={page.title || t('untitled')} mark={page.emoji || undefined} readOnly />
       {data.home && data.home.description !== '' ? <Text size="large">{data.home.description}</Text> : null}
       <Byline page={page} doc={doc} />
       <Stack gap={6} aside={data.home !== null}>
-        <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} />
+        <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} onTick={canEdit && page.version > 0 ? tick : undefined} />
         {data.home ? <AboutSpace home={data.home} /> : null}
       </Stack>
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />

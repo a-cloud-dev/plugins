@@ -9,7 +9,7 @@ mod handlers {
     use crate::frame::{self, Frame};
     use crate::grants::{self, GrantInput};
     use crate::inputs::*;
-    use crate::language::speaking;
+    use crate::language::Speaker;
     use crate::moves::{CopyInput, MoveInput};
     use crate::pages::PageInput;
     use crate::restrictions::{self, RestrictionInput};
@@ -51,13 +51,13 @@ mod handlers {
 
     #[post("/spaces")]
     fn create_space(input: Json<SpaceInput>) -> Result<Answer> {
-        let space = spaces::create(&speaking(me()?, &input.language), &input)?;
+        let space = spaces::create(&Speaker::me()?.speaking(&input.language), &input)?;
         Ok(redirect(format!("/spaces/{}", space.key)))
     }
 
     #[post("/personal")]
     fn personal_space(spoken: Json<Spoken>) -> Result<Answer> {
-        let space = spaces::personal(&speaking(me()?, &spoken.language))?;
+        let space = spaces::personal(&Speaker::me()?.speaking(&spoken.language))?;
         Ok(redirect(format!("/spaces/{}", space.key)))
     }
 
