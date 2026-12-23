@@ -179,3 +179,24 @@ fn a_line_break_in_a_justified_paragraph_is_not_refused() {
         .collect();
     assert_eq!(all.join("\n"), broken);
 }
+
+#[test]
+fn a_paragraph_of_mixed_letters_keeps_its_words_and_its_column() {
+    let example = include_bytes!("../../../docs/examples/mixed-letters.pdf");
+    let mut desk = desk(example.to_vec());
+    let of = |found: &[Value], words: &str| {
+        let holds = |block: &&Value| block["text"].as_str().unwrap().contains(words);
+        found.iter().find(holds).unwrap().clone()
+    };
+    let before = of(&blocks(&mut desk), "storm in October");
+    let longer = format!("Since the new year: {}", before["text"].as_str().unwrap());
+    act(
+        &mut desk,
+        json!({ "on": "content", "do": "text", "page": 0, "block": before["block"], "text": longer }),
+    );
+    let after = of(&blocks(&mut again(&desk)), "storm in October");
+
+    let wide = |block: &Value| block["box"][2].as_f64().unwrap();
+    assert_eq!(after["text"], longer);
+    assert!(wide(&after) < wide(&before) + 2.0, "{after:#?}");
+}

@@ -1,15 +1,13 @@
 # Status
 
-**Now:** the four points of the review of 19:15 are mended, please walk them again: words are kept however a field goes away, a paragraph flows on in one box, organising comes back to the page one was at, a phone shows one sheet at a time. Found on the way: on a phone the lower bar lay below the screen; leaving did not wait for a save under way. Left as it is: a justified paragraph with mixed fonts becomes ragged when changed (the engine cannot do it), and a ragged one can get a little narrower when the file is opened anew.
+**Now:** all four points of the review of 20:45 are done, please walk them: slower saving is out; the lines "not tried", 500 pages and the keyboard are in the score card; the mixed paragraph stands there as "worse" with an example file.
 
-**Pair:** server `7d7c1397`, SDK `8e4924b` (0.65.3). The slower saving is out again: 55 saves in a row, none refused. Not seen yet: the new web part of a.cloud (its package `minimatch@11.0.22` is younger than a day, pnpm here takes it from 20:39 UTC on).
+**Two people in one file:** the first one to save wins. The other is told at once ("Changed by someone else"), goes on writing, and keeps everything as a copy with one click: both texts were in the two files afterwards. Mended: Download would have given the file without the unsaved changes, now it says so first. Leaving warns once. Not there: putting both changes together, and seeing that someone else has the file open.
 
-**Next:** `download(name, blob)` for exports and the new folder picker with the next pair. Known gaps: reading text in scans, checking certificates, mentions in comments, accessibility check of a file.
+**Mended by the keyboard walk:** Escape threw away what was written on the page, Ctrl+Enter did nothing. Both now keep it.
 
-**Found in a.cloud, most urgent first** (`CORE-REQUESTS.md`)
+**Pair:** server `7d7c1397`, SDK `8e4924b` (0.65.3), the new web part walked: opening, writing, saving, conflict, download, search, keyboard.
 
-- 1b: the picker for a folder is empty until one types, and "My files" is not in it.
+**Next:** `download(name, blob)` and the new folder picker with the next pair (`CORE-REQUESTS.md` 1b: empty until one types; a refused folder is therefore tried only up to the picker). Known gaps: reading text in scans, checking certificates, mentions in comments, accessibility check of a file.
 
-**Questions**
-
-None. When a folder is refused, PDF now says so and opens the picker again; tried only up to the picker, because no folder can be chosen in it yet (1b).
+**Questions:** none.
