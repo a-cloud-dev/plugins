@@ -1,0 +1,62 @@
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Engine } from '../core/engine.ts'
+import type { OpenFile } from '../core/file.ts'
+import { Saving } from '../core/saving.ts'
+import type { Step } from '../ui/Opening.tsx'
+import { WordSession, type Request } from './session.ts'
+
+export type Opened = { session: WordSession; saving: Saving; turn: number }
+
+type Held = { step: Step; reason: string | null; opened: Opened | null }
+
+const PASSWORD = /password/i
+const WRONG = /wrong|incorrect/i
+
+export function useOpened(surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }) {
+  const [held, setHeld] = useState<Held>({ step: 'loading', reason: null, opened: null })
+  const bytes = useRef<ArrayBuffer | null>(null)
+  const turn = useRef(0)
+  const kept = async (session: WordSession) => {
+    const content = await session.engine.call<Uint8Array<ArrayBuffer>>('save', file.name)
+    bytes.current = content.buffer
+    return content
+  }
+  const open = useCallback(
+    async (password?: string) => {
+      let ready = false
+      const engine = await Engine.start('word', surface.assets, () => void (ready && open(password)))
+      const session = new WordSession(engine, (request) => requests.current(request))
+      setHeld({ step: 'reading', reason: null, opened: null })
+      try {
+        await session.open(file.name, (bytes.current ?? new ArrayBuffer(0)).slice(0), password)
+      } catch (cause) {
+        engine.stop()
+        const reason = cause instanceof Error ? cause.message : String(cause)
+        if (PASSWORD.test(reason)) return setHeld({ step: 'password', reason: WRONG.test(reason) && password ? 'wrong' : null, opened: null })
+        return setHeld({ step: 'failed', reason, opened: null })
+      }
+      const saving = new Saving(surface, { name: file.name, bytes: () => kept(session) }, file.writable)
+      ready = true
+      let revision = session.store.get().view.revision
+      session.onView((view) => {
+        if (view.revision === revision) return
+        revision = view.revision
+        saving.changed()
+      })
+      turn.current += 1
+      setHeld({ step: 'reading', reason: null, opened: { session, saving, turn: turn.current } })
+    },
+    [surface, file.name, file.writable, requests],
+  )
+  useEffect(() => {
+    surface
+      .read('content')
+      .then((content) => {
+        bytes.current = content
+        return open()
+      })
+      .catch((cause: unknown) => setHeld({ step: 'failed', reason: cause instanceof Error ? cause.message : String(cause), opened: null }))
+  }, [])
+  return { ...held, tryPassword: (password: string) => void open(password) }
+}

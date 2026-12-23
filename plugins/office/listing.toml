@@ -1,0 +1,48 @@
+category = "productivity"
+icon = "assets/icon.svg"
+
+[names]
+en = "Office"
+de = "Office"
+
+[summaries]
+en = "Write documents next to your files, in the arrangement you know."
+de = "Dokumente schreiben, direkt bei deinen Dateien und in gewohnter Anordnung."
+
+[descriptions]
+en = """
+Open and write Word documents where your files are. Styles, lists, tables, pictures, headers and footers, footnotes and tables of contents stand where you expect them.
+
+Comment on a passage, follow the changes of others, accept or reject them, and check the spelling. Every change is saved by itself; if somebody else changed the file meanwhile, nothing is overwritten and you can keep your version as a copy.
+
+Start from a template, print, or export as PDF, OpenDocument, web page or text. The document never leaves your cloud.
+"""
+de = """
+Öffne und schreibe Word-Dokumente dort, wo deine Dateien liegen. Formatvorlagen, Listen, Tabellen, Bilder, Kopf- und Fußzeilen, Fußnoten und Inhaltsverzeichnisse stehen da, wo du sie erwartest.
+
+Kommentiere eine Stelle, verfolge die Änderungen anderer, nimm sie an oder lehne sie ab und prüfe die Rechtschreibung. Jede Änderung wird von selbst gespeichert. Hat inzwischen jemand anderes die Datei geändert, wird nichts überschrieben, und du kannst deine Fassung als Kopie behalten.
+
+Beginne mit einer Vorlage, drucke oder exportiere als PDF, OpenDocument, Webseite oder Text. Das Dokument verlässt deine Cloud nie.
+"""
+
+[[screenshots]]
+file = "assets/document.webp"
+
+[screenshots.alt]
+en = "A report with a table and a chosen picture, above it the ribbon with the tab for pictures"
+de = "Ein Bericht mit einer Tabelle und einem ausgewählten Bild, darüber das Menüband mit der Registerkarte für Bilder"
+
+[[screenshots]]
+file = "assets/table.webp"
+
+[screenshots.alt]
+en = "A table in a report, in dark colours, above it the ribbon with the tab for tables"
+de = "Eine Tabelle in einem Bericht in dunklen Farben, darüber das Menüband mit der Registerkarte für Tabellen"
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Documents: open, write, comment, follow changes, print and export."]
+de = ["Dokumente: öffnen, schreiben, kommentieren, Änderungen verfolgen, drucken und exportieren."]

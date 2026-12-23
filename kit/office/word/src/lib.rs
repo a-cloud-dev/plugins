@@ -1,0 +1,65 @@
+mod changed;
+mod editor;
+mod press;
+mod view;
+
+use office_bridge::{answer, parse};
+use wasm_bindgen::prelude::{JsError, wasm_bindgen};
+
+pub use editor::Editor;
+
+#[wasm_bindgen]
+pub struct Engine {
+    editor: Editor,
+}
+
+#[wasm_bindgen]
+impl Engine {
+    pub fn open(name: &str, bytes: &[u8], password: Option<String>) -> Result<Engine, JsError> {
+        let editor =
+            Editor::open(name, bytes, password.as_deref()).map_err(|error| JsError::new(&error))?;
+        Ok(Engine { editor })
+    }
+
+    pub fn run(&mut self, id: &str, params: &str) -> String {
+        answer(parse(params).and_then(|params| self.editor.run(id, &params))).to_string()
+    }
+
+    pub fn view(&mut self) -> String {
+        self.editor.view().to_string()
+    }
+
+    pub fn status(&self) -> String {
+        self.editor.status().to_string()
+    }
+
+    pub fn commands(&self) -> String {
+        self.editor.commands().to_string()
+    }
+
+    pub fn disabled(&self) -> String {
+        self.editor.disabled().to_string()
+    }
+
+    pub fn copied(&mut self) -> String {
+        self.editor.copied().to_string()
+    }
+
+    pub fn paint(&mut self, page: usize, area: &[f32], size: &[u32], dark: bool) -> Vec<u8> {
+        let (Ok(area), Ok(size)) = (area.try_into(), size.try_into()) else {
+            return Vec::new();
+        };
+        self.editor
+            .paint(page, area, size, dark)
+            .unwrap_or_default()
+    }
+
+    pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {
+        self.editor.save(name).map_err(|error| JsError::new(&error))
+    }
+}
+
+#[wasm_bindgen(js_name = addFont)]
+pub fn add_font(bytes: Vec<u8>) -> usize {
+    wordcraft_fonts::FontDb::global().add_font(bytes)
+}

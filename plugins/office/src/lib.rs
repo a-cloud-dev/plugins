@@ -1,0 +1,168 @@
+mod kind;
+mod model;
+mod names;
+mod start;
+mod templates;
+mod work;
+
+pub use kind::Kind;
+pub use model::{Opened, Place};
+pub use start::{Recent, Start};
+pub use work::{Editor, Saved};
+
+#[acloud::pages]
+mod screens {
+    use acloud::pages::{Answer, data, done, redirect};
+    use acloud::prelude::*;
+
+    use crate::{model, start, work};
+
+    #[data]
+    struct Chosen {
+        file: String,
+    }
+
+    #[data]
+    struct Wanted {
+        kind: String,
+        template: Option<String>,
+        folder: Option<String>,
+        language: Option<String>,
+    }
+
+    #[data]
+    struct Target {
+        folder: String,
+    }
+
+    #[data]
+    struct Version {
+        version: String,
+    }
+
+    #[data]
+    struct Copy {
+        folder: Option<String>,
+    }
+
+    #[data]
+    struct Export {
+        extension: String,
+        folder: Option<String>,
+    }
+
+    #[data]
+    struct Pin {
+        pinned: bool,
+    }
+
+    #[get("/", read_only)]
+    fn home() -> Result<Answer> {
+        start::screen(None)
+    }
+
+    #[get("/documents", read_only)]
+    fn documents() -> Result<Answer> {
+        start::screen(Some(crate::Kind::Document))
+    }
+
+    #[get("/sheets", read_only)]
+    fn sheets() -> Result<Answer> {
+        start::screen(Some(crate::Kind::Sheet))
+    }
+
+    #[get("/slides", read_only)]
+    fn slides() -> Result<Answer> {
+        start::screen(Some(crate::Kind::Slides))
+    }
+
+    #[post("/open")]
+    fn open(chosen: Json<Chosen>) -> Result<Answer> {
+        let entry = work::openable(&chosen.file)?;
+        model::remember(&entry)?;
+        Ok(redirect(format!("/edit/{}", entry.id)))
+    }
+
+    #[post("/new")]
+    fn create(wanted: Json<Wanted>) -> Result<Answer> {
+        let Wanted {
+            kind,
+            template,
+            folder,
+            language,
+        } = wanted.0;
+        let kind = kind.parse()?;
+        let entry = work::create(
+            kind,
+            template.as_deref(),
+            folder,
+            language.as_deref() == Some("de"),
+        )?;
+        Ok(redirect(format!("/edit/{}", entry.id)))
+    }
+
+    #[post("/place")]
+    fn place(chosen: Json<Target>) -> Result<Answer> {
+        work::choose_place(&chosen.folder)?;
+        Ok(redirect("/"))
+    }
+
+    #[get("/edit/{file}", read_only)]
+    fn edit(file: String) -> Result<Answer> {
+        work::screen(&file)
+    }
+
+    #[post("/edit/{file}/seen")]
+    fn seen(file: String) -> Result<Answer> {
+        model::remember(&work::openable(&file)?)?;
+        Ok(done())
+    }
+
+    #[post("/edit/{file}/save")]
+    fn save(file: String, version: Json<Version>) -> Result<Answer> {
+        data(&work::save(&file, &version.version)?)
+    }
+
+    #[post("/edit/{file}/copy")]
+    fn copy(file: String, copy: Json<Copy>) -> Result<Answer> {
+        let entry = work::copy(&file, copy.0.folder)?;
+        data(&entry.id)
+    }
+
+    #[post("/edit/{file}/export")]
+    fn export(file: String, export: Json<Export>) -> Result<Answer> {
+        let Export { extension, folder } = export.0;
+        data(&work::export(&file, &extension, folder)?.name)
+    }
+
+    #[post("/recent/{file}/pin")]
+    fn pin(file: String, pin: Json<Pin>) -> Result<Answer> {
+        model::pin(&file, pin.pinned)?;
+        Ok(done())
+    }
+
+    #[delete("/recent/{file}")]
+    fn forget(file: String) -> Result<Answer> {
+        model::forget(&file)?;
+        Ok(done())
+    }
+}
+
+#[acloud::events]
+mod heard {
+    use acloud::events::platform;
+    use acloud::files::Node;
+    use acloud::prelude::*;
+
+    use crate::model;
+
+    #[on(platform::FILE_REMOVED)]
+    fn removed(node: Node) -> Result<()> {
+        model::file_gone(node.id())
+    }
+
+    #[on(platform::PERSON_REMOVED)]
+    fn person_removed(person: String) -> Result<()> {
+        model::person_gone(&person)
+    }
+}

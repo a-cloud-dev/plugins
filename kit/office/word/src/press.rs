@@ -1,0 +1,78 @@
+use serde_json::{Value, json};
+use wordcraft_engine::doc::StoryRef;
+
+use crate::Editor;
+
+pub const PRESS: &str = "surface.press";
+const NEAR: f32 = 3.0;
+
+#[derive(Clone, Copy)]
+struct Spot {
+    page: usize,
+    x: f32,
+    y: f32,
+}
+
+impl Spot {
+    fn json(self, extend: bool) -> Value {
+        json!({ "page": self.page, "x": self.x, "y": self.y, "extend": extend })
+    }
+}
+
+impl Editor {
+    pub(crate) fn press(&mut self, params: &Value) -> Result<Value, String> {
+        let number = |key: &str| params[key].as_f64().unwrap_or_default() as f32;
+        let flag = |key: &str| params[key].as_bool().unwrap_or_default();
+        let at = Spot {
+            page: params["page"].as_u64().unwrap_or_default() as usize,
+            x: number("x"),
+            y: number("y"),
+        };
+        let extend = flag("extend");
+        if !extend && self.press_object(at)? {
+            return Ok(json!({ "value": { "text": false }, "requests": [] }));
+        }
+        let count = params["count"].as_u64().unwrap_or(1);
+        if count == 2 && self.press_header(at, flag("locked"))? {
+            return Ok(json!({ "value": { "text": false }, "requests": [] }));
+        }
+        self.run("caret.set", &at.json(extend))?;
+        let margin = self.session.layout().selection_bar_at(at.page, at.x, at.y);
+        let wider = match (count, margin) {
+            (1, None) => None,
+            (1, Some(_)) => Some("select.line"),
+            (2, None) => Some("select.word"),
+            _ => Some("select.paragraph"),
+        };
+        if let Some(id) = wider {
+            self.run(id, &json!({}))?;
+        }
+        Ok(json!({ "value": { "text": true }, "requests": [] }))
+    }
+
+    fn press_object(&mut self, at: Spot) -> Result<bool, String> {
+        let layout = self.session.layout();
+        let Some(hit) = layout.object_at(at.page, at.x, at.y, NEAR) else {
+            return Ok(false);
+        };
+        let anchor = json!(hit.pos());
+        let mut focus = anchor.clone();
+        focus["off"] = json!(anchor["off"].as_u64().unwrap_or_default() + 3);
+        self.run("select.range", &json!({ "anchor": anchor, "focus": focus }))?;
+        Ok(true)
+    }
+
+    fn press_header(&mut self, at: Spot, locked: bool) -> Result<bool, String> {
+        let layout = self.session.layout();
+        let header = layout.header_footer_at(at.page, at.y).map(|(_, top)| top);
+        let body = self.session.story() == StoryRef::Body;
+        let id = match (body, header) {
+            (true, Some(true)) if !locked => "insert.editHeader",
+            (true, Some(false)) if !locked => "insert.editFooter",
+            (false, None) => "insert.closeHeader",
+            _ => return Ok(false),
+        };
+        self.run(id, &json!({ "page": at.page }))?;
+        Ok(body)
+    }
+}

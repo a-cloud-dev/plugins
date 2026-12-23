@@ -1,0 +1,24 @@
+[package]
+name = "office-word"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[lints]
+workspace = true
+
+[dependencies]
+office-bridge.workspace = true
+serde_json.workspace = true
+wasm-bindgen.workspace = true
+wordcraft-engine.workspace = true
+wordcraft-fonts.workspace = true
+wordcraft-geom.workspace = true
+
+[dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }

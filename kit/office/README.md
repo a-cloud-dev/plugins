@@ -1,0 +1,15 @@
+# Engines of the office suite
+
+Thin wrappers that make the engines of `github.com/storytold` run in a worker of the browser. The commits are fixed in `Cargo.toml`.
+
+| Folder | What |
+| --- | --- |
+| `word/`, `grid/`, `deck/` | one WebAssembly module each |
+| `bridge/` | what they share: parameters and answers, commands that need a computer are refused, limits for files and pictures |
+| `worker/` | the worker that loads a module and takes orders |
+| `build.sh` | builds modules into `plugins/office/surface/assets`; `QUICK=1` leaves out the last optimising |
+| `licences.py` | collects the licence texts of everything linked; `licences/` holds the two that are missing in their packages |
+
+## Safety and licences
+
+`cargo deny check` on 2026-12-23: advisories, bans, licences and sources ok, nothing ignored. 279 packages in the module for documents, all under permissive licences or MPL-2.0; the texts lie in `plugins/office/surface/assets/licences.txt`.

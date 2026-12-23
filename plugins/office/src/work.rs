@@ -1,0 +1,136 @@
+use std::collections::HashSet;
+
+use acloud::files::{self, Entry};
+use acloud::pages::{self, Answer, Presentation, show};
+use acloud::prelude::*;
+use acloud::{ErrorKind, blobs, blobs::Blob};
+
+use crate::{Kind, model, names, templates};
+
+const EXPORTS: &[&str] = &[
+    "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "ods", "csv", "pptx", "odp",
+];
+
+#[acloud::view]
+pub struct Editor {
+    pub file: String,
+    pub name: String,
+    pub kind: String,
+    pub version: String,
+    pub size: u64,
+    pub writable: bool,
+    pub person: String,
+}
+
+#[data]
+pub struct Saved {
+    pub version: Option<String>,
+    pub conflict: bool,
+}
+
+pub fn openable(file: &str) -> Result<Entry> {
+    let entry = files::get(file)?;
+    if entry.is_folder() || Kind::of(&entry.name).is_none() {
+        return Err(Error::invalid("Office cannot open this kind of file"));
+    }
+    Ok(entry)
+}
+
+pub fn screen(file: &str) -> Result<Answer> {
+    let entry = openable(file)?;
+    let kind = Kind::of(&entry.name).map_or("", Kind::key);
+    let answer = show(&Editor {
+        file: entry.id.clone(),
+        name: entry.name,
+        kind: kind.to_owned(),
+        version: entry.version,
+        size: entry.size,
+        writable: entry.writable,
+        person: me()?.name,
+    })?;
+    Ok(answer.drive_file("content", &entry.id, Presentation::Download))
+}
+
+fn sent() -> Result<Blob> {
+    pages::files()
+        .into_iter()
+        .next()
+        .ok_or_else(|| Error::invalid("the content is missing"))
+}
+
+pub fn save(file: &str, version: &str) -> Result<Saved> {
+    openable(file)?;
+    match files::autosave(file, &sent()?, version) {
+        Ok(entry) => Ok(Saved {
+            version: Some(entry.version),
+            conflict: false,
+        }),
+        Err(error) if error.kind() == ErrorKind::Conflict => Ok(Saved {
+            version: None,
+            conflict: true,
+        }),
+        Err(error) => Err(error),
+    }
+}
+
+fn target(folder: Option<String>) -> Result<String> {
+    folder
+        .map_or_else(model::place, |folder| Ok(Some(folder)))?
+        .ok_or_else(|| Error::invalid("choose a folder"))
+}
+
+fn create_in(folder: &str, wanted: &str, extension: &str, content: &Blob) -> Result<Entry> {
+    let taken: HashSet<String> = files::all(Some(folder))?
+        .into_iter()
+        .map(|entry| entry.name.to_lowercase())
+        .collect();
+    let entry = files::create(folder, &names::free(&taken, wanted, extension), content)?;
+    model::keep_place(folder)?;
+    Ok(entry)
+}
+
+fn put(folder: &str, wanted: &str, extension: &str, content: &Blob) -> Result<Entry> {
+    let entry = create_in(folder, wanted, extension, content)?;
+    model::remember(&entry)?;
+    Ok(entry)
+}
+
+pub fn create(
+    kind: Kind,
+    template: Option<&str>,
+    folder: Option<String>,
+    german: bool,
+) -> Result<Entry> {
+    let folder = target(folder)?;
+    let bytes = templates::content(kind, template, german)
+        .ok_or_else(|| Error::invalid("there is no such template"))?;
+    let name = kind.untitled(german);
+    let mut upload = blobs::create(&format!("{name}.{}", kind.extension()), kind.media_type())?;
+    upload.write(bytes)?;
+    put(&folder, name, kind.extension(), &upload.finish()?)
+}
+
+pub fn copy(file: &str, folder: Option<String>) -> Result<Entry> {
+    let entry = openable(file)?;
+    let (stem, extension) = entry.name.rsplit_once('.').unwrap_or((&entry.name, ""));
+    put(&target(folder)?, stem, extension, &sent()?)
+}
+
+pub fn export(file: &str, extension: &str, folder: Option<String>) -> Result<Entry> {
+    let entry = openable(file)?;
+    if !EXPORTS.contains(&extension) {
+        return Err(Error::invalid("Office cannot write this kind of file"));
+    }
+    let stem = entry
+        .name
+        .rsplit_once('.')
+        .map_or(&*entry.name, |(stem, _)| stem);
+    create_in(&target(folder)?, stem, extension, &sent()?)
+}
+
+pub fn choose_place(folder: &str) -> Result<()> {
+    if !files::get(folder)?.is_folder() {
+        return Err(Error::invalid("choose a folder"));
+    }
+    model::keep_place(folder)
+}

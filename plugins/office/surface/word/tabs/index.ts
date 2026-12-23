@@ -1,0 +1,19 @@
+import type { Tab } from '../../ui/ribbon.ts'
+import type { Model } from '../model.ts'
+import { home } from './home.tsx'
+import { insert } from './insert.tsx'
+import { pictureTools, shapeTools, tableDesign, tableLayout } from './objects.tsx'
+import { design, headerTools, layout } from './page.tsx'
+import { references } from './references.tsx'
+import { review } from './review.tsx'
+import { view } from './view.tsx'
+
+export function tabsOf(model: Model): Tab[] {
+  const possible = (id: string) => model.session.commands.has(id) && !model.state.disabled.has(id)
+  const tabs = [home(model), insert(model), design(model), layout(model), references(), review(model), view(model)]
+  if (model.state.view.story === 'part') tabs.push(headerTools(model))
+  if (possible('table.deleteTable')) tabs.push(tableDesign(model), tableLayout(model))
+  if (possible('picture.size')) tabs.push(pictureTools(model))
+  else if (possible('shape.size')) tabs.push(shapeTools(model))
+  return tabs
+}

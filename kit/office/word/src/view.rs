@@ -1,0 +1,91 @@
+use serde_json::{Value, json};
+use wordcraft_engine::doc::StoryRef;
+
+use crate::Editor;
+use crate::changed::{Band, Changed};
+
+fn bands(changed: Changed) -> Value {
+    match changed {
+        Changed::Everything => json!(null),
+        Changed::Bands(bands) => bands
+            .into_iter()
+            .map(|Band { page, top, bottom }| json!([page, top, bottom]))
+            .collect(),
+    }
+}
+
+impl Editor {
+    pub fn view(&mut self) -> Value {
+        let (layout, changed) = self.refresh();
+        let session = &self.session;
+        let selection = &session.sel;
+        let hint = session.page_hint;
+        let pages: Vec<Value> = layout
+            .pages
+            .iter()
+            .map(|page| json!([page.w, page.h]))
+            .collect();
+        let caret = layout
+            .caret_on(&selection.focus, hint)
+            .map(|caret| json!([caret.page, caret.x, caret.top, caret.height]));
+        let marked: Vec<Value> = if selection.is_collapsed() {
+            Vec::new()
+        } else {
+            layout
+                .selection_rects(&session.doc, &selection.anchor, &selection.focus, hint)
+                .into_iter()
+                .map(|(page, area)| json!([page, area.x, area.y, area.w, area.h]))
+                .collect()
+        };
+        let object = layout.object(&selection.anchor, hint).filter(|_| {
+            selection.anchor.path == selection.focus.path
+                && selection.focus.off.abs_diff(selection.anchor.off) == '\u{fffc}'.len_utf8()
+        });
+        json!({
+            "revision": session.rev(),
+            "changed": bands(changed),
+            "pages": pages,
+            "caret": caret,
+            "marked": marked,
+            "object": object.map(|hit| {
+                let frame = hit.bounds();
+                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "text": hit.text_box })
+            }),
+            "empty": selection.is_collapsed(),
+            "story": match selection.focus.story { StoryRef::Body => "body", StoryRef::Part(_) => "part" },
+            "undo": session.undo_label(),
+            "redo": session.redo_label(),
+            "dirty": session.dirty,
+        })
+    }
+
+    pub fn status(&self) -> Value {
+        let document = &self.session.doc;
+        let paragraph = document.para_at(&self.session.sel.focus);
+        json!({
+            "marks": self.session.view.marks,
+            "tracking": document.settings.track_changes,
+            "paragraph": paragraph.map(|paragraph| {
+                let shown = document.styles.resolve_para(&paragraph.props);
+                json!({
+                    "align": shown.align,
+                    "left": shown.indent_left,
+                    "right": shown.indent_right,
+                    "first": shown.indent_first,
+                    "before": shown.space_before,
+                    "after": shown.space_after,
+                    "lineSpacing": shown.line_spacing,
+                    "keepNext": shown.keep_next,
+                    "keepLines": shown.keep_lines,
+                    "pageBreakBefore": shown.page_break_before,
+                    "widowControl": shown.widow_control,
+                    "outline": shown.outline_level,
+                    "numbering": shown.numbering,
+                    "tabs": shown.tabs,
+                })
+            }),
+            "words": self.session.word_count(),
+            "selected": self.session.selected_text().split_whitespace().count(),
+        })
+    }
+}

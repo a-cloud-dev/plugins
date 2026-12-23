@@ -1,0 +1,64 @@
+import { Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit, FilePicker } from '@a-cloud/ui'
+import { get, post, type Editor as Props } from '../generated.ts'
+import { Nav } from '../shared/Nav.tsx'
+
+type Message = { type: string; data: unknown }
+
+type Kept = { upload: string; extension: string }
+
+const textOf = (data: unknown, key: string): string => String((data as Record<string, unknown> | null)?.[key] ?? '')
+
+function useSaving(file: string, start: string, tell: (outcome: string) => void) {
+  const call = useCall()
+  const version = useRef(start)
+  return async (upload: string) => {
+    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: version.current }, { files: [upload] })
+    const saved = data as { version: string | null; conflict: boolean } | undefined
+    if (Object.keys(errors).length > 0 || !saved) return tell('failed')
+    if (saved.version) version.current = saved.version
+    tell(saved.conflict ? 'conflict' : 'saved')
+  }
+}
+
+export function Editor({ file = '', name = '', kind = 'document', version = '', size = 0, writable = false, person = '' }: Partial<Props>) {
+  const t = useT()
+  const call = useCall()
+  const visit = useVisit()
+  const surface = useSurface()
+  const [keeping, setKeeping] = useState<Kept | null>(null)
+  const [kept, setKept] = useState<string | null>(null)
+  const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
+  useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
+  const keep = async (wanted: Kept, folder: string | null) => {
+    const { upload, extension } = wanted
+    const { data } = extension
+      ? await call('post', post(`/edit/${file}/export`), { folder, extension }, { files: [upload] })
+      : await call('post', post(`/edit/${file}/copy`), { folder }, { files: [upload] })
+    if (typeof data !== 'string') return setKeeping(wanted)
+    setKept(extension ? t('export.kept').replace('{name}', data) : t('copy.kept'))
+    if (!extension) void visit('get', get(`/edit/${data}`))
+  }
+  const hear = ({ type, data }: Message) => {
+    if (type === 'home') void visit('get', get('/'))
+    if (type === 'save') void save(textOf(data, 'upload'))
+    if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension') }, null)
+  }
+  return (
+    <Page title={name} width="full">
+      <Nav at={null} />
+      <Surface key={file} name="editor" label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, kind, size, writable, person }} files={{ content: 'content' }} onMessage={hear} />
+      <FilePicker
+        label={t('folder')}
+        kind="folder"
+        write
+        open={keeping !== null}
+        onClose={() => setKeeping(null)}
+        onChoose={({ id }) => {
+          setKeeping(null)
+          if (keeping) void keep(keeping, String(id))
+        }}
+      />
+      {kept ? <Toast key={kept} message={kept} /> : null}
+    </Page>
+  )
+}
