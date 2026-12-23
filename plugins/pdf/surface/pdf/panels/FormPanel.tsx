@@ -1,7 +1,6 @@
 import { CalendarDays, ChevronDown, CircleDot, ListChecks, Signature, SquareCheck, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useWords, type Words } from '../../core/words.ts'
-import { Form } from '../../ui/Form.tsx'
 import { openPanel, takeTool, useFrame, useHost, useMay, useSession } from '../host.ts'
 import type { Field, FieldKind } from '../model.ts'
 import { PanelFrame } from './Panel.tsx'
@@ -35,7 +34,7 @@ function Traits({ field }: { field: Field }) {
   ]
   const lines = options.split('\n').map((line) => line.trim()).filter(Boolean)
   return (
-    <Form className="format" aria-label={say(['Chosen field', 'Gewähltes Feld'])} onSubmit={() => (document.activeElement as HTMLElement | null)?.blur()}>
+    <div className="format" role="group" aria-label={say(['Chosen field', 'Gewähltes Feld'])} onKeyDown={({ key, target }) => key === 'Enter' && target instanceof HTMLInputElement && target.blur()}>
       <h3>{say(['Chosen field', 'Gewähltes Feld'])}</h3>
       <label>
         <span>{say(['Name', 'Name'])}</span>
@@ -57,7 +56,7 @@ function Traits({ field }: { field: Field }) {
           {say(words)}
         </label>
       ))}
-    </Form>
+    </div>
   )
 }
 

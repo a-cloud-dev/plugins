@@ -110,7 +110,7 @@ function Frame({ goer }: { goer: Goer }) {
     const { session } = host
     const { start } = session.store.get().view
     if (reached(start)) host.go(start)
-    if (host.file.writable && session.hasFields) void session.ready()
+    if (session.guarded || (host.file.writable && session.hasFields)) void session.ready()
   }, [host])
   return (
     <div className="editor">

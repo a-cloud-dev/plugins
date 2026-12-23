@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { isSigned, isWhole } from '../core/facts.ts'
+import { isProtected, isSigned, isWhole } from '../core/facts.ts'
 
 const bytesOf = (text: string) => new TextEncoder().encode(text)
 
@@ -14,4 +14,9 @@ test('a file cut off in the middle is not', () => {
 test('a signature is seen before anything is changed', () => {
   expect(isSigned(bytesOf('BB /ByteRang /ByteRange [0 1 2 3]'))).toBe(true)
   expect(isSigned(bytesOf('Bytes in a Range'))).toBe(false)
+})
+
+test('a protection is seen before anything is asked of the file', () => {
+  expect(isProtected(bytesOf('trailer << /Encrypt 9 0 R /Size 10 >>'))).toBe(true)
+  expect(isProtected(bytesOf('trailer << /Size 10 >>'))).toBe(false)
 })

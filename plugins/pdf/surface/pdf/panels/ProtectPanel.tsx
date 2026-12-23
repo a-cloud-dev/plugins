@@ -117,6 +117,13 @@ function Protecting() {
 }
 
 export function ProtectPanel() {
-  const state = useSession(({ view }) => view.state)
-  return <PanelFrame words={['Protect', 'Schützen']}>{state?.protected ? <Protected owner={state.protected.owner} /> : <Protecting />}</PanelFrame>
+  const { session } = useHost()
+  const say = useWords()
+  const held = useSession(({ view }) => view.state?.protected)
+  const waiting = useSession(({ editing }) => session.guarded && editing !== 'yes')
+  return (
+    <PanelFrame words={['Protect', 'Schützen']}>
+      {waiting ? <p role="status">{say(['Getting the tools ready', 'Die Werkzeuge werden vorbereitet'])}</p> : held ? <Protected owner={held.owner} /> : <Protecting />}
+    </PanelFrame>
+  )
 }

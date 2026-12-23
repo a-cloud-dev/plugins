@@ -4,15 +4,15 @@
 .side > header { display: flex; align-items: center; gap: 4px; min-height: 36px; position: sticky; top: -8px; margin-top: -8px; padding-top: 8px; z-index: 1; background: var(--background); }
 .side h2 { flex: 1; font-size: 14px; font-weight: 600; }
 .side h3 { font-size: 12px; font-weight: 600; color: var(--muted-foreground); padding: 6px 0 2px; }
-.side [role=form] { display: flex; flex-direction: column; gap: 10px; }
+.side form { display: flex; flex-direction: column; gap: 10px; }
 .side label > span { display: block; color: var(--muted-foreground); margin-bottom: 4px; }
 .soft, .empty { color: var(--muted-foreground); }
 .empty { padding: 12px 0; }
 .check { display: flex; align-items: center; gap: 8px; }
 .check input { accent-color: var(--tint); }
 input:not([type=checkbox], [type=radio], [type=range], .tick, .number input, .fields input), select:not(.fields select), textarea:not(.writer, .rewriting, .fields textarea) { width: 100%; min-height: 32px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--background); }
-.side [role=form] > button, .side [role=form] footer button, .side .choices button, .outcome button, .side > button, .files > li > button, .dialog footer button, .notice button, .opening button, .organise .tools > button:not(.control) { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
-.side [role=form] > button:hover, .side .choices button:hover, .side > button:hover { background: var(--muted); }
+.side form > button, .side form footer button, .side .choices button, .outcome button, .side > button, .files > li > button, .dialog footer button, .notice button, .opening button, .organise .tools > button:not(.control) { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
+.side form > button:hover, .side .choices button:hover, .side > button:hover { background: var(--muted); }
 button.filled, button.filled:hover { background: var(--primary) !important; color: var(--primary-foreground, #fff); border-color: transparent !important; }
 .choices { display: flex; flex-direction: column; gap: 8px; }
 .outcome { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
@@ -111,7 +111,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 
 .dialog { width: min(480px, calc(100vw - 24px)); max-height: calc(100% - 24px); padding: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); box-shadow: 0 16px 48px rgb(0 0 0 / 24%); }
 .dialog::backdrop { background: rgb(0 0 0 / 32%); }
-.dialog [role=form] { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.dialog form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
 .dialog header, .dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .dialog footer { justify-content: flex-end; }
 .dialog h2 { font-size: 15px; font-weight: 600; }
@@ -136,7 +136,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .opening { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
 .opening h1 { font-size: 16px; overflow-wrap: anywhere; }
 .opening progress { width: 180px; height: 4px; accent-color: var(--primary); }
-.opening [role=form], .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
+.opening form, .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
 
 @media (max-width: 759px) {
   .side, .side.right { position: absolute; inset: auto 0 41px 0; width: auto; max-height: 62%; z-index: 20; border: 0; border-top: 1px solid var(--border); border-radius: 8px 8px 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 18%); }

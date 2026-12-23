@@ -1,12 +1,23 @@
 import { Engine } from '../core/engine.ts'
 import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
-import { isSigned, isWhole } from '../core/facts.ts'
+import { isProtected, isSigned, isWhole } from '../core/facts.ts'
 import { Painter } from './painter.ts'
-import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, View } from './model.ts'
+import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
 
 export type State = { view: View; stamps: ReadonlyMap<number, number>; every: number; chosen: Chosen | null; editing: 'no' | 'loading' | 'yes'; refused: string | null; notices: Notice[]; crashed: boolean }
 type Start = (name: 'view' | 'editor', crashed: () => void) => Promise<Engine>
+
+const CLOSED: Standing = {
+  changed: false,
+  undo: false,
+  redo: false,
+  signed: false,
+  readOnly: null,
+  redactions: 0,
+  allows: { change: false, comment: false, fill: false, arrange: false, extract: false, copy: false, print: false, protect: false },
+  protected: null,
+}
 
 export class Session {
   readonly store: Store<State>
@@ -18,6 +29,7 @@ export class Session {
   hasFields = false
   whole = true
   signed = false
+  guarded = false
   mayBreak: () => Promise<boolean> = () => Promise.resolve(true)
 
   private constructor(
@@ -30,11 +42,12 @@ export class Session {
   }
 
   static async open(start: Start, engine: Engine, file: { name: string; person: string; bytes: Bytes }, password?: string): Promise<Session> {
-    const [whole, signed] = [isWhole(file.bytes), isSigned(file.bytes)]
+    const [whole, signed, guarded] = [isWhole(file.bytes), isSigned(file.bytes), isProtected(file.bytes)]
     const view = await engine.call<View>('open', file.bytes, password)
-    const session = new Session(engine, start, { ...file, password }, { ...view, fields: [] })
+    const session = new Session(engine, start, { ...file, password }, { ...view, fields: [], ...(guarded ? { state: CLOSED } : {}) })
     session.whole = whole
     session.signed = signed
+    session.guarded = guarded
     session.hasFields = view.fields.length > 0
     return session
   }
@@ -80,7 +93,11 @@ export class Session {
   redo = (): Promise<Acted | null> => this.back('redo')
 
   prepare = async (): Promise<Acted | null> => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('prepare')) : null)
-  unlock = async (password: string): Promise<Acted | null> => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('unlock', password)) : null)
+
+  unlock = async (password: string): Promise<void> => {
+    if (!(await this.ready())) return
+    await this.engine.call<View>('unlock', password).then((view) => this.store.set({ view }), this.refuse)
+  }
 
   private async back(way: 'undo' | 'redo'): Promise<Acted | null> {
     if (!this.store.get().view.state?.[way]) return null
