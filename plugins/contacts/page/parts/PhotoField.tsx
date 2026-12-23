@@ -16,7 +16,7 @@ export function PhotoField({ name, stored, photo, onChange }: Props) {
     <Stack gap={2}>
       {has ? <Portrait label={t('photo')} picture={photo ?? ''} /> : null}
       <Row gap={3}>
-        {has ? null : <Avatar name={name.slice(0, 100) || '?'} />}
+        {has ? null : <Avatar name={name.slice(0, 100) || '?'} size="large" />}
         <Button onPress={() => setOpen(true)}>{t(has ? 'photo.change' : 'photo.add')}</Button>
         {has ? (
           <Button variant="text" onPress={() => onChange('')}>

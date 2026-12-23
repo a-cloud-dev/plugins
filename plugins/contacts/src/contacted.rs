@@ -10,6 +10,7 @@ use crate::details::{self, Suits};
 use crate::list::{self, ListQuery};
 use crate::mailbox::{self, Contacted, Letter};
 use crate::mirror::ids_json;
+use crate::photos;
 use crate::text::fold;
 use crate::vcard::{self, Labeled};
 
@@ -23,6 +24,7 @@ pub struct Mailed {
     pub count: u64,
     pub last: Timestamp,
     pub suits: Option<Suits>,
+    pub photo: bool,
 }
 
 #[acloud::data]
@@ -81,6 +83,7 @@ fn circle(books: &Books, saved: bool) -> Result<Circle> {
             count: one.count,
             last: one.last,
             suits: None,
+            photo: false,
         });
     }
     shown.sort_by_key(|one| std::cmp::Reverse((one.count, one.last)));
@@ -91,8 +94,14 @@ fn circle(books: &Books, saved: bool) -> Result<Circle> {
     })
 }
 
-pub fn often(books: &Books) -> Result<Circle> {
-    circle(books, true)
+pub fn often(books: &Books) -> Result<(Circle, Vec<(Id, String)>)> {
+    let mut found = circle(books, true)?;
+    let ids: Vec<Id> = found.people.iter().filter_map(|one| one.contact).collect();
+    let faces = photos::faces(&ids)?;
+    for one in &mut found.people {
+        one.photo = faces.iter().any(|(id, _)| Some(*id) == one.contact);
+    }
+    Ok((found, faces))
 }
 
 pub fn others(books: &Books, person: &str) -> Result<Circle> {

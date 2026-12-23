@@ -111,7 +111,7 @@ export const canWrite = (book: Book | undefined): boolean => book !== undefined 
 export const canManage = (book: Book): boolean => book.role === 'manage' || book.role === 'owner'
 export const usual = (books: Book[]): Book | undefined => books.find((book) => book.usual && book.role === 'owner') ?? books.find(canWrite)
 
-export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null }
+export type Mailed = { contact: number | null; name: string; address: string; count: number; last: string; suits: { id: number; name: string } | null; photo: boolean }
 export type Circle = { known: boolean; people: Mailed[] }
 export type Letters = { letters: Letter[]; numbers: { label: string; value: string }[] }
 export type Letter = { id: string; subject: string; sender: string; preview: string; at: string }

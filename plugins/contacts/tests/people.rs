@@ -171,6 +171,10 @@ fn a_photo_is_kept_shown_and_removed() {
         panic!("no page")
     };
     assert_eq!(screen.files.len(), 1);
+    let Answer::Page(list) = kit.get("/") else {
+        panic!("no page")
+    };
+    assert_eq!(list.files[0].key, format!("photo-{id}"));
     kit.put(&path, json!({"patch": {"job": "Cook"}}));
     let book = kit.book();
     assert!(kit.stored(&book)[0].contains("PHOTO"));

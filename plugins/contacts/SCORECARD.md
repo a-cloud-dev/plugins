@@ -14,17 +14,17 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | --- | --- | --- | --- |
 | List of all contacts, sorted, with columns *(known)* | 3 | equal | `the_list_is_sorted_by_first_or_last_name_with_stars_on_top`, B. The list has pages of 100 with a jump to a letter; Google loads more while scrolling |
 | Choose the columns and their order *(known)* | 1 | equal | `a_contact_is_sorted_as_it_is_filed_and_columns_keep_their_order`, B: birthday and city included, order by dragging or the menu of a line |
-| Actions of a row: star, edit, delete under the pointer [7280886] | 3 | worse | B. They work, but stand in every row at all times (core request 3) |
+| Actions of a row: star, edit, delete under the pointer [7280886] | 3 | worse | B. They work, but stand in every row at all times (core request 1) |
 | Search by name, address, number while typing, key `/` [6174430] | 3 | better | `search_finds_every_field_without_accents_and_numbers_as_typed`, B: also in notes, dates, own fields and labels, without accents, a number in any spelling. What is not found is created from the same words |
-| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. A photo is large and round; without one there are small letters (core request 2), and the ways to reach somebody are links, not round buttons |
-| Write a mail, call, message, open the map from the contact | 3 | worse | B: mail, call, messenger and map. No short message to a mobile number (core request 1). A mail opens in the program for mail of the device |
-| Mail or call from the list | 2 | worse | the address is plain text there (core request 1) |
-| Copy an address or a number *(known)* | 2 | worse | by marking it (core request 4) |
+| Open a contact, read every field | 3 | worse | B, `the page of a person offers the ways to reach them`. A photo is large and round; without one there are small letters (delivered with SDK d71ddcb and built in, not yet looked at in the browser), and the ways to reach somebody are links, not round buttons |
+| Write a mail, call, message, open the map from the contact | 3 | worse | B: mail, call, messenger and map. No short message to a mobile number (core request 3). A mail opens in the program for mail of the device |
+| Mail or call from the list | 2 | worse | the address is plain text there (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
+| Copy an address or a number *(known)* | 2 | worse | by marking it (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
 | Star, starred on top *(known)* | 2 | equal | `the_list_is_sorted_…`, B |
 | Frequently contacted [6174430] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B with 3,000 invented mails. Counted from the 500 newest conversations in "Sent"; Google also counts other apps |
-| Recent mails and meetings with a person *(known)* | 2 | worse | `the_last_mails_with_a_person_are_found_and_stay_with_their_owner`, B: the five newest mails on the page of the contact. They cannot be opened from there (core request 9), meetings are missing |
+| Recent mails and meetings with a person *(known)* | 2 | worse | `the_last_mails_with_a_person_are_found_and_stay_with_their_owner`, B: the five newest mails on the page of the contact. They cannot be opened from there (core request 5), meetings are missing |
 | Birthday with age, on the home page of the day [13748346, calendar] | 2 | equal | `birthdays_are_on_the_home_page_and_for_other_plugins`; other plugins can ask for them |
-| Print [6174430] | 1 | missing | the browser prints the page with its navigation (core request 12) |
+| Print [6174430] | 1 | missing | the browser prints the page with its navigation (core request 7) |
 
 ### Write
 
@@ -36,7 +36,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Write a note [15147365] | 3 | better | B: on the page of the contact, without the form |
 | All fields: prefix, middle, suffix, phonetic, nickname, file as, company, title, department, addresses, birthday, dates, relations, websites, own fields, notes [15147365] | 3 | equal | `a_new_card_holds_every_field`, `a_contact_is_sorted_as_it_is_filed_…`, B. In addition messengers with their link. |
 | Several values with a label, also an own label [15147365] | 3 | equal | the same |
-| Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. It is not shown in the list (core request 2) |
+| Photo: choose, drop, paste, move, enlarge *(known)* | 2 | equal | `a_photo_is_kept_shown_and_removed`, B, with the keyboard too. It is not shown in the list (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
 | Up to 500 fields and 1,024 characters each [148779] | 1 | equal | 1,000 characters each; what is longer on a phone stays as it is |
 
 ### Order
@@ -46,7 +46,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Create, rename, delete a label [30970] | 2 | equal | `labels_are_made_given_renamed_and_deleted`, `a_label_can_take_its_contacts_with_it`, B |
 | Label one or many contacts [30970] | 2 | better | the same, B: on the page of the contact without the form, and for many with a new label in the same panel |
 | Mail to everyone with a label [30970] | 2 | equal | `a_label_gives_the_addresses_of_its_contacts_only`, `a mail to many hides the addresses…`, B: for a label or the chosen ones, as blind copies. Above about 60 addresses they are copied, a link cannot hold more |
-| Number of contacts at each label *(known)* | 1 | worse | visible after opening the label (core request 11) |
+| Number of contacts at each label *(known)* | 1 | worse | visible after opening the label (delivered with SDK d71ddcb and built in, not yet looked at in the browser) |
 | Choose several, choose all [6174430] | 3 | equal | B: with shift for a range, also all of a search over all pages |
 | Several address books, move and copy between them | 1 | better | `contacts_move_between_books_and_back`, B. Google has one book for each account |
 
@@ -81,7 +81,7 @@ The number in brackets is the help page, `https://support.google.com/contacts/an
 | Function | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
 | Give others access to the contacts [2590392] | 2 | better | `an_editor_changes_and_a_revoked_right_ends_at_once`, B with two people. For everyone, not only paid accounts; per address book; read, edit or manage; also for groups. Google: all or nothing, up to 25 people of the same domain |
-| Directory of the organisation [9310345, a/users] | 2 | missing | the directory of a.cloud has names only (core request 10) |
+| Directory of the organisation [9310345, a/users] | 2 | missing | the directory of a.cloud has names only (core request 6) |
 | "Other contacts": who one has written to [1069522] | 2 | equal | `who_one_writes_to_is_frequent_or_another_contact`, B: one click saves, several at once too. Newsletters do not get in, because only sent mail counts |
 | Block or hide a contact *(known)* | 1 | worse | hiding: `a_hidden_contact_leaves_the_list_of_one_person_only`, B: hidden for oneself, also in a shared address book, search still finds it. Blocking belongs to mail and telephone |
 
@@ -139,11 +139,11 @@ Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HT
 | History | 63 | 67 | | | |
 | Bin | 40 | 45 | | | |
 
-Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards and reads each before (core request 7). Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
+Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. Labelling 100 contacts writes 100 cards and reads each before (fixed in the code with `Version::new` of SDK d71ddcb, not yet measured again). Import of 10,000: 65 s, in steps with progress. Export of 10,001 as CSV: 4 s.
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (79 tests against PostgreSQL 17) and `build` are green, 28 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (79 tests against PostgreSQL 17) and `build` are green, 30 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 

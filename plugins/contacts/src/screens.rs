@@ -15,6 +15,7 @@ mod handlers {
     use crate::language::refuse;
     use crate::list::{self, ListQuery};
     use crate::person::{self, Draft, Edit, Saved};
+    use crate::photos;
     use crate::prefs::{self, Prefs};
     use crate::rest::reached;
     use crate::views::{self, Frame};
@@ -30,11 +31,15 @@ mod handlers {
                 .unwrap_or_default(),
             ..query.0.clone()
         };
-        show(&views::People {
-            found: list::find(&books, &frame.prefs, &query)?,
+        let found = list::find(&books, &frame.prefs, &query)?;
+        let seen = found.rows.iter().filter(|row| row.photo).map(|row| row.id);
+        let faces = photos::faces(&seen.collect::<Vec<Id>>())?;
+        let page = views::People {
+            found,
             query,
             frame,
-        })
+        };
+        Ok(photos::with_faces(show(&page)?, &faces))
     }
 
     #[get("/ids")]
@@ -45,10 +50,12 @@ mod handlers {
     #[get("/often")]
     fn often() -> Result<Answer> {
         let books = Books::load()?;
-        show(&views::Often {
+        let (circle, faces) = contacted::often(&books)?;
+        let page = views::Often {
             frame: Frame::load(&books, &me()?.id)?,
-            circle: contacted::often(&books)?,
-        })
+            circle,
+        };
+        Ok(photos::with_faces(show(&page)?, &faces))
     }
 
     #[get("/others")]

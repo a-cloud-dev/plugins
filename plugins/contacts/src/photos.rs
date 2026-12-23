@@ -1,8 +1,10 @@
 use acloud::blobs;
 use acloud::db::statement;
+use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
 use sha2::{Digest, Sha256};
 
+use crate::mirror::ids_json;
 use crate::tables::{NewPhoto, Photo};
 use crate::vcard::Picture;
 
@@ -48,6 +50,24 @@ pub fn size(id: Id) -> Result<usize> {
 
 pub fn blob(id: Id) -> Result<blobs::Blob> {
     blobs::get(&Photo::get(id)?.blob)
+}
+
+pub fn faces(cards: &[Id]) -> Result<Vec<(Id, String)>> {
+    if cards.is_empty() {
+        return Ok(Vec::new());
+    }
+    statement(
+        "SELECT c.id, p.blob FROM card c JOIN photo p ON p.id = c.photo
+         WHERE c.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
+    )
+    .bind(ids_json(cards))
+    .rows()
+}
+
+pub fn with_faces(answer: Answer, faces: &[(Id, String)]) -> Answer {
+    faces.iter().fold(answer, |answer, (card, blob)| {
+        answer.kept_file(&format!("photo-{card}"), blob, Presentation::Inline)
+    })
 }
 
 pub fn release_unused() -> Result<()> {

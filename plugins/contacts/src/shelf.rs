@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use acloud::collections::{self, Batch, Collection, Details, Key, Kind, Object, Role};
+use acloud::collections::{self, Batch, Collection, Details, Key, Kind, Role};
 use acloud::prelude::*;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -195,9 +195,9 @@ pub fn revoke(id: &str, share: &str) -> Result<()> {
     collections::revoke(id, share)
 }
 
-impl Version {
-    fn key(&self) -> Key {
-        Key::new(&self.shelf, &self.uid)
+impl From<&Version> for collections::Version {
+    fn from(held: &Version) -> Self {
+        Self::new(Key::new(&held.shelf, &held.uid), &held.etag)
     }
 }
 
@@ -208,36 +208,6 @@ impl Change {
             Self::Remove(_) | Self::Move(..) => 0,
         }
     }
-
-    fn version(&self) -> Option<&Version> {
-        match self {
-            Self::Add(..) => None,
-            Self::Replace(version, _) | Self::Remove(version) | Self::Move(version, _) => {
-                Some(version)
-            }
-        }
-    }
-}
-
-fn read(versions: &[&Version]) -> Result<BTreeMap<Key, Object>> {
-    let mut found = BTreeMap::new();
-    let mut left: Vec<Key> = versions.iter().map(|version| version.key()).collect();
-    while !left.is_empty() {
-        let fetched = collections::get(&left)?;
-        if fetched.items.is_empty() {
-            break;
-        }
-        let items = fetched.items.into_iter();
-        found.extend(items.map(|object| (object.key.clone(), object)));
-        left = fetched.rest;
-    }
-    for version in versions {
-        let is_same = |object: &Object| object.etag == version.etag;
-        if !found.get(&version.key()).is_some_and(is_same) {
-            return Err(Error::conflict("somebody else changed this contact"));
-        }
-    }
-    Ok(found)
 }
 
 impl Changes {
@@ -280,19 +250,16 @@ impl Changes {
 }
 
 fn write(changes: &[Change]) -> Result<Written> {
-    let versions: Vec<&Version> = changes.iter().filter_map(Change::version).collect();
-    let held = read(&versions)?;
-    let object = |version: &Version| held.get(&version.key()).ok_or_else(Error::not_found);
     let mut batch = Batch::new();
     let mut written = Written::new();
     for change in changes {
         batch = match change {
             Change::Add(shelf, uid, data) => batch.add(shelf, uid, data.as_str()),
-            Change::Replace(version, data) => batch.replace(object(version)?, data.as_str()),
-            Change::Remove(version) => batch.remove(object(version)?),
+            Change::Replace(version, data) => batch.replace(version, data.as_str()),
+            Change::Remove(version) => batch.remove(version),
             Change::Move(version, to) => {
                 written.insert((version.shelf.clone(), version.uid.clone()), None);
-                batch.move_to(object(version)?, to)
+                batch.move_to(version, to)
             }
         };
     }

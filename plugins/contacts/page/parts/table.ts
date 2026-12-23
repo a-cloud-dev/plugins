@@ -1,6 +1,6 @@
 import type { Mark, Table } from '@a-cloud/ui'
 import type { Texts } from '../shared/format.ts'
-import { shownDay, work } from '../shared/people.ts'
+import { face, mailPath, phonePath, shownDay, work } from '../shared/people.ts'
 import type { Row } from '../shared/types.ts'
 
 type TableProps = Parameters<typeof Table>[0]
@@ -21,9 +21,11 @@ const labels = (names: string[]): Mark[] => [
   ...(names.length > SHOWN_LABELS ? [{ kind: 'text' as const, text: `+${names.length - SHOWN_LABELS}`, tone: 'muted' as const }] : []),
 ]
 
+const linked = (value: string, path: (value: string) => string): Line['cells'][number] => (value === '' ? '' : [{ kind: 'text', text: value.slice(0, 400), to: path(value.slice(0, 400)) }])
+
 const CELLS: Record<string, (t: Texts, row: Row) => Line['cells'][number]> = {
-  email: (_, row) => row.email,
-  phone: (_, row) => row.phone,
+  email: (_, row) => linked(row.email, mailPath),
+  phone: (_, row) => linked(row.phone, phonePath),
   company: (_, row) => work(row),
   labels: (_, row) => labels(row.labels),
   city: (_, row) => row.city,
@@ -42,7 +44,7 @@ export function lineOf(t: Texts, row: Row, chosen: string[], canWrite: boolean):
   return {
     id: String(row.id),
     to: `/c/${row.id}`,
-    cells: [[{ kind: 'avatar', name: name.slice(0, 100) }, { kind: 'text', text: name }], ...shownColumns(chosen).map((key) => CELLS[key]?.(t, row) ?? '')],
+    cells: [[face(row.id, row.photo, name), { kind: 'text', text: name }], ...shownColumns(chosen).map((key) => CELLS[key]?.(t, row) ?? '')],
     actions: canWrite
       ? [
           { id: 'star', icon: 'star', label: t(row.starred ? 'unstar' : 'star'), pressed: row.starred },

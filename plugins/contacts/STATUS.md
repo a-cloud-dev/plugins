@@ -1,10 +1,10 @@
 # Status of contacts
 
-2026-12-23, 17:31 CET
+2026-12-23, 18:15 CET
 
-- **Now:** done since the last note: telephone numbers from the mails of a person are suggested on the page of the contact; long actions end and break off with the right words.
-- **Next:** the pair of this evening: links on rows, copying, sizes of `Avatar`, `Version::new`, `count` on `NavItem`.
-- **Waits for:** that pair, since 2026-12-23, 11:20 CET. After it: row actions and `AppHeader` actions. None of the four general pieces is needed here.
+- **Now:** on the new pair (SDK d71ddcb; the server 9628b4f1 is still being built here). Built in: pictures in lists, links and copying, counts in the navigation, `Version::new`. All tests are green, the browser pictures are still to come.
+- **Next:** look at every screen on the new server, measure 10,000 contacts again, then raise the lines of the score card that earned it.
+- **Waits for:** row actions and `AppHeader` actions, since 2026-12-23, 11:20 CET. None of the four general pieces is needed here.
 
 ## Questions
 

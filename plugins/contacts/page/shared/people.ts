@@ -1,3 +1,4 @@
+import type { Mark } from '@a-cloud/ui'
 import type { Address, Fields, Labeled } from './types.ts'
 import type { Texts } from './format.ts'
 
@@ -17,6 +18,8 @@ const KNOWN = new Set(Object.values(KINDS).flat())
 export const isKnown = (label: string): boolean => KNOWN.has(label)
 
 export const labelName = (t: Texts, label: string): string => (isKnown(label) ? t(`kind.${label}`) : label)
+
+export const face = (id: number | null, photo: boolean, name: string): Mark => ({ kind: 'avatar', name: name.slice(0, 100) || '?', ...(photo && id !== null ? { file: `photo-${id}` } : {}) })
 
 export const work = (person: { job: string; company: string }): string => [person.job, person.company].filter((part) => part !== '').join(', ')
 

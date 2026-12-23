@@ -6,6 +6,7 @@ import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { count, fill } from '../shared/format.ts'
 import { withQuery } from '../shared/paths.ts'
+import { face } from '../shared/people.ts'
 import type { FrameData, Group } from '../shared/types.ts'
 
 export type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; page: number; pages: number } }
@@ -25,7 +26,7 @@ function Suggestion({ group, act, books }: { group: Group; act: Act; books: bool
             title={member.name || t('nameless')}
             description={[member.company, member.email, member.phone].filter((part) => part !== '').join(' · ') || undefined}
             meta={books ? member.book : undefined}
-            leading={[{ kind: 'avatar', name: member.name.slice(0, 100) || '?' }]}
+            leading={[face(member.id, member.photo, member.name)]}
             to={`/c/${member.id}`}
           />
         ))}

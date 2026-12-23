@@ -34,7 +34,7 @@ function LabelNav({ frame, at, chosen, onNew }: Pick<Props, 'frame' | 'at' | 'ch
   return (
     <NavSection title={t('nav.labels')} action={t('label.new')} onAction={onNew}>
       {frame.labels.map((label) => (
-        <NavItem key={label.name} label={label.name} icon="tag" to={listPath({ label: label.name })} active={at === 'label' && chosen === label.name} />
+        <NavItem key={label.name} label={label.name} icon="tag" to={listPath({ label: label.name })} active={at === 'label' && chosen === label.name} count={label.count} />
       ))}
     </NavSection>
   )
@@ -128,7 +128,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       <AppHeader title={heading} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
-        <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} />
+        <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} count={frame.total} />
         <NavItem label={t('nav.starred')} icon="star" to="/?view=starred" active={at === 'starred'} />
         <NavItem label={t('nav.often')} icon="comment" to="/often" active={at === 'often'} />
         <NavItem label={t('nav.others')} icon="user" to="/others" active={at === 'others'} />
@@ -137,7 +137,7 @@ export function Frame({ title, heading = title, frame, at, act, here, chosen = '
       {frame.books.length > 1 ? (
         <NavSection title={t('nav.books')}>
           {frame.books.map((book) => (
-            <NavItem key={book.id} label={book.role === 'owner' ? book.name : `${book.name} (${book.owner})`} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} />
+            <NavItem key={book.id} label={book.role === 'owner' ? book.name : `${book.name} (${book.owner})`} colour={asHex(book.colour)} to={listPath({ book: book.id })} active={at === 'book' && chosen === book.id} count={book.count} />
           ))}
         </NavSection>
       ) : null}

@@ -3,6 +3,7 @@ import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { count, fill, when, type Texts } from '../shared/format.ts'
+import { face, mailPath } from '../shared/people.ts'
 import { canWrite, type Circle, type FrameData, type Mailed } from '../shared/types.ts'
 
 export type CircleData = { frame: FrameData; circle: Circle }
@@ -31,8 +32,9 @@ export function Often({ frame, circle }: CircleData) {
               title={nameOf(one)}
               description={one.address.slice(0, 200)}
               meta={`${mails(t, one.count)} · ${when(t, one.last)}`}
-              leading={[{ kind: 'avatar', name: nameOf(one).slice(0, 100) }]}
+              leading={[face(one.contact, one.photo, nameOf(one))]}
               to={`/c/${one.contact}`}
+              copy={one.address.slice(0, 200)}
             />
           ))}
         </List>
@@ -80,7 +82,7 @@ export function Others({ frame, circle }: CircleData) {
   const suited = circle.people.filter((one) => one.suits !== null)
   const rows = circle.people.filter((one) => one.suits === null).map((one) => ({
     id: one.address,
-    cells: [[{ kind: 'avatar' as const, name: nameOf(one).slice(0, 100) }, { kind: 'text' as const, text: nameOf(one) }], one.address.slice(0, 200), `${mails(t, one.count)} · ${when(t, one.last)}`],
+    cells: [[{ kind: 'avatar' as const, name: nameOf(one).slice(0, 100) }, { kind: 'text' as const, text: nameOf(one) }], [{ kind: 'text' as const, text: one.address.slice(0, 200), to: mailPath(one.address.slice(0, 200)) }], `${mails(t, one.count)} · ${when(t, one.last)}`],
     actions: mayWrite ? [{ id: 'save', icon: 'plus' as const, label: t('others.save') }] : undefined,
   }))
   const columns = [

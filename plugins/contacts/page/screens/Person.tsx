@@ -3,7 +3,6 @@ import { More, Reach } from '../parts/Details.tsx'
 import { Letters } from '../parts/Letters.tsx'
 import { Labels, Notes } from '../parts/Own.tsx'
 import { PersonHistory } from '../parts/PersonHistory.tsx'
-import { Portrait } from '../parts/Portrait.tsx'
 import { Quick } from '../parts/Quick.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -23,9 +22,8 @@ function Head({ frame, person, title, act, children }: HeadProps) {
   const t = useT()
   return (
     <Stack gap={2}>
-      {person.photo ? <Portrait label={fill(t('photo.of'), { name: title })} /> : null}
       <Row gap={3} align="start">
-        {person.photo ? null : <Avatar name={title.slice(0, 100)} />}
+        <Avatar name={title.slice(0, 100)} size="large" file={person.photo ? 'photo' : undefined} label={person.photo ? fill(t('photo.of'), { name: title }).slice(0, 200) : undefined} />
         <Stack gap={1}>
           <TitleField readOnly label={t('column.name')} value={title} />
           {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}

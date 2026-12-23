@@ -237,6 +237,11 @@ fn grouped(books: &Books, found: &[Found]) -> Result<Vec<Group>> {
     Ok(groups)
 }
 
+pub fn pictured(groups: &[Group]) -> Vec<Id> {
+    let members = groups.iter().flat_map(|group| &group.members);
+    members.filter(|one| one.photo).map(|one| one.id).collect()
+}
+
 pub fn suggestions(books: &Books, person: &str, page: usize) -> Result<Groups> {
     let found = find(books, person)?;
     let pages = found.len().div_ceil(PER_PAGE);

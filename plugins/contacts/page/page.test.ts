@@ -114,7 +114,7 @@ test('a right this version does not know is shown and cannot be chosen', async (
   expect(page.all('Select')).toHaveLength(0)
 })
 
-const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null }] }
+const circle = { known: true, people: [{ contact: null, name: 'Berg, Tom', address: 'tom@example.com', count: 3, last: '2026-01-01T00:00:00Z', suits: null, photo: false }] }
 
 test('other contacts are saved with name and address', async () => {
   const page = await openPage({ view: 'Others', data: JSON.parse(JSON.stringify({ frame, circle })) })
@@ -217,4 +217,25 @@ test('a long action that breaks off says so and shows what was done already', as
   expect(calls).toBe(2)
   expect(told(page)).toContain('No connection')
   expect(page.visits.at(-1)).toMatchObject({ method: 'get' })
+})
+
+test('the list shows faces and leads to a mail and a call, the navigation counts', async () => {
+  const seen = { ...row(1, 'Ida Lund'), photo: true, phone: '+49 1555 001' }
+  const page = await people({ found: { ...found, rows: [seen, row(2, 'Tom Berg')] } })
+  const [first, second] = page.find('Table', 'Contacts').props.rows
+  expect(first?.cells[0]).toMatchObject([{ kind: 'avatar', file: 'photo-1' }, { text: 'Ida Lund' }])
+  expect(first?.cells[1]).toMatchObject([{ text: '1@example.com', to: 'mailto:1@example.com' }])
+  expect(first?.cells[2]).toMatchObject([{ text: '+49 1555 001', to: 'tel:+491555001' }])
+  expect(second?.cells[0]).not.toMatchObject([{ file: 'photo-2' }, {}])
+  expect(second?.cells[2]).toBe('')
+  expect(page.find('NavItem', 'Choir').props.count).toBe(1)
+  expect(page.find('NavItem', 'Contacts').props.count).toBe(2)
+})
+
+test('every way to reach a person is a link and can be copied', async () => {
+  const shown = { ...fields, phones: [{ label: 'mobile', value: '+49 1555 001' }] }
+  const page = await openPage({ view: 'Person', data: JSON.parse(JSON.stringify({ frame, person: { ...person, fields: shown } })) })
+  const ways = page.all('Property').map((node) => [node.props.to, node.props.copy])
+  expect(ways).toHaveLength(2)
+  expect(ways).toEqual(expect.arrayContaining([['mailto:ida@example.com', 'ida@example.com'], ['tel:+491555001', '+49 1555 001']]))
 })

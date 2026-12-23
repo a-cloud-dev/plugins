@@ -14,6 +14,7 @@ pub mod handlers {
     use crate::inputs::*;
     use crate::language::refuse;
     use crate::merge::{self, Choice};
+    use crate::photos;
     use crate::rest::{reached, restored};
     use crate::sharing::{self, BookInput, GrantInput};
     use crate::views::{self, Frame};
@@ -23,10 +24,13 @@ pub mod handlers {
         let books = Books::load()?;
         let person = me()?.id;
         let page = usize::try_from(query.page).unwrap_or_default();
-        show(&views::Merge {
+        let suggestions = merge::suggestions(&books, &person, page)?;
+        let faces = photos::faces(&merge::pictured(&suggestions.groups))?;
+        let page = views::Merge {
             frame: Frame::load(&books, &person)?,
-            suggestions: merge::suggestions(&books, &person, page)?,
-        })
+            suggestions,
+        };
+        Ok(photos::with_faces(show(&page)?, &faces))
     }
 
     #[get("/merge/chosen")]
