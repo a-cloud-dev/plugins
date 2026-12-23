@@ -12,6 +12,7 @@ import { drawnOf } from './dialogs/NewMeeting.tsx'
 import { isSoon, nearest } from './meetings/Agenda.tsx'
 import { entryOf, stepped } from './meetings/Week.tsx'
 import { codeOf } from './screens/Meetings.tsx'
+import { numbered } from './shared/Frame.tsx'
 import { isPhone } from './shared/phone.ts'
 import { sorted } from './shared/PeoplePicker.tsx'
 import { oftenOf, runsOf } from './shared/calls.ts'
@@ -214,4 +215,8 @@ test('a phone is told from a desk and a tablet', () => {
   expect(isPhone('Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X) AppleWebKit/605.1.15 Version/19.0 Mobile/15E148 Safari/604.1')).toBe(true)
   expect(isPhone('Mozilla/5.0 (Linux; Android 16) AppleWebKit/537.36 Chrome/143.0.0.0 Mobile Safari/537.36')).toBe(true)
   expect(isPhone('Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36')).toBe(false)
+})
+
+test('an area shows no number for nothing and for more than the side bar takes', () => {
+  expect([0, 1, 9999, 10_000].map(numbered)).toEqual([undefined, 1, 9999, undefined])
 })

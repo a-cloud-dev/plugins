@@ -16,7 +16,9 @@ type Props = { title: string; tabTitle?: string; frame: FrameData; at: Place; ac
 
 const counted = (label: string, count: number): string => (count > 0 ? `${label} (${count > 99 ? '99+' : count})` : label)
 
-const numbered = (count: number): number | undefined => (count > 0 ? count : undefined)
+const MOST_COUNTED = 9999
+
+export const numbered = (count: number): number | undefined => (count > 0 && count <= MOST_COUNTED ? count : undefined)
 
 function Keys({ does, pressed, isRoom }: { isRoom: boolean; does: Does; pressed: Pressed }) {
   const t = useT()
