@@ -1,7 +1,7 @@
 import { Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { Labels } from './issue-labels.tsx'
-import { ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TypeRow, WatcherRow } from './issue-people.tsx'
+import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TypeRow, WatcherRow } from './issue-people.tsx'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
 import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
@@ -152,6 +152,7 @@ export function Fields({ data, back, full = false }: IssueProps) {
   const entries: Entry[] = [
     { id: 'labels', empty: issue.labels.length === 0, row: <Labels key="labels" value={issue.labels} known={picks.labels} disabled={!detail.mayEdit} onChange={(labels) => change({ labels })} /> },
     ...planning({ data, change }, t),
+    ...(detail.goals.length > 0 ? [{ id: 'goals', empty: false, row: <GoalsRow key="goals" goals={detail.goals} /> }] : []),
     ...(detail.timeSpent > 0 ? [{ id: 'tracked', empty: false, row: <Tracked key="tracked" detail={detail} /> }] : []),
     ...catalogue({ data, change }, t),
     ...(config.security.length === 0 ? [] : [{ id: 'security', empty: issue.securityId === null, row: <SecurityRow key="security" data={data} change={change} /> }]),

@@ -58,7 +58,7 @@ function Description({ data, back }: IssueProps) {
     <Stack gap={1}>
       <Text tone="muted">{t('prj.description')}</Text>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-      <Rich label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={detail.description} projectKey={project.key} onSave={detail.mayEdit ? save : undefined} />
+      <Rich label={t('prj.description')} placeholder={t('prj.description.empty')} value={detail.description} projectKey={project.key} onSave={detail.mayEdit ? save : undefined} />
     </Stack>
   )
 }

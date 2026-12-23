@@ -1,4 +1,4 @@
-import { openPage } from '@a-cloud/ui/testing'
+import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { linesOf } from './roadmap-lines.ts'
@@ -47,4 +47,34 @@ test('open only hides done issues, a done one is never too early and undated one
   expect(all.overlaps.map(({ second, days }) => [second.key, days])).toEqual([['WEB-3', 3]])
   expect(all.undated.map((issue) => issue.key)).toEqual(['WEB-5'])
   expect(linesOf(roadmap, roadmap.epics, [], true).rows.map((row) => row.id)).toEqual(['1', '2', '3', '5'])
+})
+
+test('a new issue shows the start values of its type and a person can take them away', async () => {
+  const types = [{ id: 1, name: 'Task', icon: 'task_alt', color: '#1a73e8', level: 1, layout: { start: { priority: 4, assignee: 'me', labels: ['inbox'] }, needs: ['labels'], hidden: [], template: null } }]
+  const people = [{ id: 'maya', name: 'Maya' }]
+  const project = { id: 1, key: 'WEB', name: 'Website', color: '#1a73e8', role: 4, archived: false, leadId: null }
+  const page = await openPage({ view: 'Goals', data: { frame: { ...frame, projects: [project] }, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => (visit.method === 'get' ? { value: { me: 'maya', types, people } } : { value: { key: 'WEB-9' } }) })
+
+  await page.press(page.find('NavAction', 'Create issue'))
+  expect(page.find('Select', 'Priority').props.value).toBe('4')
+  expect(page.find('Select', 'Assignee').props.value).toBe('maya')
+  await page.change(page.find('Select', 'Assignee'), '')
+  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.press(page.find('Hotkey', 'Create'))
+
+  expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ path: '/WEB/issues', data: { issue: { priority: 4, assigneeId: null } } })
+  page.close()
+})
+
+test('a wallboard turns its pages of four gadgets and is left with a key', async () => {
+  const gadget = (id: number, title: string) => ({ gadget: { id, title, kind: 'list', query: '', groupBy: null, across: null }, total: 0, issues: [], buckets: [], columns: [], lines: [], weeks: [], sprints: [], burndown: [], error: null })
+  const page = await openPage({ view: 'Dashboard', data: { frame, names: { projects: [], statuses: [], types: [], people: {} }, gadgets: ['One', 'Two', 'Three', 'Four', 'Five'].map((title, at) => gadget(at, title)), dashboards: [{ id: 5, name: 'Team', mine: true, ownerName: 'Maya' }], chosen: 5, wall: true } })
+  const titles = () => page.all('Section').map((section) => section.props.title).sort()
+
+  expect(titles()).toEqual(['Four (0)', 'One (0)', 'Three (0)', 'Two (0)'])
+  await page.press(page.find('Button', 'Next page'))
+  expect(titles()).toEqual(['Five (0)'])
+  await page.press(page.find('Hotkey', 'Leave wallboard'))
+  expect(page.visits.at(-1)).toMatchObject({ method: 'get', path: '/dashboard?id=5' })
+  page.close()
 })

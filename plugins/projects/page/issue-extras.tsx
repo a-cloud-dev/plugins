@@ -1,4 +1,4 @@
-import { Button, Callout, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
+import { Button, Callout, CommandPicker, Dialog, FileField, FileLink, Form, IconButton, Image, List, ListItem, ProgressBar, Row, Select, Stack, Text, useCall, useEffect, useForm, useState, type Mark } from '@a-cloud/ui'
 import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, post, remove } from './generated.ts'
@@ -17,6 +17,8 @@ export function Subtasks({ data, back, onSubtask }: IssueProps) {
   const done = detail.subtasks.filter((issue) => issue.resolved).length
   const total = detail.subtasks.length
   const level = config.types.find((type) => type.id === detail.issue.typeId)?.level ?? 1
+  const title = t(level === 0 ? 'prj.children' : 'prj.subtasks')
+  const adding = t(level === 0 ? 'prj.children.add' : 'prj.subtask.add')
   const canAdd = detail.mayEdit && config.types.some((type) => type.level === level + 1)
   const kind = config.types.find((type) => type.level === level + 1)
   const quick = async (summary: string) => {
@@ -28,22 +30,30 @@ export function Subtasks({ data, back, onSubtask }: IssueProps) {
     const status = config.statuses.find((entry) => entry.id === issue.statusId)
     return [...(status ? [{ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) } as const] : []), assigneeMark(issue, t('prj.unassigned'))]
   }
+  const { act, error: refused } = useAct()
+  const [moving, setMoving] = useState<IssueRow | null>(null)
+  const move = (status: string) => {
+    if (moving) void act('post', post(`/issues/${moving.id}/move`), { to: { statusId: Number(status) }, back })
+    setMoving(null)
+  }
   if (total === 0) return null
   return (
     <Stack gap={2}>
+      <CommandPicker label={t('prj.issue.changeStatus')} open={moving !== null} placeholder={moving?.key ?? ''} options={config.statuses.map((status) => ({ id: String(status.id), label: status.name }))} onChoose={move} onClose={() => setMoving(null)} />
       <Row gap={2} align="between">
-        <Text>{t('prj.subtasks')}</Text>
-        {canAdd ? <IconButton icon="plus" label={t('prj.subtask.add')} onPress={() => onSubtask({ parent: detail.issue.id, childLevel: level + 1 })} /> : null}
+        <Text>{title}</Text>
+        {canAdd ? <IconButton icon="plus" label={adding} onPress={() => onSubtask({ parent: detail.issue.id, childLevel: level + 1 })} /> : null}
       </Row>
-      {error ? <Callout tone="danger">{error}</Callout> : null}
+      {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}
       {total > 0 ? <ProgressBar value={done / total} label={t('prj.release.progress', { done, total })} /> : null}
-      <List label={t('prj.subtasks')} {...(canAdd ? { add: t('prj.subtask.add'), onAdd: (summary: string) => void quick(summary) } : {})}>
+      <List label={title} {...(canAdd ? { add: adding, onAdd: (summary: string) => void quick(summary) } : {})}>
         {detail.subtasks.map((issue) => (
           <ListItem
             key={issue.id}
             title={issue.summary.slice(0, 500)}
             struck={issue.resolved}
             trailing={ends(issue)}
+            {...(detail.mayEdit ? { actions: [{ id: 'status', icon: 'edit' as const, label: `${t('prj.issue.changeStatus')}: ${issue.key}` }], onAction: () => setMoving(issue) } : {})}
             leading={[typeMark(config.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' }]}
             to={get(`/${project.key}/issues/${issue.key}`)}
           />

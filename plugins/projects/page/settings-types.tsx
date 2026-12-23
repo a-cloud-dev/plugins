@@ -1,14 +1,16 @@
 import { Button, List, ListItem, MultiSelectField, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
-import { typeLook, typeMark, useText } from './model.ts'
+import { PRIORITIES, typeLook, typeMark, useText } from './model.ts'
 import { Rich } from './rich.tsx'
 import { dropAction } from './settings-lists.tsx'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
-import type { IssueType, Layout } from './types.ts'
+import type { IssueType, Layout, Start } from './types.ts'
 
 const NEEDS = ['assignee', 'description', 'labels', 'points', 'dueDate', 'originalEstimate', 'components', 'fixVersions']
 const HIDEABLE = ['labels', 'points', 'startDate', 'dueDate', 'originalEstimate', 'components', 'fixVersions']
+const NO_START: Start = { priority: null, assignee: null, labels: [] }
 const PLAIN: Layout = { needs: [], hidden: [], template: null }
+const STARTERS = ['', 'lead', 'me'] as const
 const LEVELS = ['0', '1', '2'] as const
 const LOOKS = [
   { icon: 'bookmark', color: '#188038' },
@@ -29,11 +31,16 @@ function TypeEditor({ type, projectKey, needs, hideable, change, onClose }: Type
   const t = useText()
   const layout = type.layout ?? PLAIN
   const set = (changes: Partial<Layout>, name = type.name) => void change({ action: 'editType', id: type.id, name, layout: { ...layout, ...changes } })
+  const start = layout.start ?? NO_START
+  const begin = (changes: Partial<Start>) => set({ start: { ...start, ...changes } })
   return (
     <Stack gap={3}>
       <TextField label={`${t('prj.field.type')}: ${type.name}`} maxLength={60} value={type.name} onCommit={(name) => { if (name.trim() !== '' && name !== type.name) set({}, name) }} />
       <MultiSelectField label={t('prj.layout.needs')} values={layout.needs} options={needs.filter((need) => !layout.hidden.includes(need.value))} onChange={(values) => set({ needs: values })} />
       <MultiSelectField label={t('prj.layout.hidden')} values={layout.hidden} options={hideable.filter((field) => !layout.needs.includes(field.value))} onChange={(hidden) => set({ hidden })} />
+      <Select label={t('prj.layout.priority')} value={String(start.priority ?? '')} options={[{ value: '', label: t('prj.layout.usual') }, ...PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))]} onChange={(value) => begin({ priority: value === '' ? null : Number(value) })} />
+      <Select label={t('prj.layout.starter')} value={start.assignee ?? ''} options={STARTERS.map((id) => ({ value: id, label: t(id === '' ? 'prj.unassigned' : `prj.layout.starter.${id}`) }))} onChange={(assignee) => begin({ assignee: assignee || null })} />
+      <TextField label={t('prj.layout.startLabels')} maxLength={400} value={start.labels.join(' ')} onCommit={(text) => begin({ labels: text.split(/\s+/).filter(Boolean) })} />
       <Text tone="muted">{t('prj.layout.template')}</Text>
       <Rich label={t('prj.layout.template')} placeholder={t('prj.layout.templateHint')} value={layout.template} projectKey={projectKey} onSave={(template) => set({ template })} />
       <Row><Button variant="outlined" onPress={onClose}>{t('prj.close')}</Button></Row>

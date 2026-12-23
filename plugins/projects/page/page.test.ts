@@ -93,7 +93,7 @@ test('a planned sprint starts with the dates of the dialog', async () => {
 })
 
 const detail = {
-  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, worklogs: [], componentIds: [], versionIds: [], values: {},
+  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, goals: [], worklogs: [], componentIds: [], versionIds: [], values: {},
   links: [], watchers: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
 }
 const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }] }
@@ -140,6 +140,17 @@ test('a sprint without issues cannot start and a row moves into it', async () =>
   await page.fire(page.find('List', 'Sprint 1'), 'move', { items: ['1'], list: '7', before: null })
 
   expect(page.visits).toMatchObject([{ method: 'post', path: '/issues/1/move', data: { to: { sprintId: 7 } } }])
+  page.close()
+})
+
+test('the status of a subtask changes in the list of its issue', async () => {
+  const data = { ...panel, detail: { ...detail, subtasks: [issue(2, 10, null)] } }
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: data } })
+
+  await page.fire(page.find('ListItem', 'Issue 2'), 'action', 'status')
+  await page.fire(page.all('CommandPicker').find((picker) => picker.props.placeholder === 'WEB-2')!, 'choose', '20')
+
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/issues/2/move', data: { to: { statusId: 20 } } })
   page.close()
 })
 

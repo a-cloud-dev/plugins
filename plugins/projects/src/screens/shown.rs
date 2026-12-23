@@ -13,8 +13,8 @@ use crate::project::{config, members};
 use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
+use crate::screens::{CreateOptions, Panel, beside, beside_any, frame, panel, with_files};
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue};
-use crate::screens::{Panel, beside, beside_any, frame, panel, with_files};
 use crate::search;
 use crate::signals;
 use crate::transfer::export;
@@ -128,7 +128,7 @@ pub fn show_settings(project: &str) -> Result<Answer> {
     show(&tools::settings(resolve(project)?)?)
 }
 
-pub fn show_dashboard(wanted: Option<i64>) -> Result<Answer> {
+pub fn show_dashboard(wanted: Option<i64>, wall: bool) -> Result<Answer> {
     let dashboards = dashboard::all()?;
     let chosen = dashboard::chosen(&dashboards, wanted)?;
     let gadgets = dashboard::gadgets(chosen)?;
@@ -138,6 +138,7 @@ pub fn show_dashboard(wanted: Option<i64>) -> Result<Answer> {
         gadgets,
         dashboards,
         chosen,
+        wall,
     })
 }
 
@@ -220,4 +221,18 @@ pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {
         panel,
     })?;
     with_files(screen, issue)
+}
+
+pub fn create_options(project: &str) -> Result<Answer> {
+    let id = resolve(project)?;
+    let found = config::view(id)?;
+    acloud::pages::data(&CreateOptions {
+        me: crate::access::person(),
+        types: found.types,
+        fields: found.fields,
+        components: found.components,
+        versions: found.versions,
+        security: found.security,
+        people: members::people_who_may(id, "", Level::Member)?,
+    })
 }

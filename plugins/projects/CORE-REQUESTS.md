@@ -17,6 +17,8 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | `SidePanel` over the page between 768 and about 1100 px | At 768 px an open issue leaves about 90 px for the list, all titles disappear. | cover the page as on a phone until the page keeps 560 px |
 | `Timeline`: a pale bar, dragging in an empty line, a text on a link | Dates that come from the sprint look like real ones, issues without dates cannot get them on the plan, and a red line does not say what is wrong. | `soft` on a row, `onSpan(row, start, end)`, `title` and `tone` on a link |
 | `Chart`: a line in steps, a mark for today | Points left in a sprint fall at once, not slowly. | `curve: 'step'`, `marks: [{ at, label }]` |
+| A page that fills the screen, `Chart` with a height | A wallboard on a television keeps the empty side bar and the search on top, and charts stay as low as on a desk. | `Page bare`, `Chart height: 'fill'` |
+| `Tag` that gets shorter in a narrow `Property` | The long name of a goal ran out of the side column; it is a list row now. | truncate with the full text on hover |
 | Marks at the bottom right of a card | Points and age belong there; now they stand beside the person at the top. | `end` beside `marks` |
 | One width for the first texts of a `List` | Titles in the backlog start 1 to 6 px apart although keys are filled up to one length. | `leading` as columns of the list |
 | Marks in the head of a `Section` | Points per person stand in their own line below the sprint. | `Section facts`, announced |

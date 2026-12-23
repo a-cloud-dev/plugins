@@ -20,7 +20,8 @@ pub struct Draft {
     pub summary: String,
     pub description: Option<Value>,
     pub priority: Option<i32>,
-    pub assignee_id: Option<String>,
+    #[serde(deserialize_with = "nullable")]
+    pub assignee_id: Option<Option<String>>,
     pub parent_id: Option<i64>,
     pub sprint_id: Option<i64>,
     pub status_id: Option<i64>,
@@ -88,7 +89,7 @@ fn prepare(project: &Project, draft: &Draft) -> Result<(NewIssue, Status)> {
     if let Some(sprint) = draft.sprint_id {
         fields::sprint(id, sprint)?;
     }
-    let assignee = match &draft.assignee_id {
+    let assignee = match draft.assignee_id.iter().flatten().next() {
         Some(person) => Some(fields::assignee(id, person)?),
         None => None,
     };
@@ -195,8 +196,34 @@ pub fn insert(project: &Project, draft: &Draft) -> Result<Issue> {
     Ok(issue)
 }
 
+pub fn begun(project: &Project, draft: &Draft) -> Result<Draft> {
+    let start = layout::start(draft.type_id)?;
+    let person = match start.assignee.as_deref() {
+        Some("lead") => project.lead_id.clone(),
+        Some(_) => Some(access::person()),
+        None => None,
+    };
+    let able = match person {
+        Some(person) if draft.assignee_id.is_none() => {
+            access::may(project.id.get(), &person, Level::Member)?.then_some(person)
+        }
+        _ => None,
+    };
+    let labels = match draft.labels.is_empty() {
+        true => start.labels,
+        false => draft.labels.clone(),
+    };
+    Ok(Draft {
+        priority: draft.priority.or(start.priority),
+        assignee_id: draft.assignee_id.clone().or(able.map(Some)),
+        labels,
+        ..draft.clone()
+    })
+}
+
 pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
     let (project, _) = access::project(project, Level::Member)?;
+    let draft = &begun(&project, draft)?;
     let (issue, status) = placed(&project, draft)?;
     layout::complete(&issue)?;
     if draft.status_id.is_some() {
@@ -211,5 +238,11 @@ pub fn plain(project: i64, draft: &Draft, status: &Status) -> Result<NewIssue> {
         Some(document) => rich::plain_text(document)?,
         None => String::new(),
     };
-    assembled(project, draft, draft.assignee_id.clone(), text, status)
+    assembled(
+        project,
+        draft,
+        draft.assignee_id.clone().flatten(),
+        text,
+        status,
+    )
 }

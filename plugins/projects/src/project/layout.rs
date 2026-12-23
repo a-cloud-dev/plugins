@@ -3,6 +3,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::gate;
+use crate::issue::fields;
 use crate::tables::{Issue, IssueType};
 use crate::{fail, input, rich};
 
@@ -18,10 +19,40 @@ const HIDDEN: [&str; 8] = [
 ];
 const LATER: [&str; 3] = ["parent", "worklog", "children"];
 
+const STARTERS: [&str; 2] = ["lead", "me"];
+
+#[acloud::data]
+#[derive(Clone, Default)]
+#[serde(default)]
+pub struct Start {
+    pub priority: Option<i32>,
+    pub assignee: Option<String>,
+    pub labels: Vec<String>,
+}
+
+impl Start {
+    fn is_plain(&self) -> bool {
+        self.priority.is_none() && self.assignee.is_none() && self.labels.is_empty()
+    }
+
+    fn checked(self) -> Result<Self> {
+        let known = |name: &String| STARTERS.contains(&name.as_str());
+        if !self.assignee.as_ref().is_none_or(known) {
+            return Err(impossible());
+        }
+        Ok(Self {
+            priority: self.priority.map(fields::priority).transpose()?,
+            labels: fields::labels(&self.labels)?,
+            assignee: self.assignee,
+        })
+    }
+}
+
 #[acloud::data]
 #[derive(Clone, Default)]
 #[serde(default)]
 pub struct Layout {
+    pub start: Start,
     pub needs: Vec<String>,
     pub hidden: Vec<String>,
     pub template: Option<Value>,
@@ -29,7 +60,10 @@ pub struct Layout {
 
 impl Layout {
     fn is_plain(&self) -> bool {
-        self.needs.is_empty() && self.hidden.is_empty() && self.template.is_none()
+        self.needs.is_empty()
+            && self.hidden.is_empty()
+            && self.template.is_none()
+            && self.start.is_plain()
     }
 }
 
@@ -68,6 +102,7 @@ fn checked(project: i64, layout: Layout) -> Result<Layout> {
         None => false,
     };
     Ok(Layout {
+        start: layout.start.checked()?,
         needs,
         hidden,
         template: layout.template.filter(|_| written),
@@ -93,6 +128,12 @@ pub fn needs(kind: i64) -> Result<Vec<String>> {
         let kind = IssueType::get(Id::from(kind))?;
         Ok(kind.layout.map(|layout| layout.0.needs).unwrap_or_default())
     })
+}
+
+pub fn start(kind: i64) -> Result<Start> {
+    let kind = IssueType::find(Id::from(kind))?;
+    let layout = kind.and_then(|kind| kind.layout);
+    Ok(layout.map(|layout| layout.0.start).unwrap_or_default())
 }
 
 pub fn complete(issue: &Issue) -> Result<()> {

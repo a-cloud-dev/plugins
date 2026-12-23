@@ -28,6 +28,7 @@ pub struct Frame {
 
 #[acloud::data]
 pub struct CreateOptions {
+    pub me: String,
     pub types: Vec<TypeView>,
     pub fields: Vec<config::FieldView>,
     pub components: Vec<config::ComponentView>,

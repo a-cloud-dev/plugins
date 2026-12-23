@@ -86,3 +86,31 @@ fn an_older_issue_without_a_needed_field_can_still_be_changed() {
     let none = json!({"labels": []});
     assert_eq!(said(&mut w, "patch", &address, none).0, 422);
 }
+
+#[test]
+fn a_new_issue_begins_with_the_values_of_its_type_unless_told_otherwise() {
+    let mut w = World::new();
+    w.project("BEG");
+    w.member("BEG", common::BEN, "member");
+    let task = w.named("BEG", "types", "Task");
+    let edit = |start: Value| json!({"action": "editType", "id": task, "name": "Task", "layout": {"start": start}});
+    let wrong = edit(json!({"assignee": "ben"}));
+    assert_eq!(said(&mut w, "post", "/BEG/config", wrong).0, 422);
+    let start = json!({"priority": 4, "assignee": "lead", "labels": ["inbox"]});
+    w.send("/BEG/config", edit(start));
+    w.act(common::BEN);
+    let plain = json!({"typeId": task, "summary": "Lamp is dark"});
+    let made = w.send("/BEG/issues", plain)["id"].clone();
+    let issue = w.read(&format!("/issue/{made}"))["issue"].clone();
+    assert_eq!(
+        (&issue["priority"], &issue["assigneeId"], &issue["labels"]),
+        (&json!(4), &json!("anna"), &json!(["inbox"]))
+    );
+    let told = json!({"typeId": task, "summary": "Lamp is out", "priority": 1, "assigneeId": null});
+    let made = w.send("/BEG/issues", told)["id"].clone();
+    let issue = w.read(&format!("/issue/{made}"))["issue"].clone();
+    assert_eq!(
+        (&issue["priority"], &issue["assigneeId"]),
+        (&json!(1), &Value::Null)
+    );
+}

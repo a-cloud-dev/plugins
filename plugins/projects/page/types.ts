@@ -20,7 +20,9 @@ export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[]
 
 export type IssueType = { id: number; name: string; icon: string; color: string; level: number; layout?: Layout | null }
 
-export type Layout = { needs: string[]; hidden: string[]; template: Doc | null }
+export type Start = { priority: number | null; assignee: string | null; labels: string[] }
+
+export type Layout = { start?: Start; needs: string[]; hidden: string[]; template: Doc | null }
 
 export type OwnField = { id: number; name: string; kind: string; options: string[] }
 
@@ -125,6 +127,7 @@ export type Detail = {
   originalEstimate: number | null
   remainingEstimate: number | null
   timeSpent: number
+  goals: { id: number; name: string; state: string }[]
   worklogs: { id: number; userId: string; userName: string | null; minutes: number; workedOn: string; note: string }[]
   componentIds: number[]
   versionIds: number[]
@@ -186,7 +189,7 @@ export type Gadget = { id: number; title: string; kind: string; query: string; g
 
 export type DashboardView = { id: number; name: string; mine: boolean; ownerName: string }
 
-export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; columns: string[]; lines: { label: string; total: number; counts: number[] }[]; weeks: { at: number; created: number; resolved: number }[]; sprints: { id: number; name: string; project: string; endsAt: number | null; issues: number; done: number; points: number; pointsDone: number }[]; error: string | null }
+export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; columns: string[]; lines: { label: string; total: number; counts: number[] }[]; weeks: { at: number; created: number; resolved: number }[]; sprints: { id: number; name: string; project: string; endsAt: number | null; issues: number; done: number; points: number; pointsDone: number }[]; burndown: Report['burndown']; error: string | null }
 
 export type RuleAction = { kind: string; argument: string }
 export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }

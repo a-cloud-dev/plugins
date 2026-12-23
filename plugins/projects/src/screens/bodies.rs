@@ -229,6 +229,8 @@ pub struct FilterBody {
 pub struct DashboardOpen {
     #[serde(default)]
     pub id: Option<i64>,
+    #[serde(default)]
+    pub wall: bool,
 }
 
 #[acloud::data]

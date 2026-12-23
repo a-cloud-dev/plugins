@@ -3,20 +3,18 @@ mod pages {
     use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
-    use crate::access::Level;
     use crate::dashboard;
     use crate::issue::bulk;
     use crate::issue::create;
     use crate::once;
     use crate::planning::setup;
-    use crate::project::config;
     use crate::project::directory::resolve;
     use crate::project::{self, CreateProject, change, members};
     use crate::quiet::{self, Choices};
     use crate::rules;
     use crate::screens::bodies::*;
     use crate::screens::shown;
-    use crate::screens::{CreateOptions, planning, return_to};
+    use crate::screens::{planning, return_to};
     use crate::search::filters;
     use crate::search::run;
     use crate::shares::{self, ShareInput};
@@ -74,7 +72,7 @@ mod pages {
 
     #[get("/dashboard", read_only)]
     fn show_dashboard(query: Query<DashboardOpen>) -> Result<Answer> {
-        once::during(|| shown::show_dashboard(query.id))
+        once::during(|| shown::show_dashboard(query.id, query.wall))
     }
 
     #[post("/dashboard")]
@@ -207,16 +205,7 @@ mod pages {
 
     #[get("/options/{project}", read_only)]
     fn create_options(project: String) -> Result<Answer> {
-        let id = resolve(&project)?;
-        let found = config::view(id)?;
-        data(&CreateOptions {
-            types: found.types,
-            fields: found.fields,
-            components: found.components,
-            versions: found.versions,
-            security: found.security,
-            people: members::people_who_may(id, "", Level::Member)?,
-        })
+        once::during(|| shown::create_options(&project))
     }
 
     #[get("/{project}/board")]

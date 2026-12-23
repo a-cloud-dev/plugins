@@ -164,10 +164,18 @@ fn a_gadget_shows_how_far_the_running_sprints_are() {
         (&json!(2), &json!(1), &json!(8.0))
     );
     assert_eq!(shown["pointsDone"], json!(3.0));
+    let burning = || gadget("Burndown", "burndown", &json!({"query": "project = RUN"}));
+    w.send("/dashboard/gadgets", burning());
+    let days = w.read("/dashboard")[1]["burndown"].clone();
+    assert_eq!(days.as_array().map(Vec::len), Some(15));
+    assert_eq!(days[0]["ideal"], json!(8.0));
     w.act(BEN);
     w.send(
         "/dashboard/gadgets",
         gadget("Sprints", "sprint", &json!({"query": "project = RUN"})),
     );
-    assert_eq!(w.read("/dashboard")[0]["sprints"], json!([]));
+    w.send("/dashboard/gadgets", burning());
+    let hidden = w.read("/dashboard");
+    assert_eq!(hidden[0]["sprints"], json!([]));
+    assert_eq!(hidden[1]["burndown"], json!([]));
 }

@@ -115,6 +115,8 @@ fn a_goal_is_as_far_as_its_linked_work() {
         (&json!(1), &json!(2))
     );
     assert_eq!(shown["detail"]["work"][0]["key"], "WEB-1");
+    let issue = w.read("/WEB/issues/WEB-1");
+    assert_eq!(issue["goals"][0]["name"], "Be found");
     let report = json!({"op": "report", "id": id, "state": "done", "note": "Live"});
     assert!(goal(&mut w, report));
     assert_eq!(page(&mut w, "/goals")["goals"], json!([]));

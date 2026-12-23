@@ -10,7 +10,7 @@ use crate::dates::{self, DAY};
 use crate::fail;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
-use crate::planning::reports::ThroughputPoint;
+use crate::planning::reports::{self, BurndownPoint, ThroughputPoint};
 use crate::search::run;
 use crate::tables::{Dashboard, Gadget};
 
@@ -76,6 +76,7 @@ pub struct Found {
     pub lines: Vec<Line>,
     pub weeks: Vec<ThroughputPoint>,
     pub sprints: Vec<Running>,
+    pub burndown: Vec<BurndownPoint>,
 }
 
 #[acloud::data]
@@ -211,6 +212,17 @@ fn running(query: &str, visible: &Visible) -> Result<Found> {
     })
 }
 
+fn burning(query: &str, visible: &Visible) -> Result<Found> {
+    let mut found = running(query, visible)?;
+    found.sprints.retain(|sprint| sprint.points > 0.0);
+    found.sprints.truncate(1);
+    if let Some(sprint) = found.sprints.first() {
+        found.total = sprint.issues;
+        found.burndown = reports::burning(sprint.id)?;
+    }
+    Ok(found)
+}
+
 fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<Found> {
     let query = gadget.query.as_str();
     match (gadget.kind.as_str(), &gadget.group_by, &gadget.across) {
@@ -218,6 +230,7 @@ fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<Found> {
         ("matrix", Some(group), Some(across)) => matrix(query, (group, across), visible),
         ("trend", _, _) => trend(query, visible),
         ("sprint", _, _) => running(query, visible),
+        ("burndown", _, _) => burning(query, visible),
         _ => {
             let wanted = run::Wanted {
                 query,

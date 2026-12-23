@@ -38,16 +38,26 @@ export function begun(flow: Report['flow']): Report['flow'] {
   return first === -1 ? [] : flow.slice(Math.max(0, first - 1))
 }
 
+const of = <P,>(points: P[], pick: (point: P) => number | null): Values => points.map((point) => some(pick(point)))
+
+function daysOf(t: Text) {
+  const today = dayOf(Date.now() / 1000)
+  return (ats: number[], notes = ats.map((at) => (dayOf(at) === today ? t('prj.report.today') : ''))) => ({ kind: 'days' as const, label: t('prj.report.day'), values: ats.map(dayOf), notes })
+}
+
+export function burndownOf(points: Report['burndown'], t: Text): ChartProps {
+  const remaining = { id: 'remaining', label: t('prj.report.col.remaining'), signal: 'blue' as const, values: of(points, (point) => point.remaining) }
+  return { label: t('prj.report.burndown'), kind: 'line', x: daysOf(t)(points.map(({ at }) => at)), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
+}
+
 export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null {
   const label = t(`prj.report.${kind}`)
   const col = (id: string) => t(`prj.report.col.${id}`)
   const line = (id: string, signal: Signal, values: Values) => ({ id, label: col(id), signal, values })
-  const today = dayOf(Date.now() / 1000)
-  const days = (ats: number[], notes = ats.map((at) => (dayOf(at) === today ? t('prj.report.today') : ''))) => ({ kind: 'days' as const, label: t('prj.report.day'), values: ats.map(dayOf), notes })
+  const days = daysOf(t)
   const words = (id: string, values: string[], notes?: string[]) => ({ kind: 'words' as const, label: t(`prj.report.first.${id}`), values, ...(notes ? { notes } : {}) })
-  const of = <P extends { at: number }>(points: P[], pick: (point: P) => number | null): Values => points.map((point) => some(pick(point)))
   const makers: Partial<Record<Kind, () => ChartProps>> = {
-    burndown: () => ({ label, kind: 'line', x: days(report.burndown.map(({ at }) => at)), series: [line('remaining', 'blue', of(report.burndown, (point) => point.remaining))], target: { label: col('ideal'), values: of(report.burndown, (point) => point.ideal) } }),
+    burndown: () => burndownOf(report.burndown, t),
     burnup: () => ({ label, kind: 'line', x: days(report.burndown.map(({ at }) => at)), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
     velocity: () => ({ label, kind: 'bar', x: words('velocity', report.velocity.map((bar) => bar.sprint)), series: [line('committed', 'gray', report.velocity.map((bar) => some(bar.committed))), line('completed', 'green', report.velocity.map((bar) => some(bar.completed)))], average: { label: t('prj.report.averageDone'), value: rounded(mean(report.velocity.map((bar) => bar.completed))) } }),
     flow: () => {

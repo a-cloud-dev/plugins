@@ -75,7 +75,7 @@ fn checked(input: &GadgetInput) -> Result<Checked> {
     let title = input::name(&input.title, 100)?;
     search::check(&input.query)?;
     let (group_by, across) = match input.kind.as_str() {
-        "list" | "trend" | "sprint" => (None, None),
+        "list" | "trend" | "sprint" | "burndown" => (None, None),
         "count" => (group(input.group_by.as_deref())?, None),
         "matrix" => (
             group(input.group_by.as_deref())?,

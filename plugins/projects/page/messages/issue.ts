@@ -49,6 +49,10 @@ export const issue: Texts = {
   attachments: {
     '': ['Files', 'Dateien'],
   },
+  children: {
+    '': ['Child issues', 'Untergeordnete Vorgänge'],
+    add: ['Add child issue', 'Untergeordneten Vorgang hinzufügen'],
+  },
   comment: {
     add: ['Add a comment', 'Kommentar hinzufügen'],
     audience: ['Who can read the comment', 'Wer den Kommentar lesen kann'],
@@ -64,6 +68,7 @@ export const issue: Texts = {
     '': ['Comments', 'Kommentare'],
   },
   description: {
+    empty: ['Add a description', 'Beschreibung hinzufügen'],
     '': ['Description', 'Beschreibung'],
   },
   field: {

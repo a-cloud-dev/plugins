@@ -25,3 +25,8 @@ export function backlogAddress(projectKey: string, asked: BacklogAsked, issue?: 
   const parts = [text === '' ? '' : `text=${encodeURIComponent(text)}`, asked.mine ? 'mine=true' : '', asked.epic === '' ? '' : `epic=${asked.epic}`, asked.version === 0 ? '' : `version=${asked.version}`, asked.shown > PORTION ? `shown=${asked.shown}` : '', issue === undefined ? '' : `issue=${issue}`].filter(Boolean)
   return get((parts.length === 0 ? `/${projectKey}/backlog` : `/${projectKey}/backlog?${parts.join('&')}`) as `/${string}/backlog`)
 }
+
+export function goalsAddress(closed: boolean, goal?: number): '/goals' {
+  const parts = [...(closed ? ['closed=true'] : []), ...(goal ? [`goal=${goal}`] : [])]
+  return `/goals${parts.length === 0 ? '' : '?'}${parts.join('&')}` as '/goals'
+}

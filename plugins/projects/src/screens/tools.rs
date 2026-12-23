@@ -93,6 +93,7 @@ pub struct Dashboard {
     pub gadgets: Vec<GadgetData>,
     pub dashboards: Vec<DashboardView>,
     pub chosen: Option<i64>,
+    pub wall: bool,
 }
 
 #[acloud::view]

@@ -1,9 +1,10 @@
-import { Chart, List, ListItem, Section, Text, type Signal } from '@a-cloud/ui'
+import { Chart, List, ListItem, Section, Stack, Text, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { IssueTable } from './issue-table.tsx'
 import { filled } from './list-columns.ts'
 import { dayOf, priorityOf, shortDate, useText } from './model.ts'
+import { burndownOf } from './report-charts.ts'
 import type { GadgetData, Names } from './types.ts'
 
 const MOST_BARS = 8
@@ -66,12 +67,25 @@ function Sprints({ data }: { data: GadgetData }) {
   )
 }
 
+function Burndown({ data }: { data: GadgetData }) {
+  const t = useText()
+  const sprint = data.sprints[0]
+  if (!sprint || data.burndown.length === 0) return <Text tone="muted">{t('prj.dashboard.noBurndown')}</Text>
+  return (
+    <Stack gap={2}>
+      <Text tone="muted">{`${sprint.name} · ${sprint.project}`}</Text>
+      <Chart {...burndownOf(data.burndown, t)} />
+    </Stack>
+  )
+}
+
 function Content({ data, names }: { data: GadgetData; names: Names }) {
   const t = useText()
   const { kind, title } = data.gadget
   if (kind === 'count') return <Buckets data={data} />
   if (kind === 'matrix') return <Matrix data={data} />
   if (kind === 'sprint') return <Sprints data={data} />
+  if (kind === 'burndown') return <Burndown data={data} />
   if (kind === 'trend') return <Trend data={data} />
   return <IssueTable label={title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={filled(['key', 'status'], data.issues)} />
 }

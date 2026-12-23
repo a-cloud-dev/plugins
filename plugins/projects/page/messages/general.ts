@@ -50,7 +50,17 @@ export const general: Texts = {
   create: {
     '': ['Create', 'Erstellen'],
   },
+  wall: {
+    '': ['Show as wallboard', 'Als Wandtafel zeigen'],
+    leave: ['Leave wallboard', 'Wandtafel verlassen'],
+    next: ['Next page', 'Nächste Seite'],
+    pause: ['Pause', 'Anhalten'],
+    place: ['{at} of {total}', '{at} von {total}'],
+    previous: ['Previous page', 'Vorige Seite'],
+  },
   dashboard: {
+    burndown: ['Burndown of a running sprint', 'Burndown eines laufenden Sprints'],
+    noBurndown: ['No running sprint has story points', 'Kein laufender Sprint hat Story Points'],
     add: ['Add gadget', 'Gadget hinzufügen'],
     across: ['Then by', 'Danach nach'],
     count: ['Issue count', 'Vorgangszahl'],

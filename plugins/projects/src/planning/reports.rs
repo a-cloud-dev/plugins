@@ -134,6 +134,22 @@ fn burndown(sprint: &Sprint, issues: &[Issue]) -> Result<Vec<BurndownPoint>> {
         .collect())
 }
 
+pub fn burning(sprint: i64) -> Result<Vec<BurndownPoint>> {
+    let Some(sprint) = Sprint::find(Id::from(sprint))? else {
+        return Ok(Vec::new());
+    };
+    access::require(sprint.project_id, Level::Viewer)?;
+    burndown(&sprint, &held(&sprint)?)
+}
+
+fn held(sprint: &Sprint) -> Result<Vec<Issue>> {
+    secrecy::visible(
+        Issue::query()
+            .filter(Issue::SPRINT_ID.eq(sprint.id.get()))
+            .all()?,
+    )
+}
+
 fn first_day(count: i64) -> i64 {
     dates::now().div_euclid(DAY) - count + 1
 }
@@ -238,12 +254,9 @@ fn velocity(project: i64) -> Result<Vec<VelocityBar>> {
 fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
     let sprint = sprint_of(project, asked.sprint)?;
     let issues = match &sprint {
-        Some(sprint) => Issue::query()
-            .filter(Issue::SPRINT_ID.eq(sprint.id.get()))
-            .all()?,
+        Some(sprint) => held(sprint)?,
         None => Vec::new(),
     };
-    let issues = secrecy::visible(issues)?;
     let done = issues.iter().filter(|i| i.resolved_at.is_some()).count();
     let outcome = match (&sprint, asked.kind.as_str()) {
         (Some(sprint), "sprint") => Some(insight::outcome(sprint, &issues)?),

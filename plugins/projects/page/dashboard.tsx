@@ -8,14 +8,17 @@ import { get, post } from './generated.ts'
 import { useText } from './model.ts'
 import { ShareWith } from './share-with.tsx'
 import { Shell } from './shell.tsx'
+import { Wallboard } from './wallboard.tsx'
 import type { DashboardView, Frame, GadgetData, Gadget as GadgetView, Names } from './types.ts'
 
 type Opened = 'gadget' | 'new' | 'rename' | 'share'
-type DashboardProps = { frame: Frame; names: Names; gadgets: GadgetData[]; dashboards: DashboardView[]; chosen: number | null }
+type DashboardProps = { frame: Frame; names: Names; gadgets: GadgetData[]; dashboards: DashboardView[]; chosen: number | null; wall: boolean }
 
 const addressOf = (id: number | null) => get((id === null ? '/dashboard' : `/dashboard?id=${id}`) as '/dashboard')
 
-export function Dashboard({ frame, names, gadgets, dashboards, chosen }: DashboardProps) {
+const wallOf = (id: number | null) => get(`/dashboard?${id === null ? '' : `id=${id}&`}wall=true` as '/dashboard')
+
+export function Dashboard({ frame, names, gadgets, dashboards, chosen, wall }: DashboardProps) {
   const t = useText()
   const visit = useTurn()
   const { act, error } = useAct()
@@ -41,10 +44,13 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen }: Dashboa
     void change({ action: 'moveGadget', id: gadget.id, by: action === 'up' ? -1 : 1 })
   }
   const choose = (id: string) => {
+    if (id === 'wall') return void visit('get', wallOf(chosen))
     if (id !== 'remove') return open(id as Opened)
     void change({ action: 'remove', id: chosen }, addressOf(null))
   }
+  if (wall) return <Wallboard title={titled(dashboard)} gadgets={gadgets} names={names} here={wallOf(chosen)} back={back} />
   const items = [
+    ...(gadgets.length > 0 ? [{ id: 'wall', label: t('prj.wall'), icon: 'board' } as const] : []),
     { id: 'new', label: t('prj.dashboard.new'), icon: 'plus' } as const,
     ...(dashboard?.mine
       ? [

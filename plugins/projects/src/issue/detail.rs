@@ -5,10 +5,11 @@ use acloud::serde_json::Value;
 
 use super::attach::{self, AttachmentView};
 use super::comments::{self, CommentView};
+use super::extras::{self, GoalName};
 use super::links::{self, LinkView};
 use super::rows::{self, IssueRow};
 use super::worklogs::{self, WorklogView};
-use super::{Loaded, catalogue, load, votes, watch};
+use super::{Loaded, load, watch};
 use crate::access::{self, Level};
 use crate::dates;
 use crate::names::Names;
@@ -62,6 +63,7 @@ pub struct Detail {
     pub transitions: Vec<TransitionView>,
     pub may_edit: bool,
     pub reporter_name: Option<String>,
+    pub goals: Vec<GoalName>,
 }
 
 pub fn values(issue: i64) -> Result<BTreeMap<String, Value>> {
@@ -143,7 +145,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
     let level = access::level(loaded.project.id.get())?.unwrap_or(Level::Viewer);
     let (worklogs, time_spent) = worklogs::list(id)?;
     let (watchers, watching, reporter_name) = people(issue)?;
-    let voters = votes::of(id)?;
+    let extras = extras::of(id)?;
     Ok(Detail {
         issue: rows::one(id)?,
         description: issue.description.as_ref().map(|d| d.0.clone()),
@@ -152,14 +154,14 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         remaining_estimate: issue.remaining_estimate,
         time_spent,
         worklogs,
-        component_ids: catalogue::components_of(id)?,
-        version_ids: catalogue::versions_of(id)?,
-        values: values(id)?,
+        component_ids: extras.components,
+        version_ids: extras.versions,
+        values: extras.values.into_iter().collect(),
         links: links::list(id)?,
         watchers,
         watching,
-        votes: voters.len() as i64,
-        voted: voters.contains(&access::person()),
+        votes: extras.voters.len() as i64,
+        voted: extras.voters.contains(&access::person()),
         attachments: attach::views(id)?,
         subtasks: subtasks(id)?,
         comments: comments::list(id, level)?,
@@ -167,6 +169,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         transitions: next_statuses(issue)?,
         may_edit: level >= Level::Member && issue.archived_at.is_none(),
         reporter_name,
+        goals: extras.goals,
     })
 }
 

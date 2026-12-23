@@ -5,14 +5,10 @@ import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { GoalDetails } from './goal.tsx'
 import { GOAL_STATES } from './goal-states.ts'
+import { goalsAddress } from './address.ts'
 import { dateOf, useText } from './model.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, GoalDetailData, GoalView, Person } from './types.ts'
-
-export function goalsAddress(closed: boolean, goal?: number): '/goals' {
-  const parts = [...(closed ? ['closed=true'] : []), ...(goal ? [`goal=${goal}`] : [])]
-  return `/goals${parts.length === 0 ? '' : '?'}${parts.join('&')}` as '/goals'
-}
 
 type GoalsProps = { frame: Frame; goals: GoalView[]; closed: boolean; detail?: GoalDetailData | null; people: Person[] }
 

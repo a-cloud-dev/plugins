@@ -93,6 +93,7 @@ fn subtask(loaded: &Loaded, summary: &str) -> Result<()> {
         parent_id: Some(loaded.issue.id.get()),
         ..Draft::default()
     };
+    let draft = create::begun(&loaded.project, &draft)?;
     create::insert(&loaded.project, &draft).map(drop)
 }
 

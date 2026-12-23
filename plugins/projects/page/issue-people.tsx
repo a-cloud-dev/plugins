@@ -1,5 +1,6 @@
-import { MultiSelectField, Property, ProgressBar, Select, Stack, Text, type ComponentProps } from '@a-cloud/ui'
-import { put } from './generated.ts'
+import { List, ListItem, MultiSelectField, Property, ProgressBar, Select, Stack, Text, type ComponentProps } from '@a-cloud/ui'
+import { goalsAddress } from './address.ts'
+import { get, put } from './generated.ts'
 import type { useAct } from './act.ts'
 import type { IssueProps } from './issue.tsx'
 import { labelSignal, minutesText, typeMark, useText } from './model.ts'
@@ -26,6 +27,17 @@ export function PersonSelect({ data, label, value, name, empty, compact = false,
   const gone = isKnown || (value === '' && empty !== undefined) ? [] : [option(value, name ?? t('prj.deletedUser'))]
   const none: Option[] = empty === undefined ? [] : [{ value: '', label: empty, mark: { kind: 'avatar', label: empty } }]
   return <Select label={label} compact={compact} search={!compact && known.length > MANY} disabled={disabled} value={value} options={[...none, ...gone, ...known]} onChange={onChange} />
+}
+
+export function GoalsRow({ goals }: { goals: IssueProps['data']['detail']['goals'] }) {
+  const t = useText()
+  return (
+    <Property label={t('prj.nav.goals')}>
+      <List label={t('prj.nav.goals')}>
+        {goals.map((goal) => <ListItem key={goal.id} title={goal.name.slice(0, 200)} to={get(goalsAddress(['done', 'dropped'].includes(goal.state), goal.id))} />)}
+      </List>
+    </Property>
+  )
 }
 
 export function PersonRow(props: Omit<PersonProps, 'disabled'>) {

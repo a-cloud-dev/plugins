@@ -189,7 +189,7 @@ impl Reading<'_> {
         let mut draft = draft(&self.sheet, row, &self.types)?;
         let start = self.start(draft.type_id)?;
         create::plain(self.project.id.get(), &draft, &start)?;
-        draft.assignee_id = self.person(row)?;
+        draft.assignee_id = Some(self.person(row)?);
         let status = self.status(row, &start);
         let level = self
             .types

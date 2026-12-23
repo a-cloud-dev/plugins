@@ -2,9 +2,9 @@
 
 State of 2026-12-23. The yardstick is Jira as its public documentation describes it. A line counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow and default values. Of stage 4 the wallboard is missing, stage 5 is open. The page has 112,218 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 128 tests of the server and 31 of the page.
+**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 113,589 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 129 tests of the server and 34 of the page.
 
-**The most serious fault so far was found and fixed in this round:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
+**The most serious fault so far was found and fixed in the last round:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
 ## Daily and weekly work
 
@@ -40,7 +40,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Burndown, velocity, flow, throughput | 2 | done | right numbers, `tests/workflow.rs`; charts, B; the line slopes between days, steps need the core |
 | Burnup, sprint report, cycle time, time in status, workload, time tracking | 2 | done | right numbers, `tests/workflow.rs`, B |
 | Epic report and version report | 1 | done | `tests/gathered.rs`, B: done and open issues, points, issues without an estimate, and the day it may be ready at the pace of the last 30 days; 64 and 30 ms with 10,000 issues |
-| Dashboards with gadgets | 2 | done | `tests/dashboards.rs`, `tests/surfaces.rs`, B: several named dashboards, shared with people and groups (each sees only their own issues), gadgets edited and moved; list, count by one or two fields, created and resolved per week; also the progress of all running sprints; no wallboard |
+| Dashboards with gadgets | 2 | done | `tests/dashboards.rs`, `tests/surfaces.rs`, B: several named dashboards, shared with people and groups (each sees only their own issues), gadgets edited and moved; list, count by one or two fields, created and resolved per week; also the progress and the burndown of running sprints. Wallboard: `page/ahead.test.ts`, B, `pictures/5-wallboard.webp`; four gadgets at a time, turns and loads again every 20 seconds, can be paused, opens by its address |
 | Notifications, reminders | 3 | done | `tests/surfaces.rs`, `agenda` |
 | Rules (automation) | 2 | done | `tests/automation.rs`, `tests/surfaces.rs`, B: created, moved, field changed, commented, every day; conditions in the search language; “otherwise”; branches to parent, subtasks and linked issues; twelve actions; words filled in; templates; on and off; log. Rules do not set off other rules. Also when a sprint starts or is completed and when a version is released. Missing: web requests (waits for the http client) |
 | Workflow: statuses, allowed steps, conditions | 2 | done | `tests/workflow.rs`, B: per step who may take it, what it needs first (eleven fields, own fields, logged work, everything below done) and who gets the issue afterwards; more afterwards with rules. Creating an issue directly in a status asks for the same. One workflow per type: `tests/workflow_types.rs`. Missing: a picture of the workflow (`Graph`, next SDK) |
@@ -52,8 +52,8 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Shared settings for several projects | 1 | done | `tests/shared_settings.rs`, B; `pictures/3-shared.webp` |
 | Roadmap over several projects, dependencies, team capacity, scenarios | 1 | done | `tests/plans.rs`, B: "Plan", with "Try out"; `pictures/4-plan-after.webp` |
 | Notification rules per person | 1 | done | `tests/quiet.rs`, B: six kinds and single projects |
-| Goals, time sheets | 1 | done | `tests/ahead.rs`, `page/ahead.test.ts`, B; `pictures/3-goals.webp`, `pictures/3-timesheet.webp`; an issue does not show its goals yet |
-| Default values of fields, wallboard | 1 | missing | |
+| Goals, time sheets | 1 | done | `tests/ahead.rs`, `page/ahead.test.ts`, B; `pictures/3-goals.webp`, `pictures/3-timesheet.webp`; an issue names its goals and leads to them, `pictures/5-issue-goal.webp` |
+| Default values per type: priority, assignee (lead or creator), labels | 1 | done | `tests/layout.rs`, `page/ahead.test.ts`, B: shown in the dialog, also used by quick entry and rules; an import keeps its own values. Own fields have no default values |
 | Forms, service desk, development links, webhooks, issues from mail | 1 | missing | stage 5 |
 
 ## Effort of the main tasks
@@ -84,29 +84,29 @@ Clicks and keys, without typing the text. "Jira" is counted from its documentati
 
 ## Speed
 
-Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 23 sprints and 10,000 comments. Measured as the full round trip of the page request in a browser on that machine, 6 calls each, so the server's share is lower. The numbers move by about a third between runs; this is the last run, not the best one.
+Release build of a.cloud 49d1ecae, PostgreSQL 16 on the same machine (4 cores), project with 10,000 issues, 23 sprints and 10,000 comments. Measured as the full round trip of the page request in a browser on that machine, 6 calls each, so the server's share is lower. The numbers move by about a third between runs; this is the last run, not the best one. The run before it was slower (text search 103, open issue 90); one statement instead of four for an issue explains 10 to 20 ms, the rest is the machine.
 
 | Page | Median ms | Slowest ms | KB |
 | --- | --- | --- | --- |
-| work | 41 | 74 | 39 |
-| board | 35 | 41 | 40 |
-| backlog, first 100 rows and all sprints | 77 | 86 | 77 |
-| issues | 70 | 74 | 32 |
-| issues, text search | **103** | 111 | 31 |
-| issues, query | 64 | 70 | 31 |
-| board with an open issue | 90 | 104 | 59 |
-| issue | 67 | 71 | 23 |
-| roadmap | 95 | 110 | 181 |
-| plan over four projects | 99 | 123 | 182 |
-| releases | 28 | 30 | 4 |
-| reports, burndown | 40 | 44 | 10 |
-| settings | 40 | 42 | 6 |
-| dashboard, over all 10,000 issues | 82 | 88 | 6 |
-| search | 58 | 65 | 31 |
-| directory | 28 | 32 | 6 |
-| time sheet | 25 | 26 | 4 |
-| goals | 25 | 28 | 4 |
-| small board | 33 | 35 | 12 |
+| work | 39 | 75 | 39 |
+| board | 37 | 40 | 40 |
+| backlog, first 100 rows and all sprints | 78 | 81 | 77 |
+| issues | 59 | 75 | 32 |
+| issues, text search | 81 | 83 | 31 |
+| issues, query | 56 | 60 | 31 |
+| board with an open issue | 69 | 72 | 59 |
+| issue | 43 | 49 | 23 |
+| roadmap | 62 | 65 | 181 |
+| plan over four projects | 67 | 69 | 182 |
+| releases | 17 | 20 | 4 |
+| reports, burndown | 28 | 31 | 10 |
+| settings | 30 | 32 | 6 |
+| dashboard, over all 10,000 issues | 71 | 91 | 8 |
+| search | 39 | 40 | 31 |
+| directory | 18 | 22 | 6 |
+| time sheet | 14 | 16 | 4 |
+| goals | 16 | 17 | 4 |
+| small board | 24 | 27 | 12 |
 
 Host calls of a page, counted in the log of PostgreSQL: the board went from 26 to 9, which took it from 55 to about 35 ms. The backlog makes 15, the issue list 13, the roadmap 11; four of them find the people who may be assigned.
 
@@ -128,14 +128,14 @@ Actions on the same project, 7 calls each, one rule switched on that hears the c
 
 | Action | Median ms | Slowest ms |
 | --- | --- | --- |
-| create an issue | 47 | 79 |
-| edit the summary | 53 | 62 |
-| edit the priority, a rule is queued | 63 | 91 |
-| move to a status | 78 | 84 |
-| rank before another | 67 | 75 |
-| comment | 75 | 92 |
-| log work | 72 | 81 |
-| change 100 issues at once | 398 | 457 |
+| create an issue | 39 | 50 |
+| edit the summary | 48 | 55 |
+| edit the priority, a rule is queued | 48 | 59 |
+| move to a status | 51 | 60 |
+| rank before another | 43 | 46 |
+| comment | 46 | 57 |
+| log work | 44 | 47 |
+| change 100 issues at once | 214 | 222 |
 
 Changing 100 issues took 1,965 ms two rounds ago. It is sent in portions of 25 with a progress bar.
 
@@ -144,7 +144,7 @@ Changing 100 issues took 1,965 ms two rounds ago. It is sent in portions of 25 w
 | Screen | 1440 light | 1440 dark | 768 | 375 light | 375 dark | Empty | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Your work | yes | yes | light, dark | yes | yes | no | - |
-| Dashboard | yes | yes | light | yes | yes | by test | a gadget with a wrong query, by test |
+| Dashboard, wallboard | yes | yes | light | yes | yes | by test | a gadget with a wrong query, by test |
 | Search, issue list | yes | yes | light, dark | yes | yes | yes | wrong query, yes |
 | Board | yes | yes | light, dark | yes | yes | yes | - |
 | Backlog | yes | yes | light, dark | yes | yes | yes | - |
@@ -216,13 +216,13 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | Title, description, status, assignee changed in place | yes |
 | Priority, labels, parent, sprint, story points, dates, versions, components, reporter, own fields | yes, under "Details" |
 | Original and remaining estimate, time logged | yes |
-| Attachments, subtasks with progress, linked issues, goals | yes; goals only on the page of the goal |
+| Attachments, subtasks with progress, linked issues, goals | yes |
 | Watch, vote, share, clone, move, convert, archive, delete, flag | yes; sharing is copying the address |
 | Comments, history, work log, all as one stream | yes; no choice of the newest or oldest first |
 | Restrict the issue or a comment | yes |
 | Key `m` to comment, `[` to fold | no, the page cannot open a `RichText` (core) |
 | A new label typed into the field | yes, in its own line; not inside the choice (core) |
-| Change the status of a subtask in the list | no, one click opens it |
+| Change the status of a subtask in the list | yes, `page/page.test.ts`, B |
 | Previous and next on the full page | no; with `j` and `k` beside a list |
 | Development, automation runs on the issue, pinned fields | no |
 
@@ -241,11 +241,23 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | All pages of a project have the same title in the browser tab | true, announced for the next SDK |
 | No tool shows commits, no form takes requests from outside, no webhook | true, stage 5, needs the http client and secrets |
 
+## What each role can do, tried on the real server
+
+Every main action was sent as a member and as a viewer, not only the pages opened.
+
+| Action | Member | Viewer |
+| --- | --- | --- |
+| Create, edit, move, rank, comment, link, subtask, log work, change many | works | refused with the reason "read-only"; changing many answers without an error and changes nothing |
+| Watch, vote, save a filter, star, export | works | works |
+| New sprint | works | refused |
+| Start a sprint, archive, delete, members, rules | refused with the reason, unless the project allows it | refused |
+| Link to an issue one may not see | "Unknown issue." | refused |
+
 ## Next, worst first
 
-1. Every main task as a member and as a viewer on the real server, not only the pages: the test kit is more lenient than the server.
-2. Goals on the issue, status of a subtask in the list, order of the comments.
-3. Default values of fields, wallboard.
-4. Queries with `was` below 100 ms, fewer host calls for the people of a project.
-5. With the next SDK: drawn workflow, entry in the column, dots, then stage 5.
+1. Queries with `was` below 100 ms, fewer host calls for the people of a project.
+2. A viewer who changes many issues at once is told that nothing was changed.
+3. Settings, time sheet and goals at 1440 dark and 375 light; empty plan, time sheet and goals.
+4. With the next SDK: drawn workflow, entry in the column, dots, then stage 5.
+5. Order of the comments, default values of own fields.
 6. Listen to a screen reader.

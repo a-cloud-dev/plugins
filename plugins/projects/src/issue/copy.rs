@@ -42,7 +42,7 @@ fn one(project: &Project, wanted: Wanted<'_>) -> Result<Issue> {
         summary: wanted.summary,
         description: from.description.as_ref().map(|d| d.0.clone()),
         priority: Some(from.priority),
-        assignee_id: assignee(from)?,
+        assignee_id: Some(assignee(from)?),
         parent_id: wanted.parent,
         sprint_id: wanted.sprint,
         status_id: None,
