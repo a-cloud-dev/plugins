@@ -154,6 +154,7 @@ export function useMailbox(view: Mail, teller: Teller): Mailbox {
     if (undo === null) return drop(talks)
     offer(deed, undo)
     if (goes && leave(talks)) return
+    if (name === 'unread' && talks.includes(openId) && view.frame.prefs.pane === 'none') return go('')
     if (pending.current === 0) await refresh()
   }
   const open = (id: string) => {

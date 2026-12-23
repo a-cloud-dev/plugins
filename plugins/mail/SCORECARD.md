@@ -31,7 +31,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Archive, and undo (6576) | = | `acting::archiving_moves_out_of_the_inbox_and_can_be_undone`, `page: archiving…`, walk |
 | 3 | Take back with `z` (6594: "undo last action") | ⬆ the last 20 actions one after another, also when the message with the button is gone; star and read too | `page: one key takes back several…`, `page: an undo that failed can be tried again`, `acting::several_actions_are_taken_back_one_after_another`, walk: four actions back in 0.4 s |
 | 3 | Delete, trash, delete for good | = | `acting::deleting_goes_to_the_trash_first_and_then_for_good` |
-| 3 | Read, unread, star | = one star, no other colours | `acting::reading_and_starring_are_undone` |
+| 3 | Read, unread, star | = one star, no other colours | `acting::reading_and_starring_are_undone`, `page: marking an open conversation unread…` |
 | 3 | Select several, a range, all; act on everything that matches | = | `acting::everything_that_matches_is_changed_at_once`, walk |
 | 3 | Labels: give, remove, make while giving (118708) | = | `acting::labels_are_made_given_renamed_and_removed`, walk |
 | 2 | Labels in levels, colours, hidden | = | `acting::a_label_name_is_used_once`, walk |
@@ -56,7 +56,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Attach files | = 20 MiB, Gmail 25 MB | `writing::a_draft_keeps_its_formatting_and_attachments` |
 | 3 | Undo send, 5 to 30 seconds (2819488) | = up to 30 seconds | `writing::it_is_too_late_once_it_left`, walk |
 | 3 | Ctrl+Enter sends | = from the text too; with several windows open it asks to press Send in the right one, core request 1 | `page: two messages are written side by side…`, walk |
-| 2 | Several messages at a time, small and full window | = the windows stay while one walks through Mail | `page: two messages are written side by side…`, `page: what is being written stays…`, `pictures/windows-1440-light.png`, `pictures/windows-768-dark.png`, walk |
+| 2 | Several messages at a time, small and full window | = the windows stay while one walks through Mail | `page: two messages are written side by side…`, `page: what is being written stays…`, `page: a draft that is already open…`, `pictures/windows-1440-light.png`, `pictures/windows-768-dark.png`, walk |
 | 2 | Send later (9214606) | = | `writing::a_message_waits_until_its_time` |
 | 2 | Question about a forgotten attachment or subject | = | `page: writing without a subject…`, walk |
 | 2 | Signatures, for new messages and replies (8395) | = without pictures | `writing::one_signature_is_for_new_messages`, walk |

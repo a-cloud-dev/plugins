@@ -168,3 +168,13 @@ test('an open message is drawn as it was sent, and signs work as keys', async ()
   await page.press(page.find('Hotkey', 'Report spam'))
   expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'spam', talks: ['5'] } })
 })
+
+test('marking an open conversation unread goes back to the list, beside the list it stays', async () => {
+  const lists = (visits: Visit[]) => visits.filter((visit) => visit.method === 'get' && !visit.path.includes('open=')).length
+  const page = await mail({ open }, () => ({ value: {} }))
+  await page.press(page.find('Hotkey', 'Mark as unread'))
+  expect(lists(page.visits)).toBe(1)
+  const beside = await mail({ open, frame: { ...frame, prefs: { ...frame.prefs, pane: 'right' } } }, () => ({ value: {} }))
+  await beside.press(beside.find('Hotkey', 'Mark as unread'))
+  expect(lists(beside.visits)).toBe(0)
+})

@@ -172,3 +172,14 @@ test('an answer goes to the last message that arrived, not to one that is still 
   expect(only.all('DockWindow')).toHaveLength(0)
   expect(only.find('Toast').props.message).toContain('once it is sent')
 })
+
+test('a draft that is already open comes to the front instead of opening twice', async () => {
+  const draft = { draft: '9', from: 'ada@example.org', to: [lena], cc: [], bcc: [], subject: 'Rowing', body: doc('At six.'), files: [], signature: 0, quote: { message: '', answers: '', forward: false } }
+  const page = await mail({ place: 'drafts', list: { ...list, rows: list.rows.map((one) => ({ ...one, message: '9' })) } }, (visit) => (visit.path === '/drafts/9' ? { value: draft } : {}))
+  const press = () => page.fire(page.find('Surface', 'Messages'), 'message', { type: 'key', data: 'o' })
+  await press()
+  expect(page.find('DockWindow').props.title).toBe('Rowing')
+  await page.fire(page.find('DockWindow'), 'size', 'small')
+  await press()
+  expect(page.all('DockWindow').map((one) => one.props.size)).toEqual(['normal'])
+})
