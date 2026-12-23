@@ -206,6 +206,12 @@ pub fn archive(access: &Access, id: Id, archived: bool) -> Result<()> {
 pub fn set_home(access: &Access, page: Id) -> Result<Id> {
     let found = access.editable(page)?;
     access.require_space(found.page.space, Role::Admin)?;
+    if found.page.is_post {
+        return Err(refuse(
+            "A post in the blog cannot be the home page",
+            "Ein Blogbeitrag kann nicht die Startseite sein",
+        ));
+    }
     if found.page.published.is_none() {
         return Err(refuse(
             "Publish the page first",

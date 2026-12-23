@@ -1,5 +1,5 @@
 {
-  "migration": 8,
+  "migration": 9,
   "floor": 5,
   "tables": [
     {
@@ -1451,6 +1451,22 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "is_post",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "posted_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
         }
       ],
       "index": [
@@ -1466,6 +1482,11 @@
         [
           "owner",
           "state"
+        ],
+        [
+          "space",
+          "is_post",
+          "posted_at"
         ]
       ]
     }

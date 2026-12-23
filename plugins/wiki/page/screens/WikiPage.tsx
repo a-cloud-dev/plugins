@@ -38,12 +38,14 @@ export type WikiPageData = {
 function Byline({ page, doc, onStatus }: { page: PageInfo; doc: Doc | null; onStatus?: () => void }) {
   const t = useT()
   const long = minutes(doc)
-  const edited = page.editor && page.edited_at ? fill(t('page.edited'), { name: joined(t, [page.editor, ...page.with]), when: when(t, page.edited_at) }) : ''
+  const posted = page.posted_at === null ? '' : fill(t('blog.by'), { name: page.owner.name, when: when(t, page.posted_at) })
+  const changed = page.posted_at === null || page.version > 1
+  const edited = changed && page.editor && page.edited_at ? fill(t('page.edited'), { name: joined(t, [page.editor, ...page.with]), when: when(t, page.edited_at) }) : ''
   return (
     <Row gap={2} wrap>
       {page.owner.id === page.editor?.id ? <Avatar name={page.owner.name} /> : <Avatar name={page.owner.name} label={fill(t('page.owner'), { name: page.owner.name })} showName />}
       <Text tone="muted" size="small">
-        {[edited, long < 2 ? '' : fill(t('page.minutes'), { n: long })].filter(Boolean).join(' · ')}
+        {[posted, edited, long < 2 ? '' : fill(t('page.minutes'), { n: long })].filter(Boolean).join(' · ')}
       </Text>
       <StatusLine status={page.status} onChange={onStatus} />
       {page.restricted ? <Icon icon="lock" label={t('page.restricted')} signal="amber" /> : null}
@@ -99,7 +101,7 @@ export function WikiPage(data: WikiPageData) {
       <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
       {panel ? <Comments page={page} doc={doc} comments={comments} cut={data.comments_cut} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
-      {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
+      {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} post={frame.post} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}

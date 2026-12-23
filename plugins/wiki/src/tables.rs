@@ -25,7 +25,8 @@ pub struct Space {
 #[table(
     index(space, parent, position),
     index(state, edited_at),
-    index(owner, state)
+    index(owner, state),
+    index(space, is_post, posted_at)
 )]
 pub struct WikiPage {
     pub id: Id,
@@ -46,6 +47,8 @@ pub struct WikiPage {
     pub editor: Option<String>,
     pub edited_at: Option<Timestamp>,
     pub created_at: Timestamp,
+    pub is_post: bool,
+    pub posted_at: Option<Timestamp>,
 }
 
 #[derive(Table)]

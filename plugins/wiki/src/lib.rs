@@ -2,6 +2,7 @@ pub mod access;
 mod asking;
 mod attachments;
 mod blocks;
+mod blog;
 mod builtins;
 mod comments;
 mod compose;

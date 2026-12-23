@@ -23,7 +23,7 @@ export type Space = {
 
 export type Node = { id: number; parent: number | null; title: string; emoji: string; published: boolean; children: boolean }
 export type Crumb = { label: string; path: string }
-export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: Node[]; crumbs: Crumb[] }
+export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; post: boolean; tree: Node[]; crumbs: Crumb[] }
 
 export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null; seen: number | null; version: number; summary: string }
 
@@ -46,6 +46,7 @@ export type PageInfo = {
   editor: Person | null
   with: Person[]
   edited_at: string | null
+  posted_at: string | null
   role: Role
   starred: boolean
   watching: boolean

@@ -28,6 +28,10 @@ pub fn with_tree(answer: Answer, space: Id) -> Answer {
     answer.watch(Subject::new(TREE, space), &["frame"])
 }
 
+pub fn with_blog(answer: Answer, space: Id) -> Answer {
+    answer.watch(Subject::new(TREE, space), &["frame", "posts", "drafts"])
+}
+
 pub fn with_page(answer: Answer, space: Id, page: Id) -> Answer {
     answer
         .watch(Subject::new(TREE, space), &["frame", "children"])

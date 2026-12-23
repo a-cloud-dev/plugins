@@ -27,6 +27,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **A block that a plugin fills,** see below, *What a list inside a page needs*.
 - **Search for a page while typing a link**, `searchLinks(query) => Promise<Link[]>`, like `searchPeople`.
 - **Own blocks in the slash menu**, `blocks={[{ key, label, icon, render }]}`, for the list of child pages, pages with a label and an included page.
+- **Very fast typing stops the page.** More than 200 messages in one second end the realm with "This app page stopped" (`flooding` in `remote/realm/realm.ts`). 318 keys at 4 ms each in a `RichText` are enough, at 8 ms they are not. People do not type like that, but programs that fill in text, dictation and tests do. The words are gone, because the plugin has no moment to keep them. Wanted: changes of one field are put together before they are sent, or the realm slows down and does not end.
+- **Words that were not saved** are kept with `useRemember` now. It lives in the tab only and has one place per view. Wanted: a place that survives closing the tab, is emptied at sign-out and belongs to one person.
 - **Ticking with the keyboard.** `RichText readOnly onCheck` works with the mouse only (`editorClick`). The box is no `checkbox` for a screen reader and Tab does not reach it. In the wiki the list of tasks has a button instead; on the page there is no way.
 - **More blocks:** columns, an excerpt that other pages can show.
 - **Internal links open in the same tab**, and headings have an address (`#heading`).

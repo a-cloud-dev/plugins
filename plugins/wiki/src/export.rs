@@ -97,7 +97,7 @@ pub fn space(access: &Access, space: &Space, part: i64) -> Result<(Export, i64)>
     let rows: Vec<(Id, String, i32, i64)> = access
         .ask(crate::visible_with!(
             "tree AS (
-                 SELECT id, 0 AS depth, ARRAY[position, id] AS path FROM wiki_page
+                 SELECT id, 0 AS depth, ARRAY[is_post::int::bigint, position, id] AS path FROM wiki_page
                  WHERE space = $5 AND parent IS NULL AND state = 'current'
                  UNION ALL
                  SELECT c.id, tree.depth + 1, tree.path || ARRAY[c.position, c.id]

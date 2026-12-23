@@ -74,7 +74,8 @@ pub fn write(
     let found = extract(doc);
     let excerpt: String = found.text.chars().take(EXCERPT).collect();
     statement(
-        "UPDATE wiki_page SET title = $2, excerpt = $3, published = $4, editor = $5, edited_at = $6 WHERE id = $1",
+        "UPDATE wiki_page SET title = $2, excerpt = $3, published = $4, editor = $5, edited_at = $6,
+             posted_at = CASE WHEN is_post THEN coalesce(posted_at, $6) END WHERE id = $1",
     )
     .bind(page.id)
     .bind(title.to_owned())

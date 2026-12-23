@@ -1,6 +1,8 @@
+import { blog } from './blog.en.ts'
 import { moving } from './moving.en.ts'
 
 export const en = {
+  ...blog,
   ...moving,
   'access.closed': "No access",
   'access.comment': "Everyone can comment",

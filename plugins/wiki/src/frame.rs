@@ -35,6 +35,7 @@ pub struct Frame {
     pub spaces: Vec<SpaceView>,
     pub space: Option<SpaceView>,
     pub page: Option<Id>,
+    pub post: bool,
     pub tree: Vec<Node>,
     pub crumbs: Vec<Crumb>,
 }
@@ -143,6 +144,7 @@ impl Frame {
             spaces: spaces(access, "", false)?,
             space: None,
             page: None,
+            post: false,
             tree: Vec::new(),
             crumbs: Vec::new(),
         })
@@ -170,6 +172,7 @@ impl Frame {
             None => frame.enter(access, page.space)?,
         }
         frame.page = Some(page.id);
+        frame.post = page.is_post;
         let above = ancestors(access, page.id)?;
         frame.crumbs.extend(above.iter().map(|node| Crumb {
             label: title_of(node),

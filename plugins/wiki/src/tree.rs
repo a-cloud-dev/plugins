@@ -42,7 +42,7 @@ pub fn children(access: &Access, space: Id, parent: Option<Id>) -> Result<Vec<No
             crate::sees!("c"),
             ")
              FROM wiki_page p
-             WHERE p.space = $5 AND (p.parent = $6 OR ($6::bigint IS NULL AND p.parent IS NULL)) AND p.state = 'current' AND ",
+             WHERE p.space = $5 AND (p.parent = $6 OR ($6::bigint IS NULL AND p.parent IS NULL AND NOT p.is_post)) AND p.state = 'current' AND ",
             crate::may_see!(),
             " ORDER BY p.position, p.id LIMIT $7"
         ))
@@ -92,7 +92,7 @@ fn levels(access: &Access, space: Id, path: &[Id]) -> Result<BTreeMap<Option<Id>
                  SELECT m.page FROM page_mark m JOIN wiki_page o ON o.id = m.page
                  WHERE m.person = $1 AND m.kind = 'open' AND o.space = $5),
              shown AS (
-                 SELECT id, 0 AS depth FROM wiki_page WHERE space = $5 AND parent IS NULL AND state = 'current'
+                 SELECT id, 0 AS depth FROM wiki_page WHERE space = $5 AND parent IS NULL AND NOT is_post AND state = 'current'
                  UNION ALL
                  SELECT c.id, shown.depth + 1 FROM shown JOIN opened ON opened.id = shown.id
                  JOIN wiki_page c ON c.parent = shown.id AND c.state = 'current')

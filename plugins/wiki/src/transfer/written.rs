@@ -60,6 +60,7 @@ impl Writer<'_> {
             let mut head = String::new();
             let emoji = json!(page.emoji);
             for (name, value, is_empty) in [
+                ("posted", json!(page.posted_at), page.posted_at.is_none()),
                 ("emoji", emoji, page.emoji.is_empty()),
                 ("labels", json!(labels), labels.is_empty()),
                 ("files", json!(files), files.is_empty()),
@@ -85,8 +86,12 @@ impl Writer<'_> {
         } else {
             format!("<footer><ul>{listed}</ul></footer>")
         };
+        let posted = page.posted_at.map_or(String::new(), |at| {
+            let at = json!(at);
+            format!(" data-posted=\"{}\"", at.as_str().unwrap_or_default())
+        });
         let body = format!(
-            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\">{}</main>{footer}",
+            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\"{posted}>{}</main>{footer}",
             beside(self.place, "index.html"),
             escape(&page.emoji),
             escape(&page.title),

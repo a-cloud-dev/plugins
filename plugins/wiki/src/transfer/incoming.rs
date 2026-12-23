@@ -15,7 +15,9 @@ use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
 use crate::tables::{Transfer, WikiPage};
 use crate::webpage::{self, Read as WebRead};
-use crate::{compose, document as doc, import, index, language, reader, shape, social, versions};
+use crate::{
+    blog, compose, document as doc, import, index, language, reader, shape, social, versions,
+};
 
 const MAKE_AT_ONCE: i64 = 60;
 const FILL_AT_ONCE: i64 = 10;
@@ -149,6 +151,7 @@ fn raw_text(
 
 struct Front {
     emoji: String,
+    posted: String,
     labels: Vec<String>,
     files: Vec<String>,
 }
@@ -166,10 +169,13 @@ fn front(text: &str) -> Front {
         let found = get(name).and_then(|found| from_value(found).ok());
         found.unwrap_or_default()
     };
+    let word = |name: &str| {
+        let found = get(name).and_then(|found| found.as_str().map(str::to_owned));
+        found.unwrap_or_default()
+    };
     Front {
-        emoji: get("emoji:")
-            .and_then(|found| found.as_str().map(str::to_owned))
-            .unwrap_or_default(),
+        emoji: word("emoji:"),
+        posted: word("posted:"),
         labels: list("labels:"),
         files: list("files:"),
     }
@@ -183,6 +189,7 @@ fn read_text(form: &str, text: &str) -> WebRead {
     WebRead {
         blocks: reader::read(text),
         emoji: front.emoji,
+        posted: front.posted,
         labels: front.labels,
         files: front
             .files
@@ -257,6 +264,13 @@ fn fill_one(
     }
     .update()?;
     social::put_labels(page.id, &read.labels)?;
+    let posted = match item.more["posted"].as_str() {
+        Some(posted) => Some(posted.to_owned()),
+        None => Some(read.posted).filter(|posted| !posted.is_empty()),
+    };
+    if let Some(posted) = posted {
+        blog::make(&page, from_value(Value::from(posted)).ok())?;
+    }
     write(transfer, page, &title, read.blocks)?;
     Ok(size)
 }

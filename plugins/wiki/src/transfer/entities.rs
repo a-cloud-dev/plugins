@@ -15,6 +15,8 @@ pub struct PageFact {
     title: String,
     parent: String,
     position: i64,
+    #[serde(default)]
+    posted: Option<String>,
 }
 
 #[data]
@@ -89,6 +91,12 @@ impl Object {
             .map_or_else(String::new, |text| text.trim().to_owned())
     }
 
+    fn moment(&self, name: &str) -> String {
+        let text = self.get(name);
+        let whole = text.split('.').next().unwrap_or_default();
+        format!("{}Z", whole.replace(' ', "T"))
+    }
+
     fn is_current(&self) -> bool {
         let state = self.get("contentStatus");
         let is_old =
@@ -106,6 +114,7 @@ impl Facts {
                     title: object.get("title"),
                     parent: object.get("parent"),
                     position: object.get("position").parse().unwrap_or(i64::MAX),
+                    posted: (object.class == "BlogPost").then(|| object.moment("creationDate")),
                 };
                 self.pages.insert(id, fact);
             }
@@ -249,7 +258,11 @@ impl Facts {
                 Found {
                     title: self.pages[&id].title.clone(),
                     source: format!("{at}:{length}"),
-                    more: json!({"labels": labels.get(id.as_str()), "files": files.get(id.as_str())}),
+                    more: json!({
+                        "labels": labels.get(id.as_str()),
+                        "files": files.get(id.as_str()),
+                        "posted": self.pages[&id].posted,
+                    }),
                     place: id,
                     parent,
                 }

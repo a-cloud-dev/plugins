@@ -5,7 +5,7 @@ import type { Act } from './act.ts'
 import { named } from './format.ts'
 import { hasPersonal, reaches, type FrameData } from './types.ts'
 
-type Place = 'overview' | 'spaces' | 'tasks' | 'search' | 'pages' | 'trash' | 'settings' | 'page'
+type Place = 'overview' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
 type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; children?: Parameters<typeof Page>[0]['children'] }
 
@@ -21,6 +21,7 @@ function SpaceNav({ frame, at, act, typed, onAdd, onRelocate }: Nav) {
     <>
       <NavSection title={named(space.emoji, space.name)}>
         <NavItem label={t('nav.all')} icon="list" to={`${base}/pages`} active={at === 'pages'} />
+        <NavItem label={t('blog')} icon="inbox" to={`${base}/blog`} active={at === 'blog' || frame.post} />
         {reaches(space.role, 'edit') ? <NavItem label={t('space.trash')} icon="trash" to={`${base}/trash`} active={at === 'trash'} /> : null}
         {reaches(space.role, 'admin') ? <NavItem label={t('space.settings')} icon="settings" to={`${base}/settings`} active={at === 'settings'} /> : null}
       </NavSection>
@@ -54,7 +55,7 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, ch
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   const here = frame.space && !frame.space.archived && reaches(frame.space.role, 'edit') ? frame.space : null
   const canCreate = writable.length > 0
-  const start = (space: number, parent = here?.id === space ? frame.page : null) => {
+  const start = (space: number, parent = here?.id === space && !frame.post ? frame.page : null) => {
     open(null)
     void act.run('post', '/pages', { space, parent, title: '', template: '' })
   }

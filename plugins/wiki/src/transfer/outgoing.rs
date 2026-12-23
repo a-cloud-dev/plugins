@@ -44,7 +44,7 @@ fn rows(access: &Access, transfer: &Transfer) -> Result<Vec<Row>> {
         let some: Vec<Row> = access
             .ask(crate::visible_with!(
                 "tree AS (
-                     SELECT id, ARRAY[position, id] AS path FROM wiki_page
+                     SELECT id, ARRAY[is_post::int::bigint, position, id] AS path FROM wiki_page
                      WHERE space = $5 AND state = 'current' AND CASE WHEN $6::bigint IS NULL THEN parent IS NULL ELSE id = $6 END
                      UNION ALL
                      SELECT c.id, tree.path || ARRAY[c.position, c.id]

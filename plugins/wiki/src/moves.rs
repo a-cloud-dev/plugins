@@ -6,7 +6,7 @@ use crate::access::{Access, Role};
 use crate::language::{pick, refuse};
 use crate::pages::{Look, Place, blank_if_missing, clean_title, insert_published, require_place};
 use crate::tables::{NewPageLabel, PageLabel, WikiPage};
-use crate::{attachments, content, guards, index};
+use crate::{attachments, blog, content, guards, index};
 
 const MOST_COPIED: usize = 200;
 
@@ -84,7 +84,7 @@ fn change_space(page: &WikiPage, to: Id) -> Result<()> {
 
 fn renumber(page: Id, input: &MoveInput) -> Result<()> {
     let rows: Vec<(i64,)> = statement(
-        "SELECT id FROM wiki_page WHERE space = $1 AND parent IS NOT DISTINCT FROM $2 AND id <> $3
+        "SELECT id FROM wiki_page WHERE space = $1 AND parent IS NOT DISTINCT FROM $2 AND id <> $3 AND NOT is_post
          ORDER BY position, id LIMIT 5000",
     )
     .bind(input.space)
@@ -114,6 +114,12 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         parent: input.parent,
     };
     require_place(access, place)?;
+    if page.is_post && input.parent.is_some() {
+        return Err(refuse(
+            "A post stays in the blog. Copy it to make a page of it",
+            "Ein Beitrag bleibt im Blog. Kopiere ihn, um eine Seite daraus zu machen",
+        ));
+    }
     hold(&page, input.space)?;
     if let Some(parent) = input.parent
         && is_inside(parent, id)?
@@ -136,7 +142,9 @@ pub fn move_page(access: &Access, id: Id, input: &MoveInput) -> Result<()> {
         guards::rebuild(id)?;
         index::refresh(&guards::subtree(id)?)?;
     }
-    renumber(id, input)?;
+    if !page.is_post {
+        renumber(id, input)?;
+    }
     crate::live::tree_changed(page.space)
 }
 
@@ -199,6 +207,9 @@ fn copy_one(access: &Access, page: &WikiPage, place: Place, title: Option<String
         emoji: &page.emoji,
     };
     let made = insert_published(access.me(), place, look, &doc)?;
+    if page.is_post {
+        blog::make(&WikiPage::get(made)?, Some(Timestamp::now()))?;
+    }
     let cover = attachments::copy_all(page.id, made, &page.cover)?;
     statement("UPDATE wiki_page SET cover = $2 WHERE id = $1")
         .bind(made)

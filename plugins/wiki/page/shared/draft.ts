@@ -1,13 +1,17 @@
 import { useCall, useEffect, useRef, useState, type Doc } from '@a-cloud/ui'
+import { useUnsent } from './unsent.ts'
 
 const PAUSE = 1200
 const AGAIN = 5000
+const LONGEST = 8000
 const LOST = /^failed \d+$/
 type Text = { title: string; doc: Doc | null }
 type Status = 'saved' | 'saving' | 'unsaved' | 'failed' | 'fresh'
 type State = { status: Status; reason: string }
 
 const EMPTY: Doc = { type: 'doc', content: [{ type: 'paragraph' }] }
+
+export const pauseFor = (waited: number): number => Math.max(0, Math.min(PAUSE, LONGEST - waited))
 
 export const told = (failure: string): string => (LOST.test(failure) ? '' : failure)
 
@@ -21,34 +25,43 @@ function useTimer() {
   return { start, stop }
 }
 
-function useSender(id: number, base: number, start: Text) {
+function useSender(id: number, me: string, start: Text & { base: number; saved_at: string | null }) {
   const call = useCall()
-  const latest = useRef(start)
-  const saved = useRef(start)
-  const files = useRef<string[]>([])
+  const unsent = useUnsent({ page: id, me, since: start.saved_at })
+  const saved = useRef<Text>({ title: start.title, doc: start.doc })
+  const latest = useRef<Text>(unsent.found ? { title: unsent.found.title, doc: unsent.found.doc } : saved.current)
+  const files = useRef<string[]>(unsent.found?.files ?? [])
+  const isSaved = () => latest.current === saved.current
+  const keep = (now?: boolean) => unsent.keep({ ...latest.current, files: files.current }, now)
   const send = async (): Promise<string | undefined> => {
     const sent = latest.current
     const sending = files.current
-    const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY, base }, { files: sending })
+    keep(true)
+    const { data, errors } = await call('put', `/pages/${id}/draft`, { title: sent.title, doc: sent.doc ?? EMPTY, base: start.base }, { files: sending })
     const failure = Object.values(errors)[0] ?? (data === undefined ? '' : undefined)
     if (failure !== undefined) return told(failure)
     saved.current = sent
     files.current = files.current.filter((file) => !sending.includes(file))
+    unsent.saved((data as { saved_at: string }).saved_at)
+    if (isSaved()) unsent.drop()
+    else keep(true)
   }
   const add = (file: string) => void (files.current = [...files.current, file])
-  return { latest, files, add, send, isSaved: () => latest.current === saved.current }
+  return { latest, files, add, send, isSaved, keep, drop: unsent.drop, close: unsent.close }
 }
 
-export function useDraft(id: number, start: Text & { base: number; saved_at: string | null }) {
-  const { latest, files, add, send, isSaved } = useSender(id, start.base, { title: start.title, doc: start.doc })
+export function useDraft(id: number, me: string, start: Text & { base: number; saved_at: string | null }) {
+  const { latest, files, add, send, isSaved, keep, drop, close } = useSender(id, me, start)
   const [text, setText] = useState<Text>(latest.current)
   const [state, setState] = useState<State>({ status: start.saved_at === null ? 'fresh' : 'saved', reason: '' })
   const stopped = useRef(false)
   const gone = useRef(false)
+  const since = useRef(0)
   const running = useRef<Promise<boolean> | null>(null)
   const timer = useTimer()
   const save = async (): Promise<boolean> => {
     if (stopped.current || isSaved()) return true
+    since.current = Date.now()
     setState((now) => ({ ...now, status: 'saving' }))
     const failure = await send()
     if (failure !== undefined) {
@@ -66,19 +79,26 @@ export function useDraft(id: number, start: Text & { base: number; saved_at: str
     return running.current.finally(() => (running.current = null))
   }
   const change = (changes: Partial<Text>) => {
+    if (isSaved()) since.current = Date.now()
     latest.current = { ...latest.current, ...changes }
+    keep()
     setText(latest.current)
     setState((now) => ({ ...now, status: 'unsaved' }))
-    timer.start(() => void flush(), PAUSE)
+    timer.start(() => void flush(), pauseFor(Date.now() - since.current))
   }
   const leave = () => {
     gone.current = true
+    close()
     void flush()
   }
-  useEffect(() => leave, [])
+  useEffect(() => {
+    if (!isSaved()) void flush()
+    return leave
+  }, [])
   const stop = () => {
     stopped.current = true
     timer.stop()
+    drop()
     return files.current
   }
   const resume = () => {

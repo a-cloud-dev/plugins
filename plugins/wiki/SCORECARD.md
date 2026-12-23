@@ -46,8 +46,9 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 1 | Folders | m | equal | a page with pages below does the same; there is no kind of its own without a text |
 | 1 | Emoji, cover, full width | q | equal | `the_look_labels_reactions_and_marks_of_a_page_are_kept`, run "cover" |
 | 1 | Publish at a set time | a | equal | `a_draft_is_published_at_the_planned_time`, `a_planned_draft_waits_when_the_page_or_the_right_changed` |
-| 1 | Blog posts, whiteboards, databases, automation | – | **missing** | a space for news does the work of a blog for small teams. The others are products of their own; a.cloud has them as other plugins |
-| 1 | Write without a connection | – | **worse** | only a page that is open already goes on |
+| 1 | Blog posts in a space | d | equal | a blog in every space, by month, newest first, with own drafts and a mark for what is new. Posts have comments, labels, versions and restrictions like pages and stay out of the tree: `posts_stand_in_the_blog_by_day_and_not_in_the_tree`, `a_post_never_gets_into_the_tree_but_a_copy_of_it_can`. Setting the day of a post by hand is missing |
+| 1 | Whiteboards, databases, automation | – | **missing** | products of their own; a.cloud has them as other plugins |
+| 1 | Write without a connection | – | **worse** | a page that is open goes on, and what was not saved comes back after the page is loaded again in the same tab: `page/draft.test.ts`, tried in the browser with the connection cut. Closing the tab loses it, and a new page cannot be started without a connection |
 
 ### Versions
 
@@ -98,7 +99,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 2 | Import of documents | s | equal | Word, Markdown, HTML and text, several at once: `markdown_files_become_pages_for_those_who_may_write`, `a_word_document_becomes_a_page_with_its_pictures`, run "word". From Word come headings, lists, tables with joined cells, links, footnotes, code, contents and pictures in their size. Google Docs come as a downloaded Word file, there from the account directly. Comments and tracked changes in Word are left out, drawings keep only their name. Tried with files written by pandoc and LibreOffice, **not with one from Microsoft Word** |
 | 1 | Move a whole space in | s | equal | a zip of this wiki, folders of Markdown, the HTML and the XML export of a Confluence space, see below |
 
-**What the import from Confluence takes over:** tree and order, titles, texts, headings, lists, task lists, tables with joined cells, code, info, tip, note and warning boxes, panels, expand, status, dates, table of contents, child pages, links between pages, links to old addresses with a page number, pictures, attached files (up to 25 MB each) and, from XML, labels. **Not taken over:** comments, old versions, restrictions, mentions of people. Blog posts become ordinary pages at the top, other macros keep only their text. Macros, mentions and pictures that did not come along are listed by page at the end, with a link to the page; comments, old versions and restrictions are not listed. A text that is too long for one page goes on in pages below. The import can be taken back with one step. Nobody is notified, and the pages do not fill the overview of others.
+**What the import from Confluence takes over:** tree and order, titles, texts, headings, lists, task lists, tables with joined cells, code, info, tip, note and warning boxes, panels, expand, status, dates, table of contents, child pages, links between pages, links to old addresses with a page number, pictures, attached files (up to 25 MB each) and, from XML, labels. **Not taken over:** comments, old versions, restrictions, mentions of people. Blog posts of an XML export come into the blog with their day (`blog_posts_of_confluence_keep_their_day`); a web export does not say which pages are posts, there they become pages. Other macros keep only their text. Macros, mentions and pictures that did not come along are listed by page at the end, with a link to the page; comments, old versions and restrictions are not listed. A text that is too long for one page goes on in pages below. The import can be taken back with one step. Nobody is notified, and the pages do not fill the overview of others.
 Proof: `a_web_export_of_confluence_is_brought_in`, `an_xml_export_of_confluence_is_brought_in`, `a_very_large_export_is_unpacked_in_steps`, `a_right_that_was_taken_away_stops_the_work`, `broken_markup_never_makes_a_broken_page`, `what_is_no_archive_or_holds_no_pages_is_named`.
 **Not proven:** the archives in these tests are invented after the known structure of the exports. There was no account to make a real one, so **the import was never tried with an export of a real Confluence**. An upload can have 64 MB (CR 8).
 
@@ -173,6 +174,8 @@ Opening a page took 81 before. One query now asks for marks, labels, reactions, 
 Measured on 2026-12-23 with 20,000 tasks on 10,000 pages, on a build of `acloud-plugin dev` with a.cloud 6496f3cd, 15 calls each, middle and second slowest in milliseconds. A member: overview 89 and 100, own tasks 56 and 62, everybody's 65 and 69, done ones 55 and 61. An administrator: overview 50 and 59, own tasks 34 and 43, everybody's 72 and 81. The other tables of this section were measured before the move to 6496f3cd.
 
 The new filters, measured the same way on 2026-12-23 with 20,060 tasks: late ones 47 and 49, this week 41 and 43, with a label 74 and 87, by author 28 and 31; an administrator 51 and 63, 45 and 50, 77 and 79, 29 and 31. The page for asking 9 and 10. Search for a page by its title in the dialogs 16 to 23. Import of a Word file 80 to 130; one with 9 MB of text is refused after about 115 with "too long for one page".
+
+The blog, measured the same way with 3,000 posts in one space of 13,000 pages: first posts 29 and 36, the hundredth step back 32 and 35, a post 39 and 42; an administrator 76 and 77, 80 and 83, 90 and 95. axe finds nothing on both screens.
 
 ### A large space: 10,000 pages, six levels deep
 
@@ -262,11 +265,11 @@ The reviews of the lead session, what is open:
 | Fourth | comments at a passage and links while typing `[[` are prepared on the server and wait for the element (CR 3); writing together is planned in section 8 |
 | Fifth | "Quote words from the page" goes when comments on a passage arrive. "Everyone" is a real share since a.cloud 6496f3cd |
 | Sixth, of 554f8b8 | the search counts as worse until words can be marked (CR 5). The pictures of the store are taken again with the next pair |
-| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Left without the platform: blog posts and writing without a connection, both weight 1. The rights of a session are worked out in section 8 |
+| Seventh, of 0a00bc2 | filters of the tasks, import from Word and asking for access are there, and the ten tasks were walked at 375 pixels. Blog posts are there since, and words that were not saved survive loading the page again. The rights of a session are worked out in section 8 |
 
 ## 7. Verdict
 
-Not finished. Of the 51 functions above, counted without weight: 9 better, 31 equal, 7 worse, 4 missing. Worse with weight 3 are four, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`, marked words in the search.
+Not finished. Of the 52 functions above, counted without weight: 9 better, 32 equal, 7 worse, 4 missing. Worse with weight 3 are four, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`, marked words in the search.
 
 ## 8. Plan: writing together
 

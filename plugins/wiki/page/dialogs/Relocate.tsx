@@ -4,9 +4,9 @@ import { fill, named } from '../shared/format.ts'
 import type { FoundPage, Space } from '../shared/types.ts'
 import { PagePicker } from './PagePicker.tsx'
 
-type Props = { kind: 'move' | 'copy'; page: number; space: Space; spaces: Space[]; act: Act; onClose: () => void }
+type Props = { kind: 'move' | 'copy'; page: number; post?: boolean; space: Space; spaces: Space[]; act: Act; onClose: () => void }
 
-export function Relocate({ kind, page, space, spaces, act, onClose }: Props) {
+export function Relocate({ kind, page, post = false, space, spaces, act, onClose }: Props) {
   const t = useT()
   const [target, setTarget] = useState(space.id)
   const [parent, setParent] = useState<FoundPage | null>(null)
@@ -20,11 +20,11 @@ export function Relocate({ kind, page, space, spaces, act, onClose }: Props) {
     else setFailure(t('move.failed'))
   }
   return (
-    <Dialog title={t(`${kind}.title`)} description={t('move.body')} open onClose={onClose}>
+    <Dialog title={t(post ? `blog.${kind}.title` : `${kind}.title`)} description={post && kind === 'move' ? undefined : t(post ? 'blog.copy' : 'move.body')} open onClose={onClose}>
       <Stack gap={3}>
-        <PagePicker label={t('move.search')} near={target} without={kind === 'move' ? page : undefined} selected={parent?.id} onPick={setParent} />
+        {post && kind === 'move' ? null : <PagePicker label={t('move.search')} near={target} without={kind === 'move' ? page : undefined} selected={parent?.id} onPick={setParent} />}
         <Select
-          label={t('move.space')}
+          label={t(post ? 'blog.space' : 'move.space')}
           search
           value={String(target)}
           onChange={(value) => {
@@ -33,8 +33,8 @@ export function Relocate({ kind, page, space, spaces, act, onClose }: Props) {
           }}
           options={spaces.map((one) => ({ value: String(one.id), label: named(one.emoji, one.name) }))}
         />
-        <Text>{parent ? fill(t('move.under'), { title: parent.title || t('untitled') }) : fill(t('move.top'), { space: goal.name })}</Text>
-        {kind === 'copy' ? <Checkbox label={t('copy.children')} checked={children} onChange={setChildren} /> : null}
+        <Text>{parent ? fill(t('move.under'), { title: parent.title || t('untitled') }) : fill(t(post ? 'blog.top' : 'move.top'), { space: goal.name })}</Text>
+        {kind === 'copy' && !post ? <Checkbox label={t('copy.children')} checked={children} onChange={setChildren} /> : null}
         {failure === '' ? null : <Text tone="danger">{failure}</Text>}
         <Row align="end" gap={2}>
           <Button onPress={onClose}>{t('cancel')}</Button>

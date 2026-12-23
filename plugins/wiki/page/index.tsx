@@ -1,4 +1,5 @@
 import { definePlugin } from '@a-cloud/ui'
+import { Blog } from './screens/Blog.tsx'
 import { ClosedPage } from './screens/ClosedPage.tsx'
 import { EditPage } from './screens/EditPage.tsx'
 import { ExportFiles } from './screens/ExportFiles.tsx'
@@ -17,6 +18,6 @@ import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { Home, Spaces, SpacePages, WikiPageView: WikiPage, EditPage, ClosedPage, History, Search, Tasks, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
+  views: { Home, Spaces, SpacePages, Blog, WikiPageView: WikiPage, EditPage, ClosedPage, History, Search, Tasks, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
   messages: { en, de },
 })

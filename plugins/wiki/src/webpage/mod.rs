@@ -24,6 +24,7 @@ pub struct Read {
     pub files: Vec<(String, String)>,
     pub emoji: String,
     pub labels: Vec<String>,
+    pub posted: String,
 }
 
 enum End {
@@ -85,6 +86,7 @@ struct Page {
     names_file: bool,
     emoji: String,
     labels: Vec<String>,
+    posted: String,
     is_ours: bool,
 }
 
@@ -128,6 +130,7 @@ pub fn read(text: &str) -> Read {
         names_file: false,
         emoji: String::new(),
         labels: Vec::new(),
+        posted: String::new(),
         is_ours: false,
     };
     for token in tokens(text) {
@@ -142,6 +145,7 @@ pub fn read(text: &str) -> Read {
         files: page.files,
         emoji: page.emoji,
         labels: page.labels,
+        posted: page.posted,
     }
 }
 
@@ -175,6 +179,7 @@ impl Page {
                     tag.get("data-emoji").clone_into(&mut self.emoji);
                     let labels = tag.get("data-labels").split(',');
                     self.labels = labels.map(str::to_owned).collect();
+                    tag.get("data-posted").clone_into(&mut self.posted);
                     self.stack.push((tag.name, End::Body));
                 }
             }

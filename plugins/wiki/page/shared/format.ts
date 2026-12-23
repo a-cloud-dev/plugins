@@ -22,6 +22,8 @@ export const moment = (t: Texts, at: string): string => new Intl.DateTimeFormat(
 
 export const day = (t: Texts, date: string): string => new Intl.DateTimeFormat(t('locale'), { dateStyle: 'medium' }).format(new Date(`${date}T12:00:00`))
 
+export const month = (t: Texts, at: string): string => new Intl.DateTimeFormat(t('locale'), { month: 'long', year: 'numeric' }).format(new Date(at))
+
 export const count = (t: Texts, amount: number): string => new Intl.NumberFormat(t('locale')).format(amount)
 
 export function size(t: Texts, bytes: number): string {

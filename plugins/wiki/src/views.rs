@@ -6,6 +6,7 @@ use acloud::serde_json::{Value, from_value, json};
 use crate::access::{Access, Role};
 use crate::asking::AskRow;
 use crate::attachments::{self, AttachmentRow};
+use crate::blog::Post;
 use crate::comments::{CommentRow, Remarks};
 use crate::content::{self, DraftView, OtherDraft};
 use crate::diff::DiffLine;
@@ -71,6 +72,7 @@ pub struct PageInfo {
     pub editor: Option<PersonRef>,
     pub with: Vec<PersonRef>,
     pub edited_at: Option<Timestamp>,
+    pub posted_at: Option<Timestamp>,
     pub role: Role,
     pub starred: bool,
     pub watching: bool,
@@ -117,6 +119,7 @@ pub struct WikiPageView {
 pub struct EditPage {
     pub frame: Frame,
     pub id: Id,
+    pub me: String,
     pub draft: DraftView,
     pub published: bool,
     pub status: Option<Status>,
@@ -171,6 +174,15 @@ pub struct Search {
 #[acloud::view]
 pub struct SpacePages {
     pub frame: Frame,
+}
+
+#[acloud::view]
+pub struct Blog {
+    pub frame: Frame,
+    pub drafts: Vec<Post>,
+    pub posts: Vec<Post>,
+    pub older: i64,
+    pub has_more: bool,
 }
 
 #[acloud::view]
@@ -257,6 +269,7 @@ fn info(
         editor: page.editor.as_ref().map(|person| names.person(person)),
         with: with.iter().map(|(_, one)| names.person(one)).collect(),
         edited_at: page.edited_at,
+        posted_at: page.posted_at,
         role,
         starred: standing.starred,
         watching: standing.watching,
@@ -307,7 +320,9 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let page = found.page;
     let frame = Frame::on_page(access, &page)?;
     let held = attachments::of(id)?;
-    let mut children = if page.state == "current" {
+    let mut children = if page.is_post && page.state == "current" {
+        tree::children(access, page.space, Some(id))?
+    } else if page.state == "current" {
         tree::below(access, &frame.tree, page.space, id)?
     } else {
         Vec::new()
@@ -357,6 +372,7 @@ pub fn edit(access: &Access, id: Id) -> Result<Answer> {
     let names = Names::of(others.iter().map(|(person, _)| person))?;
     let answer = show(&EditPage {
         frame: Frame::on_page(access, &page)?,
+        me: access.me().to_owned(),
         id,
         draft: content::edit_state(access, &page)?,
         published: page.published.is_some(),

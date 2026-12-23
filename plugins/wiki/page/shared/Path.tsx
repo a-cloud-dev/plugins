@@ -7,5 +7,7 @@ export function Path({ frame }: { frame: FrameData }) {
   const t = useT()
   const [space, ...above] = frame.crumbs
   const steps = above.filter((crumb) => crumb.path !== space?.path)
-  return steps.length === 0 ? null : <Crumbs label={t('page.above')} items={steps.map((crumb) => ({ label: crumb.label, to: crumb.path }))} />
+  const blog = frame.post && frame.space ? [{ label: t('blog'), to: `/spaces/${frame.space.key}/blog` }] : []
+  const items = [...blog, ...steps.map((crumb) => ({ label: crumb.label, to: crumb.path }))]
+  return items.length === 0 ? null : <Crumbs label={t('page.above')} items={items} />
 }

@@ -10,6 +10,7 @@ declare global {
 
 const FAMILIES: Record<string, string[]> = {
   'access.': ['none', 'view', 'comment', 'edit'],
+  'blog.': ['move.title', 'copy.title'],
   'cover.': ['none', 'space', 'sky', 'mint', 'sand', 'rose', 'plum', 'night', 'forest', 'stone'],
   'edit.': ['saved', 'saving', 'unsaved', 'failed', 'fresh'],
   'people.': ['user', 'group'],

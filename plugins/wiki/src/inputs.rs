@@ -121,6 +121,12 @@ pub struct ExportInput {
 }
 
 #[data]
+pub struct Older {
+    #[serde(default)]
+    pub older: i64,
+}
+
+#[data]
 pub struct PageQuery {
     #[serde(default)]
     pub comments: bool,

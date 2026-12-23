@@ -7,11 +7,11 @@ import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | 'status' | null
 type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void }
 
-function entries(page: PageInfo, archived: boolean, isHome: boolean, wide: boolean, t: (key: string) => string) {
+function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boolean, wide: boolean, t: (key: string) => string) {
   const canEdit = reaches(page.role, 'edit') && page.state === 'current' && !archived
   const all = [
     { id: 'link', label: t('page.link'), icon: 'link' as const, copy: `/pages/${page.id}` },
-    { id: 'below', label: t('search.below'), icon: 'search' as const },
+    !isPost && { id: 'below', label: t('search.below'), icon: 'search' as const },
     { id: 'history', label: t('page.history'), icon: 'clock' as const },
     { id: 'export', label: t('page.export'), icon: 'download' as const },
     { id: 'watch', label: t('page.watch'), icon: 'bell' as const, checked: page.watching },
@@ -22,7 +22,7 @@ function entries(page: PageInfo, archived: boolean, isHome: boolean, wide: boole
     { id: 'copy', label: t('page.copy'), icon: 'copy' as const, separator: !canEdit },
     canEdit && { id: 'move', label: t('page.move'), icon: 'open' as const },
     canEdit && { id: 'template', label: t('template.save'), icon: 'note' as const },
-    canEdit && !isHome && { id: 'home', label: t('page.home'), icon: 'app' as const },
+    canEdit && !isHome && !isPost && { id: 'home', label: t('page.home'), icon: 'app' as const },
     canEdit && !isHome && { id: 'archive', label: t('page.archive'), icon: 'package' as const, separator: true },
     canEdit && !isHome && { id: 'trash', label: t('page.trash'), icon: 'trash' as const, danger: true },
   ]
@@ -59,7 +59,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
       )}
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
       {canEdit ? <Button onPress={edit}>{t('page.edit')}</Button> : null}
-      <Menu label={t('page.more')} icon="more" items={entries(page, archived, frame.space?.home === page.id, wide, t)} onChoose={choose} />
+      <Menu label={t('page.more')} icon="more" items={entries(page, archived, frame.space?.home === page.id, frame.post, wide, t)} onChoose={choose} />
       {canEdit ? <Hotkey keys="e" label={t('page.edit')} onPress={edit} /> : null}
       <Hotkey keys="f" label={t('page.star')} onPress={() => mark('star')} />
       <Hotkey keys="w" label={t('page.watch')} onPress={() => mark('watch')} />

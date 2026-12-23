@@ -1,8 +1,10 @@
+import { blog } from './blog.de.ts'
 import { moving } from './moving.de.ts'
 
 import type { en } from './en.ts'
 
 export const de: Record<keyof typeof en, string> = {
+  ...blog,
   ...moving,
   'access.closed': "Kein Zugriff",
   'access.comment': "Alle dürfen kommentieren",

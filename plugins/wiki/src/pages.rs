@@ -6,7 +6,7 @@ use crate::access::{Access, Role};
 use crate::language::refuse;
 use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
 use crate::templates::Loaded;
-use crate::{covers, document, guards, templates, versions};
+use crate::{blog, covers, document, guards, templates, versions};
 
 const MOST_TITLE: usize = 250;
 #[derive(Clone, Copy)]
@@ -30,6 +30,8 @@ pub struct PageInput {
     pub title: String,
     #[serde(default)]
     pub template: String,
+    #[serde(default)]
+    pub post: bool,
 }
 
 pub fn clean_title(title: &str) -> Result<String> {
@@ -69,6 +71,8 @@ pub fn insert(person: &str, place: Place, look: Look) -> Result<WikiPage> {
         editor: None,
         edited_at: None,
         created_at: Timestamp::now(),
+        is_post: false,
+        posted_at: None,
     })?;
     if place.parent.is_some() {
         guards::rebuild(page.id)?;
@@ -88,6 +92,12 @@ pub fn require_place(access: &Access, place: Place) -> Result<()> {
         return Ok(());
     };
     let found = access.editable(parent)?;
+    if found.page.is_post {
+        return Err(refuse(
+            "A post in the blog has no pages below it",
+            "Ein Blogbeitrag hat keine Unterseiten",
+        ));
+    }
     if found.page.space == place.space {
         return Ok(());
     }
@@ -115,6 +125,9 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
         emoji: &template.emoji,
     };
     let page = insert(access.me(), place, look)?;
+    if input.post {
+        blog::make(&page, None)?;
+    }
     Draft::insert(NewDraft {
         page: page.id,
         person: access.me().to_owned(),

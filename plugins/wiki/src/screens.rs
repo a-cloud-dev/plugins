@@ -20,8 +20,8 @@ mod handlers {
     use crate::tasks::{self, TaskFilter};
     use crate::templates::{self, TemplateInput};
     use crate::{
-        asking, attachments, details, home, moves, pages, planned, removal, search, tree, versions,
-        views,
+        asking, attachments, blog, details, home, moves, pages, planned, removal, search, tree,
+        versions, views,
     };
 
     fn to_page(id: Id) -> Result<Answer> {
@@ -124,6 +124,21 @@ mod handlers {
             frame: Frame::in_space(&access, &space)?,
         })?;
         Ok(crate::live::with_tree(answer, space.id))
+    }
+
+    #[get("/spaces/{key}/blog", read_only)]
+    fn space_blog(key: String, query: Query<Older>) -> Result<Answer> {
+        let access = Access::load()?;
+        let space = frame::by_key(&access, &key)?;
+        let (posts, has_more) = blog::list(&access, space.id, query.older)?;
+        let answer = show(&views::Blog {
+            drafts: blog::drafts(&access, space.id)?,
+            older: query.older,
+            frame: Frame::in_space(&access, &space)?,
+            posts,
+            has_more,
+        })?;
+        Ok(crate::live::with_blog(answer, space.id))
     }
 
     #[get("/spaces/{key}/templates", read_only)]

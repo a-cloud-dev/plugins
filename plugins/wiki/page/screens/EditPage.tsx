@@ -17,6 +17,7 @@ import type { FoundPage, FrameData, Picture, Status } from '../shared/types.ts'
 export type EditData = {
   frame: FrameData
   id: number
+  me: string
   draft: { title: string; doc: Doc | null; base: number; version: number; saved_at: string | null; publish_at: string | null }
   published: boolean
   status: Status | null
@@ -41,11 +42,11 @@ function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () =>
   )
 }
 
-function entries(t: (key: string) => string, published: boolean, titled: boolean) {
+function entries(t: (key: string) => string, published: boolean, titled: boolean, isPost: boolean) {
   return [
     { id: 'note', label: t('publish.note'), icon: 'edit' as const, disabled: !titled },
-    { id: 'children', label: t('insert.children'), icon: 'list' as const, separator: true },
-    { id: 'link', label: t('insert.link'), icon: 'link' as const },
+    ...(isPost ? [] : [{ id: 'children', label: t('insert.children'), icon: 'list' as const, separator: true }]),
+    { id: 'link', label: t('insert.link'), icon: 'link' as const, separator: isPost },
     { id: 'save', label: t('edit.saveDraft'), icon: 'check' as const, separator: true },
     { id: 'discard', label: t(published ? 'edit.discard' : 'edit.cancelNew'), icon: 'trash' as const, danger: true },
   ]
@@ -89,12 +90,12 @@ function LinkDialog({ id, space, onPick, onClose }: { id: number; space?: number
   )
 }
 
-export function EditPage({ frame, id, draft, published, status, images, others }: EditData) {
+export function EditPage({ frame, id, me, draft, published, status, images, others }: EditData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
   const [asking, setAsking] = useState<'discard' | 'link' | 'note' | 'status' | null>(null)
-  const text = useDraft(id, draft)
+  const text = useDraft(id, me, draft)
   const { conflict, publish } = usePublish(id, text, act, draft.base < draft.version)
   const plan = async (at: string, summary: string, notify: boolean) => {
     if (!(await text.flush())) return
@@ -129,7 +130,7 @@ export function EditPage({ frame, id, draft, published, status, images, others }
         <Button variant="filled" disabled={!titled} onPress={() => void publish(draft.base)}>
           {t('publish')}
         </Button>
-        <Menu label={t('page.more')} icon="more" items={entries(t, published, titled)} onChoose={choose} />
+        <Menu label={t('page.more')} icon="more" items={entries(t, published, titled, frame.post)} onChoose={choose} />
       </AppHeader>
       {asking === 'discard' ? <Confirm question={t(published ? 'edit.discard.sure' : 'edit.cancelNew.sure')} action={t(published ? 'edit.discard' : 'edit.cancelNew')} busy={act.busy} onConfirm={() => void discard()} onCancel={() => setAsking(null)} /> : null}
       {conflict ? <Conflict busy={act.busy} onPublish={() => void publish(draft.version)} onLook={() => void visit('get', `/pages/${id}/history?from=${draft.base || 1}&to=${draft.version}`)} /> : null}
