@@ -34,4 +34,5 @@ pub mod tables;
 mod undo;
 mod upkeep;
 mod views;
+mod weight;
 mod writing;

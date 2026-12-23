@@ -13,6 +13,7 @@ use crate::snooze;
 use crate::spam;
 use crate::tables::{Mute, NewMute};
 use crate::undo::{self, Marked, Moved, Undo};
+use crate::weight;
 
 const MOST: usize = 500;
 const A_STEP: u32 = 100;
@@ -320,6 +321,10 @@ impl<'a> Doer<'a> {
             "label" | "unlabel" => self.label(&deed.value, deed.act == "label")?,
             "move" => self.move_to_folder(&deed.value)?,
             "category" => self.categorize(&deed.value)?,
+            "important" | "unimportant" => {
+                let important = deed.act == "important";
+                self.undo.weighed = weight::learn(self.me, &self.heads, important)?;
+            }
             "mute" | "unmute" => self.mute(&deed.talks, deed.act == "mute")?,
             "snooze" => self.snooze(&deed.talks, &deed.value)?,
             "unsnooze" => snooze::end(&self.me.id, self.folders, &deed.talks)?,

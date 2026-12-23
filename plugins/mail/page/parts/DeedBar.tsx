@@ -85,6 +85,7 @@ export function DeedBar({ frame, place, labels, unread, muted, asked, ask, run, 
     { id: 'star', label: t('act.star'), icon: 'star' },
     { id: 'unstar', label: t('act.unstar'), icon: 'star' },
     { id: muted ? 'unmute' : 'mute', label: t(muted ? 'act.unmute' : 'act.mute'), icon: 'bell' },
+    ...(frame.prefs.layout === 'priority' && isInbox(place) ? [{ id: 'important', label: t('act.important'), icon: 'bolt' as const, separator: true }, { id: 'unimportant', label: t('act.unimportant') }] : []),
   ]
   return (
     <>

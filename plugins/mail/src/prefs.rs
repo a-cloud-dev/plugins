@@ -125,6 +125,7 @@ pub fn forget(person: &str) -> Result<()> {
         "DELETE FROM subscription WHERE person = $1",
         "DELETE FROM binned WHERE person = $1",
         "DELETE FROM lesson WHERE person = $1",
+        "DELETE FROM weight WHERE person = $1",
     ] {
         statement(text).bind(person.to_owned()).execute()?;
     }

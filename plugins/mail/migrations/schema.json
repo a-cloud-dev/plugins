@@ -1,5 +1,5 @@
 {
-  "migration": 5,
+  "migration": 6,
   "floor": 0,
   "tables": [
     {
@@ -705,6 +705,41 @@
         [
           "person",
           "name"
+        ]
+      ]
+    },
+    {
+      "name": "weight",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "important",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "address"
         ]
       ]
     },

@@ -281,6 +281,33 @@ fn important_mail_comes_first_then_starred_then_the_rest() {
 }
 
 #[test]
+fn whoever_was_marked_important_stays_so_until_it_is_undone() {
+    let mut post = Post::start();
+    let stranger = post.arrive("Stranger@example.org", "First", "Text");
+    post.put("/prefs", prefs(json!({"layout": "priority"})));
+    let sections = |post: &mut Post| -> Vec<String> {
+        let rows = post.page("/")["list"]["rows"].clone();
+        let rows = rows.as_array().unwrap().iter();
+        rows.map(|row| row["section"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(sections(&mut post), ["rest"]);
+
+    let undo = post.deed("important", &[&stranger], "inbox", "");
+    post.arrive("stranger@example.org", "Second", "Text");
+    assert_eq!(sections(&mut post), ["important", "important"]);
+
+    post.deed("unimportant", &[&stranger], "inbox", "");
+    assert_eq!(sections(&mut post), ["rest", "rest"]);
+
+    post.post("/undo", undo);
+    assert_eq!(sections(&mut post), ["rest", "rest"]);
+    let undo = post.deed("important", &[&stranger], "inbox", "");
+    post.post("/undo", undo);
+    assert_eq!(sections(&mut post), ["rest", "rest"]);
+}
+
+#[test]
 fn unread_mail_beyond_the_first_section_is_not_lost() {
     let mut post = Post::start();
     for number in 0..70 {

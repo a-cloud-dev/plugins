@@ -189,3 +189,14 @@ test('a count the navigation cannot take is left out, the title still says it', 
   expect(count).toBeUndefined()
   expect(title).toContain('(10,000)')
 })
+
+test('who is important can be said where the inbox is sorted by it', async () => {
+  const menu = (page: Awaited<ReturnType<typeof mail>>) => page.all('Menu').find((one) => one.props.items.some((item) => item.id === 'mute')) ?? page.find('Menu')
+  const choices = (page: Awaited<ReturnType<typeof mail>>) => menu(page).props.items.map((one) => one.id)
+  expect(choices(await mail({ open }))).not.toContain('important')
+  const page = await mail({ open, frame: { ...frame, prefs: { ...frame.prefs, layout: 'priority' } } }, () => ({ value: {} }))
+  expect(choices(page)).toContain('unimportant')
+  await page.fire(menu(page), 'choose', 'important')
+  expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { act: 'important', talks: ['5'] } })
+  expect(page.find('Toast').props).toMatchObject({ message: 'Mail from this sender now counts as important', action: 'Undo' })
+})

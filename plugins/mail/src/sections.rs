@@ -6,6 +6,7 @@ use crate::listing::{self, Listing, PAGE, Row, Sight};
 use crate::mailbox::{self, Kind, Narrow};
 use crate::people;
 use crate::places::Place;
+use crate::weight;
 
 const WRITTEN_TO: u32 = 100;
 
@@ -47,7 +48,12 @@ fn important(sight: &Sight<'_>) -> Result<Vec<Row>> {
     let mut rows = first(sight, true)?;
     if !rows.is_empty() {
         let known = written_to(sight)?;
-        rows.retain(|row| known.contains(&row.address.to_lowercase()));
+        let weighed = weight::all(&sight.me.id)?;
+        rows.retain(|row| {
+            let address = row.address.to_lowercase();
+            let is_known = known.contains(&address);
+            weighed.get(&address).copied().unwrap_or(is_known)
+        });
     }
     Ok(rows)
 }

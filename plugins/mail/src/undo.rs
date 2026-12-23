@@ -4,6 +4,7 @@ use crate::category::{self, Taught};
 use crate::mailbox::{self, Folders, Marks};
 use crate::snooze;
 use crate::spam::{self, Learned};
+use crate::weight::{self, Weighed};
 
 #[data]
 #[derive(Default)]
@@ -39,6 +40,8 @@ pub struct Undo {
     pub taught: Vec<Taught>,
     #[serde(default)]
     pub learned: Vec<Learned>,
+    #[serde(default)]
+    pub weighed: Vec<Weighed>,
 }
 
 pub fn unmute(person: &str, talk: &str) -> Result<()> {
@@ -55,6 +58,9 @@ pub fn take_back(person: &str, folders: &Folders, undo: &Undo) -> Result<()> {
     }
     for one in &undo.taught {
         category::teach(person, &one.address, one.before.as_deref())?;
+    }
+    for one in &undo.weighed {
+        weight::set(person, &one.address, one.before)?;
     }
     for one in &undo.learned {
         spam::unlearn(person, one)?;

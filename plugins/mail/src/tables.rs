@@ -167,3 +167,12 @@ pub struct Lesson {
     pub words: String,
     pub spam: bool,
 }
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Weight {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    pub important: bool,
+}

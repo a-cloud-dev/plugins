@@ -9,7 +9,7 @@ declare global {
   }
 }
 
-const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'unlabel', 'category', 'move', 'mute', 'unmute', 'snooze', 'unsnooze']
+const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'unlabel', 'category', 'move', 'mute', 'unmute', 'important', 'unimportant', 'snooze', 'unsnooze']
 const places = SPOTS.map((spot) => spot.place)
 
 const FAMILIES: Record<string, string[]> = {
