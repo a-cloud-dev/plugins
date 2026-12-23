@@ -10,8 +10,63 @@ en = "Plan work with issues, boards, sprints and reports."
 de = "Arbeit mit Vorgängen, Boards, Sprints und Berichten planen."
 
 [descriptions]
-en = "Projects with issues, workflows, boards, backlogs, sprints, releases, a query language, reports, dashboards, rules and reminders."
-de = "Projekte mit Vorgängen, Arbeitsabläufen, Boards, Backlogs, Sprints, Versionen, einer Abfragesprache, Berichten, Dashboards, Regeln und Erinnerungen."
+en = """
+Plan and follow the work of a team, from the first idea to the release.
+
+- Issues with types, subtasks, links, files, comments, estimates and logged work
+- Boards with limits and lanes, also over several projects
+- Backlog, sprints that run side by side, capacity and points per person
+- Workflows with conditions and required fields, and rules that do the routine work
+- Search with a query language, saved and shared filters, changes to many issues at once
+- Roadmap, versions, twelve reports and shared dashboards
+- Import and export as CSV, also from a Jira export
+"""
+de = """
+Plane und verfolge die Arbeit eines Teams, von der ersten Idee bis zur Version.
+
+- Vorgänge mit Typen, Unteraufgaben, Verknüpfungen, Dateien, Kommentaren, Schätzungen und erfasster Arbeit
+- Boards mit Limits und Bahnen, auch über mehrere Projekte
+- Backlog, parallele Sprints, Kapazität und Punkte je Person
+- Arbeitsabläufe mit Bedingungen und Pflichtfeldern, dazu Regeln für wiederkehrende Schritte
+- Suche mit Abfragesprache, gespeicherte und geteilte Filter, viele Vorgänge auf einmal ändern
+- Roadmap, Versionen, zwölf Berichte und geteilte Dashboards
+- Import und Export als CSV, auch aus einem Jira-Export
+"""
+
+[[screenshots]]
+file = "assets/board.webp"
+
+[screenshots.alt]
+en = "A sprint board with four columns"
+de = "Ein Sprint-Board mit vier Spalten"
+
+[[screenshots]]
+file = "assets/backlog.webp"
+
+[screenshots.alt]
+en = "The backlog with a running and a planned sprint"
+de = "Das Backlog mit einem laufenden und einem geplanten Sprint"
+
+[[screenshots]]
+file = "assets/issue.webp"
+
+[screenshots.alt]
+en = "An issue with description, comments and fields"
+de = "Ein Vorgang mit Beschreibung, Kommentaren und Feldern"
+
+[[screenshots]]
+file = "assets/list.webp"
+
+[screenshots.alt]
+en = "All issues of a project as a table"
+de = "Alle Vorgänge eines Projekts als Tabelle"
+
+[[screenshots]]
+file = "assets/roadmap.webp"
+
+[screenshots.alt]
+en = "Epics on a roadmap by month"
+de = "Epics auf einer Roadmap nach Monaten"
 
 [[changelog]]
 version = "3.0.0"

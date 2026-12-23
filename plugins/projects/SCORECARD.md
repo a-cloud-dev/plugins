@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira as its public documentation describes it. A line counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Stage 1 is complete, stage 2 mostly; stages 3 to 5 are open.
+**Not finished.** Stage 1 is complete, stage 2 apart from what waits for the core, stage 3 mostly; stages 4 and 5 are open. The page has 99,800 of its 100,000 bytes, so every further screen waits for the first entry of `CORE-REQUESTS.md`.
 
 ## Daily and weekly work
 
@@ -164,6 +164,21 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 | 8 Phone | summary and status only, the rest is hidden; the tab bar waits for the core |
 | 9 Speed | measured, see above; the backlog went from 188 ms to the number above |
 | 10 Example data | done, a choice when a project is created |
+
+## What a strict reviewer who prefers Jira would say
+
+| Complaint | Answer |
+| --- | --- |
+| I cannot drag an issue into a sprint in the backlog list | true, waits for the core; "Move", "Order" for many, and the planning board until then |
+| Burndown and flow are tables, not charts | true, waits for the core |
+| The roadmap has no bars and no dependencies | true, waits for the core |
+| A query does not fit into its field | the full query stands below; the field waits for the core |
+| All pages of a project have the same title in the browser tab | true, the title of the page is also its heading; asked of the core |
+| Epics, components and boards explain themselves in sentences I never read | such hints are removed |
+| Everybody with the member role may do the same | changed: rights per action |
+| Versions have no name on my phone | changed |
+| Finished rows strike the wrong words | changed |
+| No tool shows commits, no form takes requests from outside, no webhook | true, stage 5, needs the http client and secrets |
 
 ## Next, worst first
 
