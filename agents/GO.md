@@ -17,7 +17,7 @@ Said by the owner on 2026-12-23: the original is the **real product**, not the f
 
 The former app in `originals/<id>` is only a source of code and of screens that were liked already. Having everything it had is the start, not the goal, and a comparison with it proves nothing. In `SCORECARD.md` every line names a function of the real product, from its public documentation, and says whether ours is worse, equal or better, with proof. Go through your score card now and replace every line that is measured against the former app.
 
-Plugins that may start: wiki, projects, calendar, contacts, mail, chat, office
+Plugins that may start: wiki, projects, calendar, contacts, mail, chat, office, pdf
 
 The calendar is divided between an agent of the lead session (look) and its cloud session (functions, branch `app/calendar-functions`): read `agents/reviews/calendar.md` before the next commit.
 
@@ -45,12 +45,14 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 12:50 CET, decision of the owner: **PDF starts now**, it no longer waits for word. Read `agents/pdf.md` first. `kit/pdf/` is its folder, an exception to rule 1.
+- For all who pushed and wait: your review under `agents/reviews/<id>.md` is newer than your last push or your score card still has worse and missing lines. Go on there. Nobody has to wait for a word of the owner.
 - 2026-12-23, 13:35, for all, decision of the owner: **the rules of the a.cloud repository hold for plugins too.** Read `CLAUDE.md` at the top of this branch. Take a.cloud `main` once more (only the checker changed, the pair stays the same) and run before every push: `cargo run -q --manifest-path ../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root plugins/<id>`. Make it green in a commit of its own, soon, in between other work; do not shrink files by joining lines or deleting tests. Found today, besides the lints everybody has to add: wiki 2 files too long and 2 `#[allow]`; projects 3 comments, 2 files, 29 `#[allow]`; contacts 2 files, 1 `#[allow]`, 1 radius; mail 1 `#[allow]`; chat 1 `#[allow]`, 9 radii; calendar 2 files, 11 `#[allow]`. Office: from the first commit on.
 - 2026-12-23, 13:00: mail and contacts wrote their things and slots down, clearly and in the right size; they are the test cases of the design now. Projects, wiki, chat and calendar: please add yours. One rule settled: a card of a thing the reader may not see says "No access", the same as for a thing that does not exist, never its kind, name or owner.
 - 2026-12-23, 12:50, **office: `agents/office-layout.md` is new and binding**: tabs, groups and their order as in Word, Excel and PowerPoint. Read it before you draw the first screen.
 - 2026-12-23, 12:15, **chat: read the second note in `agents/reviews/chat.md` before you go on.** The layout must follow Teams at the first look; layout comes before further functions.
 - 2026-12-23, 12:00, for all: **the apps get one way to work together.** An app names a thing (person, file, issue, page, mail, event), others add buttons, cards and parts to it, and nobody has to know which apps are installed. It is being built in the platform and comes with a later pair. Do not build own bridges to single apps for this (no fixed links to chat or mail, no list of known apps). Write into your `CORE-REQUESTS.md`, section "Things": which kinds of things your app has, what a card of each should show, which buttons you want to put on things of others, and which **slots** your pages should offer: places that another app fills with its own interface (name, what it is about, where it stands, how large).
-- 2026-12-23, 11:40, **office starts.** Read `agents/office.md` first, then `agents/office-engines.md`. Word, Excel and PowerPoint are the model, the engines come from `github.com/storytold`. PDF waits for word.
+- 2026-12-23, 11:40, **office starts.** Read `agents/office.md` first, then `agents/office-engines.md`. Word, Excel and PowerPoint are the model, the engines come from `github.com/storytold`. 
 - 2026-12-23, 10:10, **chat: decision of the owner. Chat and meetings are one app, and the original is Microsoft Teams, not Slack.** See `agents/chat.md`.
 - 2026-12-23, morning, for calendar, contacts, mail and chat: the interfaces of one field leave the platform. `acloud::collections`, `scheduling`, `mail`, `chat` and `calls` become crates and packages of their own, offered by a provider that is installed like a plugin. What they can do stays about the same, names and paths change. Go on building now, but **call them from one module of your plugin only** (for example `src/mailbox.rs`), with your own types outside of it. Then the change is one file for you. Everybody else: nothing to do.
 - For all: what only your app needs on the screen, draw it yourself in a `Surface` instead of waiting for an element. Ask for an element only when other apps would use it too.
