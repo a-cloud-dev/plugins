@@ -30,7 +30,9 @@ function Writing({ page, block, scale, onDone }: { page: number; block: TextBloc
   const say = useWords()
   const { text, write, finish, drop } = useDraft(block.text, (words) => session.act({ on: 'content', do: 'text', page, block: block.block, text: words }))
   const box = useRef<HTMLTextAreaElement>(null)
-  const single = !(block.lines ?? block.text).includes('\n')
+  const rows = (block.lines ?? block.text).split('\n').length
+  const single = rows === 1
+  const step = single ? undefined : `${Math.max(block.size, block.box[3] / rows) * scale}px`
   useEffect(() => {
     const element = box.current
     if (!element) return
@@ -43,7 +45,7 @@ function Writing({ page, block, scale, onDone }: { page: number; block: TextBloc
       autoFocus
       className="rewriting"
       aria-label={say(['Text on the page', 'Text auf der Seite'])}
-      style={{ width: block.box[2] * scale + 6, fontSize: block.size * scale, fontFamily: familyOf(block.font), fontWeight: block.bold ? 700 : 400, fontStyle: block.italic ? 'italic' : 'normal', color: block.color, whiteSpace: single ? 'pre' : undefined }}
+      style={{ width: block.box[2] * scale + 6, fontSize: block.size * scale, fontFamily: familyOf(block.font), fontWeight: block.bold ? 700 : 400, fontStyle: block.italic ? 'italic' : 'normal', color: block.color, whiteSpace: single ? 'pre' : undefined, lineHeight: step }}
       value={text}
       onChange={(event) => write(event.currentTarget.value)}
       onBlur={() => (finish(), onDone())}

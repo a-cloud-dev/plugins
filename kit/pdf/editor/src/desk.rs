@@ -1,3 +1,4 @@
+use crate::flow::Frames;
 use crate::orders::{Order, Reach};
 use crate::{answers, clock};
 use pdf_pages::Drawer;
@@ -11,6 +12,7 @@ pub struct Desk {
     pub(crate) doc: DocId,
     pub(crate) person: String,
     pub(crate) drawer: Drawer,
+    pub(crate) frames: Frames,
     saved: u64,
 }
 
@@ -35,6 +37,7 @@ impl Desk {
             doc,
             person: person.into(),
             drawer,
+            frames: Frames::default(),
             saved: 0,
         };
         desk.saved = desk.document()?.edit_generation();
@@ -73,7 +76,7 @@ impl Desk {
         let before = self.document()?.edit_generation();
         let reach = order.reach();
         let edit = order.edit(self, payload.map(Arc::new))?;
-        self.apply(edit)?;
+        self.written(edit)?;
         self.settled(before, reach)
     }
 

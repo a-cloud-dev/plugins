@@ -1,4 +1,5 @@
 use crate::desk::Desk;
+use crate::flow::flowing;
 use crate::measures::{Area, Point, area, color, point, shown};
 use crate::orders::{Payload, Reach, needed};
 use pdf_pages::hex;
@@ -153,7 +154,7 @@ impl ContentOrder {
                 page,
                 block,
                 text,
-                style: letters.block(desk.sheet(page)?),
+                style: desk.shaped(page, block, letters.block(desk.sheet(page)?))?,
             },
             Self::AddText {
                 page,
@@ -354,6 +355,7 @@ impl Desk {
     pub(crate) fn content(&self, page: usize) -> Result<Value, String> {
         let sheet = self.sheet(page)?;
         let document = self.document()?;
+        let lines = document.text_lines(page);
         let blocks: Vec<Value> = document
             .text_blocks(page)
             .iter()
@@ -361,7 +363,8 @@ impl Desk {
             .map(|(at, block)| {
                 json!({
                     "block": at,
-                    "text": block.editor_text,
+                    "text": flowing(block, &lines),
+                    "lines": block.editor_text,
                     "box": shown(sheet, block.rect),
                     "font": pdfcraft_engine::strip_subset_tag(&block.base_font),
                     "size": block.size,
