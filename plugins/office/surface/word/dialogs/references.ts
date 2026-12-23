@@ -26,7 +26,7 @@ const LABELS: readonly (readonly [string, Words])[] = [
 const caption: Make = (model) => ({
   words: ['Caption', 'Beschriftung'],
   submit: ['Insert', 'Einfügen'],
-  start: { label: 'Figure', text: '', position: 'below' },
+  start: { label: document.documentElement.lang.startsWith('de') ? 'Abbildung' : 'Figure', text: '', position: 'below' },
   fields: [
     { key: 'label', words: ['Label', 'Bezeichnung'], type: 'choice', options: LABELS },
     { key: 'position', words: ['Position', 'Position'], type: 'choice', options: [['below', ['Below', 'Darunter']], ['above', ['Above', 'Darüber']]] },

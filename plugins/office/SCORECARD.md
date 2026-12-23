@@ -48,7 +48,7 @@ Pictures of the three sizes, light and dark, empty selection, table and picture 
 
 ## 2. Daily and weekly functions, documents
 
-*Equal* means: the same steps, tried in the browser or covered by a test. *Open* means built, but not yet tried from start to end.
+*Equal* means: the same steps, tried in the browser or covered by a test. The runs drive the real surface in Chromium with a real file and read the saved file back.
 
 | Weight | Function of Word | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
@@ -57,20 +57,21 @@ Pictures of the three sizes, light and dark, empty selection, table and picture 
 | 3 | Saves itself | equal | run "cloud", `saving_keeps_the_new_content_and_its_version` |
 | 3 | Bold, italic, underline, size, font, colour, highlight | equal | runs "type", "use" |
 | 3 | Styles | equal | gallery and list, run "type" |
-| 3 | Lists, alignment, distances, indents | equal | run "type"; markers on the ruler: open |
+| 3 | Lists, alignment, distances, indents | equal | runs "type" and "ruler": the three markers by mouse and arrow keys, the file holds the new indents |
 | 3 | Undo, redo | equal | runs |
-| 3 | Search and replace | open | |
-| 3 | Tables: insert by grid, rows, columns, merge, styles, borders | open | inserting and typing tried, the rest not yet |
-| 3 | Pictures: insert, resize, wrap | open | inserting and choosing tried, `pictures/picture-*`; resizing and wrapping not yet |
-| 3 | Comments, answer, resolve | open | writing one tried |
+| 3 | Search and replace | equal | run "text": count, whole word, case, next, previous, one, all with the number replaced |
+| 3 | Tables: insert by grid, rows, columns, merge, styles, borders | equal | runs "table": every step read back from the saved file; deleting cells asks as Word does, but cannot move the rest up |
+| 3 | Pictures: insert, resize, wrap | equal | run "picture": insert, drag a corner, exact size, wrap, move, style, turn, alt text, crop, delete, undo; cropping is a window with numbers, Word also lets the edges be dragged |
+| 3 | Comments, answer, resolve | equal | run "text": write, answer, resolve, delete, read back from the saved file |
 | 3 | Print | equal | runs "cloud" and "print": `Ctrl+P` and File, Print open the print window of the browser with the pages as drawn. The text on them is a picture, exporting a PDF keeps it as text |
 | 3 | Work in one document at the same time | **worse** | the largest gap; a second writer keeps a copy: `a_file_changed_by_someone_else_is_never_overwritten` |
 | 3 | Lines break as in Word with Calibri and Cambria | **worse** | other fonts are taken, CORE-REQUESTS 5 |
 | 2 | Track changes, accept, reject | equal | run "use" |
 | 2 | Spelling | equal | run "use"; which languages have a dictionary is not measured yet |
-| 2 | Header, footer, page number | open | |
-| 2 | Table of contents, footnotes, captions | open | |
-| 2 | Export as PDF, OpenDocument, web page, Markdown, text | open | PDF in the run "cloud", `an_export_lies_beside_and_is_not_a_recent_file`; the other formats were not opened yet |
+| 2 | Header, footer, page number | equal | run "references": placeholder in the language of the person, different first page, close, page number |
+| 2 | Table of contents, footnotes, captions | equal | run "references"; `a_press_leads_from_a_footnote_back_to_the_text` |
+| 2 | Export as PDF, OpenDocument, web page, Markdown, text | equal | run "export": all six written, PDF, OpenDocument, rich text and web page opened again in LibreOffice with all words, table and picture; `an_export_lies_beside_and_is_not_a_recent_file` |
+| 1 | Export with nothing lost | **worse** | rich text loses the footer, Markdown names a picture that does not come with it |
 | 2 | Find a command by its name | equal | `a command is found by its own words, …` |
 | 2 | Compare two documents | missing | |
 | 1 | Mail merge | missing | |
@@ -79,6 +80,7 @@ Pictures of the three sizes, light and dark, empty selection, table and picture 
 
 - A part of the file the engine does not know survives saving: `a_part_the_engine_does_not_know_survives_saving`.
 - A damaged file gives a message with a reason: `damaged_files_are_refused_with_a_reason`.
+- Dark: text and lines are lifted to 4.5 to 1 on the page and on filled cells, the file keeps its colours: `every_colour_can_be_read_on_a_dark_page_and_on_a_filled_cell`. View, White page switches it off.
 - Not measured yet: a set of publicly licensed files, opened, saved and compared part by part.
 
 ## 4. Measured
@@ -98,4 +100,4 @@ Not counted yet.
 
 ## 6. Worst lines, next
 
-Spreadsheets and presentations; the open lines above, one by one; two people at once.
+Spreadsheets and presentations; two people at once; the phone, where a whole page at 43 % cannot be read.

@@ -115,6 +115,15 @@ impl Editor {
         let [width, height] = size.map(|side| side.clamp(1, MAX_SIDE));
         let options = self.options(dark);
         let area = Rect::new(x, y, w, h);
+        if dark {
+            return Some(crate::dark::render(
+                &self.session.doc,
+                page,
+                area,
+                [width, height],
+                &options,
+            ));
+        }
         let drawn = render_area_to(&self.session.doc, page, area, width, height, &options);
         Some(drawn.to_straight())
     }

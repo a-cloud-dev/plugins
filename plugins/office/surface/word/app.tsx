@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Params } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
-import { useWords } from '../core/words.ts'
+import { speakerOf, useWords } from '../core/words.ts'
 import type { App, Parts, Setting } from '../suite/app.ts'
 import { DIALOGS } from './dialogs/index.ts'
 import { base64, choosePictures, insertPicture, printed } from './files.ts'
@@ -45,11 +45,19 @@ function useZoom(frame: FrameState, session: WordSession): number {
 }
 
 function useFrame(session: WordSession) {
-  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > 700, zoom: 1, fit: innerWidth < 860 ? 'width' : null })
+  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > 700, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false })
   const setFrame = useCallback((change: Partial<FrameState>) => setHeld((before) => ({ ...before, ...change })), [])
   const zoom = useZoom(held, session)
   const frame = useMemo(() => ({ ...held, zoom }), [held, zoom])
   return { frame, setFrame }
+}
+
+async function strip(session: WordSession, { id, preset }: Params): Promise<void> {
+  const say = speakerOf(document.documentElement.lang)
+  const title = preset === 'title' ? (await session.ask<{ title?: string }>('file.properties'))?.title : ''
+  await session.run(String(id), { text: title || say(preset === 'title' ? ['[Document title]', '[Dokumenttitel]'] : ['[Type here]', '[Hier eingeben]']) })
+  if (preset === 'title') await session.run('para.alignCenter')
+  if (!title) await session.run('select.paragraph')
 }
 
 function ownActions(session: WordSession, frame: FrameState, setFrame: (change: Partial<FrameState>) => void): Parts['own'] {
@@ -58,8 +66,10 @@ function ownActions(session: WordSession, frame: FrameState, setFrame: (change: 
   return {
     ...Object.fromEntries(PANES.map((name) => [name, pane(name)])),
     navigation: () => setFrame({ navigation: !frame.navigation }),
+    whitePage: () => setFrame({ white: !frame.white }),
     ruler: () => setFrame({ ruler: !frame.ruler }),
     zoom: ({ fit, value }) => setFrame(fit ? { fit: fit as 'width' | 'page' } : { zoom: Number(value), fit: null }),
+    strip: (params) => void strip(session, params),
     picture: () => choosePictures((files) => files.forEach((picture) => void insertPicture(session, picture))),
     changePicture: () => choosePictures(([picture]) => change(picture)),
   }
@@ -85,7 +95,7 @@ function useWord({ session, state, dark, readOnly, field, run }: Setting<WordSes
   const lists = useLists(session)
   const { frame, setFrame } = useFrame(session)
   const [page, setPage] = useState(0)
-  const model: Model = { session, state, ...lists, frame, run }
+  const model: Model = { session, state, ...lists, frame, dark, run }
   const change = (pane: Pane | null) => {
     setFrame({ pane })
     if (!pane) field.current?.focus()
@@ -95,7 +105,7 @@ function useWord({ session, state, dark, readOnly, field, run }: Setting<WordSes
     body: (
       <main>
         {frame.navigation ? <Navigation model={model} onClose={() => setFrame({ navigation: false })} /> : null}
-        <Pages model={model} zoom={frame.zoom} dark={dark} readOnly={readOnly} field={field} onPage={setPage} />
+        <Pages model={model} zoom={frame.zoom} dark={dark && !frame.white} readOnly={readOnly} field={field} onPage={setPage} />
         <Side model={model} readOnly={readOnly} onChange={change} />
       </main>
     ),
@@ -122,7 +132,7 @@ export const WORD: App<WordSession> = {
     { extension: 'md', words: ['Markdown', 'Markdown'] },
     { extension: 'txt', words: ['Plain text', 'Reiner Text'] },
   ],
-  reading: new Set(['find', 'comments', 'changes', 'navigation', 'ruler', 'zoom', 'wordCount']),
+  reading: new Set(['find', 'comments', 'changes', 'navigation', 'ruler', 'whitePage', 'zoom', 'wordCount']),
   shortcuts: { 'ui.bookmark': 'insert.bookmark' },
   keys: [
     { key: 'f', id: 'ui.find' },

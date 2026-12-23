@@ -1,4 +1,4 @@
-import { Columns3, FileText, Globe, Hand, ListTree, Maximize2, Ruler, ScrollText, ZoomIn } from 'lucide-react'
+import { Columns3, FileText, Globe, Hand, ListTree, Maximize2, Ruler, ScrollText, Sun, ZoomIn } from 'lucide-react'
 import { button, type Tab } from '../../ui/ribbon.ts'
 import type { Model } from '../model.ts'
 
@@ -41,7 +41,8 @@ export const view = (model: Model): Tab => {
           { stack: [button('ui.zoom', ['One page', 'Eine Seite'], FileText, { params: { fit: 'page' } }), button('ui.zoom', ['Page width', 'Seitenbreite'], Maximize2, { params: { fit: 'width' } })] },
         ],
       },
-      ...(model.state.view.story === 'part' ? [{ key: 'close', words: ['Close', 'Schließen'] as const, icon: Hand, blocks: [{ big: button('insert.closeHeader', ['Close header', 'Kopfzeile schließen'], Hand) }] }] : []),
+      ...(model.dark ? [{ key: 'darkMode', words: ['Dark mode', 'Dunkler Modus'] as const, icon: Sun, blocks: [{ big: button('ui.whitePage', ['White page', 'Weiße Seite'], Sun, { on: () => model.frame.white }) }] }] : []),
+      ...(model.state.view.story === 'header' ? [{ key: 'close', words: ['Close', 'Schließen'] as const, icon: Hand, blocks: [{ big: button('insert.closeHeader', ['Close header', 'Kopfzeile schließen'], Hand) }] }] : []),
     ],
   }
 }

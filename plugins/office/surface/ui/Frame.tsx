@@ -84,7 +84,7 @@ export function Refused<State extends { refused: string | null }>({ store }: { s
   }, [refused, store])
   return refused ? (
     <div className="toast" role="status">
-      {say(['That does not work here', 'Das geht hier nicht'])}: {refused}
+      {say([`That does not work here: ${refused}`, 'Das geht an dieser Stelle nicht.'])}
     </div>
   ) : null
 }

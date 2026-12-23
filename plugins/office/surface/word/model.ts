@@ -5,7 +5,7 @@ export type Style = { id: string; name: string; kind: string; quick: boolean }
 
 export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling'
 
-export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null }
+export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean }
 
 export type Section = {
   landscape: boolean
@@ -46,6 +46,7 @@ export type Model = {
   fonts: readonly string[]
   themes: readonly string[]
   frame: FrameState
+  dark: boolean
   run: (action: Action) => void
 }
 

@@ -11,7 +11,7 @@ import { view } from './view.tsx'
 export function tabsOf(model: Model): Tab[] {
   const possible = (id: string) => model.session.commands.has(id) && !model.state.disabled.has(id)
   const tabs = [home(model), insert(model), design(model), layout(model), references(), review(model), view(model)]
-  if (model.state.view.story === 'part') tabs.push(headerTools(model))
+  if (model.state.view.story === 'header') tabs.push(headerTools(model))
   if (possible('table.deleteTable')) tabs.push(tableDesign(model), tableLayout(model))
   if (possible('picture.size')) tabs.push(pictureTools(model))
   else if (possible('shape.size')) tabs.push(shapeTools(model))

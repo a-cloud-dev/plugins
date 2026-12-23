@@ -1,5 +1,7 @@
 use serde_json::{Value, json};
-use wordcraft_engine::doc::StoryRef;
+use wordcraft_engine::doc::{PartKind, StoryRef};
+use wordcraft_engine::layout::Placed;
+use wordcraft_geom::Point;
 
 use crate::Editor;
 use crate::changed::{Band, Changed};
@@ -49,13 +51,35 @@ impl Editor {
             "marked": marked,
             "object": object.map(|hit| {
                 let frame = hit.bounds();
-                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "text": hit.text_box })
+                json!({ "page": hit.page, "x": frame.x, "y": frame.y, "w": frame.w, "h": frame.h, "size": [hit.rect.w, hit.rect.h], "text": hit.text_box })
             }),
             "empty": selection.is_collapsed(),
-            "story": match selection.focus.story { StoryRef::Body => "body", StoryRef::Part(_) => "part" },
+            "story": self.story_name(),
             "undo": session.undo_label(),
             "redo": session.redo_label(),
             "dirty": session.dirty,
+        })
+    }
+
+    fn story_name(&self) -> &'static str {
+        let StoryRef::Part(id) = self.session.story() else {
+            return "body";
+        };
+        match self.session.doc.parts.get(&id).map(|part| part.kind) {
+            Some(PartKind::Header | PartKind::Footer) => "header",
+            Some(PartKind::Footnote | PartKind::Endnote) => "note",
+            _ => "box",
+        }
+    }
+
+    fn row_height(&self) -> Option<f32> {
+        let focus = &self.session.sel.focus;
+        let caret = self.shown.caret_on(focus, self.session.page_hint)?;
+        let at = Point::new(caret.x, caret.top + caret.height / 2.0);
+        let page = self.shown.pages.get(caret.page)?;
+        page.items.iter().rev().find_map(|item| match item {
+            Placed::Cell { rect, .. } if rect.contains(at) => Some(rect.h),
+            _ => None,
         })
     }
 
@@ -84,6 +108,7 @@ impl Editor {
                     "tabs": shown.tabs,
                 })
             }),
+            "rowHeight": self.row_height(),
             "words": self.session.word_count(),
             "selected": self.session.selected_text().split_whitespace().count(),
         })

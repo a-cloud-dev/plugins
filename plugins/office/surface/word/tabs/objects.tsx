@@ -6,6 +6,7 @@ import { button, menu, type Control, type Entry, type Group, type Tab } from '..
 import { styleWords } from '../Styles.tsx'
 import type { Model } from '../model.ts'
 import { colourEntry } from './home.tsx'
+import { cellSign } from './signs.tsx'
 
 const WRAPS: readonly (readonly [string, Words])[] = [
   ['inline', ['In line with text', 'Mit Text in Zeile']],
@@ -64,7 +65,7 @@ export const arrange: Group = {
 const sizes = (model: Model, id: string): Group => {
   const { object } = model.state.view
   const side = (key: 'width' | 'height', words: Words, value: number): Control => ({ kind: 'own', key, words, draw: () => <Amount words={words} value={value} unit="length" step={0.25} least={1} onChoose={(next) => model.run({ id, params: { [key]: next, lockAspect: id === 'picture.size' }, words })} /> })
-  return { key: 'size', words: ['Size', 'Größe'], icon: Crop, blocks: [{ stack: [side('height', ['Height', 'Höhe'], object?.h ?? 0), side('width', ['Width', 'Breite'], object?.w ?? 0)] }] }
+  return { key: 'size', words: ['Size', 'Größe'], icon: Crop, blocks: [{ stack: [side('height', ['Height', 'Höhe'], object?.size[1] ?? 0), side('width', ['Width', 'Breite'], object?.size[0] ?? 0)] }] }
 }
 
 const PICTURE_STYLES: readonly (readonly [string, Words])[] = [
@@ -226,7 +227,7 @@ export const tableDesign = (model: Model): Tab => {
 const ALIGNS = ['top', 'center', 'bottom'] as const
 const SIDES = ['Left', 'Center', 'Right'] as const
 const GERMAN = { top: 'oben', center: 'Mitte', bottom: 'unten', Left: 'links', Center: 'zentriert', Right: 'rechts' }
-const ICONS = { Left: AlignLeft, Center: AlignCenter, Right: AlignRight }
+const SIGNS = ALIGNS.map((down) => SIDES.map((side) => cellSign(down, side)))
 
 export const tableLayout = (model: Model): Tab => {
   const amount = (key: 'height' | 'width', words: Words, value: number): Control => ({
@@ -251,7 +252,7 @@ export const tableLayout = (model: Model): Tab => {
         words: ['Rows & columns', 'Zeilen und Spalten'],
         icon: Rows3,
         blocks: [
-          { big: menu('', ['Delete', 'Löschen'], Trash2, [{ id: 'table.deleteCells', words: ['Cells', 'Zellen'] }, { id: 'table.deleteColumn', words: ['Columns', 'Spalten'] }, { id: 'table.deleteRow', words: ['Rows', 'Zeilen'] }, { id: 'table.deleteTable', words: ['Table', 'Tabelle'] }]) },
+          { big: menu('', ['Delete', 'Löschen'], Trash2, [{ id: 'ui.deleteCells', words: ['Cells…', 'Zellen …'] }, { id: 'table.deleteColumn', words: ['Columns', 'Spalten'] }, { id: 'table.deleteRow', words: ['Rows', 'Zeilen'] }, { id: 'table.deleteTable', words: ['Table', 'Tabelle'] }]) },
           { stack: [button('table.insertRowAbove', ['Insert above', 'Darüber einfügen'], ArrowUpToLine), button('table.insertRowBelow', ['Insert below', 'Darunter einfügen'], ArrowDownToLine)] },
           { stack: [button('table.insertColumnLeft', ['Insert left', 'Links einfügen'], ArrowLeftToLine), button('table.insertColumnRight', ['Insert right', 'Rechts einfügen'], ArrowRightToLine)] },
         ],
@@ -262,7 +263,7 @@ export const tableLayout = (model: Model): Tab => {
         words: ['Cell size', 'Zellengröße'],
         icon: MoveHorizontal,
         blocks: [
-          { stack: [amount('height', ['Height', 'Höhe'], model.state.table?.row?.height ?? 0), amount('width', ['Width', 'Breite'], model.state.table?.columnWidth ?? 0), menu('', ['AutoFit', 'AutoAnpassen'], MoveHorizontal, [{ id: 'table.autofit', params: { mode: 'contents' }, words: ['To contents', 'Inhalt automatisch anpassen'] }, { id: 'table.autofit', params: { mode: 'window' }, words: ['To page width', 'Fenster automatisch anpassen'] }, { id: 'table.autofit', params: { mode: 'fixed' }, words: ['Fixed width', 'Feste Spaltenbreite'] }])] },
+          { stack: [amount('height', ['Height', 'Höhe'], model.state.table?.row?.height || (model.state.status.rowHeight ?? 0)), amount('width', ['Width', 'Breite'], model.state.table?.columnWidth ?? 0), menu('', ['AutoFit', 'AutoAnpassen'], MoveHorizontal, [{ id: 'table.autofit', params: { mode: 'contents' }, words: ['To contents', 'Inhalt automatisch anpassen'] }, { id: 'table.autofit', params: { mode: 'window' }, words: ['To page width', 'Fenster automatisch anpassen'] }, { id: 'table.autofit', params: { mode: 'fixed' }, words: ['Fixed width', 'Feste Spaltenbreite'] }])] },
           { stack: [button('table.distributeRows', ['Distribute rows', 'Zeilen verteilen'], Rows3), button('table.distributeColumns', ['Distribute columns', 'Spalten verteilen'], Grid2x2)] },
         ],
       },
@@ -270,7 +271,7 @@ export const tableLayout = (model: Model): Tab => {
         key: 'alignment',
         words: ['Alignment', 'Ausrichtung'],
         icon: AlignCenter,
-        blocks: [{ rows: ALIGNS.map((down) => SIDES.map((side) => button('table.cellAlign', [`Align ${down} ${side.toLowerCase()}`, `Ausrichten: ${GERMAN[down]} ${GERMAN[side]}`], ICONS[side], { params: { value: down === 'center' && side === 'Center' ? 'center' : `${down}${side}` } }))) }, { big: button('table.textDirection', ['Text direction', 'Textrichtung'], Type) }],
+        blocks: [{ rows: ALIGNS.map((down, row) => SIDES.map((side, column) => button('table.cellAlign', [`Align ${down} ${side.toLowerCase()}`, `Ausrichten: ${GERMAN[down]} ${GERMAN[side]}`], SIGNS[row]?.[column] ?? AlignCenter, { params: { value: down === 'center' && side === 'Center' ? 'center' : `${down}${side}` } }))) }, { big: button('table.textDirection', ['Text direction', 'Textrichtung'], Type) }],
       },
       { key: 'data', words: ['Data', 'Daten'], icon: ArrowDownAZ, blocks: [{ big: button('ui.tableSort', ['Sort', 'Sortieren'], ArrowDownAZ) }, { stack: [button('table.repeatHeader', ['Repeat header row', 'Überschriften wiederholen'], PanelTop), button('table.toText', ['Convert to text', 'In Text konvertieren'], Type), button('ui.tableFormula', ['Formula', 'Formel'], Sigma)] }] },
     ],

@@ -1,14 +1,11 @@
 # Status
 
-**Now:** first review, points 1 to 4: every open line of Word walked from start to end, dark page, table layout, footer on the phone.
+**Now:** spreadsheets as in Excel. The engine is wrapped (German formulas, numbers and dates both ways), the grid is next.
 
-**Next:** spreadsheets as in Excel (the wrapper around the engine and German formulas, numbers and dates are half done, local), then presentations, then points 5 to 7.
+**Next:** presentations, then points 5 to 7 of the first review.
 
-**Done since the last push:** the lints of a.cloud, one window for all three kinds of files (`surface/suite`, `surface/core`); a kind brings only its commands and its drawing.
+**Done since the last push:** points 1 to 4 of the first review. All open lines walked and read back from the saved file. Found and mended on the way: after a dialog or a picture the keys went to the button, a click did not lead out of a footnote, the header tab showed in a footnote, English placeholders in German, a selection left over after replacing all. The footer of the templates had a typed `01`, now it is a page number.
 
 **Waits for:** nothing.
 
-**Questions**
-
-1. `unsafe_code = "forbid"` breaks `#[acloud::pages]` and `#[acloud::events]`, whose code is `unsafe`. I take `deny`; the checker is green.
-2. Are pictures of all three apps wanted with every push, even when only one changed? I send those of the app that changed.
+**Questions:** none. Thanks for the two answers.

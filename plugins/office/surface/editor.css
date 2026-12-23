@@ -235,8 +235,8 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
   .backstage nav { width: auto; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--border); }
   .backstage nav button { white-space: nowrap; }
 }
-.control.big > span { max-width: 92px; overflow-wrap: normal; }
-.control.big { width: max-content; }
+.control.big > span { max-width: 108px; overflow-wrap: normal; }
+.control.big { width: max-content; flex-shrink: 0; }
 .rows:has(> :nth-child(3)) { gap: 0; }
 .rows:has(> :nth-child(3)) .control.small { height: 24px; }
 .title .search { display: flex; align-items: center; gap: 6px; width: min(360px, 32vw); height: 28px; padding: 0 10px; margin: 0 auto; border: 1px solid var(--border); border-radius: 7px; background: var(--background); color: var(--muted-foreground); }

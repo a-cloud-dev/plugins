@@ -26,8 +26,12 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
   const { text, setText, options, setOptions, count, setCount, query, next } = useFind(session)
   const [replacement, setReplacement] = useState('')
   useEffect(() => field.current?.focus(), [replacing])
+  const [replaced, setReplaced] = useState<number | null>(null)
+  useEffect(() => setReplaced(null), [text, replacement])
   const replace = async (all: boolean) => {
-    await session.run(all ? 'edit.replaceAll' : 'edit.replace', { ...query, with: replacement })
+    const done = (await session.run(all ? 'edit.replaceAll' : 'edit.replace', { ...query, with: replacement })) as { replaced?: number } | null
+    if (all) await session.run('select.collapse')
+    if (all) setReplaced(done?.replaced ?? 0)
     setCount((await session.ask<Found>('edit.find', query))?.count ?? 0)
   }
   return (
@@ -49,7 +53,7 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
           <input ref={field} type="search" value={text} onChange={(event) => setText(event.currentTarget.value)} />
         </label>
         <div className="line">
-          <output>{count === null ? '' : say([`${count} found`, `${count} gefunden`])}</output>
+          <output>{replaced !== null ? say([`${replaced} replaced`, `${replaced} ersetzt`]) : count === null ? '' : say([`${count} found`, `${count} gefunden`])}</output>
           <button type="button" className="control small" aria-label={say(['Previous', 'Vorheriger Treffer'])} disabled={!count} onClick={() => void next(true)}>
             <ChevronUp size={16} aria-hidden />
           </button>

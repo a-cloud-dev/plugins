@@ -10,6 +10,24 @@ const splitCells: Make = (model) => ({
   done: ({ columns, rows }) => send(model, 'table.split', { columns: Math.round(Number(columns)), rows: Math.round(Number(rows)) }),
 })
 
+const deleteCells: Make = (model) => ({
+  words: ['Delete cells', 'Zellen löschen'],
+  start: { what: 'deleteCells' },
+  fields: [
+    {
+      key: 'what',
+      words: ['Delete', 'Löschen'],
+      type: 'choice',
+      options: [
+        ['deleteCells', ['Cells, move the rest left', 'Zellen, Rest nach links verschieben']],
+        ['deleteRow', ['Whole row', 'Ganze Zeile']],
+        ['deleteColumn', ['Whole column', 'Ganze Spalte']],
+      ],
+    },
+  ],
+  done: ({ what }) => send(model, `table.${String(what)}`, {}),
+})
+
 const tableSort: Make = (model) => ({
   words: ['Sort table', 'Tabelle sortieren'],
   start: { column: 1, order: 'up', header: true },
@@ -71,4 +89,4 @@ const crop: Make = (model) => {
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, tableSort, tableFormula, tableProperties, altText, crop }
+export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, deleteCells, tableSort, tableFormula, tableProperties, altText, crop }

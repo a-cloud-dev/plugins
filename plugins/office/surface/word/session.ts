@@ -4,7 +4,7 @@ import type { Section, Shown, TableState } from './model.ts'
 
 export type Band = readonly [page: number, top: number, bottom: number]
 export type Box = readonly [page: number, x: number, y: number, w: number, h: number]
-export type Framed = { page: number; x: number; y: number; w: number; h: number; text: boolean }
+export type Framed = { page: number; x: number; y: number; w: number; h: number; size: readonly [width: number, height: number]; text: boolean }
 
 export type View = {
   revision: number
@@ -14,7 +14,7 @@ export type View = {
   marked: readonly Box[]
   object: Framed | null
   empty: boolean
-  story: 'body' | 'part'
+  story: 'body' | 'header' | 'note' | 'box'
   undo: string | null
   redo: string | null
   dirty: boolean
@@ -51,7 +51,7 @@ export type Paragraph = {
   numbering: { num: number; level: number } | null
 }
 
-export type Status = { words: number; selected: number; marks: boolean; tracking: boolean; paragraph: Paragraph | null }
+export type Status = { words: number; selected: number; marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null }
 
 export type WordState = {
   view: View
@@ -70,7 +70,7 @@ const FIRST: WordState = {
   view: EMPTY,
   look: {},
   disabled: new Set(),
-  status: { words: 0, selected: 0, marks: false, tracking: false, paragraph: null },
+  status: { words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null },
   refused: null,
   section: null,
   table: null,

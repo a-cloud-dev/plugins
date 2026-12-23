@@ -47,7 +47,10 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
         document.execCommand(name)
         return
       }
-      if (name) return void open(name, action.params)
+      if (name) {
+        field.current?.focus({ preventScroll: true })
+        return void open(name, action.params)
+      }
       void session.run(action.id, action.params).then(() => field.current?.focus({ preventScroll: true }))
     },
     [session, open, field],

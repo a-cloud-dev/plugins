@@ -114,9 +114,9 @@ const links: Group = {
 const comments: Group = { key: 'comments', words: ['Comments', 'Kommentare'], icon: MessageSquarePlus, blocks: [{ big: button('ui.newComment', ['Comment', 'Kommentar'], MessageSquarePlus) }] }
 
 const strip = (id: string, last: string): Entry[] => [
-  { id, params: { preset: 'blank' }, words: ['Blank', 'Leer'] },
+  { id: 'ui.strip', params: { id, preset: 'blank' }, words: ['Blank', 'Leer'] },
   { id, params: { preset: 'blankThree' }, words: ['Three columns', 'Leer (drei Spalten)'] },
-  last === 'title' ? { id, params: { preset: 'title' }, words: ['With title', 'Mit Titel'] } : { id, params: { preset: 'pageNumber' }, words: ['With page number', 'Mit Seitenzahl'] },
+  last === 'title' ? { id: 'ui.strip', params: { id, preset: 'title' }, words: ['With title', 'Mit Titel'] } : { id, params: { preset: 'pageNumber' }, words: ['With page number', 'Mit Seitenzahl'] },
   { line: true },
 ]
 const PLACES: readonly (readonly [string, string, Words])[] = [

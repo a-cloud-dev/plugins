@@ -88,6 +88,7 @@ fn a_part_the_engine_does_not_know_survives_saving() -> Outcome {
 fn asking_for_the_state_paints_nothing_and_changes_nothing() -> Outcome {
     let mut editor = opened(REPORT)?;
     editor.run("insert.table", &json!({ "rows": 2, "cols": 2 }))?;
+    editor.view();
     let revision = editor.view()["revision"].clone();
 
     for id in [
@@ -155,5 +156,35 @@ fn a_double_press_takes_the_word_and_typing_replaces_only_that() -> Outcome {
         text(&mut editor)?,
         before.replacen("Arbeitsbereich ", "Kreis ", 1)
     );
+    Ok(())
+}
+
+#[test]
+fn a_press_leads_from_a_footnote_back_to_the_text() -> Outcome {
+    let mut editor = opened(REPORT)?;
+    editor.run("caret.docEnd", &json!({}))?;
+    editor.run("references.footnote", &json!({}))?;
+    editor.run("text.insert", &json!({ "text": "Quelle" }))?;
+    assert_eq!(editor.view()["story"], "note");
+    let note = editor.view()["caret"].clone();
+    editor.run(
+        "surface.press",
+        &json!({ "page": 0, "x": 100.0, "y": 200.0, "count": 1 }),
+    )?;
+    assert_eq!(editor.view()["story"], "body");
+    let press = json!({ "page": note[0], "x": note[1], "y": note[2].as_f64().unwrap_or_default() + 3.0, "count": 1 });
+    editor.run("surface.press", &press)?;
+    assert_eq!(editor.view()["story"], "note");
+    Ok(())
+}
+
+#[test]
+fn a_row_tells_the_height_it_is_drawn_with() -> Outcome {
+    let mut editor = opened(REPORT)?;
+    assert!(editor.status()["rowHeight"].is_null());
+    editor.run("caret.docEnd", &json!({}))?;
+    editor.run("insert.table", &json!({ "rows": 2, "cols": 2 }))?;
+    editor.view();
+    assert!(editor.status()["rowHeight"].as_f64().unwrap_or_default() > 10.0);
     Ok(())
 }

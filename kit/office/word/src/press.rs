@@ -1,5 +1,6 @@
 use serde_json::{Value, json};
-use wordcraft_engine::doc::StoryRef;
+use wordcraft_engine::doc::{PartKind, StoryRef};
+use wordcraft_engine::layout::Placed;
 
 use crate::Editor;
 
@@ -36,7 +37,7 @@ impl Editor {
         if count == 2 && self.press_header(at, flag("locked"))? {
             return Ok(json!({ "value": { "text": false }, "requests": [] }));
         }
-        self.run("caret.set", &at.json(extend))?;
+        self.place(at, extend)?;
         let margin = self.session.layout().selection_bar_at(at.page, at.x, at.y);
         let wider = match (count, margin) {
             (1, None) => None,
@@ -48,6 +49,43 @@ impl Editor {
             self.run(id, &json!({}))?;
         }
         Ok(json!({ "value": { "text": true }, "requests": [] }))
+    }
+
+    fn is_note(&self, story: StoryRef) -> bool {
+        let StoryRef::Part(id) = story else {
+            return false;
+        };
+        let part = self.session.doc.parts.get(&id);
+        part.is_some_and(|part| matches!(part.kind, PartKind::Footnote | PartKind::Endnote))
+    }
+
+    fn note_at(&mut self, at: Spot) -> Option<StoryRef> {
+        let layout = self.session.layout();
+        let lines = layout.pages.get(at.page)?.items.iter();
+        let starts = lines.filter_map(|item| match item {
+            Placed::Lines { story, y, .. } if *y <= at.y => Some((*y, *story)),
+            _ => None,
+        });
+        let nearest = starts.max_by(|one, other| one.0.total_cmp(&other.0))?.1;
+        self.is_note(nearest).then_some(nearest)
+    }
+
+    fn place(&mut self, at: Spot, extend: bool) -> Result<(), String> {
+        let now = self.session.story();
+        let inside = self.is_note(now);
+        let wanted = match self.note_at(at) {
+            Some(note) if now == StoryRef::Body || inside => note,
+            None if inside => StoryRef::Body,
+            _ => now,
+        };
+        let found = (wanted != now && !extend)
+            .then(|| self.session.layout().hit(at.page, at.x, at.y, wanted))
+            .flatten();
+        let params = match found {
+            Some(pos) => json!({ "pos": pos }),
+            None => at.json(extend),
+        };
+        self.run("caret.set", &params).map(drop)
     }
 
     fn press_object(&mut self, at: Spot) -> Result<bool, String> {
