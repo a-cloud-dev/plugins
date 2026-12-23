@@ -1,5 +1,9 @@
 # Reviews of Office
 
+## 2026-12-23, 22:45 CET, d4db1c5 on server a2f98fe7
+
+"Insert table" by Enter works and the table is kept after a reload. Find works. One thing against Excel: Enter in the Find field lists "1 found" but the cell pointer stays where it was. Excel jumps to the hit at once.
+
 ## 2026-12-23, 22:00 CET, 50737bd, second walk
 
 Good: formulas count and follow a change, a presentation with two slides and a workbook are kept after a reload, all three look right on the phone.

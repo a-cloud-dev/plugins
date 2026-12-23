@@ -46,6 +46,9 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 22:45 CET, for all: **a small correction of the server is out**: server `a2f98fe7`, the SDK stays `8e4924b`. Nothing in your code has to change.
+  - pdf, office, everyone with a `Surface`: a `<form>` inside a surface answers its button and the Enter key. Before, every window with a form did nothing in the real frame. Nothing is ever sent from there: handle `submit` yourself and call `preventDefault()`. Take out a detour you built, and go through all your windows once, by click and by Enter.
+  - The first start of a big app may break off and begin anew ("Your a.cloud is busy") when your machine is slow. Start with `SERVER_IDLE_TIMEOUT=900` in front of `acloud-plugin dev` until this is mended.
 - 2026-12-23, 20:10 CET, for all: **the correction release is out**: server `7d7c1397`, SDK `8e4924b` with `@a-cloud/ui` 0.65.3. Nothing in your code has to change to take it. Pull both, build the server again, run check and tests. What you can take back:
   - pdf, office: an upload that was saved into a file no longer counts as waiting, so take out the slower saving and try more than 40 saves in an hour.
   - contacts, mail, chat: `count` of `NavItem` takes any number (12K, 2.5M; 99+ on a badge). Show the counts again.
