@@ -24,10 +24,11 @@ fn cleaned(name: &str) -> Option<&str> {
 fn collect(text: &str, out: &mut Vec<String>) {
     let mut left = text;
     while let Some((_, name, after)) = next(left) {
-        if let Some(name) = cleaned(name) {
-            if out.len() < MOST_GAPS && !out.iter().any(|one| one == name) {
-                out.push(name.to_owned());
-            }
+        if let Some(name) = cleaned(name)
+            && out.len() < MOST_GAPS
+            && !out.iter().any(|one| one == name)
+        {
+            out.push(name.to_owned());
         }
         left = after;
     }
