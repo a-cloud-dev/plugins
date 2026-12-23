@@ -45,3 +45,15 @@ test('after a conflict nothing is written any more, but a copy can be kept', asy
   expect(sent.map(({ type }) => type)).toEqual(['save', 'copy'])
   expect(kept).not.toHaveBeenCalled()
 })
+
+test('an export that fails is told and sends nothing', async () => {
+  const { sent, saving } = started('saved')
+  const failed = vi.fn()
+  const files = Array.from({ length: 31 }, (_, at) => ({ name: `${at}.pdf`, bytes: new Uint8Array([1]) }))
+
+  await saving.export(files, failed)
+  await saving.export(files.slice(0, 1), failed)
+
+  expect(failed).toHaveBeenCalledExactlyOnceWith(new Error('too_many'))
+  expect(sent).toEqual([{ type: 'export', data: { uploads: ['up-0.pdf'], names: ['0.pdf'] } }])
+})

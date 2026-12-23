@@ -52,7 +52,7 @@ function useMoves(sheets: ReadonlySet<number>, set: (pages: Iterable<number>) =>
     },
     take: async () => {
       const bytes = await session.export('pages', { pages })
-      if (bytes) await saving.export([{ name: `${stemOf(file.name)} ${pages.length === 1 ? (pages[0] ?? 0) + 1 : `${(pages[0] ?? 0) + 1}-${(pages.at(-1) ?? 0) + 1}`}.pdf`, bytes }])
+      if (bytes) await saving.export([{ name: `${stemOf(file.name)} ${pages.length === 1 ? (pages[0] ?? 0) + 1 : `${(pages[0] ?? 0) + 1}-${(pages.at(-1) ?? 0) + 1}`}.pdf`, bytes }], session.refuse)
     },
   }
 }

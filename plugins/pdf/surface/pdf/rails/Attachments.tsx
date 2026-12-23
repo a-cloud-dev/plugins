@@ -19,7 +19,7 @@ export function Attachments() {
   const may = useMay('change')
   const keep = async (place: number, name: string) => {
     const bytes = await session.attachment(place)
-    if (bytes) await saving.export([{ name, bytes }])
+    if (bytes) await saving.export([{ name, bytes }], session.refuse)
   }
   const add = async () => {
     for (const { name, bytes } of await pickedFiles('', true)) await session.act({ on: 'file', do: 'attach', name }, bytes)

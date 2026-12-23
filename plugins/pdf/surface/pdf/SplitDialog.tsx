@@ -16,7 +16,7 @@ export function SplitDialog({ onClose }: { onClose: () => void }) {
   const split = async () => {
     setBusy(true)
     const parts = await session.split(way === 'every' ? { every } : way === 'bytes' ? { bytes: size * 1_000_000 } : {})
-    if (parts) await saving.export(parts.map((bytes, at) => ({ name: `${stemOf(file.name)} ${at + 1}.pdf`, bytes }))).catch((cause: unknown) => session.refuse(cause))
+    if (parts) await saving.export(parts.map((bytes, at) => ({ name: `${stemOf(file.name)} ${at + 1}.pdf`, bytes })), session.refuse)
     onClose()
   }
   return (

@@ -160,4 +160,5 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .popup [role=menuitem] { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 34px; padding: 0 10px; border-radius: 6px; text-align: left; }
 .popup [role=menuitem]:hover, .popup [role=menuitem]:focus-visible { background: var(--muted); }
 .side .choices button { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.side .choices button[aria-pressed=true] { border-color: var(--tint); box-shadow: 0 0 0 1px var(--tint); }
 .dialog .tick { display: flex; flex-direction: row; align-items: center; gap: 8px; }

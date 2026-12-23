@@ -24,6 +24,7 @@ function Writing({ start, words, onKeep, onLeave }: { start: string; words: read
   const [text, setText] = useState(start)
   return (
     <Form
+      aria-label={say(words)}
       onSubmit={() => {
         onKeep(text.trim())
       }}

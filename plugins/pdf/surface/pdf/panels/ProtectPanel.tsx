@@ -38,6 +38,7 @@ function Protected({ owner }: { owner: boolean }) {
     )
   return (
     <Form
+      aria-label={say(['Change the protection', 'Schutz ändern'])}
       onSubmit={() => {
         void session.unlock(password)
       }}
@@ -72,6 +73,7 @@ function Protecting() {
   }
   return (
     <Form
+      aria-label={say(['Protect with a password', 'Mit Passwort schützen'])}
       onSubmit={() => {
         protect()
       }}

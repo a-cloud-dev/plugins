@@ -31,7 +31,7 @@ export function BlackDialog() {
     setBusy(true)
     const bytes = await session.export('black', { clean })
     const name = `${stemOf(file.name)}${say([' redacted', ' geschwärzt'])}.pdf`
-    if (bytes) await saving.export([{ name, bytes }]).catch((cause: unknown) => session.refuse(cause))
+    if (bytes) await saving.export([{ name, bytes }], session.refuse)
     close()
   }
   return (
@@ -90,7 +90,7 @@ export function RedactPanel() {
   return (
     <PanelFrame words={['Redact', 'Schwärzen']}>
       <p className="soft">{say(['Mark words, or draw a box around a picture. Nothing is removed until you make the copy.', 'Markiere Wörter oder zieh einen Rahmen um ein Bild. Entfernt wird erst, wenn du die Kopie anlegst.'])}</p>
-      <Form onSubmit={() => void (text.trim() && !off && words(text.trim()))}>
+      <Form aria-label={say(['Find and mark', 'Suchen und markieren'])} onSubmit={() => void (text.trim() && !off && words(text.trim()))}>
         <label>
           <span>{say(['Mark this everywhere', 'Das überall markieren'])}</span>
           <input type="search" value={text} onChange={(event) => setText(event.currentTarget.value)} />

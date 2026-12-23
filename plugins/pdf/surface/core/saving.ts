@@ -60,13 +60,15 @@ export class Saving {
     }
   }
 
-  async export(files: readonly { name: string; bytes: Uint8Array<ArrayBuffer> }[]): Promise<void> {
-    if (files.length > MOST_FILES) throw new Error('too_many')
-    const uploads: string[] = []
-    for (const { name, bytes } of files) {
-      uploads.push(await this.sent(name, bytes))
+  async export(files: readonly { name: string; bytes: Uint8Array<ArrayBuffer> }[], failed: Told): Promise<void> {
+    try {
+      if (files.length > MOST_FILES) throw new Error('too_many')
+      const uploads: string[] = []
+      for (const { name, bytes } of files) uploads.push(await this.sent(name, bytes))
+      this.surface.send('export', { uploads, names: files.map(({ name }) => name) })
+    } catch (cause) {
+      failed(cause)
     }
-    this.surface.send('export', { uploads, names: files.map(({ name }) => name) })
   }
 
   private async sent(name: string, bytes: Uint8Array<ArrayBuffer>): Promise<string> {

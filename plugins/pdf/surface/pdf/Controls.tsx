@@ -21,6 +21,7 @@ function PageNumber() {
   return (
     <Form
       className="number"
+      aria-label={say(['Go to a page', 'Zu einer Seite gehen'])}
       onSubmit={() => {
         go()
       }}

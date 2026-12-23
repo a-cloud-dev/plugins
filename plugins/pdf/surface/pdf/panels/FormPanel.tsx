@@ -35,7 +35,7 @@ function Traits({ field }: { field: Field }) {
   ]
   const lines = options.split('\n').map((line) => line.trim()).filter(Boolean)
   return (
-    <Form className="format" onSubmit={() => (document.activeElement as HTMLElement | null)?.blur()}>
+    <Form className="format" aria-label={say(['Chosen field', 'Gewähltes Feld'])} onSubmit={() => (document.activeElement as HTMLElement | null)?.blur()}>
       <h3>{say(['Chosen field', 'Gewähltes Feld'])}</h3>
       <label>
         <span>{say(['Name', 'Name'])}</span>

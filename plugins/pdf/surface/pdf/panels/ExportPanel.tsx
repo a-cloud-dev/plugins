@@ -24,6 +24,8 @@ const DATA: readonly Format[] = [
 
 const PICTURES: Format = { as: 'png', extension: 'png', name: 'PNG', words: ['A picture of each page', 'Ein Bild von jeder Seite'] }
 
+const MANY: Words = [`A picture of each page, for files of up to ${MOST_FILES} pages`, `Ein Bild von jeder Seite, bei Dateien mit bis zu ${MOST_FILES} Seiten`]
+
 export const stemOf = (name: string): string => name.replace(/\.pdf$/i, '')
 
 export function ExportPanel() {
@@ -37,22 +39,22 @@ export function ExportPanel() {
     setBusy(as)
     if (as === PICTURES.as) {
       const made = await pagePictures(session, stemOf(file.name), setPage)
-      if (made.length > 0) await saving.export(made).catch((cause: unknown) => session.refuse(cause))
+      if (made.length > 0) await saving.export(made, session.refuse)
       return setBusy(null)
     }
     const bytes = await session.export(as)
-    if (bytes) await saving.export([{ name: `${stemOf(file.name)}.${extension}`, bytes }]).catch((cause: unknown) => session.refuse(cause))
+    if (bytes) await saving.export([{ name: `${stemOf(file.name)}.${extension}`, bytes }], session.refuse)
     setBusy(null)
   }
   return (
     <PanelFrame words={['Export', 'Exportieren']}>
       <p className="soft">{say(['The new file goes to Files. This PDF stays as it is.', 'Die neue Datei kommt in „Dateien“. Dieses PDF bleibt, wie es ist.'])}</p>
       <ul className="formats">
-        {[...FORMATS, ...(pages <= MOST_FILES ? [PICTURES] : []), ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
+        {[...FORMATS, PICTURES, ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
           <li key={format.as}>
-            <button type="button" disabled={busy !== null} aria-busy={busy === format.as} onClick={() => void make(format)}>
+            <button type="button" disabled={busy !== null || (format.as === PICTURES.as && pages > MOST_FILES)} aria-busy={busy === format.as} onClick={() => void make(format)}>
               <b>{format.name}</b>
-              <small>{busy === format.as ? (busy === PICTURES.as ? say([`Page ${page} of ${pages}`, `Seite ${page} von ${pages}`]) : say(['Working…', 'Wird erstellt …'])) : say(format.words)}</small>
+              <small>{busy === format.as ? (busy === PICTURES.as ? say([`Page ${page} of ${pages}`, `Seite ${page} von ${pages}`]) : say(['Working…', 'Wird erstellt …'])) : say(format.as === PICTURES.as && pages > MOST_FILES ? MANY : format.words)}</small>
             </button>
           </li>
         ))}
@@ -65,10 +67,12 @@ export function CompressPanel() {
   const { session, saving, file } = useHost()
   const say = useWords()
   const [busy, setBusy] = useState(false)
+  const [level, setLevel] = useState<'small' | 'smallest' | null>(null)
   const [made, setMade] = useState<Bytes | null>(null)
   const locale = say(['en', 'de'])
   const make = async (as: 'small' | 'smallest') => {
     setBusy(true)
+    setLevel(as)
     setMade(await session.export(as))
     setBusy(false)
   }
@@ -82,7 +86,7 @@ export function CompressPanel() {
       <p>{say([`This file has ${sizeOf(file.size, locale)}.`, `Diese Datei hat ${sizeOf(file.size, locale)}.`])}</p>
       <div className="choices">
         {levels.map(({ as, words }) => (
-          <button key={as} type="button" disabled={busy} onClick={() => void make(as)}>
+          <button key={as} type="button" aria-pressed={level === as} disabled={busy} onClick={() => void make(as)}>
             {say(words)}
           </button>
         ))}
@@ -92,7 +96,7 @@ export function CompressPanel() {
         <div role="status" className="outcome">
           <p>{smaller ? say([`Now ${sizeOf(made.length, locale)}, ${Math.round((1 - made.length / file.size) * 100)} % less.`, `Jetzt ${sizeOf(made.length, locale)}, ${Math.round((1 - made.length / file.size) * 100)} % weniger.`]) : say(['This file cannot be made smaller.', 'Diese Datei lässt sich nicht verkleinern.'])}</p>
           {smaller ? (
-            <button type="button" className="filled" onClick={() => void saving.export([{ name: `${stemOf(file.name)}.pdf`, bytes: made }]).catch((cause: unknown) => session.refuse(cause))}>
+            <button type="button" className="filled" onClick={() => void saving.export([{ name: `${stemOf(file.name)}.pdf`, bytes: made }], session.refuse)}>
               {say(['Save as a new file', 'Als neue Datei sichern'])}
             </button>
           ) : null}
