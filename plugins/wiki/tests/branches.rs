@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Wiki, is_refused, save, text, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, save, text, titles};
 
 fn team(wiki: &mut Wiki) -> i64 {
     let space = wiki.space("team", json!({}));
@@ -152,7 +150,7 @@ fn a_note_on_a_private_page_tells_nobody() {
     let space = team(&mut wiki);
     let page = wiki.draft(space, None, "Surprise");
     save(&mut wiki, page, "Surprise", text("x"));
-    let body = json!({"body": kit::mention(2)});
+    let body = json!({"body": crate::kit::mention(2)});
     wiki.post(&format!("/pages/{page}/comments"), body);
     assert!(wiki.notified().is_empty());
 }

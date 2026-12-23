@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Wiki, is_refused, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, titles};
 
 fn roots(wiki: &mut Wiki, key: &str) -> Vec<String> {
     let tree = wiki.props(&format!("/spaces/{key}/pages"))["frame"]["tree"].clone();
@@ -156,7 +154,7 @@ fn old_trash_is_emptied_every_day() -> acloud::Result<()> {
 }
 
 #[test]
-fn the_look_labels_reactions_and_marks_of_a_page_are_kept() {
+fn the_look_and_marks_of_a_page_are_kept() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));
     let page = wiki.page(space, None, "Plan", "x");
@@ -164,46 +162,45 @@ fn the_look_labels_reactions_and_marks_of_a_page_are_kept() {
     let on = json!({"on": true});
     let put =
         |wiki: &mut Wiki, what: &str, input: Value| wiki.put(&format!("{path}/{what}"), input);
-    assert_eq!(
-        put(&mut wiki, "look", json!({"emoji": "⚓", "cover": "sky"})),
-        Answer::Done
-    );
-    assert!(is_refused(&put(
-        &mut wiki,
-        "look",
-        json!({"emoji": "", "cover": "attachment:9"})
-    )));
+    let look = json!({"emoji": "⚓", "cover": "sky"});
+    assert_eq!(put(&mut wiki, "look", look), Answer::Done);
+    let foreign = json!({"emoji": "", "cover": "attachment:9"});
+    assert!(is_refused(&put(&mut wiki, "look", foreign)));
     assert_eq!(put(&mut wiki, "marks/star", on.clone()), Answer::Done);
     assert_eq!(put(&mut wiki, "marks/watch", on), Answer::Done);
-    let like = json!({"emoji": "👍", "on": true});
-    assert_eq!(put(&mut wiki, "reaction", like.clone()), Answer::Done);
-    assert_eq!(put(&mut wiki, "reaction", like.clone()), Answer::Done);
-    assert!(is_refused(&put(
-        &mut wiki,
-        "reaction",
-        json!({"emoji": "x", "on": true})
-    )));
-    let many: Vec<String> = (0..21).map(|at| format!("l{at}")).collect();
-    assert!(is_refused(&put(
-        &mut wiki,
-        "labels",
-        json!({"labels": many})
-    )));
     wiki.grant("TEAM", "user", "2", "view");
-    assert_eq!(put(wiki.ben(), "reaction", like), Answer::Done);
     let seen = wiki.ben().props(&path);
     assert_eq!(seen["page"]["emoji"], "⚓");
     assert_eq!(seen["page"]["starred"], false);
-    assert_eq!(
-        seen["reactions"][0],
-        json!({"emoji": "👍", "count": 2, "mine": true})
-    );
     let mine = wiki.ada().props(&path);
     assert_eq!(mine["page"]["starred"], true);
     assert_eq!(mine["page"]["watching"], true);
     let home = wiki.props("/");
     assert_eq!(titles(&home["starred"]), ["Plan"]);
     assert_eq!(titles(&home["visited"]), ["Plan"]);
+}
+
+#[test]
+fn reactions_count_once_per_person_and_labels_have_a_limit() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    wiki.grant("TEAM", "user", "2", "view");
+    let path = format!("/pages/{page}");
+    let reaction = format!("{path}/reaction");
+    let like = json!({"emoji": "👍", "on": true});
+    assert_eq!(wiki.ada().put(&reaction, like.clone()), Answer::Done);
+    assert_eq!(wiki.ada().put(&reaction, like.clone()), Answer::Done);
+    let other = json!({"emoji": "x", "on": true});
+    assert!(is_refused(&wiki.ada().put(&reaction, other)));
+    let many: Vec<String> = (0..21).map(|at| format!("l{at}")).collect();
+    let labels = json!({"labels": many});
+    assert!(is_refused(&wiki.put(&format!("{path}/labels"), labels)));
+    assert_eq!(wiki.ben().put(&reaction, like), Answer::Done);
+    assert_eq!(
+        wiki.ben().props(&path)["reactions"][0],
+        json!({"emoji": "👍", "count": 2, "mine": true})
+    );
 }
 
 #[test]
@@ -278,7 +275,7 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
             .expect("the file");
         let (bytes, is_kept) = {
             let held = wiki.app.stand_ins();
-            let (bytes, is_kept) = held.blob(&kit::stored(file)).expect("stored");
+            let (bytes, is_kept) = held.blob(&crate::kit::stored(file)).expect("stored");
             (bytes.to_vec(), is_kept)
         };
         assert!(
@@ -286,12 +283,12 @@ fn a_page_and_a_space_are_exported_in_tree_order() {
             "a file that is not kept is gone before it is fetched"
         );
         let text = String::from_utf8(bytes).unwrap();
-        let work = json!({"files": [kit::stored(file)]}).to_string();
+        let work = json!({"files": [crate::kit::stored(file)]}).to_string();
         wiki.app.run_job("release_files", &work).unwrap();
         assert!(
             wiki.app
                 .stand_ins()
-                .blob(&kit::stored(file))
+                .blob(&crate::kit::stored(file))
                 .is_none_or(|(_, is_kept)| !is_kept)
         );
         text
@@ -342,8 +339,7 @@ fn a_new_page_opens_empty_and_takes_a_template_until_it_is_published() {
         panic!("no template");
     };
     assert!(format!("{text:?}").contains("heading"));
-    let publication =
-        json!({"title": "T", "doc": kit::text("x"), "expected": 0, "summary": "", "quiet": true});
+    let publication = json!({"title": "T", "doc": crate::kit::text("x"), "expected": 0, "summary": "", "quiet": true});
     wiki.post(&format!("{page}/publish"), publication);
     assert!(is_refused(&wiki.post(&format!("{page}/start"), choice)));
 }
@@ -363,7 +359,7 @@ fn the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else(
     let seen = wiki.ben().props(&format!("/pages/{page}?comments=true"));
     assert_eq!(seen["commenting"], true);
     assert!(!news(&mut wiki).as_array().unwrap().iter().any(is_plan));
-    wiki.ada().publish(page, "Plan", kit::text("two"));
+    wiki.ada().publish(page, "Plan", crate::kit::text("two"));
     let again = news(&mut wiki)[0].clone();
     assert_eq!((&again["seen"], &again["version"]), (&json!(1), &json!(2)));
     assert_eq!(again["editor"], "Ada Berg");

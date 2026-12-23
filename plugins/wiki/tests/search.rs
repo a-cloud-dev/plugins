@@ -1,9 +1,7 @@
-mod kit;
-
+use crate::kit::{Wiki, text, titles};
 use acloud::Timestamp;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-use kit::{Wiki, text, titles};
 
 #[test]
 fn search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first() {

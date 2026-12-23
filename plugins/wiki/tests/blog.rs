@@ -1,10 +1,7 @@
-mod archives;
-mod kit;
-
+use crate::archives::{bring, fetch, outline, zipped};
+use crate::kit::{Wiki, is_refused, text, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use archives::{bring, fetch, outline, zipped};
-use kit::{Wiki, is_refused, text, titles};
 
 fn id_in(answer: &Answer) -> i64 {
     let Answer::Redirect(to) = answer else {
@@ -29,9 +26,8 @@ fn blog(wiki: &mut Wiki, key: &str) -> Value {
 fn posts_stand_in_the_blog_by_day_and_not_in_the_tree() {
     let mut wiki = Wiki::start();
     let space = wiki.space("team", json!({}));
-    wiki.grant("TEAM", "user", "2", "view");
     let first = post(&mut wiki, space, "Crane");
-    let second = post(&mut wiki, space, "Ferry");
+    post(&mut wiki, space, "Ferry");
     let draft = json!({"space": space, "title": "Not yet", "post": true});
     wiki.post("/pages", draft);
 
@@ -49,9 +45,20 @@ fn posts_stand_in_the_blog_by_day_and_not_in_the_tree() {
     let shown = blog(&mut wiki, "TEAM");
     assert_eq!(titles(&shown["posts"]), ["Ferry", "Crane 2"]);
     assert_eq!(shown["posts"][1]["posted_at"], day);
+}
+
+#[test]
+fn others_see_new_posts_marked_but_no_drafts_and_nothing_restricted() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "view");
+    post(&mut wiki, space, "Crane");
+    let second = post(&mut wiki, space, "Ferry");
+    let draft = json!({"space": space, "title": "Not yet", "post": true});
+    wiki.post("/pages", draft);
 
     let shown = blog(wiki.ben(), "TEAM");
-    assert_eq!(titles(&shown["posts"]), ["Ferry", "Crane 2"]);
+    assert_eq!(titles(&shown["posts"]), ["Ferry", "Crane"]);
     assert_eq!(shown["drafts"], json!([]));
     assert_eq!(shown["posts"][0]["is_new"], true);
     wiki.ben().get(&format!("/pages/{second}"));
@@ -63,7 +70,7 @@ fn posts_stand_in_the_blog_by_day_and_not_in_the_tree() {
         .ada()
         .put(&format!("/pages/{second}/restrictions"), only_ada);
     assert_eq!(answer, Answer::Done);
-    assert_eq!(titles(&blog(wiki.ben(), "TEAM")["posts"]), ["Crane 2"]);
+    assert_eq!(titles(&blog(wiki.ben(), "TEAM")["posts"]), ["Crane"]);
 }
 
 #[test]

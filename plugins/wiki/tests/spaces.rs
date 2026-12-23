@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Wiki, is_refused, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, titles};
 
 #[test]
 fn a_new_space_makes_its_creator_admin_and_gets_a_home_page() {

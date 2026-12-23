@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Wiki, is_refused, mention, text, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, mention, text, titles};
 
 fn person(id: &str) -> Value {
     json!({"kind": "user", "id": id})

@@ -193,7 +193,7 @@ impl Page {
 
     fn task_of(&self, tag: &Tag) -> Option<bool> {
         let list = self.stack.iter().rev().find(|(name, _)| name == "ul");
-        let is_task = tag.get("data-inline-task-id") != "" && list.is_some();
+        let is_task = !tag.get("data-inline-task-id").is_empty() && list.is_some();
         is_task.then(|| tag.has("checked"))
     }
 

@@ -33,6 +33,9 @@ struct Item {
     page: Id,
 }
 
+type Unmade = (Id, String, String, Option<String>, Option<Id>);
+type Unfilled = (Id, String, String, Json<Value>, Option<Id>);
+
 pub fn step(access: &Access, transfer: &mut Transfer) -> Result<()> {
     match transfer.state.as_str() {
         "reading" => reading::read(transfer),
@@ -43,7 +46,7 @@ pub fn step(access: &Access, transfer: &mut Transfer) -> Result<()> {
 }
 
 fn make(transfer: &mut Transfer) -> Result<()> {
-    let rows: Vec<(Id, String, String, Option<String>, Option<Id>)> = statement(
+    let rows: Vec<Unmade> = statement(
         "SELECT i.id, i.place, i.title, i.parent, (SELECT q.page FROM transfer_item q WHERE q.transfer = i.transfer AND q.place = i.parent)
          FROM transfer_item i WHERE i.transfer = $1 AND i.page IS NULL AND NOT i.is_done ORDER BY i.position LIMIT $2",
     )
@@ -83,7 +86,7 @@ fn fill(access: &Access, transfer: &mut Transfer) -> Result<()> {
         transfer.fail("rights");
         return Ok(());
     }
-    let rows: Vec<(Id, String, String, Json<Value>, Option<Id>)> = statement(
+    let rows: Vec<Unfilled> = statement(
         "SELECT id, title, source, more, page FROM transfer_item
          WHERE transfer = $1 AND NOT is_done ORDER BY position LIMIT $2",
     )

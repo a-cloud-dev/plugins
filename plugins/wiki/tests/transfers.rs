@@ -1,10 +1,7 @@
-mod archives;
-mod kit;
-
+use crate::archives::{bring, fetch, id_of, moved_to, outline, unzipped, zipped};
+use crate::kit::{Wiki, is_refused, paragraph};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use archives::{bring, fetch, id_of, moved_to, outline, unzipped, zipped};
-use kit::{Wiki, is_refused, paragraph};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x03\xc0\0\0\x01\xe0";
 
@@ -27,7 +24,7 @@ fn harbour(wiki: &mut Wiki) -> (i64, i64) {
     let blob = wiki.app.stand_ins().attach("pier.png", "image/png", PNG);
     let blob = blob.id;
     let doc = full_page(plan, &blob);
-    kit::save(wiki, rules, "Mooring rules", doc.clone());
+    crate::kit::save(wiki, rules, "Mooring rules", doc.clone());
     wiki.publish(rules, "Mooring rules", doc);
     wiki.put(
         &format!("/pages/{rules}/labels"),
@@ -254,7 +251,7 @@ fn an_xml_export_of_confluence_is_brought_in() {
     );
     assert!(wiki.notified().is_empty());
     assert!(
-        kit::titles(&wiki.ben().props("/")["news"])
+        crate::kit::titles(&wiki.ben().props("/")["news"])
             .iter()
             .all(|title| title == "Home")
     );
@@ -275,7 +272,7 @@ fn a_page_that_is_too_long_goes_on_below() {
     let log = id_of(&mut wiki, "Log");
     let crumbs = wiki.props(&format!("/pages/{more}"))["frame"]["crumbs"].clone();
     assert_eq!(crumbs[1]["path"], format!("/pages/{log}"));
-    let answer = kit::save(&mut wiki, log, "Log", kit::text("short"));
+    let answer = crate::kit::save(&mut wiki, log, "Log", crate::kit::text("short"));
     assert!(!is_refused(&answer));
 }
 

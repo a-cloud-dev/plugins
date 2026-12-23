@@ -1,10 +1,7 @@
-mod archives;
-mod kit;
-
+use crate::archives::zipped;
+use crate::kit::{Wiki, is_refused};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json, to_string};
-use archives::zipped;
-use kit::{Wiki, is_refused};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\x01\x2c\0\0\0\x78";
 const STYLES: &str = r#"<w:styles><w:style w:styleId="T"><w:name w:val="Title"/></w:style>
@@ -105,11 +102,9 @@ fn blocks(doc: &Value) -> &[Value] {
     doc["content"].as_array().expect("a list")
 }
 
-#[test]
-fn a_word_document_becomes_a_page_with_its_pictures() {
-    let mut wiki = Wiki::start();
+fn brought_in(wiki: &mut Wiki) -> Value {
     wiki.space("team", json!({}));
-    let answer = send(&mut wiki, "plan.docx", &document());
+    let answer = send(wiki, "plan.docx", &document());
     assert!(matches!(answer, Answer::Redirect(_)), "{answer:?}");
     let tree = wiki.props("/spaces/TEAM/pages")["frame"]["tree"].clone();
     let page = blocks(&json!({"content": tree}))
@@ -117,7 +112,13 @@ fn a_word_document_becomes_a_page_with_its_pictures() {
         .find(|node| node["title"] == "Winter plan")
         .expect("the page is there")
         .clone();
-    let shown = wiki.props(&format!("/pages/{}", page["id"]));
+    wiki.props(&format!("/pages/{}", page["id"]))
+}
+
+#[test]
+fn a_word_document_keeps_its_headings_lists_and_tables() {
+    let mut wiki = Wiki::start();
+    let shown = brought_in(&mut wiki);
     let doc = &shown["doc"];
     let kinds: Vec<&str> = blocks(doc)
         .iter()
@@ -139,6 +140,13 @@ fn a_word_document_becomes_a_page_with_its_pictures() {
     assert_eq!(table[0]["content"][0]["attrs"]["colspan"], 2);
     assert_eq!(table[1]["content"][0]["attrs"]["rowspan"], 2);
     assert_eq!(table[2]["content"].as_array().map(Vec::len), Some(1));
+}
+
+#[test]
+fn a_word_document_becomes_a_page_with_its_pictures() {
+    let mut wiki = Wiki::start();
+    let shown = brought_in(&mut wiki);
+    let doc = &shown["doc"];
     let text = to_string(doc).expect("JSON");
     assert!(text.contains("stop\\n  wait 10"), "{text}");
     assert!(text.contains(" <leaning> & "), "{text}");

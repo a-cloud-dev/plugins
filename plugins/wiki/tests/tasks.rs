@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Wiki, is_refused, text};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, text};
 
 fn item(mark: &str, person: Option<i64>, words: &str, due: &str) -> Value {
     let mut inside = Vec::new();

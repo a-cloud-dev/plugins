@@ -144,6 +144,8 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 - **`acloud-plugin dev`** says "this a.cloud offers wiki from another source" when the server answers "migration 1 differs from what was applied". The reason of the server would have shown the mistake at once.
 - **A field for a time of day,** or `DateField` with a time. The plugin uses `DateField` and a `Select` with half hours.
 - **Jobs cannot unregister a shared thing.** `Item::can` and `Item::unregister` ask for a person, so the nightly job that empties the trash leaves the restrictions of erased pages registered. `TestApp` allows it.
+- **`#[table(index(a, b), index(a, c))]`** makes clippy warn about a "duplicated attribute" for every column named twice. The rules forbid `#[allow]`, so three warnings stay in the wiki. Wanted: a spelling clippy does not mistake for attributes.
+- **`xtask` needs Rust 1.99.** With an older default toolchain the call in `CLAUDE.md` stops; `cargo +1.99 run` works.
 - **The divider of the side column** has no name for screen readers.
 - **An address that answers with `data`** gives a page "500" when it is opened by itself, without the call of a page. "Not found" would be right.
 - **An icon for bringing something back** (a curved arrow), for versions, the trash and discarded drafts. The wiki uses the clock.

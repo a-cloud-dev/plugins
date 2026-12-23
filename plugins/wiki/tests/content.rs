@@ -1,11 +1,9 @@
-mod kit;
-
 use std::thread;
 
+use crate::kit::{Wiki, is_refused, linked, mention, save, text, titles};
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, linked, mention, save, text, titles};
 
 #[test]
 fn a_new_page_is_private_until_published_and_each_publish_makes_a_version() {
@@ -279,7 +277,7 @@ fn pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown() {
         panic!("an export is shown");
     };
     let html = export.files.iter().find(|file| file.key == "html");
-    let blob = kit::stored(html.expect("the web page"));
+    let blob = crate::kit::stored(html.expect("the web page"));
     let held = wiki.app.stand_ins();
     let text = String::from_utf8(held.blob(&blob).expect("stored").0.to_vec()).unwrap();
     assert!(text.contains("<img src=\"data:image/png;base64,"));

@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Wiki, titles};
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, titles};
 
 fn ask(wiki: &mut Wiki, page: i64) -> Answer {
     wiki.post(

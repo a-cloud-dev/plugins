@@ -1,11 +1,9 @@
-mod kit;
-
 use std::time::Duration;
 
+use crate::kit::{Wiki, is_refused, save, text};
 use acloud::pages::Answer;
 use acloud::prelude::Timestamp;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, save, text};
 
 fn planned(wiki: &mut Wiki, page: i64) -> String {
     let at = Timestamp::now().plus(Duration::from_secs(3600));
@@ -116,9 +114,9 @@ fn others_with_the_page_open_hear_of_every_change() {
     use acloud::http::Method::{Post, Put};
     let text = format!("text:{page}");
     let both = format!("text:{page} tree:{space}");
-    let note = json!({"body": kit::text("hello")});
+    let note = json!({"body": crate::kit::text("hello")});
     let look = json!({"emoji": "🚢", "cover": ""});
-    let publish = json!({"title": "Plan", "doc": kit::text("y"), "expected": 1});
+    let publish = json!({"title": "Plan", "doc": crate::kit::text("y"), "expected": 1});
     let at = |rest: &str| format!("/pages/{page}/{rest}");
     assert_eq!(told(Post, &at("comments"), note), text);
     assert_eq!(told(Put, &at("labels"), json!({"labels": ["a"]})), text);
@@ -137,7 +135,7 @@ fn a_tick_changes_the_page_but_makes_no_version_and_tells_nobody() {
     wiki.grant("TEAM", "user", "2", "edit");
     wiki.grant("TEAM", "user", "3", "comment");
     let item = |mark: &str, text: &str| {
-        let mut one = kit::paragraph(text);
+        let mut one = crate::kit::paragraph(text);
         one["attrs"] = json!({"list": {"numId": null, "level": 0, "kind": "bullet", "format": "bullet", "text": mark}});
         one
     };

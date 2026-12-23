@@ -1,10 +1,8 @@
-mod kit;
-
+use crate::kit::{Wiki, mention, text, titles};
 use acloud::pages::Answer;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 use acloud::{db::statement, serde_json};
-use kit::{Wiki, mention, text, titles};
 use wiki::tables::{Draft, VersionAuthor};
 
 fn change(wiki: &mut Wiki, page: i64, words: &str) {
