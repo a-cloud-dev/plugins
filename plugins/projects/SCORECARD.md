@@ -198,6 +198,8 @@ Release build of a.cloud 6496f3cd, PostgreSQL 16 on the same machine (4 cores), 
 
 ² Measured later on server 9628b4f1, two runs of 30 calls, 93 and 94 ms, the second number is the 90th percentile. Before the two slowest queries were rewritten the same measurement gave 159 ms, so the row above is from a quieter machine.
 
+³ Measured on server 7d7c1397 with paces and points for suggested dates, three runs of 30 calls: 97, 98 and 101 ms, the second number is the best 90th percentile of the three, the worst was 122.
+
 ¹ Measured later on server 9628b4f1: one run of 30 calls on a warm server; the second number is the 90th percentile, not the slowest. Runs right after a restart, with 12 calls, gave medians between 74 and 132 ms for the calendar.
 
 **Two were over 100 ms.** After the repair, 12 calls each, two runs: dashboard median 82 and 70 (slowest 100 and 81), backlog 99.5 and 79 (slowest 118 and 93), summary 62 and 54. A single call of the backlog still goes over 100 ms. The numbers below are from the round before, with a.cloud 49d1ecae.
@@ -263,7 +265,7 @@ Found this way and corrected: a wrong query named a position in a text nobody ha
 
 ## Languages, keys, screen readers
 
-Every text exists in both languages, and none is unused: `page/messages.test.ts`. Nine screens were read in German on the real server. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g w`, `g d`, `g p`, `g r`, `g o`, `g t`, `mod+enter`. Tried in the browser: `j`, `s` with typing and Enter, `i`, `a`, `c` and Escape, `g d`, Tab to a row and Enter. On ten pages every button, field and link has a name and the headings are in order; no screen reader has been listened to.
+Every text exists in both languages, and none is unused: `page/messages.test.ts`. Nine screens were read in German on the real server. Keys: `c`, `/`, `.`, `j`, `k`, `n`, `p`, `o`, `a`, `i`, `s`, `g w`, `g d`, `g p`, `g r`, `g o`, `g t`, `mod+enter`. Tried in the browser: `j`, `s` with typing and Enter, `i`, `a`, `c` and Escape, `g d`, Tab to a row and Enter. On ten pages every button, field and link has a name and the headings are in order; no screen reader has been listened to. On 2026-12-23 `axe-core` read 20 pages, light and dark, against WCAG 2.2 AA and its good practice: no fault in contrast, names, labels or headings; five kinds of findings remain, all inside elements of the platform and listed in `CORE-REQUESTS.md`. What Chromium hands to a screen reader was read as text for backlog, board, summary and an issue: every control has a name and says its state.
 
 ## Answers to the first review
 
@@ -391,4 +393,4 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 1. Teams as a unit of planning.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
-3. Listen to a screen reader.
+3. Listen to a real screen reader; what it is handed was checked.
