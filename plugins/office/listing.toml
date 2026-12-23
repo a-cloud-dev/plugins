@@ -33,23 +33,15 @@ Beginne mit einer Vorlage, drucke oder exportiere als PDF, OpenDocument, Webseit
 file = "assets/document.webp"
 
 [screenshots.alt]
-en = "A report with a table and a chosen picture, above it the ribbon with the tab for pictures"
-de = "Ein Bericht mit einer Tabelle und einem ausgewählten Bild, darüber das Menüband mit der Registerkarte für Bilder"
+en = "A report with a table and the pane with all styles in their real look"
+de = "Ein Bericht mit einer Tabelle und dem Bereich mit allen Formatvorlagen in ihrem echten Aussehen"
 
 [[screenshots]]
-file = "assets/table.webp"
+file = "assets/sheet.webp"
 
 [screenshots.alt]
-en = "A table in a report, in dark colours, above it the ribbon with the tab for tables"
-de = "Eine Tabelle in einem Bericht in dunklen Farben, darüber das Menüband mit der Registerkarte für Tabellen"
-
-[[changelog]]
-version = "0.1.0"
-date = "2026-12-23"
-
-[changelog.entries]
-en = ["Documents: open, write, comment, follow changes, print and export."]
-de = ["Dokumente: öffnen, schreiben, kommentieren, Änderungen verfolgen, drucken und exportieren."]
+en = "A monthly budget with a chosen chart, above it the ribbon with the tab for charts"
+de = "Ein Monatsbudget mit einem ausgewählten Diagramm, darüber das Menüband mit der Registerkarte für Diagramme"
 
 [[screenshots]]
 file = "assets/slides.webp"
@@ -57,3 +49,18 @@ file = "assets/slides.webp"
 [screenshots.alt]
 en = "A presentation with a chosen title, the slides at the left and the notes below"
 de = "Eine Präsentation mit ausgewähltem Titel, links die Folien, unten die Notizen"
+
+[[screenshots]]
+file = "assets/dark.webp"
+
+[screenshots.alt]
+en = "A spreadsheet in dark colours, shown on the pages it will be printed on"
+de = "Eine Tabelle in dunklen Farben, gezeigt auf den Seiten, auf denen sie gedruckt wird"
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Documents: write, comment, follow changes, mail merge, print and export.", "Spreadsheets: formulas, filters, charts, pivot tables and a view of the printed pages.", "Presentations: layouts, transitions, animations and a presenter view with notes."]
+de = ["Dokumente: schreiben, kommentieren, Änderungen verfolgen, Serienbriefe, drucken und exportieren.", "Tabellen: Formeln, Filter, Diagramme, Pivot-Tabellen und eine Ansicht der gedruckten Seiten.", "Präsentationen: Layouts, Übergänge, Animationen und eine Referentenansicht mit Notizen."]

@@ -238,3 +238,13 @@ These are small. Nothing here outweighs that two people cannot work in one file 
 ## 6. Worst lines, next
 
 Two people at once; spelling on slides; grouped pictures and foreign PivotTables, which are only announced, not kept.
+
+## Rights
+
+| Case | Proof |
+| --- | --- |
+| A stranger, on every address with a file or a folder | `a_stranger_reaches_nothing_by_any_address` |
+| A right taken back | `a_right_taken_back_ends_every_way_to_the_file` |
+| Only reading allowed: a copy yes, the file never | `who_may_only_read_gets_a_copy_but_never_writes_the_file` |
+| The list of someone else | `nobody_changes_the_list_of_someone_else` |
+| A removed person | `a_removed_person_leaves_nothing_behind` |
