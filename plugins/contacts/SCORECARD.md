@@ -135,7 +135,7 @@ Release build, PostgreSQL 17, all on one machine with 4 shared cores, through HT
 | Form | 44 | 45 | **Label 100 at once** | **317** | **332** |
 | Frequently contacted | 65 | 72 | | | |
 | Other contacts | 61 | 64 | | | |
-| **Merge suggestions** | **104** | **111** | | | |
+| **Merge suggestions** | **107** | **110** | | | |
 | History | 63 | 67 | | | |
 | Bin | 40 | 45 | | | |
 

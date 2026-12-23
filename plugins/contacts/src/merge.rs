@@ -179,8 +179,7 @@ fn explain(groups: &[Vec<Id>]) -> Result<Vec<Found>> {
     Ok(found.collect())
 }
 
-fn member(books: &Books, held: &Held) -> Result<Member> {
-    let fields = vcard::fields(&held.node()?);
+fn member(books: &Books, held: &Held, fields: &Fields) -> Result<Member> {
     let first = |list: &[Labeled]| {
         list.first()
             .map(|one| one.value.clone())
@@ -210,17 +209,22 @@ fn richest(held: &[Held]) -> Option<Id> {
 }
 
 fn group(books: &Books, found: &Found, held: Vec<Held>) -> Result<Option<Group>> {
-    let mut held: Vec<Held> = held.into_iter().filter(|one| one.node().is_ok()).collect();
+    let read = |one: Held| {
+        let fields = vcard::fields(&one.node().ok()?);
+        Some((one, fields))
+    };
+    let (mut held, mut all): (Vec<Held>, Vec<Fields>) = held.into_iter().filter_map(read).unzip();
     if held.len() < 2 {
         return Ok(None);
     }
     let keep = richest(&held);
-    held.sort_by_key(|one| Some(one.old.id) != keep);
-    let all: Vec<Fields> = held
-        .iter()
-        .map(|one| Ok(vcard::fields(&one.node()?)))
-        .collect::<Result<_>>()?;
-    let members = held.iter().map(|one| member(books, one));
+    let first = held.iter().position(|one| Some(one.old.id) == keep);
+    if let Some(first) = first {
+        held[..=first].rotate_right(1);
+        all[..=first].rotate_right(1);
+    }
+    let members = held.iter().zip(&all);
+    let members = members.map(|(one, fields)| member(books, one, fields));
     Ok(Some(Group {
         reason: found.reason.clone(),
         shared: found.shared.clone(),
