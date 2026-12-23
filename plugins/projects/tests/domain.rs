@@ -282,3 +282,33 @@ fn sprints_run_side_by_side_and_know_their_capacity() {
     assert_eq!(board["sprints"].as_array().unwrap().len(), 2);
     assert_eq!(board["issues"].as_array().unwrap().len(), 2);
 }
+
+#[test]
+fn a_sprint_is_planned_ahead_and_a_running_one_can_last_longer() {
+    let mut w = World::new();
+    w.project("DAY");
+    w.member("DAY", common::BEN, "member");
+    let issue = w.issue("DAY", "One");
+    let id = w.send("/DAY/sprints", json!({}))["id"].clone();
+    let path = format!("/sprint/{id}");
+    let dated =
+        |from: i64, to: i64| json!({"name": "Ropes", "span": {"startsAt": from, "endsAt": to}});
+    let planned = w.put(&path, dated(1_800_000_000, 1_801_209_600));
+    assert_eq!(planned["startsAt"], json!(1_800_000_000));
+    let backwards = dated(1_801_209_600, 1_800_000_000);
+    assert_eq!(w.app.put(&path, &backwards).status, 422);
+    let named = w.put(&path, json!({"name": "Ropes and flags"}));
+    assert_eq!(named["endsAt"], json!(1_801_209_600));
+    w.send(&format!("/issue/{issue}/move"), json!({"sprintId": id}));
+    let start = json!({"startsAt": 1_800_000_000, "endsAt": 1_801_209_600});
+    w.send(&format!("{path}/start"), start);
+    let longer = w.put(&path, dated(1_800_000_000, 1_801_814_400));
+    assert_eq!(longer["endsAt"], json!(1_801_814_400));
+    let bare = json!({"name": "Ropes", "span": null});
+    assert_eq!(w.app.put(&path, &bare).status, 422);
+    w.act(common::BEN);
+    let later = dated(1_800_000_000, 1_802_419_200);
+    assert_eq!(w.app.put(&path, &later).status, 403);
+    let same = dated(1_800_000_000, 1_801_814_400);
+    assert_eq!(w.app.put(&path, &same).status, 200);
+}

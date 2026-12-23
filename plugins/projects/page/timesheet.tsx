@@ -3,7 +3,7 @@ import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
 import { TimeDialog, type TimeEntry } from './issue-worklog.tsx'
-import { addDays, dayOf, minutesText, useText, weekday } from './model.ts'
+import { addDays, dateOf, dayOf, minutesText, shortDate, useText, weekday } from './model.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, PanelData, SheetData } from './types.ts'
@@ -11,6 +11,12 @@ import type { Frame, PanelData, SheetData } from './types.ts'
 const EVERYONE = 'all'
 const DAYS = 7
 const WORKDAYS = 5
+
+function spanOf(from: string, t: ReturnType<typeof useText>): string {
+  const until = addDays(from, DAYS - 1)
+  const isThisYear = until.slice(0, 4) === dayOf(Date.now() / 1000).slice(0, 4)
+  return t('prj.time.week', { from: shortDate(from, t), until: isThisYear ? shortDate(until, t) : dateOf(until, t) })
+}
 
 type Asked = { week?: string; person?: string; project?: string; issue?: string; export?: string }
 
@@ -53,7 +59,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
       <Stack gap={4}>
         <Row gap={2} wrap>
           <Button variant="outlined" onPress={() => go({ week: addDays(sheet.from, -DAYS) })}>{t('prj.time.before')}</Button>
-          <Text>{t('prj.time.week', { from: weekday(dates[0] ?? '', t), until: weekday(dates[DAYS - 1] ?? '', t) })}</Text>
+          <Text>{spanOf(sheet.from, t)}</Text>
           <Button variant="outlined" onPress={() => go({ week: addDays(sheet.from, DAYS) })}>{t('prj.time.after')}</Button>
           {dates.includes(dayOf(Date.now() / 1000)) ? null : <Button variant="outlined" onPress={() => go({ week: '' })}>{t('prj.time.now')}</Button>}
           <Spacer />
@@ -74,7 +80,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
           columns={[
             { key: 'title', title: t(sheet.everyone ? 'prj.time.person' : 'prj.time.issue'), grow: true },
             { key: 'total', title: t('prj.time.total'), align: 'end' as const },
-            ...shown.map((day) => ({ key: dates[day] ?? '', title: weekday(dates[day] ?? '', t, true), hideOnNarrow: true, align: 'end' as const })),
+            ...shown.map((day) => ({ key: dates[day] ?? '', title: weekday(dates[day] ?? '', t), hideOnNarrow: true, align: 'end' as const })),
           ]}
           rows={lines.length === 0 ? [] : [...lines, sums]}
           empty={t('prj.time.empty')}

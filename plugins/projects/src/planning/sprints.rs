@@ -97,12 +97,21 @@ pub fn create(project: i64, name: Option<&str>) -> Result<SprintView> {
 }
 
 #[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct Span {
+    pub starts_at: i64,
+    pub ends_at: i64,
+}
+
+#[acloud::data]
 pub struct Renaming {
     pub name: String,
     #[serde(default)]
     pub goal: String,
     #[serde(default)]
     pub capacity: Option<f64>,
+    #[serde(default, deserialize_with = "input::nullable")]
+    pub span: Option<Option<Span>>,
 }
 
 const RENAMED: &str = r#"UPDATE "activity" SET
@@ -135,12 +144,44 @@ fn tell_rules(sprint: &Sprint, event: &str) -> Result<()> {
     rules::queue_many(sprint.project_id, event, held)
 }
 
+fn in_order(starts_at: i64, ends_at: i64) -> Result<()> {
+    if ends_at > starts_at {
+        return Ok(());
+    }
+    Err(fail::invalid(
+        "The end must follow the start.",
+        "Das Ende muss nach dem Beginn liegen.",
+    ))
+}
+
+fn plan(sprint: &mut Sprint, span: Option<&Span>) -> Result<()> {
+    let wanted = (span.map(|s| s.starts_at), span.map(|s| s.ends_at));
+    if wanted == (sprint.starts_at, sprint.ends_at) {
+        return Ok(());
+    }
+    managed(sprint.id.get())?;
+    if sprint.state == "closed" || (span.is_none() && sprint.state == "active") {
+        return Err(fail::invalid(
+            "A running sprint needs its dates, and those of a closed one stay.",
+            "Ein laufender Sprint braucht seine Daten, die eines abgeschlossenen bleiben.",
+        ));
+    }
+    if let Some(span) = span {
+        in_order(span.starts_at, span.ends_at)?;
+    }
+    (sprint.starts_at, sprint.ends_at) = wanted;
+    Ok(())
+}
+
 pub fn rename(id: i64, wanted: &Renaming) -> Result<SprintView> {
     let mut sprint = load(id, Level::Member)?;
     let (name, goal) = (&wanted.name, &wanted.goal);
     sprint.capacity = wanted.capacity.map(fields::points).transpose()?;
     call(&mut sprint, input::name(name, 80)?)?;
     sprint.goal = input::short(goal, 500)?;
+    if let Some(span) = &wanted.span {
+        plan(&mut sprint, span.as_ref())?;
+    }
     sprint.update()?;
     changed(sprint.project_id)?;
     Ok(sprint.into())
@@ -166,12 +207,7 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
             "Nur ein geplanter Sprint kann gestartet werden.",
         ));
     }
-    if input.ends_at <= input.starts_at {
-        return Err(fail::invalid(
-            "The end must follow the start.",
-            "Das Ende muss nach dem Beginn liegen.",
-        ));
-    }
+    in_order(input.starts_at, input.ends_at)?;
     if Issue::query()
         .filter(Issue::SPRINT_ID.eq(id))
         .filter(Issue::ARCHIVED_AT.is_null())

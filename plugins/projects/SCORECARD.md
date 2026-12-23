@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira as its public documentation describes it. A line counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 113,589 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 129 tests of the server and 34 of the page.
+**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 113,589 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 130 tests of the server and 34 of the page.
 
 **The most serious fault so far was found and fixed in the last round:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -25,7 +25,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Several boards, boards over projects | 2 | done | `tests/boards.rs`, B |
 | Days in column | 1 | done | B: age on the card, beside the points |
 | Card colours | 1 | missing | core |
-| Backlog: create, start, change, complete, delete sprints | 3 | done | `tests/screens.rs`, B |
+| Backlog: create, start, change, complete, delete sprints | 3 | done | `tests/screens.rs`, `tests/domain.rs`, B: create, rename, start and change the dates of a running sprint, by mouse; dates can also be planned before the start |
 | Backlog: drag to a sprint and to another place, move to the top or bottom | 3 | done | `tests/planning.rs`, B: also with 1,500 rows |
 | Backlog: several sprints at once, capacity | 2 | done | `tests/domain.rs`; the board shows all running sprints or one |
 | Points per person in every sprint | 1 | done | B: one line under the name of the sprint |
@@ -35,7 +35,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Query language with suggestions, saved and shared filters, export | 3 | done | `tests/queries.rs`, `surfaces.rs` |
 | Query functions, `was`, `changed` with who and when, own fields compared and sorted | 2 | done | `tests/queries.rs`; no `membersOf`, the directory does not name the members of a group |
 | Bulk change: status, sprint, assignee, priority, version, label, order, archive, delete | 2 | done | `tests/workflow.rs`, B; 1000 at a time in the backlog, 200 per page of the list, as many as Jira |
-| Roadmap with bars, dependencies, progress, folding | 2 | done | `tests/planning.rs`, B: the end of a bar moved with the mouse; drawing a dependency with the mouse not tried yet; overlaps are named in words, issues without dates counted and listed |
+| Roadmap with bars, dependencies, progress, folding | 2 | done | `tests/planning.rs`, B: the end of a bar moved with the mouse; a dependency drawn with the mouse; overlaps are named in words, issues without dates counted and listed |
 | Releases with progress | 2 | done | `tests/workflow.rs` |
 | Burndown, velocity, flow, throughput | 2 | done | right numbers, `tests/workflow.rs`; charts, B; the line slopes between days, steps need the core |
 | Burnup, sprint report, cycle time, time in status, workload, time tracking | 2 | done | right numbers, `tests/workflow.rs`, B |
@@ -116,13 +116,13 @@ Queries, with 30,000 status changes added:
 
 | Query | Median ms | Slowest ms |
 | --- | --- | --- |
-| `status was "To Do"` | **130** | 149 |
-| `status was not Done before -1d` | **143** | 163 |
-| `status changed to Done after -30d` | 63 | 77 |
-| `assignee was currentUser()` | 75 | 81 |
-| `text ~ ladder` | 98 | 101 |
+| `status was "To Do"` | 83 | 103 |
+| `status was not Done before -1d` | 92 | 103 |
+| `status changed to Done after -30d` | 47 | 53 |
+| `assignee was currentUser()` | 64 | 76 |
+| `text ~ ladder` | 68 | 71 |
 
-`was` stays over the limit when nearly every issue matches: the statement takes 22 ms, the rest is handing over 10,000 ids.
+`was` took 99 and 107 ms on the same day before the last change. When more than half of the issues match, the statement now hands over the others, which are fewer. The slowest call is still a little over 100 ms; the statement itself takes 28 ms.
 
 Actions on the same project, 7 calls each, one rule switched on that hears the change of a priority:
 
@@ -150,8 +150,8 @@ Changing 100 issues took 1,965 ms two rounds ago. It is sent in portions of 25 w
 | Backlog | yes | yes | light, dark | yes | yes | yes | - |
 | Issue | yes | yes | light, dark | yes | yes | yes | refused step, not found |
 | Roadmap | yes | yes | light | yes | yes | yes | - |
-| Plan | yes | yes | dark | yes | yes | no | - |
-| Time sheet, goals | yes | no | dark | no | yes | no | - |
+| Plan | yes | yes | dark | yes | yes | yes | - |
+| Time sheet, goals | yes | yes | dark | yes | yes | time sheet yes, goals by test | - |
 | Releases | yes | yes | light, dark | yes | yes | yes | - |
 | Reports | yes | yes | light, dark | yes | yes | yes | - |
 | Settings, all eight parts | yes | details only | dark | yes | yes | yes | - |
@@ -235,7 +235,7 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | Fields are hidden behind "Details" | asked for in the review; one click, remembered |
 | The empty description and the comment do not look like fields | true, waits for the core |
 | I cannot draw my workflow | true, `Graph` comes with the next SDK |
-| `status was` over a large project takes longer than it should | true, 130 to 143 ms |
+| `status was` over a large project takes longer than it should | 83 to 92 ms now, single calls up to 103 |
 | At tablet width an open issue pushes the list away | true, waits for the core |
 | A query does not fit into its field | the full query stands below; the field waits for the core |
 | All pages of a project have the same title in the browser tab | true, announced for the next SDK |
@@ -255,9 +255,8 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. Queries with `was` below 100 ms, fewer host calls for the people of a project.
-2. A viewer who changes many issues at once is told that nothing was changed.
-3. Settings, time sheet and goals at 1440 dark and 375 light; empty plan, time sheet and goals.
-4. With the next SDK: drawn workflow, entry in the column, dots, then stage 5.
-5. Order of the comments, default values of own fields.
-6. Listen to a screen reader.
+1. With the next SDK: drawn workflow, entry in the column, dots, then stage 5 (web requests, development links, forms, webhooks).
+2. Fewer host calls for the people of a project; single calls of `was` below 100 ms.
+3. Settings at 1440 dark, all eight parts.
+4. Order of the comments, default values of own fields.
+5. Listen to a screen reader.

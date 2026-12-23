@@ -2,7 +2,7 @@ import { Button, Callout, DateField, Dialog, Form, Select, Text, TextField, useS
 import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
 import { post } from './generated.ts'
-import { DAY_SECONDS, useText } from './model.ts'
+import { DAY_SECONDS, dayOf, useText } from './model.ts'
 import type { Sprint } from './types.ts'
 
 const SPRINT_DAYS = 14
@@ -26,8 +26,8 @@ function Start({ asked, running, path, back, onClose }: DialogProps) {
   const { act, error } = useAct()
   const [name, setName] = useState(asked.sprint.name)
   const [goal, setGoal] = useState(asked.sprint.goal)
-  const [start, setStart] = useState(() => day(0))
-  const [end, setEnd] = useState(() => day(SPRINT_DAYS))
+  const [start, setStart] = useState(() => (asked.sprint.startsAt ? dayOf(asked.sprint.startsAt) : day(0)))
+  const [end, setEnd] = useState(() => (asked.sprint.endsAt ? dayOf(asked.sprint.endsAt) : day(SPRINT_DAYS)))
   const from = seconds(start)
   const to = seconds(end)
   const submit = async () => {
@@ -65,22 +65,33 @@ function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
   )
 }
 
+function kept(date: string, before: number | null): number | null {
+  return before !== null && dayOf(before) === date ? before : seconds(date)
+}
+
 function Edit({ asked, path, back, onRemove, onClose }: DialogProps) {
   const t = useText()
   const { act, error } = useAct()
   const [name, setName] = useState(asked.sprint.name)
   const [goal, setGoal] = useState(asked.sprint.goal)
   const [capacity, setCapacity] = useState(String(asked.sprint.capacity ?? ''))
+  const [start, setStart] = useState(asked.sprint.startsAt ? dayOf(asked.sprint.startsAt) : '')
+  const [end, setEnd] = useState(asked.sprint.endsAt ? dayOf(asked.sprint.endsAt) : '')
+  const [from, to] = [kept(start, asked.sprint.startsAt), kept(end, asked.sprint.endsAt)]
+  const isPlain = start === '' && end === '' && asked.sprint.state !== 'active'
+  const isWrong = !isPlain && (from === null || to === null || to < from)
   const room = capacity.trim() === '' ? null : Number(capacity.replace(',', '.'))
   const submit = async () => {
-    if (await act('post', post(path), { sprint: { op: 'rename', id: asked.sprint.id, name, goal, capacity: room }, back })) onClose()
+    if (await act('post', post(path), { sprint: { op: 'rename', id: asked.sprint.id, name, goal, capacity: room, span: from === null || to === null ? null : { startsAt: from, endsAt: to } }, back })) onClose()
   }
   return (
     <Form error={error} onSubmit={() => void submit()}>
       <TextField label={t('prj.sprint.name')} required maxLength={60} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} multiline value={goal} onChange={setGoal} />
       <TextField label={t('prj.sprint.capacity')} value={capacity} onChange={setCapacity} />
-      <Buttons label={t('prj.save')} disabled={name.trim() === '' || Number.isNaN(room)} onClose={onClose}>
+      <DateField label={t('prj.sprint.starts')} value={start} onChange={setStart} />
+      <DateField label={t('prj.sprint.ends')} value={end} onChange={setEnd} />
+      <Buttons label={t('prj.save')} disabled={name.trim() === '' || Number.isNaN(room) || isWrong} onClose={onClose}>
         {onRemove ? <Button variant="text" onPress={onRemove}>{t('prj.sprint.delete')}</Button> : null}
       </Buttons>
     </Form>

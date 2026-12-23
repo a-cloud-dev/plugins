@@ -163,6 +163,8 @@ pub enum SprintOp {
         goal: String,
         #[serde(default)]
         capacity: Option<f64>,
+        #[serde(default, deserialize_with = "crate::input::nullable")]
+        span: Option<Option<crate::planning::sprints::Span>>,
     },
     Remove {
         id: i64,

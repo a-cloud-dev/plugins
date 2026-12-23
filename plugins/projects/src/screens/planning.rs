@@ -11,11 +11,13 @@ pub fn sprint(project: i64, op: SprintOp) -> Result<()> {
             name,
             goal,
             capacity,
+            span,
         } => {
             let wanted = Renaming {
                 name,
                 goal,
                 capacity,
+                span,
             };
             sprints::rename(id, &wanted).map(drop)
         }

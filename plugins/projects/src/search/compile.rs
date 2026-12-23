@@ -129,7 +129,9 @@ impl Compiler<'_> {
                 when,
             } => {
                 let found = self.history().was(*field, values, when)?;
-                Ok(self.leaf(negated != *negate).set("id", found))
+                let ids = found.ids.iter().map(i64::to_string).collect();
+                let negated = (negated != *negate) != found.others;
+                Ok(self.leaf(negated).set("id", ids))
             }
             Expr::Changed {
                 field,

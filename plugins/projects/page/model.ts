@@ -107,8 +107,8 @@ export function shortDate(date: string, t: Translate): string {
   return shown(new Date(`${date}T00:00:00Z`), t, { day: 'numeric', month: 'short', timeZone: 'UTC' })
 }
 
-export function weekday(date: string, t: Translate, brief = false): string {
-  return shown(new Date(`${date}T00:00:00Z`), t, { weekday: 'short', day: 'numeric', ...(brief ? {} : { month: 'short' }), timeZone: 'UTC' })
+export function weekday(date: string, t: Translate): string {
+  return shown(new Date(`${date}T00:00:00Z`), t, { weekday: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 export function addDays(date: string, days: number): string {

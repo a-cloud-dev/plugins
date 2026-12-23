@@ -209,9 +209,9 @@ export const planning: Texts = {
     work: ['Linked work', 'Verknüpfte Arbeit'],
   },
   time: {
-    after: ['Next week', 'Nächste Woche'],
+    after: ['Next', 'Weiter'],
     allProjects: ['All projects', 'Alle Projekte'],
-    before: ['Previous week', 'Vorige Woche'],
+    before: ['Previous', 'Zurück'],
     empty: ['No time logged this week', 'Diese Woche ist keine Zeit erfasst'],
     everyone: ['Everyone', 'Alle'],
     issue: ['Issue', 'Vorgang'],
