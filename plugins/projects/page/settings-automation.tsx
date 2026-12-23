@@ -1,7 +1,7 @@
 import { Button, List, ListItem, Row, Section, Stack, Text, useState } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
-import { dateTime, useText } from './model.ts'
+import { dateTime, ROLE, useText } from './model.ts'
 import { RuleEditor } from './rule-editor.tsx'
 import { describe, EMPTY, templates, type Draft } from './rules.ts'
 import type { SettingsProps } from './settings.tsx'
@@ -30,18 +30,19 @@ function Runs({ runs, rules, projectKey }: { runs: RuleLine[]; rules: Rule[]; pr
   )
 }
 
-export function Automation({ project, config, rules, runs, people, send }: SettingsProps) {
+export function Automation({ project, projects, config, rules, runs, people, send }: SettingsProps) {
   const t = useText()
   const [draft, setDraft] = useState<Draft | null>(null)
   const [choosing, setChoosing] = useState(false)
   const ready = templates(config)
-  const save = ({ id, ...rule }: Draft) => (id === undefined ? send('post', post(`/${project.key}/rules`), { rule }) : send('put', put(`/rules/${id}`), { rule }))
+  const save = ({ id, home: _, ...rule }: Draft & { home?: string | null }) => (id === undefined ? send('post', post(`/${project.key}/rules`), { rule }) : send('put', put(`/rules/${id}`), { rule }))
   const start = (id: string) => {
     setChoosing(false)
     setDraft({ ...EMPTY, ...(ready[id] ?? {}), name: ready[id] ? t(`prj.rule.template.${id}`) : '' })
   }
-  const act = (rule: Rule, id: string) => void (id === 'drop' ? send('delete', remove(`/rules/${rule.id}`)) : save({ ...rule, enabled: !rule.enabled }))
-  if (draft !== null) return <RuleEditor start={draft} config={config} people={people} onSave={save} onClose={() => setDraft(null)} />
+  const others = projects.filter((one) => one.id !== project.id && !one.archived && one.role >= ROLE.admin)
+  const act = (rule: Rule, id: string) => void (id === 'leave' ? send('delete', remove(`/rules/${rule.id}/projects/${project.key}`)) : id === 'drop' ? send('delete', remove(`/rules/${rule.id}`)) : save({ ...rule, enabled: !rule.enabled }))
+  if (draft !== null) return <RuleEditor start={draft} config={config} people={people} others={others} onSave={save} onClose={() => setDraft(null)} />
   const choice = (
     <List label={t('prj.rule.new')}>
       {[...Object.keys(ready), 'empty'].map((id) => <ListItem key={id} title={t(`prj.rule.template.${id}`)} leading={[{ kind: 'icon', icon: id === 'empty' ? 'plus' : 'bolt', label: t('prj.rule.new'), signal: id === 'empty' ? 'gray' : 'amber' }]} onPress={() => start(id)} />)}
@@ -65,11 +66,11 @@ export function Automation({ project, config, rules, runs, people, send }: Setti
                   description={describe(rule, config, people, t)}
                   leading={[{ kind: 'icon', icon: 'bolt', label: t('prj.settings.rules'), signal: rule.enabled ? 'amber' : 'gray' }]}
                   trailing={rule.enabled ? [] : [{ kind: 'tag', label: t('prj.rule.off') }]}
-                  actions={[
+                  actions={rule.home !== null ? [{ id: 'leave', icon: 'trash', label: `${t('prj.rule.leave')}: ${rule.name}`, danger: true }] : [
                     { id: 'switch', icon: rule.enabled ? 'close' : 'check', label: `${t(rule.enabled ? 'prj.rule.turnOff' : 'prj.rule.turnOn')}: ${rule.name}` },
                     { id: 'drop', icon: 'trash', label: `${t('prj.delete')}: ${rule.name}`, danger: true },
                   ]}
-                  onPress={() => setDraft(rule)}
+                  onPress={rule.home !== null ? undefined : () => setDraft(rule)}
                   onAction={(id) => act(rule, id)}
                 />
               ))}

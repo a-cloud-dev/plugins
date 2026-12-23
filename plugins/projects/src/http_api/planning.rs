@@ -148,6 +148,11 @@ fn list_runs(project: String) -> Result<Json<Vec<RunView>>> {
     rules::runs(resolve(&project)?).map(Json)
 }
 
+#[delete("/rules/{id}/projects/{project}")]
+fn leave_rule(id: i64, project: String) -> Result<()> {
+    rules::leave(id, resolve(&project)?)
+}
+
 #[delete("/rules/{id}")]
 fn delete_rule(id: i64) -> Result<()> {
     rules::remove(id)

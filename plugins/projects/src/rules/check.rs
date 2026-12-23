@@ -1,7 +1,7 @@
 use acloud::Error;
 use acloud::prelude::*;
 
-use super::{Action, RuleInput, Step};
+use super::{Action, RuleInput, Step, reach};
 use crate::access::{Level, Visible};
 use crate::issue::fields;
 use crate::project::statuses;
@@ -38,16 +38,16 @@ const MOST_STEPS: usize = 10;
 const MOST_ACTIONS: usize = 10;
 const MOST_LETTERS: usize = 1000;
 
-pub fn inside(project: i64) -> Result<Visible> {
-    let levels = crate::secrecy::of_projects(&[project])?;
+pub fn inside(projects: &[i64]) -> Result<Visible> {
+    let levels = crate::secrecy::of_projects(projects)?;
     Ok(Visible {
         open: levels.iter().map(|level| level.id.get()).collect(),
-        ids: vec![project],
-        levels: vec![(project, Level::Admin)],
+        ids: projects.to_vec(),
+        levels: projects.iter().map(|id| (*id, Level::Admin)).collect(),
     })
 }
 
-fn query(project: i64, text: &str) -> Result<String> {
+fn query(projects: &[i64], text: &str) -> Result<String> {
     let text = text.trim();
     if text.is_empty() {
         return Ok(String::new());
@@ -58,7 +58,7 @@ fn query(project: i64, text: &str) -> Result<String> {
             "Eine Bedingung hat höchstens 1000 Zeichen und keine Sortierung.",
         ));
     }
-    run::every(text, &inside(project)?)?;
+    run::every(text, &inside(projects)?)?;
     Ok(text.to_owned())
 }
 
@@ -120,7 +120,7 @@ fn argument(project: i64, action: &Action) -> Result<String> {
     }
 }
 
-fn step(project: i64, step: &Step, is_first: bool) -> Result<Step> {
+fn step(projects: &[i64], step: &Step, is_first: bool) -> Result<Step> {
     if !SCOPES.contains(&step.scope.as_str()) || (is_first && step.otherwise) {
         return Err(unknown_step());
     }
@@ -136,13 +136,13 @@ fn step(project: i64, step: &Step, is_first: bool) -> Result<Step> {
         .map(|action| {
             Ok(Action {
                 kind: action.kind.clone(),
-                argument: argument(project, action)?,
+                argument: argument(projects[0], action)?,
             })
         })
         .collect();
     Ok(Step {
         scope: step.scope.clone(),
-        query: query(project, &step.query)?,
+        query: query(projects, &step.query)?,
         otherwise: step.otherwise,
         actions: actions?,
     })
@@ -155,7 +155,7 @@ fn unknown_step() -> Error {
     )
 }
 
-pub fn rule(project: i64, input: &RuleInput) -> Result<RuleInput> {
+pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> {
     if !EVENTS.contains(&input.event.as_str()) {
         return Err(fail::invalid("Unknown event.", "Unbekanntes Ereignis."));
     }
@@ -165,6 +165,8 @@ pub fn rule(project: i64, input: &RuleInput) -> Result<RuleInput> {
             "Eine Regel hat einen bis zehn Schritte.",
         ));
     }
+    let others = reach::wanted(project, &input.projects, kept)?;
+    let projects: Vec<i64> = std::iter::once(project).chain(others.clone()).collect();
     let to_status_id = input.to_status_id.filter(|_| input.event == "moved");
     if let Some(status) = to_status_id {
         statuses::one(project, status)?;
@@ -188,15 +190,16 @@ pub fn rule(project: i64, input: &RuleInput) -> Result<RuleInput> {
         .steps
         .iter()
         .enumerate()
-        .map(|(at, one)| step(project, one, at == 0))
+        .map(|(at, one)| step(&projects, one, at == 0))
         .collect();
     Ok(RuleInput {
         name: input::name(&input.name, 100)?,
         event: input.event.clone(),
         to_status_id,
         field,
-        query: query(project, &input.query)?,
+        query: query(&projects, &input.query)?,
         steps: steps?,
         enabled: input.enabled,
+        projects: others,
     })
 }

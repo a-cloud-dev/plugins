@@ -1,5 +1,5 @@
 {
-  "migration": 25,
+  "migration": 26,
   "floor": 5,
   "tables": [
     {
@@ -1543,6 +1543,35 @@
         [
           "project_id",
           "at"
+        ]
+      ]
+    },
+    {
+      "name": "rule_project",
+      "columns": [
+        {
+          "name": "rule_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "rule",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "project",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "rule_id",
+          "project_id"
         ]
       ]
     },

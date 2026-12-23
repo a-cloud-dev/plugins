@@ -1,5 +1,6 @@
 mod act;
 mod check;
+mod reach;
 mod run;
 
 use acloud::http::Json;
@@ -10,6 +11,7 @@ use crate::tables::{Issue, NewRule, Rule};
 use crate::work::jobs;
 use crate::{dates, fail};
 
+pub use reach::leave;
 pub use run::{apply, daily};
 
 const RULE_LIMIT: i64 = 50;
@@ -66,6 +68,8 @@ pub struct RuleInput {
     pub steps: Vec<Step>,
     #[serde(default = "yes")]
     pub enabled: bool,
+    #[serde(default)]
+    pub projects: Vec<i64>,
 }
 
 #[acloud::data]
@@ -79,6 +83,8 @@ pub struct RuleView {
     pub query: String,
     pub steps: Vec<Step>,
     pub enabled: bool,
+    pub projects: Vec<i64>,
+    pub home: Option<String>,
 }
 
 #[acloud::data]
@@ -92,17 +98,20 @@ pub struct RunView {
     pub detail: String,
 }
 
+const LISTENING: &str = r#"SELECT count(*) FROM "rule" r
+  WHERE r."event" = $2 AND r."enabled" AND (r."project_id" = $1
+    OR r."id" IN (SELECT o."rule_id" FROM "rule_project" o WHERE o."project_id" = $1))"#;
+
 fn listens(project: i64, event: &str) -> Result<bool> {
     if access::is_acting() {
         return Ok(false);
     }
     crate::once::of(format!("listens:{project}:{event}"), || {
-        let found = Rule::query()
-            .filter(Rule::PROJECT_ID.eq(project))
-            .filter(Rule::EVENT.eq(event.to_owned()))
-            .filter(Rule::ENABLED.eq(true))
-            .count()?;
-        Ok(found > 0)
+        let found: Option<(i64,)> = acloud::db::statement(LISTENING)
+            .bind(project)
+            .bind(event.to_owned())
+            .one()?;
+        Ok(found.is_some_and(|(count,)| count > 0))
     })
 }
 
@@ -149,7 +158,7 @@ fn enqueue(issue: &Issue, event: &str, fields: Vec<String>) -> Result<()> {
     })
 }
 
-fn view(rule: Rule) -> RuleView {
+fn view(rule: Rule, projects: Vec<i64>, home: Option<String>) -> RuleView {
     RuleView {
         id: rule.id.get(),
         name: rule.name,
@@ -159,25 +168,39 @@ fn view(rule: Rule) -> RuleView {
         query: rule.query,
         steps: rule.steps.0,
         enabled: rule.enabled,
+        projects,
+        home,
     }
 }
 
 pub fn list(project: i64) -> Result<Vec<RuleView>> {
     access::require(project, Level::Admin)?;
-    Ok(Rule::query()
+    let own = Rule::query()
         .filter(Rule::PROJECT_ID.eq(project))
         .order_by("id")
-        .all()?
+        .all()?;
+    let ids: Vec<i64> = own.iter().map(|rule| rule.id.get()).collect();
+    let mut others = reach::others(&ids)?;
+    let mut shown: Vec<RuleView> = own
         .into_iter()
-        .map(view)
-        .collect())
+        .map(|rule| {
+            let projects = others.remove(&rule.id.get()).unwrap_or_default();
+            view(rule, projects, None)
+        })
+        .collect();
+    for rule in reach::from_elsewhere(project)? {
+        let home = reach::name_of(rule.project_id)?;
+        shown.push(view(rule, Vec::new(), Some(home)));
+    }
+    Ok(shown)
 }
 
 const RUNS: &str = concat!(
     r#"SELECT l."id", l."rule_id", concat(p."key", '-', i."number"), l."at",
     l."outcome", l."detail"
   FROM "rule_log" l JOIN "issue" i ON i."id" = l."issue_id" JOIN "project" p ON p."id" = i."project_id"
-  WHERE l."project_id" = $1 AND i."project_id" = $1"#,
+  WHERE (l."project_id" = $1 OR i."project_id" = $1)
+    AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($3 -> 'projects') AS bigint))"#,
     seen!("i", "$3"),
     r#" ORDER BY l."at" DESC, l."id" DESC LIMIT $2"#
 );
@@ -211,8 +234,8 @@ pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
             "Ein Projekt hat höchstens 50 Regeln.",
         ));
     }
-    let checked = check::rule(project, input)?;
-    Ok(view(Rule::insert(NewRule {
+    let checked = check::rule(project, input, &[])?;
+    let made = Rule::insert(NewRule {
         project_id: project,
         name: checked.name,
         event: checked.event,
@@ -223,7 +246,9 @@ pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
         field: checked.field,
         query: checked.query,
         steps: Json(checked.steps),
-    })?))
+    })?;
+    reach::set(made.id.get(), &checked.projects)?;
+    Ok(view(made, checked.projects, None))
 }
 
 fn owned(id: i64) -> Result<Rule> {
@@ -234,7 +259,12 @@ fn owned(id: i64) -> Result<Rule> {
 
 pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
     let mut rule = owned(id)?;
-    let checked = check::rule(rule.project_id, input)?;
+    let kept = if input.enabled {
+        Vec::new()
+    } else {
+        reach::others(&[id])?.remove(&id).unwrap_or_default()
+    };
+    let checked = check::rule(rule.project_id, input, &kept)?;
     rule.name = checked.name;
     rule.event = checked.event;
     rule.to_status_id = checked.to_status_id;
@@ -244,7 +274,8 @@ pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
     rule.enabled = checked.enabled;
     rule.created_by = access::person();
     rule.update()?;
-    Ok(view(rule))
+    reach::set(id, &checked.projects)?;
+    Ok(view(rule, checked.projects, None))
 }
 
 pub fn remove(id: i64) -> Result<()> {

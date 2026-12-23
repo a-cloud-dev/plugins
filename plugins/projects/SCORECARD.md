@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 15 worse and 7 missing. The page has 134,112 bytes when compressed, of 250 KB, the built plugin 4,033,040. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 167 tests of the server and 61 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 44 equal, 15 worse and 7 missing. The page has 134,581 bytes when compressed, of 250 KB, the built plugin 4,061,585. Checked with SDK 1dc74ef and a.cloud 6496f3cd: `acloud-plugin check` and `build` are green, 170 tests of the server and 62 of the page pass.
 
 **Found with the new SDK:** notices and entries of the shared search named the issue as their subject, for which nobody holds a right, so nobody ever saw one. Now they name the project; as three other people the search finds an issue and a mention arrives (`tests/surfaces.rs`, B).
 
@@ -103,7 +103,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Workflow per type with conditions. *What are the different workflow rule types?* | 2 | equal | `tests/upkeep.rs`, `page/upkeep.test.ts`, `tests/workflow.rs`, `tests/workflow_types.rs`, B: as a drawing, moved and joined by mouse and keys, and as a table; `9-workflow` |
 | Types, own fields, needed and hidden fields. *Configure field layout in the work item* | 1 | equal | `tests/domain.rs`, `tests/layout.rs`, B |
 | Default values per type | 1 | equal | `tests/layout.rs`, `page/ahead.test.ts`, B |
-| Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, B: branches, otherwise, every day, twelve actions, log. No web requests, no rules over projects |
+| Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, `tests/reach.rs`, `page/settings.test.ts`, B: branches, otherwise, every day, twelve actions, log, rules over several projects; `16-rules`. No web requests |
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B: four, Jira has dozens; ours can bring an example |
@@ -124,7 +124,7 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 | Summary, ring (2) | element: `Chart` |
 | Burndown in steps (2) | element: `Chart` |
 | Releases, related links (2) | element: links to the web |
-| Automation, web requests (2) | us |
+| Automation, web requests (2) | platform: servers an administrator adds |
 | Forms (2), development panel (2) | us, stage 5 |
 | Colour rows by a rule (1) | element: `Table` |
 | Smart links (1) | platform: things |
@@ -381,7 +381,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 ## Next, worst first
 
 1. All files of an issue in one download.
-2. A list of commands by key, and keys that can be switched off.
-3. Rules over several projects.
-4. Stage 5: web requests in rules, development links, forms, webhooks.
-5. Listen to a screen reader.
+2. A list of commands by key.
+3. Stage 5: development links, forms. Web requests in rules and webhooks wait for the platform.
+4. Listen to a screen reader.

@@ -207,7 +207,7 @@ export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; bu
 
 export type RuleAction = { kind: string; argument: string }
 export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }
-export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; enabled: boolean }
+export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; enabled: boolean; projects: number[]; home: string | null }
 export type RuleLine = { id: number; ruleId: number; key: string; at: number; outcome: 'done' | 'none' | 'failed'; detail: string }
 
 export type Share = { id: number; userId: string | null; groupId: string | null; everyone: boolean; name: string }

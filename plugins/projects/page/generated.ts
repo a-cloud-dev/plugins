@@ -58,6 +58,8 @@ export type Rule = { id: number; project_id: number; name: string; event: string
 export type NewRule = { project_id: number; name: string; event: string; to_status_id?: number | null; created_by: string; created_at: number; enabled?: boolean; field?: string | null; query: string; steps: unknown }
 export type RuleLog = { id: number; project_id: number; rule_id: number; issue_id: number; at: number; outcome: string; detail: string }
 export type NewRuleLog = { project_id: number; rule_id: number; issue_id: number; at: number; outcome: string; detail: string }
+export type RuleProject = { id: number; rule_id: number; project_id: number }
+export type NewRuleProject = { rule_id: number; project_id: number }
 export type SavedFilter = { id: number; owner_id: string; name: string; query: string; created_at: number }
 export type NewSavedFilter = { owner_id: string; name: string; query: string; created_at: number }
 export type SecurityLevel = { id: number; project_id: number; name: string; least: number | null; people: unknown; standard: boolean }
@@ -122,7 +124,7 @@ export type GetPath = '/' | '/dashboard' | '/directory' | '/epics' | '/goals' | 
 export type PostPath = '/bulk' | `/comments/${string}/answers` | '/dashboard' | '/filters' | '/goals' | `/issues/${string}/attachments` | `/issues/${string}/attachments/drive` | `/issues/${string}/comments` | `/issues/${string}/copy` | `/issues/${string}/links` | `/issues/${string}/move` | `/issues/${string}/project` | `/issues/${string}/worklogs` | '/plan' | '/projects' | `/shares/${string}/${string}` | '/timesheet' | `/${string}/boards` | `/${string}/config` | `/${string}/import` | `/${string}/issues` | `/${string}/rules` | `/${string}/sprints`
 export type PutPath = `/comments/${string}` | `/comments/${string}/reaction` | `/filters/${string}` | `/issues/${string}/vote` | `/issues/${string}/watch` | '/keys' | `/projects/${string}` | `/projects/${string}/star` | '/quiet' | `/rules/${string}` | `/${string}/boards/${string}` | `/${string}/members` | `/${string}/releases/${string}/approval`
 export type PatchPath = `/issues/${string}`
-export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/filters/${string}` | `/issues/${string}` | `/links/${string}` | `/projects/${string}` | `/rules/${string}` | `/shares/${string}/${string}/${string}` | `/worklogs/${string}` | `/${string}/boards/${string}` | `/${string}/members/${string}`
+export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/filters/${string}` | `/issues/${string}` | `/links/${string}` | `/projects/${string}` | `/rules/${string}` | `/rules/${string}/projects/${string}` | `/shares/${string}/${string}/${string}` | `/worklogs/${string}` | `/${string}/boards/${string}` | `/${string}/members/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

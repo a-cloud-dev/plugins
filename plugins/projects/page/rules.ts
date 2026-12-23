@@ -3,7 +3,7 @@ import { PRIORITIES, priorityOf } from './model.ts'
 
 type Text = (key: string, values?: Record<string, string | number>) => string
 type Option = { value: string; label: string }
-export type Draft = Omit<Rule, 'id'> & { id?: number }
+export type Draft = Omit<Rule, 'id' | 'home'> & { id?: number }
 
 export const EVENTS = ['created', 'moved', 'edited', 'commented', 'sprintStarted', 'sprintCompleted', 'released', 'daily'] as const
 export const SCOPES = ['issue', 'parent', 'children', 'linked'] as const
@@ -14,7 +14,7 @@ export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint']
 const action = (kind: string, argument = ''): RuleAction => ({ kind, argument })
 export const step = (actions: RuleAction[], rest: Partial<RuleStep> = {}): RuleStep => ({ scope: 'issue', query: '', otherwise: false, actions, ...rest })
 
-export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])] }
+export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], projects: [] }
 
 const statusOf = (config: Config, category: string) => [...config.statuses].sort((a, b) => a.position - b.position).find((status) => status.category === category)
 
@@ -64,7 +64,14 @@ export function eventText(rule: Draft, config: Config, t: Text): string {
   return t(`prj.rule.${rule.event}`)
 }
 
+const kindsOf = (rule: Rule, t: Text) => [...new Set(rule.steps.flatMap((one) => one.actions).map((one) => t(`prj.rule.${one.kind}`)))].join(', ')
+
 export function describe(rule: Rule, config: Config, people: Person[], t: Text): string {
+  if (rule.home !== null) {
+    const from = rule.home === '' ? t('prj.rule.fromElsewhere') : t('prj.rule.from', { project: rule.home })
+    return `${from} · ${t(`prj.rule.${rule.event}`)} → ${kindsOf(rule, t)}`.slice(0, 300)
+  }
   const actions = rule.steps.flatMap((one) => one.actions).map((one) => shown(one, config, people, t))
-  return `${eventText(rule, config, t)} → ${actions.join(', ')}`.slice(0, 300)
+  const reach = rule.projects.length > 0 ? `${t(rule.projects.length === 1 ? 'prj.rule.reachOne' : 'prj.rule.reach', { n: rule.projects.length })} · ` : ''
+  return `${reach}${eventText(rule, config, t)} → ${actions.join(', ')}`.slice(0, 300)
 }

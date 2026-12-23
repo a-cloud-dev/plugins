@@ -171,6 +171,7 @@ pub mod pages {
     use crate::planning::calendar::CalendarOpen;
     use crate::project::change;
     use crate::project::directory::resolve;
+    use crate::screens::bodies::Back;
     use crate::screens::return_to;
     use crate::search::words::{self, KnownOpen};
     use crate::{goals, once};
@@ -216,6 +217,12 @@ pub mod pages {
     #[put("/keys")]
     fn turn_keys(input: Json<KeysBody>) -> Result<Answer> {
         crate::keys::turn(input.on)?;
+        return_to(&input.back)
+    }
+
+    #[delete("/rules/{id}/projects/{project}")]
+    fn leave_rule(id: i64, project: String, input: Json<Back>) -> Result<Answer> {
+        crate::rules::leave(id, resolve(&project)?)?;
         return_to(&input.back)
     }
 

@@ -77,3 +77,23 @@ test('settings from another project are shown as such and can be left', async ()
   expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'follow', project: null } })
   page.close()
 })
+
+test('a rule holds for further projects, and one from elsewhere can only be left', async () => {
+  const other = { ...project, id: 2, key: 'OPS', name: 'Operations' }
+  const viewed = { ...project, id: 3, key: 'LAW', name: 'Law', role: 1 }
+  const rule = { id: 5, name: 'Sort', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], projects: [2], home: null }
+  const foreign = { ...rule, id: 6, name: 'Tidy', projects: [], home: 'Harbour' }
+  const page = await openPage({ view: 'ProjectSettings', data: { frame: { ...frame, projects: [project, other, viewed] }, project, config, boards: [], rules: [rule, foreign], runs: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  expect(page.find('ListItem', 'Sort').props.description).toContain('Also in 1 project')
+  expect(page.find('ListItem', 'Tidy').props.description).toContain('From Harbour')
+  await page.fire(page.find('ListItem', 'Tidy'), 'action', 'leave')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'delete', path: '/rules/6/projects/WEB' })
+  await page.press(page.find('ListItem', 'Sort'))
+  const reach = page.find('MultiSelectField', 'Also in these projects')
+  expect(reach.props.options.map((option) => option.label)).toEqual(['Operations (OPS)'])
+  await page.change(reach, [])
+  await page.fire(page.find('Form', 'Edit rule'), 'submit', null)
+  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/rules/5', data: { rule: { name: 'Sort', projects: [] } } })
+  page.close()
+})

@@ -76,6 +76,17 @@ pub struct Rule {
 }
 
 #[derive(Table)]
+#[table(unique(rule_id, project_id))]
+pub struct RuleProject {
+    pub id: Id,
+    #[references(Rule, on_delete = cascade)]
+    pub rule_id: i64,
+    #[index]
+    #[references(Project, on_delete = cascade)]
+    pub project_id: i64,
+}
+
+#[derive(Table)]
 #[table(index(project_id, at))]
 pub struct RuleLog {
     pub id: Id,

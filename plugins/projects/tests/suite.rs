@@ -33,6 +33,8 @@ mod queries;
 #[cfg(test)]
 mod quiet;
 #[cfg(test)]
+mod reach;
+#[cfg(test)]
 mod relocation;
 #[cfg(test)]
 mod rights;

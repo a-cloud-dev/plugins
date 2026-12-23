@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use super::Action;
+use super::{Action, reach};
 use crate::access::{self, Level};
 use crate::issue::create::{self, Draft};
 use crate::issue::movement::{self, MoveTo};
@@ -130,8 +130,16 @@ pub fn on(rule: &str, issue: i64, action: &Action) -> Result<()> {
         "notify" => notify(rule, &loaded, &action.argument),
         "subtask" => subtask(&loaded, &action.argument),
         "move" => {
+            let meant = action.argument.parse().unwrap_or_default();
+            let there = reach::status_in(loaded.project.id.get(), meant)?;
+            let missing = || {
+                fail::invalid(
+                    "This project has no status of that name.",
+                    "Dieses Projekt hat keinen Status mit diesem Namen.",
+                )
+            };
             let to = MoveTo {
-                status_id: action.argument.parse().ok(),
+                status_id: Some(there.ok_or_else(missing)?),
                 ..MoveTo::default()
             };
             movement::apply(&mut loaded, &to)

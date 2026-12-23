@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
-use super::{RuleRun, Step, act, check};
-use crate::access::{self, Level, Visible};
+use super::{RuleRun, Step, act, check, reach};
+use crate::access::{self, Visible};
 use crate::dates;
 use crate::search::run;
 use crate::tables::{Issue, NewRuleLog, Project, Rule, RuleLog};
@@ -11,11 +11,11 @@ const KEPT_DAYS: i64 = 30;
 
 struct Running<'a> {
     rule: &'a Rule,
-    project: &'a Project,
+    projects: Vec<i64>,
     visible: Visible,
 }
 
-const TARGETS: &str = r#"SELECT i."id" FROM "issue" i WHERE i."project_id" = $2 AND i."archived_at" IS NULL AND (
+const TARGETS: &str = r#"SELECT i."id" FROM "issue" i WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint)) AND i."archived_at" IS NULL AND (
     ($3 = 'children' AND i."parent_id" = $1)
     OR ($3 = 'parent' AND i."id" = (SELECT c."parent_id" FROM "issue" c WHERE c."id" = $1))
     OR ($3 = 'linked' AND i."id" IN (
@@ -30,7 +30,7 @@ impl Running<'_> {
         }
         let statement = acloud::db::statement(TARGETS)
             .bind(issue)
-            .bind(self.rule.project_id)
+            .bind(Json(self.projects.clone()))
             .bind(scope.to_owned());
         crate::planning::ids(statement)
     }
@@ -42,7 +42,8 @@ impl Running<'_> {
         let Some(issue) = Issue::find(Id::from(issue))? else {
             return Ok(false);
         };
-        let text = format!("key = {}-{} AND ({query})", self.project.key, issue.number);
+        let project = Project::get(Id::from(issue.project_id))?;
+        let text = format!("key = {}-{} AND ({query})", project.key, issue.number);
         Ok(!run::every(&text, &self.visible)?.is_empty())
     }
 
@@ -85,15 +86,11 @@ impl Running<'_> {
     }
 }
 
-fn one(rule: &Rule, issue: i64) -> Result<()> {
-    if !access::may(rule.project_id, &rule.created_by, Level::Member)? {
-        return Ok(());
-    }
-    let project = Project::get(Id::from(rule.project_id))?;
+fn one(rule: &Rule, issue: i64, projects: &[i64]) -> Result<()> {
     let running = Running {
         rule,
-        project: &project,
-        visible: check::inside(rule.project_id)?,
+        projects: projects.to_vec(),
+        visible: check::inside(projects)?,
     };
     let (outcome, detail) = match access::acting_as(&rule.created_by, || running.steps(issue)) {
         Ok(done) if done.is_empty() => ("none", String::new()),
@@ -112,13 +109,16 @@ fn one(rule: &Rule, issue: i64) -> Result<()> {
     Ok(())
 }
 
-fn hears(rule: &Rule, issue: &Issue, wanted: &RuleRun) -> bool {
-    let status = rule.to_status_id.is_none_or(|s| s == issue.status_id);
+fn hears(rule: &Rule, issue: &Issue, wanted: &RuleRun) -> Result<bool> {
+    let status = match rule.to_status_id {
+        Some(status) => reach::status_in(issue.project_id, status)? == Some(issue.status_id),
+        None => true,
+    };
     let field = rule
         .field
         .as_ref()
         .is_none_or(|f| wanted.fields.contains(f));
-    status && field
+    Ok(status && field)
 }
 
 pub fn apply(wanted: &RuleRun) -> Result<()> {
@@ -128,16 +128,21 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     if issue.archived_at.is_some() {
         return Ok(());
     }
-    let rules = Rule::query()
+    let own = Rule::query()
         .filter(Rule::PROJECT_ID.eq(issue.project_id))
-        .filter(Rule::EVENT.eq(wanted.event.clone()))
-        .filter(Rule::ENABLED.eq(true))
         .order_by("id")
         .all()?;
-    rules
-        .iter()
-        .filter(|rule| hears(rule, &issue, wanted))
-        .try_for_each(|rule| one(rule, wanted.issue))
+    let rules = own
+        .into_iter()
+        .chain(reach::from_elsewhere(issue.project_id)?)
+        .filter(|rule| rule.enabled && rule.event == wanted.event);
+    for rule in rules {
+        let projects = reach::of(&rule)?;
+        if projects.contains(&issue.project_id) && hears(&rule, &issue, wanted)? {
+            one(&rule, wanted.issue, &projects)?;
+        }
+    }
+    Ok(())
 }
 
 pub fn daily() -> Result<()> {
@@ -151,7 +156,11 @@ pub fn daily() -> Result<()> {
         .order_by("id")
         .all()?;
     for rule in rules {
-        let visible = check::inside(rule.project_id)?;
+        let projects = reach::of(&rule)?;
+        if projects.is_empty() {
+            continue;
+        }
+        let visible = check::inside(&projects)?;
         let found = access::acting_as(&rule.created_by, || run::every(&rule.query, &visible));
         let mut issues = match found {
             Err(error) if error.kind().status() < 500 => {
@@ -162,7 +171,9 @@ pub fn daily() -> Result<()> {
         };
         issues.sort_unstable();
         issues.truncate(DAILY_ISSUES);
-        issues.iter().try_for_each(|issue| one(&rule, *issue))?;
+        issues
+            .iter()
+            .try_for_each(|issue| one(&rule, *issue, &projects))?;
     }
     Ok(())
 }
