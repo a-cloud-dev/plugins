@@ -41,6 +41,12 @@ pub fn issue_changed(issue: &Issue, project_key: &str) -> Result<()> {
     search::put(&[entry(issue, project_key)])
 }
 
+pub fn issue_hidden(issue: &Issue) -> Result<()> {
+    ITEM_CHANGED.publish(issue)?;
+    live::changed(&Project::item(issue.project_id))?;
+    search::remove(&[issue.id.to_string()])
+}
+
 pub fn issue_removed(issue: &Issue) -> Result<()> {
     ITEM_REMOVED.publish(issue)?;
     live::changed(&Project::item(issue.project_id))?;

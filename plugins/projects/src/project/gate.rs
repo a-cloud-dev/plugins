@@ -55,7 +55,10 @@ fn has_rows(issue: &Issue, need: &str) -> Result<bool> {
             .count()?,
         "worklog" => Worklog::query().filter(Worklog::ISSUE_ID.eq(id)).count()?,
         "children" => {
-            let below = Issue::query().filter(Issue::PARENT_ID.eq(id)).all()?;
+            let below = Issue::query()
+                .filter(Issue::PARENT_ID.eq(id))
+                .filter(Issue::ARCHIVED_AT.is_null())
+                .all()?;
             return Ok(below.iter().all(|child| child.resolved_at.is_some()));
         }
         need => IssueValue::query()

@@ -31,6 +31,8 @@ macro_rules! matching {
             absent!($clause, "points", "i.\"points\" IS NULL"),
             absent!($clause, "resolved", "i.\"resolved_at\" IS NULL"),
             absent!($clause, "flagged", "i.\"flagged_at\" IS NULL"),
+            absent!($clause, "archived", "i.\"archived_at\" IS NULL"),
+            " AND (i.\"archived_at\" IS NULL OR ", $clause, " -> 'empty' -> 'archived' IS NOT NULL OR ", $clause, " ->> 'all' = 'true')",
             absent!($clause, "due", "i.\"due_date\" IS NULL"),
             absent!($clause, "start", "i.\"start_date\" IS NULL"),
             absent!($clause, "label", "i.\"labels\" = '[]'"),

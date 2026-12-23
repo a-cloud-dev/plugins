@@ -30,6 +30,7 @@ pub struct Issue {
     pub updated_at: i64,
     pub resolved_at: Option<i64>,
     pub flagged_at: Option<i64>,
+    pub archived_at: Option<i64>,
 }
 
 #[derive(Table)]

@@ -272,6 +272,7 @@ impl Seed<'_> {
             updated_at: ago(item.done.or(item.began).unwrap_or(19)),
             resolved_at: item.done.map(ago),
             flagged_at: None,
+            archived_at: None,
         })?;
         self.log(&issue, item, &ago)?;
         history::activity(issue.id.get(), "created", None, None)?;

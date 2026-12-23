@@ -36,6 +36,7 @@ pub struct IssueRow {
     pub labels: Vec<String>,
     pub resolved: bool,
     pub flagged: bool,
+    pub archived: bool,
     pub created_at: i64,
     pub updated_at: i64,
 }
@@ -50,6 +51,7 @@ const SELECT: &str = r#"SELECT jsonb_build_object(
     'parentKey', CASE WHEN par."id" IS NULL THEN NULL ELSE concat(p."key", '-', par."number") END,
     'parentSummary', par."summary", 'sprintId', i."sprint_id", 'rank', i."rank",
     'labels', i."labels", 'resolved', i."resolved_at" IS NOT NULL, 'flagged', i."flagged_at" IS NOT NULL,
+    'archived', i."archived_at" IS NOT NULL,
     'createdAt', i."created_at", 'updatedAt', i."updated_at")
   FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
   LEFT JOIN "issue" par ON par."id" = i."parent_id"

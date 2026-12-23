@@ -102,6 +102,7 @@ fn single(mut clauses: Vec<Clause>, visible: &Visible) -> Result<Option<Clause>>
     }
     let mut union = Clause::default();
     union.only(ids);
+    union.settled = true;
     Ok(Some(union).filter(|clause| !clause.impossible))
 }
 

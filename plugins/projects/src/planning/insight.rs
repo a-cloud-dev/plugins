@@ -194,7 +194,7 @@ pub fn stays(project: i64, since: i64, now: i64) -> Result<Vec<Stay>> {
 
 const LOADS: &str = r#"SELECT coalesce("assignee_id", ''), count(*), coalesce(sum("points"), 0),
     cast(coalesce(sum("remaining_estimate"), 0) AS bigint)
-  FROM "issue" WHERE "project_id" = $1 AND "resolved_at" IS NULL
+  FROM "issue" WHERE "project_id" = $1 AND "resolved_at" IS NULL AND "archived_at" IS NULL
   GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 100"#;
 
 pub fn loads(project: i64) -> Result<Vec<Load>> {
@@ -217,7 +217,7 @@ const TRACKED: &str = r#"SELECT i."id", concat(p."key", '-', i."number"), i."sum
   FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
   LEFT JOIN (SELECT "issue_id", sum("minutes") AS "spent" FROM "worklog" GROUP BY "issue_id") w
     ON w."issue_id" = i."id"
-  WHERE i."project_id" = $1 AND (w."spent" IS NOT NULL OR i."original_estimate" IS NOT NULL)
+  WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND (w."spent" IS NOT NULL OR i."original_estimate" IS NOT NULL)
   ORDER BY 5 DESC, i."id" DESC LIMIT 200"#;
 
 type TrackedRow = (i64, String, String, Option<i64>, i64, Option<i64>);

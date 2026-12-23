@@ -1,4 +1,5 @@
-import { AppHeader, Button, Dialog, Empty, Form, Menu, Row, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { AppHeader, Button, Empty, Menu, Select, Stack, Text, useState } from '@a-cloud/ui'
+import { AskName } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { GadgetDialog, type GadgetDraft } from './gadget-dialog.tsx'
@@ -13,25 +14,6 @@ type Opened = 'gadget' | 'new' | 'rename' | 'share'
 type DashboardProps = { frame: Frame; names: Names; gadgets: GadgetData[]; dashboards: DashboardView[]; chosen: number | null }
 
 const addressOf = (id: number | null) => get((id === null ? '/dashboard' : `/dashboard?id=${id}`) as '/dashboard')
-
-function NameDashboard({ dashboard, error, onSave, onClose }: { dashboard?: DashboardView | undefined; error: string; onSave: (name: string) => Promise<boolean>; onClose: () => void }) {
-  const t = useText()
-  const [name, setName] = useState(dashboard?.name ?? '')
-  const submit = async () => {
-    if (await onSave(name)) onClose()
-  }
-  return (
-    <Dialog title={t(dashboard ? 'prj.dashboard.rename' : 'prj.dashboard.new')} open onClose={onClose}>
-      <Form error={error} onSubmit={() => void submit()}>
-        <TextField label={t('prj.dashboard.name')} required autoFocus maxLength={80} value={name} onChange={setName} />
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={name.trim() === ''}>{t(dashboard ? 'prj.save' : 'prj.create')}</Button>
-        </Row>
-      </Form>
-    </Dialog>
-  )
-}
 
 export function Dashboard({ frame, names, gadgets, dashboards, chosen }: DashboardProps) {
   const t = useText()
@@ -51,6 +33,9 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen }: Dashboa
     setOpened(what)
   }
   const close = () => setOpened(null)
+  const named = async (wanted: object) => {
+    if (await change(wanted)) close()
+  }
   const onGadget = (gadget: GadgetView, action: GadgetAction) => {
     if (action === 'edit') return open('gadget', gadget)
     if (action === 'remove') return void change({ action: 'removeGadget', id: gadget.id })
@@ -86,8 +71,8 @@ export function Dashboard({ frame, names, gadgets, dashboards, chosen }: Dashboa
         {gadgets.map((data, index) => <Gadget key={data.gadget.id} data={data} names={names} place={{ first: index === 0, last: index === gadgets.length - 1 }} onAct={canEdit ? (action) => onGadget(data.gadget, action) : undefined} />)}
       </Stack>
       {opened === 'gadget' ? <GadgetDialog gadget={edited} filters={frame.filters} error={error} onSave={save} onClose={close} /> : null}
-      {opened === 'new' ? <NameDashboard error={error} onSave={(name) => change({ action: 'add', name })} onClose={close} /> : null}
-      {opened === 'rename' ? <NameDashboard dashboard={dashboard} error={error} onSave={(name) => change({ action: 'rename', id: chosen, name })} onClose={close} /> : null}
+      {opened === 'new' ? <AskName title={t('prj.dashboard.new')} label={t('prj.dashboard.name')} save={t('prj.create')} error={error} onSave={(name) => void named({ action: 'add', name })} onClose={close} /> : null}
+      {opened === 'rename' ? <AskName title={t('prj.dashboard.rename')} label={t('prj.dashboard.name')} start={dashboard?.name} error={error} onSave={(name) => void named({ action: 'rename', id: chosen, name })} onClose={close} /> : null}
       {opened === 'share' && chosen !== null ? <ShareWith kind="dashboard" id={chosen} title={t('prj.dashboard.shareTitle', { name: titled(dashboard) })} hint={t('prj.dashboard.shareHint')} onClose={close} /> : null}
     </Shell>
   )

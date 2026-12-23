@@ -1,4 +1,5 @@
-import { Button, Dialog, Form, Row, Select, TextField, useState } from '@a-cloud/ui'
+import { Dialog, Form, Select, TextField, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useText } from './model.ts'
 import type { Frame, Gadget } from './types.ts'
 
@@ -33,10 +34,7 @@ export function GadgetDialog({ gadget, filters, error, onSave, onClose }: Gadget
         {draft.kind === 'matrix' ? <Select label={t('prj.dashboard.across')} value={draft.across} options={groups} onChange={(across) => set({ across })} /> : null}
         {filters.length > 0 ? <Select label={t('prj.dashboard.filter')} value={String(filters.find((filter) => filter.query === draft.query)?.id ?? '')} options={[{ value: '', label: '—' }, ...filters.map((filter) => ({ value: String(filter.id), label: filter.name }))]} onChange={pick} /> : null}
         <TextField label={t('prj.dashboard.query')} maxLength={2000} value={draft.query} onChange={(query) => set({ query })} />
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={draft.title.trim() === ''}>{t(gadget ? 'prj.save' : 'prj.create')}</Button>
-        </Row>
+        <Buttons label={t(gadget ? 'prj.save' : 'prj.create')} disabled={draft.title.trim() === ''} onClose={onClose} />
       </Form>
     </Dialog>
   )

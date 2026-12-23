@@ -1,4 +1,5 @@
-import { Button, Checkbox, Dialog, Form, Row, Select, TextField, useForm } from '@a-cloud/ui'
+import { Checkbox, Dialog, Form, Select, TextField, useForm } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
 
@@ -25,10 +26,7 @@ export function CreateProject({ open, onClose }: { open: boolean; onClose: () =>
           onChange={(kind) => form.setData({ kind })}
         />
         <Checkbox label={t('prj.project.examples')} checked={form.data.examples} onChange={(examples) => form.setData({ examples })} />
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={form.processing}>{t('prj.create')}</Button>
-        </Row>
+        <Buttons label={t('prj.create')} disabled={form.processing} onClose={onClose} />
       </Form>
     </Dialog>
   )

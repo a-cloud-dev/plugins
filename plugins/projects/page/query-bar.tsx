@@ -1,4 +1,5 @@
-import { Button, Dialog, FileLink, Form, Menu, Row, SearchField, Spacer, Stack, Text, TextField, Toast, useCall, useState } from '@a-cloud/ui'
+import { Button, FileLink, Menu, Row, SearchField, Spacer, Stack, Text, Toast, useCall, useState } from '@a-cloud/ui'
+import { AskName } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
@@ -6,6 +7,9 @@ import { usePlural, useText } from './model.ts'
 import { ShareWith } from './share-with.tsx'
 import { suggest } from './suggest.ts'
 import type { Config, FilterView, Found } from './types.ts'
+
+const FITTING = 24
+const ARCHIVED = 'archived is not empty ORDER BY updated DESC'
 
 type Opened = 'save' | 'rename' | 'share' | null
 
@@ -15,26 +19,15 @@ function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; q
   const t = useText()
   const call = useCall()
   const refusal = useRefusal()
-  const [name, setName] = useState(filter?.name ?? '')
   const [error, setError] = useState('')
-  const submit = async () => {
+  const submit = async (name: string) => {
     const body = { filter: { name, query } }
     const { errors } = filter ? await call('put', put(`/filters/${filter.id}`), body) : await call('post', post('/filters'), body)
     const first = refusal(errors)
     if (first !== undefined) return setError(first)
     onDone()
   }
-  return (
-    <Dialog title={t(filter ? 'prj.filter.rename' : 'prj.filter.save')} open onClose={onClose}>
-      <Form error={error} onSubmit={() => void submit()}>
-        <TextField label={t('prj.filter.name')} required autoFocus maxLength={80} value={name} onChange={setName} />
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={name.trim() === ''}>{t('prj.save')}</Button>
-        </Row>
-      </Form>
-    </Dialog>
-  )
+  return <AskName title={t(filter ? 'prj.filter.rename' : 'prj.filter.save')} label={t('prj.filter.name')} start={filter?.name} error={error} onSave={(name) => void submit(name)} onClose={onClose} />
 }
 
 export function QueryBar({ path, found, filters, config }: QueryBarProps) {
@@ -53,6 +46,7 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
     void load(found.q)
   }
   const choose = async (id: string) => {
+    if (id === 'archived') return void load(ARCHIVED)
     if (id === 'export') return void load(found.q, true)
     if (id !== 'delete') return setOpened(id as Opened)
     if (saved) await call('delete', remove(`/filters/${saved.id}`))
@@ -61,6 +55,7 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
   }
   const items = [
     { id: 'export', label: t('prj.export.action'), icon: 'download' } as const,
+    { id: 'archived', label: t('prj.list.archived'), icon: 'folder' } as const,
     ...(found.q !== '' && !saved && found.error === null ? [{ id: 'save', label: t('prj.filter.save'), icon: 'bookmark' } as const] : []),
     ...(saved?.mine
       ? [
@@ -79,6 +74,7 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
         <Spacer />
         <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => void choose(id)} />
       </Row>
+      {found.q.length > FITTING ? <Text tone="muted">{found.q.slice(0, 500)}</Text> : null}
       {hints.length > 0 ? (
         <Row gap={1} wrap>
           {hints.map((hint) => <Button key={hint.text} variant="outlined" onPress={() => setTyped({ base: found.q, text: hint.text })}>{hint.label}</Button>)}

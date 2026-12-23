@@ -45,11 +45,11 @@ pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
 
 const IN_SPRINT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "sprint" s ON s."id" = i."sprint_id"
-    WHERE i."project_id" = $1 AND t."level" > 0 AND s."state" = 'active'
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0 AND s."state" = 'active'
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
 const RECENT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" = $1 AND t."level" > 0
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0
       AND (i."resolved_at" IS NULL OR i."resolved_at" >= $2)
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
@@ -102,7 +102,7 @@ pub fn roadmap(project: i64) -> Result<Roadmap> {
     access::require(project, Level::Viewer)?;
     let epics = ids(acloud::db::statement(
         r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-           WHERE i."project_id" = $1 AND t."level" = 0
+           WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
            ORDER BY COALESCE(i."start_date", i."due_date", '9999'), i."rank", i."id" LIMIT 200"#,
     )
     .bind(project))?;

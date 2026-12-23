@@ -36,7 +36,7 @@ pub struct Gathered {
 }
 
 const EPICS: &str = r#"SELECT i."id", i."summary" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-  WHERE i."project_id" = $1 AND t."level" = 0
+  WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
   ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id" LIMIT 490"#;
 
 const VERSIONS: &str = r#"SELECT v."id", v."name" FROM "fix_version" v
@@ -48,11 +48,11 @@ const TOTALS: &str = r#"SELECT count(*), count(i."resolved_at"),
     cast(coalesce(sum(i."points") FILTER (WHERE i."resolved_at" IS NOT NULL), 0) AS double precision),
     count(*) FILTER (WHERE i."points" IS NULL AND i."resolved_at" IS NULL),
     count(*) FILTER (WHERE i."resolved_at" >= $4)
-  FROM "issue" i WHERE i."project_id" = $1 AND CASE WHEN $2 THEN i."parent_id" = $3
+  FROM "issue" i WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND CASE WHEN $2 THEN i."parent_id" = $3
     ELSE EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $3) END"#;
 
 const PART: &str = r#"SELECT i."id" FROM "issue" i
-  WHERE i."project_id" = $1 AND (i."resolved_at" IS NOT NULL) = $4 AND CASE WHEN $2 THEN i."parent_id" = $3
+  WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND (i."resolved_at" IS NOT NULL) = $4 AND CASE WHEN $2 THEN i."parent_id" = $3
     ELSE EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $3) END
   ORDER BY i."resolved_at" DESC, i."rank", i."id" LIMIT 200"#;
 

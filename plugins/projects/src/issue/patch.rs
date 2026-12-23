@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::history::Changes;
-use super::{Loaded, fields, load, watch};
+use super::{Loaded, archive, fields, load, watch};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::names::Names;
@@ -28,6 +28,7 @@ pub struct Patch {
     pub parent_id: Option<Option<i64>>,
     pub labels: Option<Vec<String>>,
     pub flagged: Option<bool>,
+    pub archived: Option<bool>,
     #[serde(deserialize_with = "nullable")]
     pub start_date: Option<Option<String>>,
     #[serde(deserialize_with = "nullable")]
@@ -231,6 +232,9 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
 }
 
 pub fn update(id: i64, patch: &Patch) -> Result<Loaded> {
+    if let Some(archived) = patch.archived {
+        return archive::set(id, archived);
+    }
     let mut loaded = load(id, Level::Member)?;
     apply(&mut loaded, patch)?;
     Ok(loaded)

@@ -25,7 +25,7 @@ test('every field the history can name has a name', () => {
   const written = Object.values(server).join('\n').matchAll(/(?:\.note|history::activity)\(\s*(?:[\w.]+(?:\(\))?,\s*)?"(\w+)"/g)
   const fields = [...new Set([...written].map((found) => found[1] ?? ''))]
   expect(fields.length).toBeGreaterThan(10)
-  expect(fields.filter((field) => !['created', 'flag'].includes(field) && !(`prj.activity.field.${field}` in en))).toEqual([])
+  expect(fields.filter((field) => !['created', 'flag', 'archive'].includes(field) && !(`prj.activity.field.${field}` in en))).toEqual([])
 })
 
 test('an issue has one name in German', () => {

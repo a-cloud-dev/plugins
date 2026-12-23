@@ -121,6 +121,7 @@ export const general: Texts = {
     type: ['Type', 'Typ'],
   },
   list: {
+    archived: ['Archived issues', 'Archivierte Vorgänge'],
     columns: ['Columns', 'Spalten'],
     empty: ['No issues found', 'Keine Vorgänge gefunden'],
     emptyBody: ['Change the filter or create a new issue.', 'Ändere den Filter oder erstelle einen neuen Vorgang.'],

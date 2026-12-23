@@ -1,4 +1,5 @@
-import { Button, Callout, DateField, Dialog, Form, Row, Select, Text, TextField, useState } from '@a-cloud/ui'
+import { Callout, DateField, Dialog, Form, Select, Text, TextField, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
 import { post } from './generated.ts'
 import { DAY_SECONDS, useText } from './model.ts'
@@ -41,10 +42,7 @@ function Start({ asked, running, path, back, onClose }: DialogProps) {
       <DateField label={t('prj.sprint.starts')} value={start} onChange={setStart} />
       <DateField label={t('prj.sprint.ends')} value={end} onChange={setEnd} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Row gap={2} align="end">
-        <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-        <Button type="submit" variant="filled" disabled={from === null || to === null || to < from || name.trim() === ''}>{t('prj.sprint.start')}</Button>
-      </Row>
+      <Buttons label={t('prj.sprint.start')} disabled={from === null || to === null || to < from || name.trim() === ''} onClose={onClose} />
     </Form>
   )
 }
@@ -62,10 +60,7 @@ function Complete({ asked, others, counts, path, back, onClose }: DialogProps) {
       <Text>{t('prj.sprint.completeSummary', counts)}</Text>
       <Select label={t('prj.sprint.moveOpen')} value={target} options={[{ value: '', label: t('prj.backlog.title') }, ...others.map((sprint) => ({ value: String(sprint.id), label: sprint.name }))]} onChange={setTarget} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Row gap={2} align="end">
-        <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-        <Button type="submit" variant="filled">{t('prj.sprint.complete')}</Button>
-      </Row>
+      <Buttons label={t('prj.sprint.complete')} onClose={onClose} />
     </Form>
   )
 }
@@ -85,10 +80,7 @@ function Edit({ asked, path, back, onClose }: DialogProps) {
       <TextField label={t('prj.sprint.name')} required maxLength={60} value={name} onChange={setName} />
       <TextField label={t('prj.sprint.goal')} multiline value={goal} onChange={setGoal} />
       <TextField label={t('prj.sprint.capacity')} value={capacity} onChange={setCapacity} />
-      <Row gap={2} align="end">
-        <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-        <Button type="submit" variant="filled" disabled={name.trim() === '' || Number.isNaN(room)}>{t('prj.save')}</Button>
-      </Row>
+      <Buttons label={t('prj.save')} disabled={name.trim() === '' || Number.isNaN(room)} onClose={onClose} />
     </Form>
   )
 }
@@ -103,10 +95,7 @@ function Remove({ asked, path, back, onClose }: DialogProps) {
     <>
       <Text>{t('prj.sprint.deleteHint')}</Text>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Row gap={2} align="end">
-        <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-        <Button variant="danger" onPress={() => void submit()}>{t('prj.sprint.delete')}</Button>
-      </Row>
+      <Buttons label={t('prj.sprint.delete')} danger onYes={() => void submit()} onClose={onClose} />
     </>
   )
 }

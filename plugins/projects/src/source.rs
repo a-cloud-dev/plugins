@@ -10,6 +10,7 @@ fn issues(after: Option<String>, limit: u32) -> Result<Batch> {
     let limit = limit.clamp(1, 100);
     let found = Issue::query()
         .filter(Issue::ID.gt(Id::from(after)))
+        .filter(Issue::ARCHIVED_AT.is_null())
         .order_by("id")
         .page(acloud::http::Page { offset: 0, limit })
         .all()?;

@@ -1,4 +1,5 @@
 import { Button, Callout, DateField, Dialog, Form, List, ListItem, Row, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useAct } from './act.ts'
 import { post, remove } from './generated.ts'
 import { dateOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
@@ -46,10 +47,7 @@ export function Worklog({ data, back, adding, onAdding }: PartProps) {
           <TextField label={t('prj.worklog.time')} required autoFocus value={draft.time} onChange={(time) => setDraft({ ...draft, time })} />
           <DateField label={t('prj.worklog.date')} value={draft.date} onChange={(date) => setDraft({ ...draft, date })} />
           <TextField label={t('prj.worklog.note')} value={draft.note} onChange={(note) => setDraft({ ...draft, note })} />
-          <Row gap={2} align="end">
-            <Button variant="text" onPress={() => onAdding(false)}>{t('prj.cancel')}</Button>
-            <Button type="submit" variant="filled" disabled={!minutes}>{t('prj.worklog.add')}</Button>
-          </Row>
+          <Buttons label={t('prj.worklog.add')} disabled={!minutes} onClose={() => onAdding(false)} />
         </Form>
       </Dialog>
     </Stack>

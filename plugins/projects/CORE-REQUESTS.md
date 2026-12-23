@@ -20,6 +20,7 @@ The page may have 100,000 bytes when compressed. Projects has 99,400 (SDK 34dc9c
 | One word mark that gets shorter, not drawn over the next one | In a narrow `Table` cell several `text` marks overlap, seen at 375 px. Key and summary are one text now. | `text` marks truncate, the last one takes the room |
 | A quiet second line in a cell, or `below` on a phone | The status needs its own column on a phone, so the summary has about 130 px. | `cells: [{ text, below }]` |
 | The open row in a `Table` | With the issue beside the list, nothing shows which row is open. `ListItem` has `selected`. | `Table current="id"` |
+| `SearchField` that takes the room | It is always 240 px wide, so a query like `status was "To Do" AND priority changed AFTER -30d` shows its last 20 letters. The page repeats a long query in full below the field. | `wide`, or the full line when it stands alone in a `Stack` |
 | Shift to check a range in a `Table` | Checking 30 issues takes 30 clicks or all of them. | in the host, no interface |
 | `Select` that shows its colour when closed | The status is the most used control of an issue and looks like any other choice. | keep `signal` on the closed control |
 | Same start for all values in `Property` | `Avatar` starts 8 px before a `Select`, a `TextField` 3 px after it. | in the host |

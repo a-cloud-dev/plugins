@@ -12,7 +12,7 @@ fn due() -> Result<Vec<(i64,)>> {
     let tomorrow = dates::date_text(dates::now() + dates::DAY);
     acloud::db::statement(
         r#"SELECT i."id" FROM "issue" i
-           WHERE i."assignee_id" IS NOT NULL AND i."resolved_at" IS NULL
+           WHERE i."assignee_id" IS NOT NULL AND i."resolved_at" IS NULL AND i."archived_at" IS NULL
              AND i."due_date" IS NOT NULL AND i."due_date" <= $1
              AND NOT EXISTS (SELECT 1 FROM "reminder" r WHERE r."issue_id" = i."id"
                AND r."user_id" = i."assignee_id" AND r."due_date" = i."due_date")

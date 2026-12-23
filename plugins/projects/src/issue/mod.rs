@@ -1,3 +1,4 @@
+pub mod archive;
 pub mod attach;
 pub mod bulk;
 pub mod catalogue;
@@ -28,6 +29,14 @@ pub struct Loaded {
 }
 
 pub fn load(id: i64, need: Level) -> Result<Loaded> {
+    let loaded = held(id, need)?;
+    if need >= Level::Member {
+        archive::refuse(&loaded.issue)?;
+    }
+    Ok(loaded)
+}
+
+pub fn held(id: i64, need: Level) -> Result<Loaded> {
     let issue = Issue::find(Id::from(id))?.ok_or_else(fail::not_found)?;
     let (project, _) = access::project(issue.project_id, need)?;
     Ok(Loaded { issue, project })

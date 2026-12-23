@@ -15,7 +15,7 @@ struct Running<'a> {
     visible: Visible,
 }
 
-const TARGETS: &str = r#"SELECT i."id" FROM "issue" i WHERE i."project_id" = $2 AND (
+const TARGETS: &str = r#"SELECT i."id" FROM "issue" i WHERE i."project_id" = $2 AND i."archived_at" IS NULL AND (
     ($3 = 'children' AND i."parent_id" = $1)
     OR ($3 = 'parent' AND i."id" = (SELECT c."parent_id" FROM "issue" c WHERE c."id" = $1))
     OR ($3 = 'linked' AND i."id" IN (
@@ -125,6 +125,9 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     let Some(issue) = Issue::find(Id::from(wanted.issue))? else {
         return Ok(());
     };
+    if issue.archived_at.is_some() {
+        return Ok(());
+    }
     let rules = Rule::query()
         .filter(Rule::PROJECT_ID.eq(issue.project_id))
         .filter(Rule::EVENT.eq(wanted.event.clone()))

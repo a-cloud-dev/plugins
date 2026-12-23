@@ -1,5 +1,5 @@
 {
-  "migration": 8,
+  "migration": 9,
   "floor": 5,
   "tables": [
     {
@@ -716,6 +716,14 @@
         },
         {
           "name": "flagged_at",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "archived_at",
           "type": "i64",
           "nullable": true,
           "unique": false,

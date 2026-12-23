@@ -170,7 +170,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         comments: comments::list(id, level)?,
         activity: activity(id)?,
         transitions: next_statuses(issue)?,
-        may_edit: level >= Level::Member,
+        may_edit: level >= Level::Member && issue.archived_at.is_none(),
         reporter_name,
     })
 }

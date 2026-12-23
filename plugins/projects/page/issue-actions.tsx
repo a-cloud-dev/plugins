@@ -1,4 +1,5 @@
-import { Button, Checkbox, Dialog, Form, Row, Select, Text, TextField, useCall, useState } from '@a-cloud/ui'
+import { Checkbox, Dialog, Form, Select, Text, TextField, useCall, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, patch, post } from './generated.ts'
@@ -29,16 +30,6 @@ function useMade(onClose: () => void) {
     void visit('get', issueAddress(key.replace(/-\d+$/, ''), key))
   }
   return { send, error, busy }
-}
-
-function Buttons({ label, disabled, onClose }: { label: string; disabled: boolean; onClose: () => void }) {
-  const t = useText()
-  return (
-    <Row gap={2} align="end">
-      <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-      <Button type="submit" variant="filled" disabled={disabled}>{label}</Button>
-    </Row>
-  )
 }
 
 function Clone({ data, onClose }: ActionProps) {

@@ -74,7 +74,7 @@ export type IssueRow = {
   parentSummary: string | null
   labels: string[]
   sprintId: number | null
-  resolved: boolean; flagged: boolean
+  resolved: boolean; flagged: boolean; archived: boolean
   createdAt: number
   updatedAt: number
 }

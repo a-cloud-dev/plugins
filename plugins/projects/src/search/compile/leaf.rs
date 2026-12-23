@@ -291,6 +291,7 @@ impl Leaf<'_> {
             Field::Description => "description",
             Field::Watcher => "watcher",
             Field::Flagged => "flagged",
+            Field::Archived => "archived",
             _ => {
                 return Err(unfit(
                     "this field is never empty",

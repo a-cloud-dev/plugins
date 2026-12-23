@@ -2,6 +2,8 @@ import type { Texts } from './texts.ts'
 
 export const issue: Texts = {
   activity: {
+    archived: ['archived this issue', 'hat diesen Vorgang archiviert'],
+    restored: ['restored this issue', 'hat diesen Vorgang wiederhergestellt'],
     '': ['Activity', 'Aktivität'],
     attached: ['attached {file}', 'hat {file} angehängt'],
     changed: ['changed {field} from {from} to {to}', 'hat {field} von {from} auf {to} geändert'],
@@ -80,6 +82,10 @@ export const issue: Texts = {
     versions: ['Fix versions', 'Zielversionen'],
   },
   issue: {
+    archive: ['Archive', 'Archivieren'],
+    restore: ['Restore', 'Wiederherstellen'],
+    isArchived: ['This issue is archived. It is not on boards or in searches and cannot be changed.', 'Dieser Vorgang ist archiviert. Er erscheint nicht auf Boards und in Suchen und lässt sich nicht ändern.'],
+    archiveHint: ['Archived issues leave boards, backlog and searches. They can be restored.', 'Archivierte Vorgänge verlassen Boards, Backlog und Suchen. Sie lassen sich wiederherstellen.'],
     another: ['Create another', 'Weiteren erstellen'],
     assign: ['Assign to someone', 'Jemandem zuweisen'],
     assignMe: ['Assign to me', 'Mir zuweisen'],

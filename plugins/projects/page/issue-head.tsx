@@ -1,4 +1,5 @@
-import { Button, Callout, Dialog, Icon, Menu, Row, Stack, StatusChip, Tag, Text, Toast, useState } from '@a-cloud/ui'
+import { Callout, Dialog, Icon, Menu, Row, Stack, StatusChip, Tag, Text, Toast, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
@@ -29,13 +30,15 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
       ...(level === 2 ? [] : [{ id: 'relocate', label: t('prj.issue.relocate'), icon: 'folder' } as const]),
       ...(level === 0 ? [] : [{ id: 'convert', label: t(level === 2 ? 'prj.issue.toIssue' : 'prj.issue.toSubtask'), icon: 'subtask' } as const]),
     ] : []),
-    ...(project.role >= ROLE.admin ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true, separator: true } as const] : []),
+    ...(project.role >= ROLE.admin && !project.archived ? [{ id: 'archive', label: t(detail.issue.archived ? 'prj.issue.restore' : 'prj.issue.archive'), icon: 'folder', separator: true } as const] : []),
+    ...(project.role >= ROLE.admin ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true } as const] : []),
   ]
   const choose = (id: string) => {
     if (id === 'watch') void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })
     if (id === 'vote') void act('put', put(`/issues/${detail.issue.id}/vote`), { voted: !detail.voted, back })
     if (id === 'clone' || id === 'relocate' || id === 'convert') setDoing(id)
     if (id === 'flag') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { flagged: !detail.issue.flagged }, back })
+    if (id === 'archive') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { archived: !detail.issue.archived }, back })
     if (id === 'copy') setCopied(copied + 1)
     if (id === 'open') void visit('get', get(page))
     if (id === 'delete') setAsking(true)
@@ -54,14 +57,12 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
           <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
         </Row>
       </Row>
+      {detail.issue.archived ? <Callout>{t('prj.issue.isArchived')}</Callout> : null}
       {copied > 0 ? <Toast key={copied} message={t('prj.issue.linkCopied')} /> : null}
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <IssueActions key={doing ?? 'none'} doing={doing} data={data} projects={projects} back={back} onClose={() => setDoing(null)} />
       <Dialog title={`${t('prj.delete')}: ${detail.issue.key}`} open={asking} onClose={() => setAsking(false)}>
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={() => setAsking(false)}>{t('prj.cancel')}</Button>
-          <Button variant="danger" onPress={() => { setAsking(false); void visit('delete', remove(`/issues/${detail.issue.id}`), { back: closed }) }}>{t('prj.delete')}</Button>
-        </Row>
+        <Buttons label={t('prj.delete')} danger onYes={() => { setAsking(false); void visit('delete', remove(`/issues/${detail.issue.id}`), { back: closed }) }} onClose={() => setAsking(false)} />
       </Dialog>
     </Stack>
   )

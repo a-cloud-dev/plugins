@@ -119,7 +119,12 @@ fn call(sprint: &mut Sprint, name: String) -> Result<()> {
 
 fn tell_rules(sprint: &Sprint, event: &str) -> Result<()> {
     let id = sprint.id.get();
-    let held = || Issue::query().filter(Issue::SPRINT_ID.eq(id)).all();
+    let held = || {
+        Issue::query()
+            .filter(Issue::SPRINT_ID.eq(id))
+            .filter(Issue::ARCHIVED_AT.is_null())
+            .all()
+    };
     rules::queue_many(sprint.project_id, event, held)
 }
 
@@ -135,7 +140,9 @@ pub fn rename(id: i64, wanted: &Renaming) -> Result<SprintView> {
 }
 
 fn points(sprint: i64, resolved_only: bool) -> Result<f64> {
-    let query = Issue::query().filter(Issue::SPRINT_ID.eq(sprint));
+    let query = Issue::query()
+        .filter(Issue::SPRINT_ID.eq(sprint))
+        .filter(Issue::ARCHIVED_AT.is_null());
     let found = if resolved_only {
         query.filter(Issue::RESOLVED_AT.is_not_null()).all()?
     } else {
@@ -158,7 +165,12 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
             "Das Ende muss nach dem Beginn liegen.",
         ));
     }
-    if Issue::query().filter(Issue::SPRINT_ID.eq(id)).count()? == 0 {
+    if Issue::query()
+        .filter(Issue::SPRINT_ID.eq(id))
+        .filter(Issue::ARCHIVED_AT.is_null())
+        .count()?
+        == 0
+    {
         return Err(fail::invalid(
             "Put issues into the sprint before you start it.",
             "Bitte zuerst Vorgänge in den Sprint legen.",
@@ -184,6 +196,7 @@ fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
     let open = Issue::query()
         .filter(Issue::SPRINT_ID.eq(sprint))
         .filter(Issue::RESOLVED_AT.is_null())
+        .filter(Issue::ARCHIVED_AT.is_null())
         .all()?;
     for mut issue in open {
         issue.sprint_id = to;

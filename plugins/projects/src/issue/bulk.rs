@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use super::movement::{self, MoveTo};
 use super::patch::{self, Patch};
-use super::{load, rows};
+use super::{archive, held, load, rows};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::tables::Issue;
@@ -30,7 +30,7 @@ pub struct BulkResult {
 }
 
 pub fn delete(id: i64) -> Result<()> {
-    let loaded = load(id, Level::Admin)?;
+    let loaded = held(id, Level::Admin)?;
     signals::issue_removed(&loaded.issue)?;
     acloud::db::statement(r#"UPDATE "issue" SET "parent_id" = NULL WHERE "parent_id" = $1"#)
         .bind(id)
@@ -42,6 +42,9 @@ pub fn delete(id: i64) -> Result<()> {
 fn one(id: i64, bulk: &Bulk) -> Result<()> {
     if bulk.delete {
         return delete(id);
+    }
+    if let Some(archived) = bulk.patch.as_ref().and_then(|patch| patch.archived) {
+        return archive::set(id, archived).map(drop);
     }
     let mut loaded = load(id, Level::Member)?;
     if let Some(wanted) = &bulk.patch {

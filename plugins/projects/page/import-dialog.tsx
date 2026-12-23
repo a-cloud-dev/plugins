@@ -1,4 +1,5 @@
 import { Button, Dialog, FileField, Form, List, ListItem, Row, Section, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
@@ -51,10 +52,7 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
       ) : (
         <Form error={error} onSubmit={() => void submit()}>
           <FileField label={t('prj.import.file')} accept=".csv,text/csv" onChange={(picked) => setFiles(picked.map((file) => file.id))} />
-          <Row gap={2} align="end">
-            <Button variant="text" onPress={close}>{t('prj.cancel')}</Button>
-            <Button type="submit" variant="filled" disabled={busy || files.length === 0}>{t('prj.import.action')}</Button>
-          </Row>
+          <Buttons label={t('prj.import.action')} disabled={busy || files.length === 0} onClose={close} />
         </Form>
       )}
     </Dialog>

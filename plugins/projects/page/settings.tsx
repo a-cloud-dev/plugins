@@ -1,4 +1,5 @@
-import { Button, Callout, Dialog, Row, Section, Select, Stack, Tabs, Text, TextField, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Dialog, Row, Section, Select, Stack, Tabs, TextField, useRemember, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post, put, remove } from './generated.ts'
@@ -61,10 +62,7 @@ function Details({ project, people, send }: SettingsProps) {
       </Section>
       <Dialog title={`${t('prj.project.delete')}: ${project.name}`} description={t('prj.project.deleteHint', { key: project.key })} open={asking} onClose={() => setAsking(false)}>
         <TextField label={t('prj.project.key')} value={typed} onChange={setTyped} />
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={() => setAsking(false)}>{t('prj.cancel')}</Button>
-          <Button variant="danger" disabled={typed.trim().toUpperCase() !== project.key} onPress={() => void visit('delete', remove(`/projects/${project.key}`))}>{t('prj.project.delete')}</Button>
-        </Row>
+        <Buttons label={t('prj.project.delete')} disabled={typed.trim().toUpperCase() !== project.key} danger onYes={() => void visit('delete', remove(`/projects/${project.key}`))} onClose={() => setAsking(false)} />
       </Dialog>
     </Stack>
   )

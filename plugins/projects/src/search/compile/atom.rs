@@ -48,6 +48,7 @@ pub struct Clause {
     texts: Vec<(bool, String)>,
     pub also: Vec<Clause>,
     pub impossible: bool,
+    pub settled: bool,
 }
 
 fn holds_many(slot: Slot) -> bool {
@@ -132,6 +133,7 @@ impl Clause {
             "like": self.likes,
             "unlike": self.unlikes,
             "text": self.texts,
+            "all": self.settled,
         })
     }
 }

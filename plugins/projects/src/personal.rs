@@ -20,7 +20,7 @@ pub struct Work {
 pub fn assigned_ids(visible: &Visible, offset: usize, limit: usize) -> Result<Vec<i64>> {
     ids(acloud::db::statement(
         r#"SELECT i."id" FROM "issue" i
-           WHERE i."assignee_id" = $2 AND i."resolved_at" IS NULL
+           WHERE i."assignee_id" = $2 AND i."resolved_at" IS NULL AND i."archived_at" IS NULL
              AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
            ORDER BY i."priority" DESC, i."due_date" ASC NULLS LAST, i."updated_at" DESC, i."id" DESC
            LIMIT $3 OFFSET $4"#,
@@ -34,7 +34,7 @@ pub fn assigned_ids(visible: &Visible, offset: usize, limit: usize) -> Result<Ve
 fn recent_ids(visible: &Visible) -> Result<Vec<i64>> {
     ids(acloud::db::statement(
         r#"SELECT v."issue_id" FROM "issue_view" v JOIN "issue" i ON i."id" = v."issue_id"
-           WHERE v."user_id" = $2
+           WHERE v."user_id" = $2 AND i."archived_at" IS NULL
              AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
            ORDER BY v."viewed_at" DESC, v."id" DESC LIMIT $3"#,
     )

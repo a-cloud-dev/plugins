@@ -1,4 +1,5 @@
-import { Button, Callout, DateField, Dialog, Empty, Form, List, ListItem, Row, Spacer, Switch, Text, TextField, useState, type Mark } from '@a-cloud/ui'
+import { Button, Callout, DateField, Dialog, Empty, Form, List, ListItem, Row, Spacer, Switch, TextField, useState, type Mark } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -26,10 +27,7 @@ function ReleaseDialog({ release, error, onSave, onClose }: { release: Release |
         <DateField label={t('prj.release.start')} value={draft.startDate} onChange={(startDate) => set({ startDate })} />
         <DateField label={t('prj.release.date')} value={draft.releaseDate} onChange={(releaseDate) => set({ releaseDate })} />
         <TextField label={t('prj.release.description')} multiline maxLength={1000} value={draft.description} onChange={(description) => set({ description })} />
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={draft.name.trim() === ''}>{t('prj.save')}</Button>
-        </Row>
+        <Buttons label={t('prj.save')} disabled={draft.name.trim() === ''} onClose={onClose} />
       </Form>
     </Dialog>
   )
@@ -94,10 +92,7 @@ export function ProjectReleases({ frame, project, releases }: { frame: Frame; pr
       )}
       {editing ? <ReleaseDialog release={editing.release} error={error} onSave={change} onClose={() => setEditing(null)} /> : null}
       <Dialog title={`${t('prj.delete')}: ${dropping?.name ?? ''}`} description={t('prj.release.deleteHint')} open={dropping !== null} onClose={() => setDropping(null)}>
-        <Row gap={2} align="end">
-          <Button variant="text" onPress={() => setDropping(null)}>{t('prj.cancel')}</Button>
-          <Button variant="danger" onPress={() => { if (dropping) void change({ action: 'deleteVersion', id: dropping.id }); setDropping(null) }}>{t('prj.delete')}</Button>
-        </Row>
+        <Buttons label={t('prj.delete')} danger onYes={() => { if (dropping) void change({ action: 'deleteVersion', id: dropping.id }); setDropping(null) }} onClose={() => setDropping(null)} />
       </Dialog>
     </Shell>
   )

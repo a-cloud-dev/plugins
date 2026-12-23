@@ -32,7 +32,7 @@ pub fn epic_progress(project: i64) -> Result<Vec<EpicProgress>> {
         r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
            JOIN "issue" e ON e."id" = i."parent_id"
            JOIN "issue_type" t ON t."id" = e."type_id"
-           WHERE i."project_id" = $1 AND t."level" = 0
+           WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
            GROUP BY i."parent_id" ORDER BY i."parent_id""#,
     )
     .bind(project)
@@ -52,7 +52,7 @@ pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
     let counted: Vec<(i64, i64, i64)> = acloud::db::statement(
         r#"SELECT v."version_id", count(*), count(i."resolved_at") FROM "issue_version" v
            JOIN "issue" i ON i."id" = v."issue_id"
-           WHERE i."project_id" = $1 GROUP BY v."version_id""#,
+           WHERE i."project_id" = $1 AND i."archived_at" IS NULL GROUP BY v."version_id""#,
     )
     .bind(project)
     .rows()?;

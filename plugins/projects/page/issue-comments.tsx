@@ -44,8 +44,8 @@ export function Comments(props: IssueProps) {
   return (
     <Stack gap={3}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      {project.role >= ROLE.member ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
-      {project.role >= ROLE.member ? (
+      {detail.mayEdit ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
+      {detail.mayEdit ? (
         <Row gap={2}>
           <Select compact label={t('prj.comment.audience')} value={audience} options={audiences.map((value) => ({ value, label: t(`prj.comment.only.${value}`) }))} onChange={setAudience} />
         </Row>
@@ -72,6 +72,7 @@ function told(entry: PanelData['detail']['activity'][number], t: Translate): str
   const { field, oldValue: from, newValue: to } = entry
   if (field === 'created') return t('prj.activity.created')
   if (field === 'attachment') return to ? t('prj.activity.attached', { file: to }) : t('prj.activity.detached', { file: from ?? '' })
+  if (field === 'archive') return t(to ? 'prj.activity.archived' : 'prj.activity.restored')
   if (field === 'flag') return t(to ? 'prj.activity.flagged' : 'prj.activity.unflagged')
   if (field === 'link') return t(to ? 'prj.activity.linked' : 'prj.activity.unlinked', { link: linkText(to ?? from ?? '', t) })
   const name = fieldName(field, t)

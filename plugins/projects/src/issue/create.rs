@@ -126,6 +126,7 @@ fn assembled(
         updated_at: now,
         resolved_at: done.then_some(now),
         flagged_at: None,
+        archived_at: None,
     };
     Ok(new)
 }

@@ -1,4 +1,4 @@
-import { Avatar, Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
+import { Avatar, Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'

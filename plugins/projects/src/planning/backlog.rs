@@ -38,20 +38,20 @@ pub struct Backlog {
 
 const IN_SPRINTS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "sprint" s ON s."id" = i."sprint_id"
-    WHERE i."project_id" = $1 AND t."level" > 0
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0
       AND (i."resolved_at" IS NULL OR s."state" = 'active')
       AND ($2 = 0 OR EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $2))
     ORDER BY i."rank", i."id" LIMIT 1000"#;
 
 const EPICS: &str = r#"SELECT i."id", i."summary" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" = $1 AND t."level" = 0
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
     ORDER BY i."rank", i."id" LIMIT 500"#;
 
 const WAITING: &str = r#"SELECT i."id", count(*) OVER (),
       cast(COALESCE(sum(i."points") OVER (), 0) AS double precision)
     FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "project" p ON p."id" = i."project_id"
-    WHERE i."project_id" = $1 AND t."level" > 0 AND i."resolved_at" IS NULL
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0 AND i."resolved_at" IS NULL
       AND i."sprint_id" IS NULL
       AND ($2 = '' OR i."summary" ILIKE $2 OR lower(concat(p."key", '-', i."number")) LIKE $2)
       AND ($3 = '' OR i."assignee_id" = $3)

@@ -18,7 +18,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Clone, move to another project, convert to a subtask and back | 2 | done | `tests/relocation.rs`, B |
 | History with old and new value | 2 | done | `tests/domain.rs`, B |
 | Flag an issue | 2 | done | `tests/workflow.rs`; mark on card, row and page, query `flagged is not empty` |
-| Archive an issue | 1 | missing | stage 3 |
+| Archive an issue | 1 | done | `tests/archive.rs`, B: with its subtasks, by administrators, one or many; leaves boards, backlog, reports of open work and searches; can be read and restored; found with `archived is not empty` |
 | Board: columns, limits, swimlanes, card fields, quick filters | 3 | done | `tests/boards.rs`, B |
 | Several boards, boards over projects | 2 | done | `tests/boards.rs`, B |
 | Card colours, days in column | 1 | missing | core |

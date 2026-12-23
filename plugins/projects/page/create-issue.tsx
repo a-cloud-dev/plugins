@@ -1,4 +1,5 @@
 import { Button, Checkbox, Dialog, Form, Row, Select, TextField, Toast, useCall, useEffect, useRemember, useState } from '@a-cloud/ui'
+import { Buttons } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { get, post } from './generated.ts'
 import { PRIORITIES, ROLE, useText } from './model.ts'
@@ -117,11 +118,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
           <Select label={t('prj.field.priority')} value={draft.priority} options={PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))} onChange={(value) => change({ priority: value })} />
           <Select label={t('prj.field.assignee')} search value={draft.assignee} options={[{ value: '', label: t('prj.unassigned') }, ...people.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } as const }))]} onChange={(assignee) => change({ assignee })} />
           {chosen?.layout ? <Needed layout={chosen.layout} catalogue={options} people={people} extra={draft.extra} onChange={(extra) => change({ extra })} /> : null}
-          <Row gap={2} align="end">
-            <Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} />
-            <Button variant="text" onPress={close}>{t('prj.cancel')}</Button>
-            <Button type="submit" variant="filled" disabled={busy || !chosen}>{t('prj.create')}</Button>
-          </Row>
+          <Buttons label={t('prj.create')} disabled={busy || !chosen} onClose={close}><Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} /></Buttons>
         </Form>
       </Dialog>
     </>
