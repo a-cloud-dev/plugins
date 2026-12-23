@@ -14,3 +14,17 @@ Tried in a browser on a fresh server: project, issues, backlog, sprint created a
 10. Example data: a new project could offer one, so that board, roadmap and reports show what they can do.
 
 SCORECARD.md and CORE-REQUESTS.md are missing in the branch; the wiki's `CORE-REQUESTS.md` is a good example of how to write them. Then the scope of `agents/projects.md`.
+
+## Round 2: tried at 8195104 on a.cloud 49d1ecae, 2026-12-23
+
+Runs without a single error in the browser. Backlog, sprints, releases and the head of a project already feel like Jira. Now the places where the yardstick is still clearly better, worst first:
+
+1. **Reports are tables.** A burndown must be a `Chart`: remaining as steps, ideal as a dashed line, today marked, exact values on hover. The numbers of "Ideal" are cut off ("1…"). Do the same for burnup, velocity, control chart, cumulative flow and the gadgets of the dashboard.
+2. **The backlog wastes a line per sprint.** "Complete sprint" and the menu stand alone under the title; put them into `Section actions`, beside name, dates and points. Workload per person belongs there too, as small avatars with numbers. Epics as a panel on the left that can be folded, as in Jira.
+3. **Moving issues.** The rocket on each row is not understood by anyone. Drag rows between sprints with the lists that can be dragged now, keep the menu for the keyboard.
+4. **Roadmap** with `Timeline`: bars per epic, folding, dependencies, moving and resizing.
+5. "From Projects" at the top right says nothing to a user. If it comes from the host, write it to CORE-REQUESTS.md.
+6. "Parent" as a coloured tag of the epic, not as plain cut text; the summary may use the room.
+
+After that update the score card and go on with its worst line. Mark every one of these with a picture before and after.
+

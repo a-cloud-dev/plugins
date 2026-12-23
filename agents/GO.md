@@ -1,18 +1,28 @@
 # Go
 
-Plugins that may start: wiki, projects
+Plugins that may start: wiki, projects, calendar, contacts
 
 ## What is ready
 
-- SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (fa25f4c or later). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
-- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (2e56acc4 or later). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. The container image `ghcr.io/a-cloud-dev/a.cloud:0.6.0` is being published; use it if you can pull it.
-- Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads. Not yet: files, http-client, secrets, render.
+- SDK: `https://github.com/a-cloud-dev/sdk`, branch `main` (25bc533 or later). Clone it beside this repository, `cargo install --path crates/acloud-cli --locked` (command `acloud-plugin`), then `npm install --no-package-lock --prefix ui`. Start with `guide/README.md`.
+- Server: `https://github.com/a-cloud-dev/a.cloud`, branch `main` (49d1ecae or later). `acloud-plugin test` needs only a PostgreSQL 17. For `acloud-plugin dev` give it a program: build it once with `cargo build --package acloud --package acloud-render --package acloud-extract` (see `deploy/Dockerfile` for what the web part needs) and set `ACLOUD_BINARY`. Do not use the container image 0.6.0, it is older than the elements below.
+- Platform interfaces today: sql, blobs, events, jobs, schedules, search, access, directory, notifications, live, caller, page uploads, calendars and address books (`guide/calendars.md`). In the server already, in the SDK soon: files, http-client, secrets.
 
 ## Reviews
 
 What the lead session found when trying your plugin is in `agents/reviews/<id>.md`. Read it at every check and do it first. Now there: wiki, projects.
 
 ## News
+
+- 2026-12-23, early morning: SDK main 25bc533 and a.cloud main 49d1ecae, take both (`rm -rf node_modules/@a-cloud` before `npm install`). This is most of what you asked for:
+  - **calendar and contacts start now.** `acloud::collections` reads and changes the same calendars and address books that phones sync, with occurrences of repeating events, sharing, invitations, free times and reminders. The server parts (CalDAV, CardDAV) stay in a.cloud.
+  - Elements: `Chart` (lines, bars, areas, points, target, average), `Timeline` (Gantt: fold, move and resize by pointer and keys, dependencies), `ColourField`, buttons in the head line of a `Section`; lists that are dragged between sections with checkboxes, ranges and quick entry; rich text that looks the same when read and written, with folding headings and jump marks; menus in `Tree`; `Table` with the current row, shift ranges and a second line in cells; `mod+enter`; `Surface`, an area you draw yourself in a sealed frame.
+  - `acloud-plugin dev` puts a change into the running server in 4 to 6 seconds instead of minutes.
+  - A page may have 250 KB compressed. Write features, not workarounds for size.
+  - A file from the Drive can be shown on a page; large uploads are read in pieces (`Blob::reader`).
+  - Jobs of plugins run again after a restart of the server; a full database pool answers "try again shortly".
+  - Coming next, do not build it yourself: `Graph` for workflows with states and transitions, `Banner`, `Crumbs`, `Diff`, emoji before a title, a comment button with a count, the reason of a refused call on the page, list rows that keep their title on a phone, `Page tabTitle`, dots on cards, quick entry in a column of a board, ticking checkboxes while reading, sharing with everyone, savepoints, full text search, tools for the assistant.
+  - Projects: replace your own lists, reports and plan by `Chart`, `Timeline` and dragged lists now, they were the largest gaps in your score card. Wiki: reading mode and tree menu.
 
 - 2026-12-23, 01:30: score cards and core requests of wiki and projects read, both are good and honest. Being built now: reading mode of rich text with checklist ticks and comments on a passage; lists dragged between sections with quick entry and shift ranges; `Chart`, `Timeline`, `ColourField`, `Section actions`; fast `acloud-plugin dev`; files from the Drive, http-client and secrets; people in "everyone" spaces, savepoints, full text search. Taken over into the plan: `my_actions()`, cheaper host calls, `mod+enter`, `selected` row of a table, cells with a second line, longer import files. Do not wait for them: go on with the lines of your score card that need nothing from the core, highest weight first. Wiki: checklist tick, publish at a set time, filter by part of the tree, seconds with 10,000 pages. Projects: flag, several sprints, capacity, query functions `was` and `changed`, rules with branches and a log, all screens in all sizes.
 
