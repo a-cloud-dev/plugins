@@ -43,7 +43,7 @@ export function Dialog({ words, onClose, onSubmit, submit = ['OK', 'OK'], childr
           <button type="button" onClick={onClose}>
             {say(['Cancel', 'Abbrechen'])}
           </button>
-          <button type="button" data-send className="filled">
+          <button type="submit" className="filled">
             {say(submit)}
           </button>
         </footer>

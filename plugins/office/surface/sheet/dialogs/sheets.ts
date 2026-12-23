@@ -163,7 +163,7 @@ const statistics: Make = async (model) => {
 const goTo: Make = async (model) => {
   const list = await model.session.ask<{ names?: (string | { name: string })[]; recent?: string[] }>('edit.goTo', { list: true })
   const names = (list?.names ?? []).map((name) => (typeof name === 'string' ? name : name.name))
-  return { words: ['Go to', 'Gehe zu'], submit: ['Go', 'Los'], start: { reference: '' }, fields: [text('reference', ['Cell, range or name', 'Zelle, Bereich oder Name'], { suggestions: [...names, ...(list?.recent ?? [])], hint: ['B5 or Sheet2!A1:C3', 'B5 oder Tabelle2!A1:C3'] })], done: ({ reference }) => send(model, 'edit.goTo', { reference, record: true }) }
+  return { words: ['Go to', 'Gehe zu'], submit: ['Go', 'Los'], start: { reference: '' }, fields: [text('reference', ['Cell, range or name', 'Zelle, Bereich oder Name'], { suggestions: [...names, ...(list?.recent ?? [])], hint: ['B5 or Sheet2!A1:C3', 'B5 oder Tabelle2!A1:C3'] })], done: async ({ reference }) => (String(reference).trim() ? send(model, 'edit.goTo', { reference, record: true }) : '') }
 }
 
 const KINDS: Choices = [

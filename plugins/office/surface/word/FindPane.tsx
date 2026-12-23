@@ -57,7 +57,7 @@ export function FindPane({ session, replacing, readOnly, onReplacing, onClose }:
           <button type="button" className="control small" aria-label={say(['Previous', 'Vorheriger Treffer'])} disabled={!count} onClick={() => void next(true)}>
             <ChevronUp size={16} aria-hidden />
           </button>
-          <button type="button" data-send className="control small" aria-label={say(['Next', 'Nächster Treffer'])} disabled={!count}>
+          <button type="submit" className="control small" aria-label={say(['Next', 'Nächster Treffer'])} disabled={!text || count === 0}>
             <ChevronDown size={16} aria-hidden />
           </button>
         </div>

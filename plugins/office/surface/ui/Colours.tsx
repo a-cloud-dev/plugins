@@ -59,7 +59,7 @@ export function Palette({ onChoose, none, value, themed }: Props) {
         }}
       >
         <input type="color" value={`#${recent}`} aria-label={say(['Own colour', 'Eigene Farbe'])} onChange={(event) => setRecent(event.currentTarget.value.slice(1).toUpperCase())} />
-        <button type="button" data-send>{say(['Use this colour', 'Diese Farbe nehmen'])}</button>
+        <button type="submit">{say(['Use this colour', 'Diese Farbe nehmen'])}</button>
       </Form>
     </div>
   )

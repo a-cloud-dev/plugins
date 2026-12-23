@@ -83,7 +83,7 @@ const equation: Make = (model, params) => {
     submit: held ? ['OK', 'OK'] : ['Insert', 'Einfügen'],
     start: { latex: held?.title ?? '' },
     fields: [{ key: 'latex', words: ['Equation', 'Formel'], type: 'own', draw: (value, onChange) => <Written session={model.session} value={value} onChange={onChange} /> }],
-    done: ({ latex }) => (held ? send(model, 'equation.edit', { id: held.id, latex }) : send(model, 'insert.equation', { latex })),
+    done: async ({ latex }) => (!String(latex).trim() ? '' : held ? send(model, 'equation.edit', { id: held.id, latex }) : send(model, 'insert.equation', { latex })),
   }
 }
 

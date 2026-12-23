@@ -83,7 +83,7 @@ const dataTable: Make = (model) => ({
   words: ['Data table', 'Datentabelle'],
   start: { range: selected(model), rowInput: '', columnInput: '' },
   fields: [text('range', ['Range with the values and the formula', 'Bereich mit Werten und Formel']), text('rowInput', ['Row input cell', 'Werte aus Zeile']), text('columnInput', ['Column input cell', 'Werte aus Spalte'])],
-  done: ({ range, rowInput, columnInput }) => send(model, 'data.dataTable', { range, ...(rowInput ? { rowInput } : {}), ...(columnInput ? { columnInput } : {}) }),
+  done: async ({ range, rowInput, columnInput }) => !rowInput && !columnInput ? '' : send(model, 'data.dataTable', { range, ...(rowInput ? { rowInput } : {}), ...(columnInput ? { columnInput } : {}) }),
 })
 
 const GOALS: Choices = [

@@ -7,7 +7,7 @@ const TYPES = { js: 'text/javascript', css: 'text/css', wasm: 'application/wasm'
 const KINDS = { docx: 'document', xlsx: 'sheet', pptx: 'slides' }
 const TOKENS = ':root{--background:#fff;--foreground:#1f1f1e;--sidebar:#fbfbfa;--muted:#f4f4f2;--muted-foreground:#6f6e69;--border:#e9e9e7;--primary:#5e6ad2;--primary-foreground:#fff;--ring:#5e6ad2}'
 
-export const FRAME = 'allow-scripts allow-modals'
+export const FRAME = 'allow-scripts allow-modals allow-forms'
 
 const outside = (query) => `<!doctype html><style>body{margin:0}iframe{border:0;width:100vw;height:100vh;display:block}</style><iframe sandbox="${FRAME}" src="/inside?${query}"></iframe>`
 

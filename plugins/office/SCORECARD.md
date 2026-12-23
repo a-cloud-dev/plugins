@@ -74,6 +74,10 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
 | Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
 
+Every window was opened once and confirmed by Enter and by click, 140 in all: it closes, or it says in words what is missing. Pictures at 768 of all three apps, empty and full, and of loading, a damaged file and one that could not be loaded.
+
+Quotation marks follow the language of the text in Word and of the person on slides: `quotes_follow_the_language_of_the_text`, `quotes_follow_the_language_of_the_person_when_the_text_names_none`. Enter right after a word goes to the first hit in all three apps.
+
 Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss, mailings, drawing, options, the inspection, an equation and the start page: `pictures/`.
 
 ## 2. Daily and weekly functions, documents
@@ -175,7 +179,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 - 17 of the files lie in `kit/office/samples` with their sources and are opened, saved and compared in every test run.
 - odp is no longer offered: the engine cannot read it. ods goes on as xlsx: `an_opendocument_workbook_is_read_and_goes_on_as_xlsx`.
 - A part of the file the engine does not know survives saving: `a_part_the_engine_does_not_know_survives_saving`.
-- A damaged file gives a message with a reason: `damaged_files_are_refused_with_a_reason`.
+- A damaged file is refused with a reason (`damaged_files_are_refused_with_a_reason`) and the page says so in plain words. A file that could not be loaded is not called damaged and can be tried again: `a file that could not be loaded is not called damaged and loads the second time`.
 - Dark: text and lines are lifted to 4.5 to 1 on the page and on filled cells, the file keeps its colours: `every_colour_can_be_read_on_a_dark_page_and_on_a_filled_cell`. View, White page switches it off.
 
 ## 4. Measured

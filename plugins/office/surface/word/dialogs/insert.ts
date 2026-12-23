@@ -39,7 +39,7 @@ const bookmark: Make = (model) => ({
   submit: ['Insert', 'Einfügen'],
   start: { name: '' },
   fields: [{ key: 'name', words: ['Name, without spaces', 'Name, ohne Leerzeichen'], type: 'text' }],
-  done: ({ name }) => send(model, 'insert.bookmark', { name: String(name).trim().replace(/\s+/g, '_') }),
+  done: async ({ name }) => (String(name).trim() ? send(model, 'insert.bookmark', { name: String(name).trim().replace(/\s+/g, '_') }) : ''),
 })
 
 const table: Make = (model) => ({

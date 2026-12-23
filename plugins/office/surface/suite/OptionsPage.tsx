@@ -26,7 +26,7 @@ function Entries({ options, session, entries, change }: { options: Options; sess
       <div className="swap new">
         <input value={from} aria-label={say(['Replace', 'Ersetzen'])} placeholder={say(['Replace', 'Ersetzen'])} onChange={(event) => setFrom(event.currentTarget.value)} />
         <input value={to} aria-label={say(['With', 'Durch'])} placeholder={say(['With', 'Durch'])} onChange={(event) => setTo(event.currentTarget.value)} />
-        <button type="button" data-send title={say(['Add', 'Hinzufügen'])} aria-label={say(['Add', 'Hinzufügen'])} disabled={!from.trim() || !to.trim()}>
+        <button type="submit" title={say(['Add', 'Hinzufügen'])} aria-label={say(['Add', 'Hinzufügen'])} disabled={!from.trim() || !to.trim()}>
           <Plus size={16} aria-hidden />
         </button>
       </div>

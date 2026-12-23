@@ -20,6 +20,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
   const [held, setHeld] = useState<Held<S>>({ step: 'loading', reason: null, opened: null })
   const bytes = useRef<ArrayBuffer | null>(null)
   const turn = useRef(0)
+  const unreached = () => setHeld({ step: 'unreached', reason: null, opened: null })
   const kept = async (session: S, name: string) => {
     const content = await session.engine.call<Uint8Array<ArrayBuffer>>('save', name)
     if (name === file.name) bytes.current = content.buffer
@@ -45,7 +46,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         return setHeld({ step: 'failed', reason, opened: null })
       }
       const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(session), settled: () => session.settled() }, file.writable)
-      running.crashed = () => void open(password)
+      running.crashed = () => void open(password).catch(unreached)
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
       let before = editsOf(session.store.get().view)
       session.onView((view) => {
@@ -60,7 +61,8 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
     },
     [start, surface, file.name, file.writable, requests, begin, prepare],
   )
-  useEffect(() => {
+  const load = useCallback(() => {
+    setHeld({ step: 'loading', reason: null, opened: null })
     const first = begin()
     first.engine.catch(() => undefined)
     surface
@@ -69,7 +71,8 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         bytes.current = content
         return open(undefined, first)
       })
-      .catch((cause: unknown) => setHeld({ step: 'failed', reason: cause instanceof Error ? cause.message : String(cause), opened: null }))
-  }, [])
-  return { ...held, tryPassword: (password: string) => void open(password) }
+      .catch(unreached)
+  }, [begin, open, surface])
+  useEffect(load, [])
+  return { ...held, again: load, tryPassword: (password: string) => void open(password).catch(unreached) }
 }

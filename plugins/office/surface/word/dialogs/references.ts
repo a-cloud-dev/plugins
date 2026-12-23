@@ -96,7 +96,7 @@ const indexEntry: Make = (model) => ({
     { key: 'subentry', words: ['Subentry', 'Untereintrag'], type: 'text' },
     { key: 'all', words: ['Mark everywhere', 'Überall festlegen'], type: 'check' },
   ],
-  done: ({ entry, subentry, all }) => send(model, 'references.markEntry', { ...(entry ? { entry } : {}), ...(subentry ? { subentry } : {}), all }),
+  done: async ({ entry, subentry, all }) => !entry && model.state.view.empty ? '' : send(model, 'references.markEntry', { ...(entry ? { entry } : {}), ...(subentry ? { subentry } : {}), all }),
 })
 
 type Counted = { pages: number; words: number; characters: number; charactersWithSpaces: number; paragraphs: number; lines: number }

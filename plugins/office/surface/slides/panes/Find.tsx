@@ -43,7 +43,10 @@ function useHits({ session, state }: Model) {
     const timer = setTimeout(() => void search().then(setHits), 160)
     return () => clearTimeout(timer)
   }, [text, options, session, revision])
-  useEffect(() => setAt(-1), [text, options])
+  useEffect(() => {
+    setAt(-1)
+    setHits(null)
+  }, [text, options])
   return { text, setText, options, setOptions, hits, at, setAt }
 }
 
@@ -59,6 +62,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
   const { session, readOnly, state, outline } = model
   const field = useRef<HTMLInputElement>(null)
   const { text, setText, options, setOptions, hits, at, setAt } = useHits(model)
+  const [waiting, setWaiting] = useState(false)
   const [replacement, setReplacement] = useState('')
   useEffect(() => void field.current?.focus(), [replacing])
   const go = (index: number) => {
@@ -67,7 +71,15 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
     setAt(index)
     void showHit(model, hit)
   }
-  const next = () => hits?.length && go((at + 1) % hits.length)
+  const next = () => {
+    if (hits?.length) return go((at + 1) % hits.length)
+    if (!hits && text) setWaiting(true)
+  }
+  useEffect(() => {
+    if (!waiting || !hits) return
+    setWaiting(false)
+    go(0)
+  }, [waiting, hits])
   const replace = async (all: boolean) => {
     const hit = hits?.[Math.max(0, at)]
     if (!hit) return
@@ -93,7 +105,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         ))}
         <div className="line">
           <output>{hits ? say([`${hits.length} found`, `${hits.length} gefunden`]) : ''}</output>
-          <button type="button" data-send disabled={!hits?.length}>
+          <button type="submit" disabled={!text || hits?.length === 0}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>

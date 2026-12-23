@@ -42,7 +42,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
   const { what, setWhat, options, setOptions, found, query } = useHits(model)
   const [replacement, setReplacement] = useState('')
   useEffect(() => field.current?.focus(), [replacing])
-  const next = () => what && void session.run('edit.find', query)
+  const next = () => what && void session.run('edit.find', query).then((hit) => hit === null && model.tell(['Nothing found.', 'Nichts gefunden.']))
   const replace = async (all: boolean) => {
     const done = (await session.run('edit.replace', { ...query, with: replacement, all })) as { replaced: number } | undefined
     if (done && all) model.tell([`${done.replaced} replaced.`, `${done.replaced} ersetzt.`])
@@ -77,7 +77,7 @@ export function Find({ model, replacing, onReplacing, onClose }: Props) {
         ))}
         <div className="line">
           <output>{found ? say([`${found.count} found`, `${found.count} gefunden`]) : ''}</output>
-          <button type="button" data-send disabled={!found?.count}>
+          <button type="submit" disabled={!what || found?.count === 0}>
             {say(['Next', 'Weitersuchen'])}
           </button>
         </div>

@@ -1,8 +1,8 @@
 # Status
 
-**Now:** the newest pair, SDK `8e4924b` and server `7d7c1397`. New: File, Options with AutoCorrect kept for each person; document inspector and the true author in Word; one icon sheet for all three; equations in Excel. Mended: AutoCorrect did not work for fast typing in Word and PowerPoint; keys went into the document behind the File page after a window; a chosen object stayed chosen after going to another cell. The windows are tried in the sealed frame by click and by Enter: `tests/browser/windows.mjs`, 8 of 8.
+**Now:** server `a2f98fe7`, SDK `8e4924b`. The detour for windows is out, they are real forms again; all 140 were opened and confirmed by Enter and by click. Enter in Find jumps to the hit at once, in all three apps. New: Options with AutoCorrect for each person, document inspector, one icon sheet, equations in Excel, German quotation marks. Mended: AutoCorrect with fast typing, a window that stayed open without a word when a field was empty, a file that could not be loaded was called damaged.
 
-**Next:** page layout view in Excel; German quotation marks on slides; styles pane in Word; pictures at 768 and of loading, error and empty.
+**Next:** page layout view in Excel; styles pane in Word; a second person and taken rights in more tests; the listing.
 
 **Waits for:** the folder of a recent file (CORE-REQUESTS 11).
 

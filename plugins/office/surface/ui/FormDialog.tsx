@@ -102,6 +102,8 @@ function Row({ field, children }: { field: Field; children: ReactNode }) {
   )
 }
 
+const WRITTEN = 'input:not([type=checkbox], [type=radio]), textarea'
+
 export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => void }) {
   const say = useWords()
   const [values, setValues] = useState(spec.start)
@@ -109,8 +111,11 @@ export function FormDialog({ spec, onClose }: { spec: FormSpec; onClose: () => v
   const [error, setError] = useState<string | null>(null)
   const submit = async () => {
     const reason = await spec.done(values, changed)
-    if (reason) setError(reason)
-    else if (reason !== '') onClose()
+    if (reason) return setError(reason)
+    if (reason !== '') return onClose()
+    setError(say(['Something is still missing here.', 'Hier fehlt noch eine Angabe.']))
+    const fields = [...(document.activeElement?.closest('dialog')?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(WRITTEN) ?? [])]
+    fields.find((field) => !field.value.trim())?.focus()
   }
   return (
     <Dialog words={spec.words} submit={spec.submit} onClose={onClose} onSubmit={() => void submit()} error={error}>

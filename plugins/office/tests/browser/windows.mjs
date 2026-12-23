@@ -100,3 +100,33 @@ test('own replacements hold however fast someone types', async () => {
   assert.deepEqual(at.refused, [])
   await at.page.close()
 })
+
+for (const [file, drawn, word] of [
+  ['report-de.docx', '.sheet', 'Pilot'],
+  ['pitch-de.pptx', '.overlay', 'Problem'],
+  ['budget-de.xlsx', '.cells canvas', 'Transport'],
+]) {
+  test(`Enter right after the word goes to the first hit in ${file}`, async () => {
+    const at = await opened(file, drawn)
+    await at.page.keyboard.press('Control+f')
+    await at.frame.getByRole('searchbox', { name: 'Suchen nach' }).waitFor()
+    await at.page.keyboard.type(word)
+    await at.page.keyboard.press('Enter')
+    if (file.endsWith('docx')) await at.frame.locator('.status', { hasText: /1 von \d+ Wörtern/ }).waitFor()
+    if (file.endsWith('pptx')) await at.frame.locator('.status', { hasText: 'Folie 2 von 6' }).waitFor()
+    if (file.endsWith('xlsx')) await at.frame.locator('.formula-bar input[value="A6"]').waitFor()
+    await at.page.close()
+  })
+}
+
+test('a file that could not be loaded is not called damaged and loads the second time', async () => {
+  const page = await browser.newPage()
+  page.setDefaultTimeout(8000)
+  await page.route('**/templates/blank-de.docx', (route) => route.abort(), { times: 1 })
+  await page.goto(`${server.address}/?file=blank-de.docx`)
+  const frame = page.frameLocator('iframe')
+  await frame.getByText('konnte nicht geladen werden').waitFor()
+  await frame.getByRole('button', { name: 'Noch einmal versuchen' }).click()
+  await frame.locator('.sheet').first().waitFor()
+  await page.close()
+})

@@ -25,13 +25,13 @@ h1, h2, h3, h4, p { margin: 0; }
 .logo { flex: none; margin: 0 4px; }
 
 .ribbon { border-bottom: 1px solid var(--border); background: var(--background); }
-.ribbon nav { display: flex; padding: 0 44px 0 8px; overflow-x: auto; scrollbar-width: none; background: var(--sidebar, var(--background)); }
+.ribbon nav { display: flex; padding: 0 0 0 8px; overflow-x: auto; scrollbar-width: none; background: var(--sidebar, var(--background)); }
 .ribbon nav [role=tab] { height: 32px; padding: 0 12px; border-radius: 0; white-space: nowrap; border-bottom: 2px solid transparent; }
 @media (width <= 1100px) { .ribbon nav [role=tab] { padding: 0 9px; } }
 .ribbon nav [role=tab]:hover { background: var(--muted); }
 .ribbon nav [aria-selected=true] { font-weight: 600; border-bottom-color: var(--tint); }
 .ribbon nav .context { color: var(--tint); }
-.ribbon nav .fold { margin-left: auto; padding: 0 8px; position: sticky; right: 0; background: inherit; }
+.ribbon nav .fold { margin-left: auto; padding: 0 12px; position: sticky; right: 0; background: inherit; }
 .panel { display: flex; height: 98px; overflow: hidden; padding: 4px; }
 .group { display: flex; flex-direction: column; padding: 0 6px; border-right: 1px solid var(--border); flex: none; }
 .group:last-child { border-right: 0; }
@@ -73,7 +73,7 @@ h1, h2, h3, h4, p { margin: 0; }
 .chip[aria-checked=true] { outline: 2px solid var(--tint); outline-offset: 1px; }
 .palette > div { display: flex; gap: 4px; padding: 2px 8px; }
 .palette .form { display: flex; gap: 8px; align-items: center; padding: 8px; }
-.palette .form button, .pane button:not(.control, .link), .dialog footer button, .notice button, .opening button { height: 30px; padding: 0 12px; border: 1px solid var(--border); }
+.palette .form button, .pane button:not(.control, .link), .dialog footer button, .notice button, .opening .filled { height: 30px; padding: 0 12px; border: 1px solid var(--border); }
 .palette input[type=color] { width: 32px; height: 28px; padding: 0; border: 1px solid var(--border); border-radius: 6px; background: none; }
 .filled { background: var(--primary); color: var(--primary-foreground, #fff); border-color: transparent !important; }
 
