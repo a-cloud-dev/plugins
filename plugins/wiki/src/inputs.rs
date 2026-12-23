@@ -18,6 +18,14 @@ pub struct Asked {
 }
 
 #[data]
+pub struct PlaceQuery {
+    #[serde(default)]
+    pub q: String,
+    pub near: Option<Id>,
+    pub moving: Option<Id>,
+}
+
+#[data]
 pub struct Compare {
     pub show: Option<i32>,
     pub from: Option<i32>,

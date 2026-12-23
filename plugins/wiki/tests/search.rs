@@ -266,3 +266,32 @@ fn comments_from_before_the_search_are_learnt_at_night() {
     wiki.app.run_job("learn_comments", "null").unwrap();
     assert_eq!(hits(&mut wiki, "q=broken%20lant").len(), 1);
 }
+
+#[test]
+fn a_page_is_offered_only_places_it_may_move_to() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let quay = wiki.page(space, None, "Quay", "x");
+    let crane = wiki.page(space, Some(quay), "Crane", "x");
+    wiki.page(space, Some(crane), "Winch", "x");
+    let closed = wiki.page(space, None, "Closed", "x");
+    let post = json!({"space": space, "title": "News", "post": true});
+    wiki.post("/pages", post);
+    let read_only = wiki.space("read", json!({"default_role": "view"}));
+    wiki.page(read_only, None, "Rules", "x");
+    let only_ada = json!({"edit": [{"kind": "user", "id": "1"}]});
+    wiki.put(&format!("/pages/{closed}/restrictions"), only_ada);
+    let path = format!("/find/places?q=&near={space}&moving={crane}");
+    let mut own = titles(&wiki.data(&path));
+    own.sort();
+    assert_eq!(own, ["Closed", "Home", "Home", "Quay", "Rules"]);
+    let offered = wiki.ben().data(&path);
+    let mut offered = titles(&offered);
+    offered.sort();
+    assert_eq!(offered, ["Home", "Quay"]);
+    let all = wiki.ben().data("/find/places?q=winch");
+    assert_eq!(
+        (&all[0]["title"], &all[0]["above"]),
+        (&json!("Winch"), &json!("Crane"))
+    );
+}

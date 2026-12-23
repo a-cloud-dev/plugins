@@ -344,7 +344,12 @@ mod handlers {
 
     #[get("/find/pages", read_only)]
     fn find_pages(asked: Query<Asked>) -> Result<Answer> {
-        data(&search::by_title(&Access::load()?, &asked)?)
+        data(&search::pick::by_title(&Access::load()?, &asked)?)
+    }
+
+    #[get("/find/places", read_only)]
+    fn find_places(asked: Query<PlaceQuery>) -> Result<Answer> {
+        data(&search::pick::places(&Access::load()?, &asked)?)
     }
 
     #[get("/find/people", read_only)]

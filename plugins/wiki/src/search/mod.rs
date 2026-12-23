@@ -6,7 +6,6 @@ use acloud::serde_json::json;
 
 use crate::access::{Access, Role};
 use crate::index;
-use crate::inputs::Asked;
 use crate::names::{Names, PersonRef};
 use crate::tables::Space;
 use crate::views::Backlink;
@@ -42,6 +41,7 @@ macro_rules! wanted {
 }
 
 mod beside;
+pub mod pick;
 
 const MOST_CHOSEN: usize = 20;
 const TERMS: usize = 6;
@@ -89,14 +89,6 @@ pub struct Hit {
 pub struct Results {
     pub hits: Vec<Hit>,
     pub few: bool,
-}
-
-#[data]
-pub struct Found {
-    pub id: Id,
-    pub title: String,
-    pub space: String,
-    pub space_id: Id,
 }
 
 type Row = (
@@ -320,30 +312,6 @@ fn is_post(kind: &str) -> Option<bool> {
         "page" => Some(false),
         _ => None,
     }
-}
-
-pub fn by_title(access: &Access, asked: &Asked) -> Result<Vec<Found>> {
-    let query: String = asked.q.trim().to_lowercase().chars().take(200).collect();
-    let rows: Vec<(Id, String, String, Id)> = access
-        .ask(crate::visible!(
-            "SELECT p.id, p.title, s.name, s.id FROM wiki_page p JOIN space s ON s.id = p.space
-             WHERE p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL
-               AND strpos(lower(p.title), $5) > 0 AND ",
-            crate::may_see!(),
-            "
-             ORDER BY lower(p.title) = $5 DESC, s.id IS NOT DISTINCT FROM $6 DESC,
-               starts_with(lower(p.title), $5) DESC, p.edited_at DESC, p.id LIMIT 50"
-        ))
-        .bind(query)
-        .bind(asked.near.parse::<i64>().ok())
-        .rows()?;
-    let shown = rows.into_iter().map(|(id, title, space, space_id)| Found {
-        id,
-        title,
-        space,
-        space_id,
-    });
-    Ok(shown.collect())
 }
 
 pub fn editors(access: &Access) -> Result<Vec<PersonRef>> {

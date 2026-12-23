@@ -3,9 +3,9 @@ import { useAsk } from '../shared/act.ts'
 import { wordsOf } from '../shared/format.ts'
 import type { FoundPage } from '../shared/types.ts'
 
-type Props = { label: string; near?: number; without?: number; selected?: number | null; onPick: (page: FoundPage) => void }
+type Props = { label: string; near?: number; moving?: number | null; selected?: number | null; onPick: (page: FoundPage) => void }
 
-export function PagePicker({ label, near, without, selected, onPick }: Props) {
+export function PagePicker({ label, near, moving, selected, onPick }: Props) {
   const t = useT()
   const { ask, failed } = useAsk()
   const [query, setQuery] = useState('')
@@ -14,7 +14,8 @@ export function PagePicker({ label, near, without, selected, onPick }: Props) {
   useEffect(() => {
     asked.current = query
     const timer = setTimeout(async () => {
-      const hits = await ask<FoundPage[]>(`/find/pages?q=${encodeURIComponent(query)}&near=${near ?? ''}`, [])
+      const asks = `q=${encodeURIComponent(query)}${near === undefined ? '' : `&near=${near}`}`
+      const hits = await ask<FoundPage[]>(moving === undefined ? `/find/pages?${asks}` : `/find/places?${asks}${moving === null ? '' : `&moving=${moving}`}`, [])
       if (asked.current === query) setFound(hits)
     }, 150)
     return () => clearTimeout(timer)
@@ -23,12 +24,9 @@ export function PagePicker({ label, near, without, selected, onPick }: Props) {
     <Stack gap={2}>
       <SearchField label={label} placeholder={label} value={query} onChange={setQuery} autoFocus />
       <List label={t('move.results')} empty={t(failed ? 'load.failed' : 'search.empty')}>
-        {found
-          .filter((page) => page.id !== without)
-          .slice(0, 8)
-          .map((page) => (
-            <ListItem key={page.id} title={page.title || t('untitled')} description={page.space} marked={wordsOf(query)} selected={page.id === selected} onPress={() => onPick(page)} />
-          ))}
+        {found.slice(0, 8).map((page) => (
+          <ListItem key={page.id} title={page.title || t('untitled')} description={[page.space, page.above].filter(Boolean).join(' · ')} marked={wordsOf(query)} selected={page.id === selected} onPress={() => onPick(page)} />
+        ))}
       </List>
     </Stack>
   )

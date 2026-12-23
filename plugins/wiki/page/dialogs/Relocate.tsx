@@ -22,7 +22,7 @@ export function Relocate({ kind, page, post = false, space, spaces, act, onClose
   return (
     <Dialog title={t(post ? `blog.${kind}.title` : `${kind}.title`)} description={post && kind === 'move' ? undefined : t(post ? 'blog.copy' : 'move.body')} open onClose={onClose}>
       <Stack gap={3}>
-        {post && kind === 'move' ? null : <PagePicker label={t('move.search')} near={target} without={kind === 'move' ? page : undefined} selected={parent?.id} onPick={setParent} />}
+        {post && kind === 'move' ? null : <PagePicker label={t('move.search')} near={target} moving={kind === 'move' ? page : null} selected={parent?.id} onPick={(picked) => setParent(picked.id === parent?.id ? null : picked)} />}
         <Select
           label={t(post ? 'blog.space' : 'move.space')}
           search

@@ -214,6 +214,11 @@ impl Access {
         self.roles.get(&space.get()).copied()
     }
 
+    pub fn spaces_with(&self, need: Role) -> Vec<i64> {
+        let held = self.roles.iter().filter(|(_, role)| **role >= need);
+        held.map(|(space, _)| *space).collect()
+    }
+
     pub fn holds(&self, restriction: Id) -> bool {
         self.keys.contains(&restriction.get())
     }

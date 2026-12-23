@@ -90,7 +90,7 @@ export type LookChange = { change: 'gained' | 'lost' | 'other'; what: string; te
 export type DiffLine = { kind: Change | 'changed' | 'skipped'; parts: { kind: Change | 'skipped'; text: string }[]; looks: LookChange[] }
 export type TemplateRow = { id: string; group: string; title: string; emoji: string; description: string; custom: number | null }
 export type Grant = { kind: string; id: string; name: string; role: Role }
-export type FoundPage = { id: number; title: string; space: string; space_id: number }
+export type FoundPage = { id: number; title: string; above: string; space: string; space_id: number }
 
 const RANK: Record<Role, number> = { view: 0, comment: 1, edit: 2, admin: 3 }
 
