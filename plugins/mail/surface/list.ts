@@ -1,0 +1,91 @@
+import './list.css'
+import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { drawRow } from './list/row.ts'
+import { swipes } from './list/swipe.ts'
+import type { ListData, Tell } from './list/types.ts'
+
+const NARROW = 620
+const NEAR_END = 600
+const PLAIN = new Set(['Enter', ' ', 'Tab', 'Shift', 'Control', 'Alt', 'Meta'])
+
+function keep(row: HTMLElement | undefined): void {
+  row?.scrollIntoView({ block: 'nearest' })
+}
+
+export default function draw(surface: SurfaceArea<ListData>): void {
+  const list = document.createElement('ul')
+  list.className = 'list'
+  list.setAttribute('role', 'list')
+  document.body.append(list)
+  let shown = new Map<string, { print: string; line: HTMLLIElement }>()
+  let asked = 0
+  let current = ''
+  const tell: Tell = (type, data = '') => surface.send(type, data)
+
+  const print = (data: ListData, at: number): string => {
+    const row = data.rows[at]
+    if (!row) return ''
+    return JSON.stringify([row, data.chosen.includes(row.id), data.current === row.id, data.open === row.id, data.previews, data.acts, data.swipe, data.words.star])
+  }
+
+  const drawAll = (data: ListData) => {
+    const next: typeof shown = new Map()
+    const focused = document.activeElement !== document.body
+    data.rows.forEach((row, at) => {
+      const known = shown.get(row.id)
+      const wanted = print(data, at)
+      if (known?.print === wanted) return next.set(row.id, known)
+      const line = drawRow(row, data, tell)
+      if (data.swipe) swipes(line, () => tell('act', { id: row.id, act: data.swipe }))
+      known?.line.replaceWith(line)
+      return next.set(row.id, { print: wanted, line })
+    })
+    const lines: HTMLElement[] = [...next.values()].map((held) => held.line)
+    if (data.more) {
+      const end = document.createElement('li')
+      end.className = 'end'
+      end.textContent = data.words.loading
+      lines.push(end)
+    }
+    const place = list.scrollTop
+    const same = lines.length === list.children.length && lines.every((line, at) => list.children[at] === line)
+    if (!same) list.replaceChildren(...lines)
+    list.scrollTop = place
+    shown = next
+    const line = next.get(data.current)?.line
+    if (data.current !== current) keep(line)
+    if (focused && data.current !== '') line?.querySelector<HTMLElement>('.main')?.focus({ preventScroll: true })
+    current = data.current
+    look()
+  }
+
+  const look = () => {
+    const { rows, more } = surface.data
+    if (!more || asked === rows.length) return
+    if (list.scrollHeight - list.scrollTop - list.clientHeight > NEAR_END) return
+    asked = rows.length
+    tell('more')
+  }
+
+  list.addEventListener('scroll', look, { passive: true })
+  const size = () => document.documentElement.classList.toggle('narrow', innerWidth < NARROW)
+  addEventListener('resize', size)
+  size()
+
+  addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return
+    if (event.key === ' ' && event.target instanceof HTMLElement && event.target.classList.contains('main')) {
+      event.preventDefault()
+      return tell('key', 'x')
+    }
+    if (PLAIN.has(event.key)) return
+    if (event.key.startsWith('Arrow') || event.key === 'Home' || event.key === 'End') event.preventDefault()
+    tell('key', event.key)
+  })
+
+  surface.onData((data) => {
+    if (data.rows.length < asked) asked = 0
+    drawAll(data)
+  })
+  drawAll(surface.data)
+}

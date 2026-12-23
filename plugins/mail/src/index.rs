@@ -1,0 +1,122 @@
+use acloud::prelude::*;
+use acloud::search::{self, Entry};
+
+use crate::mailbox::{self, Letter, Narrow};
+use crate::prefs;
+use crate::tables::Preference;
+
+const HITS: u32 = 50;
+const TALKS_A_STEP: u32 = 10;
+const NEWS_A_STEP: u32 = 40;
+const LONGEST: usize = 16 * 1024;
+const LONGEST_TITLE: usize = 280;
+
+pub struct Hit {
+    pub message: String,
+    pub talk: String,
+}
+
+#[data]
+pub struct Progress {
+    pub complete: bool,
+}
+
+pub fn subject(id: Id) -> Subject {
+    Subject::new("preference", id)
+}
+
+pub fn find(person: &str, words: &str) -> Result<Vec<Hit>> {
+    let about = subject(prefs::load(person)?.id);
+    let found = search::find(words, Some(&about), HITS)?;
+    let hits = found.into_iter().filter_map(|hit| {
+        let (_, talk) = hit.path.split_once("open=")?;
+        Some(Hit {
+            message: hit.id,
+            talk: talk.to_owned(),
+        })
+    });
+    Ok(hits.collect())
+}
+
+pub fn forget(messages: &[String]) -> Result<()> {
+    if messages.is_empty() {
+        return Ok(());
+    }
+    search::remove(messages)
+}
+
+fn cut(text: &str, most: usize) -> &str {
+    let mut end = text.len().min(most);
+    while !text.is_char_boundary(end) {
+        end -= 1;
+    }
+    &text[..end]
+}
+
+fn entry(about: &Subject, letter: &Letter) -> Entry {
+    let mut text = format!("{} {}\n", letter.from.name, letter.from.address);
+    for part in &letter.parts {
+        text.push_str(&part.name);
+        text.push(' ');
+        text.push_str(&part.name.replace(['.', '_', '-'], " "));
+        text.push('\n');
+    }
+    text.push_str(crate::doc::split(&letter.text).0);
+    let title = cut(&letter.head.subject, LONGEST_TITLE);
+    Entry {
+        id: letter.head.id.clone(),
+        about: vec![about.clone()],
+        title: if title.is_empty() { "–" } else { title }.to_owned(),
+        text: cut(&text, LONGEST).to_owned(),
+        path: format!("/?in=all&open={}", letter.head.talk),
+        changed_at: letter.head.at,
+    }
+}
+
+fn put(about: &Subject, talks: &[String]) -> Result<()> {
+    let ids: Vec<String> = mailbox::heads(talks)?
+        .into_iter()
+        .filter(|head| !head.draft)
+        .map(|head| head.id)
+        .collect();
+    for some in ids.chunks(mailbox::LETTERS_AT_ONCE) {
+        let letters = mailbox::letters(some)?;
+        let entries: Vec<Entry> = letters.iter().map(|one| entry(about, one)).collect();
+        search::put(&entries)?;
+        acloud::db::save()?;
+    }
+    Ok(())
+}
+
+pub fn step(person: &str) -> Result<Progress> {
+    let row = prefs::load(person)?;
+    let about = subject(row.id);
+    let news = mailbox::news(&row.index_token, NEWS_A_STEP)?;
+    if !row.index_token.is_empty() {
+        put(&about, &news.talks)?;
+    }
+    let mut place = row.index_place.clone();
+    let mut complete = row.indexed_all;
+    if !complete && !news.more {
+        let after = (!place.is_empty()).then_some(place.as_str());
+        let page = mailbox::talks(&Narrow::default(), after, TALKS_A_STEP)?;
+        let talks = page.talks;
+        put(&about, &talks)?;
+        complete = page.next.is_none();
+        place = page.next.unwrap_or_default();
+    }
+    let changed =
+        news.token != row.index_token || place != row.index_place || complete != row.indexed_all;
+    if changed {
+        Preference {
+            index_token: news.token,
+            index_place: place,
+            indexed_all: complete,
+            ..row
+        }
+        .update()?;
+    }
+    Ok(Progress {
+        complete: complete && !news.more,
+    })
+}

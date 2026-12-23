@@ -1,0 +1,38 @@
+export type Texts = (key: string) => string
+
+export const fill = (text: string, values: Record<string, string | number>): string => text.replace(/\{(\w+)\}/g, (whole, name: string) => String(values[name] ?? whole))
+
+export const count = (t: Texts, amount: number): string => new Intl.NumberFormat(t('locale')).format(amount)
+
+export const many = (t: Texts, key: string, n: number): string => fill(t(`${key}.${n === 1 ? 'one' : 'more'}`), { n: count(t, n) })
+
+const made = new Map<string, Intl.DateTimeFormat>()
+
+function format(t: Texts, name: string, options: Intl.DateTimeFormatOptions, at: Date): string {
+  const key = `${t('locale')} ${name}`
+  const held = made.get(key) ?? new Intl.DateTimeFormat(t('locale'), options)
+  made.set(key, held)
+  return held.format(at)
+}
+
+export function short(t: Texts, at: string, now = new Date()): string {
+  const day = new Date(at)
+  if (day.toDateString() === now.toDateString()) return format(t, 'time', { hour: '2-digit', minute: '2-digit' }, day)
+  if (day.getFullYear() === now.getFullYear()) return format(t, 'day', { day: 'numeric', month: 'short' }, day)
+  return format(t, 'year', { day: '2-digit', month: '2-digit', year: '2-digit' }, day)
+}
+
+export const full = (t: Texts, at: string): string => format(t, 'full', { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }, new Date(at))
+
+export const soon = (t: Texts, at: string): string => format(t, 'soon', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }, new Date(at))
+
+export function size(t: Texts, bytes: number): string {
+  const units = ['B', 'KB', 'MB', 'GB']
+  let at = 0
+  let left = bytes
+  while (left >= 1000 && at < units.length - 1) {
+    left /= 1000
+    at += 1
+  }
+  return `${new Intl.NumberFormat(t('locale'), { maximumFractionDigits: left < 10 && at > 0 ? 1 : 0 }).format(left)} ${units[at]}`
+}

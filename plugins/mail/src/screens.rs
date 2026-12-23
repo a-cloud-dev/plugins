@@ -1,0 +1,138 @@
+#[acloud::pages(with = [crate::upkeep::handlers, crate::writing::handlers])]
+mod handlers {
+    use acloud::pages::{Answer, Presentation, data, done, show};
+    use acloud::prelude::*;
+
+    use crate::conversation;
+    use crate::deeds::{self, Deed, Doer, Undo};
+    use crate::everything;
+    use crate::frame;
+    use crate::hooks::boxes;
+    use crate::index;
+    use crate::inputs::*;
+    use crate::listing::{self, Listing, Sight};
+    use crate::mailbox::{self, Folders, Kind};
+    use crate::people::Me;
+    use crate::places::Place;
+    use crate::prefs;
+    use crate::search;
+    use crate::snooze;
+    use crate::sorting;
+    use crate::views::{Mail, Original};
+
+    fn listed(sight: &Sight<'_>, query: &MailQuery, place: &Place) -> Result<Listing> {
+        let after = (!query.after.is_empty()).then_some(query.after.as_str());
+        if !query.q.trim().is_empty() {
+            return search::run(sight, &sight.me.id, &query.q, after);
+        }
+        listing::load(sight, place, query.unread == "1", after)
+    }
+
+    fn known(place: Place, folders: &Folders) -> Place {
+        match &place {
+            Place::Folder(id) if folders.get(id).is_none() => Place::Inbox,
+            _ => place,
+        }
+    }
+
+    #[get("/")]
+    fn mail(query: Query<MailQuery>) -> Result<Answer> {
+        let me = Me::load()?;
+        let mut folders = Folders::load()?;
+        let row = prefs::load(&me.id)?;
+        let shown = prefs::Prefs::from(&row);
+        let woken = snooze::wake(&me.id, &folders)?;
+        if sorting::run(&me, &folders, row)? || woken {
+            folders = Folders::load()?;
+        }
+        let place = known(Place::read(&query.r#in), &folders);
+        let mut sight = Sight::load(&me, &folders)?;
+        let mut list = listed(&sight, &query, &place)?;
+        if place == Place::Inbox && snooze::answered(&me.id, &folders, &list)? {
+            sight = Sight::load(&me, &folders)?;
+            list = listed(&sight, &query, &place)?;
+        }
+        let more: Vec<String> = query.show.split(',').map(str::to_owned).collect();
+        let mut open = match query.open.is_empty() {
+            true => None,
+            false => conversation::load(&sight, &query.open, &more)?,
+        };
+        if let Some(open) = &mut open {
+            open.with_files = query.files == "1";
+        }
+        let view = Mail {
+            frame: frame::load(&me, &folders, &sight, shown)?,
+            place: place.name(),
+            query: query.q.clone(),
+            unread: query.unread == "1",
+            list,
+            gone: !query.open.is_empty() && open.is_none(),
+            open,
+            compose: query.compose.clone(),
+        };
+        let mut answer = show(&view)?;
+        if let Some(open) = view.open.as_ref().filter(|open| open.with_files) {
+            answer = conversation::show_files(answer, open)?;
+        }
+        Ok(answer.watch(boxes(&me.id), &["frame", "list", "open"]))
+    }
+
+    #[get("/more")]
+    fn more(query: Query<MailQuery>) -> Result<Answer> {
+        let me = Me::load()?;
+        let folders = Folders::load()?;
+        let sight = Sight::load(&me, &folders)?;
+        data(&listed(&sight, &query, &Place::read(&query.r#in))?)
+    }
+
+    #[post("/do")]
+    fn act(deed: Json<Deed>) -> Result<Answer> {
+        let me = Me::load()?;
+        let folders = Folders::load()?;
+        data(&Doer::new(&me, &folders, &deed)?.run(&deed)?)
+    }
+
+    #[post("/everything")]
+    fn everywhere(input: Json<AllInput>) -> Result<Answer> {
+        let me = Me::load()?;
+        let folders = Folders::load()?;
+        data(&everything::run(&me, &folders, input.0)?)
+    }
+
+    #[post("/undo")]
+    fn undo(undo: Json<Undo>) -> Result<Answer> {
+        deeds::undo(&me()?.id, &Folders::load()?, &undo)?;
+        Ok(done())
+    }
+
+    #[post("/empty")]
+    fn empty(input: Json<EmptyInput>) -> Result<Answer> {
+        let kind = match input.place.as_str() {
+            "spam" => Kind::Spam,
+            "trash" => Kind::Trash,
+            _ => return Err(Error::not_found()),
+        };
+        let complete = deeds::empty(&Folders::load()?, kind)?;
+        data(&Emptied { complete })
+    }
+
+    #[post("/index")]
+    fn learn() -> Result<Answer> {
+        data(&index::step(&me()?.id)?)
+    }
+
+    #[post("/keep")]
+    fn keep(input: Json<KeepInput>) -> Result<Answer> {
+        let blob = mailbox::part(&input.message, input.index)?;
+        acloud::files::create(&input.folder, &blob.name, &blob)?;
+        Ok(done())
+    }
+
+    #[get("/original/{id}")]
+    fn original(id: String) -> Result<Answer> {
+        let letter = mailbox::letter(&id)?;
+        let source = mailbox::source(&id)?;
+        let view = Original::read(letter, &source)?;
+        Ok(show(&view)?.file("source", &source, Presentation::Download))
+    }
+}

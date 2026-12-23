@@ -1,0 +1,38 @@
+category = "communication"
+icon = "assets/icon.svg"
+
+[names]
+en = "Mail"
+de = "E-Mail"
+
+[summaries]
+en = "Your mail, quick to read and quick to answer."
+de = "Deine E-Mails, schnell gelesen und schnell beantwortet."
+
+[descriptions]
+en = """
+Read, answer and sort your mail in one place. Conversations stay together, the reply opens beside them, and nearly everything has a key.
+
+Put mail away until you need it, write now and send tomorrow morning, and call a message back in the first seconds after sending it. Labels, folders and filters sort new mail for you, also with several conditions at once.
+
+Search finds words inside messages and names of attached files, and understands the short forms you know, such as from:, has:attachment or older_than:1y.
+
+Templates and signatures save typing, the absence reply answers while you are away, and files go from Files into a message and back.
+"""
+de = """
+Lies, beantworte und ordne deine E-Mails an einem Ort. Unterhaltungen bleiben zusammen, die Antwort öffnet sich daneben, und fast alles hat eine Taste.
+
+Leg E-Mails zurück, bis du sie brauchst, schreib jetzt und sende morgen früh, und hol eine Nachricht in den ersten Sekunden nach dem Senden zurück. Labels, Ordner und Filter sortieren neue E-Mails für dich, auch mit mehreren Bedingungen zugleich.
+
+Die Suche findet Wörter in den Nachrichten und Namen angehängter Dateien und versteht die Kurzformen, die du kennst, etwa from:, has:attachment oder older_than:1y.
+
+Vorlagen und Signaturen sparen Tipparbeit, die Abwesenheitsnotiz antwortet, während du weg bist, und Dateien wandern aus Dateien in eine Nachricht und zurück.
+"""
+
+[[changelog]]
+version = "0.1.0"
+date = "2026-12-23"
+
+[changelog.entries]
+en = ["Mail is a plugin of its own now, with labels, snooze, scheduled sending, templates, filters and a search that reads the messages too."]
+de = ["E-Mail ist jetzt ein eigenes Plugin, mit Labels, Zurückstellen, geplantem Senden, Vorlagen, Filtern und einer Suche, die auch die Nachrichten liest."]

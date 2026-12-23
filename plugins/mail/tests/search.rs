@@ -1,0 +1,109 @@
+mod kit;
+
+use acloud::serde_json::json;
+use kit::Post;
+
+fn filled() -> Post {
+    let mut post = Post::start();
+    let long = "x ".repeat(150);
+    post.arrive(
+        "lena@example.com",
+        "Boat keys",
+        &format!("{long} the shed behind the lighthouse"),
+    );
+    let map = post.arrive("tom@example.com", "Trip map", "See the picture");
+    post.arrive("tom@example.com", "Lunch", "Soup at noon");
+    let mut held = post.app.stand_ins();
+    held.add_mail_attachment("1", &map, "island-map.pdf", "application/pdf", &[0; 100]);
+    drop(held);
+    post.page("/");
+    post.learn();
+    post
+}
+
+fn asked(post: &mut Post, query: &str) -> Vec<String> {
+    let query = query
+        .replace(' ', "%20")
+        .replace('"', "%22")
+        .replace('+', "%2B");
+    let mut found = post.subjects(&format!("/?q={query}"));
+    found.sort();
+    found
+}
+
+#[test]
+fn words_inside_a_message_are_found() {
+    let mut post = filled();
+    assert_eq!(asked(&mut post, "lighthouse"), ["Boat keys"]);
+    assert_eq!(asked(&mut post, "lighthouse lena"), ["Boat keys"]);
+    assert_eq!(
+        asked(&mut post, "lighthouse from:tom"),
+        Vec::<String>::new()
+    );
+}
+
+#[test]
+fn operators_narrow_the_search() {
+    let mut post = filled();
+    assert_eq!(asked(&mut post, "from:tom"), ["Lunch", "Trip map"]);
+    assert_eq!(asked(&mut post, "from:tom -subject:lunch"), ["Trip map"]);
+    assert_eq!(asked(&mut post, "has:attachment"), ["Trip map"]);
+    assert_eq!(asked(&mut post, "filename:pdf"), ["Trip map"]);
+    assert_eq!(
+        asked(&mut post, "subject:(lunch OR keys)"),
+        ["Boat keys", "Lunch"]
+    );
+    assert_eq!(
+        asked(&mut post, "{from:lena subject:lunch}"),
+        ["Boat keys", "Lunch"]
+    );
+    assert_eq!(asked(&mut post, "\"soup at noon\""), ["Lunch"]);
+    assert_eq!(asked(&mut post, "newer_than:1d is:unread").len(), 3);
+    assert_eq!(asked(&mut post, "older_than:1d"), Vec::<String>::new());
+}
+
+#[test]
+fn places_are_searched_when_named() {
+    let mut post = filled();
+    let row = post.row("/", "Lunch");
+    post.deed("trash", &[row["id"].as_str().unwrap()], "inbox", "");
+    assert_eq!(asked(&mut post, "from:tom"), ["Trip map"]);
+    assert_eq!(asked(&mut post, "from:tom in:trash"), ["Lunch"]);
+    assert_eq!(
+        asked(&mut post, "from:tom in:anywhere"),
+        ["Lunch", "Trip map"]
+    );
+}
+
+#[test]
+fn others_find_nothing_of_it() {
+    let mut post = filled();
+    post.ben().page("/");
+    assert_eq!(asked(&mut post, "lighthouse"), Vec::<String>::new());
+    let entry = post.app.stand_ins().search.keys().next().unwrap().clone();
+    assert!(post.app.stand_ins().finds("1", &entry));
+    assert!(!post.app.stand_ins().finds("2", &entry));
+}
+
+#[test]
+fn what_was_deleted_for_good_is_forgotten() {
+    let mut post = filled();
+    let row = post.row("/", "Boat keys");
+    let id = row["id"].as_str().unwrap().to_owned();
+    post.deed("trash", &[&id], "inbox", "");
+    post.deed("delete", &[&id], "trash", "");
+    assert!(!post.app.stand_ins().search.contains_key(&id));
+}
+
+#[test]
+fn new_mail_is_learned_later() {
+    let mut post = filled();
+    post.arrive(
+        "lena@example.com",
+        "Rope",
+        &format!("{} blue anchor", "y ".repeat(150)),
+    );
+    assert_eq!(asked(&mut post, "anchor"), Vec::<String>::new());
+    post.ask("/index", json!({}));
+    assert_eq!(asked(&mut post, "anchor"), ["Rope"]);
+}

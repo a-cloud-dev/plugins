@@ -1,0 +1,112 @@
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use crate::filters::{Actions, Conditions};
+
+#[derive(Table)]
+#[acloud::resource("view")]
+pub struct Preference {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub undo_seconds: i32,
+    pub pane: String,
+    pub after: String,
+    pub reply_all: bool,
+    pub previews: bool,
+    pub token: String,
+    pub swept: i64,
+    pub index_token: String,
+    pub index_place: String,
+    pub indexed_all: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, keyword))]
+pub struct Label {
+    pub id: Id,
+    pub person: String,
+    pub keyword: String,
+    pub name: String,
+    pub colour: String,
+    pub hidden: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, thread))]
+pub struct Snooze {
+    pub id: Id,
+    pub person: String,
+    pub thread: String,
+    pub messages: Json<Vec<String>>,
+    pub subject: String,
+    pub sender: String,
+    #[index]
+    pub until: Timestamp,
+    pub told: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, thread))]
+pub struct Mute {
+    pub id: Id,
+    pub person: String,
+    pub thread: String,
+    pub made_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(person, submission), index(person, send_at))]
+pub struct Outgoing {
+    pub id: Id,
+    pub person: String,
+    pub submission: String,
+    pub draft: String,
+    #[index]
+    pub send_at: Timestamp,
+    pub scheduled: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, message))]
+pub struct Writing {
+    pub id: Id,
+    pub person: String,
+    pub message: String,
+    pub body: Json<Value>,
+    pub quote: Json<Value>,
+    #[index]
+    pub gone_at: Option<Timestamp>,
+}
+
+#[derive(Table)]
+#[table(unique(person, name))]
+pub struct Template {
+    pub id: Id,
+    pub person: String,
+    pub name: String,
+    pub subject: String,
+    pub body: Json<Value>,
+}
+
+#[derive(Table)]
+#[table(unique(person, name))]
+pub struct Signature {
+    pub id: Id,
+    pub person: String,
+    pub name: String,
+    pub body: Json<Value>,
+    pub for_new: bool,
+    pub for_replies: bool,
+}
+
+#[derive(Table)]
+pub struct Filter {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub conditions: Json<Conditions>,
+    pub actions: Json<Actions>,
+    pub enabled: bool,
+    pub made_at: Timestamp,
+}

@@ -1,0 +1,170 @@
+use std::collections::HashSet;
+
+use acloud::prelude::*;
+
+use crate::deeds::{Deed, Doer};
+use crate::filters;
+use crate::listing::Sight;
+use crate::mailbox::{self, Folders, Head, Kind, Narrow};
+use crate::people::Me;
+use crate::places::Place;
+use crate::search::{self, Judge, parse};
+use crate::tables::{Filter, Mute, Preference};
+
+const NEWS: u32 = 100;
+
+fn number(head: &Head) -> i64 {
+    head.id.parse().unwrap_or(0)
+}
+
+fn mutes(person: &str) -> Result<HashSet<String>> {
+    let rows = Mute::query()
+        .filter(Mute::PERSON.eq(person.to_owned()))
+        .all()?;
+    Ok(rows.into_iter().map(|row| row.thread).collect())
+}
+
+fn start(row: Preference) -> Result<()> {
+    let news = mailbox::news("", 1)?;
+    let page = mailbox::talks(&Narrow::default(), None, 50)?;
+    let talks = page.talks;
+    let newest = mailbox::heads(&talks)?.iter().map(number).max();
+    Preference {
+        token: news.token,
+        swept: newest.unwrap_or(0),
+        ..row
+    }
+    .update()?;
+    Ok(())
+}
+
+pub fn arm(person: &str) -> Result<()> {
+    let row = crate::prefs::load(person)?;
+    if row.token.is_empty() {
+        start(row)
+    } else {
+        Ok(())
+    }
+}
+
+pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
+    let wanted: Vec<Filter> = filters::own(&me.id)?
+        .into_iter()
+        .filter(filters::needs_sorting)
+        .collect();
+    let muted = mutes(&me.id)?;
+    if wanted.is_empty() && muted.is_empty() {
+        if !row.token.is_empty() {
+            Preference {
+                token: String::new(),
+                ..row
+            }
+            .update()?;
+        }
+        return Ok(false);
+    }
+    if row.token.is_empty() {
+        start(row)?;
+        return Ok(false);
+    }
+    let news = mailbox::news(&row.token, NEWS)?;
+    if news.token == row.token {
+        return Ok(false);
+    }
+    let heads = mailbox::heads(&news.talks)?;
+    let sent = folders.of(Kind::Sent)?;
+    let fresh: Vec<&Head> = heads
+        .iter()
+        .filter(|head| number(head) > row.swept && !head.draft && !head.is_in(sent))
+        .collect();
+    let swept = fresh.iter().map(|head| number(head)).max();
+    Preference {
+        token: news.token,
+        swept: swept.unwrap_or(row.swept).max(row.swept),
+        ..row
+    }
+    .update()?;
+    let changed = sort(me, folders, &fresh, &wanted, &muted)?;
+    Ok(changed || news.more)
+}
+
+fn sort(
+    me: &Me,
+    folders: &Folders,
+    fresh: &[&Head],
+    wanted: &[Filter],
+    muted: &HashSet<String>,
+) -> Result<bool> {
+    let quiet: Vec<&Head> = fresh
+        .iter()
+        .filter(|head| muted.contains(&head.talk))
+        .copied()
+        .collect();
+    act(me, folders, &quiet, "archive", "")?;
+    if wanted.is_empty() || fresh.is_empty() {
+        return Ok(!quiet.is_empty());
+    }
+    let sight = Sight::load(me, folders)?;
+    let judge = Judge::new(&sight, &me.id)?;
+    let mut changed = !quiet.is_empty();
+    for filter in wanted {
+        let expr = parse(&filter.conditions.0.query());
+        judge.learn_letters(&expr, fresh)?;
+        let hits: Vec<&Head> = fresh
+            .iter()
+            .filter(|head| judge.fits(&expr, head))
+            .copied()
+            .collect();
+        for (deed, value) in filter.actions.0.deeds() {
+            act(me, folders, &hits, deed, &value)?;
+        }
+        changed |= !hits.is_empty();
+    }
+    Ok(changed)
+}
+
+fn act(me: &Me, folders: &Folders, heads: &[&Head], act: &str, value: &str) -> Result<()> {
+    if heads.is_empty() {
+        return Ok(());
+    }
+    let mut talks: Vec<String> = heads.iter().map(|head| head.talk.clone()).collect();
+    talks.sort_unstable();
+    talks.dedup();
+    let deed = Deed {
+        act: act.to_owned(),
+        talks,
+        messages: heads.iter().map(|head| head.id.clone()).collect(),
+        place: String::new(),
+        value: value.to_owned(),
+    };
+    Doer::new(me, folders, &deed)?.run(&deed).map(|_| ())
+}
+
+#[data]
+pub struct Applied {
+    pub changed: u32,
+    pub next: Option<String>,
+}
+
+pub fn apply(me: &Me, folders: &Folders, id: Id, after: Option<&str>) -> Result<Applied> {
+    let filter = filters::get(&me.id, id)?;
+    let sight = Sight::load(me, folders)?;
+    let found = search::run(&sight, &me.id, &filter.conditions.0.query(), after)?;
+    let talks: Vec<String> = found.rows.iter().map(|row| row.id.clone()).collect();
+    if !talks.is_empty() {
+        for (act, value) in filter.actions.0.deeds() {
+            let deed = Deed {
+                act: act.to_owned(),
+                talks: talks.clone(),
+                messages: Vec::new(),
+                place: Place::Inbox.name(),
+                value,
+            };
+            Doer::new(me, folders, &deed)?.run(&deed)?;
+        }
+    }
+    Ok(Applied {
+        changed: u32::try_from(talks.len()).unwrap_or(u32::MAX),
+        next: found.next,
+    })
+}

@@ -1,0 +1,80 @@
+import { Surface, useSurface, useT } from '@a-cloud/ui'
+import type { Action, ListData, ListRow } from '../../surface/list/types.ts'
+import { full, short, soon, type Texts } from '../shared/format.ts'
+import type { Act, Frame, Row } from '../shared/types.ts'
+import { actsFor } from '../state/deeds.ts'
+import type { Mailbox } from '../state/useMailbox.ts'
+
+type Props = { frame: Frame; box: Mailbox; open: string; height?: number; onKey: (key: string) => void; onAct: (act: Act, id: string) => void; onOpen: (id: string) => void }
+
+const PREVIEW = 160
+
+function drawn(t: Texts, frame: Frame, row: Row, place: string): ListRow {
+  const names = row.people.map((name) => (name === '' ? t('me') : name))
+  const people = [...new Set(names)].slice(0, 4).join(', ')
+  const who = row.to ? `${t('to')}: ${people || t('nobody')}` : people
+  const at = place === 'snoozed' && row.until ? row.until : row.at
+  const coming = place === 'snoozed' || place === 'scheduled'
+  const labels = row.labels.flatMap((keyword) => (place === `label:${keyword}` ? [] : (frame.labels.find((label) => label.keyword === keyword) ?? [])))
+  const subject = row.subject || t('subject.none')
+  return {
+    id: row.id,
+    who,
+    drafts: row.drafts > 0 ? t('draft') : '',
+    count: row.count,
+    subject,
+    preview: row.preview.slice(0, PREVIEW),
+    labels: labels.map(({ name, colour }) => ({ name, colour })),
+    unread: row.unread,
+    starred: row.starred,
+    files: row.files,
+    muted: row.muted,
+    snoozed: row.until !== null,
+    when: coming ? soon(t, at) : short(t, at),
+    full: full(t, at),
+    spoken: [row.unread ? t('unread') : '', who, subject, full(t, at)].filter(Boolean).join(', '),
+  }
+}
+
+export function MessageList({ frame, box, open, height, onKey, onAct, onOpen }: Props) {
+  const t = useT()
+  const surface = useSurface()
+  const { place } = box.where
+  const acts = actsFor(place) as Action[]
+  const data: ListData = {
+    rows: box.rows.map((row) => drawn(t, frame, row, place)),
+    chosen: box.chosen,
+    current: box.current,
+    open,
+    more: box.more,
+    previews: frame.prefs.previews,
+    acts,
+    swipe: acts[0] ?? '',
+    selectable: place !== 'scheduled' && place !== 'drafts',
+    words: {
+      choose: t('choose'),
+      star: t('act.star'),
+      unstar: t('act.unstar'),
+      read: t('act.read'),
+      unread: t('act.unread'),
+      files: t('attachments'),
+      muted: t('muted'),
+      loading: t('loading'),
+      archive: t('act.archive'),
+      trash: t('act.trash'),
+      delete: t('act.delete'),
+      snooze: t('act.snooze'),
+      inbox: t('act.inbox'),
+      unsnooze: t('act.unsnooze'),
+    },
+  }
+  const heard = (type: string, sent: unknown) => {
+    if (type === 'more') return void box.loadMore()
+    if (type === 'open') return onOpen(String(sent))
+    if (type === 'key') return onKey(String(sent))
+    const { id, shift, act } = sent as { id: string; shift?: boolean; act?: Act }
+    if (type === 'choose') return box.toggle(id, shift ?? false)
+    if (type === 'act' && act) onAct(act, id)
+  }
+  return <Surface name="list" label={t('list')} surface={surface} data={data} height={height} onMessage={({ type, data: sent }) => heard(type, sent)} />
+}

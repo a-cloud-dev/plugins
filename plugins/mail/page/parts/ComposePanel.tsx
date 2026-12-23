@@ -1,0 +1,158 @@
+import { Button, Checkbox, Dialog, FileField, FilePicker, Hotkey, IconButton, List, ListItem, Menu, RichText, Row, Select, SidePanel, Spacer, Stack, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { get, post } from '../generated.ts'
+import type { Teller } from '../shared/act.ts'
+import { size, soon } from '../shared/format.ts'
+import { departures } from '../shared/moments.ts'
+import type { Frame, Kept, TemplateRow } from '../shared/types.ts'
+import type { Compose } from '../state/useCompose.ts'
+import { forgotFile, signed, templated, type Writing } from '../state/writing.ts'
+import { MomentDialog } from './MomentDialog.tsx'
+import { Recipients } from './Recipients.tsx'
+import { TemplateDialog } from './TemplateDialog.tsx'
+
+type Props = { frame: Frame; compose: Compose; teller: Teller }
+type MenuItems = Parameters<typeof Menu>[0]['items']
+
+function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void }) {
+  const t = useT()
+  if (files.length === 0) return null
+  return (
+    <List label={t('attachments')}>
+      {files.map((file) => (
+        <ListItem key={`${file.message}-${file.index}`} title={file.name} description={size(t, file.size)} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attachments') }]} actions={[{ id: 'drop', icon: 'close', label: t('file.drop') }]} onAction={() => onDrop(file)} />
+      ))}
+    </List>
+  )
+}
+
+function Extras({ frame, compose, teller, writing }: Props & { writing: Writing }) {
+  const t = useT()
+  const [picking, setPicking] = useState(false)
+  const [templates, setTemplates] = useState<TemplateRow[] | null>(null)
+  const [saving, setSaving] = useState(false)
+  const signature = frame.signatures.find((one) => one.id === writing.signature)
+  const listTemplates = async () => setTemplates(templates ? null : await teller.ask<never>('get', get('/templates')))
+  const items: MenuItems = [
+    { id: 'drive', label: t('file.drive'), icon: 'folder' },
+    { id: 'templates', label: t('template.use'), icon: 'copy' },
+    { id: 'template', label: t('template.keep'), icon: 'plus' },
+    ...frame.signatures.map((one, at) => ({ id: `s${one.id}`, label: `${t('signature')}: ${one.name}`, checked: one.id === writing.signature, separator: at === 0 })),
+    ...(frame.signatures.length > 0 ? [{ id: 's0', label: t('signature.none'), checked: writing.signature === 0 }] : []),
+  ]
+  const choose = (id: string) => {
+    if (id === 'drive') return setPicking(true)
+    if (id === 'templates') return void listTemplates()
+    if (id === 'template') return setSaving(true)
+    const next = frame.signatures.find((one) => `s${one.id}` === id)
+    compose.set({ signature: next?.id ?? 0, body: signed(writing.body, signature, next) })
+  }
+  const use = (template: TemplateRow) => {
+    compose.set({ body: templated(writing.body, template, signature), subject: writing.subject || template.subject })
+    setTemplates(null)
+  }
+  return (
+    <>
+      <Menu label={t('compose.more')} icon="more" items={items} onChoose={choose} />
+      {templates ? (
+        <Dialog title={t('template.use')} open onClose={() => setTemplates(null)}>
+          <List empty={t('template.none')}>
+            {templates.map((one) => (
+              <ListItem key={one.id} title={one.name} description={one.subject} onPress={() => use(one)} />
+            ))}
+          </List>
+        </Dialog>
+      ) : null}
+      {saving ? <TemplateDialog start={{ name: writing.subject, subject: writing.subject, body: signed(writing.body, signature, undefined) }} teller={teller} onClose={() => setSaving(false)} onSave={(input) => teller.ask('post', post('/templates'), input)} /> : null}
+      <FilePicker
+        label={t('file.drive')}
+        open={picking}
+        kind="file"
+        onChoose={({ id }) => {
+          setPicking(false)
+          compose.attachDrive(id)
+        }}
+        onClose={() => setPicking(false)}
+      />
+    </>
+  )
+}
+
+function Sending({ compose, writing }: { compose: Compose; writing: Writing }) {
+  const t = useT()
+  const [asking, setAsking] = useState<'' | 'subject' | 'file' | 'moment'>('')
+  const [later, setLater] = useState<Date | null>(null)
+  const moments = departures(t)
+  const go = (at: Date | null, checked = false) => {
+    setLater(at)
+    if (!checked && forgotFile(writing, compose.fileCount())) return setAsking('file')
+    if (!checked && writing.subject.trim() === '') return setAsking('subject')
+    setAsking('')
+    void compose.send(at)
+  }
+  const items: MenuItems = [...moments.map(({ id, label, at }) => ({ id, label: `${label} · ${soon(t, at.toISOString())}` })), { id: 'other', label: t('when.other'), separator: true }]
+  return (
+    <>
+      <Button variant="filled" disabled={compose.state === 'saving'} onPress={() => go(null)}>{t('send')}</Button>
+      <Menu label={t('send.later')} icon="clock" items={items} onChoose={(id) => (id === 'other' ? setAsking('moment') : go(moments.find((one) => one.id === id)?.at ?? null))} />
+      <Hotkey keys="mod+enter" label={t('send')} onPress={() => go(null)} />
+      {asking === 'moment' ? <MomentDialog title={t('send.later')} done={t('send.plan')} onChoose={(at) => go(at)} onClose={() => setAsking('')} /> : null}
+      {asking === 'subject' || asking === 'file' ? (
+        <Dialog title={t(`ask.${asking}`)} description={t(`ask.${asking}.why`)} open onClose={() => setAsking('')}>
+          <Row gap={2} align="end">
+            <Button variant="text" onPress={() => setAsking('')}>{t('ask.back')}</Button>
+            <Button variant="filled" onPress={() => go(later, true)}>{t('ask.send')}</Button>
+          </Row>
+        </Dialog>
+      ) : null}
+    </>
+  )
+}
+
+function Heads({ frame, compose, writing }: { frame: Frame; compose: Compose; writing: Writing }) {
+  const t = useT()
+  return (
+    <Stack gap={2}>
+      {frame.identities.length > 1 ? <Select label={t('from')} value={writing.from} options={frame.identities.map((one) => ({ value: one.address, label: one.name ? `${one.name} <${one.address}>` : one.address }))} onChange={(from) => compose.set({ from })} /> : null}
+      <Recipients label={t('to')} value={writing.to} autoFocus={writing.to === ''} onChange={(to) => compose.set({ to })} />
+      {writing.copies ? (
+        <>
+          <Recipients label="Cc" value={writing.cc} onChange={(cc) => compose.set({ cc })} />
+          <Recipients label="Bcc" value={writing.bcc} onChange={(bcc) => compose.set({ bcc })} />
+        </>
+      ) : (
+        <Button variant="text" onPress={() => compose.set({ copies: true })}>{t('copies')}</Button>
+      )}
+      <TextField label={t('subject')} value={writing.subject} maxLength={500} onChange={(subject) => compose.set({ subject })} />
+    </Stack>
+  )
+}
+
+export function ComposePanel({ frame, compose, teller }: Props) {
+  const t = useT()
+  const { writing, state } = compose
+  if (!writing) return null
+  const has = writing.quote.message !== ''
+  return (
+    <SidePanel label={t(`compose.${writing.title}`)} onClose={() => void compose.close()}>
+      <Heads frame={frame} compose={compose} writing={writing} />
+      <RichText key={compose.version} label={t('message')} value={writing.body} placeholder={t('message.write')} autoFocus={writing.to !== ''} onChange={(body) => (body ? compose.setBody(body) : undefined)} onSave={(body) => (body ? compose.setBody(body) : undefined)} />
+      {has ? (
+        <Checkbox
+          label={t(writing.quote.forward ? 'quote.forward' : 'quote.include')}
+          checked
+          disabled={writing.quote.forward}
+          onChange={() => compose.set({ quote: { ...writing.quote, message: '' } })}
+        />
+      ) : null}
+      <Files files={writing.kept} onDrop={(file) => compose.set({ kept: writing.kept.filter((one) => one !== file) })} />
+      <FileField key={`files-${compose.version}-${compose.uploads}`} label={t('attach')} multiple onChange={(files) => compose.attach(files)} />
+      <Row gap={2}>
+        <Sending compose={compose} writing={writing} />
+        <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
+        <Spacer />
+        <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
+        <IconButton icon="trash" label={t('draft.discard')} onPress={() => void compose.discard()} />
+      </Row>
+    </SidePanel>
+  )
+}

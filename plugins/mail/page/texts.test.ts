@@ -1,0 +1,61 @@
+import { expect, test } from 'vitest'
+import { de } from './texts/de.ts'
+import { en } from './texts/en.ts'
+import { SPOTS } from './shared/places.ts'
+
+declare global {
+  interface ImportMeta {
+    glob: (patterns: string[], options: object) => Record<string, string>
+  }
+}
+
+const ACTS = ['archive', 'trash', 'delete', 'spam', 'inbox', 'read', 'unread', 'star', 'unstar', 'label', 'unlabel', 'move', 'mute', 'unmute', 'snooze', 'unsnooze']
+const places = SPOTS.map((spot) => spot.place)
+
+const FAMILIES: Record<string, string[]> = {
+  'act.': ACTS.filter((act) => act !== 'unlabel'),
+  'ask.': ['subject', 'subject.why', 'file', 'file.why'],
+  'compose.': ['new', 'reply', 'forward', 'draft'],
+  'colour.': ['blue', 'teal', 'green', 'amber', 'orange', 'red', 'pink', 'violet', 'indigo', 'gray'],
+  'did.': ACTS.flatMap((act) => [`${act}.one`, `${act}.more`]),
+  'draft.': ['dirty', 'saving', 'saved'],
+  'empty.': [...places, 'label', 'folder'].flatMap((place) => [place, `${place}.body`]),
+  'empty.now.': ['spam', 'trash'],
+  'filter.': ['read', 'star', 'never_spam'],
+  'place.': places,
+  'pref.after.': ['list', 'next'],
+  'pref.pane.': ['none', 'right'],
+  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence'],
+}
+
+const COUNTED = ['chosen', 'everything.done', 'filter.applied', 'hidden', 'messages'].flatMap((key) => [`${key}.one`, `${key}.more`])
+const KEYS = ['keys.go', 'keys.list', 'keys.act', 'keys.move', 'keys.open', 'keys.all', 'keys.some', 'keys.answer', 'keys.read']
+
+const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./generated.ts'], { query: '?raw', import: 'default', eager: true })
+const source = Object.values(sources).join('\n')
+const calls = [...source.matchAll(/(?<![\w.])t\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g)].map((found) => found[1] ?? '')
+const plain = calls.filter((call) => !call.includes('===')).flatMap((call) => [...call.matchAll(/'([\w.]+)'/g)].map((found) => found[1] ?? ''))
+const composed = Object.entries(FAMILIES).flatMap(([start, ends]) => ends.map((end) => start + end))
+
+test('both languages have the same texts', () => {
+  expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
+})
+
+test.each([
+  ['English', en],
+  ['German', de],
+])('%s has every key the page asks for', (_, texts) => {
+  const missing = [...plain, ...composed, ...COUNTED, ...KEYS].filter((key) => !(key in texts))
+  expect(missing).toEqual([])
+})
+
+test('every composed key belongs to a known family', () => {
+  const starts = [...source.matchAll(/t\(`([a-z][\w.]*\.)\$\{/g)].map((found) => found[1] ?? '')
+  expect([...new Set(starts)].filter((start) => !(start in FAMILIES))).toEqual([])
+})
+
+test('no text is left over', () => {
+  const used = new Set([...plain, ...composed, ...COUNTED, ...KEYS])
+  const inTernaries = [...source.matchAll(/'([a-z]+(?:\.[a-z_]+)*)'/g)].map((found) => found[1] ?? '')
+  expect(Object.keys(en).filter((key) => !used.has(key) && !inTernaries.includes(key))).toEqual([])
+})

@@ -1,0 +1,47 @@
+export type Filter = { id: number; person: string; conditions: unknown; actions: unknown; enabled: boolean; made_at: string }
+export type NewFilter = { person: string; conditions: unknown; actions: unknown; enabled?: boolean; made_at: string }
+export type Label = { id: number; person: string; keyword: string; name: string; colour: string; hidden: boolean }
+export type NewLabel = { person: string; keyword: string; name: string; colour: string; hidden?: boolean }
+export type Mute = { id: number; person: string; thread: string; made_at: string }
+export type NewMute = { person: string; thread: string; made_at: string }
+export type Outgoing = { id: number; person: string; submission: string; draft: string; send_at: string; scheduled: boolean }
+export type NewOutgoing = { person: string; submission: string; draft: string; send_at: string; scheduled?: boolean }
+export type Preference = { id: number; person: string; undo_seconds: number; pane: string; after: string; reply_all: boolean; previews: boolean; token: string; swept: number; index_token: string; index_place: string; indexed_all: boolean }
+export type NewPreference = { person: string; undo_seconds: number; pane: string; after: string; reply_all?: boolean; previews?: boolean; token: string; swept: number; index_token: string; index_place: string; indexed_all?: boolean }
+export type Signature = { id: number; person: string; name: string; body: unknown; for_new: boolean; for_replies: boolean }
+export type NewSignature = { person: string; name: string; body: unknown; for_new?: boolean; for_replies?: boolean }
+export type Snooze = { id: number; person: string; thread: string; messages: unknown; subject: string; sender: string; until: string; told: boolean }
+export type NewSnooze = { person: string; thread: string; messages: unknown; subject: string; sender: string; until: string; told?: boolean }
+export type Template = { id: number; person: string; name: string; subject: string; body: unknown }
+export type NewTemplate = { person: string; name: string; subject: string; body: unknown }
+export type Writing = { id: number; person: string; message: string; body: unknown; quote: unknown; gone_at: string | null }
+export type NewWriting = { person: string; message: string; body: unknown; quote: unknown; gone_at?: string | null }
+export type Mail = { frame: Frame; place: string; query: string; unread: boolean; list: Listing; open: Conversation | null; gone: boolean; compose: string }
+export type Original = { id: string; talk: string; subject: string; message_id: string; from: unknown; at: string; text: string; cut: boolean }
+export type Setup = { frame: Frame; tab: string; filters: Array<FilterRow>; absence: Absence; templates: Array<TemplateRow> }
+export type Frame = { person: string; folders: Array<Folder>; labels: Array<LabelRow>; identities: Array<Identity>; signatures: Array<SignatureRow>; prefs: Prefs; scheduled: number; snoozed: number; away: boolean; troubles: Array<Trouble> }
+export type Listing = { rows: Array<Row>; next: string | null }
+export type Conversation = { id: string; subject: string; labels: Array<string>; messages: Array<Message>; hidden: number; muted: boolean; until: string | null; inbox: boolean; away: unknown | null; with_files: boolean }
+export type FilterRow = { id: number; conditions: unknown; actions: unknown; enabled: boolean; query: string; at_once: boolean }
+export type Absence = { enabled: boolean; subject: string; text: string; start: string | null; end: string | null }
+export type TemplateRow = { id: number; name: string; subject: string; body: unknown }
+export type Folder = { id: string; name: string; kind: unknown; total: number; unread: number }
+export type LabelRow = { id: number | null; keyword: string; name: string; colour: string; hidden: boolean }
+export type Identity = { address: string; name: string; default: boolean }
+export type SignatureRow = { id: number; name: string; body: unknown; for_new: boolean; for_replies: boolean }
+export type Prefs = { undo_seconds: number; pane: string; after: string; reply_all: boolean; previews: boolean }
+export type Trouble = { id: number; subject: string; people: Array<string>; reason: string }
+export type Row = { id: string; message: string; people: Array<string>; address: string; to: boolean; drafts: number; subject: string; preview: string; labels: Array<string>; count: number; unread: boolean; starred: boolean; files: boolean; inbox: boolean; muted: boolean; at: string; until: string | null; submission: string; trouble: string }
+export type Message = { id: string; from: unknown; to: Array<unknown>; cc: Array<unknown>; mine: boolean; at: string; read: boolean; starred: boolean; draft: boolean; leaving: boolean; kind: unknown; preview: string; files: boolean; labels: Array<string>; blocked: boolean; body: Body | null }
+export type Body = { text: unknown; trimmed: unknown | null; files: Array<Attached>; reply_to: Array<unknown>; bcc: Array<unknown>; rich: boolean; cut: boolean; unsubscribe: string | null; message_id: string }
+export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; key: string }
+
+export type GetPath = '/' | `/drafts/${string}` | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
+export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/keep' | '/labels' | '/send' | '/signatures' | '/templates' | '/undo'
+export type PutPath = '/absence' | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/prefs' | `/signatures/${string}` | `/templates/${string}`
+export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
+
+export const get = (path: GetPath): GetPath => path
+export const post = (path: PostPath): PostPath => path
+export const put = (path: PutPath): PutPath => path
+export const remove = (path: DeletePath): DeletePath => path

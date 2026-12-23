@@ -1,0 +1,76 @@
+use acloud::blobs::Blob;
+use acloud::prelude::*;
+
+use crate::conversation::Conversation;
+use crate::filters::FilterRow;
+use crate::labels::LabelRow;
+use crate::listing::Listing;
+use crate::mailbox::{Absence, Contact, Folder, Identity, Letter};
+use crate::outbox::Trouble;
+use crate::prefs::Prefs;
+use crate::snippets::{SignatureRow, TemplateRow};
+
+#[data]
+pub struct Frame {
+    pub person: String,
+    pub folders: Vec<Folder>,
+    pub labels: Vec<LabelRow>,
+    pub identities: Vec<Identity>,
+    pub signatures: Vec<SignatureRow>,
+    pub prefs: Prefs,
+    pub scheduled: i64,
+    pub snoozed: i64,
+    pub away: bool,
+    pub troubles: Vec<Trouble>,
+}
+
+#[acloud::view]
+pub struct Mail {
+    pub frame: Frame,
+    pub place: String,
+    pub query: String,
+    pub unread: bool,
+    pub list: Listing,
+    pub open: Option<Conversation>,
+    pub gone: bool,
+    pub compose: String,
+}
+
+#[acloud::view]
+pub struct Setup {
+    pub frame: Frame,
+    pub tab: String,
+    pub filters: Vec<FilterRow>,
+    pub absence: Absence,
+    pub templates: Vec<TemplateRow>,
+}
+
+const SHOWN_BYTES: u64 = 180 * 1024;
+
+#[acloud::view]
+pub struct Original {
+    pub id: String,
+    pub talk: String,
+    pub subject: String,
+    pub message_id: String,
+    pub from: Contact,
+    pub at: Timestamp,
+    pub text: String,
+    pub cut: bool,
+}
+
+impl Original {
+    pub fn read(letter: Letter, source: &Blob) -> Result<Self> {
+        let bytes = source.read(0, SHOWN_BYTES as u32)?;
+        Ok(Self {
+            id: letter.head.id,
+            talk: letter.head.talk,
+            subject: letter.head.subject,
+            message_id: letter.message_id.unwrap_or_default(),
+            from: letter.from,
+            at: letter.head.at,
+            text: String::from_utf8_lossy(&bytes).into_owned(),
+            cut: source.size > SHOWN_BYTES,
+        })
+    }
+}

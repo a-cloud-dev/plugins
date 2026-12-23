@@ -1,0 +1,117 @@
+import type { Doc } from '@a-cloud/ui'
+import { full, type Texts } from '../shared/format.ts'
+import { once, same, shownAll } from '../shared/people.ts'
+import type { Contact, Conversation, Draft, Frame, Kept, Message, Quote, SignatureRow, TemplateRow } from '../shared/types.ts'
+
+type Node = { type: string; text?: string; content?: Node[] }
+type Whole = { type: 'doc'; content: Node[] }
+
+export type Writing = {
+  draft: string
+  from: string
+  to: string
+  cc: string
+  bcc: string
+  subject: string
+  body: Doc
+  quote: Quote
+  kept: Kept[]
+  signature: number
+  copies: boolean
+  title: 'new' | 'reply' | 'forward' | 'draft'
+}
+
+const NO_QUOTE: Quote = { message: '', forward: false, when: '', answers: '' }
+const nodes = (doc: Doc | null): Node[] => ((doc as unknown as Whole | null)?.content ?? [])
+const whole = (content: Node[]): Doc => ({ type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph' }] }) as unknown as Doc
+const blank: Node = { type: 'paragraph' }
+
+export const plain = (doc: Doc | null): string => {
+  const text = (node: Node): string => (node.text ?? '') + (node.content ?? []).map(text).join(' ')
+  return nodes(doc).map(text).join('\n').trim()
+}
+
+export function signed(body: Doc | null, before: SignatureRow | undefined, after: SignatureRow | undefined): Doc {
+  let held = nodes(body)
+  const tail = nodes(before?.body ?? null)
+  if (tail.length > 0 && JSON.stringify(held.slice(-tail.length)) === JSON.stringify(tail)) held = held.slice(0, -tail.length)
+  if (!after) return whole(held)
+  while (held.length > 0 && plain(whole(held.slice(-1))) === '' && held.length > 1) held = held.slice(0, -1)
+  return whole([...(held.length > 0 ? held : [blank]), ...(plain(whole(held)) === '' ? [] : [blank]), ...nodes(after.body)])
+}
+
+export function templated(body: Doc | null, template: TemplateRow, signature: SignatureRow | undefined): Doc {
+  const without = signed(body, signature, undefined)
+  const start = plain(without) === '' ? [] : nodes(without)
+  return signed(whole([...start, ...nodes(template.body)]), undefined, signature)
+}
+
+const mainOf = (frame: Frame): string => (frame.identities.find((one) => one.default) ?? frame.identities[0])?.address ?? ''
+
+function start(frame: Frame, title: Writing['title']): Writing {
+  const signature = frame.signatures.find((one) => (title === 'new' ? one.for_new : one.for_replies))
+  return { draft: '', from: mainOf(frame), to: '', cc: '', bcc: '', subject: '', body: signed(null, undefined, signature), quote: NO_QUOTE, kept: [], signature: signature?.id ?? 0, copies: false, title }
+}
+
+export const fresh = (frame: Frame, to = ''): Writing => ({ ...start(frame, 'new'), to: to === '' ? '' : `${to}, ` })
+
+const began = (subject: string, starts: RegExp, start: string): string => (starts.test(subject) ? subject : `${start}: ${subject}`)
+
+function reached(frame: Frame, message: Message): string {
+  const everyone = [...message.to, ...message.cc]
+  return frame.identities.find((one) => everyone.some((other) => same(one, other)))?.address ?? mainOf(frame)
+}
+
+export function answered(t: Texts, frame: Frame, open: Conversation, message: Message, all: boolean): Writing {
+  const own: Contact[] = frame.identities
+  const replyTo = message.body?.reply_to ?? []
+  const to = message.mine ? message.to : replyTo.length > 0 ? replyTo : [message.from]
+  const cc = all ? once([...(message.mine ? message.cc : [...message.to, ...message.cc])], [...own, ...to]) : []
+  return {
+    ...start(frame, 'reply'),
+    from: message.mine ? message.from.address : reached(frame, message),
+    to: shownAll(once(to)),
+    cc: shownAll(cc),
+    copies: cc.length > 0,
+    subject: began(open.subject, /^(re|aw|antw):/i, 'Re'),
+    quote: { message: message.id, forward: false, when: full(t, message.at), answers: message.id },
+  }
+}
+
+export function forwarded(t: Texts, frame: Frame, open: Conversation, message: Message): Writing {
+  const kept = (message.body?.files ?? []).map(({ index, name, size }) => ({ message: message.id, index, name, size }))
+  return {
+    ...start(frame, 'forward'),
+    from: reached(frame, message),
+    subject: began(open.subject, /^(fwd?|wg):/i, 'Fwd'),
+    quote: { message: message.id, forward: true, when: full(t, message.at), answers: '' },
+    kept,
+  }
+}
+
+export function resumed(frame: Frame, draft: Draft): Writing {
+  const tail = (one: SignatureRow) => JSON.stringify(nodes(draft.body).slice(-nodes(one.body).length)) === JSON.stringify(nodes(one.body))
+  return {
+    draft: draft.draft,
+    from: draft.from,
+    to: shownAll(draft.to),
+    cc: shownAll(draft.cc),
+    bcc: shownAll(draft.bcc),
+    subject: draft.subject,
+    body: draft.body,
+    quote: draft.quote,
+    kept: draft.files,
+    signature: frame.signatures.find(tail)?.id ?? 0,
+    copies: draft.cc.length + draft.bcc.length > 0,
+    title: 'draft',
+  }
+}
+
+const PROMISES = /\b(attach(ed|ment|ments)?|anbei|angehängt|anhang|beigefügt)\b/i
+
+export const forgotFile = (writing: Writing, files: number): boolean => files === 0 && PROMISES.test(`${writing.subject} ${plain(writing.body)}`)
+
+export function isBlank(writing: Writing, signature: SignatureRow | undefined, files: number): boolean {
+  const own = plain(signed(writing.body, signature, undefined))
+  return own === '' && files === 0 && writing.subject.trim() === '' && writing.to.trim() === '' && writing.cc.trim() === ''
+}

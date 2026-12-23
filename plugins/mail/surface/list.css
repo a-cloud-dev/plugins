@@ -1,0 +1,49 @@
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--background); color: var(--foreground); font: 14px/20px Inter, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: start; }
+:focus-visible { outline: 2px solid var(--ring, var(--primary)); outline-offset: -2px; border-radius: 6px; }
+.list { height: 100%; overflow-y: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; scrollbar-width: thin; }
+.row { position: relative; display: grid; grid-template-columns: 36px 32px minmax(0, 1fr); align-items: center; min-height: 40px; border-bottom: 1px solid var(--border); touch-action: pan-y; }
+.row:hover { background: var(--muted); }
+.row.chosen { background: var(--selected, var(--muted)); }
+.row.current::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--primary); }
+.row.open { background: var(--selected, var(--muted)); }
+.box { display: grid; place-items: center; height: 40px; }
+.box input { width: 16px; height: 16px; margin: 0; accent-color: var(--primary); cursor: pointer; }
+.star { display: grid; place-items: center; width: 32px; height: 40px; color: var(--muted-foreground); }
+.star svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.star[aria-pressed='true'] { color: var(--signal-amber, #b7791f); }
+.star[aria-pressed='true'] svg { fill: currentColor; }
+.main { display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 40px; padding: 0 12px 0 4px; }
+.who, .what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count, .preview, .when { color: var(--muted-foreground); }
+.count { font-size: 12px; margin-left: 4px; font-weight: 400; }
+.draft { color: var(--destructive); }
+.preview { font-weight: 400; }
+.when { font-size: 12px; white-space: nowrap; display: flex; align-items: center; gap: 6px; justify-content: flex-end; }
+.when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.unread .who, .unread .subject { font-weight: 650; }
+.unread .when { color: var(--foreground); font-weight: 600; }
+.label { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 500; padding: 0 6px; margin-right: 6px; border-radius: 5px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.acts { display: none; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); gap: 2px; background: var(--muted); padding-left: 8px; }
+.acts button { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted-foreground); }
+.acts button:hover { background: var(--border); color: var(--foreground); }
+.acts svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.end { padding: 14px; text-align: center; color: var(--muted-foreground); font-size: 13px; }
+@media (hover: hover) {
+  .row:hover .acts, .row:focus-within .acts { display: flex; }
+  .row:hover .when, .row:focus-within .when { visibility: hidden; }
+}
+.narrow .row { grid-template-columns: 36px minmax(0, 1fr) 36px; min-height: 76px; }
+.narrow .star { grid-column: 3; grid-row: 1; align-self: end; height: 44px; width: 36px; }
+.narrow .main { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 9px 0; }
+.narrow .what { grid-column: 1 / -1; grid-row: 2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.narrow .subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.narrow .dash { display: none; }
+.narrow .acts { display: none; }
+.narrow .row:hover .when, .narrow .row:focus-within .when { visibility: visible; }
+.slid { transition: transform .15s ease-out; }
+@media (prefers-reduced-motion: reduce) { .slid { transition: none; } }

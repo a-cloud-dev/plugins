@@ -1,0 +1,3 @@
+[notifications.snoozed]
+en = "Back in your inbox: {subject}, from {sender}"
+de = "Wieder im Posteingang: {subject}, von {sender}"
