@@ -10,6 +10,7 @@ export const en = {
   'attach.add': "Attach file",
   'attach.count': "Attachments ({n})",
   'attach.delete': "Remove {name}",
+  'attach.drop': "Attach to this page",
   backlinks: "Linked from",
   'block.children': "Child pages",
   'block.empty': "Nothing to show yet",

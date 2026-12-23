@@ -7,7 +7,7 @@ import type { PageInfo, Passage, Remark } from '../shared/types.ts'
 import { Reactions } from './Reactions.tsx'
 import { Reader } from './Reader.tsx'
 
-type Panel = { page: PageInfo; thread: number | null; about: Passage | null; onAbout: (about: Passage | null) => void; comments: Remark[]; cut: boolean; canComment: boolean; act: Act; onClose: () => void }
+type Panel = { page: PageInfo; thread: number | null; about: Passage | null; onAbout: (about: Passage | null) => void; comments: Remark[]; cut: boolean; canComment: boolean; linked: boolean; act: Act; onClose: () => void }
 type NoteProps = { label: string; value?: Doc; me?: string; autoFocus?: boolean; onSend: (body: Doc) => Promise<boolean> }
 
 function Note({ label, value, me, autoFocus, onSend }: NoteProps) {
@@ -67,7 +67,7 @@ function Thread({ first, replies, page, act, canComment }: { first: Remark; repl
   )
 }
 
-export function Comments({ page, thread, about, onAbout, comments, cut, canComment, act, onClose }: Panel) {
+export function Comments({ page, thread, about, onAbout, comments, cut, canComment, linked, act, onClose }: Panel) {
   const t = useT()
   const [showResolved, setShowResolved] = useState(false)
   const threads = comments.filter((one) => one.parent === null)
@@ -80,7 +80,7 @@ export function Comments({ page, thread, about, onAbout, comments, cut, canComme
     return sent
   }
   return (
-    <SidePanel label={t('comments')} onClose={onClose}>
+    <SidePanel label={t('comments')} linked={linked} onClose={onClose}>
       {done.length > 0 ? (
         <Row>
           <ToggleChip label={fill(t('comments.resolved'), { n: done.length })} pressed={showResolved} onChange={setShowResolved} />

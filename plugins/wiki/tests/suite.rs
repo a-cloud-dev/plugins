@@ -2,6 +2,7 @@
 
 mod archives;
 mod asking;
+mod assistant;
 mod blog;
 mod branches;
 mod content;

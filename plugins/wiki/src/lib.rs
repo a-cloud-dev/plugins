@@ -1,5 +1,6 @@
 pub mod access;
 mod asking;
+mod assistant;
 mod attachments;
 mod blocks;
 mod blog;

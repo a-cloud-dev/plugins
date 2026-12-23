@@ -125,7 +125,7 @@ export function WikiPage(data: WikiPageData) {
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />
       <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
-      {panel ? <Comments page={page} thread={threads.thread} about={threads.about} onAbout={threads.setAbout} comments={comments} cut={data.comments_cut} canComment={canComment} act={act} onClose={() => setPanel(false)} /> : null}
+      {panel ? <Comments page={page} thread={threads.thread} about={threads.about} onAbout={threads.setAbout} comments={comments} cut={data.comments_cut} canComment={canComment} linked={data.commenting} act={act} onClose={() => setPanel(false)} /> : null}
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} post={frame.post} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}

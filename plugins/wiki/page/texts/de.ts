@@ -12,6 +12,7 @@ export const de: Record<keyof typeof en, string> = {
   'attach.add': "Datei anhängen",
   'attach.count': "Anhänge ({n})",
   'attach.delete': "{name} entfernen",
+  'attach.drop': "An diese Seite anhängen",
   backlinks: "Verlinkt von",
   'block.children': "Unterseiten",
   'block.empty': "Noch nichts zu zeigen",

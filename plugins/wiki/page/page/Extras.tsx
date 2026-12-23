@@ -1,4 +1,4 @@
-import { FileField, FileLink, Hotkey, IconButton, List, ListItem, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { DropArea, FileField, FileLink, Hotkey, IconButton, List, ListItem, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, PageInfo, Reaction } from '../shared/types.ts'
@@ -49,7 +49,6 @@ export function Attachments({ page, attachments, adding, canEdit, act }: FilePro
   const visit = useVisit()
   const [error, setError] = useState<string | undefined>()
   const [sent, setSent] = useState(0)
-  if (attachments.length === 0 && !adding) return null
   const attach = async (files: readonly { id: string }[]) => {
     if (files.length === 0) return
     const errors = await visit('post', `/pages/${page.id}/attachments`, {}, { files: files.map((file) => file.id) })
@@ -57,9 +56,13 @@ export function Attachments({ page, attachments, adding, canEdit, act }: FilePro
     setError(failure)
     if (failure === undefined) setSent(sent + 1)
   }
+  const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={(files) => void attach(files)} /> : null
+  if (attachments.length === 0 && !adding && error === undefined) return drop
   return (
     <Section title={fill(t('attach.count'), { n: attachments.length })}>
       <Stack gap={2}>
+        {drop}
+        {error !== undefined && !adding ? <Text tone="danger">{error}</Text> : null}
         {attachments.map((one) => (
           <Row key={one.id} gap={3}>
             <FileLink label={one.name} file={`file-${one.id}`} />

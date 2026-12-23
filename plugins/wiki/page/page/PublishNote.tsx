@@ -1,5 +1,5 @@
-import { Button, DateField, Dialog, Form, Row, Select, Stack, Switch, Text, TextField, useState, useT } from '@a-cloud/ui'
-import { asDay, instant, times } from '../shared/clock.ts'
+import { Button, DateField, Dialog, Form, Row, Stack, Switch, Text, TextField, TimeField, useState, useT } from '@a-cloud/ui'
+import { asDay, instant } from '../shared/clock.ts'
 
 type Props = {
   busy: boolean
@@ -30,7 +30,7 @@ export function PublishNote({ busy, onPublish, onPlan, onClose }: Props) {
           {later ? (
             <Row gap={3} wrap>
               <DateField label={t('plan.day')} value={day} onChange={setDay} />
-              <Select label={t('plan.time')} value={time} options={times()} onChange={setTime} />
+              <TimeField label={t('plan.time')} value={time} onChange={setTime} />
             </Row>
           ) : null}
           {past ? <Text tone="muted">{t('plan.past')}</Text> : null}
