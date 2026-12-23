@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BellIcon, XIcon } from 'lucide-react'
 import { useLocale } from '@/host/i18n'
-import { follow, hear } from '@/host/link'
+import { follow, hear, tell } from '@/host/link'
 import { Button, IconButton } from '@/ui/Button'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { allIn } from '../data/loadRange'
@@ -35,6 +35,9 @@ export function DueReminders({ zone, myAddresses, calendars, clock }: Props) {
   const near = mine(events.flatMap((event) => expandEvent(event, now - MS_DAY, now + AHEAD_MS, { displayZone: zone, myAddresses })), calendars)
   const due = dueNow(near, handled, since, now)
   const minutesTo = ({ occurrence }: Due) => Math.ceil((occurrence.startMs - now) / MS_MINUTE)
+  const first = due[0]
+  const inTab = first ? `${due.length > 1 ? `(${due.length}) ` : ''}${first.occurrence.title || t('cal.noTitle')} · ${first.occurrence.allDay ? fmt.dayMedium(first.occurrence.startDay) : fmt.time(first.occurrence.startMs)}` : null
+  useEffect(() => tell('due', { title: inTab }), [inTab])
   const open = (found: Due) => {
     setHandled(dismissed(handled, found.key))
     follow('open', { path: `?${new URLSearchParams({ event: found.occurrence.source.uid, at: String(Math.floor(found.occurrence.startMs / 1000)) }).toString()}` })

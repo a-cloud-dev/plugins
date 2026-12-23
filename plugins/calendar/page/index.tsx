@@ -20,6 +20,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   const visit = useVisit()
   const grid = useSurface()
   const [isHeldBack, setHeldBack] = useState(false)
+  const [due, setDue] = useState<string | null>(null)
   const [start] = useState({ me, calendars, settings, path: pathOf(asked) })
   const path = pathOf(asked)
   const followed = useRef(path)
@@ -42,6 +43,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
   const hear = (type: string, data: unknown) => {
     if (type === 'ask' && isAsk(data)) void relay(call, data).then((reply) => grid.send('answer', reply))
     if (type === 'export') void exportFile(data as { id: string | null })
+    if (type === 'due') setDue((data as { title: string | null }).title)
     if (type === 'saved') void visit('get', '/')
     if (type === 'heldBack') setHeldBack(true)
   }
@@ -50,7 +52,7 @@ function Calendar({ me, calendars, settings, asked, exported, seen }: CalendarPr
     grid.send('create', {})
   }
   return (
-    <Page title={t('cal.title')} fill nav="none">
+    <Page title={due ?? t('cal.title')} fill nav="none">
       <NavAction label={t('cal.create')} icon="plus" onPress={create} />
       <Surface name="calendar" label={t('cal.title')} surface={grid} data={start} files={exported ? { export: 'export' } : undefined} height="fill" autoFocus onMessage={({ type, data }) => hear(type, data)} />
       <Dialog title={t('cal.export.ready')} open={exported && isHeldBack} onClose={() => void visit('get', '/')}>
