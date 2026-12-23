@@ -117,6 +117,22 @@ Measured again on 2026-12-23 after look and functions came together, on Linux wi
 
 Opening the page until the events stand: 476 to 671 ms, 5 times. Import of the 10,000 events: 46 s, much slower than the 2.4 s on the Mac; 3,000 events took 6 s, so about 2 ms each, spent in the answers of the server. The page says how far it is.
 
+Measured a third time on 2026-12-23 with server `9628b4f1` and SDK `d71ddcb`, same machine, same 10,000 events:
+
+| Step | Median | Slowest |
+| --- | --- | --- |
+| Week, 12 requests | 45 ms | 63 ms |
+| Day, 6 requests | 47 ms | 51 ms |
+| Month, 19 requests | 51 ms | 67 ms |
+| Schedule, 12 requests | 44 ms | 63 ms |
+| Year, 6 requests | 26 ms | 27 ms |
+| Search while typing, 14 requests | 50 ms | 68 ms |
+| Opening the page until the events stand, 6 times | 583 ms | 987 ms |
+| Import of 10,000 events, twice | 2.3 and 2.8 s | |
+| All own calendars in one `.zip`, once | 562 ms | |
+
+The import is no longer slow. What made it 46 s before was not found; since then the server is newer and the import invites nobody.
+
 ### Clicks for the main tasks
 
 Ours were counted by a script in a real browser on 2026-12-23. The other column counts the clicks that the public help pages of Google Calendar tell people to do (72143, 37095, 37082, 37161, 37115); Google Calendar itself was not opened, so there may be shorter ways, and seconds could not be compared.
