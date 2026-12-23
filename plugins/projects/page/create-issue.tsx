@@ -7,7 +7,7 @@ import { PRIORITIES, ROLE, useText, usualType } from './model.ts'
 import { Rich } from './rich.tsx'
 import { CreateMore, NO_MORE } from './create-more.tsx'
 import type { Epic } from './picks.ts'
-import { missingIn, Needed, NO_EXTRA, sentWith, type Catalogue, type Extra } from './needed-fields.tsx'
+import { missingIn, Needed, NO_EXTRA, sentWith, startedWith, type Catalogue, type Extra } from './needed-fields.tsx'
 import type { Config, Doc, IssueType, Person, ProjectView, SecurityLevel } from './types.ts'
 
 export type Child = { parent: number; childLevel: number }
@@ -63,6 +63,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const chosen = types.find((type) => String(type.id) === draft.type) ?? usualType(types)
   const standard = String(options.security.find((level) => level.standard)?.id ?? '')
   const start = chosen?.layout?.start
+  const extra = startedWith(draft.extra, start, options.fields)
   const starter = start?.assignee === 'lead' ? project?.leadId : start?.assignee === 'me' ? options.me : null
   const assignee = draft.assignee ?? people.find((person) => person.id === starter)?.id ?? ''
   const priority = draft.priority || String(start?.priority ?? DEFAULT_PRIORITY)
@@ -84,7 +85,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
     const issue = {
       typeId: chosen.id,
       summary: draft.summary.trim(),
-      ...sentWith(draft.extra, options.fields),
+      ...sentWith(extra, options.fields),
       ...(needsLabels ? {} : { labels: draft.more.labels }),
       description,
       assigneeId: assignee || null,
@@ -135,7 +136,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
           <Select label={t('prj.field.priority')} value={priority} options={PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))} onChange={(value) => change({ priority: value })} />
           <Select label={t('prj.field.assignee')} search value={assignee} options={[{ value: '', label: t('prj.unassigned') }, ...people.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } as const }))]} onChange={(assignee) => change({ assignee })} />
           {options.security.length > 0 && (chosen?.level ?? 1) < 2 ? <Select label={t('prj.field.security')} value={draft.security ?? standard} options={securityOptions(options.security, t)} onChange={(security) => change({ security })} /> : null}
-          {chosen?.layout ? <Needed layout={chosen.layout} catalogue={options} people={people} extra={draft.extra} onChange={(extra) => change({ extra })} /> : null}
+          {chosen?.layout ? <Needed layout={chosen.layout} catalogue={options} people={people} extra={extra} onChange={(extra) => change({ extra })} /> : null}
           <CreateMore key={round} more={draft.more} sprint={sprint} sprints={isIssue && project.kind === 'scrum' ? options.sprints : null} epics={isIssue && request?.parent === undefined ? options.epics : null} labels={needsLabels ? null : options.labels} onChange={(more) => change({ more })} />
           <Buttons label={t('prj.create')} disabled={busy || !chosen} onClose={close}><Checkbox label={t('prj.issue.another')} checked={another} onChange={setAnother} /></Buttons>
         </Form>

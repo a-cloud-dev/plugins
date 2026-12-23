@@ -39,6 +39,7 @@ export const setup: Texts = {
     priority: ['Priority of new issues', 'Priorität neuer Vorgänge'],
     startDate: ['Start date', 'Beginn'],
     startLabels: ['Labels of new issues', 'Labels neuer Vorgänge'],
+    startOwn: ['{name} of new issues', '{name} neuer Vorgänge'],
     starter: ['Assignee of new issues', 'Zuweisung neuer Vorgänge'],
     'starter.lead': ['Project lead', 'Projektleitung'],
     'starter.me': ['The person who creates it', 'Wer den Vorgang erstellt'],

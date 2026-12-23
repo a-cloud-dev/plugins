@@ -88,3 +88,18 @@ test('the search offers a start, then the names of values it knows', async () =>
   expect(page.find('SearchField', 'Query').props.value).toBe('assignee = "Jonas Brandt" ')
   page.close()
 })
+
+test('the start value of an own field stands in the dialog and can be taken away', async () => {
+  const fields = [{ id: 4, name: 'Berth', kind: 'text', options: [] }, { id: 5, name: 'Sea', kind: 'select', options: ['Calm', 'Rough'] }]
+  const layout = { start: { priority: null, assignee: null, labels: [], values: { 4: 'North', 5: 'Calm' } }, needs: [], hidden: [], template: null }
+  const page = await openPage({ view: 'Goals', data: { frame, goals: [], closed: false, people: [], detail: null }, visit: (visit): Reply => ({ value: visit.method === 'get' ? { types: [{ ...types[0], layout }], fields } : { key: 'WEB-9' } }) })
+
+  await page.press(page.find('NavAction', 'Create issue'))
+  expect(page.find('TextField', 'Berth').props.value).toBe('North')
+  await page.change(page.find('TextField', 'Berth'), '')
+  await page.change(page.find('TextField', 'Summary'), 'Lamp')
+  await page.press(page.find('Hotkey', 'Create'))
+
+  expect(page.visits.find((visit) => visit.method === 'post')).toMatchObject({ data: { issue: { values: { 4: null, 5: 'Calm' } } } })
+  page.close()
+})

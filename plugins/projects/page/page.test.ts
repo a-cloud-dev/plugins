@@ -201,7 +201,8 @@ test('parent, label, watcher and reporter change in place and one stream tells w
     { method: 'put', path: '/issues/1/watch', data: { person: 'jonas', watching: true, back } },
     { method: 'patch', path: '/issues/1', data: { patch: { labels: ['deck', 'night'] }, back } },
   ])
-  expect(page.find('Text', 'Maya changed the priority from 3 to 4, flagged the issue')).toBeDefined()
+  const said = () => page.all('Text').map((text) => text.children?.join('') ?? '')
+  expect(said().some((text) => text.startsWith('Maya flagged the issue, changed the priority from 3 to 4 · '))).toBe(true)
   page.close()
 })
 

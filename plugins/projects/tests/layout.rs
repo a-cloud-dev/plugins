@@ -114,3 +114,26 @@ fn a_new_issue_begins_with_the_values_of_its_type_unless_told_otherwise() {
         (&json!(1), &Value::Null)
     );
 }
+
+#[test]
+fn a_new_issue_begins_with_the_values_of_own_fields_and_a_person_may_empty_them() {
+    let mut w = World::new();
+    w.project("BEG");
+    let field = json!({"action": "addField", "name": "Berth", "kind": "text", "options": []});
+    w.send("/BEG/config", field);
+    let berth = w.named("BEG", "fields", "Berth").to_string();
+    let task = w.named("BEG", "types", "Task");
+    let edit = |value: Value| json!({"action": "editType", "id": task, "name": "Task", "layout": {"start": {"values": {berth.clone(): value}}}});
+    assert_eq!(said(&mut w, "post", "/BEG/config", edit(json!(7))).0, 422);
+    w.send("/BEG/config", edit(json!("North")));
+    let mut begins = |draft: Value| {
+        let made = w.send("/BEG/issues", draft)["id"].clone();
+        w.read(&format!("/issue/{made}"))["values"][&berth].clone()
+    };
+    let plain = json!({"typeId": task, "summary": "Lamp"});
+    assert_eq!(begins(plain), "North");
+    let told = json!({"typeId": task, "summary": "Lamp", "values": {berth.clone(): "South"}});
+    assert_eq!(begins(told), "South");
+    let emptied = json!({"typeId": task, "summary": "Lamp", "values": {berth.clone(): null}});
+    assert_eq!(begins(emptied), Value::Null);
+}

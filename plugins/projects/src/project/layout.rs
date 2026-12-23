@@ -1,10 +1,13 @@
+use std::collections::BTreeMap;
+
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::gate;
+use crate::issue::catalogue::fits;
 use crate::issue::fields;
-use crate::tables::{Issue, IssueType};
+use crate::tables::{CustomField, Issue, IssueType};
 use crate::{fail, input, rich};
 
 const HIDDEN: [&str; 8] = [
@@ -28,14 +31,29 @@ pub struct Start {
     pub priority: Option<i32>,
     pub assignee: Option<String>,
     pub labels: Vec<String>,
+    pub values: BTreeMap<String, Value>,
 }
 
 impl Start {
     fn is_plain(&self) -> bool {
-        self.priority.is_none() && self.assignee.is_none() && self.labels.is_empty()
+        self.priority.is_none()
+            && self.assignee.is_none()
+            && self.labels.is_empty()
+            && self.values.is_empty()
     }
 
-    fn checked(self) -> Result<Self> {
+    fn values_checked(&self, project: i64) -> Result<BTreeMap<String, Value>> {
+        let mut held = BTreeMap::new();
+        for (field, value) in self.values.iter().filter(|(_, value)| !value.is_null()) {
+            let found = CustomField::find(Id::from(field.parse::<i64>().unwrap_or(0)))?;
+            let found = found.filter(|own| own.project_id == project);
+            fits(&found.ok_or_else(impossible)?, value)?;
+            held.insert(field.clone(), value.clone());
+        }
+        Ok(held)
+    }
+
+    fn checked(self, project: i64) -> Result<Self> {
         let known = |name: &String| STARTERS.contains(&name.as_str());
         if !self.assignee.as_ref().is_none_or(known) {
             return Err(impossible());
@@ -43,6 +61,7 @@ impl Start {
         Ok(Self {
             priority: self.priority.map(fields::priority).transpose()?,
             labels: fields::labels(&self.labels)?,
+            values: self.values_checked(project)?,
             assignee: self.assignee,
         })
     }
@@ -102,7 +121,7 @@ fn checked(project: i64, layout: Layout) -> Result<Layout> {
         None => false,
     };
     Ok(Layout {
-        start: layout.start.checked()?,
+        start: layout.start.checked(project)?,
         needs,
         hidden,
         template: layout.template.filter(|_| written),

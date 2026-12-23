@@ -42,6 +42,12 @@ fn layout_of(kind: &IssueType, fields: &Pairs) -> Option<Json<crate::project::la
         let mut layout = layout.clone();
         layout.needs = translated(&layout.needs, fields);
         layout.hidden = translated(&layout.hidden, fields);
+        layout.start.values = layout
+            .start
+            .values
+            .into_iter()
+            .filter_map(|(id, value)| Some((fields.get(&id.parse().ok()?)?.to_string(), value)))
+            .collect();
         Json(layout)
     })
 }

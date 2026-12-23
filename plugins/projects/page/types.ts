@@ -20,7 +20,7 @@ export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[]
 
 export type IssueType = { id: number; name: string; icon: string; color: string; level: number; layout?: Layout | null }
 
-export type Start = { priority: number | null; assignee: string | null; labels: string[] }
+export type Start = { priority: number | null; assignee: string | null; labels: string[]; values?: Record<string, string | number | string[]> }
 
 export type Layout = { start?: Start; needs: string[]; hidden: string[]; template: Doc | null }
 

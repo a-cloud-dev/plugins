@@ -93,13 +93,7 @@ function told(entry: PanelData['detail']['activity'][number], t: Translate): str
 
 function Changes({ who, at, lines }: { who: string; at: number; lines: string[] }) {
   const t = useText()
-  return (
-    <Row gap={2} wrap>
-      <Avatar name={who} />
-      <Text size="small">{`${who} ${lines.join(', ')}`}</Text>
-      <Text tone="subtle" size="small">{dateTime(at, t)}</Text>
-    </Row>
-  )
+  return <Text tone="muted" size="small">{`${who} ${lines.join(', ')} · ${dateTime(at, t)}`}</Text>
 }
 
 type Told = PanelData['detail']['activity'][number]
@@ -116,16 +110,16 @@ export function together(activity: Told[]): Told[][] {
 
 export type Shown = 'all' | 'comments' | 'history'
 
-export function Stream({ shown, ...props }: IssueProps & { shown: Shown }) {
+export function Stream({ shown, oldest, ...props }: IssueProps & { shown: Shown; oldest: boolean }) {
   const t = useText()
   const { detail, project } = props.data
   const canWrite = shown !== 'history' && may(project, 'comment') && !detail.issue.archived && !project.archived
   const comments = shown === 'history' ? [] : detail.comments.map((comment) => ({ at: comment.createdAt, entry: <Entry key={`c${comment.id}`} comment={comment} {...props} /> }))
   const changes = shown === 'comments' ? [] : together(detail.activity).map((group) => {
     const { id, at, actorName } = group[0]!
-    return { at, entry: <Changes key={`a${id}`} who={actorName ?? t('prj.deletedUser')} at={at} lines={group.map((entry) => told(entry, t))} /> }
+    return { at, entry: <Changes key={`a${id}`} who={actorName ?? t('prj.deletedUser')} at={at} lines={group.map((entry) => told(entry, t)).reverse()} /> }
   })
-  const entries = [...comments, ...changes].sort((a, b) => b.at - a.at)
+  const entries = [...comments, ...changes].sort((a, b) => (oldest ? a.at - b.at : b.at - a.at))
   return (
     <Stack gap={3}>
       {canWrite ? <Write {...props} /> : null}

@@ -2,6 +2,8 @@ import type { Texts } from './texts.ts'
 
 export const issue: Texts = {
   activity: {
+    newest: ['Newest first', 'Neueste zuerst'],
+    oldest: ['Oldest first', 'Älteste zuerst'],
     archived: ['archived this issue', 'hat diesen Vorgang archiviert'],
     restored: ['restored this issue', 'hat diesen Vorgang wiederhergestellt'],
     '': ['Activity', 'Aktivität'],

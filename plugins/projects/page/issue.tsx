@@ -1,4 +1,4 @@
-import { Callout, Menu, Row, Stack, Tabs, Text, TitleField, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Menu, Row, Stack, Tabs, Text, TitleField, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
@@ -78,6 +78,7 @@ function Details(props: IssueProps) {
 export function Issue(props: IssueProps) {
   const t = useText()
   const [tab, setTab] = useRemember('all', 'activity')
+  const [oldest, setOldest] = useRemember(false, 'oldest-first')
   const [part, setPart] = useState<Part | null>(null)
   const { detail } = props.data
   const opened = (name: Part) => ({ adding: part === name, onAdding: (open: boolean) => setPart(open ? name : null) })
@@ -95,13 +96,16 @@ export function Issue(props: IssueProps) {
       <Links {...props} {...opened('links')} />
       <Files {...props} {...opened('files')} />
       <Worklog {...props} {...opened('worklog')} />
+      <Row gap={2} align="between">
       <Tabs
         label={t('prj.activity')}
         active={tab}
         onChange={(id) => setTab(id)}
         items={[{ id: 'all', label: t('prj.activity.all') }, { id: 'comments', label: `${t('prj.comments')} (${detail.comments.length})` }, { id: 'history', label: t('prj.activity.history') }]}
       />
-      <Stream shown={tab as Shown} {...props} />
+        <Button variant="text" onPress={() => setOldest(!oldest)}>{t(oldest ? 'prj.activity.oldest' : 'prj.activity.newest')}</Button>
+      </Row>
+      <Stream shown={tab as Shown} oldest={oldest} {...props} />
     </Stack>
   )
   return (

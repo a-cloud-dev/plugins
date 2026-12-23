@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira as its public documentation describes it. A line counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 116,315 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 134 tests of the server and 39 of the page.
+**Not finished.** Stages 1 and 2 are complete apart from card colours, stage 3 apart from the drawn workflow, stage 4 is complete, stage 5 is open. The page has 116,658 bytes when compressed, of 250 KB. Checked with SDK 25bc533 and a.cloud 49d1ecae: `acloud-plugin check`, `test` and `build` are green, 135 tests of the server and 40 of the page.
 
 **The most serious fault so far was found and fixed in the last round:** members and viewers who are not administrators got "No access" on the backlog, the issue list and every open issue. The page asked for the shares of the project, which the server answers for administrators only; the test kit answers everybody, so every test was green. Now 18 pages were opened on the real server as a member and as a viewer: all open, only the settings are refused, and an issue with a security level is hidden from both (`tests/access.rs`, B). Members added by an administrator can be chosen in an organisation of any size; members of a group only once they have an issue (core).
 
@@ -54,7 +54,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Roadmap over several projects, dependencies, team capacity, scenarios | 1 | done | `tests/plans.rs`, B: "Plan", with "Try out"; `pictures/4-plan-after.webp` |
 | Notification rules per person | 1 | done | `tests/quiet.rs`, B: six kinds and single projects |
 | Goals, time sheets | 1 | done | `tests/ahead.rs`, `page/ahead.test.ts`, B; `pictures/3-goals.webp`, `pictures/3-timesheet.webp`; an issue names its goals and leads to them, `pictures/5-issue-goal.webp` |
-| Default values per type: priority, assignee (lead or creator), labels | 1 | done | `tests/layout.rs`, `page/ahead.test.ts`, B: shown in the dialog, also used by quick entry and rules; an import keeps its own values. Own fields have no default values |
+| Default values per type: priority, assignee (lead or creator), labels, own fields | 1 | done | `tests/layout.rs`, `page/ahead.test.ts`, B: shown in the dialog, also used by quick entry and rules; an import keeps its own values. Who empties a field in the dialog keeps it empty |
 | Forms, service desk, development links, webhooks, issues from mail | 1 | missing | stage 5 |
 
 ## Effort of the main tasks
@@ -169,7 +169,7 @@ Changing 100 issues took 1,965 ms two rounds ago. It is sent in portions of 25 w
 | Time sheet, goals | yes | yes | dark | yes | yes | time sheet yes, goals by test | - |
 | Releases | yes | yes | light, dark | yes | yes | yes | - |
 | Reports | yes | yes | light, dark | yes | yes | yes | - |
-| Settings, all eight parts | yes | details only | dark | yes | yes | yes | - |
+| Settings, all eight parts | yes | yes | dark | yes | yes | yes | - |
 | Board settings | yes | no | dark | yes | yes | - | - |
 
 Loading, a lost connection and a failing server were tried on the project pages: a bar at the top while the old page stays usable, "No connection to the server" and "Something went wrong", and the page stays as it was.
@@ -242,7 +242,7 @@ Pictures are in `pictures/`, `-before` and `-after` where a state before could s
 | Original and remaining estimate, time logged | yes |
 | Attachments, subtasks with progress, linked issues, goals | yes |
 | Watch, vote, share, clone, move, convert, archive, delete, flag | yes; sharing is copying the address |
-| Comments, history, work log, all as one stream | yes; no choice of the newest or oldest first |
+| Comments, history, work log, all as one stream | yes, newest or oldest first, remembered; changes of one minute stand in one sentence in their order |
 | Restrict the issue or a comment | yes |
 | Key `m` to comment, `[` to fold | no, the page cannot open a `RichText` (core) |
 | A new label typed into the field | yes, in its own line; not inside the choice (core) |
@@ -281,6 +281,4 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 1. With the next SDK: drawn workflow, entry in the column, dots, then stage 5 (web requests, development links, forms, webhooks).
 2. Fewer host calls for the people of a project; single calls of `was` below 100 ms.
-3. Settings at 1440 dark, all eight parts.
-4. Order of the comments, default values of own fields.
-5. Listen to a screen reader.
+3. Listen to a screen reader.

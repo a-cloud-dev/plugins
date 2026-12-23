@@ -8,7 +8,7 @@ use super::{Loaded, catalogue, fields, history, watch};
 use crate::access::{self, Level};
 use crate::input::nullable;
 use crate::project::{layout, workflow};
-use crate::tables::{Issue, IssueComponent, IssueVersion, NewIssue, Project};
+use crate::tables::{CustomField, Issue, IssueComponent, IssueVersion, NewIssue, Project};
 use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
 use crate::{dates, fail, rank, rich, rules, secrecy, signals};
 
@@ -213,7 +213,14 @@ pub fn begun(project: &Project, draft: &Draft) -> Result<Draft> {
         true => start.labels,
         false => draft.labels.clone(),
     };
+    let mut values = draft.values.clone();
+    for (field, value) in start.values {
+        if CustomField::find(Id::from(field.parse::<i64>().unwrap_or(0)))?.is_some() {
+            values.entry(field).or_insert(Some(value));
+        }
+    }
     Ok(Draft {
+        values,
         priority: draft.priority.or(start.priority),
         assignee_id: draft.assignee_id.clone().or(able.map(Some)),
         labels,

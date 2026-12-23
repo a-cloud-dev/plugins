@@ -93,7 +93,7 @@ fn set_versions(issue: &Issue, ids: &[i64], changes: &mut Changes) -> Result<()>
     Ok(())
 }
 
-fn fits(field: &CustomField, value: &Value) -> Result<()> {
+pub fn fits(field: &CustomField, value: &Value) -> Result<()> {
     let text = |v: &Value| v.as_str().is_some_and(|s| s.chars().count() <= 2000);
     let fits = match field.kind.as_str() {
         "number" => value.is_number(),

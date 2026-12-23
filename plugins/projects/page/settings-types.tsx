@@ -4,7 +4,8 @@ import { Rich } from './rich.tsx'
 import { dropAction } from './settings-lists.tsx'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
-import type { IssueType, Layout, Start } from './types.ts'
+import { OwnInput, type OwnValue } from './own-field.tsx'
+import type { IssueType, OwnField, Layout, Start } from './types.ts'
 
 const NEEDS = ['assignee', 'description', 'labels', 'points', 'dueDate', 'originalEstimate', 'components', 'fixVersions']
 const HIDEABLE = ['labels', 'points', 'startDate', 'dueDate', 'originalEstimate', 'components', 'fixVersions']
@@ -25,14 +26,18 @@ const LOOKS = [
 
 type Choice = { value: string; label: string }
 
-type TypeEditorProps = Pick<SettingsProps, 'change'> & { type: IssueType; projectKey: string; needs: Choice[]; hideable: Choice[]; onClose: () => void }
+type TypeEditorProps = Pick<SettingsProps, 'change' | 'people'> & { fields: OwnField[]; type: IssueType; projectKey: string; needs: Choice[]; hideable: Choice[]; onClose: () => void }
 
-function TypeEditor({ type, projectKey, needs, hideable, change, onClose }: TypeEditorProps) {
+function TypeEditor({ type, projectKey, needs, hideable, fields, people, change, onClose }: TypeEditorProps) {
   const t = useText()
   const layout = type.layout ?? PLAIN
   const set = (changes: Partial<Layout>, name = type.name) => void change({ action: 'editType', id: type.id, name, layout: { ...layout, ...changes } })
   const start = layout.start ?? NO_START
   const begin = (changes: Partial<Start>) => set({ start: { ...start, ...changes } })
+  const own = (id: number, value: OwnValue) => {
+    const { [String(id)]: _, ...others } = start.values ?? {}
+    begin({ values: value === null ? others : { ...others, [id]: value } })
+  }
   return (
     <Stack gap={3}>
       <TextField label={`${t('prj.field.type')}: ${type.name}`} maxLength={60} value={type.name} onCommit={(name) => { if (name.trim() !== '' && name !== type.name) set({}, name) }} />
@@ -41,6 +46,7 @@ function TypeEditor({ type, projectKey, needs, hideable, change, onClose }: Type
       <Select label={t('prj.layout.priority')} value={String(start.priority ?? '')} options={[{ value: '', label: t('prj.layout.usual') }, ...PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))]} onChange={(value) => begin({ priority: value === '' ? null : Number(value) })} />
       <Select label={t('prj.layout.starter')} value={start.assignee ?? ''} options={STARTERS.map((id) => ({ value: id, label: t(id === '' ? 'prj.unassigned' : `prj.layout.starter.${id}`) }))} onChange={(assignee) => begin({ assignee: assignee || null })} />
       <TextField label={t('prj.layout.startLabels')} maxLength={400} value={start.labels.join(' ')} onCommit={(text) => begin({ labels: text.split(/\s+/).filter(Boolean) })} />
+      {fields.map((field) => <OwnInput key={field.id} field={{ ...field, name: t('prj.layout.startOwn', { name: field.name }) }} people={people} value={start.values?.[field.id]} onChange={(value) => own(field.id, value)} />)}
       <Text tone="muted">{t('prj.layout.template')}</Text>
       <Rich label={t('prj.layout.template')} placeholder={t('prj.layout.templateHint')} value={layout.template} projectKey={projectKey} onSave={(template) => set({ template })} />
       <Row><Button variant="outlined" onPress={onClose}>{t('prj.close')}</Button></Row>
@@ -48,7 +54,7 @@ function TypeEditor({ type, projectKey, needs, hideable, change, onClose }: Type
   )
 }
 
-export function Types({ project, config, change }: SettingsProps) {
+export function Types({ project, config, people, change }: SettingsProps) {
   const t = useText()
   const [level, setLevel] = useState('1')
   const [opened, setOpened] = useState<number | null>(null)
@@ -70,7 +76,7 @@ export function Types({ project, config, change }: SettingsProps) {
           ))}
         </List>
         {edited ? (
-          <TypeEditor key={edited.id} type={edited} projectKey={project.key} needs={needs} hideable={hideable} change={change} onClose={() => setOpened(null)} />
+          <TypeEditor key={edited.id} type={edited} projectKey={project.key} needs={needs} hideable={hideable} fields={config.fields} people={people} change={change} onClose={() => setOpened(null)} />
         ) : (
           <AddName label={t('prj.settings.typeName')} onAdd={(name) => change({ action: 'addType', name, icon: chosen.icon, color: chosen.color, level: Number(level) })}>
             <Select label={t('prj.settings.look')} value={chosen.icon} options={looks} onChange={setLook} />
