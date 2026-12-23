@@ -28,7 +28,11 @@ fn a_rule_has_a_condition_an_otherwise_and_a_log() {
         {"otherwise": true, "actions": [act("unlabel", "urgent")]}
     ]});
     let rule = w.send("/AUT/rules", rule);
+    w.member("AUT", BEN, "member");
     let id = w.issue("AUT", "Broken rope");
+    w.act(BEN);
+    w.put(&format!("/issue/{id}/watch"), json!({"watching": true}));
+    w.act(ANNA);
     patch(&mut w, id, json!({"summary": "Torn rope"}));
     w.app.run_jobs().unwrap();
     assert_eq!(w.read("/AUT/rules/runs"), json!([]));
@@ -38,7 +42,7 @@ fn a_rule_has_a_condition_an_otherwise_and_a_log() {
     let told = w.app.stand_ins().notifications.last().unwrap().clone();
     assert_eq!(
         (told.0, told.1.kind.as_str()),
-        (vec!["anna".to_owned()], "changed_by_rule")
+        (vec!["ben".to_owned()], "changed_by_rule")
     );
     let detail = w.read(&format!("/issue/{id}"));
     assert_eq!(
@@ -69,7 +73,7 @@ fn a_rule_has_a_condition_an_otherwise_and_a_log() {
     patch(&mut w, id, json!({"priority": 5}));
     w.app.run_jobs().unwrap();
     assert_eq!(labels(&mut w, id), json!([]));
-    w.act(BEN);
+    w.act(MIA);
     assert_eq!(w.get("/AUT/rules/runs").status, 404);
 }
 
