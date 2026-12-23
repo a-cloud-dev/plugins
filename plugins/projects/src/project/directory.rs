@@ -32,12 +32,12 @@ pub struct ProjectView {
 
 fn open_counts(visible: &Visible) -> Result<HashMap<i64, i64>> {
     let rows: Vec<(i64, i64)> = acloud::db::statement(
-        r#"SELECT "project_id", count(*) FROM "issue"
+        concat!(r#"SELECT "project_id", count(*) FROM "issue" i
            WHERE "resolved_at" IS NULL AND "archived_at" IS NULL
-             AND "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
-           GROUP BY "project_id""#,
+             AND "project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#, seen!("i", "$1"), r#"
+           GROUP BY "project_id""#),
     )
-    .bind(visible.parameter())
+    .bind(visible.sight())
     .rows()?;
     Ok(rows.into_iter().collect())
 }
@@ -127,6 +127,7 @@ pub fn view(id: i64) -> Result<ProjectView> {
     let visible = Visible {
         ids: vec![id],
         levels: vec![(id, level)],
+        open: Vec::new(),
     };
     let counts = open_counts(&visible)?;
     views(vec![Project::get(Id::from(id))?], &visible, Some(&counts))?

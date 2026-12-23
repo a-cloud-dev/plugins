@@ -171,16 +171,21 @@ pub fn list(project: i64) -> Result<Vec<RuleView>> {
         .collect())
 }
 
-const RUNS: &str = r#"SELECT l."id", l."rule_id", concat(p."key", '-', i."number"), l."at",
+const RUNS: &str = concat!(
+    r#"SELECT l."id", l."rule_id", concat(p."key", '-', i."number"), l."at",
     l."outcome", l."detail"
   FROM "rule_log" l JOIN "issue" i ON i."id" = l."issue_id" JOIN "project" p ON p."id" = i."project_id"
-  WHERE l."project_id" = $1 AND i."project_id" = $1 ORDER BY l."at" DESC, l."id" DESC LIMIT $2"#;
+  WHERE l."project_id" = $1 AND i."project_id" = $1"#,
+    seen!("i", "$3"),
+    r#" ORDER BY l."at" DESC, l."id" DESC LIMIT $2"#
+);
 
 pub fn runs(project: i64) -> Result<Vec<RunView>> {
     access::require(project, Level::Admin)?;
     let found: Vec<(i64, i64, String, i64, String, String)> = acloud::db::statement(RUNS)
         .bind(project)
         .bind(RUNS_SHOWN)
+        .bind(access::sight()?)
         .rows()?;
     Ok(found
         .into_iter()

@@ -8,7 +8,7 @@ use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, Issu
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
 use crate::tables::{NewIssueType, NewStatus, NewTransition, Status, Transition};
-use crate::{dates, fail, input, rules, signals};
+use crate::{dates, fail, input, rules, secrecy, signals};
 pub use types::{ColumnInput, ConfigChange};
 
 mod types;
@@ -296,6 +296,8 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
         } => add_type(project, &name, &icon, &color, level),
         ConfigChange::EditType { id, name, layout } => layout::set(project, id, &name, layout),
         ConfigChange::DeleteType { id } => delete_type(project, id),
+        ConfigChange::SetSecurity { level } => secrecy::set(project, &level),
+        ConfigChange::DeleteSecurity { id } => secrecy::remove(project, id),
         ConfigChange::AddComponent { name } => taken(Component::insert(NewComponent {
             project_id: project,
             name: input::name(&name, 60)?,

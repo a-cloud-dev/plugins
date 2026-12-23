@@ -53,6 +53,7 @@ export function BulkBar({ ids, project, config, people, canPlace, onDone, onNone
       {menu('prj.field.assignee', [{ id: NONE, label: t('prj.unassigned') }, ...persons], (id) => ({ patch: { assigneeId: id === NONE ? null : id } }))}
       {project.kind === 'scrum' ? menu('prj.field.sprint', [{ id: NONE, label: t('prj.backlog.title') }, ...named(config.sprints)], (id) => ({ sprintId: id === NONE ? null : Number(id) })) : null}
       {menu('prj.field.versions', named(config.versions.filter((version) => !version.archived)), (id) => ({ patch: { versionIds: [Number(id)] } }))}
+      {config.security.length > 0 ? menu('prj.field.security', [{ id: NONE, label: t('prj.security.everyone') }, ...named(config.security)], (id) => ({ patch: { securityId: id === NONE ? null : Number(id) } })) : null}
       {canPlace ? <Menu label={t('prj.bulk.place')} items={(['top', 'bottom'] as const).map((id) => ({ id, label: t(`prj.bulk.place.${id}`) }))} onChoose={(id) => void run({ place: id as 'top' | 'bottom' })} /> : null}
       <Button variant="outlined" onPress={() => setLabelling(true)}>{t('prj.bulk.addLabel')}</Button>
       {may(project, 'archive') ? <Button variant="outlined" onPress={() => setAsked({ change: { patch: { archived: true } }, what: t('prj.issue.archiveHint') })}>{t('prj.issue.archive')}</Button> : null}

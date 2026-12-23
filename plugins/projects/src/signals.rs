@@ -3,8 +3,8 @@ use acloud::prelude::*;
 use acloud::search::{self, Entry};
 use acloud::{Subject, Timestamp, live, me};
 
-use crate::quiet;
 use crate::tables::{Issue, Project};
+use crate::{quiet, secrecy};
 
 /// An issue was created or changed.
 #[event]
@@ -39,6 +39,9 @@ pub fn entry(issue: &Issue, project_key: &str) -> Entry {
 pub fn issue_changed(issue: &Issue, project_key: &str) -> Result<()> {
     ITEM_CHANGED.publish(issue)?;
     live::changed(&Project::item(issue.project_id))?;
+    if issue.security_id.is_some() {
+        return search::remove(&[issue.id.to_string()]);
+    }
     search::put(&[entry(issue, project_key)])
 }
 
@@ -99,6 +102,7 @@ pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Re
     let actor = me()?;
     let recipients: Vec<String> = to.iter().filter(|id| **id != actor.id).cloned().collect();
     let recipients = quiet::listening(kind.word(), issue.project_id, &recipients)?;
+    let recipients = secrecy::only_who_see(issue, recipients)?;
     if recipients.is_empty() {
         return Ok(());
     }
@@ -117,6 +121,7 @@ pub fn notify(kind: Kind, issue: &Issue, project_key: &str, to: &[String]) -> Re
 
 pub fn tell(rule: &str, issue: &Issue, project_key: &str, to: &[String]) -> Result<()> {
     let to = quiet::listening("rule", issue.project_id, to)?;
+    let to = secrecy::only_who_see(issue, to)?;
     if to.is_empty() {
         return Ok(());
     }

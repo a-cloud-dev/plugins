@@ -31,6 +31,9 @@ pub struct Issue {
     pub resolved_at: Option<i64>,
     pub flagged_at: Option<i64>,
     pub archived_at: Option<i64>,
+    #[index]
+    #[references(SecurityLevel)]
+    pub security_id: Option<i64>,
 }
 
 #[derive(Table)]

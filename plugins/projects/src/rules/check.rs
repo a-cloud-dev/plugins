@@ -38,11 +38,13 @@ const MOST_STEPS: usize = 10;
 const MOST_ACTIONS: usize = 10;
 const MOST_LETTERS: usize = 1000;
 
-pub fn inside(project: i64) -> Visible {
-    Visible {
+pub fn inside(project: i64) -> Result<Visible> {
+    let levels = crate::secrecy::of_projects(&[project])?;
+    Ok(Visible {
+        open: levels.iter().map(|level| level.id.get()).collect(),
         ids: vec![project],
         levels: vec![(project, Level::Admin)],
-    }
+    })
 }
 
 fn query(project: i64, text: &str) -> Result<String> {
@@ -56,7 +58,7 @@ fn query(project: i64, text: &str) -> Result<String> {
             "Eine Bedingung hat höchstens 1000 Zeichen und keine Sortierung.",
         ));
     }
-    run::every(text, &inside(project))?;
+    run::every(text, &inside(project)?)?;
     Ok(text.to_owned())
 }
 

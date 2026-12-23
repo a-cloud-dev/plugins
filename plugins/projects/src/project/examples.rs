@@ -273,6 +273,7 @@ impl Seed<'_> {
             resolved_at: item.done.map(ago),
             flagged_at: None,
             archived_at: None,
+            security_id: None,
         })?;
         self.log(&issue, item, &ago)?;
         history::activity(issue.id.get(), "created", None, None)?;

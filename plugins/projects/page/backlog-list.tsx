@@ -1,6 +1,6 @@
-import { Avatar, Button, Callout, List, ListItem, Row, Section, Spacer, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { Avatar, Button, List, ListItem, Row, Section, Spacer, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
 import { sharesOf } from './list-columns.ts'
-import { assigneeMark, dayOf, flagMarks, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark, usePlural, useText } from './model.ts'
+import { assigneeMark, dayOf, stateMarks, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark, usePlural, useText } from './model.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
@@ -48,7 +48,7 @@ function IssueLine({ issue, config, selected, onOpen }: Pick<StretchProps, 'conf
       title={issue.summary}
       struck={issue.resolved}
       selected={selected === issue.key}
-      leading={[...flagMarks(issue, t('prj.issue.flagged')), typeMark(config.types.find((type) => type.id === issue.typeId)), priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: issue.key, tone: 'muted' }]}
+      leading={[...stateMarks(issue, t), typeMark(config.types.find((type) => type.id === issue.typeId)), priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: issue.key, tone: 'muted' }]}
       trailing={trailing}
       onPress={() => onOpen(issue.key)}
     />
@@ -62,7 +62,9 @@ function useHeadline({ sprint, issues, more }: Pick<StretchProps, 'sprint' | 'is
   const dates = sprint?.startsAt && sprint.endsAt ? [`${shortDate(dayOf(sprint.startsAt), t)} – ${shortDate(dayOf(sprint.endsAt), t)}`] : []
   const state = sprint ? [t(`prj.sprint.${sprint.state}`), ...dates] : []
   const sum = sprint?.capacity ? t('prj.backlog.ofCapacity', { points, capacity: sprint.capacity }) : t('prj.backlog.points', { points })
-  return { points, hint: [...state, plural('prj.backlog.issues', more ? more.total : issues.length), sum].join(' · ') }
+  const over = sprint?.capacity ? Math.round((points - sprint.capacity) * 10) / 10 : 0
+  const extra = over > 0 ? [plural('prj.sprint.tooMuch', over)] : []
+  return [...state, plural('prj.backlog.issues', more ? more.total : issues.length), sum, ...extra].join(' · ')
 }
 
 function Workload({ sprint, issues }: { sprint: Sprint; issues: IssueRow[] }) {
@@ -86,7 +88,7 @@ function Workload({ sprint, issues }: { sprint: Sprint; issues: IssueRow[] }) {
 export function Stretch(props: StretchProps) {
   const t = useText()
   const { sprint, issues, canEdit, canManage, checked, more, onAsk } = props
-  const { points, hint } = useHeadline(props)
+  const hint = useHeadline(props)
   const title = sprint?.name ?? t('prj.backlog.title')
   const here = new Set(issues.map((issue) => issue.id))
   const turn = sprint?.state === 'active' ? 'complete' : 'start'
@@ -98,7 +100,6 @@ export function Stretch(props: StretchProps) {
   return (
     <Section title={title} hint={hint} {...(canEdit ? { actions, onAction: act } : {})}>
       {sprint ? <Workload sprint={sprint} issues={issues} /> : null}
-      {sprint?.capacity && points > sprint.capacity ? <Callout tone="warning">{t('prj.sprint.tooMuch', { over: points - sprint.capacity })}</Callout> : null}
       <List
         id={String(sprint?.id ?? BACKLOG)}
         group={GROUP}

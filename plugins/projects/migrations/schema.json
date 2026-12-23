@@ -1,5 +1,5 @@
 {
-  "migration": 11,
+  "migration": 12,
   "floor": 5,
   "tables": [
     {
@@ -729,6 +729,14 @@
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "security_id",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": true,
+          "references": "security_level"
         }
       ]
     },
@@ -1276,6 +1284,58 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "security_level",
+      "columns": [
+        {
+          "name": "project_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "project",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "least",
+          "type": "i32",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "people",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "standard",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "project_id",
+          "name"
+        ]
       ]
     },
     {

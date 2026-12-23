@@ -57,8 +57,11 @@ export function priorityMark(value: number, label: string): Mark {
   return { kind: 'icon', label, icon, signal, framed: true }
 }
 
-export function flagMarks(issue: IssueRow, label: string): Mark[] {
-  return issue.flagged ? [{ kind: 'icon', icon: 'flag', label, signal: 'red' }] : []
+export function stateMarks(issue: IssueRow, t: (key: string) => string): Mark[] {
+  return [
+    ...(issue.flagged ? [{ kind: 'icon', icon: 'flag', label: t('prj.issue.flagged'), signal: 'red' } as const] : []),
+    ...(issue.securityId === null ? [] : [{ kind: 'icon', icon: 'lock', label: t('prj.security.locked') } as const]),
+  ]
 }
 
 export function assigneeMark(issue: IssueRow, unassigned: string): Mark {

@@ -1,15 +1,15 @@
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::members::{self, MemberView};
+use super::members::{self, MemberView, Person};
 use crate::access::{self, Level};
-use crate::once;
 use crate::planning::sprints::SprintView;
 use crate::project::boards;
 use crate::project::gate::Gate;
 use crate::project::layout::Layout;
 use crate::tables::{FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
+use crate::{once, secrecy};
 
 #[acloud::data]
 #[derive(Clone)]
@@ -88,6 +88,16 @@ pub struct FieldView {
 
 #[acloud::data]
 #[derive(Clone)]
+pub struct SecurityView {
+    pub id: i64,
+    pub name: String,
+    pub standard: bool,
+    pub least: Option<i32>,
+    pub people: Vec<Person>,
+}
+
+#[acloud::data]
+#[derive(Clone)]
 pub struct ConfigView {
     pub types: Vec<TypeView>,
     pub statuses: Vec<StatusView>,
@@ -98,6 +108,7 @@ pub struct ConfigView {
     pub fields: Vec<FieldView>,
     pub members: Vec<MemberView>,
     pub sprints: Vec<SprintView>,
+    pub security: Vec<SecurityView>,
 }
 
 pub fn types(project: i64) -> Result<Vec<IssueType>> {
@@ -278,5 +289,6 @@ fn read(project: i64) -> Result<ConfigView> {
         fields: found.fields,
         members,
         sprints: open_sprints(project)?,
+        security: secrecy::views(project, level == Level::Admin)?,
     })
 }

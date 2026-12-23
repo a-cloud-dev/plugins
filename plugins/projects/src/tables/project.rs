@@ -73,3 +73,15 @@ pub struct RuleLog {
     pub outcome: String,
     pub detail: String,
 }
+
+#[derive(Table)]
+#[table(unique(project_id, name))]
+pub struct SecurityLevel {
+    pub id: Id,
+    #[references(Project, on_delete = cascade)]
+    pub project_id: i64,
+    pub name: String,
+    pub least: Option<i32>,
+    pub people: Json<Vec<String>>,
+    pub standard: bool,
+}

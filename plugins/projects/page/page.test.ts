@@ -24,10 +24,11 @@ const config = {
   transitions: [],
   members: [],
   sprints: [],
+  security: [{ id: 3, name: 'Board only', standard: false, least: 3, people: [] }],
 }
 const issue = (id: number, statusId: number, assigneeId: string | null) => ({
   id, key: `WEB-${id}`, projectId: 1, projectKey: 'WEB', createdAt: 0, summary: `Issue ${id}`, typeId: 1, statusId, priority: 3, assigneeId, assigneeName: assigneeId, dueDate: null, startDate: null,
-  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, resolved: false, flagged: false, archived: false, updatedAt: 0,
+  points: null, parentId: null, parentKey: null, parentSummary: null, labels: [], sprintId: null, securityId: null, resolved: false, flagged: false, archived: false, updatedAt: 0,
 })
 const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settings: { everywhere: false, swimlane: 'none', cardFields: ['priority', 'points'], quickFilters: [{ name: 'Urgent', query: 'priority = Highest' }], lanes: [] } }
 const board = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], board: { setup, types: [], placed: [], since: [], columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprints: [] }, panel: null }
@@ -296,4 +297,26 @@ test('the query field suggests own fields, relations and functions', () => {
   expect(suggest('project = WEB AND "Team size" = S', own as never)[0]?.text).toBe('project = WEB AND "Team size" = Small ')
   expect(labels('due < startOfM')).toEqual(['startOfMonth()'])
   expect(ordered('a = b order by "Team size" DESC', 'key ASC')).toBe('a = b ORDER BY key ASC')
+})
+
+test('a security level is set up in place and chosen for a new issue', async () => {
+  const people = [{ id: 'maya', name: 'Maya' }]
+  const settings = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [], runs: [], people }, visit: () => ({}) })
+  await settings.fire(settings.find('Tabs', 'Settings'), 'change', 'members')
+  await settings.press(settings.find('Button', 'Add security level'))
+  await settings.change(settings.find('TextField', 'Level name'), 'Salaries')
+  await settings.change(settings.find('MultiSelectField', 'People'), ['maya'])
+  await settings.fire(settings.find('Form', 'Security levels'), 'submit', null)
+  expect(settings.visits.at(-1)).toMatchObject({ method: 'post', path: '/WEB/config', data: { change: { action: 'setSecurity', level: { id: null, name: 'Salaries', least: null, people: ['maya'], standard: false } } } })
+  settings.close()
+
+  const secret = { ...issue(1, 10, null), securityId: 3 }
+  const page = await openPage({ view: 'ProjectBoard', data: { ...board, board: { ...board.board, issues: [secret] } }, visit: ({ method }): Reply => (method === 'get' ? { value: { types: config.types, people, security: config.security } } : { value: { key: 'WEB-9' } }) })
+  expect(page.find('Board', 'Website').props.cards[0]?.leading?.map((mark) => ('label' in mark ? mark.label : ''))).toContain('Not visible to everyone')
+  await page.press(page.find('NavAction', 'Create issue'))
+  await page.change(page.find('TextField', 'Summary'), 'Raise')
+  await page.change(page.find('Select', 'Visible to'), '3')
+  await page.fire(page.all('Form').at(-1)!, 'submit', null)
+  expect(page.visits.find((entry) => entry.method === 'post')).toMatchObject({ data: { issue: { summary: 'Raise', securityId: 3 } } })
+  page.close()
 })

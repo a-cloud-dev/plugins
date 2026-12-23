@@ -82,6 +82,7 @@ fn activity(issue: i64) -> Result<Vec<ActivityView>> {
         })
         .all()?;
     found.truncate(ACTIVITY_LIMIT);
+    let found = crate::secrecy::without_hidden_links(found)?;
     let names = Names::load(found.iter().map(|a| a.actor_id.clone()))?;
     Ok(found
         .into_iter()

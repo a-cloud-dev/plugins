@@ -7,6 +7,7 @@ use super::{Loaded, archive, held_by, watch};
 use crate::access::{self, Level};
 use crate::names::Names;
 use crate::project::rights::Right;
+use crate::secrecy;
 use crate::tables::{Comment, Issue, NewComment};
 use crate::{dates, fail, rich, rules, signals};
 
@@ -131,6 +132,7 @@ pub fn write(loaded: &Loaded, body: &Value, audience: Option<i32>) -> Result<i64
     let text = words(body)?;
     let project = loaded.project.id.get();
     let mentions = allowed(project, mentioned(project, &text)?, audience)?;
+    let mentions = secrecy::only_who_see(&loaded.issue, mentions)?;
     let comment = Comment::insert(NewComment {
         issue_id: loaded.issue.id.get(),
         author_id: access::person(),

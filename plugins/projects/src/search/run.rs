@@ -67,7 +67,7 @@ pub struct Wanted<'a> {
 fn matching(clause: &Clause, visible: &Visible) -> Result<BTreeSet<String>> {
     let clause = settled(clause.clone(), visible)?;
     let found: Option<(Json<Vec<i64>>,)> = acloud::db::statement(sql::IDS)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .one()?;
     let ids = found.map(|(Json(ids),)| ids).unwrap_or_default();
@@ -76,7 +76,7 @@ fn matching(clause: &Clause, visible: &Visible) -> Result<BTreeSet<String>> {
 
 fn count(clause: &Clause, visible: &Visible) -> Result<i64> {
     let total: Option<(i64,)> = acloud::db::statement(sql::COUNT)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .one()?;
     Ok(total.map_or(0, |(n,)| n))
@@ -128,7 +128,7 @@ pub fn ids(wanted: &Wanted<'_>, visible: &Visible) -> Result<(Vec<i64>, i64)> {
     let limit = wanted.limit.clamp(1, MAX_PAGE) as i64;
     let offset = wanted.offset.min(MAX_OFFSET) as i64;
     let found: Vec<(i64, i64)> = acloud::db::statement(sql::PAGE)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .bind(Json(compiled.order))
         .bind(Json(assignees))
@@ -149,7 +149,7 @@ pub fn grouped(query: &str, group: &str, visible: &Visible) -> Result<Vec<(Strin
         return Ok(Vec::new());
     };
     acloud::db::statement(sql::GROUPED)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .bind(group.to_owned())
         .rows()
@@ -165,7 +165,7 @@ pub fn crossed(
         return Ok(Vec::new());
     };
     acloud::db::statement(sql::CROSSED)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .bind(group.to_owned())
         .bind(across.to_owned())
@@ -180,7 +180,7 @@ pub fn sprinting(query: &str, visible: &Visible) -> Result<Vec<SprintRow>> {
         return Ok(Vec::new());
     };
     acloud::db::statement(sql::SPRINTS)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .rows()
 }
@@ -191,7 +191,7 @@ pub fn flowing(query: &str, since: i64, visible: &Visible) -> Result<Vec<(i64, i
         return Ok(Vec::new());
     };
     acloud::db::statement(sql::FLOWING)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(Json(clause.parameter()))
         .bind(since)
         .rows()
@@ -218,7 +218,7 @@ pub fn quick(text: &str, limit: usize) -> Result<Vec<IssueHit>> {
     }
     let visible = Visible::load()?;
     let found: Vec<(Json<IssueHit>,)> = acloud::db::statement(quick::QUICK)
-        .bind(visible.parameter())
+        .bind(visible.sight())
         .bind(text)
         .bind(limit.clamp(1, 50) as i64)
         .rows()?;

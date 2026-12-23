@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { de, en } from './messages/index.ts'
 
 const page: Record<string, string> = import.meta.glob(['./*.{ts,tsx}', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true })
-const server: Record<string, string> = import.meta.glob('../src/issue/*.rs', { query: '?raw', import: 'default', eager: true })
+const server: Record<string, string> = import.meta.glob(['../src/issue/*.rs', '../src/secrecy.rs'], { query: '?raw', import: 'default', eager: true })
 const source = Object.values(page).join('\n')
 const whole = new Set([...source.matchAll(/'(prj\.[\w.-]+)'/g)].map((found) => found[1] ?? ''))
 const plural = [...source.matchAll(/plural\('(prj\.[\w.]+)'/g)].map((found) => found[1] ?? '')

@@ -2,7 +2,7 @@ import { useCall } from '@a-cloud/ui'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
 
-export type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; delete?: boolean; place?: 'top' | 'bottom'; beforeId?: number; afterId?: number; patch?: { priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[] } }
+export type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; delete?: boolean; place?: 'top' | 'bottom'; beforeId?: number; afterId?: number; patch?: { priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[]; securityId?: number | null } }
 
 export type Total = { changed: number; failed: number }
 

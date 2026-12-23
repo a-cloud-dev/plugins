@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::{find_by_key, history, load};
-use crate::access::{Level, Visible};
+use crate::access::{self, Level, Visible};
 use crate::tables::{Issue, IssueLink, NewIssueLink, Project};
 use crate::{fail, signals};
 
@@ -18,17 +18,23 @@ pub struct LinkView {
     pub other_resolved: bool,
 }
 
-const LINKED: &str = r#"SELECT l."id", l."kind", l."from_id" = $1, i."project_id",
+const LINKED: &str = concat!(
+    r#"SELECT l."id", l."kind", l."from_id" = $1, i."project_id",
      concat(p."key", '-', i."number"), i."summary", i."resolved_at" IS NOT NULL
    FROM "issue_link" l
    JOIN "issue" i ON i."id" = CASE WHEN l."from_id" = $1 THEN l."to_id" ELSE l."from_id" END
    JOIN "project" p ON p."id" = i."project_id"
-   WHERE l."from_id" = $1 OR l."to_id" = $1
-   ORDER BY l."id""#;
+   WHERE (l."from_id" = $1 OR l."to_id" = $1)"#,
+    seen!("i", "$2"),
+    r#"
+   ORDER BY l."id""#
+);
 
 pub fn list(issue: i64) -> Result<Vec<LinkView>> {
-    let found: Vec<(i64, String, bool, i64, String, String, bool)> =
-        acloud::db::statement(LINKED).bind(issue).rows()?;
+    let found: Vec<(i64, String, bool, i64, String, String, bool)> = acloud::db::statement(LINKED)
+        .bind(issue)
+        .bind(access::sight()?)
+        .rows()?;
     if found.is_empty() {
         return Ok(Vec::new());
     }

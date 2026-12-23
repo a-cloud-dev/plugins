@@ -9,7 +9,8 @@ import { Boards } from './settings-boards.tsx'
 import { Automation } from './settings-automation.tsx'
 import { Components, Fields } from './settings-lists.tsx'
 import { Types } from './settings-types.tsx'
-import { People } from './settings-people.tsx'
+import { People, Permissions } from './settings-people.tsx'
+import { Security } from './settings-security.tsx'
 import { Steps } from './settings-steps.tsx'
 import { Statuses, Transitions } from './settings-workflow.tsx'
 import { Shell } from './shell.tsx'
@@ -68,7 +69,15 @@ function Details({ project, people, send }: SettingsProps) {
 }
 
 function Shown({ part, ...props }: SettingsProps & { part: Part }) {
-  if (part === 'members') return <People {...props} />
+  if (part === 'members') {
+    return (
+      <Stack gap={6}>
+        <People {...props} />
+        <Permissions {...props} />
+        <Security {...props} />
+      </Stack>
+    )
+  }
   if (part === 'workflow') {
     return (
       <Stack gap={6}>

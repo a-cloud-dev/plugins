@@ -39,32 +39,46 @@ pub struct Backlog {
     pub points: f64,
 }
 
-const IN_SPRINTS: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+const IN_SPRINTS: &str = concat!(
+    r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "sprint" s ON s."id" = i."sprint_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$3"),
+    r#" AND t."level" > 0
       AND (i."resolved_at" IS NULL OR s."state" = 'active')
       AND ($2 = 0 OR EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $2))
-    ORDER BY i."rank", i."id" LIMIT 1000"#;
+    ORDER BY i."rank", i."id" LIMIT 1000"#
+);
 
-const EPICS: &str = r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary",
+const EPICS: &str = concat!(
+    r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary",
       coalesce(c."total", 0), coalesce(c."done", 0)
     FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id" JOIN "project" p ON p."id" = i."project_id"
-    LEFT JOIN (SELECT "parent_id", count(*) AS "total", count("resolved_at") AS "done" FROM "issue"
-      WHERE "project_id" = $1 AND "archived_at" IS NULL GROUP BY "parent_id") c ON c."parent_id" = i."id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
-    ORDER BY i."rank", i."id" LIMIT 500"#;
+    LEFT JOIN (SELECT "parent_id", count(*) AS "total", count("resolved_at") AS "done" FROM "issue" k
+      WHERE "project_id" = $1 AND "archived_at" IS NULL"#,
+    seen!("k", "$2"),
+    r#" GROUP BY "parent_id") c ON c."parent_id" = i."id"
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#" AND t."level" = 0
+    ORDER BY i."rank", i."id" LIMIT 500"#
+);
 
-const WAITING: &str = r#"SELECT i."id", count(*) OVER (),
+const WAITING: &str = concat!(
+    r#"SELECT i."id", count(*) OVER (),
       cast(COALESCE(sum(i."points") OVER (), 0) AS double precision)
     FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "project" p ON p."id" = i."project_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0 AND i."resolved_at" IS NULL
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$7"),
+    r#" AND t."level" > 0 AND i."resolved_at" IS NULL
       AND i."sprint_id" IS NULL
       AND ($2 = '' OR i."summary" ILIKE $2 OR lower(concat(p."key", '-', i."number")) LIKE $2)
       AND ($3 = '' OR i."assignee_id" = $3)
       AND ($4 = 0 OR ($4 = -1 AND i."parent_id" IS NULL) OR i."parent_id" = $4)
       AND ($6 = 0 OR EXISTS (SELECT 1 FROM "issue_version" h WHERE h."issue_id" = i."id" AND h."version_id" = $6))
-    ORDER BY i."rank", i."id" LIMIT $5"#;
+    ORDER BY i."rank", i."id" LIMIT $5"#
+);
 
 fn pattern(text: &str) -> String {
     let words = text.trim().to_lowercase();
@@ -94,6 +108,7 @@ fn waiting(project: i64, asked: &BacklogAsked) -> Result<Vec<(i64, i64, f64)>> {
         .bind(epic)
         .bind(asked.shown)
         .bind(asked.version)
+        .bind(access::sight()?)
         .rows()
 }
 
@@ -105,9 +120,12 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
     };
     let mut shown = ids(acloud::db::statement(IN_SPRINTS)
         .bind(project)
-        .bind(asked.version))?;
-    let epics: Vec<(i64, String, String, i64, i64)> =
-        acloud::db::statement(EPICS).bind(project).rows()?;
+        .bind(asked.version)
+        .bind(access::sight()?))?;
+    let epics: Vec<(i64, String, String, i64, i64)> = acloud::db::statement(EPICS)
+        .bind(project)
+        .bind(access::sight()?)
+        .rows()?;
     let waiting = waiting(project, &asked)?;
     let (total, points) = waiting.first().map_or((0, 0.0), |row| (row.1, row.2));
     shown.extend(waiting.iter().map(|row| row.0));

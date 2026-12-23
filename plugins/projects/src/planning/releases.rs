@@ -28,14 +28,18 @@ pub struct ReleaseView {
 }
 
 pub fn epic_progress(project: i64) -> Result<Vec<EpicProgress>> {
-    let rows: Vec<(i64, i64, i64)> = acloud::db::statement(
+    let rows: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT i."parent_id", count(*), count(i."resolved_at") FROM "issue" i
            JOIN "issue" e ON e."id" = i."parent_id"
            JOIN "issue_type" t ON t."id" = e."type_id"
-           WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
-           GROUP BY i."parent_id" ORDER BY i."parent_id""#,
-    )
+           WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0"#,
+        seen!("i", "$2"),
+        seen!("e", "$2"),
+        r#"
+           GROUP BY i."parent_id" ORDER BY i."parent_id""#
+    ))
     .bind(project)
+    .bind(access::sight()?)
     .rows()?;
     Ok(rows
         .into_iter()
@@ -49,12 +53,15 @@ pub fn epic_progress(project: i64) -> Result<Vec<EpicProgress>> {
 
 pub fn list(project: i64) -> Result<Vec<ReleaseView>> {
     access::require(project, Level::Viewer)?;
-    let counted: Vec<(i64, i64, i64)> = acloud::db::statement(
+    let counted: Vec<(i64, i64, i64)> = acloud::db::statement(concat!(
         r#"SELECT v."version_id", count(*), count(i."resolved_at") FROM "issue_version" v
            JOIN "issue" i ON i."id" = v."issue_id"
-           WHERE i."project_id" = $1 AND i."archived_at" IS NULL GROUP BY v."version_id""#,
-    )
+           WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+        seen!("i", "$2"),
+        r#" GROUP BY v."version_id""#
+    ))
     .bind(project)
+    .bind(access::sight()?)
     .rows()?;
     let counts: HashMap<i64, (i64, i64)> = counted
         .into_iter()

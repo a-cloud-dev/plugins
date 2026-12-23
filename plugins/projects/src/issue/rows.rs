@@ -4,6 +4,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
+use crate::access;
 use crate::names::Names;
 
 const AT_ONCE: usize = 400;
@@ -39,9 +40,11 @@ pub struct IssueRow {
     pub archived: bool,
     pub created_at: i64,
     pub updated_at: i64,
+    pub security_id: Option<i64>,
 }
 
-const SELECT: &str = r#"SELECT jsonb_build_object(
+const SELECT: &str = concat!(
+    r#"SELECT jsonb_build_object(
     'id', i."id", 'key', concat(p."key", '-', i."number"), 'projectId', i."project_id",
     'projectKey', p."key", 'number', i."number", 'summary', i."summary",
     'typeId', i."type_id", 'statusId', i."status_id", 'priority', i."priority",
@@ -52,16 +55,21 @@ const SELECT: &str = r#"SELECT jsonb_build_object(
     'parentSummary', par."summary", 'sprintId', i."sprint_id", 'rank', i."rank",
     'labels', i."labels", 'resolved', i."resolved_at" IS NOT NULL, 'flagged', i."flagged_at" IS NOT NULL,
     'archived', i."archived_at" IS NOT NULL,
-    'createdAt', i."created_at", 'updatedAt', i."updated_at")
+    'createdAt', i."created_at", 'updatedAt', i."updated_at", 'securityId', i."security_id")
   FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
-  LEFT JOIN "issue" par ON par."id" = i."parent_id"
-  WHERE i."id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#;
+  LEFT JOIN "issue" par ON par."id" = i."parent_id""#,
+    seen!("par", "$2"),
+    r#" WHERE i."id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))"#,
+    seen!("i", "$2")
+);
 
 pub fn load(ids: &[i64]) -> Result<Vec<IssueRow>> {
+    let sight = Json(access::sight()?.0);
     let mut found = HashMap::new();
     for chunk in ids.chunks(AT_ONCE) {
         let rows: Vec<(Json<IssueRow>,)> = acloud::db::statement(SELECT)
             .bind(Json(json!(chunk)))
+            .bind(sight.clone())
             .rows()?;
         for (Json(row),) in rows {
             found.insert(row.id, row);

@@ -16,6 +16,7 @@ pub enum Named {
     Sprint,
     SprintState,
     Released,
+    Security,
 }
 
 impl Named {
@@ -57,6 +58,11 @@ impl Named {
                 WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
                   AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
             }
+            Self::Security => {
+                r#"SELECT cast("id" AS text) FROM "security_level"
+                WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            }
             Self::Released => {
                 r#"SELECT cast("id" AS text) FROM "fix_version"
                 WHERE "project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
@@ -77,11 +83,14 @@ pub fn set_of(asked: acloud::db::Statement) -> Result<BTreeSet<String>> {
     Ok(ids.into_iter().map(|id| id.to_string()).collect())
 }
 
-const KEYS: &str = r#"SELECT cast(i."id" AS text) FROM "issue" i
+const KEYS: &str = concat!(
+    r#"SELECT cast(i."id" AS text) FROM "issue" i
     JOIN "project" p ON p."id" = i."project_id"
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))
       AND i."number" IN (SELECT cast(jsonb_array_elements_text($2) AS bigint))
-      AND lower(concat(p."key", '-', i."number")) IN (SELECT jsonb_array_elements_text($3))"#;
+      AND lower(concat(p."key", '-', i."number")) IN (SELECT jsonb_array_elements_text($3))"#,
+    seen!("i", "$1")
+);
 
 pub struct Scope<'a> {
     visible: &'a Visible,
@@ -116,7 +125,7 @@ impl<'a> Scope<'a> {
             return Ok(BTreeSet::new());
         }
         let found: Vec<(String,)> = acloud::db::statement(KEYS)
-            .bind(self.visible.parameter())
+            .bind(self.visible.sight())
             .bind(Json(json!(numbers)))
             .bind(Json(json!(keys)))
             .rows()?;

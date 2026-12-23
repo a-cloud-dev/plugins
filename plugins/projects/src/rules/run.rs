@@ -93,7 +93,7 @@ fn one(rule: &Rule, issue: i64) -> Result<()> {
     let running = Running {
         rule,
         project: &project,
-        visible: check::inside(rule.project_id),
+        visible: check::inside(rule.project_id)?,
     };
     let (outcome, detail) = match access::acting_as(&rule.created_by, || running.steps(issue)) {
         Ok(done) if done.is_empty() => ("none", String::new()),
@@ -151,7 +151,7 @@ pub fn daily() -> Result<()> {
         .order_by("id")
         .all()?;
     for rule in rules {
-        let visible = check::inside(rule.project_id);
+        let visible = check::inside(rule.project_id)?;
         let found = access::acting_as(&rule.created_by, || run::every(&rule.query, &visible));
         let mut issues = match found {
             Err(error) if error.kind().status() < 500 => {

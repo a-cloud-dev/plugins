@@ -66,7 +66,11 @@ macro_rules! ordered {
 
 macro_rules! scope {
     () => {
-        " WHERE i.\"project_id\" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND "
+        concat!(
+            " WHERE i.\"project_id\" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))",
+            seen!("i", "$1"),
+            " AND "
+        )
     };
 }
 

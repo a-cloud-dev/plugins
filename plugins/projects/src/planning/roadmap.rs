@@ -37,33 +37,55 @@ pub struct Roadmap {
     pub milestones: Vec<Milestone>,
 }
 
-const EPICS: &str = r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
+const EPICS: &str = concat!(
+    r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
       'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL)
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" = 0
-    ORDER BY COALESCE(i."start_date", i."due_date", '9999'), i."rank", i."id" LIMIT 200"#;
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#" AND t."level" = 0
+    ORDER BY COALESCE(i."start_date", i."due_date", '9999'), i."rank", i."id" LIMIT 200"#
+);
 
-const CHILDREN: &str = r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
+const CHILDREN: &str = concat!(
+    r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
       'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL)
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue" e ON e."id" = i."parent_id"
     JOIN "issue_type" t ON t."id" = e."type_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND e."archived_at" IS NULL AND t."level" = 0
-    ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id" LIMIT 1000"#;
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#" AND e."archived_at" IS NULL"#,
+    seen!("e", "$2"),
+    r#" AND t."level" = 0
+    ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id" LIMIT 1000"#
+);
 
-const AHEAD: &str = r#"SELECT l."from_id", l."to_id" FROM "issue_link" l
+const AHEAD: &str = concat!(
+    r#"SELECT l."from_id", l."to_id" FROM "issue_link" l
     JOIN "issue" a ON a."id" = l."from_id" JOIN "issue" b ON b."id" = l."to_id"
-    WHERE a."project_id" = $1 AND b."project_id" = $1 AND l."kind" = 'blocks'
-    ORDER BY l."id" LIMIT 1000"#;
+    WHERE a."project_id" = $1"#,
+    seen!("a", "$2"),
+    r#" AND b."project_id" = $1"#,
+    seen!("b", "$2"),
+    r#" AND l."kind" = 'blocks'
+    ORDER BY l."id" LIMIT 1000"#
+);
 
 pub fn of(project: i64) -> Result<Roadmap> {
     access::require(project, Level::Viewer)?;
     let bars = |text| -> Result<Vec<Bar>> {
-        let rows: Vec<(Json<Bar>,)> = acloud::db::statement(text).bind(project).rows()?;
+        let rows: Vec<(Json<Bar>,)> = acloud::db::statement(text)
+            .bind(project)
+            .bind(access::sight()?)
+            .rows()?;
         Ok(rows.into_iter().map(|(Json(bar),)| bar).collect())
     };
-    let ahead: Vec<(i64, i64)> = acloud::db::statement(AHEAD).bind(project).rows()?;
+    let ahead: Vec<(i64, i64)> = acloud::db::statement(AHEAD)
+        .bind(project)
+        .bind(access::sight()?)
+        .rows()?;
     let versions = config::versions(project)?.into_iter();
     Ok(Roadmap {
         epics: bars(EPICS)?,

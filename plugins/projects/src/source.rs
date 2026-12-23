@@ -11,6 +11,7 @@ fn issues(after: Option<String>, limit: u32) -> Result<Batch> {
     let found = Issue::query()
         .filter(Issue::ID.gt(Id::from(after)))
         .filter(Issue::ARCHIVED_AT.is_null())
+        .filter(Issue::SECURITY_ID.is_null())
         .order_by("id")
         .page(acloud::http::Page { offset: 0, limit })
         .all()?;

@@ -1,5 +1,5 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
-import { assigneeMark, dateOf, dayOf, flagMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, dateOf, dayOf, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
@@ -53,7 +53,7 @@ export function filled(columns: readonly string[], issues: IssueRow[]): readonly
 
 function first(issue: IssueRow, names: Names, columns: readonly string[], t: Text): Mark[] {
   return [
-    ...flagMarks(issue, t('prj.issue.flagged')),
+    ...stateMarks(issue, t),
     ...(columns.includes('type') ? [typeMark(names.types.find((entry) => entry.id === issue.typeId))] : []),
     { kind: 'text', text: columns.includes('key') ? `${issue.key}  ${issue.summary}` : issue.summary, struck: issue.resolved },
   ]

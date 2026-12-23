@@ -214,6 +214,7 @@ mod pages {
             fields: found.fields,
             components: found.components,
             versions: found.versions,
+            security: found.security,
             people: members::people_who_may(id, "", Level::Member)?,
         })
     }

@@ -40,6 +40,8 @@ export type Found = { q: string; offset: number; page: { issues: IssueRow[]; tot
 
 export type Gate = { who: string; needs: string[]; assign: string }
 
+export type SecurityLevel = { id: number; name: string; standard: boolean; least: number | null; people: Person[] }
+
 export type Config = {
   types: IssueType[]
   statuses: Status[]
@@ -50,6 +52,7 @@ export type Config = {
   members: Member[]
   fields: OwnField[]
   sprints: Sprint[]
+  security: SecurityLevel[]
 }
 
 export type Sprint = { id: number; name: string; goal: string; state: string; startsAt: number | null; endsAt: number | null; committedPoints?: number | null; completedPoints?: number | null; capacity?: number | null }
@@ -80,6 +83,7 @@ export type IssueRow = {
   parentSummary: string | null
   labels: string[]
   sprintId: number | null
+  securityId: number | null
   resolved: boolean; flagged: boolean; archived: boolean
   createdAt: number
   updatedAt: number

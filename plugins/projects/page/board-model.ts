@@ -1,6 +1,6 @@
 import type { Mark } from '@a-cloud/ui'
 import { laneOf, type Group } from './board-lanes.ts'
-import { assigneeMark, flagMarks, DAY_SECONDS, labelSignal, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, stateMarks, DAY_SECONDS, labelSignal, parentMark, priorityMark, priorityOf, shortDate, statusSignal, typeMark } from './model.ts'
 import type { BoardData, BoardSetup, Column, Config, IssueRow, IssueType, Placed } from './types.ts'
 
 type Translate = (key: string, values?: Record<string, string | number>) => string
@@ -82,7 +82,7 @@ export function cardOf(view: Look, issue: IssueRow) {
     id: String(issue.id),
     title: issue.summary.slice(0, 500),
     struck: issue.resolved,
-    leading: [typeMark(view.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const, ...flagMarks(issue, view.t('prj.issue.flagged'))],
+    leading: [typeMark(view.types.find((type) => type.id === issue.typeId)), { kind: 'text', text: issue.key, tone: 'muted' } as const, ...stateMarks(issue, view.t)],
     trailing: [assigneeMark(issue, view.t('prj.unassigned'))],
     marks: details(view, issue),
   }

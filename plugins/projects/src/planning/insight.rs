@@ -2,6 +2,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use acloud::prelude::*;
 
+use crate::access;
 use crate::issue::rows::{self, IssueRow};
 use crate::names::Names;
 use crate::tables::{Activity, Issue, Sprint};
@@ -124,11 +125,15 @@ pub fn outcome(sprint: &Sprint, held: &[Issue]) -> Result<Outcome> {
     })
 }
 
-const CLOSED: &str = r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary", i."resolved_at",
+const CLOSED: &str = concat!(
+    r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary", i."resolved_at",
     (SELECT min(l."at") FROM "status_log" l WHERE l."issue_id" = i."id" AND l."category" = 'progress'),
     i."created_at" FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
-  WHERE i."project_id" = $1 AND i."resolved_at" >= $2
-  ORDER BY i."resolved_at" DESC, i."id" DESC LIMIT $3"#;
+  WHERE i."project_id" = $1 AND i."resolved_at" >= $2"#,
+    seen!("i", "$4"),
+    r#"
+  ORDER BY i."resolved_at" DESC, i."id" DESC LIMIT $3"#
+);
 
 type ClosedRow = (i64, String, String, i64, Option<i64>, i64);
 
@@ -137,6 +142,7 @@ pub fn cycle(project: i64, since: i64) -> Result<Cycle> {
         .bind(project)
         .bind(since)
         .bind(MOST_CLOSED as i64)
+        .bind(access::sight()?)
         .rows()?;
     let mut issues: Vec<Closed> = found
         .into_iter()
@@ -166,20 +172,25 @@ pub fn cycle(project: i64, since: i64) -> Result<Cycle> {
     })
 }
 
-const STAYS: &str = r#"SELECT s."name", s."category", count(DISTINCT h."issue_id"),
+const STAYS: &str = concat!(
+    r#"SELECT s."name", s."category", count(DISTINCT h."issue_id"),
     cast(sum(coalesce(h."until", $3) - h."since") / count(DISTINCT h."issue_id") AS bigint)
   FROM (SELECT l."issue_id", l."status_id", l."at" AS "since",
       lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") AS "until"
-    FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id" WHERE i."project_id" = $1) h
+    FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id" WHERE i."project_id" = $1"#,
+    seen!("i", "$4"),
+    r#") h
   JOIN "status" s ON s."id" = h."status_id"
   WHERE s."category" <> 'done' AND (h."until" IS NULL OR h."until" >= $2)
-  GROUP BY s."id", s."name", s."category", s."position" ORDER BY s."position""#;
+  GROUP BY s."id", s."name", s."category", s."position" ORDER BY s."position""#
+);
 
 pub fn stays(project: i64, since: i64, now: i64) -> Result<Vec<Stay>> {
     let found: Vec<(String, String, i64, i64)> = acloud::db::statement(STAYS)
         .bind(project)
         .bind(since)
         .bind(now)
+        .bind(access::sight()?)
         .rows()?;
     Ok(found
         .into_iter()
@@ -192,13 +203,20 @@ pub fn stays(project: i64, since: i64, now: i64) -> Result<Vec<Stay>> {
         .collect())
 }
 
-const LOADS: &str = r#"SELECT coalesce("assignee_id", ''), count(*), coalesce(sum("points"), 0),
+const LOADS: &str = concat!(
+    r#"SELECT coalesce("assignee_id", ''), count(*), coalesce(sum("points"), 0),
     cast(coalesce(sum("remaining_estimate"), 0) AS bigint)
-  FROM "issue" WHERE "project_id" = $1 AND "resolved_at" IS NULL AND "archived_at" IS NULL
-  GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 100"#;
+  FROM "issue" i WHERE "project_id" = $1 AND "resolved_at" IS NULL AND "archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#"
+  GROUP BY 1 ORDER BY 2 DESC, 1 LIMIT 100"#
+);
 
 pub fn loads(project: i64) -> Result<Vec<Load>> {
-    let found: Vec<(String, i64, f64, i64)> = acloud::db::statement(LOADS).bind(project).rows()?;
+    let found: Vec<(String, i64, f64, i64)> = acloud::db::statement(LOADS)
+        .bind(project)
+        .bind(access::sight()?)
+        .rows()?;
     let names = Names::load(found.iter().map(|(id, ..)| id.clone()))?;
     Ok(found
         .into_iter()
@@ -211,19 +229,26 @@ pub fn loads(project: i64) -> Result<Vec<Load>> {
         .collect())
 }
 
-const TRACKED: &str = r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary",
+const TRACKED: &str = concat!(
+    r#"SELECT i."id", concat(p."key", '-', i."number"), i."summary",
     cast(i."original_estimate" AS bigint), cast(coalesce(w."spent", 0) AS bigint),
     cast(i."remaining_estimate" AS bigint)
   FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
   LEFT JOIN (SELECT "issue_id", sum("minutes") AS "spent" FROM "worklog" GROUP BY "issue_id") w
     ON w."issue_id" = i."id"
-  WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND (w."spent" IS NOT NULL OR i."original_estimate" IS NOT NULL)
-  ORDER BY 5 DESC, i."id" DESC LIMIT 200"#;
+  WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#" AND (w."spent" IS NOT NULL OR i."original_estimate" IS NOT NULL)
+  ORDER BY 5 DESC, i."id" DESC LIMIT 200"#
+);
 
 type TrackedRow = (i64, String, String, Option<i64>, i64, Option<i64>);
 
 pub fn tracked(project: i64) -> Result<Vec<Tracked>> {
-    let found: Vec<TrackedRow> = acloud::db::statement(TRACKED).bind(project).rows()?;
+    let found: Vec<TrackedRow> = acloud::db::statement(TRACKED)
+        .bind(project)
+        .bind(access::sight()?)
+        .rows()?;
     Ok(found
         .into_iter()
         .map(|(id, key, summary, estimate, spent, remaining)| Tracked {

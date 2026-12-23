@@ -7,6 +7,7 @@ use super::insight::{self, Cycle, Load, Outcome, Stay, Tracked};
 use super::sprints::SprintView;
 use crate::access::{self, Level};
 use crate::dates::{self, DAY};
+use crate::secrecy;
 use crate::tables::{Issue, Sprint};
 
 const MAX_POINTS: i64 = 366;
@@ -137,21 +138,26 @@ fn first_day(count: i64) -> i64 {
     dates::now().div_euclid(DAY) - count + 1
 }
 
-const FLOW: &str = r#"WITH "span" AS (SELECT l."category", l."at" / 86400 AS "since",
+const FLOW: &str = concat!(
+    r#"WITH "span" AS (SELECT l."category", l."at" / 86400 AS "since",
        lead(l."at") OVER (PARTITION BY l."issue_id" ORDER BY l."at", l."id") / 86400 AS "until"
-     FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id" WHERE i."project_id" = $1),
+     FROM "status_log" l JOIN "issue" i ON i."id" = l."issue_id" WHERE i."project_id" = $1"#,
+    seen!("i", "$3"),
+    r#"),
    "change" AS (SELECT "category", greatest("since", $2) AS "day", 1 AS "by" FROM "span"
      UNION ALL SELECT "category", greatest("until", $2), -1 FROM "span" WHERE "until" IS NOT NULL)
    SELECT "day", coalesce(sum("by") FILTER (WHERE "category" = 'todo'), 0),
      coalesce(sum("by") FILTER (WHERE "category" = 'progress'), 0),
      coalesce(sum("by") FILTER (WHERE "category" = 'done'), 0)
-   FROM "change" GROUP BY "day""#;
+   FROM "change" GROUP BY "day""#
+);
 
 fn flow(project: i64, count: i64) -> Result<Vec<FlowPoint>> {
     let first = first_day(count);
     let rows: Vec<(i64, i64, i64, i64)> = acloud::db::statement(FLOW)
         .bind(project)
         .bind(first)
+        .bind(access::sight()?)
         .rows()?;
     let changes: HashMap<i64, [i64; 3]> = rows
         .into_iter()
@@ -174,19 +180,26 @@ fn flow(project: i64, count: i64) -> Result<Vec<FlowPoint>> {
         .collect())
 }
 
-const THROUGHPUT: &str = r#"SELECT "day", count(*) FILTER (WHERE "created"),
+const THROUGHPUT: &str = concat!(
+    r#"SELECT "day", count(*) FILTER (WHERE "created"),
      count(*) FILTER (WHERE NOT "created")
-   FROM (SELECT "created_at" / 86400 AS "day", true AS "created" FROM "issue"
-       WHERE "project_id" = $1 AND "created_at" >= $2 * 86400
-     UNION ALL SELECT "resolved_at" / 86400, false FROM "issue"
-       WHERE "project_id" = $1 AND "resolved_at" >= $2 * 86400) c
-   GROUP BY "day""#;
+   FROM (SELECT "created_at" / 86400 AS "day", true AS "created" FROM "issue" i
+       WHERE "project_id" = $1 AND "created_at" >= $2 * 86400"#,
+    seen!("i", "$3"),
+    r#"
+     UNION ALL SELECT "resolved_at" / 86400, false FROM "issue" i
+       WHERE "project_id" = $1 AND "resolved_at" >= $2 * 86400"#,
+    seen!("i", "$3"),
+    r#") c
+   GROUP BY "day""#
+);
 
 fn throughput(project: i64, count: i64) -> Result<Vec<ThroughputPoint>> {
     let first = first_day(count);
     let rows: Vec<(i64, i64, i64)> = acloud::db::statement(THROUGHPUT)
         .bind(project)
         .bind(first)
+        .bind(access::sight()?)
         .rows()?;
     let found: HashMap<i64, (i64, i64)> = rows
         .into_iter()
@@ -230,6 +243,7 @@ fn of_sprint(project: i64, asked: &ReportAsked) -> Result<Report> {
             .all()?,
         None => Vec::new(),
     };
+    let issues = secrecy::visible(issues)?;
     let done = issues.iter().filter(|i| i.resolved_at.is_some()).count();
     let outcome = match (&sprint, asked.kind.as_str()) {
         (Some(sprint), "sprint") => Some(insight::outcome(sprint, &issues)?),

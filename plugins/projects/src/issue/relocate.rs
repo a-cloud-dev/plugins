@@ -4,6 +4,7 @@ use super::{Loaded, catalogue, create, history, load};
 use crate::access::{self, Level};
 use crate::project::config;
 use crate::project::directory::resolve;
+use crate::secrecy;
 use crate::tables::{Component, CustomField, FixVersion, FormerKey, Issue, IssueType, IssueValue};
 use crate::tables::{IssueComponent, IssueVersion, NewFormerKey, NewIssueComponent};
 use crate::tables::{NewIssueValue, NewIssueVersion, Project, Status};
@@ -124,6 +125,7 @@ fn one(mut issue: Issue, from: &Project, to: &Project, parent: Option<i64>) -> R
     let (id, target) = (issue.id.get(), to.id.get());
     let status = same_status(&issue, target)?;
     let kind = same_type(&issue, target)?;
+    issue.security_id = secrecy::same_in(&issue, target)?;
     let (components, versions) = (catalogue::components_of(id)?, catalogue::versions_of(id)?);
     remember_key(&issue)?;
     let old_key = format!("{}-{}", from.key, issue.number);
@@ -195,6 +197,6 @@ pub fn find(project: i64, number: i64) -> Result<Option<Loaded>> {
         return Ok(None);
     };
     let found = super::unchecked(former.issue_id)?;
-    let seen = access::level(found.project.id.get())?.is_some();
+    let seen = access::level(found.project.id.get())?.is_some() && secrecy::sees(&found.issue)?;
     Ok(seen.then_some(found))
 }

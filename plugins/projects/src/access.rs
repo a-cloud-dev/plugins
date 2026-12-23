@@ -1,3 +1,25 @@
+macro_rules! seen {
+    ($issue:literal, $sight:literal) => {
+        concat!(
+            " AND (",
+            $issue,
+            ".\"security_id\" IS NULL OR ",
+            $issue,
+            ".\"reporter_id\" = ",
+            $sight,
+            " ->> 'me' OR ",
+            $issue,
+            ".\"assignee_id\" = ",
+            $sight,
+            " ->> 'me' OR ",
+            $issue,
+            ".\"security_id\" IN (SELECT cast(jsonb_array_elements_text(",
+            $sight,
+            " -> 'open') AS bigint)))"
+        )
+    };
+}
+
 use std::cell::RefCell;
 
 use acloud::db::Table;
@@ -6,7 +28,7 @@ use acloud::sharing::{self, Grantee};
 use acloud::{Id, Result, me};
 
 use crate::tables::Project;
-use crate::{fail, once};
+use crate::{fail, once, secrecy};
 
 pub const VIEW: &[&str] = &["view"];
 pub const EDIT: &[&str] = &["view", "edit"];
@@ -101,6 +123,7 @@ pub fn project(id: i64, need: Level) -> Result<(Project, Level)> {
 pub struct Visible {
     pub ids: Vec<i64>,
     pub levels: Vec<(i64, Level)>,
+    pub open: Vec<i64>,
 }
 
 impl Visible {
@@ -114,8 +137,10 @@ impl Visible {
             .iter()
             .filter_map(|h| Some((h.id.parse().ok()?, Level::of_actions(&h.actions)?)))
             .collect();
+        let ids: Vec<i64> = levels.iter().map(|(id, _)| *id).collect();
         Ok(Self {
-            ids: levels.iter().map(|(id, _)| *id).collect(),
+            open: secrecy::open(&levels, &ids)?,
+            ids,
             levels,
         })
     }
@@ -130,6 +155,14 @@ impl Visible {
     pub fn parameter(&self) -> acloud::http::Json<acloud::serde_json::Value> {
         acloud::http::Json(json!(self.ids))
     }
+
+    pub fn sight(&self) -> acloud::http::Json<acloud::serde_json::Value> {
+        acloud::http::Json(json!({"projects": self.ids, "open": self.open, "me": person()}))
+    }
+}
+
+pub fn sight() -> Result<acloud::http::Json<acloud::serde_json::Value>> {
+    Ok(Visible::load()?.sight())
 }
 
 pub fn may(project: i64, person: &str, level: Level) -> Result<bool> {

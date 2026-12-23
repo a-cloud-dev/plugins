@@ -17,6 +17,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
   const { detail, config, project } = data
   const type = config.types.find((entry) => entry.id === detail.issue.typeId)
   const level = type?.level ?? 1
+  const secret = config.security.find((entry) => entry.id === detail.issue.securityId)
   const parent = detail.issue.parentKey
   const page = `/${project.key}/issues/${detail.issue.key}` as const
   const items = [
@@ -51,6 +52,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
           <Icon {...typeLook(type)} label={type?.name ?? ''} />
           <Text tone="muted">{detail.issue.key}</Text>
           {detail.issue.flagged ? <StatusChip label={t('prj.issue.flagged')} signal="red" /> : null}
+          {secret ? <Tag label={secret.name} icon="lock" /> : null}
         </Row>
         <Row gap={2}>
           <StatusChoice data={data} back={back} />

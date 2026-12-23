@@ -1,3 +1,4 @@
+#[macro_use]
 mod access;
 mod agenda;
 mod dashboard;
@@ -23,6 +24,7 @@ mod rich;
 mod rules;
 mod screens;
 mod search;
+mod secrecy;
 mod shares;
 pub mod signals;
 mod source;

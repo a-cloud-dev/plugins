@@ -6,10 +6,11 @@ use acloud::serde_json::Value;
 
 use super::{Loaded, catalogue, fields, history, watch};
 use crate::access::{self, Level};
+use crate::input::nullable;
 use crate::project::{gate, layout};
 use crate::tables::{Issue, IssueComponent, IssueVersion, NewIssue, Project};
 use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
-use crate::{dates, fail, rank, rich, rules, signals};
+use crate::{dates, fail, rank, rich, rules, secrecy, signals};
 
 #[acloud::data]
 #[derive(Default, Clone)]
@@ -30,6 +31,8 @@ pub struct Draft {
     pub version_ids: Vec<i64>,
     pub original_estimate: Option<i32>,
     pub values: BTreeMap<String, Option<Value>>,
+    #[serde(deserialize_with = "nullable")]
+    pub security_id: Option<Option<i64>>,
 }
 
 pub fn start_status(project: i64, wanted: Option<i64>) -> Result<Status> {
@@ -127,6 +130,11 @@ fn assembled(
         resolved_at: done.then_some(now),
         flagged_at: None,
         archived_at: None,
+        security_id: secrecy::at_birth(
+            project,
+            (draft.type_id, draft.parent_id),
+            draft.security_id,
+        )?,
     };
     Ok(new)
 }

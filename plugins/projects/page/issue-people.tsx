@@ -11,6 +11,11 @@ type Option = ComponentProps<'Select'>['options'][number]
 
 const MANY = 12
 
+export function securityOptions(levels: { id: number; name: string }[], t: (key: string) => string): Option[] {
+  const lock = { kind: 'icon', icon: 'lock', label: '' } as const
+  return [{ value: '', label: t('prj.security.everyone') }, ...levels.map((level) => ({ value: String(level.id), label: level.name, mark: lock }))]
+}
+
 export function PersonRow({ data, label, value, name, empty, onChange }: { data: IssueProps['data']; label: string; value: string; name: string | null; empty?: string; onChange: (person: string) => void }) {
   const t = useText()
   const option = (id: string, shown: string): Option => ({ value: id, label: shown, mark: { kind: 'avatar', name: shown } })
@@ -49,6 +54,18 @@ export function TypeRow({ data, change }: RowProps) {
   return (
     <Property label={t('prj.field.type')}>
       <Select label={t('prj.field.type')} disabled={!data.detail.mayEdit || offered.length < 2} value={String(own?.id ?? '')} options={offered.map((type) => ({ value: String(type.id), label: type.name, mark: typeMark(type) }))} onChange={(value) => change({ typeId: Number(value) })} />
+    </Property>
+  )
+}
+
+export function SecurityRow({ data, change }: RowProps) {
+  const t = useText()
+  const { detail, config } = data
+  const { issue } = detail
+  const isSubtask = config.types.find((type) => type.id === issue.typeId)?.level === 2
+  return (
+    <Property label={t('prj.field.security')}>
+      <Select label={t('prj.field.security')} disabled={!detail.mayEdit || isSubtask} value={issue.securityId === null ? '' : String(issue.securityId)} options={securityOptions(config.security, t)} onChange={(value) => change({ securityId: value === '' ? null : Number(value) })} />
     </Property>
   )
 }

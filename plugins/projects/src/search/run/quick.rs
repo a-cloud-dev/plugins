@@ -1,10 +1,14 @@
-pub const QUICK: &str = r#"SELECT jsonb_build_object('id', f."id", 'key', f."key",
+pub const QUICK: &str = concat!(
+    r#"SELECT jsonb_build_object('id', f."id", 'key', f."key",
     'summary', f."summary", 'projectName', f."name", 'resolved', f."resolved")
   FROM (SELECT i."id", i."number", i."summary", p."name", i."updated_at",
       concat(p."key", '-', i."number") AS "key", i."resolved_at" IS NOT NULL AS "resolved"
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id"
-    WHERE i."archived_at" IS NULL AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))) f
+    WHERE i."archived_at" IS NULL AND i."project_id" IN (SELECT cast(jsonb_array_elements_text($1 -> 'projects') AS bigint))"#,
+    seen!("i", "$1"),
+    r#") f
   WHERE position(upper($2) in f."key") = 1 OR position(lower($2) in lower(f."summary")) > 0
   ORDER BY (f."key" = upper($2)) DESC, (position(upper($2) in f."key") = 1) DESC,
     f."resolved", f."updated_at" DESC, f."number" DESC
-  LIMIT $3"#;
+  LIMIT $3"#
+);

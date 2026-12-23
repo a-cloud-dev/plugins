@@ -8,7 +8,7 @@ use crate::{dates, fail, signals};
 
 const SUBTASK: i32 = 2;
 
-fn below(issue: &Issue) -> Result<Vec<Issue>> {
+pub fn below(issue: &Issue) -> Result<Vec<Issue>> {
     let types = config::types(issue.project_id)?;
     let subtasks: Vec<i64> = types
         .iter()

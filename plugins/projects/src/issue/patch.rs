@@ -11,7 +11,7 @@ use crate::input::nullable;
 use crate::names::Names;
 use crate::project::{gate, layout};
 use crate::tables::{Issue, IssueType};
-use crate::{dates, fail, rich, rules, signals};
+use crate::{dates, fail, rich, rules, secrecy, signals};
 
 #[acloud::data]
 #[derive(Default, Clone)]
@@ -43,6 +43,8 @@ pub struct Patch {
     pub component_ids: Option<Vec<i64>>,
     pub version_ids: Option<Vec<i64>>,
     pub values: Option<BTreeMap<String, Option<Value>>>,
+    #[serde(deserialize_with = "nullable")]
+    pub security_id: Option<Option<i64>>,
 }
 
 fn text<T: ToString>(value: Option<T>) -> Option<String> {
@@ -128,7 +130,10 @@ fn schedule(issue: &mut Issue, patch: &Patch, changes: &mut Changes) -> Result<(
 
 fn summary_of(id: Option<i64>) -> Result<Option<String>> {
     match id {
-        Some(id) => Ok(Issue::find(Id::from(id))?.map(|i| i.summary)),
+        Some(id) => Ok(Issue::find(Id::from(id))?.map(|i| match i.security_id {
+            Some(_) => "…".to_owned(),
+            None => i.summary,
+        })),
         None => Ok(None),
     }
 }
@@ -233,6 +238,8 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     hierarchy(&mut issue, patch, &mut changes)?;
     let reassigned = assignment(&mut issue, patch, &mut changes)?;
     reporter(&mut issue, patch, &mut changes)?;
+    secrecy::change(&mut issue, patch.security_id, &mut changes)?;
+    secrecy::still_seen(&issue)?;
     super::catalogue::apply(&issue, patch, &mut changes)?;
     gate::demand(&issue, &needs, &before)?;
     if changes.is_empty() {
@@ -241,6 +248,9 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     issue.updated_at = dates::now();
     issue.update()?;
     let fields = changes.fields();
+    if fields.iter().any(|field| field == "security") {
+        secrecy::pass_on(&issue, &loaded.project.key)?;
+    }
     changes.save(issue.id.get())?;
     tell(&issue, &loaded.project.key, reassigned)?;
     signals::issue_changed(&issue, &loaded.project.key)?;

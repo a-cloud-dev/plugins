@@ -1,5 +1,6 @@
 use crate::project::gate::Gate;
 use crate::project::layout::Layout;
+use crate::secrecy::LevelInput;
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -18,6 +19,12 @@ pub struct ColumnInput {
     rename_all_fields = "camelCase"
 )]
 pub enum ConfigChange {
+    SetSecurity {
+        level: LevelInput,
+    },
+    DeleteSecurity {
+        id: i64,
+    },
     AddStatus {
         name: String,
         category: String,

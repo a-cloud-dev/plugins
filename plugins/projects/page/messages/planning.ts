@@ -169,6 +169,8 @@ export const planning: Texts = {
     'stays.hint': ['How long issues rest in each status on average.', 'Wie lange Vorgänge im Schnitt in jedem Status liegen.'],
     throughput: ['Created vs resolved', 'Erstellt vs. gelöst'],
     'throughput.hint': ['Issues created and resolved.', 'Erstellte und gelöste Vorgänge.'],
+    ahead: ['Today {n} points ahead of the ideal line', 'Heute {n} Punkte vor der Ideallinie'],
+    behind: ['Today {n} points behind the ideal line', 'Heute {n} Punkte hinter der Ideallinie'],
     today: ['Today', 'Heute'],
     tracked: ['Time tracking', 'Zeiterfassung'],
     'tracked.hint': ['Logged time compared with the estimate.', 'Erfasste Zeit im Vergleich zur Schätzung.'],
@@ -214,7 +216,8 @@ export const planning: Texts = {
     start: ['Start sprint', 'Sprint starten'],
     startTitle: ['Start {name}', '{name} starten'],
     starts: ['Start date', 'Startdatum'],
-    tooMuch: ['{over} points more than the team can do', '{over} Punkte mehr, als das Team schafft'],
+    'tooMuch.one': ['1 point too many', '1 Punkt zu viel'],
+    'tooMuch.other': ['{n} points too many', '{n} Punkte zu viel'],
   },
   version: {
     release: ['Release', 'Freigeben'],

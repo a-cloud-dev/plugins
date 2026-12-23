@@ -71,11 +71,14 @@ function SprintSummary({ report }: { report: Report }) {
   const sprint = report.sprint
   if (sprint === null) return null
   const burned = report.burndown.findLast((point) => point.done !== null)?.done ?? 0
+  const now = sprint.state === 'active' ? report.burndown.findLast((point) => point.remaining !== null) : undefined
+  const behind = now && now.remaining !== null ? rounded(now.remaining - now.ideal) : null
   const points = { completed: rounded(sprint.completedPoints ?? burned), committed: rounded(sprint.committedPoints ?? 0) }
   return (
-    <Row gap={2}>
+    <Row gap={2} wrap>
       <StatusChip label={t(`prj.sprint.${sprint.state}`)} signal={sprint.state === 'active' ? 'amber' : 'green'} />
       <Text>{t('prj.report.sprintSummary', { name: sprint.name, done: report.sprintDone, open: report.sprintOpen, ...points })}</Text>
+      {behind === null ? null : <Text tone="muted">{t(behind > 0 ? 'prj.report.behind' : 'prj.report.ahead', { n: Math.abs(behind) })}</Text>}
     </Row>
   )
 }

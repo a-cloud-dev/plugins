@@ -21,9 +21,9 @@ pub mod worklogs;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
-use crate::fail;
 use crate::project::rights::{self, Right};
 use crate::tables::{Issue, Project};
+use crate::{fail, secrecy};
 
 pub struct Loaded {
     pub issue: Issue,
@@ -41,6 +41,9 @@ pub fn load(id: i64, need: Level) -> Result<Loaded> {
 pub fn held(id: i64, need: Level) -> Result<Loaded> {
     let issue = Issue::find(Id::from(id))?.ok_or_else(fail::not_found)?;
     let (project, _) = access::project(issue.project_id, need)?;
+    if !secrecy::sees(&issue)? {
+        return Err(fail::not_found());
+    }
     Ok(Loaded { issue, project })
 }
 
@@ -79,7 +82,7 @@ pub fn find_by_key(key: &str) -> Result<Option<(Issue, Project)>> {
         .filter(Issue::NUMBER.eq(number))
         .first()?;
     match issue {
-        Some(issue) => Ok(Some((issue, project))),
+        Some(issue) => Ok(secrecy::sees(&issue)?.then_some((issue, project))),
         None => Ok(relocate::find(project.id.get(), number)?.map(|l| (l.issue, l.project))),
     }
 }

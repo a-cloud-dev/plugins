@@ -57,22 +57,33 @@ pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
         .all()
 }
 
-const IN_SPRINT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+const IN_SPRINT: &str = concat!(
+    r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "sprint" s ON s."id" = i."sprint_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0 AND s."state" = 'active'
-    ORDER BY i."rank", i."id" LIMIT 1000"#;
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$2"),
+    r#" AND t."level" > 0 AND s."state" = 'active'
+    ORDER BY i."rank", i."id" LIMIT 1000"#
+);
 
-const RECENT: &str = r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
-    WHERE i."project_id" = $1 AND i."archived_at" IS NULL AND t."level" > 0
+const RECENT: &str = concat!(
+    r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+    WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
+    seen!("i", "$3"),
+    r#" AND t."level" > 0
       AND (i."resolved_at" IS NULL OR i."resolved_at" >= $2)
-    ORDER BY i."rank", i."id" LIMIT 1000"#;
+    ORDER BY i."rank", i."id" LIMIT 1000"#
+);
 
 fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<i64>> {
     let statement = match is_scrum {
-        true => acloud::db::statement(IN_SPRINT).bind(project),
+        true => acloud::db::statement(IN_SPRINT)
+            .bind(project)
+            .bind(access::sight()?),
         false => acloud::db::statement(RECENT)
             .bind(project)
-            .bind(dates::now() - 14 * dates::DAY),
+            .bind(dates::now() - 14 * dates::DAY)
+            .bind(access::sight()?),
     };
     ids(statement)
 }

@@ -1,6 +1,6 @@
 import type { Config } from './types.ts'
 
-const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter']
+const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level']
 const WORDS = ['AND', 'OR', 'ORDER BY']
 const PEOPLE = ['currentUser()']
 const DATES = ['startOfDay()', 'endOfDay()', 'startOfWeek()', 'endOfWeek()', 'startOfMonth()', 'endOfMonth()', 'startOfYear()', 'endOfYear()', 'now()']
@@ -25,6 +25,7 @@ function valuesOf(field: string, config: Config | undefined): string[] {
     sprint: [...names(config?.sprints), 'openSprints()', 'futureSprints()', 'closedSprints()'],
     fixversion: names(config?.versions.filter((version) => !version.archived)).concat('releasedVersions()', 'unreleasedVersions()'),
     component: names(config?.components),
+    level: names(config?.security),
     assignee: PEOPLE,
     reporter: PEOPLE,
     watcher: PEOPLE,

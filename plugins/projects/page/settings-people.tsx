@@ -1,4 +1,4 @@
-import { List, ListItem, Row, SearchField, Section, Select, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { IconButton, List, ListItem, Properties, Property, Row, SearchField, Section, Select, Stack, Text, useCall, useState } from '@a-cloud/ui'
 import { get, put, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'
@@ -42,19 +42,35 @@ export function People({ project, config, send }: SettingsProps) {
             {found.groups.map((group) => <ListItem key={group.id} title={group.name} leading={[mark(group.name, true)]} onPress={() => void add({ groupId: group.id })} />)}
           </List>
         )}
-        {config.members.map((member) => (
-          <Row key={member.id} gap={3}>
-            <List label={member.name}>
-              <ListItem title={member.name} leading={[mark(member.name, member.groupId !== null)]} actions={[{ id: 'remove', icon: 'close', label: `${t('prj.member.remove')}: ${member.name}` }]} onAction={() => void send('delete', remove(`${path}/${member.id}`))} />
-            </List>
-            <Select compact label={`${t('prj.member.role')}: ${member.name}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
-          </Row>
-        ))}
-        <Row gap={3} wrap>
-          {RIGHTS.filter((right) => right !== 'sprints' || project.kind === 'scrum').map((right) => <Select key={right} label={t(`prj.right.${right}`)} value={String(project.rights[right])} options={roles.map(({ label }, index) => ({ value: String(3 - index), label: t('prj.right.from', { role: label }) })).slice(0, right === 'comment' ? 3 : 2)} onChange={(least) => void send('put', put(`/projects/${project.key}`), { project: { rights: { ...project.rights, [right]: Number(least) } } })} />)}
-        </Row>
+        <Properties label={t('prj.settings.members')}>
+          {config.members.map((member) => (
+            <Property key={member.id} label={member.groupId === null ? member.name : `${member.name} (${t('prj.member.group')})`}>
+              <Row gap={2}>
+                <Select compact label={`${t('prj.member.role')}: ${member.name}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
+                <IconButton icon="close" label={`${t('prj.member.remove')}: ${member.name}`} onPress={() => void send('delete', remove(`${path}/${member.id}`))} />
+              </Row>
+            </Property>
+          ))}
+        </Properties>
         {config.members.length === 0 ? <Text tone="muted">{t('prj.command.empty')}</Text> : null}
       </Stack>
+    </Section>
+  )
+}
+
+export function Permissions({ project, send }: SettingsProps) {
+  const t = useText()
+  const least = ROLES.map((id, index) => ({ value: String(3 - index), label: t('prj.right.from', { role: t(`prj.role.${id}`) }) }))
+  const set = (right: string, level: string) => void send('put', put(`/projects/${project.key}`), { project: { rights: { ...project.rights, [right]: Number(level) } } })
+  return (
+    <Section title={t('prj.settings.rights')}>
+      <Properties label={t('prj.settings.rights')}>
+        {RIGHTS.filter((right) => right !== 'sprints' || project.kind === 'scrum').map((right) => (
+          <Property key={right} label={t(`prj.right.${right}`)}>
+            <Select compact label={t(`prj.right.${right}`)} value={String(project.rights[right])} options={least.slice(0, right === 'comment' ? 3 : 2)} onChange={(level) => set(right, level)} />
+          </Property>
+        ))}
+      </Properties>
     </Section>
   )
 }

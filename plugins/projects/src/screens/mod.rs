@@ -31,6 +31,7 @@ pub struct CreateOptions {
     pub components: Vec<config::ComponentView>,
     pub versions: Vec<config::VersionView>,
     pub people: Vec<Person>,
+    pub security: Vec<config::SecurityView>,
 }
 
 #[acloud::data]
