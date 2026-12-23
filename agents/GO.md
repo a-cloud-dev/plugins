@@ -19,7 +19,7 @@ The former app in `originals/<id>` is only a source of code and of screens that 
 
 Plugins that may start: wiki, projects, calendar, contacts, mail, chat, office
 
-The calendar is being built by an agent of the lead session on `app/calendar`. A cloud session for the calendar reads this first and does not push there; it waits for word from the lead session.
+The calendar is divided between an agent of the lead session (look) and its cloud session (functions, branch `app/calendar-functions`): read `agents/reviews/calendar.md` before the next commit.
 
 ## Rules, so that nobody breaks the work of somebody else
 
