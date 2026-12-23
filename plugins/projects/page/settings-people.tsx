@@ -5,6 +5,7 @@ import type { SettingsProps } from './settings.tsx'
 import type { Candidates, Member } from './types.ts'
 
 const ROLES = ['admin', 'member', 'viewer'] as const
+const RIGHTS = ['comment', 'sprints', 'archive', 'remove'] as const
 const NOBODY: Candidates = { people: [], groups: [] }
 
 export function People({ project, config, send }: SettingsProps) {
@@ -49,6 +50,9 @@ export function People({ project, config, send }: SettingsProps) {
             <Select compact label={`${t('prj.member.role')}: ${member.name}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
           </Row>
         ))}
+        <Row gap={3} wrap>
+          {RIGHTS.filter((right) => right !== 'sprints' || project.kind === 'scrum').map((right) => <Select key={right} label={t(`prj.right.${right}`)} value={String(project.rights[right])} options={roles.map(({ label }, index) => ({ value: String(3 - index), label: t('prj.right.from', { role: label }) })).slice(0, right === 'comment' ? 3 : 2)} onChange={(least) => void send('put', put(`/projects/${project.key}`), { project: { rights: { ...project.rights, [right]: Number(least) } } })} />)}
+        </Row>
         {config.members.length === 0 ? <Text tone="muted">{t('prj.command.empty')}</Text> : null}
       </Stack>
     </Section>

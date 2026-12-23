@@ -1,8 +1,8 @@
 use acloud::prelude::*;
 
-use super::{Loaded, held, history};
-use crate::access::Level;
+use super::{Loaded, held_by, history};
 use crate::project::config;
+use crate::project::rights::Right;
 use crate::tables::Issue;
 use crate::{dates, fail, signals};
 
@@ -41,7 +41,7 @@ fn mark(mut issue: Issue, key: &str, archived: bool) -> Result<Issue> {
 }
 
 pub fn set(id: i64, archived: bool) -> Result<Loaded> {
-    let Loaded { issue, project } = held(id, Level::Admin)?;
+    let Loaded { issue, project } = held_by(id, Right::Archive)?.0;
     for child in below(&issue)? {
         mark(child, &project.key, archived)?;
     }

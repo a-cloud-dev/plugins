@@ -12,7 +12,7 @@ import { MoveTo } from './move-to.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { post } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
-import { dayOf, ROLE, shortDate, usePlural, useText } from './model.ts'
+import { dayOf, may, ROLE, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { Shell } from './shell.tsx'
 import { SprintDialog, type Asked } from './sprint-dialog.tsx'
@@ -117,7 +117,7 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
   const path = `/${project.key}/sprints` as const
   const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
-  const shared = { config, columns: filled(PLANNING, issues), canEdit, canManage: canEdit && project.role >= ROLE.admin, onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const shared = { config, columns: filled(PLANNING, issues), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check }
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + PORTION }, selected))

@@ -7,6 +7,7 @@ mod examples;
 pub mod gate;
 pub mod layout;
 pub mod members;
+pub mod rights;
 
 use acloud::prelude::*;
 use acloud::sharing::Grantee;
@@ -48,6 +49,8 @@ pub struct UpdateProject {
     pub lead_id: Option<String>,
     #[serde(default)]
     pub archived: Option<bool>,
+    #[serde(default)]
+    pub rights: Option<rights::Rights>,
 }
 
 fn key_of(text: &str) -> Result<String> {
@@ -105,6 +108,7 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
         created_by: creator.to_owned(),
         created_at: dates::now(),
         archived_at: None,
+        rights: None,
     })
 }
 
@@ -144,6 +148,9 @@ pub fn update(id: i64, input: UpdateProject) -> Result<Project> {
     }
     if let Some(lead) = input.lead_id {
         project.lead_id = Some(lead_of(Some(lead), &access::person())?);
+    }
+    if let Some(rights) = input.rights {
+        project.rights = Some(rights.checked()?);
     }
     if let Some(archived) = input.archived {
         project.archived_at = archived.then(dates::now);

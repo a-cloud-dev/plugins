@@ -10,6 +10,7 @@ export type ProjectView = {
   archived: boolean
   starred: boolean
   role: number
+  rights: Rights
   openIssues: number | null
 }
 
@@ -26,6 +27,8 @@ export type OwnField = { id: number; name: string; kind: string; options: string
 export type Status = { id: number; projectId?: number; name: string; category: string; position: number }
 
 export type Column = { id: number; name: string; position: number; wipLimit: number | null; statusIds: number[] }
+
+export type Rights = { comment: number; sprints: number; archive: number; remove: number }
 
 export type Member = { id: number; userId: string | null; groupId: string | null; name: string; role: string }
 

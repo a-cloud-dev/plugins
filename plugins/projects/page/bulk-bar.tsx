@@ -2,7 +2,7 @@ import { Button, Dialog, Menu, Row, Text, useCall, useState } from '@a-cloud/ui'
 import { AskName, Buttons } from './ask.tsx'
 import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
-import { PRIORITIES, ROLE, usePlural, useText } from './model.ts'
+import { may, PRIORITIES, usePlural, useText } from './model.ts'
 import type { Config, Person, ProjectView } from './types.ts'
 
 type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; delete?: boolean; place?: 'top' | 'bottom'; patch?: { priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[] } }
@@ -68,8 +68,8 @@ export function BulkBar({ ids, project, config, people, canPlace, onDone, onNone
       {menu('prj.field.versions', named(config.versions.filter((version) => !version.archived)), (id) => ({ patch: { versionIds: [Number(id)] } }))}
       {canPlace ? <Menu label={t('prj.bulk.place')} items={(['top', 'bottom'] as const).map((id) => ({ id, label: t(`prj.bulk.place.${id}`) }))} onChoose={(id) => void run({ place: id as 'top' | 'bottom' })} /> : null}
       <Button variant="outlined" onPress={() => setLabelling(true)}>{t('prj.bulk.addLabel')}</Button>
-      {project.role >= ROLE.admin ? <Button variant="outlined" onPress={() => setAsked({ change: { patch: { archived: true } }, what: t('prj.issue.archiveHint') })}>{t('prj.issue.archive')}</Button> : null}
-      {project.role >= ROLE.admin ? <Button variant="danger" onPress={() => setAsked({ change: { delete: true }, what: t('prj.bulk.deleteWarning') })}>{t('prj.delete')}</Button> : null}
+      {may(project, 'archive') ? <Button variant="outlined" onPress={() => setAsked({ change: { patch: { archived: true } }, what: t('prj.issue.archiveHint') })}>{t('prj.issue.archive')}</Button> : null}
+      {may(project, 'remove') ? <Button variant="danger" onPress={() => setAsked({ change: { delete: true }, what: t('prj.bulk.deleteWarning') })}>{t('prj.delete')}</Button> : null}
       <Button variant="text" onPress={onNone}>{t('prj.list.selectNone')}</Button>
       {asked ? <Confirm asked={asked} count={ids.length} onYes={() => void run(asked.change)} onClose={() => setAsked(null)} /> : null}
       {labelling ? <AskName title={t('prj.bulk.addLabel')} label={t('prj.bulk.label')} save={t('prj.add')} most={50} onSave={label} onClose={() => setLabelling(false)} /> : null}

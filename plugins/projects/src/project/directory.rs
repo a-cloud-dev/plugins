@@ -4,6 +4,7 @@ use acloud::prelude::*;
 
 use crate::access::{Level, Visible};
 use crate::names::Names;
+use crate::project::rights::Rights;
 use crate::tables::{Project, ProjectStar};
 use crate::{access, input, once};
 
@@ -25,6 +26,7 @@ pub struct ProjectView {
     pub archived: bool,
     pub starred: bool,
     pub role: i32,
+    pub rights: Rights,
     pub open_issues: Option<i64>,
 }
 
@@ -61,6 +63,7 @@ fn views(
                 id,
                 lead_name: names.of(p.lead_id.as_deref()),
                 starred: stars.contains(&id),
+                rights: Rights::of(&p),
                 role: visible.level(id).map_or(0, |l| l as i32),
                 open_issues: counts.map(|counts| counts.get(&id).copied().unwrap_or(0)),
                 archived: p.archived_at.is_some(),

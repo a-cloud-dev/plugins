@@ -5,7 +5,7 @@ import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
 import { StatusChoice } from './issue-fields.tsx'
 import type { IssueProps } from './issue.tsx'
-import { ROLE, typeLook, useText } from './model.ts'
+import { may, typeLook, useText } from './model.ts'
 
 export function Head({ data, projects, back, closed, full }: IssueProps) {
   const t = useText()
@@ -30,8 +30,8 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
       ...(level === 2 ? [] : [{ id: 'relocate', label: t('prj.issue.relocate'), icon: 'folder' } as const]),
       ...(level === 0 ? [] : [{ id: 'convert', label: t(level === 2 ? 'prj.issue.toIssue' : 'prj.issue.toSubtask'), icon: 'subtask' } as const]),
     ] : []),
-    ...(project.role >= ROLE.admin && !project.archived ? [{ id: 'archive', label: t(detail.issue.archived ? 'prj.issue.restore' : 'prj.issue.archive'), icon: 'folder', separator: true } as const] : []),
-    ...(project.role >= ROLE.admin ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true } as const] : []),
+    ...(may(project, 'archive') && !project.archived ? [{ id: 'archive', label: t(detail.issue.archived ? 'prj.issue.restore' : 'prj.issue.archive'), icon: 'folder', separator: true } as const] : []),
+    ...(may(project, 'remove') ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true } as const] : []),
   ]
   const choose = (id: string) => {
     if (id === 'watch') void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })

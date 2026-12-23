@@ -1,7 +1,7 @@
 import { Avatar, Callout, IconButton, Row, Select, Stack, Tag, Text, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { post, put, remove } from './generated.ts'
-import { dateTime, ROLE, useText } from './model.ts'
+import { dateTime, may, ROLE, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
 import { Rich } from './rich.tsx'
 import type { Comment, Doc, PanelData } from './types.ts'
@@ -37,15 +37,16 @@ export function Comments(props: IssueProps) {
   const [written, setWritten] = useState(0)
   const [audience, setAudience] = useState(EVERYONE)
   const { detail, project } = props.data
-  const audiences = [EVERYONE, '2', ...(project.role >= ROLE.admin ? ['3'] : [])]
+  const canWrite = may(project, 'comment') && !detail.issue.archived && !project.archived
+  const audiences = [EVERYONE, ...(project.role >= ROLE.member ? ['2'] : []), ...(project.role >= ROLE.admin ? ['3'] : [])]
   const add = async (body: Doc | null) => {
     if (body && (await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back }))) setWritten(written + 1)
   }
   return (
     <Stack gap={3}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      {detail.mayEdit ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
-      {detail.mayEdit ? (
+      {canWrite ? <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} /> : null}
+      {canWrite && audiences.length > 1 ? (
         <Row gap={2}>
           <Select compact label={t('prj.comment.audience')} value={audience} options={audiences.map((value) => ({ value, label: t(`prj.comment.only.${value}`) }))} onChange={setAudience} />
         </Row>

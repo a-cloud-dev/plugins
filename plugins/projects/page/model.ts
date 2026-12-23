@@ -1,5 +1,5 @@
 import { useT, type IconName, type Mark, type Signal } from '@a-cloud/ui'
-import type { IssueRow, IssueType, Status } from './types.ts'
+import type { IssueRow, IssueType, ProjectView, Rights, Status } from './types.ts'
 
 export const ROLE = { viewer: 1, member: 2, admin: 3 } as const
 
@@ -122,3 +122,5 @@ export function usualType<T extends { name: string; level: number }>(types: T[])
   const standard = types.filter((type) => type.level === 1)
   return types[0]?.level === 1 ? types[0] : (standard.find((type) => type.name === 'Task') ?? standard[0] ?? types[0])
 }
+
+export const may = (project: ProjectView, right: keyof Rights): boolean => project.role >= project.rights[right]

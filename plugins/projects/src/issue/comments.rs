@@ -3,9 +3,10 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::{Loaded, load, watch};
+use super::{Loaded, archive, held_by, watch};
 use crate::access::{self, Level};
 use crate::names::Names;
+use crate::project::rights::Right;
 use crate::tables::{Comment, Issue, NewComment};
 use crate::{dates, fail, rich, rules, signals};
 
@@ -149,16 +150,16 @@ pub fn write(loaded: &Loaded, body: &Value, audience: Option<i32>) -> Result<i64
 }
 
 pub fn add(issue: i64, body: &Value, wanted: Option<i32>) -> Result<()> {
-    let loaded = load(issue, Level::Member)?;
-    let level = access::require(loaded.project.id.get(), Level::Member)?;
+    let (loaded, level) = held_by(issue, Right::Comment)?;
+    archive::refuse(&loaded.issue)?;
     write(&loaded, body, audience(wanted, level)?)?;
     Ok(())
 }
 
 fn own(id: i64) -> Result<(Comment, Loaded, Level)> {
     let comment = Comment::find(Id::from(id))?.ok_or_else(fail::not_found)?;
-    let loaded = load(comment.issue_id, Level::Member)?;
-    let level = access::require(loaded.project.id.get(), Level::Member)?;
+    let (loaded, level) = held_by(comment.issue_id, Right::Comment)?;
+    archive::refuse(&loaded.issue)?;
     if !seen(&comment, level, &access::person()) {
         return Err(fail::not_found());
     }

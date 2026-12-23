@@ -137,6 +137,13 @@ export const setup: Texts = {
     unlabel: ['Remove label', 'Label entfernen'],
     words: ['Filled in: {key}, {summary}, {status}, {assignee}, {reporter}, {due}', 'Wird ersetzt: {key}, {summary}, {status}, {assignee}, {reporter}, {due}'],
   },
+  right: {
+    archive: ['Archive issues', 'Vorgänge archivieren'],
+    comment: ['Comment', 'Kommentieren'],
+    from: ['From {role}', 'Ab {role}'],
+    remove: ['Delete issues', 'Vorgänge löschen'],
+    sprints: ['Start and complete sprints', 'Sprints starten und abschließen'],
+  },
   settings: {
     addColumn: ['Add column', 'Spalte hinzufügen'],
     anyStatus: ['Any status', 'Beliebiger Status'],
@@ -160,7 +167,7 @@ export const setup: Texts = {
     level: ['Level', 'Ebene'],
     look: ['Icon', 'Symbol'],
     members: ['People', 'Personen'],
-    membersHint: ['Administrators change settings, members edit issues, viewers can only read.', 'Administratoren ändern Einstellungen, Mitglieder bearbeiten Vorgänge, Betrachter lesen nur.'],
+    membersHint: ['Administrators change settings, members edit issues, viewers read.', 'Administratoren ändern Einstellungen, Mitglieder bearbeiten Vorgänge, Betrachter lesen.'],
     moveLeft: ['Move left', 'Nach links'],
     newColumn: ['New column', 'Neue Spalte'],
     rules: ['Automation', 'Automatisierung'],

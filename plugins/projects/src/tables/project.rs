@@ -1,6 +1,7 @@
 use acloud::http::Json;
 use acloud::prelude::*;
 
+use crate::project::rights::Rights;
 use crate::rules::Step;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
@@ -17,6 +18,7 @@ pub struct Project {
     pub created_by: String,
     pub created_at: i64,
     pub archived_at: Option<i64>,
+    pub rights: Option<Json<Rights>>,
 }
 
 #[derive(Table)]

@@ -42,9 +42,10 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Rules (automation) | 2 | done | `tests/automation.rs`, `tests/surfaces.rs`, B: created, moved, field changed, commented, every day; conditions in the search language; “otherwise”; branches to parent, subtasks and linked issues; twelve actions; words filled in; templates; on and off; log. Rules do not set off other rules. Also when a sprint starts or is completed and when a version is released. Missing: web requests (waits for the http client) |
 | Workflow: statuses, allowed steps, conditions | 2 | done | `tests/workflow.rs`, B: per step who may take it, what it needs first (eleven fields, own fields, logged work, everything below done) and who gets the issue afterwards; more afterwards with rules. Creating an issue directly in a status asks for the same. Missing: a picture of the workflow, one workflow per type |
 | Issue types, own fields, components | 1 | done | `tests/domain.rs`, `tests/layout.rs`, B: every type has its needed fields, its hidden fields and a template for the description; needed fields appear in the dialog and cannot be emptied later. An import and a rule do not ask for them. |
-| Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs`; no rights per action, no security levels |
+| Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs` |
 | Import and export as CSV | 1 | done | `tests/surfaces.rs`: also takes a Jira export with its column names, people, status, epics and subtasks; rows changed on the way are listed. At most 1000 rows and 1 MiB per file |
-| Rights per action, issues only some may see | 1 | missing | three roles only |
+| Rights per action | 1 | done | `tests/rights.rs`, B: per project the lowest role for commenting (also viewers), starting and completing sprints, archiving and deleting; foreign people and people without the right refused |
+| Issues only some may see | 1 | missing | comments can be limited to a role, issues not |
 | Shared settings for several projects | 1 | missing | |
 | Roadmap over several projects, dependencies, team capacity, scenarios | 1 | missing | bars need the core |
 | Notification rules per person | 1 | missing | fixed set of notices |
@@ -166,5 +167,5 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 
 ## Next, worst first
 
-1. Rights per action, issues only some may see.
+1. Issues only some may see.
 2. Then stages 3 to 5 of the plan.

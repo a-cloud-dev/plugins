@@ -3,7 +3,8 @@ use acloud::prelude::*;
 use crate::access::{self, Level};
 use crate::issue::{fields, history};
 use crate::project::boards;
-use crate::tables::{Issue, NewSprint, Sprint};
+use crate::project::rights::{self, Right};
+use crate::tables::{Issue, NewSprint, Project, Sprint};
 use crate::{dates, fail, input, rules, signals};
 
 #[acloud::data]
@@ -55,6 +56,12 @@ pub struct SprintStart {
 fn load(id: i64, need: Level) -> Result<Sprint> {
     let sprint = Sprint::find(Id::from(id))?.ok_or_else(fail::not_found)?;
     access::require(sprint.project_id, need)?;
+    Ok(sprint)
+}
+
+fn managed(id: i64) -> Result<Sprint> {
+    let sprint = load(id, Level::Viewer)?;
+    rights::require(&Project::get(Id::from(sprint.project_id))?, Right::Sprints)?;
     Ok(sprint)
 }
 
@@ -152,7 +159,7 @@ fn points(sprint: i64, resolved_only: bool) -> Result<f64> {
 }
 
 pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
-    let mut sprint = load(id, Level::Admin)?;
+    let mut sprint = managed(id)?;
     if sprint.state != "planned" {
         return Err(fail::invalid(
             "Only a planned sprint can be started.",
@@ -208,7 +215,7 @@ fn move_open(sprint: i64, to: Option<i64>) -> Result<()> {
 }
 
 pub fn complete(id: i64, move_to: Option<i64>) -> Result<SprintView> {
-    let mut sprint = load(id, Level::Admin)?;
+    let mut sprint = managed(id)?;
     if sprint.state != "active" {
         return Err(fail::invalid(
             "Only the active sprint can be completed.",
@@ -236,7 +243,7 @@ pub fn complete(id: i64, move_to: Option<i64>) -> Result<SprintView> {
 }
 
 pub fn remove(id: i64) -> Result<()> {
-    let sprint = load(id, Level::Admin)?;
+    let sprint = managed(id)?;
     if sprint.state == "active" {
         return Err(fail::invalid(
             "Complete the active sprint first.",

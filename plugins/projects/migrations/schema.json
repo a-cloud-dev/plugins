@@ -1,5 +1,5 @@
 {
-  "migration": 9,
+  "migration": 10,
   "floor": 5,
   "tables": [
     {
@@ -1000,6 +1000,14 @@
         {
           "name": "archived_at",
           "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "rights",
+          "type": "json",
           "nullable": true,
           "unique": false,
           "index": false,
