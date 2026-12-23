@@ -1,7 +1,5 @@
-mod kit;
-
+use crate::kit::Post;
 use acloud::serde_json::json;
-use kit::Post;
 
 fn filled() -> Post {
     let mut post = Post::start();

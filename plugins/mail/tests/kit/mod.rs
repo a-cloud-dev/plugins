@@ -1,5 +1,3 @@
-#![allow(dead_code)]
-
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};

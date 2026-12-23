@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::Post;
 use acloud::db::statement;
 use acloud::serde_json::{Value, json};
-use kit::Post;
 
 const LEAVE: &str = "New tents.\n\nUnsubscribe: https://example.net/leave?id=7";
 
@@ -80,7 +78,7 @@ fn moving_a_message_teaches_its_sender_and_is_undone() {
 fn people_i_wrote_to_stay_in_the_first_tab() {
     let mut post = Post::start();
     post.page("/");
-    let letter = kit::letter("k1", "service@example.net", "Question", "Hello");
+    let letter = crate::kit::letter("k1", "service@example.net", "Question", "Hello");
     post.post("/send", letter);
     post.app.stand_ins().mail.send_waiting();
     post.arrive("service@example.net", "Our answer", "Gladly.");
@@ -210,7 +208,7 @@ fn spam_teaches_by_words_but_never_hides_known_people() {
         let id = post.arrive(&address, "Cheap watches discount today", "Buy");
         post.deed("spam", &[&id], "inbox", "");
     }
-    let letter = kit::letter("k1", "lena@example.com", "Question", "Hello");
+    let letter = crate::kit::letter("k1", "lena@example.com", "Question", "Hello");
     post.post("/send", letter);
     post.app.stand_ins().mail.send_waiting();
 

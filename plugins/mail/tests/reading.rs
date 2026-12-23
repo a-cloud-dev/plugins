@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Post, letter};
 use acloud::db::statement;
 use acloud::pages::Answer;
-use kit::{Post, letter};
 
 #[test]
 fn the_inbox_lists_the_newest_first_with_counts() {

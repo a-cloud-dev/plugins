@@ -1,7 +1,5 @@
-mod kit;
-
+use crate::kit::{Post, refused};
 use acloud::serde_json::json;
-use kit::{Post, refused};
 
 #[test]
 fn archiving_moves_out_of_the_inbox_and_can_be_undone() {

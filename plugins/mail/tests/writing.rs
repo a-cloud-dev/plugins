@@ -1,8 +1,6 @@
-mod kit;
-
+use crate::kit::{Post, letter, refused, text};
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-use kit::{Post, letter, refused, text};
 
 #[test]
 fn a_message_is_sent_and_can_be_called_back() {

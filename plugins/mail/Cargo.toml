@@ -3,9 +3,14 @@ name = "mail"
 version = "0.1.0"
 edition = "2024"
 publish = false
+autotests = false
 
 [lib]
 crate-type = ["cdylib", "rlib"]
+
+[[test]]
+name = "suite"
+path = "tests/suite.rs"
 
 [dependencies]
 acloud = { path = "../../../sdk/crates/acloud" }
@@ -13,6 +18,19 @@ serde = { version = "1", features = ["derive"] }
 
 [dev-dependencies]
 acloud = { path = "../../../sdk/crates/acloud", features = ["testing"] }
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+allow_attributes = "deny"
+too_many_lines = "deny"
+cognitive_complexity = "deny"
 
 [profile.release]
 panic = "abort"

@@ -1,11 +1,9 @@
-mod kit;
-
 use std::time::Duration;
 
+use crate::kit::{Post, refused};
 use acloud::Timestamp;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-use kit::{Post, refused};
 
 fn in_seconds(seconds: u64) -> String {
     let at = Timestamp::now().plus(Duration::from_secs(seconds));

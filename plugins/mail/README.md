@@ -34,3 +34,9 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 ## Trying it out
 
 `acloud-plugin check`, `acloud-plugin test`, `npm test`, `acloud-plugin dev`. For real mail in `dev`, an administrator adds a domain and addresses, and `acloud mail:serve` runs beside it (`docs/mail-smtp.md` of a.cloud).
+
+Before every push, from this folder:
+
+```bash
+cargo run -q --manifest-path ../../../a.cloud/Cargo.toml -p xtask -- verify --rules plugin --root .
+```
