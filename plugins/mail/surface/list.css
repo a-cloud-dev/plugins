@@ -53,8 +53,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .narrow .sheet { grid-template-columns: 36px minmax(0, 1fr) 36px; min-height: 76px; }
 .narrow .star { grid-column: 3; grid-row: 1; align-self: end; height: 44px; width: 36px; }
 .narrow .main { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 9px 0; }
-.narrow .what { grid-column: 1 / -1; grid-row: 2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-.narrow .subject { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.narrow .what { grid-column: 1 / -1; grid-row: 2; }
+.narrow .label { float: left; margin-top: 2px; }
+.narrow .subject, .narrow .preview { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.narrow .preview { clear: both; }
 .narrow .dash { display: none; }
 .narrow .row .acts, .narrow .row:hover .acts, .narrow .row:focus-within .acts { display: none; }
 .narrow .row:hover .when, .narrow .row:focus-within .when { visibility: visible; }

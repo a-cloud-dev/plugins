@@ -13,7 +13,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Attachments as tiles, open large, download (7280128) | = pictures, texts and tables as plain text (first 20,000 bytes); ⬇ PDF and office files have no look inside, only download and saving to Files; that needs opening files with their app | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `page: a text attachment shows what is inside`, `reading::a_text_attachment_can_be_looked_into`, `pictures/attachment-1440-light.png`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
-| 2 | Reading pane beside or below the list (18522) | = | walk |
+| 2 | Reading pane beside or below the list (18522) | = every row of the narrow list has the same height, 26 of 26 measured at 1440, 1100, 375 and 320 px | walk, `pictures/beside-1440-light.png` |
 | 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, `inbox::unread_mail_beyond_the_first_section_is_not_lost`, walk |
 | 1 | Priority inbox (18522) | ⬇ important is unread mail from people one wrote to in the last 100 sent conversations, and from senders marked important; marking counts for the sender of the last message, not for one conversation; it does not learn from opening | `inbox::whoever_was_marked_important…`, `only_who_wrote_last…`, `page: who is important…`, `inbox::important_mail_comes_first_then_starred_then_the_rest`, `pictures/priority-1440-light.png` |
 | 1 | Several inboxes side by side (18522) | – | |
