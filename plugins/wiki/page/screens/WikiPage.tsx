@@ -1,4 +1,4 @@
-import { Avatar, Button, Icon, IconButton, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Look } from '../dialogs/Look.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
@@ -9,11 +9,11 @@ import { Comments } from '../page/Comments.tsx'
 import { Content } from '../page/Content.tsx'
 import { Attachments, Backlinks, Labels } from '../page/Extras.tsx'
 import { Gone, Header, type Tool } from '../page/Header.tsx'
+import { StatusLine } from '../page/StatusLine.tsx'
 import { useAct } from '../shared/act.ts'
 import { minutes } from '../shared/doc.ts'
-import { fill, when } from '../shared/format.ts'
+import { fill, joined, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { signalOf, statusLabel } from '../shared/status.ts'
 import { reaches, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
@@ -36,20 +36,14 @@ export type WikiPageData = {
 function Byline({ page, doc, onStatus }: { page: PageInfo; doc: Doc | null; onStatus?: () => void }) {
   const t = useT()
   const long = minutes(doc)
-  const edited = page.editor && page.edited_at ? fill(t('page.edited'), { name: page.editor.name, when: when(t, page.edited_at) }) : ''
+  const edited = page.editor && page.edited_at ? fill(t('page.edited'), { name: joined(t, [page.editor, ...page.with]), when: when(t, page.edited_at) }) : ''
   return (
     <Row gap={2} wrap>
       {page.owner.id === page.editor?.id ? <Avatar name={page.owner.name} /> : <Avatar name={page.owner.name} label={fill(t('page.owner'), { name: page.owner.name })} showName />}
       <Text tone="muted" size="small">
         {[edited, long < 2 ? '' : fill(t('page.minutes'), { n: long })].filter(Boolean).join(' · ')}
       </Text>
-      {page.status ? <StatusChip label={statusLabel(t, page.status)} signal={signalOf(page.status)} /> : null}
-      {onStatus && page.status ? <IconButton icon="edit" label={t('status.change')} onPress={onStatus} /> : null}
-      {onStatus && !page.status ? (
-        <Button variant="text" onPress={onStatus}>
-          {t('status.add')}
-        </Button>
-      ) : null}
+      <StatusLine status={page.status} onChange={onStatus} />
       {page.restricted ? <Icon icon="lock" label={t('page.restricted')} signal="amber" /> : null}
       {page.news_since === null ? null : <StatusChip label={t('page.news')} signal="blue" to={`/pages/${page.id}/history?from=${page.news_since}&to=${page.version}`} />}
       {page.published ? null : <StatusChip label={t('page.unpublished')} signal="amber" />}

@@ -24,7 +24,7 @@ use crate::templates::TemplateRow;
 use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
-use crate::{covers, document, tree};
+use crate::{covers, document, drafts, status, tree, versions};
 
 const MOST_FIRST: usize = 100;
 
@@ -66,6 +66,7 @@ pub struct PageInfo {
     pub version: i32,
     pub owner: PersonRef,
     pub editor: Option<PersonRef>,
+    pub with: Vec<PersonRef>,
     pub edited_at: Option<Timestamp>,
     pub role: Role,
     pub starred: bool,
@@ -114,6 +115,7 @@ pub struct EditPage {
     pub id: Id,
     pub draft: DraftView,
     pub published: bool,
+    pub status: Option<Status>,
     pub images: Vec<ShownPicture>,
     pub others: Vec<OtherDraft>,
 }
@@ -126,6 +128,7 @@ pub struct History {
     pub role: Role,
     pub current: i32,
     pub versions: Vec<VersionRow>,
+    pub discarded: Option<Timestamp>,
     pub shown: Option<ShownVersion>,
     pub compared: Option<Comparison>,
 }
@@ -235,6 +238,7 @@ fn info(
     page: &WikiPage,
     role: Role,
     names: &Names,
+    with: &[(i32, String)],
     standing: &Standing,
 ) -> PageInfo {
     PageInfo {
@@ -247,6 +251,7 @@ fn info(
         version: page.published.unwrap_or(0),
         owner: names.person(&page.owner),
         editor: page.editor.as_ref().map(|person| names.person(person)),
+        with: with.iter().map(|(_, one)| names.person(one)).collect(),
         edited_at: page.edited_at,
         role,
         starred: standing.starred,
@@ -309,14 +314,18 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     }
     let remarks = Remarks::on(id)?;
     let standing = standing::of(id, access.me())?;
-    let own = [Some(&page.owner), page.editor.as_ref()];
-    let names = Names::of(remarks.people().chain(own.into_iter().flatten()))?;
+    let with = versions::co_authors(id, page.published)?;
+    let own = [Some(&page.owner), page.editor.as_ref()]
+        .into_iter()
+        .flatten();
+    let own = own.chain(with.iter().map(|(_, person)| person));
+    let names = Names::of(remarks.people().chain(own))?;
     social::record_visit(id, access.me())?;
     let banner = banner_of(&frame, &page)?;
     let answer = show(&WikiPageView {
         banner: banner.is_some(),
         home: home_of(access, &frame, id)?,
-        page: info(access, &page, found.role, &names, &standing),
+        page: info(access, &page, found.role, &names, &with, &standing),
         doc: content::shown_doc(access, &page)?,
         images: pictures(&held),
         children,
@@ -339,13 +348,14 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
 pub fn edit(access: &Access, id: Id) -> Result<Answer> {
     let page = access.editable(id)?.page;
     let held = attachments::of(id)?;
-    let others = content::other_drafts(id, access.me())?;
+    let others = drafts::others(id, access.me())?;
     let names = Names::of(others.iter().map(|(person, _)| person))?;
     let answer = show(&EditPage {
         frame: Frame::on_page(access, &page)?,
         id,
         draft: content::edit_state(access, &page)?,
         published: page.published.is_some(),
+        status: status::of(id)?,
         images: pictures(&held),
         others: others
             .into_iter()

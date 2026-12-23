@@ -37,7 +37,7 @@ pub mod work {
     use acloud::prelude::*;
 
     use super::{FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
-    use crate::{index, planned, removal, transfer};
+    use crate::{drafts, index, planned, removal, transfer};
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
@@ -95,6 +95,11 @@ pub mod work {
     #[job(daily = "03:50")]
     fn forget_transfers() -> Result<()> {
         transfer::forget_old()
+    }
+
+    #[job(daily = "03:35")]
+    fn forget_drafts() -> Result<()> {
+        drafts::forget_discarded()
     }
 
     #[job(daily = "03:20")]

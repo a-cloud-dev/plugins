@@ -1,0 +1,118 @@
+mod kit;
+
+use acloud::pages::Answer;
+use acloud::prelude::*;
+use acloud::serde_json::{Value, json};
+use acloud::{db::statement, serde_json};
+use kit::{Wiki, mention, text, titles};
+use wiki::tables::{Draft, VersionAuthor};
+
+fn change(wiki: &mut Wiki, page: i64, words: &str) {
+    let draft = json!({"title": "Plan", "doc": text(words), "base": 1});
+    let saved = wiki.put(&format!("/pages/{page}/draft"), draft);
+    assert!(matches!(saved, Answer::Data(_)));
+}
+
+fn written_together(wiki: &mut Wiki, page: i64) {
+    let changed = wiki.app.run(|| {
+        statement("UPDATE draft SET writers = $2 WHERE page = $1")
+            .bind(Id::from(page))
+            .bind(Json(serde_json::json!(["1", "2", "3"])))
+            .execute()
+    });
+    assert_eq!(changed.expect("the draft is changed"), 1);
+}
+
+#[test]
+fn a_discarded_draft_comes_back_for_a_day() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let page = wiki.page(space, None, "Plan", "x");
+    let (path, back) = (
+        format!("/pages/{page}"),
+        format!("/pages/{page}/draft/back"),
+    );
+    assert_eq!(wiki.post(&back, json!({})), Answer::NotFound);
+    change(&mut wiki, page, "much work");
+    wiki.delete(&format!("{path}/draft"));
+    assert_eq!(wiki.props(&path)["page"]["draft"], false);
+    assert_eq!(wiki.props("/")["drafts"], json!([]));
+    let edit = wiki.props(&format!("{path}/edit"));
+    assert_eq!(edit["draft"]["doc"], text("x"));
+    assert!(wiki.props(&format!("{path}/history"))["discarded"].is_string());
+    let others = wiki.ben().props(&format!("{path}/edit"));
+    assert_eq!(others["others"], json!([]));
+    assert_eq!(wiki.post(&back, json!({})), Answer::NotFound);
+    let to_editor = Answer::Redirect(format!("{path}/edit"));
+    assert_eq!(wiki.ada().post(&back, json!({})), to_editor);
+    let edit = wiki.props(&format!("{path}/edit"));
+    assert_eq!(edit["draft"]["doc"], text("much work"));
+    wiki.delete(&format!("{path}/draft"));
+    let old = Timestamp::now().minus(std::time::Duration::from_secs(90_000));
+    let aged = wiki.app.run(|| {
+        statement("UPDATE draft SET discarded_at = $1")
+            .bind(old)
+            .execute()
+    });
+    assert_eq!(aged.expect("the draft is changed"), 1);
+    assert_eq!(wiki.post(&back, json!({})), Answer::NotFound);
+    wiki.app
+        .run_job("forget_drafts", "null")
+        .expect("the job runs");
+    assert_eq!(
+        wiki.app.run(|| Draft::query().count()).expect("a number"),
+        0
+    );
+}
+
+#[test]
+fn a_new_draft_does_not_mix_with_the_discarded_one() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    change(&mut wiki, page, "first try");
+    wiki.delete(&format!("/pages/{page}/draft"));
+    wiki.publish(page, "Plan", text("y"));
+    change(&mut wiki, page, "second try");
+    let edit = wiki.props(&format!("/pages/{page}/edit"));
+    assert_eq!(edit["draft"]["doc"], text("second try"));
+    let history = wiki.props(&format!("/pages/{page}/history"));
+    assert_eq!(history["discarded"], Value::Null);
+}
+
+#[test]
+fn a_version_names_everyone_who_wrote_in_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    wiki.grant("TEAM", "user", "3", "edit");
+    let page = wiki.page(space, None, "Plan", "x");
+    let path = format!("/pages/{page}");
+    for person in ["ben", "cleo", "ada"] {
+        match person {
+            "ben" => wiki.ben(),
+            "cleo" => wiki.cleo(),
+            _ => wiki.ada(),
+        };
+        wiki.put(&format!("{path}/marks/watch"), json!({"on": true}));
+        wiki.props(&path);
+    }
+    change(&mut wiki, page, "by three");
+    written_together(&mut wiki, page);
+    wiki.notified();
+    wiki.publish(page, "Plan", mention(2));
+    assert_eq!(
+        wiki.notified(),
+        [("mention".to_owned(), vec!["2".to_owned()])]
+    );
+    let latest = wiki.props(&format!("{path}/history"))["versions"][0].clone();
+    assert_eq!(latest["author"]["name"], "Ada Berg");
+    let with = latest["with"].as_array().expect("a list");
+    assert_eq!(with.len(), 2);
+    assert_eq!(wiki.props(&path)["page"]["with"][1]["name"], "Cleo Diaz");
+    let count = wiki.app.run(|| VersionAuthor::query().count());
+    assert_eq!(count.expect("a number"), 2);
+    let news = wiki.ada().props("/");
+    assert_eq!(titles(&news["news"]), Vec::<&str>::new());
+}

@@ -1,5 +1,5 @@
 {
-  "migration": 6,
+  "migration": 7,
   "floor": 5,
   "tables": [
     {
@@ -226,6 +226,22 @@
         },
         {
           "name": "publish_at",
+          "type": "timestamp",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "writers",
+          "type": "json",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "discarded_at",
           "type": "timestamp",
           "nullable": true,
           "unique": false,
@@ -1186,6 +1202,34 @@
           "transfer",
           "is_done",
           "position"
+        ]
+      ]
+    },
+    {
+      "name": "version_author",
+      "columns": [
+        {
+          "name": "version",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "page_version",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "version",
+          "person"
         ]
       ]
     },

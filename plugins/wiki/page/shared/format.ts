@@ -30,4 +30,6 @@ export function size(t: Texts, bytes: number): string {
   return new Intl.NumberFormat(t('locale'), { style: 'unit', unit: units[step], unitDisplay: 'short', maximumFractionDigits: 1 }).format(bytes / 1000 ** step)
 }
 
+export const joined = (t: Texts, people: { name: string }[]): string => new Intl.ListFormat(t('locale'), { type: 'conjunction' }).format(people.map((one) => one.name))
+
 export const named = (emoji: string, title: string): string => (emoji === '' ? title : `${emoji} ${title}`)

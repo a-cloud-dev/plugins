@@ -78,7 +78,7 @@ pub fn insert(person: &str, place: Place, look: Look) -> Result<WikiPage> {
 
 pub fn insert_published(person: &str, place: Place, look: Look, doc: &Value) -> Result<Id> {
     let page = insert(person, place, look)?;
-    versions::write(&page, person, look.title, doc, "")?;
+    versions::write(&page, versions::Authors::only(person), look.title, doc, "")?;
     Ok(page.id)
 }
 
@@ -123,6 +123,8 @@ pub fn create(access: &Access, input: &PageInput) -> Result<Id> {
         base_number: 0,
         updated_at: Timestamp::now(),
         publish_at: None,
+        writers: None,
+        discarded_at: None,
     })?;
     Ok(page.id)
 }

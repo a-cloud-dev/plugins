@@ -23,12 +23,61 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **Mentions stay mentions in the compact field.** They become plain text; the plugin finds the people again by name.
 - **`mod+enter` in the text and in the title.** Both keep every form of Enter for themselves (the text makes a page break of it), so `<Hotkey keys="mod+enter">` never fires where people write. Wanted: publish with it, as in Confluence.
 - **The compact field does not look like a field.** Before the first click, `RichText onSave` is grey text without an edge (`Reading` in `RichField.tsx`). Wanted: the edge of a `TextField` around it when it is empty. The picture of the person stands beside it already and `mod+enter` sends. A `TextField multiline` has the edge, but no mentions and no formatting.
-- **Comments on a passage:** `onSelection(range)` and `marks={[{ id, from, to }]}` with a click event, so that a comment starts from the selected text and the passage is marked.
+- **Comments on a passage:** see below, *What a passage needs*.
+- **A block that a plugin fills,** see below, *What a list inside a page needs*.
 - **Search for a page while typing a link**, `searchLinks(query) => Promise<Link[]>`, like `searchPeople`.
 - **Own blocks in the slash menu**, `blocks={[{ key, label, icon, render }]}`, for the list of child pages, pages with a label and an included page.
 - **Ticking with the keyboard.** `RichText readOnly onCheck` works with the mouse only (`editorClick`). The box is no `checkbox` for a screen reader and Tab does not reach it. In the wiki the list of tasks has a button instead; on the page there is no way.
 - **More blocks:** columns, an excerpt that other pages can show.
 - **Internal links open in the same tab**, and headings have an address (`#heading`).
+
+### What a passage needs
+
+One interface for every app that ties something to a piece of text (comments, tasks from a selection, suggestions, footnotes). It works in `readOnly` and while writing.
+
+```ts
+type Anchor = { block: string; start: number; end: number; quote: string; before: string; after: string }
+type Passage = { id: string; anchor: Anchor; tone?: 'comment' | 'active' }
+
+<RichText
+  passages={Passage[]}
+  passageAction={{ label: string, icon: IconName }}
+  onPassage={(anchor: Anchor) => void}
+  onOpenPassage={(ids: string[]) => void}
+  onPassagesMoved={(moved: { id: string; anchor: Anchor | null }[]) => void}
+/>
+```
+
+- `passageAction` is the button in the small bar over a selection, with a key (Confluence has one, too). It hands over an `Anchor`.
+- `block` is an id the editor gives a block once and keeps when the text around it changes, is split, moved or published. It is an attribute in the document, so the server can read it. `start` and `end` count characters inside the block. A selection over several blocks gives one anchor for the first block up to its end; that is enough.
+- `quote` is the selected text, `before` and `after` up to 32 characters around it. **They let the passage survive an edit** made elsewhere, by an import or in another version: the editor looks in the block first, then for the quote with its surroundings in the whole text. If it finds nothing, the passage is gone.
+- `onPassagesMoved` tells after loading and after a change where a passage is now, or `null`. The app then shows the comment without a mark, with its quote.
+- Several passages may overlap; a click gives all ids. Tab reaches a marked passage, Enter opens it, and a screen reader hears that there is a comment.
+- A picture is a block with `start` and `end` 0 and an empty quote.
+
+The wiki keeps `quote` and `block` with every comment already and gives both back to the page. It would add the rest of the anchor and take "Quote words from the page" out.
+
+### What a list inside a page needs
+
+Confluence puts a report of tasks, the child pages, or pages with a label into the text. All are one thing: a block whose content the app draws and whose settings stand in the document.
+
+```ts
+<RichText blocks={[{
+  kind: 'tasks',
+  label: string, icon: IconName, words: string[],
+  start: Json,
+  render: (settings: Json, change?: (next: Json) => void) => ReactNode,
+  plain: (settings: Json) => string,
+}]} />
+```
+
+- The document holds `{"type": "appBlock", "attrs": {"app": "wiki", "kind": "tasks", "settings": {"who": "", "space": "HAR", "done": ""}}}` and nothing of the result. So **everyone sees only what they may see**, and it is up to date.
+- `render` gets elements of `@a-cloud/ui`, no drawing surface, because the list needs links and boxes to tick. `change` is only there while writing.
+- `label`, `icon` and `words` put it into the slash menu, `start` are the first settings.
+- An unknown kind keeps its place and shows `plain`, so a text survives in an app that does not know the block. `plain` also serves search and export.
+- At most 20 of them in a text, each at most 4 KB of settings.
+
+On the side of the wiki the rest exists: `/tasks` filters by person, space and state for the one who asks, and ticks. The child pages stand in the text as a link with a special address today and would move into such a block.
 
 ## 4. The tree
 
@@ -45,6 +94,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **`Button` with `to` and an icon.**
 - **Room for the title bar beside a side panel.** At 768 pixels the panel is 480 wide and the buttons of the bar can run into it. Wanted: the panel as an overlay below 1024 pixels.
 - **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.
+- **Found words marked in a `ListItem`:** `marked={string[]}`, words that are set off in `title` and `description` wherever they begin a word. Every list of search results needs it. Today the result shows the right passage, but not where the word stands in it.
 - **A box to tick in a `ListItem`**, `checked` and `onCheck`. The list of tasks has a button that shows only under the mouse on a desktop.
 
 ## 6. Dropping files
@@ -74,6 +124,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 **Interface:** a document session of the platform that `RichText` can join: `<RichText session={key}>`, with a stored snapshot the plugin reads when publishing.
 **The rights of a session:** a wiki page is not a registered thing. Its rights come from its space and from its restrictions. So a session needs what notifications and search entries have already: `about` with several subjects, and the action asked for in each of them (`edit`). When one of them is lost, the session ends.
 **Writing into a session from outside:** restoring a version and ticking an item change the published text. With a session open, the plugin must be able to bring that change into it.
+**What the wiki has ready:** a version can have several authors, the history, the page, the overview and the notifications know it, and a discarded draft comes back for a day. All reading and writing of drafts goes through `src/drafts.rs`, and in the page through `page/shared/draft.ts`.
+**What it needs from a session, in this order:** (1) the text as a document at the moment of publishing, read on the server; (2) who has written in it since a given moment; (3) a call to the plugin a few seconds after the last change and when the last person leaves, with the text; (4) replacing the text from outside; (5) an end of the session when a right is lost.
 
 ## 11. The assistant
 

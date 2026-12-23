@@ -328,7 +328,13 @@ fn write(transfer: &mut Transfer, page: WikiPage, title: &str, blocks: Vec<Value
                 more
             }
         };
-        versions::write(&page, &transfer.person, &title, &text, versions::IMPORTED)?;
+        versions::write(
+            &page,
+            versions::Authors::only(&transfer.person),
+            &title,
+            &text,
+            versions::IMPORTED,
+        )?;
     }
     index::write(&written)
 }

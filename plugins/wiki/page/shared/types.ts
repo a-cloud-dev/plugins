@@ -42,6 +42,7 @@ export type PageInfo = {
   version: number
   owner: Person
   editor: Person | null
+  with: Person[]
   edited_at: string | null
   role: Role
   starred: boolean
@@ -71,7 +72,7 @@ export type Remark = {
   mine: boolean
 }
 
-export type Version = { number: number; title: string; author: Person; created_at: string; summary: string; restored: number | null; imported: boolean }
+export type Version = { number: number; title: string; author: Person; with: Person[]; created_at: string; summary: string; restored: number | null; imported: boolean }
 export type TransferRow = { id: number; kind: string; form: string; title: string; state: string; created_at: string }
 type Change = 'same' | 'added' | 'removed'
 export type DiffLine = { kind: Change | 'changed' | 'skipped'; parts: { kind: Change | 'skipped'; text: string }[] }

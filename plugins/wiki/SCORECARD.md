@@ -29,13 +29,14 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Create a page | a | **better** | one key or one click, empty at once, cursor in the title; there two steps. Run 1, `a_new_page_opens_empty_and_takes_a_template_until_it_is_published` |
 | 3 | Write: headings, lists, action items, table, panel, expand, code, quote, contents, status, date, emoji, pictures | b, c | equal | runs 2 and "picture in text", `pictures_in_a_text_become_attachments_and_only_true_pictures_are_shown`. Decision items, layouts in columns and charts from a table are missing |
 | 3 | Draft saves itself | a | equal | run 2, `drafts_are_private_and_publishing_over_a_newer_version_asks_first`. After a lost connection the text stays and is saved later: run "states", `page/draft.test.ts` |
+| 2 | Bring back a discarded draft | a | **better** | for a day, from the history; there it is gone for good. `a_discarded_draft_comes_back_for_a_day`, run "back" |
 | 3 | Publish with a note, with or without telling watchers | a | **better** | one click, the note is optional; there a window with place and access comes first. Runs 3 and 4 |
 | 3 | Publish with `Ctrl+Enter` | c | **worse** | the text keeps that key: CR 3 |
-| 3 | Up to 30 people write in one page at once | a | **worse** | the largest gap. Own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`. Waits for CR 9, plan in section 8 |
+| 3 | Up to 30 people write in one page at once | a | **worse** | the largest gap. Own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`. Waits for CR 9. What does not need the platform is ready, section 8 |
 | 3 | Page tree: levels, emoji, stays open, new page inside, drag | g | equal | runs "tree" and "menu", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
 | 3 | Tick an action item while reading | t | equal | one click, 82 ms until it is saved, no new version, nobody is told. Run "tick" (six fast clicks on two items all kept), `a_tick_changes_the_page_but_makes_no_version_and_tells_nobody`. With the mouse only: CR 3 |
-| 2 | Tasks: who does it, by when, a list of the own ones, a report by space, person and state | t | equal | mention a person in an item and add a date. "Tasks" lists the own ones, or everybody's, by day, late ones in red, and ticks them on the spot; the first five stand on the overview. `a_task_belongs_to_the_person_in_its_line_and_the_earliest_day_comes_first`, `tasks_on_pages_one_may_not_see_stay_hidden`, run "tasks". There the report also filters by label, author and date and can stand inside a page |
-| 2 | Status of a page with a colour, ready ones and own ones | n | equal | two clicks. Four ready ones, own ones up to 24 letters, offered again in the space. `a_status_is_set_by_those_who_may_edit_and_offered_again_in_the_space`, run "tasks". Two things differ: here everybody in the space is offered own ones, there only the author; there it is set while writing |
+| 2 | Tasks: who does it, by when, a list of the own ones, a report by space, person and state | t | equal | mention a person in an item and add a date. "Tasks" lists the own ones, or everybody's, by day, late ones in red, and ticks them on the spot; the first five stand on the overview. `a_task_belongs_to_the_person_in_its_line_and_the_earliest_day_comes_first`, `tasks_on_pages_one_may_not_see_stay_hidden`, run "tasks". There the report also filters by label, author and date. It can stand inside a page there, here not: CR 3, *What a list inside a page needs* |
+| 2 | Status of a page with a colour, ready ones and own ones | n | equal | two clicks, while writing and while reading. Four ready ones, own ones up to 24 letters. `a_status_is_set_by_those_who_may_edit_and_offered_again_in_the_space`, runs "tasks" and "back". It shows at once, there after publishing; an own one is offered to everybody in the space, there only to its author, so here a team keeps the same words |
 | 2 | Move, reorder, to another space | g | **better** | one drag, or Shift and an arrow key, for whoever may edit on both sides; there about five steps with the window and rights of an administrator. `pages_move_with_their_children_only_with_edit_rights_on_both_sides` |
 | 2 | Copy, also with child pages | g | equal | `copying_takes_children_labels_and_files_along` |
 | 2 | Templates | r | equal | twelve in two languages, in groups, with search and preview; own ones per space, saved from a page by whoever may edit, there by administrators. There are many more ready ones, variables, and labels in a template. `templates_make_pages_and_belong_to_one_space` |
@@ -77,7 +78,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 
 | Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
 | --- | --- | --- | --- | --- |
-| 3 | Search while typing | e | equal | run 7, `search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first`. When it finds little, other forms of the word count too ("ships" finds "ship"): run "forms". There the words found are marked in the result |
+| 3 | Search while typing | e | **worse** | the words found are not marked in the results, there they are: CR 5. Everything else is there: run 7, `search_finds_titles_and_texts_by_their_beginning_and_ranks_titles_first`; when it finds little, other forms of the word count too ("ships" finds "ship"), run "forms" |
 | 3 | Filters: space, person, label, time, below a page, titles only | e | equal | `search_filters_and_ignores_trash_and_drafts`, `search_stays_below_a_page_and_knows_the_names_of_files`. There several people or labels at once, and kinds of content |
 | 3 | Home: go on where one stopped, news, drafts, starred | p, e | equal | visited pages with space and time, own tasks, then what others changed, drafts, starred pages. `the_overview_shows_what_others_changed_since_the_last_visit_and_nothing_else`. What is popular and following people are missing |
 | 3 | Home page of a space | q | **better** | cover, description, pages, recently changed and who looks after it stand there at once; there one builds it from macros. `the_home_page_shows_the_space_its_changes_and_who_looks_after_it`. There it is freer |
@@ -230,6 +231,7 @@ Found this way and corrected: red and green in the comparison that were too pale
 
 - "I cannot see my colleague type." True, and the largest gap: CR 9.
 - "I select a sentence and cannot comment on it." True: CR 3.
+- "The search does not show me where my word is." True: CR 5.
 - "I cannot publish with Ctrl+Enter." True, the text and the title keep that key: CR 3.
 - "Where are my macros?" Child pages, contents, panels and expand are there. Excerpts, included pages, lists by label and columns are not: CR 3.
 - "I cannot send a page to a customer." True: CR 13. An export is a file, not a link.
@@ -255,10 +257,11 @@ The reviews of the lead session, what is open:
 | Third | deeper pages in the tree (CR 4), comments from the text and the edge of the comment field (CR 3) |
 | Fourth | comments at a passage and links while typing `[[` are prepared on the server and wait for the element (CR 3); writing together is planned in section 8 |
 | Fifth | "Quote words from the page" goes when comments on a passage arrive. "Everyone" is a real share since a.cloud 6496f3cd |
+| Sixth, of 554f8b8 | writing together: prepared as far as possible, section 8. The interfaces for a passage and for a list inside a page are written down in CR 3. The search counts as worse until words can be marked (CR 5). The pictures of the store are taken again with the next pair |
 
 ## 7. Verdict
 
-Not finished. Of the 50 functions above, counted without weight: 8 better, 30 equal, 7 worse, 5 missing. Worse with weight 3 are three, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`.
+Not finished. Of the 51 functions above, counted without weight: 9 better, 29 equal, 8 worse, 5 missing. Worse with weight 3 are four, and all wait for the platform: writing together, comments on a passage, publishing with `Ctrl+Enter`, marked words in the search.
 
 ## 8. Plan: writing together
 
@@ -281,7 +284,17 @@ Not finished. Of the 50 functions above, counted without weight: 8 better, 30 eq
 | Drafts that exist on that day | The newest draft of a page that starts from its current version becomes the shared one. All others stay as "old drafts", readable for their author, who can copy from them. No text is lost. |
 | Undo of the change | The old table stays for one version of the plugin. |
 
-**Order:** (1) table for the shared draft and its writers, versions with several authors, both working without a session; (2) take over the drafts; (3) switch the editor to `session`; (4) remove the hint "someone else is writing" and the question about newer versions.
+**Ready, without a session:**
+
+| Part | State |
+| --- | --- |
+| Versions with several authors | table `version_author`. The history shows up to three faces, the page names everyone, a page counts as changed by others if someone else wrote in it, and co-authors are not told of their own version. `a_version_names_everyone_who_wrote_in_it`. Until a session fills `draft.writers`, every version has one author |
+| Discard and bring back | in use today for the own draft: `a_discarded_draft_comes_back_for_a_day`, `a_new_draft_does_not_mix_with_the_discarded_one` |
+| One place for drafts | `src/drafts.rs` on the server, `page/shared/draft.ts` in the page. Nothing else changes a draft, but for the planned time |
+
+**Not built on purpose:** the table for the one draft per page. What it has to hold depends on what a session stores itself, and a table that is published cannot be changed back.
+
+**Order:** (1) table for the shared draft; (2) take over the drafts; (3) switch the editor to `session`; (4) remove the hint "someone else is writing" and the question about newer versions.
 
 **Tests before switching on:** two people write at once and both texts are in the version; one publishes while the other writes; a right is taken away in the middle; a restored version under an open session; a restart of the server in the middle; drafts from before are taken over.
 

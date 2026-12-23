@@ -5,7 +5,9 @@ use acloud::serde_json::Value;
 use crate::access::Access;
 use crate::document::{Extract, extract};
 use crate::names::{Names, PersonRef};
-use crate::tables::{NewPageLink, NewPageVersion, PageLink, PageVersion, WikiPage};
+use crate::tables::{
+    NewPageLink, NewPageVersion, NewVersionAuthor, PageLink, PageVersion, VersionAuthor, WikiPage,
+};
 use crate::{content, index, tasks};
 
 pub const RESTORED: &str = "restored:";
@@ -18,15 +20,28 @@ pub struct VersionRow {
     pub number: i32,
     pub title: String,
     pub author: PersonRef,
+    pub with: Vec<PersonRef>,
     pub created_at: Timestamp,
     pub summary: String,
     pub restored: Option<i32>,
     pub imported: bool,
 }
 
+#[derive(Clone, Copy)]
+pub struct Authors<'a> {
+    pub first: &'a str,
+    pub with: &'a [String],
+}
+
+impl<'a> Authors<'a> {
+    pub fn only(first: &'a str) -> Self {
+        Self { first, with: &[] }
+    }
+}
+
 pub fn write(
     page: &WikiPage,
-    person: &str,
+    by: Authors,
     title: &str,
     doc: &Value,
     summary: &str,
@@ -40,15 +55,22 @@ pub fn write(
             .one()?;
     let number = last.map_or(0, |(number,)| number) + 1;
     let now = Timestamp::now();
-    PageVersion::insert(NewPageVersion {
+    let version = PageVersion::insert(NewPageVersion {
         page: page.id,
         number,
         title: title.to_owned(),
         doc: Json(doc.clone()),
-        author: person.to_owned(),
+        author: by.first.to_owned(),
         created_at: now,
         summary: summary.to_owned(),
     })?;
+    if !by.with.is_empty() {
+        let others = by.with.iter().map(|person| NewVersionAuthor {
+            version: version.id,
+            person: person.clone(),
+        });
+        VersionAuthor::insert_all(others)?;
+    }
     let found = extract(doc);
     let excerpt: String = found.text.chars().take(EXCERPT).collect();
     statement(
@@ -58,7 +80,7 @@ pub fn write(
     .bind(title.to_owned())
     .bind(excerpt)
     .bind(number)
-    .bind(person.to_owned())
+    .bind(by.first.to_owned())
     .bind(now)
     .execute()?;
     write_links(page.id, &found)?;
@@ -90,6 +112,16 @@ pub fn find(page: Id, number: i32) -> Result<PageVersion> {
         .ok_or_else(Error::not_found)
 }
 
+pub fn co_authors(page: Id, number: Option<i32>) -> Result<Vec<(i32, String)>> {
+    statement(
+        "SELECT v.number, w.person FROM version_author w JOIN page_version v ON v.id = w.version
+         WHERE v.page = $1 AND ($2::integer IS NULL OR v.number = $2) ORDER BY w.id",
+    )
+    .bind(page)
+    .bind(number)
+    .rows()
+}
+
 pub fn list(page: Id) -> Result<Vec<VersionRow>> {
     let rows: Vec<(i32, String, String, Timestamp, String)> = statement(
         "SELECT number, title, author, created_at, summary FROM page_version WHERE page = $1 ORDER BY number DESC LIMIT $2",
@@ -97,11 +129,18 @@ pub fn list(page: Id) -> Result<Vec<VersionRow>> {
     .bind(page)
     .bind(MOST_LISTED)
     .rows()?;
-    let names = Names::of(rows.iter().map(|row| &row.2))?;
+    let with = co_authors(page, None)?;
+    let people = rows.iter().map(|row| &row.2);
+    let names = Names::of(people.chain(with.iter().map(|(_, person)| person)))?;
     let shown = rows.into_iter().map(|row| VersionRow {
         number: row.0,
         title: row.1,
         author: names.person(&row.2),
+        with: with
+            .iter()
+            .filter(|(number, _)| *number == row.0)
+            .map(|(_, person)| names.person(person))
+            .collect(),
         created_at: row.3,
         restored: row
             .4
@@ -123,5 +162,5 @@ pub fn restore(access: &Access, page: Id, number: i32) -> Result<i32> {
         summary: format!("{RESTORED}{number}"),
         quiet: false,
     };
-    content::bring_out(access, page, input)
+    content::bring_out(access, page, input, &[])
 }

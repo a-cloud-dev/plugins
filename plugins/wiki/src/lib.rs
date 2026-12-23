@@ -9,6 +9,7 @@ mod covers;
 mod details;
 mod diff;
 mod document;
+mod drafts;
 mod embed;
 mod exchange;
 mod export;

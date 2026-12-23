@@ -6,11 +6,12 @@ use acloud::prelude::*;
 
 use crate::access::Access;
 use crate::content;
+use crate::drafts;
 use crate::inputs::PublishInput;
 use crate::jobs::PlannedWork;
 use crate::language::refuse;
 use crate::notify;
-use crate::tables::{Draft, WikiPage};
+use crate::tables::WikiPage;
 
 const FARTHEST: Duration = Duration::from_secs(366 * 86_400);
 
@@ -28,7 +29,7 @@ pub fn plan(access: &Access, id: Id, at: Timestamp, summary: &str, quiet: bool) 
         ));
     }
     let titled = statement(
-        "UPDATE draft SET publish_at = $3 WHERE page = $1 AND person = $2 AND title <> ''",
+        "UPDATE draft SET publish_at = $3 WHERE page = $1 AND person = $2 AND title <> '' AND discarded_at IS NULL",
     )
     .bind(id)
     .bind(access.me().to_owned())
@@ -76,11 +77,8 @@ pub fn run(work: &PlannedWork) -> Result<()> {
     if locked.is_none() {
         return Ok(());
     }
-    let draft = Draft::query()
-        .filter(Draft::PAGE.eq(work.page))
-        .filter(Draft::PERSON.eq(work.person.clone()))
-        .first()?
-        .filter(|draft| draft.publish_at == Some(work.at));
+    let draft =
+        drafts::own(work.page, &work.person)?.filter(|draft| draft.publish_at == Some(work.at));
     let Some(draft) = draft else {
         return Ok(());
     };

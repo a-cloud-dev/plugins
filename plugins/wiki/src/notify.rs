@@ -83,7 +83,7 @@ pub fn published(
     access: &Access,
     page: &WikiPage,
     title: &str,
-    number: i32,
+    (number, with): (i32, &[String]),
     fresh: &BTreeSet<String>,
     quiet: bool,
 ) -> Result<()> {
@@ -95,7 +95,7 @@ pub fn published(
     if number > 1 {
         people.extend(page_watchers(page.id)?);
     }
-    let people = people.difference(fresh).cloned().collect();
+    people.retain(|person| !fresh.contains(person) && !with.contains(person));
     let kind = if number > 1 { "changed" } else { "added" };
     send(access, kind, page, title, &people)
 }

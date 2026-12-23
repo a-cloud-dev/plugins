@@ -1,7 +1,9 @@
 import { AppHeader, Button, Callout, Dialog, Icon, IconButton, Menu, Row, Spacer, StatusChip, Text, useRef, useState, useT, useVisit, type Doc, type IconName, type Signal } from '@a-cloud/ui'
 import { PagePicker } from '../dialogs/PagePicker.tsx'
+import { StatusPick } from '../dialogs/StatusPick.tsx'
 import { Canvas } from '../page/Canvas.tsx'
 import { PublishNote } from '../page/PublishNote.tsx'
+import { StatusLine } from '../page/StatusLine.tsx'
 import { Templates } from '../page/Templates.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
@@ -10,13 +12,14 @@ import { useDraft } from '../shared/draft.ts'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { headOf, Path } from '../shared/Path.tsx'
-import type { FoundPage, FrameData, Picture } from '../shared/types.ts'
+import type { FoundPage, FrameData, Picture, Status } from '../shared/types.ts'
 
 export type EditData = {
   frame: FrameData
   id: number
   draft: { title: string; doc: Doc | null; base: number; version: number; saved_at: string | null; publish_at: string | null }
   published: boolean
+  status: Status | null
   images: Picture[]
   others: { person: string; updated_at: string }[]
 }
@@ -77,7 +80,7 @@ const SIGNS: Record<Text['status'], { icon: IconName; signal: Signal }> = {
   failed: { icon: 'flag', signal: 'red' },
 }
 
-function Status({ text }: { text: Text }) {
+function Saving({ text }: { text: Text }) {
   const t = useT()
   const words = text.status === 'failed' && text.reason !== '' ? text.reason : t(`edit.${text.status}`)
   const hint = text.savedAt === null ? words : fill(t('edit.savedAt'), { when: moment(t, text.savedAt) })
@@ -98,11 +101,11 @@ function LinkDialog({ id, onPick, onClose }: { id: number; onPick: (page: FoundP
   )
 }
 
-export function EditPage({ frame, id, draft, published, images, others }: EditData) {
+export function EditPage({ frame, id, draft, published, status, images, others }: EditData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
-  const [asking, setAsking] = useState<'discard' | 'link' | 'note' | null>(null)
+  const [asking, setAsking] = useState<'discard' | 'link' | 'note' | 'status' | null>(null)
   const text = useDraft(id, draft)
   const { conflict, publish } = usePublish(id, text, act, draft.base < draft.version)
   const plan = async (at: string, summary: string, notify: boolean) => {
@@ -133,7 +136,7 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
       <AppHeader title={headOf(frame)}>
         <Path frame={frame} />
         <Spacer />
-        <Status text={text} />
+        <Saving text={text} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />
         <Button variant="filled" disabled={!titled} onPress={() => void publish(draft.base)}>
           {t('publish')}
@@ -155,9 +158,15 @@ export function EditPage({ frame, id, draft, published, images, others }: EditDa
           {fill(t('edit.other'), { name: other.person, when: when(t, other.updated_at) })}
         </Text>
       ))}
+      {frame.space?.home === id ? null : (
+        <Row gap={2}>
+          <StatusLine status={status} onChange={() => setAsking('status')} />
+        </Row>
+      )}
       <Canvas title={text.title} emoji={frame.tree.find((node) => node.id === id)?.emoji ?? ''} doc={text.doc} images={images} onChange={text.change} onFile={text.add} />
       {empty && frame.space ? <Templates page={id} space={frame.space.key} onUse={(loaded) => text.change({ title: loaded.title, doc: loaded.doc })} /> : null}
       {asking === 'note' ? <PublishNote busy={act.busy} onPublish={(summary, notify) => void publish(draft.base, summary, notify).then(() => setAsking(null))} onPlan={(at, summary, notify) => void plan(at, summary, notify)} onClose={() => setAsking(null)} /> : null}
+      {asking === 'status' ? <StatusPick page={{ id, status }} space={frame.space?.key ?? ''} act={act} onClose={() => setAsking(null)} /> : null}
       {asking === 'link' ? <LinkDialog id={id} onPick={link} onClose={() => setAsking(null)} /> : null}
     </Frame>
   )

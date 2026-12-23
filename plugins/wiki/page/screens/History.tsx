@@ -1,9 +1,9 @@
-import { AppHeader, Button, Diff, Empty, List, ListItem, Row, Section, Spacer, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, Diff, Empty, List, ListItem, Row, Section, Spacer, Select, Stack, Text, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { changes } from '../shared/changes.ts'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
 import { Confirm } from '../shared/Confirm.tsx'
-import { fill, moment } from '../shared/format.ts'
+import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { reaches, type DiffLine, type FrameData, type Picture, type Role, type Version } from '../shared/types.ts'
 
@@ -14,6 +14,7 @@ export type HistoryData = {
   role: Role
   current: number
   versions: Version[]
+  discarded: string | null
   shown: { number: number; title: string; doc: Doc; images: Picture[] } | null
   compared: { from: number; to: number; lines: DiffLine[] } | null
 }
@@ -63,7 +64,7 @@ function Versions({ id, role, current, versions, shown, onChoose }: VersionsProp
           description={describe(one)}
           to={`/pages/${id}/history?show=${one.number}`}
           selected={shown === one.number}
-          leading={[{ kind: 'avatar', name: one.author.name }]}
+          leading={[one.author, ...one.with].slice(0, 3).map(({ name }) => ({ kind: 'avatar' as const, name }))}
           trailing={one.number === current ? [{ kind: 'chip', label: t('history.current'), signal: 'green' }] : undefined}
           actions={[
             ...(one.number > 1 ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),
@@ -77,7 +78,7 @@ function Versions({ id, role, current, versions, shown, onChoose }: VersionsProp
   )
 }
 
-export function History({ frame, id, title, role, current, versions, shown, compared }: HistoryData) {
+export function History({ frame, id, title, role, current, versions, discarded, shown, compared }: HistoryData) {
   const t = useT()
   const act = useAct()
   const visit = useVisit()
@@ -96,6 +97,13 @@ export function History({ frame, id, title, role, current, versions, shown, comp
         <Spacer />
         <Button onPress={() => void visit('get', `/pages/${id}`)}>{t('history.back')}</Button>
       </AppHeader>
+      {discarded === null || !reaches(role, 'edit') ? null : (
+        <Callout tone="info" title={fill(t('draft.discarded'), { when: when(t, discarded) })}>
+          <Button disabled={act.busy} onPress={() => void act.run('post', `/pages/${id}/draft/back`)}>
+            {t('draft.back')}
+          </Button>
+        </Callout>
+      )}
       {versions.length === 0 ? <Empty icon="clock" title={t('history.empty')} /> : null}
       {versions.length > 1 ? (
         <Row gap={2} wrap>

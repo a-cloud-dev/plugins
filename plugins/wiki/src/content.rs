@@ -9,8 +9,9 @@ use crate::access::Access;
 use crate::inputs::{DraftInput, PublishInput};
 use crate::language::refuse;
 use crate::pages::{blank_if_missing, clean_title};
-use crate::tables::{Draft, NewDraft, WikiPage};
-use crate::{attachments, document, notify, removal, versions};
+use crate::tables::WikiPage;
+use crate::versions::Authors;
+use crate::{attachments, document, drafts, notify, removal, versions};
 
 #[data]
 pub struct DraftView {
@@ -28,13 +29,6 @@ pub struct OtherDraft {
     pub updated_at: Timestamp,
 }
 
-fn own_draft(page: Id, person: &str) -> Result<Option<Draft>> {
-    Draft::query()
-        .filter(Draft::PAGE.eq(page))
-        .filter(Draft::PERSON.eq(person))
-        .first()
-}
-
 pub fn published_doc(page: &WikiPage) -> Result<Option<Value>> {
     let Some(number) = page.published else {
         return Ok(None);
@@ -46,13 +40,13 @@ pub fn shown_doc(access: &Access, page: &WikiPage) -> Result<Value> {
     if page.published.is_some() {
         return Ok(blank_if_missing(published_doc(page)?));
     }
-    let draft = own_draft(page.id, access.me())?;
+    let draft = drafts::own(page.id, access.me())?;
     Ok(blank_if_missing(draft.map(|draft| draft.doc.0)))
 }
 
 pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
     let version = page.published.unwrap_or(0);
-    if let Some(draft) = own_draft(page.id, access.me())? {
+    if let Some(draft) = drafts::own(page.id, access.me())? {
         return Ok(DraftView {
             title: draft.title,
             doc: draft.doc.0,
@@ -72,43 +66,15 @@ pub fn edit_state(access: &Access, page: &WikiPage) -> Result<DraftView> {
     })
 }
 
-pub fn other_drafts(page: Id, me: &str) -> Result<Vec<(String, Timestamp)>> {
-    statement(
-        "SELECT person, updated_at FROM draft WHERE page = $1 AND person <> $2 ORDER BY updated_at DESC LIMIT 10",
-    )
-    .bind(page)
-    .bind(me.to_owned())
-    .rows()
-}
-
 pub fn save_draft(access: &Access, id: Id, input: DraftInput, files: &[Blob]) -> Result<Timestamp> {
     let page = access.editable(id)?.page;
     document::check(&input.doc)?;
     let title = clean_title(&input.title)?;
     let doc = input.doc;
     attachments::adopt(access, id, &doc, files)?;
-    let now = Timestamp::now();
-    if let Some(draft) = own_draft(id, access.me())? {
-        Draft {
-            title,
-            doc: Json(doc),
-            updated_at: now,
-            ..draft
-        }
-        .update()?;
-        return Ok(now);
-    }
     let current = page.published.unwrap_or(0);
-    Draft::insert(NewDraft {
-        page: id,
-        person: access.me().to_owned(),
-        title,
-        doc: Json(doc),
-        base_number: input.base.unwrap_or(current).clamp(0, current),
-        updated_at: now,
-        publish_at: None,
-    })?;
-    Ok(now)
+    let base = input.base.unwrap_or(current).clamp(0, current);
+    drafts::put(id, access.me(), title, doc, base)
 }
 
 pub fn discard_draft(access: &Access, id: Id) -> Result<Option<Id>> {
@@ -127,10 +93,7 @@ pub fn discard_draft(access: &Access, id: Id) -> Result<Option<Id>> {
         removal::erase(&[id])?;
         return Ok(None);
     }
-    statement("DELETE FROM draft WHERE page = $1 AND person = $2")
-        .bind(id)
-        .bind(access.me().to_owned())
-        .execute()?;
+    drafts::discard(id, access.me())?;
     Ok(Some(id))
 }
 
@@ -152,15 +115,13 @@ pub fn ready(title: &str, doc: &Value) -> Result<String> {
 }
 
 pub fn publish(access: &Access, id: Id, input: PublishInput) -> Result<i32> {
-    let number = bring_out(access, id, input)?;
-    statement("DELETE FROM draft WHERE page = $1 AND person = $2")
-        .bind(id)
-        .bind(access.me().to_owned())
-        .execute()?;
+    let with = drafts::others_in(id, access.me())?;
+    let number = bring_out(access, id, input, &with)?;
+    drafts::clear(id, access.me())?;
     Ok(number)
 }
 
-pub fn bring_out(access: &Access, id: Id, input: PublishInput) -> Result<i32> {
+pub fn bring_out(access: &Access, id: Id, input: PublishInput, with: &[String]) -> Result<i32> {
     access.editable(id)?;
     let title = ready(&input.title, &input.doc)?;
     statement("SELECT id FROM wiki_page WHERE id = $1 FOR UPDATE")
@@ -177,13 +138,17 @@ pub fn bring_out(access: &Access, id: Id, input: PublishInput) -> Result<i32> {
     }
     let before = published_doc(&page)?.as_ref().map(mentioned);
     let summary: String = input.summary.trim().chars().take(500).collect();
-    let (number, _) = versions::write(&page, access.me(), &title, &input.doc, &summary)?;
+    let by = Authors {
+        first: access.me(),
+        with,
+    };
+    let (number, _) = versions::write(&page, by, &title, &input.doc, &summary)?;
     crate::index::refresh(&[id])?;
     let fresh = mentioned(&input.doc)
         .difference(&before.unwrap_or_default())
         .cloned()
         .collect();
-    notify::published(access, &page, &title, number, &fresh, input.quiet)?;
+    notify::published(access, &page, &title, (number, with), &fresh, input.quiet)?;
     crate::live::text_changed(id)?;
     crate::live::tree_changed(page.space)?;
     Ok(number)

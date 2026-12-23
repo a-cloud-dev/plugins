@@ -80,9 +80,11 @@ pub fn news(access: &Access, limit: i64) -> Result<Vec<Recent>> {
                     coalesce((SELECT o.summary FROM page_version o WHERE o.page = p.id AND o.number = p.published), '')
              FROM wiki_page p JOIN space s ON s.id = p.space
              LEFT JOIN visit seen ON seen.page = p.id AND seen.person = $1
-             WHERE p.state = 'current' AND p.published IS NOT NULL AND p.editor <> $1 AND s.archived_at IS NULL
+             WHERE p.state = 'current' AND p.published IS NOT NULL AND s.archived_at IS NULL
                AND p.edited_at > $6 AND NOT EXISTS (
                    SELECT 1 FROM page_version o WHERE o.page = p.id AND o.number = p.published AND o.summary = 'imported:')
+               AND (p.editor <> $1 OR (p.id, p.published) IN (
+                   SELECT o.page, o.number FROM version_author w JOIN page_version o ON o.id = w.version WHERE w.person <> $1))
                AND (seen.id IS NULL OR seen.visited_at < p.edited_at) AND ",
             crate::may_see!(),
             " ORDER BY p.edited_at DESC, p.id DESC LIMIT $5"
@@ -175,7 +177,7 @@ pub fn drafts(access: &Access, limit: i64) -> Result<Vec<Recent>> {
         .ask(crate::visible!(
             "SELECT p.id, d.title, p.emoji, s.name, s.id, d.updated_at, p.editor
              FROM draft d JOIN wiki_page p ON p.id = d.page JOIN space s ON s.id = p.space
-             WHERE d.person = $1 AND p.state = 'current' AND ",
+             WHERE d.person = $1 AND d.discarded_at IS NULL AND p.state = 'current' AND ",
             crate::may_see!(),
             " ORDER BY d.updated_at DESC LIMIT $5"
         ))

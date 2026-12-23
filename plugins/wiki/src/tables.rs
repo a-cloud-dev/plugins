@@ -63,6 +63,15 @@ pub struct PageVersion {
 }
 
 #[derive(Table)]
+#[table(unique(version, person))]
+pub struct VersionAuthor {
+    pub id: Id,
+    #[references(PageVersion, on_delete = cascade)]
+    pub version: Id,
+    pub person: String,
+}
+
+#[derive(Table)]
 #[table(unique(page, person))]
 pub struct Draft {
     pub id: Id,
@@ -75,6 +84,8 @@ pub struct Draft {
     pub base_number: i32,
     pub updated_at: Timestamp,
     pub publish_at: Option<Timestamp>,
+    pub writers: Option<Json<Vec<String>>>,
+    pub discarded_at: Option<Timestamp>,
 }
 
 #[derive(Table)]

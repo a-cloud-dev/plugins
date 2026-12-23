@@ -1,10 +1,11 @@
 #[acloud::pages(part)]
 pub mod handlers {
-    use acloud::pages::{Answer, data, done};
+    use acloud::pages::{Answer, data, done, redirect};
     use acloud::prelude::*;
 
     use crate::access::Access;
     use crate::comments::{self, CommentInput};
+    use crate::drafts;
     use crate::frame;
     use crate::inputs::{BodyInput, LabelInput, On, ReactionInput};
     use crate::social::{self, Mark};
@@ -53,6 +54,14 @@ pub mod handlers {
         let access = Access::load()?;
         let space = frame::by_key(&access, &key)?.id;
         data(&status::known(&access, space)?)
+    }
+
+    #[post("/pages/{id}/draft/back")]
+    fn bring_back(id: Id) -> Result<Answer> {
+        let access = Access::load()?;
+        access.editable(id)?;
+        drafts::bring_back(id, access.me())?;
+        Ok(redirect(format!("/pages/{id}/edit")))
     }
 
     #[put("/pages/{id}/tick")]

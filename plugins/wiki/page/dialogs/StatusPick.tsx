@@ -1,9 +1,9 @@
 import { Button, Dialog, Row, Select, Stack, StatusChip, TextField, ToggleChip, useEffect, useState, useT } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { COLOURS, READY, signalOf, statusLabel } from '../shared/status.ts'
-import type { PageInfo, Status } from '../shared/types.ts'
+import type { Status } from '../shared/types.ts'
 
-type Props = { page: PageInfo; space: string; act: Act; onClose: () => void }
+type Props = { page: { id: number; status: Status | null }; space: string; act: Act; onClose: () => void }
 
 export function StatusPick({ page, space, act, onClose }: Props) {
   const t = useT()

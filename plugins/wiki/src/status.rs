@@ -40,6 +40,14 @@ pub fn set(access: &Access, page: Id, wanted: &Status) -> Result<()> {
     crate::live::text_changed(page)
 }
 
+pub fn of(page: Id) -> Result<Option<Status>> {
+    let row: Option<(String, String)> =
+        statement("SELECT text, colour FROM page_status WHERE page = $1")
+            .bind(page)
+            .one()?;
+    Ok(row.map(|(text, colour)| Status { text, colour }))
+}
+
 pub fn known(access: &Access, space: Id) -> Result<Vec<Status>> {
     access.require_space(space, Role::Edit)?;
     let rows: Vec<(String, String)> = access

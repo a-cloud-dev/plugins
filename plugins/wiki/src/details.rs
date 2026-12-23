@@ -5,7 +5,7 @@ use crate::access::{Access, Role};
 use crate::export::{self, Export};
 use crate::frame::{self, Frame};
 use crate::views::{self, Comparison, ExportFiles, ExportSpace, History, ShownVersion};
-use crate::{attachments, diff, social, versions};
+use crate::{attachments, diff, drafts, social, versions};
 
 fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
     let old = versions::find(page, from)?;
@@ -55,6 +55,7 @@ pub fn history(
         role: found.role,
         current: page.published.unwrap_or(0),
         versions: versions::list(id)?,
+        discarded: drafts::discarded(id, access.me())?,
         shown,
         compared,
     })?;

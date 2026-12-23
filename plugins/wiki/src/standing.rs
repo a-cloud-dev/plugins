@@ -33,7 +33,7 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
         "SELECT EXISTS (SELECT 1 FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'star'),
                 EXISTS (SELECT 1 FROM page_mark WHERE page = $1 AND person = $2 AND kind = 'watch'),
                 EXISTS (SELECT 1 FROM guard WHERE page = $1),
-                EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person = $2),
+                EXISTS (SELECT 1 FROM draft WHERE page = $1 AND person = $2 AND discarded_at IS NULL),
                 news.seen, news.fresh,
                 (SELECT coalesce(jsonb_agg(label ORDER BY label), '[]')::text FROM page_label WHERE page = $1),
                 (SELECT coalesce(jsonb_agg(jsonb_build_array(emoji, people, mine)), '[]')::text FROM (
@@ -41,7 +41,7 @@ pub fn of(page: Id, me: &str) -> Result<Standing> {
                     FROM reaction WHERE page = $1 GROUP BY emoji) given),
                 (SELECT jsonb_build_object('text', text, 'colour', colour)::text FROM page_status WHERE page = $1)
          FROM (SELECT max(v.number) FILTER (WHERE v.created_at <= s.visited_at) AS seen,
-                      bool_or(v.created_at > s.visited_at AND v.author <> $2) AS fresh
+                      bool_or(v.created_at > s.visited_at AND (v.author <> $2 OR EXISTS (SELECT 1 FROM version_author w WHERE w.version = v.id AND w.person <> $2))) AS fresh
                FROM page_version v JOIN visit s ON s.page = v.page AND s.person = $2
                WHERE v.page = $1) news",
     )
