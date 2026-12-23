@@ -1,6 +1,7 @@
 use crate::kit::{Post, letter};
 use acloud::db::statement;
 use acloud::pages::Answer;
+use acloud::serde_json::json;
 
 #[test]
 fn the_inbox_lists_the_newest_first_with_counts() {
@@ -107,6 +108,41 @@ fn an_attachment_is_held_once_and_let_go_after_two_hours() {
     let page = post.ben().page(&path);
     assert_eq!(page["gone"], true);
     assert_eq!(held(&mut post), 0);
+}
+
+#[test]
+fn a_text_attachment_can_be_looked_into() {
+    let mut post = Post::start();
+    let id = post.arrive("lena@example.com", "Lists", "See the lists.");
+    let long = "ä".repeat(10_001);
+    let mut held = post.app.stand_ins();
+    held.add_mail_attachment("1", &id, "list.txt", "text/plain", "Rope, Käse".as_bytes());
+    held.add_mail_attachment(
+        "1",
+        &id,
+        "old.csv",
+        "application/octet-stream",
+        b"K\xe4se;2",
+    );
+    held.add_mail_attachment(
+        "1",
+        &id,
+        "long.txt",
+        "text/plain",
+        format!("a{long}").as_bytes(),
+    );
+    held.add_mail_attachment("1", &id, "map.pdf", "application/pdf", b"%PDF");
+    drop(held);
+    let part = |index: u32| json!({"message": id, "index": index});
+
+    let short = post.ask("/peek", part(0));
+    assert_eq!(short, json!({"text": "Rope, Käse", "cut": false}));
+    assert_eq!(post.ask("/peek", part(1))["text"], "Käse;2");
+    let cut = post.ask("/peek", part(2));
+    assert_eq!(cut["cut"], true);
+    assert!(cut["text"].as_str().unwrap().ends_with('ä'));
+    assert_eq!(post.post("/peek", part(3)), Answer::NotFound);
+    assert_eq!(post.ben().post("/peek", part(0)), Answer::NotFound);
 }
 
 #[test]

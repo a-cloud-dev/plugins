@@ -1,8 +1,8 @@
-import { Button, Dialog, FileLink, FilePicker, Image, Row, Stack, Surface, Text, useState, useT } from '@a-cloud/ui'
+import { Button, Dialog, FileLink, FilePicker, Image, Row, Stack, Surface, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { size } from '../shared/format.ts'
-import type { Attached } from '../shared/types.ts'
+import type { Attached, Peek } from '../shared/types.ts'
 import type { TilesData } from '../../surface/list/types.ts'
 
 type Props = { message: string; files: Attached[]; withFiles: boolean; teller: Teller }
@@ -20,6 +20,7 @@ export function Attachments({ message, files, withFiles, teller }: Props) {
   const t = useT()
   const [height, setHeight] = useState(START)
   const [shown, setShown] = useState<Attached | null>(null)
+  const [looked, setLooked] = useState<{ key: string; peek: Peek } | null>(null)
   const [keeping, setKeeping] = useState<Attached | null>(null)
   if (files.length === 0) return null
   const nameOf = (file: Attached) => file.name || t('file.unnamed')
@@ -29,9 +30,16 @@ export function Attachments({ message, files, withFiles, teller }: Props) {
   }
   const data: TilesData = { tiles: files.map((file) => ({ key: file.picture ? pictureOf(file) : file.key, name: nameOf(file), size: size(t, file.size), kind: kindOf(file) })) }
   const pictures = withFiles ? files.filter((file) => file.picture).map(pictureOf) : []
+  const open = async (file: Attached | null) => {
+    setShown(file)
+    if (!file?.readable) return
+    const peek = await teller.ask<Peek>('post', post('/peek'), { message, index: file.index })
+    if (peek) setLooked({ key: file.key, peek })
+  }
+  const inside = shown && looked?.key === shown.key ? looked.peek : null
   const heard = (type: string, sent: unknown) => {
     if (type === 'height') return setHeight(Math.max(LOWEST, Number(sent)))
-    setShown(files.find((file) => file.key === sent || pictureOf(file) === sent) ?? null)
+    void open(files.find((file) => file.key === sent || pictureOf(file) === sent) ?? null)
   }
   return (
     <>
@@ -40,6 +48,8 @@ export function Attachments({ message, files, withFiles, teller }: Props) {
         <Dialog title={nameOf(shown)} description={size(t, shown.size)} open onClose={() => setShown(null)}>
           <Stack gap={3}>
             {shown.picture ? <Image file={pictureOf(shown)} alt={nameOf(shown)} /> : null}
+            {inside ? <TextField label={t('file.text')} value={inside.text} multiline disabled /> : null}
+            {inside?.cut ? <Text tone="muted">{t('original.cut')}</Text> : null}
             {withFiles ? null : <Text tone="muted">{t('files.loading')}</Text>}
             <Row gap={2}>
               <FileLink label={t('file.load')} file={shown.key} />

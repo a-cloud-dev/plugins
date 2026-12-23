@@ -122,6 +122,7 @@ export const en = {
   attachments: 'Attachments',
   'files.loading': 'Preparing the attachments …',
   'file.unnamed': 'File without a name',
+  'file.text': 'Content',
   'file.keep': 'Save to Files',
   'file.kept': 'Saved to Files',
   'file.drop': 'Remove attachment',

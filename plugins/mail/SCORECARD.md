@@ -10,7 +10,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Inbox with sender, subject, first words, date, unread in bold | = | `reading::the_inbox_lists_the_newest_first_with_counts`, `page: the list shows…`, walk |
 | 3 | Earlier quoted text is folded | = | `reading::a_conversation_shows_its_text_and_trims_what_was_quoted`, walk |
 | 3 | HTML mail as it was sent, pictures after asking | ⬇ text and links only, core request 2 | `doc::links_open_and_dangerous_ones_do_not` |
-| 3 | Attachments as tiles, open large, download (7280128) | = pictures; ⬇ a document has no look inside, only download | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `pictures/conversation-1440-light.png` |
+| 3 | Attachments as tiles, open large, download (7280128) | = pictures, texts and tables as plain text (first 20,000 bytes); ⬇ PDF and office files have no look inside, only download and saving to Files; that needs opening files with their app | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `page: a text attachment shows what is inside`, `reading::a_text_attachment_can_be_looked_into`, `pictures/attachment-1440-light.png`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = | walk |

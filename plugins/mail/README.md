@@ -12,6 +12,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | `src/search`, `src/index.rs` | what a person types, and the full text index of their messages |
 | `src/sorting.rs`, `src/filters.rs` | filters, muted conversations, blocked senders |
 | `src/category` | the tabs of the inbox: rules, and what a person corrected |
+| `src/peek.rs` | the look inside a text attachment |
 | `src/subscriptions.rs` | senders with a link to unsubscribe |
 | `src/spam.rs` | what a person marked as spam or not, and what follows from it |
 | `src/bin.rs` | trash and spam older than 30 days |

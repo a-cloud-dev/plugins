@@ -7,6 +7,7 @@ use crate::doc;
 use crate::filters;
 use crate::listing::Sight;
 use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
+use crate::peek;
 use crate::people;
 use crate::shown;
 use crate::subscriptions;
@@ -24,6 +25,7 @@ pub struct Attached {
     pub media_type: String,
     pub size: u64,
     pub picture: bool,
+    pub readable: bool,
     pub key: String,
 }
 
@@ -83,6 +85,7 @@ fn attached(message: &str, part: &Part) -> Attached {
         media_type: part.media_type.clone(),
         size: part.size,
         picture: shown.contains(&part.media_type.as_str()),
+        readable: peek::is_text(&part.name, &part.media_type),
         key: format!("{message}-{}", part.index),
     }
 }

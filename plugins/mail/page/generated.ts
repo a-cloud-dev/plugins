@@ -46,10 +46,10 @@ export type Trouble = { id: number; subject: string; people: Array<string>; reas
 export type Row = { id: string; message: string; people: Array<string>; address: string; to: boolean; drafts: number; subject: string; preview: string; section: string; labels: Array<string>; count: number; unread: boolean; starred: boolean; files: boolean; inbox: boolean; muted: boolean; at: string; until: string | null; submission: string; trouble: string }
 export type Message = { id: string; from: unknown; to: Array<unknown>; cc: Array<unknown>; mine: boolean; at: string; read: boolean; starred: boolean; draft: boolean; leaving: boolean; kind: unknown; preview: string; files: boolean; labels: Array<string>; blocked: boolean; body: Body | null }
 export type Body = { text: unknown; trimmed: unknown | null; files: Array<Attached>; reply_to: Array<unknown>; bcc: Array<unknown>; rich: boolean; cut: boolean; unsubscribe: string | null; message_id: string }
-export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; key: string }
+export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; readable: boolean; key: string }
 
 export type GetPath = '/' | `/drafts/${string}` | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
-export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/keep' | '/labels' | '/send' | '/signatures' | '/templates' | '/undo'
+export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/keep' | '/labels' | '/peek' | '/send' | '/signatures' | '/templates' | '/undo'
 export type PutPath = '/absence' | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/prefs' | `/signatures/${string}` | `/templates/${string}`
 export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
 

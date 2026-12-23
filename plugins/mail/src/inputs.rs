@@ -85,6 +85,12 @@ pub struct ApplyInput {
 }
 
 #[data]
+pub struct PeekInput {
+    pub message: String,
+    pub index: u32,
+}
+
+#[data]
 pub struct KeepInput {
     pub message: String,
     pub index: u32,

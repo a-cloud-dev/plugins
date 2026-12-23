@@ -122,6 +122,7 @@ export const de = {
   attachments: 'Anhänge',
   'files.loading': 'Die Anhänge werden vorbereitet …',
   'file.unnamed': 'Datei ohne Namen',
+  'file.text': 'Inhalt',
   'file.keep': 'In Dateien speichern',
   'file.kept': 'In Dateien gespeichert',
   'file.drop': 'Anhang entfernen',

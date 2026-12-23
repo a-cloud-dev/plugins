@@ -1,6 +1,6 @@
 # Status of Mail, 2026-12-23
 
-**Now:** pushed: the rules of a.cloud are green, third review worked off, undo of 20 actions, priority inbox, what a screen reader is told, "Send" in sight at 900 px and on a phone.
+**Now:** pushed: the rules of a.cloud are green, third review worked off, undo of 20 actions, priority inbox, what a screen reader is told, "Send" in sight at 900 px and on a phone, text attachments with a look inside.
 
 **Next:** strict review of my own from the pictures in all three sizes, then the lines of weight 3 and 2 that need nothing from the core.
 

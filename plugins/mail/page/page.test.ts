@@ -173,13 +173,21 @@ test('without a recipient there is nothing to send', async () => {
 })
 
 test('an attachment opens large from its tile', async () => {
-  const files = [{ index: 0, name: 'bay.png', media_type: 'image/png', size: 57000, picture: true, key: 'm5-0' }]
+  const files = [{ index: 0, name: 'bay.png', media_type: 'image/png', size: 57000, picture: true, readable: false, key: 'm5-0' }]
   const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files } }] } })
   const tiles = page.find('Surface', 'Attachments')
   expect(tiles.props.data).toEqual({ tiles: [{ key: 'm5-0-picture', name: 'bay.png', size: '57 KB', kind: 'PNG' }] })
   await page.fire(tiles, 'message', { type: 'open', data: 'm5-0-picture' })
   expect(page.find('Image').props.file).toBe('m5-0-picture')
   expect(page.find('FileLink', 'Download').props.file).toBe('m5-0')
+})
+
+test('a text attachment shows what is inside', async () => {
+  const files = [{ index: 1, name: 'list.txt', media_type: 'text/plain', size: 40, picture: false, readable: true, key: 'm5-1' }]
+  const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, files } }] } }, (visit) => (visit.path === '/peek' ? { value: { text: 'Rope, lamp', cut: false } } : {}))
+  await page.fire(page.find('Surface', 'Attachments'), 'message', { type: 'open', data: 'm5-1' })
+  expect(page.find('TextField', 'Content').props.value).toBe('Rope, lamp')
+  expect(page.find('FileLink', 'Download').props.file).toBe('m5-1')
 })
 
 test('a search without results offers nothing to select', async () => {

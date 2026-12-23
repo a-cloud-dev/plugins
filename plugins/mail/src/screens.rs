@@ -13,6 +13,7 @@ mod handlers {
     use crate::inputs::*;
     use crate::listing::{self, Listing, Sight};
     use crate::mailbox::{self, Folders, Kind};
+    use crate::peek;
     use crate::people::Me;
     use crate::places::Place;
     use crate::prefs;
@@ -133,6 +134,11 @@ mod handlers {
     #[post("/index")]
     fn learn() -> Result<Answer> {
         data(&index::step()?)
+    }
+
+    #[post("/peek")]
+    fn look_inside(input: Json<PeekInput>) -> Result<Answer> {
+        data(&peek::read(&mailbox::part(&input.message, input.index)?)?)
     }
 
     #[post("/keep")]
