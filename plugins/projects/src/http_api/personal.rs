@@ -1,10 +1,12 @@
 use acloud::http::Response;
 use acloud::prelude::*;
 
-use crate::dashboard::{self, GadgetData, GadgetInput, GadgetView};
+use crate::dashboard::change::{self, DashboardChange, GadgetInput};
+use crate::dashboard::{self, DashboardView, GadgetData, GadgetView};
 use crate::personal::{self, Work};
-use crate::search::filters::{self, FilterInput, FilterView, ShareInput, ShareView};
+use crate::search::filters::{self, FilterInput, FilterView};
 use crate::search::run::{self, IssueHit, IssuePage};
+use crate::shares::{self, ShareInput, ShareView};
 use crate::transfer::export;
 
 #[acloud::data]
@@ -21,6 +23,12 @@ struct QuickQuery {
     q: String,
     #[serde(default)]
     limit: Option<usize>,
+}
+
+#[acloud::data]
+struct DashboardQuery {
+    #[serde(default)]
+    id: Option<i64>,
 }
 
 #[acloud::data]
@@ -55,19 +63,46 @@ fn export_issues(query: Query<Exported>) -> Result<Response> {
     Ok(response)
 }
 
+#[get("/dashboards", read_only)]
+fn list_dashboards() -> Result<Json<Vec<DashboardView>>> {
+    dashboard::all().map(Json)
+}
+
+#[post("/dashboards")]
+fn change_dashboard(input: Json<DashboardChange>) -> Result<Json<Vec<DashboardView>>> {
+    change::apply(input.0)?;
+    dashboard::all().map(Json)
+}
+
 #[get("/dashboard", read_only)]
-fn show_dashboard() -> Result<Json<Vec<GadgetData>>> {
-    dashboard::list().map(Json)
+fn show_dashboard(query: Query<DashboardQuery>) -> Result<Json<Vec<GadgetData>>> {
+    let chosen = dashboard::chosen(&dashboard::all()?, query.id)?;
+    dashboard::gadgets(chosen).map(Json)
 }
 
 #[post("/dashboard/gadgets")]
 fn add_gadget(input: Json<GadgetInput>) -> Result<Json<GadgetView>> {
-    dashboard::add(&input).map(Json)
+    change::add_gadget(None, &input).map(Json)
 }
 
 #[delete("/dashboard/gadgets/{id}")]
 fn delete_gadget(id: i64) -> Result<()> {
-    dashboard::remove(id)
+    change::remove_gadget(id)
+}
+
+#[get("/dashboards/{id}/shares", read_only)]
+fn dashboard_shares(id: i64) -> Result<Json<Vec<ShareView>>> {
+    shares::list("dashboard", id).map(Json)
+}
+
+#[post("/dashboards/{id}/shares")]
+fn share_dashboard(id: i64, input: Json<ShareInput>) -> Result<Json<Vec<ShareView>>> {
+    shares::add("dashboard", id, input.0).map(Json)
+}
+
+#[delete("/dashboards/{id}/shares/{share}")]
+fn unshare_dashboard(id: i64, share: i64) -> Result<Json<Vec<ShareView>>> {
+    shares::drop("dashboard", id, share).map(Json)
 }
 
 #[get("/filters", read_only)]
@@ -92,15 +127,15 @@ fn delete_filter(id: i64) -> Result<()> {
 
 #[get("/filters/{id}/shares", read_only)]
 fn filter_shares(id: i64) -> Result<Json<Vec<ShareView>>> {
-    filters::shares(id).map(Json)
+    shares::list("filter", id).map(Json)
 }
 
 #[post("/filters/{id}/shares")]
 fn share_filter(id: i64, input: Json<ShareInput>) -> Result<Json<Vec<ShareView>>> {
-    filters::share(id, input.0).map(Json)
+    shares::add("filter", id, input.0).map(Json)
 }
 
 #[delete("/filters/{id}/shares/{share}")]
 fn unshare_filter(id: i64, share: i64) -> Result<Json<Vec<ShareView>>> {
-    filters::unshare(id, share).map(Json)
+    shares::drop("filter", id, share).map(Json)
 }

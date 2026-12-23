@@ -97,12 +97,53 @@ pub const PAGE: &str = concat!(
     r#"i."updated_at" DESC, i."id" DESC LIMIT $5 OFFSET $6"#
 );
 
+macro_rules! group {
+    ($by:literal) => {
+        concat!(
+            "CASE ",
+            $by,
+            r#" WHEN 'status' THEN st."name" WHEN 'type' THEN ty."name"
+    WHEN 'priority' THEN cast(i."priority" AS text) WHEN 'project' THEN p."name"
+    ELSE coalesce(i."assignee_id", '') END"#
+        )
+    };
+}
+
+macro_rules! described {
+    () => {
+        r#" FROM "issue" i JOIN "issue_type" ty ON ty."id" = i."type_id"
+  JOIN "status" st ON st."id" = i."status_id"
+  JOIN "project" p ON p."id" = i."project_id""#
+    };
+}
+
+pub const CROSSED: &str = concat!(
+    "SELECT ",
+    group!("$3"),
+    ", ",
+    group!("$4"),
+    ", count(*)",
+    described!(),
+    scope!(),
+    matching!("$2"),
+    " GROUP BY 1, 2 LIMIT 2000"
+);
+
+pub const FLOWING: &str = concat!(
+    r#"WITH "hit" AS (SELECT i."created_at" AS "made", i."resolved_at" AS "closed" FROM "issue" i"#,
+    scope!(),
+    matching!("$2"),
+    r#") SELECT "week", count(*) FILTER (WHERE "new"), count(*) FILTER (WHERE NOT "new")
+  FROM (SELECT ("made" - $3) / 604800 AS "week", true AS "new" FROM "hit" WHERE "made" >= $3
+    UNION ALL SELECT ("closed" - $3) / 604800, false FROM "hit" WHERE "closed" >= $3) c
+  GROUP BY "week""#
+);
+
 pub const GROUPED: &str = concat!(
-    r#"SELECT CASE $3 WHEN 'status' THEN st."name" WHEN 'type' THEN ty."name"
-    WHEN 'priority' THEN cast(i."priority" AS text)
-    ELSE coalesce(i."assignee_id", '') END AS "group", count(*) FROM "issue" i
-  JOIN "issue_type" ty ON ty."id" = i."type_id"
-  JOIN "status" st ON st."id" = i."status_id""#,
+    "SELECT ",
+    group!("$3"),
+    ", count(*)",
+    described!(),
     scope!(),
     matching!("$2"),
     " GROUP BY 1 ORDER BY 2 DESC, 1"

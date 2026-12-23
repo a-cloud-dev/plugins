@@ -1,6 +1,6 @@
 use acloud::serde_json::Value;
 
-use crate::dashboard::GadgetInput;
+use crate::dashboard::change::DashboardChange;
 use crate::issue::Loaded;
 use crate::issue::bulk::Bulk;
 use crate::issue::create::Draft;
@@ -224,8 +224,14 @@ pub struct FilterBody {
 }
 
 #[acloud::data]
-pub struct GadgetBody {
-    pub gadget: GadgetInput,
+pub struct DashboardOpen {
+    #[serde(default)]
+    pub id: Option<i64>,
+}
+
+#[acloud::data]
+pub struct DashboardBody {
+    pub change: DashboardChange,
     pub back: String,
 }
 

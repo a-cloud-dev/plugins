@@ -2,13 +2,8 @@ import { ordered, suggest } from './suggest.ts'
 import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
-import { main as de } from './messages/de.ts'
-import { setup as deSetup } from './messages/deSetup.ts'
-import { tools as deTools } from './messages/deTools.ts'
-import { main as en } from './messages/en.ts'
 import { missingIn, NO_EXTRA, sentWith } from './needed-fields.tsx'
-import { setup as enSetup } from './messages/enSetup.ts'
-import { tools as enTools } from './messages/enTools.ts'
+import { de, en } from './messages/index.ts'
 
 const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, openIssues: 2, description: '', leadId: 'maya' }
 const frame = { me: 'maya', projects: [project], filters: [] }
@@ -240,7 +235,7 @@ test('what is typed into needed fields is sent in the form of the field', () => 
 })
 
 test('both languages hold the same texts', () => {
-  expect(Object.keys({ ...de, ...deSetup, ...deTools }).sort()).toEqual(Object.keys({ ...en, ...enSetup, ...enTools }).sort())
+  expect(Object.keys(de).sort()).toEqual(Object.keys(en).sort())
 })
 
 test('the query field suggests own fields, relations and functions', () => {

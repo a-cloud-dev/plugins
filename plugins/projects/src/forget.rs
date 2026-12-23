@@ -9,9 +9,10 @@ const FORGET: [&str; 6] = [
     r#"DELETE FROM "issue_view" WHERE "user_id" = $1"#,
 ];
 
-const FORGET_MORE: [&str; 2] = [
+const FORGET_MORE: [&str; 3] = [
     r#"DELETE FROM "reminder" WHERE "user_id" = $1"#,
     r#"DELETE FROM "gadget" WHERE "user_id" = $1"#,
+    r#"DELETE FROM "dashboard" WHERE "owner_id" = $1"#,
 ];
 
 pub fn person(person: &str) -> Result<()> {

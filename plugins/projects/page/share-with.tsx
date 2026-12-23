@@ -2,11 +2,13 @@ import { Callout, Dialog, List, ListItem, SearchField, Stack, Text, useCall, use
 import { useRefusal } from './act.ts'
 import { get, post, remove } from './generated.ts'
 import { useText } from './model.ts'
-import type { Candidates, FilterView, Person, Share } from './types.ts'
+import type { Candidates, Person, Share } from './types.ts'
 
 const NOBODY: Candidates = { people: [], groups: [] }
 
-export function ShareFilter({ filter, onClose }: { filter: FilterView; onClose: () => void }) {
+type ShareWithProps = { kind: 'filter' | 'dashboard'; id: number; title: string; hint?: string; onClose: () => void }
+
+export function ShareWith({ kind, id, title, hint, onClose }: ShareWithProps) {
   const t = useText()
   const call = useCall()
   const refusal = useRefusal()
@@ -14,14 +16,14 @@ export function ShareFilter({ filter, onClose }: { filter: FilterView; onClose: 
   const [words, setWords] = useState('')
   const [found, setFound] = useState(NOBODY)
   const [error, setError] = useState('')
-  const path = `/filters/${filter.id}/shares` as const
+  const path = `/shares/${kind}/${id}` as const
   useEffect(() => {
     void call('get', get(path)).then(({ data }) => setShares((data as Share[] | undefined) ?? []))
-  }, [filter.id])
+  }, [kind, id])
   const search = async (text: string) => {
     setWords(text)
     if (text.trim() === '') return setFound(NOBODY)
-    const { data } = await call('get', get(`/filters/${filter.id}/candidates?q=${encodeURIComponent(text)}` as `/filters/${number}/candidates`))
+    const { data } = await call('get', get(`${path}/candidates?q=${encodeURIComponent(text)}` as `/shares/${string}/${string}/candidates`))
     setFound((data as Candidates | undefined) ?? NOBODY)
   }
   const add = async (grantee: { userId: string } | { groupId: string }) => {
@@ -38,8 +40,9 @@ export function ShareFilter({ filter, onClose }: { filter: FilterView; onClose: 
   }
   const isNew = (person: Person) => shares.every((share) => share.userId !== person.id && share.groupId !== person.id)
   return (
-    <Dialog title={t('prj.filter.shareTitle', { name: filter.name })} open onClose={onClose}>
+    <Dialog title={title} open onClose={onClose}>
       <Stack gap={3}>
+        {hint === undefined ? null : <Text tone="muted">{hint}</Text>}
         <SearchField label={t('prj.filter.shareWith')} placeholder={t('prj.filter.shareWith')} autoFocus value={words} onChange={(text) => void search(text)} />
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         <List label={t('prj.query.suggestions')}>

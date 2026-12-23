@@ -1,92 +1,94 @@
-import { AppHeader, Button, Dialog, Empty, Form, IconButton, List, ListItem, Row, Section, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
+import { AppHeader, Button, Dialog, Empty, Form, Menu, Row, Select, Stack, Text, TextField, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
-import { listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
-import { get, post, remove } from './generated.ts'
-import { priorityOf, useText } from './model.ts'
+import { GadgetDialog, type GadgetDraft } from './gadget-dialog.tsx'
+import { Gadget, type GadgetAction } from './gadget.tsx'
+import { get, post } from './generated.ts'
+import { useText } from './model.ts'
+import { ShareWith } from './share-with.tsx'
 import { Shell } from './shell.tsx'
-import type { Frame, GadgetData, Names } from './types.ts'
-import { IssueTable } from './issue-table.tsx'
+import type { DashboardView, Frame, GadgetData, Gadget as GadgetView, Names } from './types.ts'
 
-const HOME = get('/dashboard')
-const KINDS = ['list', 'count']
-const GROUPS = ['status', 'priority', 'assignee', 'type']
-const FIRST_QUERY = 'assignee = currentUser() AND statusCategory != Done'
+type Opened = 'gadget' | 'new' | 'rename' | 'share'
+type DashboardProps = { frame: Frame; names: Names; gadgets: GadgetData[]; dashboards: DashboardView[]; chosen: number | null }
 
-function Buckets({ data }: { data: GadgetData }) {
+const addressOf = (id: number | null) => get((id === null ? '/dashboard' : `/dashboard?id=${id}`) as '/dashboard')
+
+function NameDashboard({ dashboard, error, onSave, onClose }: { dashboard?: DashboardView | undefined; error: string; onSave: (name: string) => Promise<boolean>; onClose: () => void }) {
   const t = useText()
-  const peak = Math.max(1, ...data.buckets.map((bucket) => bucket.count))
-  const label = (text: string) => (data.gadget.groupBy === 'priority' ? t(priorityOf(Number(text)).key) : text || t('prj.unassigned'))
-  return (
-    <List label={data.gadget.title} empty={t('prj.dashboard.none')}>
-      {data.buckets.map((bucket) => (
-        <ListItem key={bucket.label} title={label(bucket.label)} meta={String(bucket.count)} trailing={[{ kind: 'progress', value: bucket.count / peak, label: String(bucket.count) }]} />
-      ))}
-    </List>
-  )
-}
-
-function Gadget({ data, names, onRemove }: { data: GadgetData; names: Names; onRemove: () => void }) {
-  const t = useText()
-  const visit = useTurn()
-  const { gadget, total, error } = data
-  return (
-    <Section title={`${gadget.title} (${total})`}>
-      {error === null ? null : <Text tone="danger">{error}</Text>}
-      {gadget.kind === 'list' ? <IssueTable label={gadget.title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={['key', 'status']} /> : <Buckets data={data} />}
-      <Row gap={1} align="end">
-        <IconButton icon="open" label={`${t('prj.release.issues')}: ${gadget.title}`} onPress={() => void visit('get', listAddress('/search', { q: gadget.query }))} />
-        <IconButton icon="close" label={`${t('prj.dashboard.remove')}: ${gadget.title}`} onPress={onRemove} />
-      </Row>
-    </Section>
-  )
-}
-
-function GadgetDialog({ filters, error, onAdd, onClose }: { filters: Frame['filters']; error: string; onAdd: (gadget: object) => Promise<boolean>; onClose: () => void }) {
-  const t = useText()
-  const [draft, setDraft] = useState({ title: '', kind: 'list', query: FIRST_QUERY, groupBy: 'status' })
-  const set = (changes: Partial<typeof draft>) => setDraft({ ...draft, ...changes })
+  const [name, setName] = useState(dashboard?.name ?? '')
   const submit = async () => {
-    const { groupBy, ...gadget } = draft
-    if (await onAdd(gadget.kind === 'count' ? { ...gadget, groupBy } : gadget)) onClose()
-  }
-  const pick = (id: string) => {
-    const filter = filters.find((entry) => String(entry.id) === id)
-    if (filter) set({ query: filter.query, title: draft.title || filter.name })
+    if (await onSave(name)) onClose()
   }
   return (
-    <Dialog title={t('prj.dashboard.add')} open onClose={onClose}>
+    <Dialog title={t(dashboard ? 'prj.dashboard.rename' : 'prj.dashboard.new')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
-        <TextField label={t('prj.dashboard.title')} required autoFocus maxLength={100} value={draft.title} onChange={(title) => set({ title })} />
-        <Select label={t('prj.dashboard.kind')} value={draft.kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.dashboard.${id}`) }))} onChange={(kind) => set({ kind })} />
-        {draft.kind === 'count' ? <Select label={t('prj.dashboard.groupBy')} value={draft.groupBy} options={GROUPS.map((id) => ({ value: id, label: t(`prj.group.${id}`) }))} onChange={(groupBy) => set({ groupBy })} /> : null}
-        {filters.length > 0 ? <Select label={t('prj.dashboard.filter')} value={String(filters.find((filter) => filter.query === draft.query)?.id ?? '')} options={[{ value: '', label: '—' }, ...filters.map((filter) => ({ value: String(filter.id), label: filter.name }))]} onChange={pick} /> : null}
-        <TextField label={t('prj.dashboard.query')} maxLength={2000} value={draft.query} onChange={(query) => set({ query })} />
+        <TextField label={t('prj.dashboard.name')} required autoFocus maxLength={80} value={name} onChange={setName} />
         <Row gap={2} align="end">
           <Button variant="text" onPress={onClose}>{t('prj.cancel')}</Button>
-          <Button type="submit" variant="filled" disabled={draft.title.trim() === ''}>{t('prj.create')}</Button>
+          <Button type="submit" variant="filled" disabled={name.trim() === ''}>{t(dashboard ? 'prj.save' : 'prj.create')}</Button>
         </Row>
       </Form>
     </Dialog>
   )
 }
 
-export function Dashboard({ frame, names, gadgets }: { frame: Frame; names: Names; gadgets: GadgetData[] }) {
+export function Dashboard({ frame, names, gadgets, dashboards, chosen }: DashboardProps) {
   const t = useText()
+  const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
-  const [adding, setAdding] = useState(false)
-  const add = (gadget: object) => act('post', post('/dashboard/gadgets'), { gadget, back: HOME })
-  const drop = (id: number) => void act('delete', remove(`/dashboard/gadgets/${id}`), { back: HOME })
-  const button = <Button variant="filled" onPress={() => setAdding(true)}>{t('prj.dashboard.add')}</Button>
+  const [opened, setOpened] = useState<Opened | null>(null)
+  const [edited, setEdited] = useState<GadgetView | null>(null)
+  const dashboard = dashboards.find((entry) => entry.id === chosen)
+  const canEdit = dashboard?.mine ?? true
+  const back = addressOf(chosen)
+  const titled = (entry?: DashboardView) => entry?.name || t('prj.nav.dashboard')
+  const change = (wanted: object, next = back) => act('post', post('/dashboard'), { change: wanted, back: next })
+  const save = (gadget: GadgetDraft) => change(edited ? { action: 'editGadget', id: edited.id, gadget } : { action: 'addGadget', dashboard: chosen, gadget })
+  const open = (what: Opened, gadget: GadgetView | null = null) => {
+    setEdited(gadget)
+    setOpened(what)
+  }
+  const close = () => setOpened(null)
+  const onGadget = (gadget: GadgetView, action: GadgetAction) => {
+    if (action === 'edit') return open('gadget', gadget)
+    if (action === 'remove') return void change({ action: 'removeGadget', id: gadget.id })
+    void change({ action: 'moveGadget', id: gadget.id, by: action === 'up' ? -1 : 1 })
+  }
+  const choose = (id: string) => {
+    if (id !== 'remove') return open(id as Opened)
+    void change({ action: 'remove', id: chosen }, addressOf(null))
+  }
+  const items = [
+    { id: 'new', label: t('prj.dashboard.new'), icon: 'plus' } as const,
+    ...(dashboard?.mine
+      ? [
+          { id: 'rename', label: t('prj.filter.renameAction'), icon: 'edit' } as const,
+          { id: 'share', label: t('prj.filter.shareAction'), icon: 'people' } as const,
+          { id: 'remove', label: t('prj.dashboard.delete'), icon: 'trash', danger: true, separator: true } as const,
+        ]
+      : []),
+  ]
+  const own = chosen === null ? [{ value: '', label: t('prj.dashboard.own') }] : []
+  const choices = [...own, ...dashboards.map((entry) => ({ value: String(entry.id), label: entry.mine ? entry.name || t('prj.dashboard.own') : `${titled(entry)} · ${entry.ownerName}` }))]
+  const button = canEdit ? <Button variant="filled" onPress={() => open('gadget')}>{t('prj.dashboard.add')}</Button> : null
   return (
-    <Shell frame={frame} title={t('prj.nav.dashboard')} active="dashboard" back={HOME} creating={creating} onCreating={setCreating}>
-      <AppHeader title={t('prj.nav.dashboard')}>{gadgets.length > 0 ? button : null}</AppHeader>
+    <Shell frame={frame} title={titled(dashboard)} active="dashboard" back={back} creating={creating} onCreating={setCreating}>
+      <AppHeader title={choices.length > 1 ? t('prj.nav.dashboard') : titled(dashboard)}>
+        {choices.length > 1 ? <Select compact label={t('prj.nav.dashboard')} value={String(chosen ?? '')} options={choices} onChange={(id) => void visit('get', addressOf(id === '' ? null : Number(id)))} /> : null}
+        {gadgets.length > 0 ? button : null}
+        <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
+      </AppHeader>
+      {dashboard && !dashboard.mine ? <Text tone="muted">{t('prj.dashboard.foreign', { name: dashboard.ownerName })}</Text> : null}
       {gadgets.length === 0 ? <Empty icon="chart" title={t('prj.dashboard.empty')} body={t('prj.dashboard.emptyBody')}>{button}</Empty> : null}
       <Stack gap={4} columns={2}>
-        {gadgets.map((data) => <Gadget key={data.gadget.id} data={data} names={names} onRemove={() => drop(data.gadget.id)} />)}
+        {gadgets.map((data, index) => <Gadget key={data.gadget.id} data={data} names={names} place={{ first: index === 0, last: index === gadgets.length - 1 }} onAct={canEdit ? (action) => onGadget(data.gadget, action) : undefined} />)}
       </Stack>
-      {adding ? <GadgetDialog filters={frame.filters} error={error} onAdd={add} onClose={() => setAdding(false)} /> : null}
+      {opened === 'gadget' ? <GadgetDialog gadget={edited} filters={frame.filters} error={error} onSave={save} onClose={close} /> : null}
+      {opened === 'new' ? <NameDashboard error={error} onSave={(name) => change({ action: 'add', name })} onClose={close} /> : null}
+      {opened === 'rename' ? <NameDashboard dashboard={dashboard} error={error} onSave={(name) => change({ action: 'rename', id: chosen, name })} onClose={close} /> : null}
+      {opened === 'share' && chosen !== null ? <ShareWith kind="dashboard" id={chosen} title={t('prj.dashboard.shareTitle', { name: titled(dashboard) })} hint={t('prj.dashboard.shareHint')} onClose={close} /> : null}
     </Shell>
   )
 }

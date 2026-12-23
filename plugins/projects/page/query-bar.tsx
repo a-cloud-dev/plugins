@@ -3,7 +3,7 @@ import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
 import { usePlural, useText } from './model.ts'
-import { ShareFilter } from './share-filter.tsx'
+import { ShareWith } from './share-with.tsx'
 import { suggest } from './suggest.ts'
 import type { Config, FilterView, Found } from './types.ts'
 
@@ -94,7 +94,7 @@ export function QueryBar({ path, found, filters, config }: QueryBarProps) {
       {said === '' ? null : <Toast message={said} />}
       {opened === 'save' ? <NameFilter query={found.q} onDone={done} onClose={() => setOpened(null)} /> : null}
       {opened === 'rename' && saved ? <NameFilter filter={saved} query={found.q} onDone={done} onClose={() => setOpened(null)} /> : null}
-      {opened === 'share' && saved ? <ShareFilter filter={saved} onClose={() => setOpened(null)} /> : null}
+      {opened === 'share' && saved ? <ShareWith kind="filter" id={saved.id} title={t('prj.filter.shareTitle', { name: saved.name })} onClose={() => setOpened(null)} /> : null}
     </Stack>
   )
 }

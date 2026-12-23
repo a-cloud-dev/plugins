@@ -35,7 +35,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Burndown, velocity, flow, throughput | 2 | partly | right numbers, `tests/workflow.rs`; shown as tables with bars, a chart needs the core |
 | Burnup, sprint report, cycle time, time in status, workload, time tracking | 2 | partly | right numbers, `tests/workflow.rs`, B; shown as tables with bars, no control chart. The bars in a sprint count changes after the start by the name of the sprint, so renaming a running sprint loses them |
 | Epic report and version report | 1 | done | `tests/gathered.rs`, B: done and open issues, points, issues without an estimate, and the day it may be ready at the pace of the last 30 days; 64 and 30 ms with 10,000 issues |
-| Dashboard with gadgets | 2 | partly | `tests/surfaces.rs`; no sharing, few gadgets |
+| Dashboards with gadgets | 2 | done | `tests/dashboards.rs`, `tests/surfaces.rs`, B: several named dashboards, shared with people and groups (each sees only their own issues), gadgets edited and moved; list, count by one or two fields, created and resolved per week; no wallboard, no sprint gadget |
 | Notifications, reminders | 3 | done | `tests/surfaces.rs`, `agenda` |
 | Rules (automation) | 2 | done | `tests/automation.rs`, `tests/surfaces.rs`, B: created, moved, field changed, commented, every day; conditions in the search language; “otherwise”; branches to parent, subtasks and linked issues; twelve actions; words filled in; templates; on and off; log. Rules do not set off other rules. Missing: triggers for sprints and releases, web requests (waits for the http client) |
 | Workflow: statuses, allowed steps, conditions | 2 | done | `tests/workflow.rs`, B: per step who may take it, what it needs first (eleven fields, own fields, logged work, everything below done) and who gets the issue afterwards; more afterwards with rules. Missing: a picture of the workflow, one workflow per type; creating an issue directly in a status does not ask for the needed fields |
@@ -85,7 +85,7 @@ Release build of a.cloud 2f877ebd without link-time optimisation, PostgreSQL 16 
 | reports, slowest of ten kinds over 180 days: sprint report | 61 | 62 | 36 |
 | reports, slowest single call: cumulative flow | 58 | 80 | 18 |
 | settings | 40 | 43 | 5 |
-| dashboard | 65 | 65 | 5 |
+| dashboard | 68 | 76 | 4, over all 10,000 issues |
 | search | 56 | 58 | 28 |
 | directory | 34 | 38 | 4 |
 | small board | 46 | 50 | 10 |
@@ -124,7 +124,7 @@ A change of many issues is sent in portions of 25 with a progress bar, about hal
 | Screen | 1440 light | 1440 dark | 768 light | 375 light | 375 dark | Empty | Error |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Your work | yes | yes | yes | before the last changes | before the last changes | no | - |
-| Dashboard | yes | yes | yes | before the last changes | before the last changes | by test | a gadget with a wrong query, by test |
+| Dashboard | yes | yes | yes | yes | yes | by test | a gadget with a wrong query, by test |
 | Search, issue list | yes | yes | yes | yes | yes | yes | wrong query, yes |
 | Board | yes | yes | yes | no | empty only | yes | no |
 | Backlog | yes | yes | yes | yes | yes | yes | no |

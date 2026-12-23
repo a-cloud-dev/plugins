@@ -12,14 +12,9 @@ import { ProjectRoadmap } from './roadmap.tsx'
 import { Search } from './search.tsx'
 import { ProjectSettings } from './settings.tsx'
 import { YourWork } from './work.tsx'
-import { main as de } from './messages/de.ts'
-import { setup as deSetup } from './messages/deSetup.ts'
-import { tools as deTools } from './messages/deTools.ts'
-import { main as en } from './messages/en.ts'
-import { setup as enSetup } from './messages/enSetup.ts'
-import { tools as enTools } from './messages/enTools.ts'
+import { de, en } from './messages/index.ts'
 
 definePlugin({
   views: { Dashboard, Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, Search, YourWork },
-  messages: { en: { ...en, ...enSetup, ...enTools }, de: { ...de, ...deSetup, ...deTools } },
+  messages: { en, de },
 })

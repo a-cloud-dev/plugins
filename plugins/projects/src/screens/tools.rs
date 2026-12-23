@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use super::{Frame, Panel};
 use crate::access::Level;
-use crate::dashboard::GadgetData;
+use crate::dashboard::{DashboardView, GadgetData};
 use crate::issue::rows::IssueRow;
 use crate::personal::Work;
 use crate::planning::board::Roadmap;
@@ -89,6 +89,8 @@ pub struct Dashboard {
     pub frame: Frame,
     pub names: Names,
     pub gadgets: Vec<GadgetData>,
+    pub dashboards: Vec<DashboardView>,
+    pub chosen: Option<i64>,
 }
 
 #[acloud::view]

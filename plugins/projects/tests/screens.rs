@@ -146,12 +146,13 @@ fn filters_and_gadgets_belong_to_a_person() {
     w.issue("WEB", "One");
     let filter = json!({"filter": {"name": "All", "query": "project = WEB"}});
     let made = asked(&mut w, Method::Post, "/filters", filter);
-    let shares = format!("/filters/{}/shares", made["id"]);
+    let shares = format!("/shares/filter/{}", made["id"]);
     let shared = asked(&mut w, Method::Post, &shares, json!({"userId": BEN.0}));
     assert_eq!(shared[0]["name"], "Ben");
     let gadget = json!({"title": "Open", "kind": "count", "query": "", "groupBy": "status"});
-    let gadget = json!({"gadget": gadget, "back": "/dashboard"});
-    sent(&mut w, Method::Post, "/dashboard/gadgets", gadget);
+    let change = json!({"action": "addGadget", "gadget": gadget});
+    let change = json!({"change": change, "back": "/dashboard"});
+    sent(&mut w, Method::Post, "/dashboard", change);
     let (name, props) = open(&mut w, "/dashboard");
     assert_eq!(name, "Dashboard");
     assert_eq!(props["gadgets"][0]["total"], 1);

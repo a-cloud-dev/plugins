@@ -2,6 +2,16 @@
 
 Each entry says what is missing, why, and what it could look like. Until an entry arrives, Projects does without it; nothing here is built around the platform. Checked with SDK 34dc9c7 and a.cloud 2f877ebd.
 
+## First of all: room for the page
+
+The page may have 100,000 bytes when compressed. Projects has 99,400 (SDK 34dc9c7, `ui/bin/build.mjs`): about 44 KB are React and its reconciler, 12 KB the texts in both languages, 43 KB the 13 views. The texts are already stored as pairs, which saved 2.3 KB. **Every further function with a screen stops here.** In order of what helps most:
+
+| Missing | Why | Could look like |
+| --- | --- | --- |
+| React and the building blocks from the host | Every plugin carries the same 44 KB and every page loads them again. | the host gives `react`, `react/jsx-runtime` and `@a-cloud/ui`; the build marks them external |
+| Parts that load when they are opened | Settings, rules, import and board setup are a third of the code and are opened once a month. | `views: { ProjectSettings: () => import('./settings.tsx') }`, `splitting` in the build, the limit counts what the first view loads |
+| Only the language of the person | Half of the texts are never read. | `messages` as one file per language |
+
 ## Page elements
 
 | Missing | Why | Could look like |

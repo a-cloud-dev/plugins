@@ -1,6 +1,5 @@
-use acloud::directory;
 use acloud::prelude::*;
-use acloud::sharing::{self, Grantee};
+use acloud::sharing;
 
 use crate::access;
 use crate::names::Names;
@@ -25,24 +24,6 @@ pub struct FilterView {
     pub owner_id: String,
     pub owner_name: String,
     pub mine: bool,
-}
-
-#[acloud::data]
-#[serde(rename_all = "camelCase")]
-pub struct ShareInput {
-    #[serde(default)]
-    pub user_id: Option<String>,
-    #[serde(default)]
-    pub group_id: Option<String>,
-}
-
-#[acloud::data]
-#[serde(rename_all = "camelCase")]
-pub struct ShareView {
-    pub id: i64,
-    pub user_id: Option<String>,
-    pub group_id: Option<String>,
-    pub name: String,
 }
 
 fn views(found: Vec<SavedFilter>) -> Result<Vec<FilterView>> {
@@ -114,51 +95,4 @@ pub fn remove(id: i64) -> Result<()> {
     let filter = owned(id)?;
     filter.resource().unregister()?;
     SavedFilter::delete(filter.id)
-}
-
-pub fn shares(id: i64) -> Result<Vec<ShareView>> {
-    let shares = owned(id)?.resource().shares()?;
-    let wanted: Vec<Grantee> = shares.iter().map(|s| s.grantee.clone()).collect();
-    let parties = directory::lookup(&wanted)?;
-    Ok(shares
-        .into_iter()
-        .map(|share| {
-            let name = parties
-                .iter()
-                .find(|p| p.grantee() == share.grantee)
-                .map_or_else(String::new, |p| p.name.clone());
-            let (user_id, group_id) = match share.grantee {
-                Grantee::User(id) => (Some(id), None),
-                Grantee::Group(id) => (None, Some(id)),
-            };
-            ShareView {
-                id: share.id,
-                user_id,
-                group_id,
-                name,
-            }
-        })
-        .collect())
-}
-
-pub fn share(id: i64, input: ShareInput) -> Result<Vec<ShareView>> {
-    let filter = owned(id)?;
-    let grantee = access::grantee(input.user_id, input.group_id)?;
-    if directory::lookup(std::slice::from_ref(&grantee))?.is_empty() {
-        return Err(fail::invalid(
-            "This person or group does not exist.",
-            "Diese Person oder Gruppe gibt es nicht.",
-        ));
-    }
-    filter.resource().share(&grantee, &["view"])?;
-    shares(id)
-}
-
-pub fn unshare(id: i64, share: i64) -> Result<Vec<ShareView>> {
-    let filter = owned(id)?;
-    if !filter.resource().shares()?.iter().any(|s| s.id == share) {
-        return Err(fail::not_found());
-    }
-    sharing::revoke(share)?;
-    shares(id)
 }

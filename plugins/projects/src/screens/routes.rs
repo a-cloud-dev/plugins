@@ -16,8 +16,9 @@ mod pages {
     use crate::screens::bodies::*;
     use crate::screens::shown;
     use crate::screens::{CreateOptions, planning, return_to};
-    use crate::search::filters::{self, ShareInput};
+    use crate::search::filters;
     use crate::search::run;
+    use crate::shares::{self, ShareInput};
     use crate::transfer::import;
 
     #[get("/", read_only)]
@@ -71,20 +72,17 @@ mod pages {
     }
 
     #[get("/dashboard", read_only)]
-    fn show_dashboard() -> Result<Answer> {
-        once::during(shown::show_dashboard)
+    fn show_dashboard(query: Query<DashboardOpen>) -> Result<Answer> {
+        once::during(|| shown::show_dashboard(query.id))
     }
 
-    #[post("/dashboard/gadgets")]
-    fn add_gadget(input: Json<GadgetBody>) -> Result<Answer> {
-        dashboard::add(&input.gadget)?;
-        return_to(&input.back)
-    }
-
-    #[delete("/dashboard/gadgets/{id}")]
-    fn delete_gadget(id: i64, input: Json<Back>) -> Result<Answer> {
-        dashboard::remove(id)?;
-        return_to(&input.back)
+    #[post("/dashboard")]
+    fn change_dashboard(input: Json<DashboardBody>) -> Result<Answer> {
+        let DashboardBody { change, back } = input.0;
+        match dashboard::change::apply(change)? {
+            Some(id) => return_to(&format!("/dashboard?id={id}")),
+            None => return_to(&back),
+        }
     }
 
     #[post("/bulk")]
@@ -108,25 +106,25 @@ mod pages {
         Ok(done())
     }
 
-    #[get("/filters/{id}/shares", read_only)]
-    fn filter_shares(id: i64) -> Result<Answer> {
-        data(&filters::shares(id)?)
+    #[get("/shares/{kind}/{id}", read_only)]
+    fn show_shares(kind: String, id: i64) -> Result<Answer> {
+        data(&shares::list(&kind, id)?)
     }
 
-    #[get("/filters/{id}/candidates", read_only)]
-    fn filter_candidates(id: i64, query: Query<Words>) -> Result<Answer> {
-        filters::shares(id)?;
+    #[get("/shares/{kind}/{id}/candidates", read_only)]
+    fn share_candidates(kind: String, id: i64, query: Query<Words>) -> Result<Answer> {
+        shares::list(&kind, id)?;
         data(&members::everyone(&query.q)?)
     }
 
-    #[post("/filters/{id}/shares")]
-    fn share_filter(id: i64, input: Json<ShareInput>) -> Result<Answer> {
-        data(&filters::share(id, input.0)?)
+    #[post("/shares/{kind}/{id}")]
+    fn add_share(kind: String, id: i64, input: Json<ShareInput>) -> Result<Answer> {
+        data(&shares::add(&kind, id, input.0)?)
     }
 
-    #[delete("/filters/{id}/shares/{share}")]
-    fn unshare_filter(id: i64, share: i64) -> Result<Answer> {
-        data(&filters::unshare(id, share)?)
+    #[delete("/shares/{kind}/{id}/{share}")]
+    fn drop_share(kind: String, id: i64, share: i64) -> Result<Answer> {
+        data(&shares::drop(&kind, id, share)?)
     }
 
     #[post("/{project}/config")]

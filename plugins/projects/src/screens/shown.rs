@@ -128,12 +128,16 @@ pub fn show_settings(project: &str) -> Result<Answer> {
     show(&tools::settings(resolve(project)?)?)
 }
 
-pub fn show_dashboard() -> Result<Answer> {
-    let gadgets = dashboard::list()?;
+pub fn show_dashboard(wanted: Option<i64>) -> Result<Answer> {
+    let dashboards = dashboard::all()?;
+    let chosen = dashboard::chosen(&dashboards, wanted)?;
+    let gadgets = dashboard::gadgets(chosen)?;
     show(&Dashboard {
         frame: frame()?,
-        names: tools::names_of(gadgets.iter().flat_map(|g| &g.issues))?,
+        names: tools::names_of(gadgets.iter().flat_map(|g| &g.found.issues))?,
         gadgets,
+        dashboards,
+        chosen,
     })
 }
 

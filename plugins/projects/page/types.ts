@@ -151,9 +151,11 @@ export type Gathered = {
   ready: number | null
 }
 
-export type Gadget = { id: number; title: string; kind: string; query: string; groupBy: string | null }
+export type Gadget = { id: number; title: string; kind: string; query: string; groupBy: string | null; across: string | null }
 
-export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; error: string | null }
+export type DashboardView = { id: number; name: string; mine: boolean; ownerName: string }
+
+export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; buckets: { label: string; count: number }[]; columns: string[]; lines: { label: string; total: number; counts: number[] }[]; weeks: { at: number; created: number; resolved: number }[]; error: string | null }
 
 export type RuleAction = { kind: string; argument: string }
 export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }

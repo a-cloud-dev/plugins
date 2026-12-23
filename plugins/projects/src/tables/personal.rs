@@ -26,14 +26,28 @@ pub struct Reminder {
     pub due_date: String,
 }
 
+#[acloud::resource("view", "edit", "delete", "share")]
+#[derive(Table)]
+pub struct Dashboard {
+    pub id: Id,
+    #[index]
+    pub owner_id: String,
+    pub name: String,
+    pub created_at: i64,
+}
+
 #[derive(Table)]
 pub struct Gadget {
     pub id: Id,
+    #[index]
+    #[references(Dashboard, on_delete = cascade)]
+    pub dashboard_id: Option<i64>,
     pub user_id: String,
     pub title: String,
     pub kind: String,
     pub query: String,
     pub group_by: Option<String>,
+    pub across: Option<String>,
     pub position: i32,
     pub created_at: i64,
 }

@@ -1,14 +1,7 @@
 /// <reference types="vite/client" />
 import { expect, test } from 'vitest'
-import { main as deMain } from './messages/de.ts'
-import { setup as deSetup } from './messages/deSetup.ts'
-import { tools as deTools } from './messages/deTools.ts'
-import { main as enMain } from './messages/en.ts'
-import { setup as enSetup } from './messages/enSetup.ts'
-import { tools as enTools } from './messages/enTools.ts'
+import { de, en } from './messages/index.ts'
 
-const de = { ...deMain, ...deSetup, ...deTools }
-const en = { ...enMain, ...enSetup, ...enTools }
 const page: Record<string, string> = import.meta.glob(['./*.{ts,tsx}', '!./*.test.ts'], { query: '?raw', import: 'default', eager: true })
 const server: Record<string, string> = import.meta.glob('../src/issue/*.rs', { query: '?raw', import: 'default', eager: true })
 const source = Object.values(page).join('\n')

@@ -154,6 +154,35 @@ pub fn grouped(query: &str, group: &str, visible: &Visible) -> Result<Vec<(Strin
         .rows()
 }
 
+pub fn crossed(
+    query: &str,
+    (group, across): (&str, &str),
+    visible: &Visible,
+) -> Result<Vec<(String, String, i64)>> {
+    let compiled = compile::compile(&parse::parse(query)?, visible)?;
+    let Some(clause) = single(compiled.clauses, visible)? else {
+        return Ok(Vec::new());
+    };
+    acloud::db::statement(sql::CROSSED)
+        .bind(visible.parameter())
+        .bind(Json(clause.parameter()))
+        .bind(group.to_owned())
+        .bind(across.to_owned())
+        .rows()
+}
+
+pub fn flowing(query: &str, since: i64, visible: &Visible) -> Result<Vec<(i64, i64, i64)>> {
+    let compiled = compile::compile(&parse::parse(query)?, visible)?;
+    let Some(clause) = single(compiled.clauses, visible)? else {
+        return Ok(Vec::new());
+    };
+    acloud::db::statement(sql::FLOWING)
+        .bind(visible.parameter())
+        .bind(Json(clause.parameter()))
+        .bind(since)
+        .rows()
+}
+
 pub fn search(query: &str, offset: usize, limit: usize) -> Result<IssuePage> {
     let visible = Visible::load()?;
     let wanted = Wanted {

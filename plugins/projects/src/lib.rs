@@ -22,6 +22,7 @@ mod rich;
 mod rules;
 mod screens;
 mod search;
+mod shares;
 pub mod signals;
 mod source;
 pub mod tables;
