@@ -266,3 +266,18 @@ test('dates tried out in a plan stay with me until they are applied together', a
   expect(page.visits[0]).toMatchObject({ method: 'post', path: '/plan', data: { shifts: [{ id: 2, start: '2027-02-01', end: '2027-02-05' }, { id: 1, start: '2027-01-11', end: '2027-01-15' }], back: '/plan' } })
   page.close()
 })
+
+test('a narrow window shows the issues as rows of two lines, to check and to turn over', async () => {
+  const found = { q: '', offset: 50, error: null, exported: '', page: { issues: [issue(1, 10, 'maya')], total: 120 } }
+  const page = await openPage({ view: 'ProjectIssues', data: { frame, project, config, people: [], found, panel: null }, narrow: true, visit: () => ({}) })
+  expect(page.all('Table')).toHaveLength(0)
+  const row = page.all('ListItem').find((item) => item.props.id === '1')!
+  expect(row.props.description).toContain(issue(1, 10, 'maya').key)
+  await page.press(page.find('Button', 'Next'))
+  expect(page.visits.at(-1)?.path).toContain('offset=100')
+  await page.fire(page.find('List', 'Issues'), 'select', ['1'])
+  expect(page.find('List', 'Issues').props.selected).toEqual(['1'])
+  await page.press(row)
+  expect(page.visits.at(-1)?.path).toContain(issue(1, 10, 'maya').key)
+  page.close()
+})

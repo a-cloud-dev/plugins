@@ -80,12 +80,7 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
         <Icon {...typeLook(type)} label={type?.name ?? ''} />
         <Title data={data} back={back} full={full} />
         {full ? null : <Spacer />}
-        {full ? null : (
-          <>
-            <IconButton icon="open" label={t('prj.issue.openFull')} to={get(page)} />
-            {menu}
-          </>
-        )}
+        {full ? null : menu}
       </Row>
       {detail.issue.flagged || secret ? (
         <Row gap={2}>

@@ -4,8 +4,6 @@ import './overview.css'
 type Sign = 'done' | 'edit' | 'new' | 'due'
 type Data = {
   numbers: { id: string; sign: Sign; signal: string; count: number; words: string }[]
-  title: string
-  parts: { id: string; name: string; signal: string; count: number; share: string }[]
 }
 
 const SIGNS: Record<Sign, string> = {
@@ -44,19 +42,9 @@ export default function draw(surface: SurfaceArea<Data>): void {
   }
   const number = ({ id, sign, signal, count, words }: Data['numbers'][number]) =>
     press(made('button', 'number', made('span', 'sign', drawn(sign)), made('strong', '', String(count)), made('span', 'words', words)), id, signal)
-  const piece = ({ id, name, signal, count, share }: Data['parts'][number]) => {
-    const element = press(made('button', 'piece'), id, signal)
-    element.style.flex = `${count} 1 0`
-    element.title = `${name}: ${count} (${share})`
-    element.tabIndex = -1
-    element.ariaHidden = 'true'
-    return element
-  }
-  const named = ({ id, name, signal, count, share }: Data['parts'][number]) => press(made('button', 'entry', made('i', ''), name, made('span', '', `${count} · ${share}`)), id, signal)
   const show = (data: Data) => {
     const focused = (document.activeElement as HTMLElement | null)?.dataset.id
     root.replaceChildren(made('div', 'numbers', ...data.numbers.map(number)))
-    if (data.parts.length > 0) root.append(made('section', '', made('h2', '', data.title), made('div', 'bar', ...data.parts.map(piece)), made('div', 'legend', ...data.parts.map(named))))
     if (focused) [...root.querySelectorAll('button')].find((element) => element.dataset.id === focused)?.focus()
   }
   document.body.append(root)

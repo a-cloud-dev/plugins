@@ -31,7 +31,7 @@ export function Subtasks({ data, back, onSubtask }: IssueProps) {
   }
   const ends = (issue: IssueRow): Mark[] => {
     const status = config.statuses.find((entry) => entry.id === issue.statusId)
-    return [...(status ? [{ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) } as const] : []), assigneeMark(issue, t('prj.unassigned'))]
+    return [...(status ? [{ kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) } as const] : []), assigneeMark(issue, t('prj.unassigned'))]
   }
   const { act, error: refused } = useAct()
   const [moving, setMoving] = useState<IssueRow | null>(null)

@@ -47,7 +47,7 @@ function daysOf(t: Text) {
 
 export function burndownOf(points: Report['burndown'], t: Text): ChartProps {
   const remaining = { id: 'remaining', label: t('prj.report.col.remaining'), signal: 'blue' as const, values: of(points, (point) => point.remaining) }
-  return { label: t('prj.report.burndown'), kind: 'line', x: daysOf(t)(points.map(({ at }) => at)), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
+  return { label: t('prj.report.burndown'), kind: 'line', curve: 'step', x: daysOf(t)(points.map(({ at }) => at)), series: [remaining], target: { label: t('prj.report.col.ideal'), values: of(points, (point) => point.ideal) } }
 }
 
 export function stepsOf(steps: Step[], t: Text): ChartProps {
@@ -67,7 +67,7 @@ export function chartOf(kind: Kind, report: Report, t: Text): ChartProps | null 
   const words = (id: string, values: string[], notes?: string[]) => ({ kind: 'words' as const, label: t(`prj.report.first.${id}`), values, ...(notes ? { notes } : {}) })
   const makers: Partial<Record<Kind, () => ChartProps>> = {
     burndown: () => burndownOf(report.burndown, t),
-    burnup: () => ({ label, kind: 'line', x: days(report.burndown.map(({ at }) => at)), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
+    burnup: () => ({ label, kind: 'line', curve: 'step', x: days(report.burndown.map(({ at }) => at)), series: [line('done', 'green', of(report.burndown, (point) => point.done)), line('scope', 'blue', of(report.burndown, (point) => point.scope))] }),
     velocity: () => ({ label, kind: 'bar', x: words('velocity', report.velocity.map((bar) => bar.sprint)), series: [line('committed', 'gray', report.velocity.map((bar) => some(bar.committed))), line('completed', 'green', report.velocity.map((bar) => some(bar.completed)))], average: { label: t('prj.report.averageDone'), value: rounded(mean(report.velocity.map((bar) => bar.completed))) } }),
     flow: () => {
       const points = begun(report.flow)

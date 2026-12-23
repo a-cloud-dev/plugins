@@ -1,8 +1,7 @@
-import { Button, Checkbox, MultiSelectField, Popover, useCall, useEffect, useState } from '@a-cloud/ui'
+import { Button, Checkbox, MultiSelectField, Popover, useCall, useEffect, useNarrow, useState } from '@a-cloud/ui'
 import { get } from './generated.ts'
 import { PRIORITIES, useText } from './model.ts'
 import { NARROWED, readQuery, writeQuery, type Narrowed } from './narrowing.ts'
-import { isPhone } from './screen.ts'
 import type { Known } from './suggest.ts'
 import type { Config } from './types.ts'
 
@@ -44,6 +43,7 @@ function Choice({ title, options, chosen, onChange }: { title: string; options: 
 
 export function NarrowMenus(props: MenusProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const { query, onQuery } = props
   const known = useOptions(props)
   const read = readQuery(query)
@@ -57,7 +57,7 @@ export function NarrowMenus(props: MenusProps) {
   }).filter(({ options }) => options.length > 0)
   const count = parts.reduce((sum, { chosen }) => sum + chosen.length, 0)
   const clear = () => onQuery(writeQuery({ ...read, chosen: { status: [], type: [], assignee: [], priority: [], labels: [] } }))
-  if (isPhone()) {
+  if (isNarrow) {
     return (
       <Popover label={count === 0 ? t('prj.board.narrow') : t('prj.board.narrowed', { n: count })}>
         {parts.map(({ field, options, chosen, change }) => <MultiSelectField key={field} label={titles[field]} values={chosen.map(({ value }) => value)} options={options} onChange={change} />)}

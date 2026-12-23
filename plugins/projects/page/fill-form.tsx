@@ -97,7 +97,7 @@ export function FillForm({ frame, form, sent }: { frame: Frame; form: AskedForm;
                   title={entry.summary}
                   description={[entry.key, dateTime(entry.at, t)].filter(Boolean).join(' · ')}
                   to={form.inside && entry.key !== '' ? get(`/${entry.key.replace(/-\d+$/, '')}/issues/${entry.key}`) : undefined}
-                  trailing={[{ kind: 'chip', label: entry.status, signal: SIGNALS[entry.category] ?? 'gray' }]}
+                  trailing={[{ kind: 'chip', tinted: true, label: entry.status, signal: SIGNALS[entry.category] ?? 'gray' }]}
                 />
               ))}
             </List>

@@ -24,7 +24,7 @@ test('a form asks in its own words, waits for required answers and shows the own
   expect(send().props.disabled).toBe(false)
   await page.change(page.find('Select', 'Priority'), '4')
   const request = page.find('ListItem', 'Mind the step').props
-  expect([request.to, request.trailing?.[0]]).toEqual([undefined, { kind: 'chip', label: 'In Progress', signal: 'blue' }])
+  expect([request.to, request.trailing?.[0]]).toEqual([undefined, { kind: 'chip', tinted: true, label: 'In Progress', signal: 'blue' }])
   await page.fire(page.find('Form', 'Order a sign'), 'submit', null)
   expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/forms/7', data: { answers: { summary: 'Welcome', 'own:4': 'East', priority: 4 } } })
   page.close()

@@ -152,7 +152,7 @@ function Side({ entry, value, statuses }: { entry: Told; value: string | null; s
   if (entry.field === 'priority') return <Text>{spoken(entry.field, value, t) ?? value}</Text>
   if (entry.field !== 'status') return <Text>{value}</Text>
   const status = statuses.find(({ name }) => name === value)
-  return <StatusChip label={value} signal={status ? statusSignal(status, statuses) : 'gray'} />
+  return <StatusChip tinted label={value} signal={status ? statusSignal(status, statuses) : 'gray'} />
 }
 
 function Change({ entry, statuses }: { entry: Told; statuses: Status[] }) {

@@ -1,4 +1,4 @@
-import { Button, Callout, Row, Section, Stack, Tabs, Text, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Row, Section, Stack, Tabs, Text, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { Key } from './key.tsx'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
@@ -12,7 +12,6 @@ import { Worklog } from './issue-worklog.tsx'
 import type { Child } from './create-issue.tsx'
 import { useText } from './model.ts'
 import { Rich } from './rich.tsx'
-import { isPhone } from './screen.ts'
 import type { Doc, PanelData, ProjectView } from './types.ts'
 
 export type IssueProps = { data: PanelData; projects: ProjectView[]; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean; packed?: boolean }
@@ -57,7 +56,8 @@ function Description({ data, back }: IssueProps) {
 
 function Details(props: IssueProps) {
   const t = useText()
-  const [open, setOpen] = useRemember(!isPhone(), 'details-open')
+  const isNarrow = useNarrow()
+  const [open, setOpen] = useRemember(!isNarrow, 'details-open')
   return (
     <Section title={t('prj.details')} actions={[{ id: 'fold', label: t(open ? 'prj.details.hide' : 'prj.details.show') }]} onAction={() => setOpen(!open)}>
       {open ? <Fields {...props} /> : null}

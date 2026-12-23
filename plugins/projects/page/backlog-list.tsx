@@ -1,9 +1,8 @@
-import { Avatar, Button, List, ListItem, Menu, Row, Section, Spacer, Text, type ComponentProps, type Mark } from '@a-cloud/ui'
+import { Avatar, Button, List, ListItem, Menu, Row, Section, Spacer, Text, useNarrow, type ComponentProps, type Mark } from '@a-cloud/ui'
 import { atEnd, epicOf, filled, gap, inPlace, padded, pointsOf, type Columns } from './columns.ts'
 import { sharesOf } from './list-columns.ts'
 import { assigneeMark, dayOf, stateMarks, parentMark, shortDate, statusSignal, typeMark, unusualPriority, usePlural, useText } from './model.ts'
 import { sharesOfTypes, type Advice } from './sprint-advice.ts'
-import { isPhone } from './screen.ts'
 import type { Asked } from './sprint-dialog.tsx'
 import type { Config, IssueRow, Sprint } from './types.ts'
 
@@ -42,19 +41,20 @@ type LineProps = Pick<StretchProps, 'config' | 'selected' | 'columns' | 'onOpen'
 
 function useMarks({ issue, config, columns, selected }: LineProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const status = config.statuses.find((entry) => entry.id === issue.statusId)
   const type = typeMark(config.types.find((entry) => entry.id === issue.typeId))
   const person = assigneeMark(issue, t('prj.unassigned'))
   const signs = [...stateMarks(issue, t), ...unusualPriority(issue.priority, t)]
   const points: Mark = { kind: 'text', text: atEnd(pointsOf(issue), columns.points), tone: 'muted' }
-  if (isPhone()) return { leading: [type], trailing: [...signs, points, person], description: [issue.key, status?.name].filter(Boolean).join(' · ') }
+  if (isNarrow) return { leading: [type], trailing: [...signs, points, person], description: [issue.key, status?.name].filter(Boolean).join(' · ') }
   const parent = parentMark(issue)
   const epic = parent?.kind === 'tag' ? padded({ ...parent, label: epicOf(issue) }, columns.epic) : gap(columns.epic)
   const leading: Mark[] = [type, { kind: 'text', text: filled(issue.key, columns.key), tone: 'muted' }]
   const trailing: Mark[] = [
     ...(selected === undefined ? epic : []),
     ...inPlace(signs, columns.signs),
-    ...(status ? padded({ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []),
+    ...(status ? padded({ kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, config.statuses) }, columns.status) : []),
     points,
     person,
   ]
@@ -114,7 +114,7 @@ export function Stretch(props: StretchProps) {
   const { sprint, issues, canEdit, canManage, checked, more, onAsk } = props
   const hint = useHeadline(props)
   const kinds = sprint?.state === 'planned' ? sharesOfTypes(issues, props.config.types) : ''
-  const phone = isPhone()
+  const phone = useNarrow()
   const title = sprint?.name ?? t('prj.backlog.title')
   const here = new Set(issues.map((issue) => issue.id))
   const turn = sprint?.state === 'active' ? 'complete' : 'start'

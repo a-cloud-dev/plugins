@@ -1,4 +1,4 @@
-import { Button, Callout, Empty, Menu, Section, Select, Stack, Toast, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Empty, Menu, Section, Select, Stack, Toast, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { BulkBar } from './bulk-bar.tsx'
@@ -15,7 +15,6 @@ import { ROLE, useText } from './model.ts'
 import { Pager, paging } from './pager.tsx'
 import { Panel } from './panel.tsx'
 import { QueryBar } from './query-bar.tsx'
-import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { orderOf, ordered } from './suggest.ts'
 import type { Config, Found, Frame, IssueRow, PanelData, Person, ProjectView } from './types.ts'
@@ -28,6 +27,7 @@ type ToolsProps = { group: GroupId; onGroup: (group: GroupId) => void; columns: 
 
 function Tools({ group, onGroup, columns, onColumns, query, onOrder, typing, onTyping }: ToolsProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const order = orderOf(query)
   const orders = ORDERS.some((entry) => entry.toLowerCase() === order.toLowerCase()) ? ORDERS : [...ORDERS, order]
   const chosen = orders.find((entry) => entry.toLowerCase() === order.toLowerCase()) ?? ''
@@ -37,7 +37,7 @@ function Tools({ group, onGroup, columns, onColumns, query, onOrder, typing, onT
     <>
       <Select compact label={t('prj.board.group')} value={group} options={GROUPS.map((id) => ({ value: id, label: t(`prj.group.${id}`) }))} onChange={(next) => onGroup(next as GroupId)} />
       <Select compact label={t('prj.list.order')} value={chosen} options={orders.map((entry) => ({ value: entry, label: label(entry) }))} onChange={onOrder} />
-      {isPhone() ? null : <Menu label={t('prj.list.columns')} items={COLUMNS.map((id) => ({ id, label: t(`prj.col.${id}`), checked: columns.includes(id) }))} onChoose={toggle} />}
+      {isNarrow ? null : <Menu label={t('prj.list.columns')} items={COLUMNS.map((id) => ({ id, label: t(`prj.col.${id}`), checked: columns.includes(id) }))} onChoose={toggle} />}
       {onTyping ? <ToggleChip label={t('prj.list.typing')} pressed={typing} onChange={onTyping} /> : null}
     </>
   )
@@ -45,6 +45,7 @@ function Tools({ group, onGroup, columns, onColumns, query, onOrder, typing, onT
 
 export function ProjectIssues({ frame, project, config, people, found, panel }: ProjectIssuesProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const visit = useTurn()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
   const [importing, setImporting] = useState(false)
@@ -93,7 +94,7 @@ export function ProjectIssues({ frame, project, config, people, found, panel }: 
         <QueryBar path={path} found={found} filters={frame.filters} project={project.key} config={config} onImport={canEdit ? () => setImporting(true) : undefined}>
           <Tools
           typing={typing}
-          onTyping={canEdit && !isPhone() ? setTyping : undefined}
+          onTyping={canEdit && !isNarrow ? setTyping : undefined}
           group={group as GroupId}
           onGroup={setGroup}
           columns={columns}

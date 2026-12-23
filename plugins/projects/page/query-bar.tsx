@@ -1,4 +1,4 @@
-import { Button, FileLink, Menu, Row, SearchField, Spacer, Stack, Text, Toast, useCall, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Button, FileLink, Menu, Row, SearchField, Spacer, Stack, Text, Toast, useCall, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { AskName } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
@@ -7,7 +7,6 @@ import { usePlural, useText } from './model.ts'
 import { NarrowMenus } from './narrow-menus.tsx'
 import { isWritten, readQuery, writeQuery } from './narrowing.ts'
 import { useKnown } from './picks.ts'
-import { isPhone } from './screen.ts'
 import { ShareWith } from './share-with.tsx'
 import { starters, suggest, type Suggestion } from './suggest.ts'
 import type { Config, FilterView, Found } from './types.ts'
@@ -37,6 +36,7 @@ const MOST_EXPORTED = 5000
 
 export function QueryBar({ path, found, filters, project = '', config, onImport, children }: QueryBarProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const plural = usePlural()
   const visit = useTurn()
   const call = useCall()
@@ -95,16 +95,16 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   const canSave = found.q !== '' && !saved && found.error === null
   return (
     <Stack gap={2}>
-      <Row gap={2} wrap={!isPhone()}>
+      <Row gap={2} wrap={!isNarrow}>
         <SearchField key={taken} wide={isQuery} autoFocus={taken > 0} label={t('prj.query.label')} placeholder={t(isQuery ? 'prj.query.placeholder' : 'prj.nav.search')} value={text} onChange={type} onSubmit={submit} />
         <NarrowMenus query={found.q} project={project} config={config} onQuery={(next) => void load(next)} />
-        {isPhone() ? null : <Spacer />}
+        {isNarrow ? null : <Spacer />}
         {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}
         <Menu label={t('prj.more')} icon="more" items={items} onChoose={(id) => void choose(id)} />
       </Row>
       <Row gap={2} wrap>
         {found.error === null ? <Text tone="muted">{plural('prj.query.results', found.page.total)}</Text> : null}
-        {found.q === '' && !isPhone() ? starters(t).map((hint) => <Button key={hint.text} variant="text" onPress={() => void load(hint.text.trim())}>{hint.label}</Button>) : null}
+        {found.q === '' && !isNarrow ? starters(t).map((hint) => <Button key={hint.text} variant="text" onPress={() => void load(hint.text.trim())}>{hint.label}</Button>) : null}
         <Spacer />
         {children}
       </Row>

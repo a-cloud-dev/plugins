@@ -71,7 +71,7 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     points: () => (issue.points === null ? '' : String(issue.points)),
     due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', ...dueSignal(issue) }),
     updated: () => dateOf(dayOf(issue.updatedAt), t),
-    status: () => (status ? { kind: 'chip', label: status.name, signal: statusSignal(status, names.statuses) } : ''),
+    status: () => (status ? { kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
   const typed = (column: string): Cell => ({ text: writtenIn(issue, column), edit: true })

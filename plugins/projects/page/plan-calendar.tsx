@@ -1,4 +1,4 @@
-import { Button, Callout, Row, SearchField, Spacer, Stack, Text, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Row, SearchField, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { Agenda } from './calendar-agenda.tsx'
 import { monthBeside, type Dated } from './calendar-days.ts'
@@ -9,7 +9,6 @@ import { patch } from './generated.ts'
 import { ROLE, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
-import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import type { CalendarData, Config, Frame, IssueRow, PanelData, ProjectView, SavedPlan } from './types.ts'
 
@@ -25,6 +24,7 @@ type PlanCalendarProps = { frame: Frame; projects: number[]; asked: string; plan
 
 export function PlanCalendar({ frame, projects, asked, plans, config, calendar, panel }: PlanCalendarProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -59,7 +59,7 @@ export function PlanCalendar({ frame, projects, asked, plans, config, calendar, 
         </Row>
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {calendar.cut ? <Text tone="muted">{t('prj.plan.cut', { n: calendar.issues.length })}</Text> : null}
-        {isPhone() ? <Agenda calendar={shown} config={config} issues={issues} open={address} /> : <Month calendar={shown} config={config} issues={issues} starts={MONDAY} selected={selected} canEdit={held.some((project) => project.role >= ROLE.member)} mayMove={mayMove} onOpen={open} onMove={move} onDate={go} />}
+        {isNarrow ? <Agenda calendar={shown} config={config} issues={issues} open={address} /> : <Month calendar={shown} config={config} issues={issues} starts={MONDAY} selected={selected} canEdit={held.some((project) => project.role >= ROLE.member)} mayMove={mayMove} onOpen={open} onMove={move} onDate={go} />}
       </Stack>
       <Cursor keys={issues.map((issue) => issue.key)} selected={selected} onOpen={open} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={address('')} onSubtask={setCreating} /> : null}

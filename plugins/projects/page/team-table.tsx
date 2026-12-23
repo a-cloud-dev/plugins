@@ -1,6 +1,5 @@
-import { List, ListItem, Section, Table, type ComponentProps } from '@a-cloud/ui'
+import { List, ListItem, Section, Table, useNarrow, type ComponentProps } from '@a-cloud/ui'
 import { shortDate, useText } from './model.ts'
-import { isPhone } from './screen.ts'
 import type { Load } from './team-load.ts'
 import type { PlanData, Team } from './types.ts'
 
@@ -17,6 +16,7 @@ const namesOf = (team: Team) => team.people.map((person) => person.name).filter(
 
 export function LoadTable({ plan, loads, weeks, onOpen, onAdd }: LoadProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const words = (points: number, pace: number | null) => (points < LITTLE || pace === null ? plain(points) : t('prj.team.of', { points: plain(points), pace: plain(pace) }))
   const isOver = (points: number, pace: number | null) => pace !== null && points > pace + LITTLE
   const cell = (points: number, pace: number | null): Cell => (isOver(points, pace) ? { kind: 'chip', label: words(points, pace), signal: 'red' } : words(points, pace))
@@ -41,7 +41,7 @@ export function LoadTable({ plan, loads, weeks, onOpen, onAdd }: LoadProps) {
   ]
   return (
     <Section title={t('prj.team.load')} hint={t('prj.team.hint')} actions={[{ id: 'new', label: t('prj.team.new') }]} onAction={onAdd}>
-      {isPhone() ? (
+      {isNarrow ? (
         <List label={t('prj.team.load')}>
           {plan.teams.map((team) => <ListItem key={team.id} title={team.name} description={told(team)} trailing={isFull(team) ? [{ kind: 'chip', label: t('prj.team.full'), signal: 'red' }] : []} onPress={() => press(String(team.id))} />)}
         </List>

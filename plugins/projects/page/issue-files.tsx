@@ -1,10 +1,9 @@
-import { Button, FileField, FileLink, FilePicker, Form, IconButton, Image, Row, Select, Stack, Text, useRemember, useState } from '@a-cloud/ui'
+import { Button, FileField, FileLink, FilePicker, Form, IconButton, Image, Row, Select, Stack, Text, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { packAddress } from './address.ts'
 import { post, remove } from './generated.ts'
 import type { PartProps } from './issue.tsx'
 import { dateTime, useText } from './model.ts'
-import { isPhone } from './screen.ts'
 import type { Detail } from './types.ts'
 
 type Attached = Detail['attachments'][number]
@@ -53,12 +52,13 @@ function File({ file, tile, onRemove }: { file: Attached; tile: boolean; onRemov
 
 export function Files({ data, back, full, packed = false, adding, onAdding }: PartProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const { act, error } = useAct()
   const visit = useTurn()
   const [chosen, setChosen] = useState<string[]>([])
   const [failed, setFailed] = useState('')
   const [picking, setPicking] = useState(false)
-  const [look, setLook] = useRemember(isPhone() ? 'list' : 'strip', 'files-look')
+  const [look, setLook] = useRemember(isNarrow ? 'list' : 'strip', 'files-look')
   const [order, setOrder] = useRemember('added', 'files-order')
   const { detail } = data
   const close = () => {

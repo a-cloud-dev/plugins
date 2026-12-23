@@ -1,4 +1,4 @@
-import { Menu, Select, useState } from '@a-cloud/ui'
+import { Menu, Select, useNarrow, useState } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { boardAddress } from './address.ts'
 import type { Group } from './board-lanes.ts'
@@ -6,7 +6,6 @@ import { NewBoard } from './board-new.tsx'
 import { CompleteSprint, daysLeft, mayComplete, SprintState } from './board-sprint.tsx'
 import { get } from './generated.ts'
 import { ROLE, useText } from './model.ts'
-import { isPhone } from './screen.ts'
 import type { BoardData, BoardRef, Config, ProjectView, Sprint } from './types.ts'
 
 export const ALL = 'all'
@@ -30,11 +29,12 @@ const optional = <T,>(shown: boolean, items: T[]): T[] => (shown ? items : [])
 
 export function BoardTools(props: ToolsProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const visit = useTurn()
   const [adding, setAdding] = useState(false)
   const [completing, setCompleting] = useState(false)
   const { project, config, boards, board, back, target, chosen, onSprint, groups, grouping, onGroup, tight } = props
-  const phone = tight || isPhone()
+  const phone = tight || isNarrow
   const sprints = board.sprints.length > 1 ? [{ value: ALL, label: t('prj.board.allSprints') }, ...board.sprints.map((entry) => ({ value: String(entry.id), label: entry.name }))] : []
   const lanes = groups.map((value) => ({ value, label: t(`prj.group.${value}`) }))
   const left = target ? daysLeft(target, t) : ''

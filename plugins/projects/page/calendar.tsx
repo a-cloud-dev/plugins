@@ -1,4 +1,4 @@
-import { Button, Callout, Menu, Row, SearchField, Select, Spacer, Stack, Text, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Menu, Row, SearchField, Select, Spacer, Stack, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import { optionsOf, quickly } from './board-choice.ts'
 import { BoardFilter, useChoice } from './board-filter.tsx'
@@ -13,7 +13,6 @@ import { ProjectHeader } from './header.tsx'
 import { addDays, dateOf, dayOf, ROLE, shortDate, useText, weekday } from './model.ts'
 import { Panel } from './panel.tsx'
 import { QuickLine } from './quick-line.tsx'
-import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import type { CalendarData, Config, Frame, IssueRow, PanelData, ProjectView } from './types.ts'
 
@@ -72,7 +71,7 @@ export function ProjectCalendar({ frame, project, config, calendar, panel }: Pro
   const undated = quickly(calendar.undated, config.types, text, choice)
   const days = weekOf(day, starts)
   const step = (by: number) => go({ day: view === 'week' ? addDays(day, by * 7) : monthBeside(day, by) })
-  const small = isPhone()
+  const small = useNarrow()
   const wait = (on: boolean) => {
     setWaits(on)
     if (view === 'month') go({ view: 'week' })

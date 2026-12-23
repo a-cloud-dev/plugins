@@ -1,4 +1,4 @@
-import { Chart, List, ListItem, Section, Stack, Surface, Text, useState, type Mark, type Signal } from '@a-cloud/ui'
+import { Chart, List, ListItem, Section, Stack, Surface, Text, useNarrow, useState, type Mark, type Signal } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { issueAddress, listAddress } from './address.ts'
 import type { IssueRequest } from './create-issue.tsx'
@@ -6,7 +6,6 @@ import { get } from './generated.ts'
 import { ProjectHeader } from './header.tsx'
 import { Changes } from './changes.tsx'
 import { priorityMark, PRIORITIES, ROLE, statusSignal, typeMark, usePlural, useText } from './model.ts'
-import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { fits, isNarrowed, narrowedQuery, NONE, SummaryFilter } from './summary-filter.tsx'
 import type { Config, Frame, OverviewData, ProjectView, WebLink } from './types.ts'
@@ -50,19 +49,28 @@ function Bars({ title, hint, lines, onOpen }: { title: string; hint?: string; li
   )
 }
 
-const HEIGHT = { phone: 420, wide: 210 }
+const HEIGHT = { phone: 240, wide: 80 }
+
+function Ring({ title, lines, onOpen }: { title: string; lines: Line[]; onOpen: (q: string) => void }) {
+  const t = useText()
+  if (lines.length === 0) return <Shares title={title} lines={lines} onOpen={onOpen} />
+  const series = [{ id: 'issues', label: t('prj.tab.issues'), values: lines.map((line) => line.count) }]
+  return (
+    <Section title={title}>
+      <Chart label={title} kind="ring" x={{ kind: 'words', label: t('prj.field.status'), values: lines.map((line) => line.title), signals: lines.map((line) => line.signal ?? 'gray') }} series={series} onPress={({ at }) => { if (lines[at]) onOpen(lines[at].q) }} />
+    </Section>
+  )
+}
 
 type Counts = Record<(typeof COUNTS)[number]['id'], number>
 
-function Overview({ counts, statuses, onOpen }: { counts: Counts; statuses: Line[]; onOpen: (q: string) => void }) {
+function Overview({ counts, onOpen }: { counts: Counts; onOpen: (q: string) => void }) {
   const t = useText()
-  const [height, setHeight] = useState(isPhone() ? HEIGHT.phone : HEIGHT.wide)
-  const all = statuses.reduce((sum, line) => sum + line.count, 0)
-  const queries = new Map<string, string>([...COUNTS.map(({ id, q }) => [id, q] as const), ...statuses.map((line) => [line.key, line.q] as const)])
+  const isNarrow = useNarrow()
+  const [height, setHeight] = useState(isNarrow ? HEIGHT.phone : HEIGHT.wide)
+  const queries = new Map<string, string>(COUNTS.map(({ id, q }) => [id, q]))
   const data = {
     numbers: COUNTS.map(({ id, sign, signal }) => ({ id, sign, signal, count: counts[id], words: t(`prj.summary.${id}`) })),
-    title: t('prj.summary.statuses'),
-    parts: statuses.map(({ key, title, signal = 'gray', count }) => ({ id: key, name: title, signal, count, share: `${Math.round((count / Math.max(1, all)) * 100)} %` })),
   }
   const heard = ({ type, data: value }: { type: string; data: unknown }) => {
     if (type === 'height' && typeof value === 'number') setHeight(Math.min(4000, Math.max(80, value)))
@@ -142,9 +150,10 @@ export function ProjectSummary({ frame, project, config, overview, shortcuts = [
       <ProjectHeader project={project} active="summary" back={back} />
       <Stack gap={4}>
         <SummaryFilter cells={overview.cells} types={config.types} chosen={chosen} labels={{ all: overview.labels, chosen: labels }} onChange={setChosen} onLabels={(words) => void visit('get', get(addressOf(words)))} />
-        <Overview counts={counts} statuses={statuses} onOpen={list} />
+        <Overview counts={counts} onOpen={list} />
         <Stack gap={4} columns={2}>
           <Stack gap={4}>
+            <Ring title={t('prj.summary.statuses')} lines={statuses} onOpen={list} />
             <Shares title={t('prj.summary.people')} hint={t('prj.report.loads.hint')} lines={people} onOpen={list} />
             <Bars title={t('prj.summary.priorities')} hint={t('prj.summary.openOnly')} lines={priorities} onOpen={list} />
           </Stack>

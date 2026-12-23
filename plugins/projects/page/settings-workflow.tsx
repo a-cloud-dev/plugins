@@ -1,10 +1,9 @@
-import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { statusSignal, typeMark, useText } from './model.ts'
 import { CATEGORIES, Diagram } from './settings-diagram.tsx'
 import { AddName } from './settings-parts.tsx'
 import { Steps } from './settings-steps.tsx'
 import type { SettingsProps } from './settings.tsx'
-import { isPhone } from './screen.ts'
 import type { Column } from './types.ts'
 
 const MOST_COLUMNS = 20
@@ -54,7 +53,8 @@ type TransitionsProps = Pick<SettingsProps, 'config' | 'change' | 'drawing'> & {
 
 function Transitions({ config, change, drawing, typeId, onOpen }: TransitionsProps) {
   const t = useText()
-  const [drawn, setDrawn] = useRemember(!isPhone(), 'workflow.drawn')
+  const isNarrow = useNarrow()
+  const [drawn, setDrawn] = useRemember(!isNarrow, 'workflow.drawn')
   const ways = config.transitions.filter((transition) => transition.typeId === typeId)
   const rows = [{ id: null, name: t('prj.settings.anyStatus') }, ...config.statuses]
   const targets = (from: number | null) => ways.filter((transition) => transition.fromStatusId === from).map((transition) => String(transition.toStatusId))

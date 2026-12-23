@@ -1,4 +1,4 @@
-import { Board, Button, Callout, Empty, Row, SearchField, Spacer, Text, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
+import { Board, Button, Callout, Empty, Row, SearchField, Spacer, Text, useNarrow, useRemember, useState, type ComponentProps } from '@a-cloud/ui'
 import { Key } from './key.tsx'
 import { boardAddress } from './address.ts'
 import { boardLanes, GROUPS } from './board-lanes.ts'
@@ -12,7 +12,6 @@ import { useQuickIssue } from './quick-line.tsx'
 import { ProjectHeader } from './header.tsx'
 import { Panel } from './panel.tsx'
 import { ROLE, useText } from './model.ts'
-import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import { useAct, useTurn } from './act.ts'
 import type { BoardData, BoardRef, Config, Frame, PanelData, ProjectView } from './types.ts'
@@ -25,6 +24,7 @@ type Move = Parameters<NonNullable<ComponentProps<'Board'>['onMove']>>[0]
 
 export function ProjectBoard({ frame, project, config, boards, board, quick, only, panel }: BoardProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const visit = useTurn()
   const { act, error } = useAct()
   const { setup } = board
@@ -69,10 +69,10 @@ export function ProjectBoard({ frame, project, config, boards, board, quick, onl
   return (
     <Shell frame={frame} title={project.name} active="board" back={back} current={project} creating={creating} onCreating={setCreating}>
       <ProjectHeader project={project} active="board" back={back} />
-      <Row gap={2} wrap={!isPhone()}>
+      <Row gap={2} wrap={!isNarrow}>
         <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={setText} />
         <BoardFilter options={optionsOf(board.issues, types)} choice={choice} me={frame.me} onChange={choose} ready={setup.settings.quickFilters.map((filter) => filter.name)} quick={quick} onQuick={narrow} />
-        {isPhone() ? null : <Spacer />}
+        {isNarrow ? null : <Spacer />}
         <BoardTools project={project} config={config} boards={boards} board={board} back={back} target={target} chosen={sprint ? chosen : ALL} onSprint={setChosen} groups={groups} grouping={grouping} onGroup={setGroup} tight={selected !== undefined} />
       </Row>
       {error || refused ? <Callout tone="danger">{error || refused}</Callout> : null}

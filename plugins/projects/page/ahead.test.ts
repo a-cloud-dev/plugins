@@ -30,13 +30,11 @@ test('the time sheet hides an empty weekend and is filled by typing into its day
 })
 
 test('on a phone a pressed issue opens a line with its days', async () => {
-  vi.stubGlobal('navigator', { userAgent: 'Mobile' })
-  const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null } })
+  const page = await openPage({ view: 'Timesheet', data: { frame, sheet, exported: false, panel: null }, narrow: true })
   await page.fire(page.find('Table', 'Time sheet'), 'press', 'WEB-1')
   await page.fire(page.all('TextField').find((field) => String(field.props.label).includes('Tue'))!, 'commit', '45m')
   expect(page.visits.at(-1)).toEqual({ method: 'post', path: '/timesheet', data: { issue: 'WEB-1', entry: { minutes: 45, workedOn: '2026-03-03', note: '' }, back: '/timesheet?week=2026-03-02' } })
   page.close()
-  vi.unstubAllGlobals()
 })
 
 test('an update to a goal sends its state with the note', async () => {

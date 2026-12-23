@@ -1,4 +1,4 @@
-import { Button, Callout, FileLink, Menu, Row, Select, Spacer, Stack, Table, Text, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, FileLink, Menu, Row, Select, Spacer, Stack, Table, Text, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { DayLine } from './day-line.tsx'
@@ -6,7 +6,6 @@ import { get, post, put } from './generated.ts'
 import { TimeDialog, type TimeEntry } from './issue-worklog.tsx'
 import { addDays, dateOf, dayOf, minutesText, parseMinutes, shortDate, useText, weekday } from './model.ts'
 import { Panel } from './panel.tsx'
-import { isPhone } from './screen.ts'
 import { Shell } from './shell.tsx'
 import type { Frame, PanelData, SheetData } from './types.ts'
 
@@ -35,6 +34,7 @@ type TimesheetProps = { frame: Frame; sheet: SheetData; exported: boolean; panel
 
 export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const t = useText()
+  const isNarrow = useNarrow()
   const visit = useTurn()
   const { act, error } = useAct()
   const [creating, setCreating] = useState<IssueRequest | null>(null)
@@ -51,7 +51,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const dates = Array.from({ length: DAYS }, (_, day) => addDays(sheet.from, day))
   const shown = dates.map((_, day) => day).filter((day) => day < WORKDAYS || weekend || (sheet.days[day] ?? 0) > 0)
   const isMine = person === ''
-  const mayType = isMine && !isPhone()
+  const mayType = isMine && !isNarrow
   const picked = sheet.lines.find((line) => line.key !== '' && line.key === typing)
   const isNow = dates.includes(dayOf(Date.now() / 1000))
   const people = [
@@ -66,7 +66,7 @@ export function Timesheet({ frame, sheet, exported, panel }: TimesheetProps) {
   const sums = { id: 'sum', cells: [named(t('prj.time.total'), total(sheet.days)), ...shown.map((day) => cell(sheet.days[day] ?? 0)), ...atEnd(total(sheet.days))] }
   const open = (id: string) => {
     if (id === 'sum') return
-    if (isMine && isPhone()) return setTyping(id)
+    if (isMine && isNarrow) return setTyping(id)
     go(sheet.everyone ? { person: id === frame.me ? '' : id } : { issue: id })
   }
   const type = ({ row, column, text }: { row: string; column: string; text: string }) => {

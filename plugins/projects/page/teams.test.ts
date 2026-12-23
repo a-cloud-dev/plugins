@@ -1,5 +1,5 @@
 import { openPage } from '@a-cloud/ui/testing'
-import { expect, test, vi } from 'vitest'
+import { expect, test } from 'vitest'
 import './index.tsx'
 import { frame, panel, picks } from './samples.ts'
 import { proposed } from './schedule.ts'
@@ -30,7 +30,7 @@ test('suggested dates let teams work side by side, each at its own pace', () => 
 })
 
 const planOf = (teams: Team[]) => ({ projects: [1], roadmap: roadmap([bar(1, { startDate: '2030-01-07', dueDate: '2030-01-08' })]), sprints: [], people: [], scenarios: [], paces, teams })
-const open = (teams: Team[]) => openPage({ view: 'PlanTeams', data: { frame, plan: planOf(teams), asked: '', plans: [], people: [{ id: 'jonas', name: 'Jonas' }], panel: null }, visit: () => ({}) })
+const open = (teams: Team[], narrow = false) => openPage({ view: 'PlanTeams', data: { frame, plan: planOf(teams), asked: '', plans: [], people: [{ id: 'jonas', name: 'Jonas' }], panel: null }, narrow, visit: () => ({}) })
 
 test('a team is made on the empty page and changed from its row', async () => {
   const empty = await open([])
@@ -50,9 +50,7 @@ test('a team is made on the empty page and changed from its row', async () => {
 })
 
 test('a phone gets a line for each team instead of a wide table', async () => {
-  vi.stubGlobal('navigator', { userAgent: 'Mobile Mobi' })
-  const page = await open([crew])
-  vi.unstubAllGlobals()
+  const page = await open([crew], true)
   expect(page.all('Table')).toHaveLength(0)
   expect(page.all('ListItem').map((item) => item.props.title)).toContain('Harbour crew')
 })

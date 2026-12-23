@@ -1,9 +1,8 @@
-import { Popover, Row, SearchField, Select, Spacer, ToggleChip, useEffect, useRemember } from '@a-cloud/ui'
+import { Popover, Row, SearchField, Select, Spacer, ToggleChip, useEffect, useNarrow, useRemember } from '@a-cloud/ui'
 import { useTurn } from './act.ts'
 import { backlogAddress } from './address.ts'
 import { choiceOf, quickly } from './board-choice.ts'
 import { useText } from './model.ts'
-import { isPhone } from './screen.ts'
 import type { BacklogData, Config, ProjectView } from './types.ts'
 
 export const NO_EPIC = 'none'
@@ -13,7 +12,7 @@ type FilterProps = { epics: BacklogData['epics']; epicsShown: boolean; onEpics: 
 
 export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine, epic, onEpic, version, onVersion, versions }: FilterProps) {
   const t = useText()
-  const phone = isPhone()
+  const phone = useNarrow()
   const search = <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={onText} />
   const chosen = epic === '' || epicsShown ? null : <ToggleChip label={(epic === NO_EPIC ? t('prj.group.noEpic') : (epics.find((entry) => String(entry.id) === epic)?.summary ?? t('prj.backlog.epics'))).slice(0, 60)} pressed onChange={() => onEpic('')} />
   const chips = (

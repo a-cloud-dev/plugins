@@ -1,5 +1,6 @@
-import { Table, type ComponentProps } from '@a-cloud/ui'
+import { Table, useNarrow, type ComponentProps } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
+import { IssueLines } from './issue-lines.tsx'
 import { cellsOf, columnsOf } from './list-columns.ts'
 import { useText } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
@@ -20,6 +21,8 @@ type IssueTableProps = Pick<TableProps, 'sort' | 'onSort' | 'page' | 'onPage' | 
 
 export function IssueTable({ label, issues, names, columns, checked = [], onCheck, onOpen, open, onType, ...rest }: IssueTableProps) {
   const t = useText()
+  const isNarrow = useNarrow()
+  if (isNarrow && onType === undefined) return <IssueLines {...{ label, issues, names, checked, onCheck, onOpen, open }} page={rest.page} onPage={rest.onPage} empty={rest.empty} />
   const find = (id: string) => issues.find((issue) => String(issue.id) === id)
   const rows = issues.map((issue) => ({
     id: String(issue.id),

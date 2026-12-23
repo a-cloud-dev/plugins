@@ -1,7 +1,6 @@
-import { Button, MultiSelectField, Popover, Row, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, MultiSelectField, Popover, Row, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { choiceOf, countOf, writtenOf, type Choice, type Options } from './board-choice.ts'
 import { useText } from './model.ts'
-import { isPhone } from './screen.ts'
 
 const FACES = 6
 const MOST_OPTIONS = 500
@@ -25,7 +24,7 @@ type BoardFilterProps = { options: Options; choice: Choice; me: string; onChange
 
 export function BoardFilter({ options, choice, me, onChange, ready = [], quick = [], onQuick }: BoardFilterProps) {
   const t = useText()
-  const phone = isPhone()
+  const phone = useNarrow()
   const flip = (person: string, on: boolean) => onChange({ ...choice, people: on ? [...choice.people, person] : choice.people.filter((entry) => entry !== person) })
   const others = options.people.filter((person) => person.value !== me && person.value !== '')
   const faces = phone ? [] : others.slice(0, FACES)
