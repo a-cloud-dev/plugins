@@ -168,12 +168,6 @@ export const issue: Texts = {
   label: {
     new: ['New label…', 'Neues Label …'],
   },
-  kind: {
-    bugs: ['Bug tracking', 'Fehlerverfolgung'],
-    kanban: ['Kanban', 'Kanban'],
-    scrum: ['Scrum', 'Scrum'],
-    tasks: ['Simple tasks', 'Einfache Aufgaben'],
-  },
   level: {
     '0': ['Epic level', 'Epic-Ebene'],
     '1': ['Standard level', 'Standard-Ebene'],

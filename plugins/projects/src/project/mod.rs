@@ -11,6 +11,7 @@ pub mod members;
 pub mod rights;
 pub mod sharing;
 pub mod statuses;
+pub mod templates;
 pub mod workdays;
 pub mod workflow;
 
@@ -41,6 +42,8 @@ pub struct CreateProject {
     pub examples: bool,
     #[serde(default)]
     pub like: Option<String>,
+    #[serde(default)]
+    pub language: Option<String>,
 }
 
 #[acloud::data]
@@ -93,12 +96,6 @@ fn next_color() -> Result<String> {
 }
 
 fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
-    if !defaults::NAMES.contains(&input.kind.as_str()) {
-        return Err(fail::invalid(
-            "Choose scrum, kanban, bugs or tasks.",
-            "Bitte Scrum, Kanban, Fehler oder Aufgaben wählen.",
-        ));
-    }
     Ok(NewProject {
         key: key_of(&input.key.trim().to_uppercase())?,
         name: input::name(&input.name, 80)?,
@@ -127,8 +124,11 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
 pub fn create(input: CreateProject) -> Result<Project> {
     let creator = access::person();
     let like = input.like.clone().filter(|key| !key.is_empty());
-    let with_examples = like.is_none() && input.examples && defaults::has_examples(&input.kind);
-    let template = input.kind.clone();
+    let with_examples = like.is_none() && input.examples;
+    let template = templates::of(&input.kind).ok_or_else(|| {
+        fail::invalid("There is no such template.", "Diese Vorlage gibt es nicht.")
+    })?;
+    let tongue = fail::Tongue::of(input.language.as_deref());
     let new = checked(input, &creator)?;
     let lead = new.lead_id.clone().unwrap_or_else(|| creator.clone());
     let project = fail::named(
@@ -141,12 +141,15 @@ pub fn create(input: CreateProject) -> Result<Project> {
         members.push((Grantee::User(lead), ALL));
     }
     project.resource().register_shared(&members)?;
-    defaults::seed(&project, &template)?;
+    defaults::seed(&project, tongue, template)?;
     if let Some(key) = like {
         sharing::begin(&project, directory::resolve(&key)?)?;
     }
     if with_examples {
-        examples::fill(&project)?;
+        match template.examples.is_empty() {
+            true => examples::fill(&project, tongue)?,
+            false => defaults::examples(project.id.get(), tongue, template)?,
+        }
     }
     Ok(project)
 }

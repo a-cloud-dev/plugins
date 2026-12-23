@@ -1,0 +1,84 @@
+mod office;
+mod outward;
+mod teams;
+
+pub type Words = (&'static str, &'static str);
+
+pub struct TypeSeed {
+    pub name: Words,
+    pub icon: &'static str,
+    pub color: &'static str,
+    pub level: i32,
+}
+
+pub struct Template {
+    pub name: &'static str,
+    pub types: &'static [TypeSeed],
+    pub statuses: &'static [(Words, &'static str)],
+    pub questions: Option<Words>,
+    pub examples: &'static [(Words, usize)],
+}
+
+const fn kind(name: Words, icon: &'static str, color: &'static str, level: i32) -> TypeSeed {
+    TypeSeed {
+        name,
+        icon,
+        color,
+        level,
+    }
+}
+
+const EPIC: TypeSeed = kind(("Epic", "Epic"), "bolt", "#9334e6", 0);
+const STORY: TypeSeed = kind(("Story", "Story"), "bookmark", "#188038", 1);
+const TASK: TypeSeed = kind(("Task", "Task"), "task_alt", "#1a73e8", 1);
+const BUG: TypeSeed = kind(("Bug", "Bug"), "bug_report", "#d93025", 1);
+const SUBTASK: TypeSeed = kind(
+    ("Subtask", "Subtask"),
+    "subdirectory_arrow_right",
+    "#5f6368",
+    2,
+);
+const WORK: TypeSeed = kind(("Task", "Aufgabe"), "task_alt", "#1a73e8", 1);
+const PART: TypeSeed = kind(
+    ("Subtask", "Teilaufgabe"),
+    "subdirectory_arrow_right",
+    "#5f6368",
+    2,
+);
+
+const fn software(name: &'static str) -> Template {
+    Template {
+        name,
+        types: &[EPIC, STORY, TASK, BUG, SUBTASK],
+        statuses: &[
+            (("To Do", "To Do"), "todo"),
+            (("In Progress", "In Progress"), "progress"),
+            (("In Review", "In Review"), "progress"),
+            (("Done", "Done"), "done"),
+        ],
+        questions: None,
+        examples: &[],
+    }
+}
+
+pub const ALL: [&Template; 15] = [
+    &software("scrum"),
+    &software("kanban"),
+    &teams::BUGS,
+    &teams::TASKS,
+    &outward::MARKETING,
+    &outward::CONTENT,
+    &teams::EVENTS,
+    &office::HIRING,
+    &teams::ONBOARDING,
+    &outward::SALES,
+    &office::PURCHASING,
+    &outward::DESIGN,
+    &teams::REQUESTS,
+    &teams::APPROVALS,
+    &office::IDEAS,
+];
+
+pub fn of(name: &str) -> Option<&'static Template> {
+    ALL.into_iter().find(|template| template.name == name)
+}

@@ -2,6 +2,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use super::{boards, config};
+use crate::fail::Tongue;
 use crate::issue::create;
 use crate::tables::{Activity, NewActivity};
 use crate::tables::{Issue, IssueType, NewIssue, NewSprint, NewStatusLog, Project, Sprint, Status};
@@ -224,6 +225,7 @@ fn sprints(project: &Project) -> Result<Option<Sprints>> {
 }
 
 struct Seed<'a> {
+    tongue: Tongue,
     project: &'a Project,
     types: Vec<IssueType>,
     statuses: Vec<Status>,
@@ -291,7 +293,7 @@ impl Seed<'_> {
             project_id: self.project.id.get(),
             number: create::reserve_numbers(self.project.id.get(), 1)?,
             type_id: kind.ok_or_else(fail::not_found)?.id.get(),
-            summary: fail::pick(item.text.0, item.text.1),
+            summary: self.tongue.say(item.text),
             description: None,
             description_text: String::new(),
             status_id: self.status(category)?.id.get(),
@@ -307,7 +309,7 @@ impl Seed<'_> {
             parent_id: parent,
             sprint_id: self.sprint(item.when),
             rank: rank::between(last, None),
-            labels: Json(vec![fail::pick("example", "beispiel")]),
+            labels: Json(vec![self.tongue.say(("example", "beispiel"))]),
             created_at: ago(item.made()),
             updated_at: ago(item.done.or(item.began).unwrap_or(item.made())),
             resolved_at: item.done.map(ago),
@@ -361,9 +363,10 @@ impl Seed<'_> {
     }
 }
 
-pub fn fill(project: &Project) -> Result<()> {
+pub fn fill(project: &Project, tongue: Tongue) -> Result<()> {
     let id = project.id.get();
     let seed = Seed {
+        tongue,
         project,
         types: config::types(id)?,
         statuses: config::statuses(id)?,

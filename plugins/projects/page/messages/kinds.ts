@@ -1,0 +1,38 @@
+import type { Texts } from './texts.ts'
+
+export const kinds: Texts = {
+  kind: {
+    approvals: ['Approvals', 'Freigaben'],
+    bugs: ['Bug tracking', 'Fehlerverfolgung'],
+    content: ['Editorial plan', 'Redaktionsplan'],
+    design: ['Design', 'Gestaltung'],
+    events: ['Event', 'Veranstaltung'],
+    hiring: ['Hiring', 'Personalsuche'],
+    ideas: ['Ideas', 'Ideen'],
+    kanban: ['Kanban', 'Kanban'],
+    marketing: ['Marketing campaign', 'Marketing-Kampagne'],
+    onboarding: ['New colleagues', 'Einarbeitung'],
+    purchasing: ['Purchasing', 'Einkauf'],
+    requests: ['Requests and faults', 'Anfragen und Störungen'],
+    sales: ['Sales', 'Vertrieb'],
+    scrum: ['Scrum', 'Scrum'],
+    tasks: ['Simple tasks', 'Einfache Aufgaben'],
+  },
+  kindHint: {
+    approvals: ['Documents that somebody has to review and approve.', 'Dokumente, die jemand prüfen und freigeben muss.'],
+    bugs: ['Report faults, confirm, mend and test them.', 'Fehler melden, bestätigen, beheben und testen.'],
+    content: ['Articles from the idea through editing to the day they appear.', 'Artikel von der Idee über das Lektorat bis zum Erscheinen.'],
+    design: ['Designs with rounds of feedback until they are handed over.', 'Entwürfe mit Rückmeldungen bis zur Übergabe.'],
+    events: ['Everything an event needs, with what is requested and what is confirmed.', 'Alles, was eine Veranstaltung braucht, mit Angefragtem und Zugesagtem.'],
+    hiring: ['Candidates from the first letter to the offer.', 'Bewerbungen vom Eingang bis zum Angebot.'],
+    ideas: ['Collect ideas, look into them and choose what comes next.', 'Ideen sammeln, klären und wählen, was als Nächstes kommt.'],
+    kanban: ['A steady flow of work over one board.', 'Ein steter Fluss von Arbeit über ein Board.'],
+    marketing: ['Campaigns with their assets, from the idea to the day they go live.', 'Kampagnen mit ihren Werbemitteln, von der Idee bis zur Veröffentlichung.'],
+    onboarding: ['What has to be ready before the first day and in the first months.', 'Was vor dem ersten Tag und in den ersten Monaten zu tun ist.'],
+    purchasing: ['Requests that are approved, ordered and received.', 'Bedarf, der freigegeben, bestellt und geliefert wird.'],
+    requests: ['What others ask of the team, and who waits for whom.', 'Was andere vom Team brauchen, und wer auf wen wartet.'],
+    sales: ['Deals from the first contact until they are won or lost.', 'Aufträge vom ersten Kontakt bis gewonnen oder verloren.'],
+    scrum: ['Work in sprints: backlog, sprint board and reports.', 'Arbeiten in Sprints: Backlog, Sprint-Board und Berichte.'],
+    tasks: ['A plain list from to do to done.', 'Eine schlichte Liste von offen bis erledigt.'],
+  },
+}

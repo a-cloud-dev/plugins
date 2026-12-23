@@ -1,114 +1,55 @@
 use acloud::http::Json;
 use acloud::prelude::*;
 
-use crate::fail;
+use super::templates::{Template, Words};
+use crate::fail::{self, Tongue};
+use crate::issue::create::{self, Draft};
 use crate::project::{boards, layout::Layout};
 use crate::tables::{BoardColumn, ColumnStatus, IssueType, Project, Status, Transition};
 use crate::tables::{NewBoardColumn, NewColumnStatus, NewIssueType, NewStatus, NewTransition};
 use crate::transfer::import::paragraphs;
 
-type TypeSeed = (&'static str, &'static str, &'static str, i32);
-
-struct Template {
-    types: &'static [TypeSeed],
-    statuses: &'static [(&'static str, &'static str)],
+fn described(tongue: Tongue, questions: Option<Words>) -> Option<Json<Layout>> {
+    let template = paragraphs(&tongue.say(questions?))?;
+    Some(Json(Layout {
+        template: Some(template),
+        ..Layout::default()
+    }))
 }
 
-const EPIC: TypeSeed = ("Epic", "bolt", "#9334e6", 0);
-const STORY: TypeSeed = ("Story", "bookmark", "#188038", 1);
-const TASK: TypeSeed = ("Task", "task_alt", "#1a73e8", 1);
-const BUG: TypeSeed = ("Bug", "bug_report", "#d93025", 1);
-const SUBTASK: TypeSeed = ("Subtask", "subdirectory_arrow_right", "#5f6368", 2);
-
-const SOFTWARE: Template = Template {
-    types: &[EPIC, STORY, TASK, BUG, SUBTASK],
-    statuses: &[
-        ("To Do", "todo"),
-        ("In Progress", "progress"),
-        ("In Review", "progress"),
-        ("Done", "done"),
-    ],
-};
-
-const BUGS: Template = Template {
-    types: &[BUG, TASK, SUBTASK],
-    statuses: &[
-        ("Reported", "todo"),
-        ("Confirmed", "todo"),
-        ("In Progress", "progress"),
-        ("In Test", "progress"),
-        ("Done", "done"),
-    ],
-};
-
-const TASKS: Template = Template {
-    types: &[TASK, SUBTASK],
-    statuses: &[
-        ("To Do", "todo"),
-        ("In Progress", "progress"),
-        ("Done", "done"),
-    ],
-};
-
-pub const NAMES: [&str; 4] = ["scrum", "kanban", "bugs", "tasks"];
-
-pub fn has_examples(template: &str) -> bool {
-    matches!(template, "scrum" | "kanban")
-}
-
-fn described() -> Option<Json<Layout>> {
-    let text = fail::pick(
-        "What I did:\n\nWhat happened:\n\nWhat should have happened:",
-        "Was ich getan habe:\n\nWas passiert ist:\n\nWas hätte passieren sollen:",
-    );
-    paragraphs(&text).map(|template| {
-        Json(Layout {
-            template: Some(template),
-            ..Layout::default()
-        })
-    })
-}
-
-fn types(project: i64, seeds: &[TypeSeed], is_tracker: bool) -> Result<()> {
-    for (position, (name, icon, color, level)) in (0..).zip(seeds) {
+fn types(project: i64, tongue: Tongue, template: &Template) -> Result<()> {
+    let main = template.types.iter().position(|seed| seed.level == 1);
+    for (at, seed) in template.types.iter().enumerate() {
+        let questions = template.questions.filter(|_| Some(at) == main);
         IssueType::insert(NewIssueType {
             project_id: project,
-            name: (*name).to_owned(),
-            icon: (*icon).to_owned(),
-            color: (*color).to_owned(),
-            level: *level,
-            position,
-            layout: if is_tracker && *name == BUG.0 {
-                described()
-            } else {
-                None
-            },
+            name: tongue.say(seed.name),
+            icon: seed.icon.to_owned(),
+            color: seed.color.to_owned(),
+            level: seed.level,
+            position: at as i32,
+            layout: described(tongue, questions),
             origin_id: None,
         })?;
     }
     Ok(())
 }
 
-pub fn seed(project: &Project, template: &str) -> Result<()> {
+pub fn seed(project: &Project, tongue: Tongue, template: &Template) -> Result<()> {
     let id = project.id.get();
-    let is_tracker = template == "bugs";
-    let template = match template {
-        "bugs" => BUGS,
-        "tasks" => TASKS,
-        _ => SOFTWARE,
-    };
-    types(id, template.types, is_tracker)?;
+    types(id, tongue, template)?;
     let board = boards::create(project)?;
-    for (position, (name, category)) in (0..).zip(template.statuses) {
+    for (position, (words, category)) in (0..).zip(template.statuses) {
+        let name = tongue.say(*words);
         let column = BoardColumn::insert(NewBoardColumn {
             board_id: board.id.get(),
-            name: (*name).to_owned(),
+            name: name.clone(),
             position,
             wip_limit: None,
         })?;
         let status = Status::insert(NewStatus {
             project_id: id,
-            name: (*name).to_owned(),
+            name: name.clone(),
             category: (*category).to_owned(),
             position,
             origin_id: None,
@@ -120,11 +61,29 @@ pub fn seed(project: &Project, template: &str) -> Result<()> {
         Transition::insert(NewTransition {
             project_id: id,
             type_id: None,
-            name: (*name).to_owned(),
+            name,
             from_status_id: None,
             to_status_id: status.id.get(),
             gate: None,
         })?;
+    }
+    Ok(())
+}
+
+pub fn examples(project: i64, tongue: Tongue, template: &Template) -> Result<()> {
+    let kinds = super::config::types(project)?;
+    let main = kinds.iter().find(|kind| kind.level == 1);
+    let main = main.ok_or_else(fail::not_found)?.id.get();
+    let statuses = super::config::statuses(project)?;
+    for (words, at) in template.examples {
+        let draft = Draft {
+            type_id: main,
+            summary: tongue.say(*words),
+            status_id: statuses.get(*at).map(|status| status.id.get()),
+            labels: vec![tongue.say(("example", "beispiel"))],
+            ..Draft::default()
+        };
+        create::create(project, &draft)?;
     }
     Ok(())
 }

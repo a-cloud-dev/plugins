@@ -84,7 +84,7 @@ export const setup: Texts = {
     examples: ['Start with example issues', 'Mit Beispielvorgängen beginnen'],
     key: ['Key', 'Schlüssel'],
     keyHint: ['Two to ten capital letters or digits, used in issue keys like WEB-12', 'Zwei bis zehn Großbuchstaben oder Ziffern, z. B. für WEB-12'],
-    kind: ['Project type', 'Projekttyp'],
+    kind: ['Template', 'Vorlage'],
     lead: ['Lead', 'Leitung'],
     name: ['Name', 'Name'],
     unarchive: ['Restore project', 'Projekt wiederherstellen'],

@@ -56,3 +56,48 @@ fn many_issues_go_to_the_top_or_the_bottom_and_keep_their_order() {
     let refused = w.send("/issue/bulk", json!({"ids": [ids[0]], "place": "top"}));
     assert_eq!(refused["failed"], 1);
 }
+
+#[test]
+fn every_template_the_page_offers_makes_a_project_that_works() {
+    let mut w = World::new();
+    let page = include_str!("../page/create-project.tsx");
+    let line = page.lines().find(|line| line.starts_with("const KINDS"));
+    let kinds: Vec<&str> = line.unwrap().split('\'').skip(1).step_by(2).collect();
+    assert_eq!(kinds.len(), 15);
+    for (at, kind) in kinds.iter().enumerate() {
+        let key = format!("KEY{at}");
+        let body = json!({"key": key, "name": kind, "kind": kind, "examples": true});
+        w.send("/", body);
+        let config = w.config(&key);
+        let categories: Vec<&str> = config["statuses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|status| status["category"].as_str().unwrap())
+            .collect();
+        assert_eq!(categories.first(), Some(&"todo"), "{kind}");
+        assert_eq!(categories.last(), Some(&"done"), "{kind}");
+        let types = config["types"].as_array().unwrap();
+        assert!(types.iter().any(|entry| entry["level"] == 2), "{kind}");
+        let found = w.found(&format!("project = {key} AND labels = example"));
+        assert!(found.len() >= 3, "{kind}: {found:?}");
+    }
+}
+
+#[test]
+fn a_new_project_speaks_the_language_of_the_page_that_made_it() {
+    let mut w = World::new();
+    for (key, kind) in [("JOB", "hiring"), ("SHIP", "scrum")] {
+        let body =
+            json!({"key": key, "name": "Neu", "kind": kind, "examples": true, "language": "de"});
+        w.send("/", body);
+        let found = w.found(&format!("project = {key} AND labels = beispiel"));
+        assert!(found.len() >= 3, "{found:?}");
+    }
+    let config = w.config("JOB");
+    assert_eq!(
+        names(&config["types"]),
+        ["Bewerbung", "Aufgabe", "Teilaufgabe"]
+    );
+    assert_eq!(config["statuses"][5]["name"], "Abgesagt");
+}

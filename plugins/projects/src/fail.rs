@@ -1,15 +1,24 @@
 use acloud::{Error, ErrorKind, Result, me};
 
-pub fn pick(en: &str, de: &str) -> String {
-    let is_german = me()
-        .ok()
-        .and_then(|actor| actor.language)
-        .is_some_and(|language| language.starts_with("de"));
-    if is_german {
-        de.to_owned()
-    } else {
-        en.to_owned()
+#[derive(Clone, Copy)]
+pub struct Tongue {
+    is_german: bool,
+}
+
+impl Tongue {
+    pub fn of(language: Option<&str>) -> Self {
+        let is_german = language.is_some_and(|language| language.starts_with("de"));
+        Self { is_german }
     }
+
+    pub fn say(self, (en, de): (&str, &str)) -> String {
+        if self.is_german { de } else { en }.to_owned()
+    }
+}
+
+pub fn pick(en: &str, de: &str) -> String {
+    let language = me().ok().and_then(|actor| actor.language);
+    Tongue::of(language.as_deref()).say((en, de))
 }
 
 pub fn invalid(en: &str, de: &str) -> Error {
