@@ -148,6 +148,26 @@ fn senders_with_a_way_out_are_listed_for_their_reader_only() {
     assert_eq!(others["subscriptions"], json!([]));
 }
 
+#[test]
+fn messages_of_a_sender_are_counted_once_and_for_30_days() {
+    let mut post = Post::start();
+    let first = post.arrive("newsletter@example.net", "Tents", LEAVE);
+    post.arrive("newsletter@example.net", "Stoves", LEAVE);
+    post.learn();
+    let count = |post: &mut Post| {
+        post.page("/settings?tab=subscriptions")["subscriptions"][0]["count"].clone()
+    };
+    assert_eq!(count(&mut post), 2);
+
+    post.deed("star", &[&first], "inbox", "");
+    post.learn();
+    assert_eq!(count(&mut post), 2);
+
+    let old = "UPDATE subscription SET recent = 'gone@1 ' || recent";
+    post.app.run(|| statement(old).execute()).unwrap();
+    assert_eq!(count(&mut post), 2);
+}
+
 fn a_month_passes(post: &mut Post) {
     post.app
         .run(|| {

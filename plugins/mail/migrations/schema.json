@@ -1,5 +1,5 @@
 {
-  "migration": 4,
+  "migration": 5,
   "floor": 0,
   "tables": [
     {
@@ -644,6 +644,14 @@
         {
           "name": "last_at",
           "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "recent",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,

@@ -1,6 +1,6 @@
 import { Avatar, Empty, Menu, RichText, Row, Section, Spacer, Stack, Text, useT, useVisit } from '@a-cloud/ui'
 import { post } from '../generated.ts'
-import { fill, short } from '../shared/format.ts'
+import { fill, many, short } from '../shared/format.ts'
 import { mailPath } from '../shared/paths.ts'
 import { linked } from '../shared/words.ts'
 import type { TabProps } from './tab.ts'
@@ -18,7 +18,8 @@ export function SubscriptionsTab({ view, teller, here }: TabProps) {
             <Avatar name={one.name} />
             <Stack gap={0}>
               <Text>{one.name}</Text>
-              <Text tone="muted" size="small">{`${one.address} · ${fill(t('subs.last'), { when: short(t, one.last_at) })}`}</Text>
+              <Text tone="muted" size="small">{one.address}</Text>
+              <Text tone="muted" size="small">{[one.count > 0 ? many(t, 'subs.count', one.count) : '', fill(t('subs.last'), { when: short(t, one.last_at) })].filter(Boolean).join(' · ')}</Text>
             </Stack>
             <Spacer />
             <RichText label={t('subs.leave')} value={linked(t('subs.leave'), one.link)} readOnly />

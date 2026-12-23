@@ -175,7 +175,9 @@ export const settingsEn = {
   'subs.none': 'No subscriptions found',
   'subs.none.body': 'Senders whose messages have a link to unsubscribe are listed here.',
   'subs.note': 'Unsubscribing opens the page of the sender.',
-  'subs.last': 'last message {when}',
+  'subs.last': 'last {when}',
+  'subs.count.one': '{n} message in 30 days',
+  'subs.count.more': '{n} messages in 30 days',
   'subs.leave': 'Unsubscribe',
   'subs.show': 'Show messages',
 }

@@ -145,6 +145,7 @@ pub struct Subscription {
     pub name: String,
     pub link: String,
     pub last_at: Timestamp,
+    pub recent: String,
 }
 
 #[derive(Table)]

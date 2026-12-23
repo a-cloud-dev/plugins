@@ -175,7 +175,9 @@ export const settingsDe = {
   'subs.none': 'Keine Abos gefunden',
   'subs.none.body': 'Hier stehen Absender, deren Nachrichten einen Link zum Abmelden haben.',
   'subs.note': 'Abmelden öffnet die Seite des Absenders.',
-  'subs.last': 'letzte Nachricht {when}',
+  'subs.last': 'zuletzt {when}',
+  'subs.count.one': '{n} Nachricht in 30 Tagen',
+  'subs.count.more': '{n} Nachrichten in 30 Tagen',
   'subs.leave': 'Abmelden',
   'subs.show': 'Nachrichten zeigen',
 }

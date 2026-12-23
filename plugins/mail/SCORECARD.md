@@ -42,7 +42,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Report spam, not spam (1366858) | ⬇ teaches by sender and by words of the subject, for this person only; works at the next visit; Gmail learns from everybody | `inbox::spam_teaches_by_sender_and_not_spam_takes_it_back`, `inbox::spam_teaches_by_words_but_never_hides_known_people` |
 | 1 | Block a sender (8151) | = | `sorting::a_blocked_sender_lands_in_spam` |
 | 1 | Unsubscribe (15433283) | ⬇ opens the link of the message | – |
-| 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender, no number of messages | `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
+| 1 | List of all subscriptions (15621070) | ⬇ opens the page of the sender; messages of the last 30 days are counted, at most 200, for mail indexed from this version on | `inbox::messages_of_a_sender_are_counted_once_and_for_30_days`, `inbox::senders_with_a_way_out_are_listed_for_their_reader_only`, `pictures/subscriptions-375-light.png` |
 | 1 | Trash and spam empty themselves after 30 days | ⬇ with the first visit after that time | `inbox::the_trash_empties_itself_after_30_days` |
 
 ## Writing
