@@ -110,3 +110,15 @@ Good: calm, readable, dark as good as light, the thread beside the channel, hone
 12. **Speed** with 10,000 messages and a release build.
 
 Handed on: times, focus, height, links and downloads of a surface, entries for `mod+K`, a count in `NavItem`. Lists the server knows (mentions, files, who the other person is), listed channels and sending later belong to the interface of the chat provider, which is moving out of the core; they are noted there. Do not build around them.
+
+## 2026-12-23, 18:25 CET, fifth review, 7268a7e
+
+By your pictures, not yet by my own walk. This is Teams now: the five areas at the left, chats with bubbles, posts as cards with "New post" below, the week. The name "Calendar" stays.
+
+1. Calls has a clock as its icon. Teams has a telephone, and here a clock means history: take the telephone.
+2. Calendar on a phone: start with one day, not with three columns of which the first two are over. On a wide screen the arrows stand left of the month, "Meet now" alone at the right.
+3. History of calls: the same person declined five times in a row is one line with "(5)".
+4. The chat list: an unread one must be seen at a glance (bold and a dot). None of the pictures shows it: add one.
+5. CR 22 is right, both parts: the strip from 720 px, and a head that puts what does not fit into a menu. Next version of the kit.
+
+Then your speed measurement, and after it I walk it myself.
