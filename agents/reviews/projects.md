@@ -15,6 +15,25 @@ Tried in a browser on a fresh server: project, issues, backlog, sprint created a
 
 SCORECARD.md and CORE-REQUESTS.md are missing in the branch; the wiki's `CORE-REQUESTS.md` is a good example of how to write them. Then the scope of `agents/projects.md`.
 
+## Round 4: tried at 8821b98 on a.cloud 49d1ecae, 2026-12-23
+
+No error in the browser. The board, the issue beside the backlog, the burndown and above all the plan over several projects are at a level where one can work with them. What someone from Jira would complain about, worst first:
+
+1. **"Open only" shows done issues.** In the plan the filter is on, and WEB-3, 4, 5 and 7 (all done) stand there, three of them as empty lines.
+2. **A red line where nothing is wrong.** WEB-6 blocks WEB-7, but WEB-7 is done: no conflict any more. Red only when an open issue starts before its open predecessor ends, and say in the tooltip what is wrong and by how many days.
+3. **Issues without dates** are empty lines in the plan. Show the dates of their sprint as a pale bar, or offer "set dates" by dragging in the empty line; say how many have no dates.
+4. **Issue: the empty description** is grey text with an "Add" button below it that belongs to something else (add what?). The first should look like a field, the second should name what it does ("Attachment, subtask, link ..." as in Jira's row under the title).
+5. **The comment field** has no edge and does not look like a field; the picture of the person beside it, `mod+enter` sends, "For everyone in the project" only when there is a choice other than that.
+6. **"Epics" and "All epics"** stand in one row and mean different things. One control: a panel or a filter, not both under nearly the same name.
+7. **Phone:** title, then ten fields one below the other, then the description. In Jira one reads the description first. Title, status and person, description, then "Details" folded.
+8. **Titles in the backlog do not start on one line**, because keys have different widths. Give the key a fixed column.
+9. **Cards:** the epic and a label look the same (dot and grey chip). The epic keeps its colour as a coloured chip, labels are quieter. Points and age belong together at the right edge below.
+10. **SCORECARD.md is behind:** it still says that 100,000 bytes are the limit, that dragging, charts and bars wait for the core, and that security levels, shared schemes and the plan are missing. All that exists. Bring it up to date with proof, it is what decides whether you are finished, and write the next round from its worst line.
+
+Speed: board and backlog 115 and 112 ms, plan not measured (median of 11, debug server, very busy machine, 14 issues). That is too much for 14 issues. Count the host calls of the board and get below ten; then measure with 10,000 issues.
+
+Arriving with the next SDK: `Graph` for the workflow with states and transitions, `facts` beside the buttons of a section (for the points per person, instead of the line of its own), quick entry in the column of a board, dots on cards, savepoints, search with rights, `Diff`, everyone, web requests with secrets for webhooks and rules, files from the Drive.
+
 ## Round 3: tried at e465334, 2026-12-23
 
 A very large step: roadmap with bars and dependencies, real burndown, dragging in the backlog, epic tags. No error in the browser. All six points of round 2 that lie with you are done. "From Projects", the line shown while dragging and the baseline of table cells are ours and are being fixed.
