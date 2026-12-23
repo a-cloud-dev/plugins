@@ -30,7 +30,7 @@ mod handlers {
         let access = Access::load()?;
         show(&views::Home {
             frame: Frame::plain(&access)?,
-            visited: home::visited(&access, 8)?,
+            visited: home::visited(&access, 6)?,
             starred: home::starred(&access, 20)?,
             news: home::news(&access, 12)?,
             begun: home::is_begun(&access)?,

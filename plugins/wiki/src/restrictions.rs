@@ -50,7 +50,13 @@ pub struct InheritedFrom {
     pub kind: String,
 }
 
+pub const EVERYONE: &str = "everyone";
+
 impl Party {
+    pub fn is_everyone(&self) -> bool {
+        self.kind == EVERYONE
+    }
+
     pub fn grantee(&self) -> Result<Grantee> {
         match self.kind.as_str() {
             "user" => Ok(Grantee::User(self.id.clone())),
@@ -62,10 +68,12 @@ impl Party {
         }
     }
 
+    #[allow(unreachable_patterns)]
     pub fn of(grantee: &Grantee) -> Self {
         let (kind, id) = match grantee {
             Grantee::User(id) => ("user", id),
             Grantee::Group(id) => ("group", id),
+            _ => (EVERYONE, &String::new()),
         };
         Self {
             kind: kind.to_owned(),
@@ -162,6 +170,13 @@ fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Resu
     Restriction::item(made.id).register_shared(&shares)
 }
 
+fn limited_to(parties: &[Party]) -> BTreeSet<Party> {
+    if parties.iter().any(Party::is_everyone) {
+        return BTreeSet::new();
+    }
+    parties.iter().cloned().collect()
+}
+
 pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
     access.editable(page)?;
     let old: Vec<(Id,)> = statement("SELECT id FROM restriction WHERE page = $1")
@@ -174,8 +189,8 @@ pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
         kind: "user".to_owned(),
         id: access.me().to_owned(),
     };
-    let editors: BTreeSet<Party> = input.edit.iter().cloned().collect();
-    let viewers: BTreeSet<Party> = input.view.iter().cloned().collect();
+    let editors = limited_to(&input.edit);
+    let viewers = limited_to(&input.view);
     if !editors.is_empty() {
         let mut all = editors.clone();
         all.insert(myself.clone());

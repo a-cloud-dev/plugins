@@ -3,7 +3,7 @@ import { NewSpace } from '../dialogs/NewSpace.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { SpaceRow } from '../shared/SpaceRow.tsx'
+import { ShortRow } from '../shared/SpaceRow.tsx'
 import { hasPersonal, reaches, type FrameData, type Recent, type Space } from '../shared/types.ts'
 
 export type HomeData = { frame: FrameData; visited: Recent[]; starred: Recent[]; news: Recent[]; drafts: Recent[]; begun: boolean }
@@ -63,12 +63,32 @@ function Pages({ title, pages, edit = false }: { title: string; pages: Recent[];
   )
 }
 
+function LeftOff({ pages }: { pages: Recent[] }) {
+  const t = useT()
+  if (pages.length === 0) return null
+  return (
+    <Section title={t('home.visited')}>
+      <Stack columns={3} gap={3}>
+        {pages.map((page) => (
+          <List key={page.id} label={page.title || t('untitled')}>
+            <ListItem
+              title={page.title || t('untitled')}
+              description={`${page.space} · ${when(t, page.at)}`}
+              leading={[page.emoji === '' ? { kind: 'icon', icon: 'note', label: t('page') } : { kind: 'text', text: page.emoji }]}
+              to={`/pages/${page.id}`}
+            />
+          </List>
+        ))}
+      </Stack>
+    </Section>
+  )
+}
+
 export function Home({ frame, visited, starred, news, drafts, begun }: HomeData) {
   const t = useT()
   const act = useAct()
   const [creating, setCreating] = useState(false)
   const first = frame.spaces.find((space) => reaches(space.role, 'edit'))
-  const side = drafts.length + visited.length + starred.length > 0
   const create = <Button onPress={() => setCreating(true)}>{t('space.new')}</Button>
   return (
     <Frame title={t('home.title')} frame={frame} at="overview" act={act}>
@@ -78,25 +98,24 @@ export function Home({ frame, visited, starred, news, drafts, begun }: HomeData)
           {create}
         </Empty>
       ) : (
-        <Stack gap={6} aside={side}>
+        <Stack gap={6} aside>
           <Stack gap={6}>
             {!begun && first ? <NextSteps space={first} act={act} /> : null}
+            <LeftOff pages={visited} />
             <News pages={news} />
+            <Pages title={t('home.drafts')} pages={drafts} edit />
+          </Stack>
+          <Stack gap={6}>
             <Section title={t('home.spaces')}>
               <List label={t('home.spaces')}>
-                {frame.spaces.slice(0, 12).map((space) => (
-                  <SpaceRow key={space.id} space={space} act={act} />
+                {frame.spaces.slice(0, 8).map((space) => (
+                  <ShortRow key={space.id} space={space} />
                 ))}
               </List>
+              {frame.spaces.length > 8 ? <List><ListItem title={t('home.allSpaces')} to="/spaces" /></List> : null}
             </Section>
+            <Pages title={t('home.starred')} pages={starred} />
           </Stack>
-          {side ? (
-            <Stack gap={6}>
-              <Pages title={t('home.drafts')} pages={drafts} edit />
-              <Pages title={t('home.visited')} pages={visited} />
-              <Pages title={t('home.starred')} pages={starred} />
-            </Stack>
-          ) : null}
         </Stack>
       )}
       {creating ? <NewSpace personal={hasPersonal(frame.spaces)} onClose={() => setCreating(false)} /> : null}

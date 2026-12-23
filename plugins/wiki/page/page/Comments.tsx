@@ -83,10 +83,11 @@ export function Comments({ page, doc, comments, cut, canComment, act, onClose }:
   }
   return (
     <SidePanel label={t('comments')} onClose={onClose}>
-      <Row gap={2}>
-        <Text size="large">{t('comments')}</Text>
-        {done.length > 0 ? <ToggleChip label={fill(t('comments.resolved'), { n: done.length })} pressed={showResolved} onChange={setShowResolved} /> : null}
-      </Row>
+      {done.length > 0 ? (
+        <Row>
+          <ToggleChip label={fill(t('comments.resolved'), { n: done.length })} pressed={showResolved} onChange={setShowResolved} />
+        </Row>
+      ) : null}
       {canComment ? (
         <Stack gap={2}>
           <Note label={t('comments.add')} me={page.me} onSend={post} />

@@ -17,6 +17,7 @@ pub struct Loaded {
 #[data]
 pub struct TemplateRow {
     pub id: String,
+    pub group: String,
     pub title: String,
     pub emoji: String,
     pub description: String,
@@ -34,6 +35,7 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
     let german = access.german();
     let built = BUILTINS.iter().map(|one| TemplateRow {
         id: format!("builtin:{}", one.id),
+        group: one.group.to_owned(),
         title: pick(german, one.title.0, one.title.1).to_owned(),
         emoji: one.emoji.to_owned(),
         description: pick(german, one.description.0, one.description.1).to_owned(),
@@ -55,6 +57,7 @@ pub fn custom(access: &Access, space: Id) -> Result<Vec<TemplateRow>> {
         .into_iter()
         .map(|(id, title, emoji, description)| TemplateRow {
             id: format!("custom:{id}"),
+            group: "own".to_owned(),
             title,
             emoji,
             description,

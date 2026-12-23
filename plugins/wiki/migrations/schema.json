@@ -1,5 +1,5 @@
 {
-  "migration": 3,
+  "migration": 4,
   "floor": 0,
   "tables": [
     {
@@ -145,6 +145,27 @@
           "name": "edited_at",
           "type": "timestamp",
           "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "cover_picture",
+      "columns": [
+        {
+          "name": "colour",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
           "unique": false,
           "index": false,
           "references": null

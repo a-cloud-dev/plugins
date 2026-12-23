@@ -299,3 +299,11 @@ pub struct TransferItem {
     pub page: Option<Id>,
     pub is_done: bool,
 }
+
+#[derive(Table)]
+pub struct CoverPicture {
+    pub id: Id,
+    #[unique]
+    pub colour: String,
+    pub blob: String,
+}

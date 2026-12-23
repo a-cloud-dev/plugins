@@ -4,6 +4,8 @@ export type Role = 'view' | 'comment' | 'edit' | 'admin'
 export type Person = { id: string; name: string }
 export type Party = { kind: string; id: string; name: string }
 
+export const EVERYONE: Party = { kind: 'everyone', id: '', name: '' }
+
 export type Space = {
   id: number
   key: string
@@ -25,6 +27,8 @@ export type Crumb = { label: string; path: string }
 export type FrameData = { spaces: Space[]; space: Space | null; page: number | null; tree: Node[]; crumbs: Crumb[] }
 
 export type Recent = { id: number; title: string; emoji: string; space: string; space_id: number; at: string; editor: string | null; seen: number | null; version: number; summary: string }
+
+export type SpaceHome = { description: string; changed: Recent[]; keepers: string[] }
 
 export type PageInfo = {
   id: number
@@ -68,7 +72,7 @@ export type Version = { number: number; title: string; author: Person; created_a
 export type TransferRow = { id: number; kind: string; form: string; title: string; state: string; created_at: string }
 type Change = 'same' | 'added' | 'removed'
 export type DiffLine = { kind: Change | 'changed' | 'skipped'; parts: { kind: Change | 'skipped'; text: string }[] }
-export type TemplateRow = { id: string; title: string; emoji: string; description: string; custom: number | null }
+export type TemplateRow = { id: string; group: string; title: string; emoji: string; description: string; custom: number | null }
 export type Grant = { kind: string; id: string; name: string; role: Role }
 export type FoundPage = { id: number; title: string; space: string; space_id: number }
 

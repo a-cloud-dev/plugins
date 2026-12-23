@@ -3,7 +3,7 @@ use acloud::sharing;
 
 use crate::access::{Access, Role};
 use crate::language::refuse;
-use crate::restrictions::{Party, named};
+use crate::restrictions::{EVERYONE, Party, named};
 use crate::tables::Space;
 
 #[data]
@@ -27,6 +27,7 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<GrantRow>> {
     let held: Vec<(Party, Role)> = shares
         .iter()
         .filter_map(|share| Some((Party::of(&share.grantee), Role::of(&share.actions)?)))
+        .filter(|(party, _)| !party.is_everyone())
         .collect();
     let parties: Vec<Party> = held.iter().map(|(party, _)| party.clone()).collect();
     let mut rows: Vec<GrantRow> = named(&parties)?
@@ -43,8 +44,33 @@ pub fn list(access: &Access, space: Id) -> Result<Vec<GrantRow>> {
     Ok(rows)
 }
 
+fn set_everyone(space: Id, role: Option<Role>) -> Result<()> {
+    let found = Space::get(space)?;
+    if found.kind == "personal" {
+        return Err(refuse(
+            "A personal space belongs to one person",
+            "Ein persönlicher Bereich gehört einer Person",
+        ));
+    }
+    if role == Some(Role::Admin) {
+        return Err(refuse(
+            "Not everyone can be an admin",
+            "Nicht alle können verwalten",
+        ));
+    }
+    Space {
+        default_role: role.map(Role::rank),
+        ..found
+    }
+    .update()?;
+    Ok(())
+}
+
 pub fn set(access: &Access, space: Id, input: &GrantInput) -> Result<()> {
     access.require_space(space, Role::Admin)?;
+    if input.party.kind == EVERYONE {
+        return set_everyone(space, input.role);
+    }
     let item = Space::item(space);
     let shares = item.shares()?;
     let grantee = input.party.grantee()?;

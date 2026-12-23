@@ -12,7 +12,8 @@ function Group({ kind, parties, onChange }: { kind: 'view' | 'edit'; parties: Pa
   const t = useT()
   return (
     <Section title={t(`restrict.${kind}`)} hint={t(`restrict.${kind}Hint`)}>
-      <List empty={t(`restrict.everyone.${kind}`)}>
+      <List label={t(`restrict.${kind}`)}>
+        {parties.length === 0 ? <ListItem title={t(`restrict.everyone.${kind}`)} leading={[{ kind: 'icon', icon: 'people', label: t('people.everyone') }]} /> : null}
         {parties.map((party) => (
           <ListItem
             key={`${party.kind}:${party.id}`}

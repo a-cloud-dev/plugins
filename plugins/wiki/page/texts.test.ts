@@ -10,7 +10,7 @@ declare global {
 
 const FAMILIES: Record<string, string[]> = {
   'access.': ['none', 'view', 'comment', 'edit'],
-  'cover.': ['none', 'sky', 'mint', 'sand', 'rose', 'plum', 'night', 'forest', 'stone'],
+  'cover.': ['none', 'space', 'sky', 'mint', 'sand', 'rose', 'plum', 'night', 'forest', 'stone'],
   'edit.': ['saved', 'saving', 'unsaved', 'failed', 'fresh'],
   'people.': ['user', 'group'],
   'page.': ['move', 'copy'],
@@ -21,6 +21,7 @@ const FAMILIES: Record<string, string[]> = {
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
   'role.': ['view', 'comment', 'edit', 'admin'],
+  'template.group.': ['meetings', 'planning', 'decisions', 'guides', 'own'],
   'transfer.kind.': ['import', 'export'],
   'transfer.state.': ['reading', 'scanning', 'making', 'filling', 'gathering', 'packing', 'joining'],
   'transfer.status.': ['running', 'done', 'failed'],

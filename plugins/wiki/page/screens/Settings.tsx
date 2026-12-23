@@ -6,13 +6,13 @@ import { Confirm } from '../shared/Confirm.tsx'
 import { fill } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { ACCESS, readRole, ROLES } from '../shared/roles.ts'
-import type { FrameData, Grant, Party, Space, TemplateRow } from '../shared/types.ts'
+import { EVERYONE, type FrameData, type Grant, type Party, type Space, type TemplateRow } from '../shared/types.ts'
 
 export type SettingsData = { frame: FrameData; grants: Grant[]; templates: TemplateRow[] }
 
 function Details({ space, act }: { space: Space; act: Act }) {
   const t = useT()
-  const form = useForm({ name: space.name, description: space.description, emoji: space.emoji, colour: space.colour, default_role: space.default_role })
+  const form = useForm({ name: space.name, description: space.description, emoji: space.emoji, colour: space.colour })
   return (
     <Section title={t('settings.details')}>
       <Form error={form.error} onSubmit={() => form.put(put(`/spaces/${space.key}`), { onSuccess: () => act.say(t('saved')) })}>
@@ -20,9 +20,6 @@ function Details({ space, act }: { space: Space; act: Act }) {
           <TextField label={t('space.name')} required maxLength={120} {...form.field('name')} />
           <TextField label={t('emoji.pick')} hint={t('emoji.hint')} maxLength={16} {...form.field('emoji')} />
           <TextField label={t('space.description')} multiline maxLength={2000} {...form.field('description')} />
-          {space.personal ? null : (
-            <Select label={t('settings.default')} value={form.data.default_role ?? ''} onChange={(value) => form.setData({ default_role: readRole(value) })} options={ACCESS.map((value) => ({ value, label: t(`access.${value || 'none'}`) }))} />
-          )}
           <Row>
             <Button type="submit" variant="filled" disabled={form.processing}>
               {t('save')}
@@ -40,6 +37,19 @@ function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Ac
   return (
     <Section title={t('settings.access')} hint={t('settings.access.hint')}>
       <Stack gap={2}>
+        {space.personal ? null : (
+          <Row gap={2}>
+            <Avatar name={t('people.everyone')} showName />
+            <Spacer />
+            <Select
+              label={fill(t('settings.roleFor'), { name: t('people.everyone') })}
+              compact
+              value={space.default_role ?? ''}
+              onChange={(value) => set(EVERYONE, readRole(value))}
+              options={ACCESS.map((value) => ({ value, label: value === '' ? t('access.closed') : t(`role.${value}`) }))}
+            />
+          </Row>
+        )}
         {grants.map((grant) => (
           <Row key={`${grant.kind}:${grant.id}`} gap={2}>
             <Avatar name={grant.name} showName />

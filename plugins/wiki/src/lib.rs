@@ -5,6 +5,7 @@ mod builtins;
 mod comments;
 mod compose;
 mod content;
+mod covers;
 mod details;
 mod diff;
 mod document;

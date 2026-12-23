@@ -1,17 +1,19 @@
-import { Avatar, Icon, Image, Row, StatusChip, Text, TitleField, useEffect, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Look } from '../dialogs/Look.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
 import { SaveTemplate } from '../dialogs/SaveTemplate.tsx'
+import { AboutSpace, Banner } from '../page/Banner.tsx'
 import { Comments } from '../page/Comments.tsx'
 import { Content } from '../page/Content.tsx'
 import { Attachments, Backlinks, Labels } from '../page/Extras.tsx'
 import { Gone, Header, type Tool } from '../page/Header.tsx'
 import { useAct } from '../shared/act.ts'
+import { minutes } from '../shared/doc.ts'
 import { fill, named, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { Path } from '../shared/Path.tsx'
-import { reaches, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark } from '../shared/types.ts'
+import { reaches, type Attachment, type FrameData, type Node, type PageInfo, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
   frame: FrameData
@@ -26,16 +28,19 @@ export type WikiPageData = {
   comments: Remark[]
   comments_cut: boolean
   commenting: boolean
+  banner: boolean
+  home: SpaceHome | null
 }
 
-function Byline({ page }: { page: PageInfo }) {
+function Byline({ page, doc }: { page: PageInfo; doc: Doc | null }) {
   const t = useT()
+  const long = minutes(doc)
   const edited = page.editor && page.edited_at ? fill(t('page.edited'), { name: page.editor.name, when: when(t, page.edited_at) }) : ''
   return (
     <Row gap={2} wrap>
       {page.owner.id === page.editor?.id ? <Avatar name={page.owner.name} /> : <Avatar name={page.owner.name} label={fill(t('page.owner'), { name: page.owner.name })} showName />}
       <Text tone="muted" size="small">
-        {edited}
+        {[edited, long < 2 ? '' : fill(t('page.minutes'), { n: long })].filter(Boolean).join(' · ')}
       </Text>
       {page.restricted ? <Icon icon="lock" label={t('page.restricted')} signal="amber" /> : null}
       {page.news_since === null ? null : <StatusChip label={t('page.news')} signal="blue" to={`/pages/${page.id}/history?from=${page.news_since}&to=${page.version}`} />}
@@ -67,18 +72,21 @@ export function WikiPage(data: WikiPageData) {
   const canEdit = live && reaches(page.role, 'edit')
   const canComment = live && reaches(page.role, 'comment')
   const open = comments.filter((one) => one.parent === null && one.resolved_at === null).length
-  const cover = attachments.find((one) => page.cover === `attachment:${one.id}`)
   const close = () => setTool(null)
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
-    <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} readable={!wide}>
+    <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} readable={!wide && data.home === null}>
       <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => setPanel(!panel)} />
       <Gone page={page} act={act} />
-      {cover ? <Image file={`picture-${cover.id}`} alt={t('look.cover')} /> : null}
+      <Banner page={page} attachments={attachments} drawn={data.banner} />
       <Path frame={frame} />
       <TitleField label={t('page.title')} value={named(page.emoji, page.title || t('untitled'))} readOnly />
-      <Byline page={page} />
-      <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} />
+      {data.home && data.home.description !== '' ? <Text size="large">{data.home.description}</Text> : null}
+      <Byline page={page} doc={doc} />
+      <Stack gap={6} aside={data.home !== null}>
+        <Content title={page.title || t('untitled')} doc={doc} images={data.images} pages={data.children} />
+        {data.home ? <AboutSpace home={data.home} /> : null}
+      </Stack>
       <Labels page={page} labels={data.labels} space={frame.space?.key ?? ''} reactions={data.reactions} canEdit={canEdit} act={act} />
       <Attachments page={page} attachments={attachments} adding={tool === 'attach'} canEdit={canEdit} act={act} />
       <Backlinks pages={data.backlinks} />
@@ -86,7 +94,7 @@ export function WikiPage(data: WikiPageData) {
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}
-      {tool === 'look' ? <Look page={page} attachments={attachments} act={act} onClose={close} /> : null}
+      {tool === 'look' ? <Look page={page} home={data.home !== null} attachments={attachments} act={act} onClose={close} /> : null}
     </Frame>
   )
 }

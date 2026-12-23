@@ -11,7 +11,7 @@ use crate::diff::DiffLine;
 use crate::document::UPLOAD;
 use crate::frame::{Frame, SpaceView};
 use crate::grants::GrantRow;
-use crate::home::Recent;
+use crate::home::{self, Recent};
 use crate::names::{Names, PersonRef};
 use crate::removal::Removed;
 use crate::search::{Filter, Hit};
@@ -22,7 +22,9 @@ use crate::templates::TemplateRow;
 use crate::transfer::shown::TransferRow;
 use crate::tree::Node;
 use crate::versions::VersionRow;
-use crate::{document, tree};
+use crate::{covers, document, tree};
+
+const MOST_FIRST: usize = 100;
 
 #[acloud::view]
 pub struct Home {
@@ -69,6 +71,13 @@ pub struct Backlink {
     pub title: String,
 }
 
+#[data]
+pub struct SpaceHome {
+    pub description: String,
+    pub changed: Vec<Recent>,
+    pub keepers: Vec<String>,
+}
+
 #[acloud::view]
 pub struct WikiPageView {
     pub frame: Frame,
@@ -83,6 +92,8 @@ pub struct WikiPageView {
     pub attachments: Vec<AttachmentRow>,
     pub comments: Vec<CommentRow>,
     pub comments_cut: bool,
+    pub banner: bool,
+    pub home: Option<SpaceHome>,
 }
 
 #[acloud::view]
@@ -252,22 +263,49 @@ fn backlinks(access: &Access, page: Id) -> Result<Vec<Backlink>> {
     Ok(shown.collect())
 }
 
+fn home_of(access: &Access, frame: &Frame, page: Id) -> Result<Option<SpaceHome>> {
+    let Some(space) = frame.space.as_ref().filter(|one| one.home == Some(page)) else {
+        return Ok(None);
+    };
+    Ok(Some(SpaceHome {
+        description: space.description.clone(),
+        changed: home::changed(access, space.id, page, 6)?,
+        keepers: home::keepers(space.id)?,
+    }))
+}
+
+fn banner_of(frame: &Frame, page: &WikiPage) -> Result<Option<Blob>> {
+    let space = frame.space.as_ref().filter(|one| one.home == Some(page.id));
+    let colour = match page.cover.as_str() {
+        "" => space.map(|space| space.colour.as_str()),
+        name => covers::colour_of(name),
+    };
+    colour.map(covers::picture).transpose()
+}
+
 pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let found = access.page(id, Role::View)?;
     let page = found.page;
     let frame = Frame::on_page(access, &page)?;
     let held = attachments::of(id)?;
-    let children = if page.state == "current" {
+    let mut children = if page.state == "current" {
         tree::below(access, &frame.tree, page.space, id)?
     } else {
         Vec::new()
     };
+    if frame.space.as_ref().is_some_and(|one| one.home == Some(id)) {
+        let first = frame.tree.iter().filter(|node| node.parent.is_none());
+        children.extend(first.filter(|node| node.id != id).take(MOST_FIRST).cloned());
+    }
     let remarks = Remarks::on(id)?;
     let standing = standing::of(id, access.me())?;
     let own = [Some(&page.owner), page.editor.as_ref()];
     let names = Names::of(remarks.people().chain(own.into_iter().flatten()))?;
     social::record_visit(id, access.me())?;
+    let banner = banner_of(&frame, &page)?;
     let answer = show(&WikiPageView {
+        banner: banner.is_some(),
+        home: home_of(access, &frame, id)?,
         page: info(access, &page, found.role, &names, &standing),
         doc: content::shown_doc(access, &page)?,
         images: pictures(&held),
@@ -281,7 +319,10 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
         commenting: comments,
         frame,
     })?;
-    let answer = with_files(answer, &held, true);
+    let mut answer = with_files(answer, &held, true);
+    if let Some(banner) = banner {
+        answer = answer.file("banner", &banner, Presentation::Inline);
+    }
     Ok(crate::live::with_page(answer, page.space, id))
 }
 

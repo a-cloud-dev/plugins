@@ -23,4 +23,8 @@ export const passages = (doc: Doc | null): string[] => {
   return [...new Set(found.map((line) => line.slice(0, 200)))].slice(0, 200)
 }
 
+const words = (node: Doc): number => (node.type === 'text' ? (node.text ?? '').split(/\s+/).filter(Boolean).length : (node.content ?? []).reduce((sum, child) => sum + words(child), 0))
+
+export const minutes = (doc: Doc | null): number => (doc === null ? 0 : Math.round(words(doc) / 200))
+
 export const isBlank = (doc: Doc | null): boolean => (doc?.content ?? []).every((node) => node.type === 'paragraph' && !(node.content ?? []).some((child) => child.type !== 'text' || (child.text ?? '').trim() !== ''))

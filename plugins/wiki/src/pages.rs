@@ -6,13 +6,9 @@ use crate::access::{Access, Role};
 use crate::language::refuse;
 use crate::tables::{Draft, NewDraft, NewWikiPage, WikiPage};
 use crate::templates::Loaded;
-use crate::{document, guards, templates, versions};
+use crate::{covers, document, guards, templates, versions};
 
 const MOST_TITLE: usize = 250;
-pub const COVERS: [&str; 8] = [
-    "sky", "mint", "sand", "rose", "plum", "night", "forest", "stone",
-];
-
 #[derive(Clone, Copy)]
 pub struct Place {
     pub space: Id,
@@ -154,7 +150,7 @@ pub fn set_look(access: &Access, id: Id, emoji: &str, cover: &str) -> Result<()>
     if emoji.chars().count() > 8 {
         return Err(refuse("Use one emoji", "Nimm ein Emoji"));
     }
-    let is_known = cover.is_empty() || COVERS.contains(&cover);
+    let is_known = cover.is_empty() || cover == covers::NONE || covers::colour_of(cover).is_some();
     if !is_known && !crate::attachments::is_picture_of(id, cover)? {
         return Err(refuse(
             "Pick a picture that is attached to this page",

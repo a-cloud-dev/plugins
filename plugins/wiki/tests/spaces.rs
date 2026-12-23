@@ -1,7 +1,7 @@
 mod kit;
 
 use acloud::pages::Answer;
-use acloud::serde_json::json;
+use acloud::serde_json::{Value, json};
 use kit::{Wiki, is_refused, titles};
 
 #[test]
@@ -44,8 +44,11 @@ fn a_personal_space_exists_once_and_stays_private() {
     let second = wiki.post("/personal", json!({}));
     assert_eq!(first, Answer::Redirect("/spaces/~1".to_owned()));
     assert_eq!(first, second);
-    let open = json!({"name": "Ada", "default_role": "view"});
-    assert_eq!(wiki.put("/spaces/~1", open), Answer::Done);
+    let open = json!({"party": {"kind": "everyone", "id": ""}, "role": "view"});
+    assert!(matches!(
+        wiki.put("/spaces/~1/grants", open),
+        Answer::Invalid(_)
+    ));
     assert_eq!(wiki.ben().get("/spaces/~1"), Answer::NotFound);
 }
 
@@ -58,12 +61,76 @@ fn people_groups_and_everyone_get_the_role_they_were_given() {
     let role = |wiki: &mut Wiki| wiki.props("/spaces/TEAM/pages")["frame"]["space"]["role"].clone();
     assert_eq!(role(wiki.ben()), "edit");
     assert_eq!(wiki.cleo().get("/spaces/TEAM/pages"), Answer::NotFound);
-    let open = json!({"name": "Team", "default_role": "comment"});
-    assert_eq!(wiki.ada().put("/spaces/TEAM", open), Answer::Done);
+    let everyone = |role: Value| json!({"party": {"kind": "everyone", "id": ""}, "role": role});
+    let admin = wiki
+        .ada()
+        .put("/spaces/TEAM/grants", everyone(json!("admin")));
+    assert!(matches!(admin, Answer::Invalid(_)));
+    let open = everyone(json!("comment"));
+    assert_eq!(wiki.ada().put("/spaces/TEAM/grants", open), Answer::Done);
+    let renamed = json!({"name": "Team"});
+    assert_eq!(wiki.ada().put("/spaces/TEAM", renamed), Answer::Done);
     assert_eq!(role(wiki.cleo()), "comment");
     assert_eq!(role(wiki.ben()), "edit");
     let new = json!({"space": space, "title": "x"});
     assert_eq!(wiki.cleo().post("/pages", new), Answer::Denied);
+    let closed = everyone(Value::Null);
+    assert_eq!(wiki.ada().put("/spaces/TEAM/grants", closed), Answer::Done);
+    assert_eq!(wiki.cleo().get("/spaces/TEAM/pages"), Answer::NotFound);
+}
+
+#[test]
+fn everyone_in_a_restriction_opens_the_page_again() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let path = format!("/pages/{page}/restrictions");
+    let ben = json!({"kind": "user", "id": "2"});
+    let everyone = json!({"kind": "everyone", "id": ""});
+    let only = json!({"view": [ben.clone()], "edit": [ben.clone()]});
+    assert_eq!(wiki.put(&path, only), Answer::Done);
+    assert_eq!(wiki.cleo().get(&format!("/pages/{page}")), Answer::NotFound);
+    let read = json!({"view": [everyone.clone()], "edit": [ben.clone()]});
+    assert_eq!(wiki.ada().put(&path, read), Answer::Done);
+    let role = |wiki: &mut Wiki| wiki.props(&format!("/pages/{page}"))["page"]["role"].clone();
+    assert_eq!(role(wiki.cleo()), "comment");
+    let open = json!({"view": [], "edit": [ben, everyone]});
+    assert_eq!(wiki.ada().put(&path, open), Answer::Done);
+    assert_eq!(role(wiki.cleo()), "edit");
+}
+
+#[test]
+fn the_home_page_shows_the_space_its_changes_and_who_looks_after_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space(
+        "team",
+        json!({"default_role": "view", "description": "Cranes and ropes"}),
+    );
+    let page = wiki.page(space, None, "Plan", "x");
+    let locked = wiki.page(space, None, "Pay", "x");
+    let only = json!({"view": [{"kind": "user", "id": "2"}], "edit": []});
+    assert_eq!(
+        wiki.put(&format!("/pages/{locked}/restrictions"), only),
+        Answer::Done
+    );
+    let home = wiki.home("TEAM");
+    let shown = wiki.cleo().props(&format!("/pages/{home}"));
+    assert_eq!(shown["banner"], true);
+    assert_eq!(titles(&shown["children"]), ["Plan"]);
+    assert_eq!(shown["home"]["description"], "Cranes and ropes");
+    assert_eq!(shown["home"]["keepers"], json!([]));
+    assert_eq!(titles(&shown["home"]["changed"]), ["Plan"]);
+    wiki.ada().grant("TEAM", "user", "2", "view");
+    let granted = wiki.ben().props(&format!("/pages/{home}"));
+    assert_eq!(granted["home"]["keepers"], json!(["Ada Berg"]));
+    let plain = wiki.ada().props(&format!("/pages/{page}"));
+    assert_eq!(
+        (&plain["home"], &plain["banner"]),
+        (&Value::Null, &json!(false))
+    );
+    let look = json!({"emoji": "", "cover": "none"});
+    assert_eq!(wiki.put(&format!("/pages/{home}/look"), look), Answer::Done);
+    assert_eq!(wiki.props(&format!("/pages/{home}"))["banner"], false);
 }
 
 #[test]

@@ -1,10 +1,12 @@
 use std::time::Duration;
 
+use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::shell::AgendaEntry;
 
 use crate::access::Access;
 use crate::names::Names;
+use crate::tables::Space;
 use crate::versions::RESTORED;
 
 #[data]
@@ -35,6 +37,7 @@ type News = (
     String,
 );
 
+const MOST_KEEPERS: usize = 6;
 const MONTH: Duration = Duration::from_secs(30 * 86_400);
 
 fn shown(rows: Vec<Row>) -> Result<Vec<Recent>> {
@@ -103,6 +106,45 @@ pub fn news(access: &Access, limit: i64) -> Result<Vec<Recent>> {
             .unwrap_or_default(),
     });
     Ok(shown.collect())
+}
+
+pub fn changed(access: &Access, space: Id, without: Id, limit: i64) -> Result<Vec<Recent>> {
+    let rows = access
+        .ask(crate::visible!(
+            "SELECT p.id, p.title, p.emoji, s.name, s.id, p.edited_at, p.editor
+             FROM wiki_page p JOIN space s ON s.id = p.space
+             WHERE p.space = $6 AND p.id <> $7 AND p.state = 'current' AND p.published IS NOT NULL AND ",
+            crate::may_see!(),
+            " ORDER BY p.edited_at DESC, p.id DESC LIMIT $5"
+        ))
+        .bind(limit)
+        .bind(space)
+        .bind(without)
+        .rows()?;
+    shown(rows)
+}
+
+pub fn keepers(space: Id) -> Result<Vec<String>> {
+    let item = Space::item(space);
+    if !item.can("view")? {
+        return Ok(Vec::new());
+    }
+    let rows: Vec<(String,)> = statement(
+        "SELECT owner FROM (
+             SELECT owner, 0 AS place FROM space WHERE id = $1
+             UNION ALL SELECT owner, 1 FROM (
+                 SELECT owner, count(*) AS pages FROM wiki_page WHERE space = $1 AND state = 'current'
+                 GROUP BY owner ORDER BY pages DESC, owner LIMIT 50) most) found
+         GROUP BY owner ORDER BY min(place), owner",
+    )
+    .bind(space)
+    .rows()?;
+    let people: Vec<String> = rows.into_iter().map(|(person,)| person).collect();
+    let mut held = item.who_may("share", &people)?;
+    held.sort_by_key(|person| people.iter().position(|one| one == person));
+    held.truncate(MOST_KEEPERS);
+    let names = Names::of(held.iter())?;
+    Ok(held.iter().map(|person| names.name(person)).collect())
 }
 
 pub fn is_begun(access: &Access) -> Result<bool> {

@@ -1,9 +1,26 @@
 import { openPage } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
+import { offered } from './page/Templates.tsx'
+import { minutes, paragraph, text } from './shared/doc.ts'
+import type { TemplateRow } from './shared/types.ts'
 
 test('starts', async () => {
   const page = await openPage({ view: 'Home', data: { frame: { spaces: [], space: null, page: null, tree: [], crumbs: [] }, visited: [], starred: [], updated: [], drafts: [] } })
   expect(page.find('Empty').props.title).toBe('Start your knowledge base')
   page.close()
+})
+
+test('a search for a template looks through all groups', () => {
+  const row = (id: string, group: string, title: string): TemplateRow => ({ id, group, title, emoji: '', description: '', custom: null })
+  const all = [row('a', 'meetings', 'Notes'), row('b', 'guides', 'Handover')]
+  expect(offered(all, 'meetings', '').map((one) => one.id)).toEqual(['a'])
+  expect(offered(all, 'meetings', ' hand').map((one) => one.id)).toEqual(['b'])
+  expect(offered(all, 'guides', 'crane')).toEqual([])
+})
+
+test('reading time counts the words of all blocks', () => {
+  const long = { type: 'doc', content: [paragraph(text('one two '.repeat(200))), paragraph(text('three '.repeat(200)))] }
+  expect(minutes(long)).toBe(3)
+  expect(minutes(null)).toBe(0)
 })

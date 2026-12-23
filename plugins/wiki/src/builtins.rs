@@ -8,6 +8,7 @@ use crate::reader;
 
 pub struct Builtin {
     pub id: &'static str,
+    pub group: &'static str,
     pub emoji: &'static str,
     pub title: (&'static str, &'static str),
     pub description: (&'static str, &'static str),
@@ -15,9 +16,10 @@ pub struct Builtin {
 }
 
 macro_rules! builtin {
-    ($id:literal, $emoji:literal, $title:expr, $description:expr) => {
+    ($id:literal, $group:literal, $emoji:literal, $title:expr, $description:expr) => {
         Builtin {
             id: $id,
+            group: $group,
             emoji: $emoji,
             title: $title,
             description: $description,
@@ -32,6 +34,7 @@ macro_rules! builtin {
 pub const BUILTINS: [Builtin; 12] = [
     builtin!(
         "meeting",
+        "meetings",
         "📝",
         ("Besprechung", "Meeting notes"),
         (
@@ -41,6 +44,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "decision",
+        "decisions",
         "⚖️",
         ("Entscheidung", "Decision"),
         (
@@ -50,6 +54,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "howto",
+        "guides",
         "📖",
         ("Anleitung", "How-to guide"),
         (
@@ -59,6 +64,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "plan",
+        "planning",
         "🗓️",
         ("Projektplan", "Project plan"),
         (
@@ -68,6 +74,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "weekly",
+        "meetings",
         "📬",
         ("Wochenbericht", "Weekly report"),
         (
@@ -77,6 +84,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "one-to-one",
+        "meetings",
         "💬",
         ("Gespräch zu zweit", "One-to-one"),
         (
@@ -86,6 +94,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "retrospective",
+        "decisions",
         "🔁",
         ("Rückblick", "Retrospective"),
         (
@@ -95,6 +104,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "requirements",
+        "planning",
         "📐",
         ("Anforderungen", "Requirements"),
         (
@@ -104,6 +114,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "goals",
+        "planning",
         "🎯",
         ("Ziele", "Goals"),
         (
@@ -113,6 +124,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "incident",
+        "decisions",
         "🚨",
         ("Störung", "Incident"),
         (
@@ -122,6 +134,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "onboarding",
+        "guides",
         "👋",
         ("Einarbeitung", "Onboarding"),
         (
@@ -131,6 +144,7 @@ pub const BUILTINS: [Builtin; 12] = [
     ),
     builtin!(
         "handover",
+        "guides",
         "🤝",
         ("Übergabe", "Handover"),
         (

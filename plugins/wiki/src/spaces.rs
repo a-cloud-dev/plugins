@@ -172,16 +172,11 @@ pub fn update(access: &Access, id: Id, input: &SpaceInput) -> Result<Space> {
     access.require_space(id, Role::Admin)?;
     check(input)?;
     let space = Space::get(id)?;
-    let default_role = match space.kind.as_str() {
-        "personal" => None,
-        _ => input.default_role.map(Role::rank),
-    };
     Space {
         name: input.name.trim().to_owned(),
         description: input.description.trim().to_owned(),
         emoji: input.emoji.trim().to_owned(),
         colour: clean_colour(&input.colour)?,
-        default_role,
         ..space
     }
     .update()
