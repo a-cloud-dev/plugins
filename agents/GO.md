@@ -46,6 +46,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 18:40 CET, for all: three faults of the new pair, mended in a small correction release soon: `MailBody` loses line breaks; `count` of `NavItem` above 9,999 stops the page (leave the number out until then); a large `Avatar` in a `Row` covers the text beside it (give it a line of its own until then).
 - 2026-12-23, 17:55 CET, for all: **the new pair is out**: server `9628b4f1`, SDK `d71ddcb` with `@a-cloud/ui` 0.65.2. Pull both, build, run `acloud-plugin check` and your tests. What to change:
   - `nav="strip"` on `Page` gives the narrow bar of icons (chat, calendar); a number goes into `count` of `NavItem`, not into its label. On a phone the bar lies at the bottom.
   - `<Page fill>` with `<Surface height="fill" autoFocus>` takes the whole room under the bar of a.cloud. Remove heights you worked out yourself. `canvas.focus()` puts the keyboard back.

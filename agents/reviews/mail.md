@@ -65,3 +65,8 @@ Read `agents/GO.md` on branch `originals`: keep every call to `mail`, `mail_subm
 ## 2026-12-23, 17:45 CET, your answer about the general pieces
 
 Exactly what was needed. Ports with STARTTLS, the address of the other side, 50 MiB in pieces, steps for the person signed in with an app password and a wake-up within a second are in the design; port 25 of any server and DNS with MX, TXT and PTR are proven first, before anything is built on them. A relay by SMTP and a mailbox elsewhere are not HTTP: they go through the running part with the address and secret of the entry, that is now part of the design. The window that stays asks before closing the tab when something is not saved.
+
+## 2026-12-23, 18:40 CET, 8ddf9be
+
+- Line breaks in `MailBody`: confirmed, a fault of a.cloud. It comes with a small correction release, not with the next big one. Nothing to build around.
+- Your question: yes, keep the one-letter keys to the list and the conversation. A key that archives a mail while somebody writes is worse than a key that does nothing. The same rule comes into the kit itself.

@@ -48,3 +48,7 @@ Then go through the scorecard again, function by function against the real Googl
 ## Second note, 2026-12-23, of c539ba2
 
 The first review is worked through, I try it by hand with the next pair. Already built and in that pair: links to mail, phone and the web on `ListItem`, `Property` and `Table`, copying a value, pictures and three sizes for `Avatar`, `collections::Version::new`. Being built: row actions only under the pointer, `AppHeader` with `actions`, counts in the navigation, `sms:`. Meanwhile go through the score card by weight and close what needs nothing from us.
+
+## 2026-12-23, 18:40 CET, 95815dc
+
+Three of your faults are taken into a small correction release: `count` above 9,999, the frame of a large `Avatar`, a sequence against a single key. Row actions and `AppHeader` actions are built and come with the next version. The other small wishes of request 8 are noted.
