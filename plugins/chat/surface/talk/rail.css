@@ -145,6 +145,7 @@ h3 .sign-box{width:24px;height:24px;margin:0 6px 0 4px;border-radius:5px;font-si
 .doing{order:2}
 }
 @media(max-width:760px){
+.picture img{max-width:100%}
 .head-bar>.face,.head-bar>.sign-box,.joining .wide{display:none}
 .desk{grid-template-columns:minmax(0,1fr)}
 .opened .rail,.desk>.choose{display:none}
