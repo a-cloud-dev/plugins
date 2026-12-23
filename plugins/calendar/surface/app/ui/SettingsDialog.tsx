@@ -8,6 +8,7 @@ import { Select } from '@/ui/kit/Select'
 import { settingsApi } from '../data/settings'
 import { useEnv } from '../state/env'
 import { VIEW_ORDER } from '../state/range'
+import { alertLabel } from './alerts'
 
 type Props = { settings: CalendarSettings; zones: readonly string[]; onSaved: (settings: CalendarSettings) => void; onClose: () => void }
 
@@ -17,9 +18,9 @@ const merge = (state: CalendarSettings, change: Partial<CalendarSettings>): Cale
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex min-h-row items-center justify-between gap-3 border-b border-border last:border-b-0">
-      <span className="min-w-0 text-sm">{label}</span>
-      {children}
+    <div className="flex min-h-row items-center justify-between gap-3 border-b border-border py-1 last:border-b-0">
+      <span className="min-w-0 flex-1 text-sm">{label}</span>
+      <div className="flex w-50 max-w-1/2 shrink-0 justify-end">{children}</div>
     </div>
   )
 }
@@ -55,10 +56,10 @@ export function SettingsDialog({ settings, zones, onSaved, onClose }: Props) {
     >
       <div className="flex flex-col">
         <Row label={t('cal.settings.defaultView')}>
-          <Select field label={t('cal.settings.defaultView')} value={draft.defaultView} width={160} options={VIEW_ORDER.map((view) => ({ value: view, label: t(`cal.view.${view}`) }))} onChange={(defaultView) => patch({ defaultView })} />
+          <Select field label={t('cal.settings.defaultView')} value={draft.defaultView} width={200} options={VIEW_ORDER.map((view) => ({ value: view, label: t(`cal.view.${view}`) }))} onChange={(defaultView) => patch({ defaultView })} />
         </Row>
         <Row label={t('cal.settings.weekStart')}>
-          <Select field label={t('cal.settings.weekStart')} value={String(draft.weekStart)} width={160} options={[1, 6, 7].map((iso) => ({ value: String(iso), label: day(iso) }))} onChange={(value) => patch({ weekStart: Number(value) })} />
+          <Select field label={t('cal.settings.weekStart')} value={String(draft.weekStart)} width={200} options={[1, 6, 7].map((iso) => ({ value: String(iso), label: day(iso) }))} onChange={(value) => patch({ weekStart: Number(value) })} />
         </Row>
         <Row label={t('cal.settings.weekends')}>
           <Switch label={t('cal.settings.weekends')} checked={draft.showWeekends} onChange={(showWeekends) => patch({ showWeekends })} />
@@ -67,10 +68,10 @@ export function SettingsDialog({ settings, zones, onSaved, onClose }: Props) {
           <Switch label={t('cal.settings.weekNumbers')} checked={draft.showWeekNumbers} onChange={(showWeekNumbers) => patch({ showWeekNumbers })} />
         </Row>
         <Row label={t('cal.settings.workStart')}>
-          <Select field label={t('cal.settings.workStart')} value={String(draft.workStart)} width={160} options={times.slice(0, 48).map((minutes) => ({ value: String(minutes), label: time(minutes) }))} onChange={(value) => patch({ workStart: Number(value) })} />
+          <Select field label={t('cal.settings.workStart')} value={String(draft.workStart)} width={200} options={times.slice(0, 48).map((minutes) => ({ value: String(minutes), label: time(minutes) }))} onChange={(value) => patch({ workStart: Number(value) })} />
         </Row>
         <Row label={t('cal.settings.workEnd')}>
-          <Select field label={t('cal.settings.workEnd')} value={String(draft.workEnd)} width={160} options={times.slice(1).map((minutes) => ({ value: String(minutes), label: minutes === 1440 ? time(0) : time(minutes) }))} onChange={(value) => patch({ workEnd: Number(value) })} />
+          <Select field label={t('cal.settings.workEnd')} value={String(draft.workEnd)} width={200} options={times.slice(1).map((minutes) => ({ value: String(minutes), label: minutes === 1440 ? time(0) : time(minutes) }))} onChange={(value) => patch({ workEnd: Number(value) })} />
         </Row>
         <div className="flex flex-wrap gap-x-4 gap-y-1 border-b border-border py-2" role="group" aria-label={t('cal.settings.workDays')}>
           {DAYS.map((iso) => (
@@ -85,8 +86,8 @@ export function SettingsDialog({ settings, zones, onSaved, onClose }: Props) {
             field
             label={t('cal.settings.reminder')}
             value={String(draft.defaultReminder ?? '')}
-            width={160}
-            options={REMINDERS.map((minutes) => ({ value: String(minutes ?? ''), label: minutes === null ? t('cal.settings.reminderNone') : minutes === 0 ? t('cal.settings.reminderAtStart') : t('cal.settings.reminderBefore', { minutes }) }))}
+            width={200}
+            options={REMINDERS.map((minutes) => ({ value: String(minutes ?? ''), label: minutes === null ? t('cal.settings.reminderNone') : alertLabel(minutes, t) }))}
             onChange={(value) => patch({ defaultReminder: value === '' ? null : Number(value) })}
           />
         </Row>

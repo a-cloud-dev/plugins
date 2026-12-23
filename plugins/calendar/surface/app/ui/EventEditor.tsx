@@ -8,7 +8,10 @@ import { DateField, InlineInput, Properties, Property, Select, TimeField } from 
 import { Dot } from '@/ui/kit/Dot'
 import { formatTimeText, parseTimeText } from '@/ui/kit/dateText'
 import { useEnv } from '../state/env'
-import type { EditorDraft, RepeatChoice } from '../state/editorDraft'
+import { alertLabel } from './alerts'
+import { RepeatFields } from './RepeatFields'
+import type { EditorDraft } from '../state/editorDraft'
+import { REPEAT_CHOICES, ruleForChoice } from '../state/repeat'
 import type { CalendarInfo } from '../engine/model'
 import { useTargetPeople } from '../data/useTargetPeople'
 import { onEnter } from './keys'
@@ -19,7 +22,6 @@ type Props = {
   draft: EditorDraft
   calendars: readonly CalendarInfo[]
   editing: boolean
-  repeatLocked: boolean
   onChange: (draft: EditorDraft) => void
   onSave: () => void
   onClose: () => void
@@ -28,21 +30,12 @@ type Props = {
 const TIME_BOX = 'w-24 [&_[data-slot=menu-trigger]]:w-full [&_[data-slot=menu-trigger]>span]:w-full'
 const INPUT_BOX = 'w-full [&_input]:h-7'
 const ALERT_PRESETS = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080]
-const REPEATS: readonly RepeatChoice[] = ['none', 'daily', 'weekdays', 'weekly', 'biweekly', 'monthly', 'yearly']
 
 function alertOptions(current: number): number[] {
   return ALERT_PRESETS.includes(current) ? ALERT_PRESETS : [...ALERT_PRESETS, current].sort((a, b) => a - b)
 }
 
-function alertLabel(minutes: number, t: ReturnType<typeof useEnv>['t']): string {
-  if (minutes === 0) return t('cal.notification.atStart')
-  if (minutes % 10080 === 0) return t('cal.notification.weeks', { n: String(minutes / 10080) })
-  if (minutes % 1440 === 0) return t('cal.notification.days', { n: String(minutes / 1440) })
-  if (minutes % 60 === 0) return t('cal.notification.hours', { n: String(minutes / 60) })
-  return t('cal.notification.minutes', { n: String(minutes) })
-}
-
-export function EventEditor({ draft, calendars, editing, repeatLocked, onChange, onSave, onClose }: Props) {
+export function EventEditor({ draft, calendars, editing, onChange, onSave, onClose }: Props) {
   const { t, locale, displayZone, myAddresses } = useEnv()
   const set = (patch: Partial<EditorDraft>) => onChange({ ...draft, ...patch })
   const writable = calendars.filter((calendar) => calendar.rights.mayWriteAll)
@@ -53,8 +46,16 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
   const end = t('cal.end')
   const title = t('cal.editor.title')
   const colorSignal = signalFor(draft.color ?? calendar?.color ?? '')
+  const actions = (
+    <>
+      <Button onClick={onClose}>{t('cal.cancel')}</Button>
+      <Button variant="filled" onClick={onSave}>
+        {t('cal.save')}
+      </Button>
+    </>
+  )
   return (
-    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={editing ? t('cal.edit') : t('cal.details')} width={640} fullOnPhone>
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())} title={editing ? t('cal.edit') : t('cal.details')} width={640} fullOnPhone actions={actions}>
       <div
         role="form"
         aria-label={editing ? t('cal.edit') : t('cal.details')}
@@ -91,11 +92,12 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
           <Property label={t('cal.allDay')}>
             <Switch label={t('cal.allDay')} checked={draft.allDay} onChange={(allDay) => set({ allDay })} />
           </Property>
-          {repeatLocked ? null : (
-            <Property label={t('cal.repeat')}>
-              <Select property label={t('cal.repeat')} value={draft.repeat} options={REPEATS.map((value) => ({ value, label: t(`cal.repeat.${value}`) }))} onChange={(repeat) => set({ repeat, recurrenceRule: undefined })} />
-            </Property>
-          )}
+          <Property label={t('cal.repeat')}>
+            <div className="flex w-full flex-col">
+              <Select property label={t('cal.repeat')} value={draft.repeat} options={REPEAT_CHOICES.map((value) => ({ value, label: t(`cal.repeat.${value}`) }))} onChange={(repeat) => set({ repeat, recurrenceRule: ruleForChoice(repeat, draft.startDate, draft.recurrenceRule) })} />
+              {draft.repeat === 'custom' && draft.recurrenceRule ? <RepeatFields rule={draft.recurrenceRule} date={draft.startDate} onChange={(recurrenceRule) => set({ recurrenceRule })} /> : null}
+            </div>
+          </Property>
           <Property label={t('cal.location')}>
             <div className="flex w-full items-center gap-2">
               <div className={`min-w-0 flex-1 ${INPUT_BOX}`}>
@@ -155,12 +157,6 @@ export function EventEditor({ draft, calendars, editing, repeatLocked, onChange,
           <h3 className="text-xs font-medium text-muted-foreground">{t('cal.guests')}</h3>
           <PersonPicker chosen={draft.guests} onChange={(guests) => set({ guests })} useMatches={useTargetPeople} exclude={myAddresses} label={t('cal.guests.add')} placeholder={t('cal.guests.add')} removeLabel={(name) => t('cal.guests.remove', { name })} />
         </section>
-        <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>{t('cal.cancel')}</Button>
-          <Button variant="filled" onClick={onSave}>
-            {t('cal.save')}
-          </Button>
-        </div>
       </div>
     </Dialog>
   )

@@ -55,7 +55,7 @@ export function CalendarShareDialog({ calendar, onClose }: { calendar: CalendarI
       locale={locale}
       state={failed ? 'failed' : shares === null ? 'loading' : 'ready'}
       roles={ROLES.map((role) => ({ value: role, label: t(`cal.share.role.${role}`), description: t(`cal.share.role.${role}.hint`) }))}
-      labels={{ add: t('cal.share.add'), role: t('cal.share.role'), roleOf: t('cal.share.role'), done: t('cal.share.done'), remove: t('cal.share.remove'), noMatches: t('cal.share.noMatches'), loading: t('cal.loading'), failed: t('cal.share.failed') }}
+      labels={{ add: t('cal.share.add'), role: t('cal.share.role'), roleOf: t('cal.share.roleOf'), done: t('cal.share.done'), remove: t('cal.share.remove'), noMatches: t('cal.share.noMatches'), loading: t('cal.loading'), failed: t('cal.share.failed') }}
       entries={(shares ?? []).map((share) => ({ key: share.id, name: share.name, role: share.role, picture: share.kind === 'group' ? 'group' : 'person' }))}
       query={query}
       matches={parties?.filter((party) => !taken.has(keyOf(party))).map((party) => ({ key: keyOf(party), name: party.name, picture: party.kind === 'group' ? 'group' : 'person' })) ?? null}

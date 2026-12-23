@@ -55,7 +55,7 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
   text = text.replace(ALL_DAY_WORDS, ' ')
   const now = new Date(nowLocal)
   const dates = pickLanguage(text, now, preferred).results.filter((result) => !isBareRange(result.text))
-  text = writeOutHours(text, dates)
+  text = writeOutHours(text, dates, dates.length > 0 || recurrence !== null)
   const { results, language } = pickLanguage(text, now, preferred)
   const usable = results.filter((result) => !DAYPART_ONLY.test(result.text.trim()) && !isBareRange(result.text))
   const found = usable[0]
@@ -79,7 +79,9 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
     timedByDefault = true
   } else if (recurrence?.anchor && startLocal !== null) {
     const anchored = nextWeekday(today, recurrence.anchor)
-    if (dayNumberOf(startLocal) !== anchored) startLocal = anchored * MS_DAY + (startLocal - dayNumberOf(startLocal) * MS_DAY)
+    const moved = (anchored - dayNumberOf(startLocal)) * MS_DAY
+    startLocal += moved
+    if (endLocal !== null) endLocal += moved
   }
   const allDay = startLocal !== null && !hasTime && !timedByDefault
   if (startLocal !== null && allDay) {

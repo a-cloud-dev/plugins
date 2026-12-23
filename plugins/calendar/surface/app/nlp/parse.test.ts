@@ -56,6 +56,16 @@ describe('quick creation parsing', () => {
     expect([show(parsed.startLocal), show(parsed.endLocal)]).toEqual([`2026-12-17T${from}:00`, `2026-12-17T${to}:00`])
   })
 
+  test.each([
+    ['Lunch every Friday 12-14 at Cafe Nord', 'Lunch', '2026-12-18T12:00:00', '2026-12-18T14:00:00'],
+    ['Training jeden Montag 18-20', 'Training', '2026-12-21T18:00:00', '2026-12-21T20:00:00'],
+    ['Focus every Friday 9:30-11:15', 'Focus', '2026-12-18T09:30:00', '2026-12-18T11:15:00'],
+  ])('hours of a repeated event: %s', (text, title, from, to) => {
+    const parsed = parseQuick(text, now, 'en')
+    expect(parsed).toMatchObject({ title, allDay: false })
+    expect([show(parsed.startLocal), show(parsed.endLocal)]).toEqual([from, to])
+  })
+
   test('numbers that are no hours stay in the title', () => {
     expect(parseQuick('Read chapter 2-3', now, 'en')).toMatchObject({ title: 'Read chapter 2-3', startLocal: null })
     expect(parseQuick('Read pages 30-45 tomorrow', now, 'en')).toMatchObject({ title: 'Read pages 30-45', allDay: true })

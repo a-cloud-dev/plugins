@@ -6,6 +6,13 @@ export type ViewKind = 'day' | '4days' | 'week' | 'workweek' | 'month' | 'year' 
 export const GRID_VIEWS: readonly ViewKind[] = ['day', '4days', 'week', 'workweek']
 export const VIEW_ORDER: readonly ViewKind[] = ['day', '4days', 'week', 'workweek', 'month', 'year', 'agenda']
 
+export const VIEW_KEY: Record<ViewKind, string> = { day: 'd', '4days': 'x', week: 'w', workweek: '6', month: 'm', year: 'y', agenda: 'a' }
+const NUMBERED: readonly ViewKind[] = ['day', 'week', 'month', '4days', 'agenda']
+
+export function viewOfKey(key: string): ViewKind | undefined {
+  return NUMBERED[Number(key) - 1] ?? VIEW_ORDER.find((view) => VIEW_KEY[view] === key)
+}
+
 export function isGridView(view: ViewKind): boolean {
   return GRID_VIEWS.includes(view)
 }

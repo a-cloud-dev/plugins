@@ -4,16 +4,22 @@ import { useEnv } from '../state/env'
 import type { CalendarMessageKey } from '../messages'
 
 const ROWS: ReadonlyArray<readonly [string, CalendarMessageKey]> = [
-  ['n  /  c', 'cal.shortcut.create'],
+  ['c', 'cal.shortcut.create'],
+  ['e', 'cal.shortcut.edit'],
+  ['Ctrl+S  /  Enter', 'cal.shortcut.save'],
+  ['Delete  /  Backspace', 'cal.shortcut.delete'],
+  ['z  /  Ctrl+Shift+Z', 'cal.shortcut.undo'],
+  ['j, n  /  k, p', 'cal.shortcut.period'],
   ['t', 'cal.shortcut.today'],
-  ['d  4  w  5  m  a', 'cal.shortcut.views'],
-  ['j  /  k', 'cal.shortcut.period'],
-  ['Ctrl+Z  /  Ctrl+Shift+Z', 'cal.shortcut.undo'],
-  ['Tab, ↑ ↓ ← →', 'cal.shortcut.open'],
+  ['g', 'cal.goto'],
+  ['1 – 6  d w m x a y', 'cal.shortcut.views'],
+  ['/', 'cal.search'],
+  ['+', 'cal.manage.create'],
+  ['r', 'cal.shortcut.reload'],
+  ['s', 'cal.settings.open'],
   ['Enter', 'cal.shortcut.open'],
   ['Shift + ← → ↑ ↓', 'cal.shortcut.move'],
   ['Alt + Shift + ↑ ↓', 'cal.shortcut.resize'],
-  ['Delete', 'cal.shortcut.delete'],
   ['Esc', 'cal.shortcut.escape'],
   ['?', 'cal.shortcut.help'],
 ]

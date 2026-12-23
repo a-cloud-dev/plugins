@@ -20,6 +20,7 @@ import { isGridView, stepAnchor, type ViewKind } from '../state/range'
 import type { CalendarStore } from '../state/store'
 import { initialViewState, reduceView } from '../state/viewState'
 import { FIND_WINDOW_MS, FindTimePanel } from '../ui/FindTimePanel'
+import { GoToDate } from '../ui/GoToDate'
 import { Header } from '../ui/Header'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'
 import { SettingsDialog } from '../ui/SettingsDialog'
@@ -71,6 +72,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const nowLocal = table.instantToLocal(now)
   const [view, dispatch] = useReducer(reduceView, undefined, () => initialViewState(dayNumberOf(nowLocal), props.initialView, props.settings.secondZone))
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [gotoOpen, setGotoOpen] = useState(false)
   const [sideOpen, setSideOpen] = useState(!compact)
   const model = useCalendarModel(env, view)
   const { fromDay, toDay } = model.range
@@ -91,7 +93,7 @@ export function CalendarPage(props: CalendarPageProps) {
   }
   const parse = (text: string) => parser.parseQuick(text, nowLocal, env.locale)
   const actions = createActions({ env, view, dispatch, occurrences: model.occurrenceMap, parse, nowLocal })
-  usePageKeys({ env, view, dispatch, model, actions, centre })
+  usePageKeys({ env, view, dispatch, model, actions, centre, onGoto: () => setGotoOpen(true), onSettings: () => setSettingsOpen(true) })
   const parsedQuick = view.quick?.title ? parse(view.quick.title) : null
   const quickInterval = view.quick ? derivedInterval(view.quick, parsedQuick) : null
   const quickColor = signalFor(model.colors.get(view.quick?.calendarId ?? '') ?? DEFAULT_COLOR)
@@ -141,6 +143,7 @@ export function CalendarPage(props: CalendarPageProps) {
           onMenu={() => setSideOpen(!sideOpen)}
           onFound={find}
         />
+        {gotoOpen ? <GoToDate day={anchorDay} onGo={goto} onClose={() => setGotoOpen(false)} /> : null}
         {settingsOpen ? (
           <SettingsDialog
             settings={props.settings}

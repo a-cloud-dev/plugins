@@ -1,11 +1,11 @@
-import { ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, MenuIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
+import { CalendarCheckIcon, ChevronLeftIcon, ChevronRightIcon, KeyboardIcon, MenuIcon, Redo2Icon, SettingsIcon, Undo2Icon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { Menu } from '@/ui/Menu'
 import { SegmentedControl } from '@/ui/SegmentedControl'
 import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { Select } from '@/ui/kit/Select'
 import { useEnv } from '../state/env'
-import { VIEW_ORDER, type ViewKind } from '../state/range'
+import { VIEW_KEY, VIEW_ORDER, type ViewKind } from '../state/range'
 import { SearchBox, type Pick } from './SearchBox'
 
 type Props = {
@@ -22,8 +22,6 @@ type Props = {
   onFound: Pick
 }
 
-const VIEW_KEYS: Record<ViewKind, string> = { day: 'd', '4days': '4', week: 'w', workweek: '5', month: 'm', year: 'y', agenda: 'a' }
-
 function ViewChoice({ view, onView }: ViewProps) {
   const { t } = useEnv()
   const compact = useIsTablet()
@@ -32,7 +30,7 @@ function ViewChoice({ view, onView }: ViewProps) {
     <SegmentedControl
       label={t('cal.view.label')}
       value={view}
-      items={VIEW_ORDER.map((id) => ({ id, label: t(`cal.view.${id}`), shortcut: VIEW_KEYS[id] }))}
+      items={VIEW_ORDER.map((id) => ({ id, label: t(`cal.view.${id}`), shortcut: VIEW_KEY[id] }))}
       onChange={(id) => {
         const next = VIEW_ORDER.find((candidate) => candidate === id)
         if (next) onView(next)
@@ -50,7 +48,13 @@ export function Header(props: Props) {
   return (
     <header className="flex h-toolbar shrink-0 items-center gap-1 border-b border-border px-2 md:px-3">
       <IconButton small icon={MenuIcon} label={t('cal.menu')} onClick={props.onMenu} />
-      <Button variant="neutral" compact onClick={props.onToday}>{t('cal.today')}</Button>
+      {phone ? (
+        <IconButton small icon={CalendarCheckIcon} label={t('cal.today')} onClick={props.onToday} />
+      ) : (
+        <Button variant="neutral" compact onClick={props.onToday}>
+          {t('cal.today')}
+        </Button>
+      )}
       <IconButton small icon={ChevronLeftIcon} label={t('cal.previous')} onClick={() => props.onStep(-1)} />
       <IconButton small icon={ChevronRightIcon} label={t('cal.next')} onClick={() => props.onStep(1)} />
       <h1 aria-live="polite" className="min-w-0 truncate pl-1 text-base font-semibold">{props.title}</h1>

@@ -8,6 +8,7 @@ import { isMe } from '../engine/identity'
 import { useEnv } from '../state/env'
 import type { ParticipationStatus } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
+import { alertLabel } from './alerts'
 import { signalFor } from './palette'
 import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 
@@ -45,14 +46,16 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
               <Dot signal={signal} />
               <span className="min-w-0">{occurrence.title || t('cal.noTitle')}</span>
             </h2>
-            <p className="mt-0.5 text-sm text-muted-foreground">{fmt.dateTimeRange(occurrence.startMs, occurrence.endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}</p>
-            {occurrence.recurring ? <p className="text-sm text-muted-foreground">{t('cal.recurring')}</p> : null}
           </div>
           <div className="-mt-1 -mr-1 flex shrink-0">
             {canEdit && !occurrence.isInvitation ? <IconButton small icon={PencilIcon} label={t('cal.edit')} onClick={onEdit} /> : null}
             {canEdit ? <IconButton small icon={Trash2Icon} label={t('cal.delete')} onClick={onDelete} /> : null}
             <IconButton small icon={XIcon} label={t('cal.close')} onClick={onClose} />
           </div>
+        </div>
+        <div className="-mt-3 text-sm text-muted-foreground">
+          <p>{fmt.dateTimeRange(occurrence.startMs, occurrence.endMs, occurrence.allDay, occurrence.startDay, occurrence.endDay)}</p>
+          {occurrence.recurring ? <p>{t('cal.recurring')}</p> : null}
         </div>
         {organiser && guests.length > 1 ? <p className="text-sm text-muted-foreground">{t('cal.replies', { accepted: count('accepted'), tentative: count('tentative'), declined: count('declined'), pending: count('needs-action') })}</p> : null}
         <Properties>
@@ -77,6 +80,7 @@ export function EventPopover({ occurrence, anchor, calendarName, calendarColor, 
               <span className="max-h-40 overflow-y-auto whitespace-pre-wrap break-words">{occurrence.source.description}</span>
             </Property>
           ) : null}
+          {event.alerts.length > 0 ? <Property label={t('cal.notification')}>{event.alerts.map(({ minutesBefore }) => alertLabel(minutesBefore, t)).join(', ')}</Property> : null}
           <Property label={t('cal.calendar')}>{calendarName}</Property>
         </Properties>
         {myStatus !== null && me !== undefined ? (

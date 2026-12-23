@@ -3,8 +3,7 @@ import type { EventKind, FreeBusyStatus, Participant, Privacy, RecurrenceRule } 
 import type { Occurrence } from '../engine/occurrence'
 import { formatLocalDate, MS_MINUTE, parseLocal } from '../engine/time'
 import type { Interval } from '@/ui/schedule/machine'
-
-export type RepeatChoice = 'none' | 'daily' | 'weekdays' | 'weekly' | 'biweekly' | 'monthly' | 'yearly'
+import { choiceForRule, type RepeatChoice } from './repeat'
 
 export type Guest = { id: string; name: string; email: string }
 
@@ -66,6 +65,7 @@ export function draftFromOccurrence(occurrence: Occurrence, interval: Interval):
   const invited = Object.entries(occurrence.source.participants)
     .filter(([, participant]) => !participant.roles.includes('owner'))
     .map(([id, participant]): Guest => ({ id, name: participant.name, email: participant.email }))
+  const rule = occurrence.source.recurrenceRules[0]
   const base = draftFromInterval(interval, occurrence.calendarId, occurrence.title, invited)
   return {
     ...base,
@@ -77,7 +77,8 @@ export function draftFromOccurrence(occurrence: Occurrence, interval: Interval):
     alerts: occurrence.source.alerts.map((alert) => alert.minutesBefore),
     color: occurrence.source.color,
     privacy: occurrence.source.privacy,
-    repeat: occurrence.recurring ? 'weekly' : 'none',
+    repeat: rule ? choiceForRule(rule, base.startDate) : 'none',
+    recurrenceRule: rule,
   }
 }
 
@@ -90,33 +91,6 @@ export function intervalFromDraft(draft: EditorDraft): Interval {
   const start = startDay * 1440 + sh * 60 + sm
   const end = endDay * 1440 + eh * 60 + em
   return { start, end: Math.max(end, start + 15), allDay: false }
-}
-
-export function choiceForRule(rule: RecurrenceRule): RepeatChoice {
-  if (rule.frequency === 'weekly') {
-    if (rule.byDay?.length === 5) return 'weekdays'
-    return rule.interval === 2 ? 'biweekly' : 'weekly'
-  }
-  return rule.frequency === 'daily' ? 'daily' : rule.frequency === 'monthly' ? 'monthly' : 'yearly'
-}
-
-export function rulesFor(choice: RepeatChoice): RecurrenceRule[] {
-  switch (choice) {
-    case 'none':
-      return []
-    case 'daily':
-      return [{ frequency: 'daily' }]
-    case 'weekdays':
-      return [{ frequency: 'weekly', byDay: [{ day: 'mo' }, { day: 'tu' }, { day: 'we' }, { day: 'th' }, { day: 'fr' }] }]
-    case 'weekly':
-      return [{ frequency: 'weekly' }]
-    case 'biweekly':
-      return [{ frequency: 'weekly', interval: 2 }]
-    case 'monthly':
-      return [{ frequency: 'monthly' }]
-    case 'yearly':
-      return [{ frequency: 'yearly' }]
-  }
 }
 
 export function participantsFor(guests: readonly Guest[], previous: Record<string, Participant>, myAddresses: readonly string[], myEmail: string, myName: string): Record<string, Participant> {

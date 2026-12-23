@@ -3,7 +3,8 @@ import { notify, notifyError } from '@/ui/hooks/snackbar'
 import { useNotice } from '@/ui/hooks/useNotice'
 import { useEnv } from '../state/env'
 import { DEFAULT_COLOR } from '../ui/palette'
-import { choiceForRule, draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor, rulesFor } from '../state/editorDraft'
+import { draftFromInterval, draftFromOccurrence, intervalFromDraft, participantsFor } from '../state/editorDraft'
+import { choiceForRule, isSameRule } from '../state/repeat'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { EventPatch } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
@@ -36,7 +37,8 @@ type Props = {
 }
 
 export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quickInterval, editing, popover }: Props) {
-  const { store, t, people, displayZone, myAddresses } = useEnv()
+  const { store, t, people, displayZone, myAddresses, prefs } = useEnv()
+  const defaultAlerts = prefs.defaultReminder === null ? [] : [prefs.defaultReminder]
   const calendar = model.state.calendars.find((candidate) => candidate.id === popover?.calendarId)
   const action = model.state.lastAction
   const toastOpen = action !== null && view.dismissedAction !== action
@@ -75,15 +77,15 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
     if (!draft) return
     const interval = intervalFromDraft(draft)
     const participants = participantsFor(draft.guests, editing?.source.participants ?? {}, myAddresses, me?.email ?? '', me?.name ?? '')
-    const rules = draft.recurrenceRule ? [draft.recurrenceRule] : rulesFor(draft.repeat)
+    const rules = draft.recurrenceRule ? [draft.recurrenceRule] : []
     const common = { title: draft.title, location: draft.location, description: draft.description, freeBusyStatus: draft.busy, kind: draft.kind, participants, alerts: draft.alerts.map((minutesBefore) => ({ minutesBefore })), color: draft.color, privacy: draft.privacy }
     if (editing && draft.calendarId !== editing.calendarId) {
       moveAway(editing, draft.calendarId, { ...intervalToPatch(editing, interval, displayZone), ...common })
     } else if (editing) {
       const patch = { ...intervalToPatch(editing, interval, displayZone), ...common }
-      if (editing.recurring || draft.repeat === 'none') actions.requestEdit('edited', editing, patch)
+      if (isSameRule(draft.recurrenceRule, editing.source.recurrenceRules[0], draft.startDate)) actions.requestEdit('edited', editing, patch)
       else {
-        store.commit('edited', editOccurrence(editing.source, null, patch, 'all', newId).map((change) => (change.after ? { ...change, after: { ...change.after, recurrenceRules: rules } } : change)), { kind: 'update', event: editing.source, recurrenceId: null, scope: 'all', patch, recurrenceRules: rules })
+        store.commit('edited', editOccurrence(editing.source, editing.recurrenceId, patch, 'all', newId).map((change) => (change.after ? { ...change, after: { ...change.after, recurrenceRules: rules } } : change)), { kind: 'update', event: editing.source, recurrenceId: editing.recurrenceId, scope: 'all', patch, recurrenceRules: rules })
       }
     } else {
       const event = newEventFromInterval(newId(), draft.calendarId, draft.title, interval, displayZone, { ...common, recurrenceRules: rules })
@@ -123,7 +125,7 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
             const extras = (quick.extraGuests ?? []).filter((guest) => !seen.has(guest.email.toLowerCase()))
             const draft = draftFromInterval(quickInterval, quick.calendarId, parsedQuick?.title || quick.title, [...matched, ...extras])
             const rule = parsedQuick?.recurrence
-            dispatch({ type: 'editor', value: { ...draft, location: parsedQuick?.location ?? '', description: quick.description ?? '', ...(rule ? { repeat: choiceForRule(rule), recurrenceRule: rule } : {}) } })
+            dispatch({ type: 'editor', value: { ...draft, alerts: defaultAlerts, location: parsedQuick?.location ?? '', description: quick.description ?? '', ...(rule ? { repeat: choiceForRule(rule, draft.startDate), recurrenceRule: rule } : {}) } })
           }}
           onClose={() => dispatch({ type: 'quick', value: null })}
         />
@@ -133,7 +135,6 @@ export function PageDialogs({ view, dispatch, model, actions, parsedQuick, quick
           draft={view.editor}
           calendars={model.state.calendars}
           editing={editing !== undefined}
-          repeatLocked={editing?.recurring ?? false}
           onChange={(draft) => dispatch({ type: 'editor', value: draft })}
           onSave={saveEditor}
           onClose={() => dispatch({ type: 'editor', value: null })}

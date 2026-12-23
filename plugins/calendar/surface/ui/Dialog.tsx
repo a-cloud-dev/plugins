@@ -25,7 +25,7 @@ export function Dialog({ open, onOpenChange, title, description, closeLabel, chi
     <Root open={open} onOpenChange={onOpenChange}>
       <DialogContent
         closeLabel={closeLabel}
-        className={full ? 'top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 content-start rounded-none border-0' : undefined}
+        className={full ? 'flex flex-col overflow-hidden top-0 left-0 h-dvh max-h-dvh w-full max-w-none translate-x-0 translate-y-0 rounded-none border-0' : 'flex flex-col overflow-hidden'}
         style={full ? undefined : { maxWidth: `min(calc(100vw - 2rem), ${width ?? 560}px)` }} onInteractOutside={keepOpenOnToast}
         onOpenAutoFocus={(event) => {
           focus.remember()
@@ -36,7 +36,7 @@ export function Dialog({ open, onOpenChange, title, description, closeLabel, chi
           <DialogTitle>{title}</DialogTitle>
           {description ? <DialogDescription>{description}</DialogDescription> : null}
         </DialogHeader>
-        {children ? <div className="min-w-0">{children}</div> : null}
+        {children ? <div className="-mx-5 min-h-0 min-w-0 flex-1 overflow-y-auto px-5 py-1">{children}</div> : null}
         {actions ? <DialogFooter>{secondary ? <div className="sm:mr-auto">{secondary}</div> : null}{actions}</DialogFooter> : null}
       </DialogContent>
     </Root>
