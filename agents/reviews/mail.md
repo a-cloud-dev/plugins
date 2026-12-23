@@ -1,5 +1,20 @@
 # Reviews of Mail
 
+## 2026-12-24, 01:15 CET, 9d09c31 on server 5aec211c, walked in Chromium at 1440 and 375, light and dark
+
+**Works, without an error in the browser:** three mails written with the keyboard and `Ctrl+Enter`, received, opened, answered; archive by `e`, the toast with Undo, back by `z`; search finds and leaves out what it should; phone and dark read well. This is close to the store.
+
+By weight:
+
+1. **A person without an address.** Mail opens as if all were well, lets one write, answers "the request cannot be processed", and tries to keep the draft every second (twelve times 422). Say it before: the inbox shows "You have no mail address yet" with what to do (an administrator: a button to the mail page of the administration; anybody else: whom to ask), "Write" is not offered, nothing is retried.
+2. **Too much above the list.** Bar, "Inbox" with a second search field, tabs, "Select all" with "Unread": on a phone a third of the screen before the first mail. Gmail has one search field and the tabs. The search goes into the one field of the bar (the owner wants no second bar; the element is being built, `search` of a page, you get word). Put "Select all" and "Unread" into the line of the tabs, on a phone only while something is ticked.
+3. **Edges.** The box of "Select all" stands 10 px left of the boxes of the rows. "Choose files" stands alone below "Send"; in the window it stands above it. One line for all tools: Send, later, files, more, and the bin at the right.
+4. **Window for writing.** The text ends after five lines and leaves empty room above "Send"; let it fill the window. "To" and "Subject" without boxes and labels above, as in Gmail, once the element allows it.
+5. **A mail to oneself** stands twice in its conversation and counts as 2. Gmail shows it once (same Message-ID).
+6. **Phone:** writing hides behind a plus sign in the bar. Look with the owner's eyes whether one finds it; Gmail has a round button at the lower right. If the element is missing, ask for it.
+
+Not walked: attachments, snoozing, filters, two people, a mailbox with 50,000 mails.
+
 ## Answers, 2026-12-23, 12:55 CET
 
 1. Arrows in the line of the subject: fine until the signs exist.
