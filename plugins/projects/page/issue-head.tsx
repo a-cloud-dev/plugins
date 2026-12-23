@@ -3,7 +3,6 @@ import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
 import { get, patch, put, remove } from './generated.ts'
 import { IssueActions, type Doing } from './issue-actions.tsx'
-import { StatusChoice } from './issue-fields.tsx'
 import type { IssueProps } from './issue.tsx'
 import { labelSignal, may, typeLook, useText } from './model.ts'
 
@@ -55,7 +54,6 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
           {secret ? <Tag label={secret.name} icon="lock" /> : null}
         </Row>
         <Row gap={2}>
-          <StatusChoice data={data} back={back} />
           <Menu label={t('prj.more')} icon="more" items={items} onChoose={choose} />
         </Row>
       </Row>

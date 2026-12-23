@@ -2,7 +2,6 @@ import type { Texts } from './texts.ts'
 
 export const planning: Texts = {
   backlog: {
-    allEpics: ['All epics', 'Alle Epics'],
     allVersions: ['All versions', 'Alle Versionen'],
     emptySection: ['The backlog is empty', 'Das Backlog ist leer'],
     emptySprint: ['No issues yet. Drag some here.', 'Noch keine Vorgänge. Ziehe welche hierher.'],
@@ -249,6 +248,13 @@ export const planning: Texts = {
     empty: ['No epics yet', 'Noch keine Epics'],
     emptyBody: ['Create an epic to plan it on the timeline.', 'Erstelle ein Epic, um es auf der Zeitleiste zu planen.'],
     open: ['Open only', 'Nur offene'],
+    overlap: ['{second} waits for {first}', '{second} wartet auf {first}'],
+    'overlaps.one': ['1 issue starts too early', '1 Vorgang beginnt zu früh'],
+    'overlaps.other': ['{n} issues start too early', '{n} Vorgänge beginnen zu früh'],
+    'tooEarly.one': ['1 day too early', '1 Tag zu früh'],
+    'tooEarly.other': ['{n} days too early', '{n} Tage zu früh'],
+    'undated.one': ['1 without dates', '1 ohne Termine'],
+    'undated.other': ['{n} without dates', '{n} ohne Termine'],
     'zoom.month': ['Months', 'Monate'],
     'zoom.quarter': ['Quarters', 'Quartale'],
     'zoom.week': ['Weeks', 'Wochen'],

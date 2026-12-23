@@ -16,18 +16,36 @@ function spanOf(issue: Bar, sprint: Dated | undefined): Pick<Line, 'start' | 'en
   return sprint?.startsAt && sprint.endsAt ? { start: dayOf(sprint.startsAt), end: dayOf(sprint.endsAt) } : {}
 }
 
-export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Dated[]): { rows: Line[]; links: NonNullable<TimelineProps['links']> } {
+export type Overlap = { first: Bar; second: Bar; days: number }
+
+export type Lines = { rows: Line[]; links: NonNullable<TimelineProps['links']>; overlaps: Overlap[]; undated: Bar[] }
+
+const DAY_MS = 86_400_000
+
+export function linesOf(roadmap: RoadmapData, epics: Bar[], sprints: Dated[], openOnly = false): Lines {
   const line = (issue: Bar, extra: Partial<Line>): Line => ({ id: String(issue.id), title: `${issue.key} ${issue.summary}`, ...spanOf(issue, sprints.find((sprint) => sprint.id === issue.sprintId)), ...extra })
   const rows = epics.flatMap((epic) => {
     const { done, total } = roadmap.progress.find((entry) => entry.epicId === epic.id) ?? { done: 0, total: 0 }
     const signal = labelSignal(epic.key)
-    const children = roadmap.children.filter((child) => child.parentId === epic.id)
+    const children = roadmap.children.filter((child) => child.parentId === epic.id && !(openOnly && child.resolved))
     return [
       line(epic, { signal, progress: total === 0 ? 0 : done / total, folded: epics.length > MOST_OPEN }),
       ...children.map((child) => line(child, { parent: String(epic.id), signal: child.resolved ? 'green' : 'gray' })),
     ]
   })
-  const shown = new Set(rows.map((row) => row.id))
-  const links = roadmap.links.map(({ source, target }) => ({ source: String(source), target: String(target) })).filter(({ source, target }) => shown.has(source) && shown.has(target))
-  return { rows, links }
+  const places = new Map(rows.map((row) => [row.id, row]))
+  const bars = new Map([...roadmap.epics, ...roadmap.children].map((bar) => [String(bar.id), bar]))
+  const late = (source: string, target: string) => {
+    const [end, start] = [places.get(source)?.end, places.get(target)?.start]
+    return end === undefined || start === undefined ? 0 : Math.max(0, Math.round((Date.parse(end) - Date.parse(start)) / DAY_MS) + 1)
+  }
+  const shown = roadmap.links.map(({ source, target }) => ({ source: String(source), target: String(target) })).filter(({ source, target }) => places.has(source) && places.has(target))
+  const pairs = shown.map((link) => ({ link, days: late(link.source, link.target), first: bars.get(link.source), second: bars.get(link.target) }))
+  const over = pairs.filter(({ days, first, second }) => days > 0 && (first?.resolved || second?.resolved))
+  return {
+    rows,
+    links: pairs.filter((pair) => !over.includes(pair)).map(({ link }) => link),
+    overlaps: pairs.flatMap(({ first, second, days }) => (first && second && days > 0 && !first.resolved && !second.resolved ? [{ first, second, days }] : [])),
+    undated: [...bars.values()].filter((bar) => !bar.resolved && places.has(String(bar.id)) && places.get(String(bar.id))?.start === undefined),
+  }
 }

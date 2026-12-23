@@ -46,7 +46,7 @@ export function ProjectBacklog({ frame, project, config, backlog: lean, people, 
   const path = `/${project.key}/sprints` as const
   const canEdit = project.role >= ROLE.member && !project.archived
   const check = (ids: number[]) => setChecked(ids.slice(0, MOST_CHECKED))
-  const shared = { config, selected, canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check }
+  const shared = { config, selected, longest: Math.max(0, ...issues.map((issue) => issue.key.length)), canEdit, canManage: canEdit && may(project, 'sprints'), onOpen: open, onAsk: setAsked, checked, onCheck: check }
   const createSprint = () => void act('post', post(path), { sprint: { op: 'create' }, back })
   const waiting = backlog.issues.filter((issue) => issue.sprintId === null).length
   const onMore = () => void visit('get', backlogAddress(project.key, { ...backlog.asked, shown: waiting + Math.max(PORTION, waiting) }, selected))

@@ -84,12 +84,12 @@ fn people(project: String, query: Query<Text>) -> Result<Json<Vec<Person>>> {
 
 #[get("/{project}/config", read_only)]
 fn show_config(project: String) -> Result<Json<ConfigView>> {
-    config::view(directory::resolve(&project)?).map(Json)
+    config::full(directory::resolve(&project)?).map(Json)
 }
 
 #[post("/{project}/config")]
 fn change_config(project: String, input: Json<change::ConfigChange>) -> Result<Json<ConfigView>> {
     let id = directory::resolve(&project)?;
     change::apply(id, input.0)?;
-    config::view(id).map(Json)
+    config::full(id).map(Json)
 }

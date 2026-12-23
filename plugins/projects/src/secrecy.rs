@@ -24,6 +24,10 @@ pub struct LevelInput {
 }
 
 pub fn of_projects(projects: &[i64]) -> Result<Vec<SecurityLevel>> {
+    if let Some(own) = crate::own::held() {
+        let of_these = |level: &SecurityLevel| projects.contains(&level.project_id);
+        return Ok(own.levels.into_iter().filter(of_these).collect());
+    }
     SecurityLevel::query()
         .filter(SecurityLevel::PROJECT_ID.is_in(projects.iter().copied()))
         .order_by("name")

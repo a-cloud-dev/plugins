@@ -3,6 +3,10 @@ import type { Texts } from './texts.ts'
 export const general: Texts = {
   add: {
     '': ['Add', 'Hinzufügen'],
+    more: ['Add file, subtask, link …', 'Datei, Unteraufgabe, Link …'],
+  },
+  details: {
+    '': ['Details', 'Details'],
   },
   bulk: {
     addLabel: ['Add label', 'Label hinzufügen'],

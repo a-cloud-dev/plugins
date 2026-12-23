@@ -14,6 +14,7 @@ type StretchProps = {
   issues: IssueRow[]
   config: Config
   selected?: string
+  longest: number
   canEdit: boolean
   canManage: boolean
   checked: number[]
@@ -32,11 +33,14 @@ export function targetOf(issues: IssueRow[], { items, list, before }: Moved): { 
   return { sprintId, afterId: issues.filter((issue) => issue.sprintId === sprintId && !items.includes(String(issue.id))).at(-1)?.id }
 }
 
-function IssueLine({ issue, config, selected, onOpen }: Pick<StretchProps, 'config' | 'selected' | 'onOpen'> & { issue: IssueRow }) {
+const DIGIT_SPACE = '\u2007'
+
+function IssueLine({ issue, config, selected, longest, onOpen }: Pick<StretchProps, 'config' | 'selected' | 'longest' | 'onOpen'> & { issue: IssueRow }) {
   const t = useText()
   const status = config.statuses.find((entry) => entry.id === issue.statusId)
   const parent = parentMark(issue)
   const trailing: Mark[] = [
+    ...stateMarks(issue, t),
     ...(parent ? [parent] : []),
     ...(status ? [{ kind: 'chip', label: status.name, signal: statusSignal(status, config.statuses) } as const] : []),
     { kind: 'text', text: issue.points === null ? '–' : String(issue.points), tone: 'muted' },
@@ -48,7 +52,7 @@ function IssueLine({ issue, config, selected, onOpen }: Pick<StretchProps, 'conf
       title={issue.summary}
       struck={issue.resolved}
       selected={selected === issue.key}
-      leading={[...stateMarks(issue, t), typeMark(config.types.find((type) => type.id === issue.typeId)), priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: issue.key, tone: 'muted' }]}
+      leading={[typeMark(config.types.find((type) => type.id === issue.typeId)), priorityMark(issue.priority, t(priorityOf(issue.priority).key)), { kind: 'text', text: issue.key.padEnd(longest, DIGIT_SPACE), tone: 'muted' }]}
       trailing={trailing}
       onPress={() => onOpen(issue.key)}
     />
@@ -107,7 +111,7 @@ export function Stretch(props: StretchProps) {
         empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')}
         {...(canEdit ? { selectable: true, selected: checked.filter((id) => here.has(id)).map(String), add: t('prj.issue.create'), onSelect: check, onMove: props.onMove, onAdd: props.onAdd } : {})}
       >
-        {issues.map((issue) => <IssueLine key={issue.id} issue={issue} config={props.config} selected={props.selected} onOpen={props.onOpen} />)}
+        {issues.map((issue) => <IssueLine key={issue.id} issue={issue} config={props.config} selected={props.selected} longest={props.longest} onOpen={props.onOpen} />)}
       </List>
       {more ? (
         <Row gap={2}>

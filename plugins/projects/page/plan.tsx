@@ -6,6 +6,7 @@ import { dayOf, shortDate, usePlural, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { planLines, shiftedProject, tried, type Shift } from './plan-lines.ts'
 import { ZOOMS } from './roadmap.tsx'
+import { TimelineNotes } from './timeline-notes.tsx'
 import { Shell } from './shell.tsx'
 import type { Frame, PanelData, PlanData, ProjectView, SprintLoad } from './types.ts'
 
@@ -69,7 +70,7 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
   const beside = (key: string) => `${base}${asked === '' ? '?' : '&'}issue=${key}`
   const back = panel ? beside(panel.detail.issue.key) : base
   const roadmap = tried(plan.roadmap, shifts)
-  const { rows, links } = planLines({ roadmap, projects, sprints: plan.sprints, openOnly: open })
+  const { rows, links, overlaps, undated } = planLines({ roadmap, projects, sprints: plan.sprints, openOnly: open })
   const keyOf = (id: string) => [...roadmap.epics, ...roadmap.children].find((issue) => String(issue.id) === id)?.key ?? ''
   const choose = (keys: string[]) => void visit('get', get(keys.length === 0 ? '/plan' : `/plan?projects=${keys.join(',')}` as '/plan'))
   const openRow = (id: string) => {
@@ -111,6 +112,7 @@ export function Plans({ frame, plan, asked, panel }: PlansProps) {
         ) : null}
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {roadmap.epics.length === 0 ? <Empty icon="bolt" title={t('prj.roadmap.empty')} body={t('prj.plan.emptyBody')} /> : <Timeline label={t('prj.nav.plan')} column={t('prj.report.col.issues')} scale={ZOOMS.find((id) => id === zoom) ?? 'month'} rows={rows} links={links} markers={markers} empty={t('prj.roadmap.allDone')} onOpen={openRow} onMove={move} onLink={link} />}
+        <TimelineNotes overlaps={overlaps} undated={undated} onOpen={(key) => void visit('get', get(beside(key) as '/plan'))} />
         <Capacity sprints={plan.sprints} projects={projects} />
         <Loads people={plan.people} />
       </Stack>

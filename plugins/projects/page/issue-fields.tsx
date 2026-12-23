@@ -1,7 +1,7 @@
 import { Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { Labels } from './issue-labels.tsx'
-import { ParentRow, PersonRow, Tracked, SecurityRow, TypeRow, WatcherRow } from './issue-people.tsx'
+import { ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TypeRow, WatcherRow } from './issue-people.tsx'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
 import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
@@ -113,13 +113,25 @@ export function StatusChoice({ data, back }: Pick<IssueProps, 'data' | 'back'>) 
   )
 }
 
-function Choices({ data, change }: Rows) {
+export function PersonChoice({ data, back }: Pick<IssueProps, 'data' | 'back'>) {
+  const t = useText()
+  const { act, error } = useAct()
+  const { issue, mayEdit } = data.detail
+  return (
+    <>
+      <PersonSelect data={data} compact disabled={!mayEdit} label={t('prj.field.assignee')} value={issue.assigneeId ?? ''} name={issue.assigneeName} empty={t('prj.unassigned')} onChange={(person) => void act('patch', patch(`/issues/${issue.id}`), { patch: { assigneeId: person === '' ? null : person }, back })} />
+      {error ? <Callout tone="danger">{error}</Callout> : null}
+    </>
+  )
+}
+
+function Choices({ data, change, full }: Rows & { full: boolean }) {
   const t = useText()
   const { issue, mayEdit } = data.detail
   const priorities = PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key), mark: priorityMark(entry.value, t(entry.key)) }))
   return (
     <>
-      <PersonRow data={data} label={t('prj.field.assignee')} value={issue.assigneeId ?? ''} name={issue.assigneeName} empty={t('prj.unassigned')} onChange={(value) => change({ assigneeId: value === '' ? null : value })} />
+      {full ? <PersonRow data={data} label={t('prj.field.assignee')} value={issue.assigneeId ?? ''} name={issue.assigneeName} empty={t('prj.unassigned')} onChange={(value) => change({ assigneeId: value === '' ? null : value })} /> : null}
       <Property label={t('prj.field.priority')}>
         <Select label={t('prj.field.priority')} disabled={!mayEdit} value={String(issue.priority)} options={priorities} onChange={(value) => change({ priority: Number(value) })} />
       </Property>
@@ -127,7 +139,7 @@ function Choices({ data, change }: Rows) {
   )
 }
 
-export function Fields({ data, back }: IssueProps) {
+export function Fields({ data, back, full = false }: IssueProps) {
   const t = useText()
   const { act, error } = useAct()
   const [all, setAll] = useRemember(false, 'all-fields')
@@ -151,7 +163,7 @@ export function Fields({ data, back }: IssueProps) {
     <Stack gap={2}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Properties label={issue.key}>
-        <Choices data={data} change={change} />
+        <Choices data={data} change={change} full={full} />
         <ParentRow data={data} picks={picks} change={change} />
         <SprintRow data={data} back={back} act={act} />
         <PersonRow data={data} label={t('prj.field.reporter')} value={issue.reporterId ?? ''} name={detail.reporterName} onChange={(reporterId) => change({ reporterId })} />

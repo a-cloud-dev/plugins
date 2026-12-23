@@ -43,8 +43,8 @@ function span(lines: Line[]): Pick<Line, 'start' | 'end'> {
 
 export function planLines({ roadmap, projects, sprints, openOnly }: Asked) {
   const epics = openOnly ? roadmap.epics.filter((epic) => !epic.resolved) : roadmap.epics
-  const { rows, links } = linesOf(roadmap, epics, sprints)
-  if (projects.length < 2) return { rows, links }
+  const { rows, ...rest } = linesOf(roadmap, epics, sprints, openOnly)
+  if (projects.length < 2) return { rows, ...rest }
   const grouped = projects.flatMap((project): Line[] => {
     const own = new Set(epics.filter((epic) => epic.projectId === project.id).map((epic) => String(epic.id)))
     if (own.size === 0) return []
@@ -52,5 +52,5 @@ export function planLines({ roadmap, projects, sprints, openOnly }: Asked) {
     const id = `p${project.id}`
     return [{ id, title: project.name, signal: 'gray', ...span(held) }, ...held.map((row) => (row.parent === undefined ? { ...row, parent: id, folded: true } : row))]
   })
-  return { rows: grouped, links }
+  return { rows: grouped, ...rest }
 }

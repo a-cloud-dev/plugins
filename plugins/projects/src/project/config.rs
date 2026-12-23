@@ -7,7 +7,7 @@ use crate::planning::sprints::SprintView;
 use crate::project::boards;
 use crate::project::gate::Gate;
 use crate::project::layout::Layout;
-use crate::tables::{FixVersion, IssueType};
+use crate::tables::{Board, FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
 use crate::{once, secrecy};
 
@@ -160,6 +160,9 @@ fn read_columns(project: i64) -> Result<Vec<ColumnView>> {
 }
 
 pub fn columns_of(board: i64) -> Result<Vec<ColumnView>> {
+    if let Some(found) = once::get(&format!("columns_of:{board}")) {
+        return Ok(found);
+    }
     Ok(boards::columns(board)?
         .into_iter()
         .map(|(c, status_ids)| ColumnView {
@@ -205,7 +208,25 @@ const CATALOGUE: &str = r#"SELECT jsonb_build_object(
     FROM "fix_version" v WHERE v."project_id" = $1),
   'fields', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', f."id", 'name', f."name", 'kind', f."kind",
       'options', f."options") ORDER BY f."id"), '[]'::jsonb)
-    FROM "custom_field" f WHERE f."project_id" = $1))"#;
+    FROM "custom_field" f WHERE f."project_id" = $1),
+  'boards', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', b."id", 'project_id', b."project_id", 'name', b."name",
+      'kind', b."kind", 'query', b."query", 'settings', b."settings", 'position', b."position") ORDER BY b."position", b."id"), '[]'::jsonb)
+    FROM "board" b WHERE b."project_id" = $1),
+  'columns', (SELECT coalesce(jsonb_agg(jsonb_build_object('board', k."board_id", 'id', k."id", 'name', k."name",
+      'position', k."position", 'wipLimit', k."wip_limit", 'statusIds', (SELECT coalesce(jsonb_agg(h."status_id" ORDER BY h."id"), '[]'::jsonb)
+        FROM "column_status" h WHERE h."column_id" = k."id")) ORDER BY k."position"), '[]'::jsonb)
+    FROM "board_column" k JOIN "board" o ON o."id" = k."board_id" WHERE o."project_id" = $1),
+  'sprints', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', n."id", 'projectId', n."project_id", 'name', n."name",
+      'goal', n."goal", 'state', n."state", 'startsAt', n."starts_at", 'endsAt', n."ends_at", 'completedAt', n."completed_at",
+      'committedPoints', n."committed_points", 'completedPoints', n."completed_points", 'capacity', n."capacity") ORDER BY n."id"), '[]'::jsonb)
+    FROM "sprint" n WHERE n."project_id" = $1 AND n."state" <> 'closed'))"#;
+
+#[acloud::data]
+struct HeldColumn {
+    board: i64,
+    #[serde(flatten)]
+    view: ColumnView,
+}
 
 #[acloud::data]
 struct Catalogue {
@@ -215,6 +236,9 @@ struct Catalogue {
     components: Vec<ComponentView>,
     versions: Vec<VersionView>,
     fields: Vec<FieldView>,
+    boards: Vec<Board>,
+    columns: Vec<HeldColumn>,
+    sprints: Vec<SprintView>,
 }
 
 fn catalogue(project: i64) -> Result<Catalogue> {
@@ -275,22 +299,46 @@ pub fn view(project: i64) -> Result<ConfigView> {
 
 fn read(project: i64) -> Result<ConfigView> {
     let level = access::require(project, Level::Viewer)?;
-    let members = match level {
-        Level::Admin => members::list(project)?,
-        _ => Vec::new(),
-    };
-    let found = catalogue(project)?;
-    once::put(format!("transitions:{project}"), found.transitions.clone());
+    let mut found = catalogue(project)?;
+    let columns = keep(project, &mut found);
     Ok(ConfigView {
         types: found.types,
         transitions: found.transitions,
-        columns: columns(project)?,
+        columns,
         statuses: found.statuses,
         components: found.components,
         versions: found.versions,
         fields: found.fields,
-        members,
-        sprints: open_sprints(project)?,
+        members: Vec::new(),
+        sprints: found.sprints,
         security: secrecy::views(project, level == Level::Admin)?,
     })
+}
+
+fn keep(project: i64, found: &mut Catalogue) -> Vec<ColumnView> {
+    let mut main = Vec::new();
+    for (at, board) in found.boards.iter().enumerate() {
+        let id = board.id.get();
+        let of_board = found.columns.iter().filter(|column| column.board == id);
+        let columns: Vec<ColumnView> = of_board.map(|column| column.view.clone()).collect();
+        if at == 0 {
+            main.clone_from(&columns);
+        }
+        once::put(format!("columns_of:{id}"), columns);
+    }
+    once::put(format!("transitions:{project}"), found.transitions.clone());
+    once::put(format!("columns:{project}"), main.clone());
+    once::put(
+        format!("boards:{project}"),
+        std::mem::take(&mut found.boards),
+    );
+    main
+}
+
+pub fn full(project: i64) -> Result<ConfigView> {
+    let mut found = view(project)?;
+    if access::require(project, Level::Viewer)? == Level::Admin {
+        found.members = members::list(project)?;
+    }
+    Ok(found)
 }

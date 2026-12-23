@@ -17,8 +17,8 @@ export function Filters({ epics, epicsShown, onEpics, text, onText, mine, onMine
       <SearchField label={t('prj.filter.text')} placeholder={t('prj.filter.text')} value={text} onChange={onText} />
       <ToggleChip label={t('prj.filter.mine')} pressed={mine} onChange={onMine} />
       {epics.length > 0 ? <ToggleChip label={t('prj.backlog.epics')} pressed={epicsShown} onChange={onEpics} /> : null}
+      {epic === '' || epicsShown ? null : <ToggleChip label={(epic === NO_EPIC ? t('prj.group.noEpic') : (epics.find((entry) => String(entry.id) === epic)?.summary ?? t('prj.backlog.epics'))).slice(0, 60)} pressed onChange={() => onEpic('')} />}
       <Spacer />
-      {epicsShown ? null : <Select compact label={t('prj.field.epic')} value={epic} options={[{ value: '', label: t('prj.backlog.allEpics') }, { value: NO_EPIC, label: t('prj.group.noEpic') }, ...epics.slice(0, 490).map((entry) => ({ value: String(entry.id), label: entry.summary }))]} onChange={onEpic} />}
       {versions.length > 0 ? <Select compact label={t('prj.field.versions')} value={String(version)} options={[{ value: '0', label: t('prj.backlog.allVersions') }, ...versions.map((entry) => ({ value: String(entry.id), label: entry.name }))]} onChange={(id) => onVersion(Number(id))} /> : null}
     </Row>
   )

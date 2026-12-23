@@ -2,7 +2,6 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use super::ids;
 use super::scope::{self, Placed};
 use super::setup::{self, BoardView};
 use super::sprints::SprintView;
@@ -39,13 +38,17 @@ pub struct Board {
 const SINCE: &str = r#"SELECT l."issue_id", max(l."at") FROM "status_log" l
     WHERE l."issue_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) GROUP BY l."issue_id""#;
 
-fn since(issues: &[i64]) -> Result<Vec<Since>> {
-    let rows: Vec<(i64, i64)> = acloud::db::statement(SINCE)
+fn moved(issues: &[i64]) -> Result<Vec<(i64, i64)>> {
+    acloud::db::statement(SINCE)
         .bind(Json(json!(issues)))
-        .rows()?;
+        .rows()
+}
+
+fn dated(statement: acloud::db::Statement) -> Result<Vec<(i64, i64)>> {
+    let rows: Vec<(i64, Option<i64>)> = statement.rows()?;
     Ok(rows
         .into_iter()
-        .map(|(issue, at)| Since { issue, at })
+        .map(|(issue, at)| (issue, at.unwrap_or(0)))
         .collect())
 }
 
@@ -58,7 +61,8 @@ pub fn active_sprints(project: i64) -> Result<Vec<Sprint>> {
 }
 
 const IN_SPRINT: &str = concat!(
-    r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+    r#"SELECT i."id", (SELECT max(l."at") FROM "status_log" l WHERE l."issue_id" = i."id")
+    FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     JOIN "sprint" s ON s."id" = i."sprint_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
@@ -67,7 +71,8 @@ const IN_SPRINT: &str = concat!(
 );
 
 const RECENT: &str = concat!(
-    r#"SELECT i."id" FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
+    r#"SELECT i."id", (SELECT max(l."at") FROM "status_log" l WHERE l."issue_id" = i."id")
+    FROM "issue" i JOIN "issue_type" t ON t."id" = i."type_id"
     WHERE i."project_id" = $1 AND i."archived_at" IS NULL"#,
     seen!("i", "$3"),
     r#" AND t."level" > 0
@@ -75,7 +80,7 @@ const RECENT: &str = concat!(
     ORDER BY i."rank", i."id" LIMIT 1000"#
 );
 
-fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<i64>> {
+fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<(i64, i64)>> {
     let statement = match is_scrum {
         true => acloud::db::statement(IN_SPRINT)
             .bind(project)
@@ -85,7 +90,7 @@ fn board_issues(project: i64, is_scrum: bool) -> Result<Vec<i64>> {
             .bind(dates::now() - 14 * dates::DAY)
             .bind(access::sight()?),
     };
-    ids(statement)
+    dated(statement)
 }
 
 fn foreign_types(project: i64, issues: &[IssueRow]) -> Result<Vec<TypeView>> {
@@ -102,29 +107,32 @@ fn foreign_types(project: i64, issues: &[IssueRow]) -> Result<Vec<TypeView>> {
 pub fn board(project: i64, asked: &Asked) -> Result<Board> {
     let (found, _) = access::project(project, Level::Viewer)?;
     let held = boards::one(project, asked.board)?;
-    let sprints = match held.kind == "scrum" {
-        true => active_sprints(project)?,
-        false => Vec::new(),
-    };
-    let wanted = if scope::is_plain(&held, &asked.quick) {
-        board_issues(project, held.kind == "scrum")?
+    let is_scrum = held.kind == "scrum";
+    let mut sprints = config::view(project)?.sprints;
+    sprints.retain(|sprint| is_scrum && sprint.state == "active");
+    let shows_age = held.settings.0.card_fields.iter().any(|f| f == "age");
+    let (wanted, since) = if scope::is_plain(&held, &asked.quick) {
+        let found = board_issues(project, is_scrum)?;
+        (found.iter().map(|(issue, _)| *issue).collect(), found)
     } else {
-        scope::issues(&held, &found, &asked.quick, &Visible::load()?)?
+        let wanted = scope::issues(&held, &found, &asked.quick, &Visible::load()?)?;
+        let since = if shows_age {
+            moved(&wanted)?
+        } else {
+            Vec::new()
+        };
+        (wanted, since)
     };
     let issues = rows::load(&wanted)?;
     let columns = setup::columns(&held, &found)?;
-    let shows_age = held.settings.0.card_fields.iter().any(|f| f == "age");
+    let aged = since.into_iter().filter(|(_, at)| shows_age && *at > 0);
     Ok(Board {
-        since: if shows_age {
-            since(&wanted)?
-        } else {
-            Vec::new()
-        },
+        since: aged.map(|(issue, at)| Since { issue, at }).collect(),
         placed: scope::placed(&held, &found, &columns, &issues)?,
         types: foreign_types(project, &issues)?,
         setup: setup::view(&held),
         columns,
         issues,
-        sprints: sprints.into_iter().map(SprintView::from).collect(),
+        sprints,
     })
 }

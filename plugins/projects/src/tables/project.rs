@@ -5,7 +5,8 @@ use crate::project::rights::Rights;
 use crate::rules::Step;
 
 #[acloud::resource("view", "edit", "administer", "delete", "share")]
-#[derive(Table, Clone)]
+#[derive(Table, Clone, acloud::serde::Deserialize)]
+#[serde(crate = "acloud::serde")]
 pub struct Project {
     pub id: Id,
     pub key: String,
@@ -75,7 +76,8 @@ pub struct RuleLog {
     pub detail: String,
 }
 
-#[derive(Table)]
+#[derive(Table, Clone, acloud::serde::Deserialize)]
+#[serde(crate = "acloud::serde")]
 #[table(unique(project_id, name))]
 pub struct SecurityLevel {
     pub id: Id,

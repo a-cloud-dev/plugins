@@ -1,9 +1,9 @@
-import { Callout, Menu, Row, Stack, Tabs, Text, TitleField, useRemember, useState } from '@a-cloud/ui'
+import { Callout, Menu, Row, Stack, Tabs, Text, TitleField, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { useAct } from './act.ts'
 import { patch } from './generated.ts'
 import { Stream, type Shown } from './issue-comments.tsx'
 import { Files, Links, Subtasks } from './issue-extras.tsx'
-import { Fields } from './issue-fields.tsx'
+import { Fields, PersonChoice, StatusChoice } from './issue-fields.tsx'
 import { Head } from './issue-head.tsx'
 import { IssueKeys } from './issue-keys.tsx'
 import { Worklog } from './issue-worklog.tsx'
@@ -45,7 +45,7 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
     { id: 'worklog', label: t('prj.worklog.add'), icon: 'clock' as const },
   ]
   const choose = (id: string) => (id === 'subtask' ? onSubtask({ parent: detail.issue.id, childLevel: level }) : onAdd(id as Part))
-  return <Row gap={2}><Menu label={t('prj.add')} items={items} onChoose={choose} /></Row>
+  return <Menu label={t('prj.add.more')} items={items} onChoose={choose} />
 }
 
 function Description({ data, back }: IssueProps) {
@@ -53,11 +53,23 @@ function Description({ data, back }: IssueProps) {
   const { act, error } = useAct()
   const { detail, project } = data
   const save = (description: Doc | null) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description }, back })
+  if (detail.description === null && !detail.mayEdit) return null
   return (
     <Stack gap={1}>
       <Text tone="muted">{t('prj.description')}</Text>
       {error === '' ? null : <Callout tone="danger">{error}</Callout>}
       <Rich label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={detail.description} projectKey={project.key} onSave={detail.mayEdit ? save : undefined} />
+    </Stack>
+  )
+}
+
+function Details(props: IssueProps) {
+  const t = useText()
+  const [open, setOpen] = useRemember(false, 'details')
+  return (
+    <Stack gap={2}>
+      <Row gap={2}><ToggleChip label={t('prj.details')} pressed={open} onChange={setOpen} /></Row>
+      {open ? <Fields {...props} /> : null}
     </Stack>
   )
 }
@@ -71,9 +83,13 @@ export function Issue(props: IssueProps) {
   const body = (
     <Stack gap={4}>
       <Title {...props} />
-      {props.full ? null : <Fields {...props} />}
+      <Row gap={2} wrap>
+        <StatusChoice data={props.data} back={props.back} />
+        {props.full ? null : <PersonChoice data={props.data} back={props.back} />}
+        <Add {...props} onAdd={setPart} />
+      </Row>
       <Description {...props} />
-      <Add {...props} onAdd={setPart} />
+      {props.full ? null : <Details {...props} />}
       <Subtasks {...props} />
       <Links {...props} {...opened('links')} />
       <Files {...props} {...opened('files')} />

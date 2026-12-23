@@ -69,7 +69,7 @@ export function assigneeMark(issue: IssueRow, unassigned: string): Mark {
 }
 
 export function parentMark(issue: IssueRow): Mark | null {
-  return issue.parentKey === null ? null : { kind: 'tag', label: (issue.parentSummary ?? issue.parentKey).slice(0, 100), signal: labelSignal(issue.parentKey) }
+  return issue.parentKey === null ? null : { kind: 'tag', strong: true, label: (issue.parentSummary ?? issue.parentKey).slice(0, 100), signal: labelSignal(issue.parentKey) }
 }
 
 export function minutesText(minutes: number | null): string {

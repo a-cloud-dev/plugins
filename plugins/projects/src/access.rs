@@ -28,7 +28,7 @@ use acloud::sharing::{self, Grantee};
 use acloud::{Id, Result, me};
 
 use crate::tables::Project;
-use crate::{fail, once, secrecy};
+use crate::{fail, once, own, secrecy};
 
 pub const VIEW: &[&str] = &["view"];
 pub const EDIT: &[&str] = &["view", "edit"];
@@ -116,7 +116,10 @@ pub fn require(project: i64, need: Level) -> Result<Level> {
 
 pub fn project(id: i64, need: Level) -> Result<(Project, Level)> {
     let level = require(id, need)?;
-    let found = once::of(format!("project:{id}"), || Project::get(Id::from(id)))?;
+    let found = once::of(format!("project:{id}"), || {
+        let held = own::held().and_then(|own| own.projects.into_iter().find(|p| p.id.get() == id));
+        held.map_or_else(|| Project::get(Id::from(id)), Ok)
+    })?;
     Ok((found, level))
 }
 
@@ -139,6 +142,9 @@ impl Visible {
             .filter_map(|h| Some((h.id.parse().ok()?, Level::of_actions(&h.actions)?)))
             .collect();
         let ids: Vec<i64> = levels.iter().map(|(id, _)| *id).collect();
+        if once::active() {
+            own::load(&ids)?;
+        }
         Ok(Self {
             open: secrecy::open(&levels, &ids)?,
             ids,
@@ -180,10 +186,16 @@ thread_local! {
     static ACTING: RefCell<Option<String>> = const { RefCell::new(None) };
 }
 
+fn myself() -> Result<String> {
+    let found = me()?;
+    crate::names::known(&found.id, &found.name);
+    Ok(found.id)
+}
+
 pub fn person() -> String {
     ACTING
         .with_borrow(Clone::clone)
-        .or_else(|| once::of("me".to_owned(), || Ok(me()?.id)).ok())
+        .or_else(|| once::of("me".to_owned(), myself).ok())
         .unwrap_or_default()
 }
 

@@ -4,7 +4,7 @@ use super::ids;
 use super::sprints::SprintView;
 use crate::access::{self, Level};
 use crate::issue::rows::{self, IssueRow};
-use crate::tables::Sprint;
+use crate::project::config;
 
 const PORTION: i64 = 100;
 const MOST: i64 = 1500;
@@ -130,11 +130,6 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
     let waiting = waiting(project, &asked)?;
     let (total, points) = waiting.first().map_or((0, 0.0), |row| (row.1, row.2));
     shown.extend(waiting.iter().map(|row| row.0));
-    let sprints = Sprint::query()
-        .filter(Sprint::PROJECT_ID.eq(project))
-        .filter(Sprint::STATE.ne("closed".to_owned()))
-        .order_by("id")
-        .all()?;
     Ok(Backlog {
         issues: rows::load(&shown)?,
         epics: epics
@@ -147,7 +142,7 @@ pub fn backlog(project: i64, asked: BacklogAsked) -> Result<Backlog> {
                 done,
             })
             .collect(),
-        sprints: sprints.into_iter().map(SprintView::from).collect(),
+        sprints: config::view(project)?.sprints,
         asked,
         total,
         points,

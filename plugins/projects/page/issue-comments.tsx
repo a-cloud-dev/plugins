@@ -37,7 +37,13 @@ function Write(props: IssueProps) {
   const { act, error } = useAct()
   const [written, setWritten] = useState(0)
   const [audience, setAudience] = useState(EVERYONE)
-  const { detail, project } = props.data
+  const [limiting, setLimiting] = useState(false)
+  const { detail, project, me, people } = props.data
+  const name = [...people, ...detail.watchers].find((person) => person.id === me)?.name
+  const limit = (next: boolean) => {
+    setLimiting(next)
+    setAudience(next ? '2' : EVERYONE)
+  }
   const audiences = [EVERYONE, ...(project.role >= ROLE.member ? ['2'] : []), ...(project.role >= ROLE.admin ? ['3'] : [])]
   const add = async (body: Doc | null) => {
     if (body && (await act('post', post(`/issues/${detail.issue.id}/comments`), { body, audience: Number(audience), back: props.back }))) setWritten(written + 1)
@@ -45,10 +51,14 @@ function Write(props: IssueProps) {
   return (
     <Stack gap={1}>
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
-      {audiences.length > 1 ? (
+      <Row gap={2}>
+        <Avatar {...(name ? { name } : {})} label={name || t('prj.comment.add')} />
+        <Rich key={written} label={t('prj.comment.add')} placeholder={t('prj.comment.add')} value={null} projectKey={project.key} onSave={(body) => void add(body)} />
+        {audiences.length > 1 ? <IconButton icon="lock" label={t('prj.comment.audience')} pressed={limiting} onPress={() => limit(!limiting)} /> : null}
+      </Row>
+      {limiting ? (
         <Row gap={2}>
-          <Select compact label={t('prj.comment.audience')} value={audience} options={audiences.map((value) => ({ value, label: t(`prj.comment.only.${value}`) }))} onChange={setAudience} />
+          <Select compact label={t('prj.comment.audience')} value={audience} options={audiences.filter((value) => value !== EVERYONE).map((value) => ({ value, label: t(`prj.comment.only.${value}`) }))} onChange={setAudience} />
         </Row>
       ) : null}
     </Stack>

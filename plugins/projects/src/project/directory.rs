@@ -6,7 +6,7 @@ use crate::access::{Level, Visible};
 use crate::names::Names;
 use crate::project::rights::Rights;
 use crate::tables::{Project, ProjectStar};
-use crate::{access, input, once};
+use crate::{access, input, once, own};
 
 const DIRECTORY_LIMIT: usize = 500;
 
@@ -42,19 +42,24 @@ fn open_counts(visible: &Visible) -> Result<HashMap<i64, i64>> {
     Ok(rows.into_iter().collect())
 }
 
+fn stars() -> Result<Vec<i64>> {
+    if let Some(own) = own::held() {
+        return Ok(own.stars);
+    }
+    let held = ProjectStar::query()
+        .filter(ProjectStar::USER_ID.eq(access::person()))
+        .all()?;
+    Ok(held.into_iter().map(|star| star.project_id).collect())
+}
+
 fn views(
     projects: Vec<Project>,
     visible: &Visible,
     counts: Option<&HashMap<i64, i64>>,
 ) -> Result<Vec<ProjectView>> {
-    let person = access::person();
-    let stars: Vec<i64> = ProjectStar::query()
-        .filter(ProjectStar::USER_ID.eq(person))
-        .all()?
-        .into_iter()
-        .map(|s| s.project_id)
-        .collect();
-    let names = Names::load(projects.iter().filter_map(|p| p.lead_id.clone()))?;
+    let stars = stars()?;
+    let leads = projects.iter().filter_map(|p| p.lead_id.clone());
+    let names = Names::load(leads.filter(|_| counts.is_some()))?;
     Ok(projects
         .into_iter()
         .map(|p| {
@@ -80,6 +85,9 @@ fn views(
 }
 
 pub fn all(visible: &Visible) -> Result<Vec<Project>> {
+    if let Some(own) = own::held() {
+        return Ok(own.projects);
+    }
     Project::query()
         .filter(Project::ID.is_in(visible.ids.iter().map(|&id| Id::from(id))))
         .all()
@@ -136,6 +144,13 @@ pub fn view(id: i64) -> Result<ProjectView> {
 }
 
 pub fn resolve(reference: &str) -> Result<i64> {
+    if once::active() {
+        let key = reference.to_uppercase();
+        let mut own = all(&Visible::load()?)?.into_iter();
+        if let Some(found) = own.find(|p| p.key == key) {
+            return Ok(found.id.get());
+        }
+    }
     let is_number = !reference.is_empty() && reference.bytes().all(|b| b.is_ascii_digit());
     let id = if is_number {
         reference.parse().ok()
@@ -148,4 +163,10 @@ pub fn resolve(reference: &str) -> Result<i64> {
     let id = id.ok_or_else(crate::fail::not_found)?;
     access::require(id, Level::Viewer)?;
     Ok(id)
+}
+
+pub fn led(id: i64) -> Result<ProjectView> {
+    let mut found = view(id)?;
+    found.lead_name = Names::load(found.lead_id.clone())?.of(found.lead_id.as_deref());
+    Ok(found)
 }

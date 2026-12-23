@@ -16,7 +16,8 @@ pub struct IssueType {
     pub origin_id: Option<i64>,
 }
 
-#[derive(Table)]
+#[derive(Table, Clone, acloud::serde::Deserialize)]
+#[serde(crate = "acloud::serde")]
 pub struct Board {
     pub id: Id,
     pub project_id: Option<i64>,

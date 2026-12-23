@@ -16,6 +16,10 @@ pub fn create(project: &Project) -> Result<Board> {
 }
 
 pub fn of(project: i64) -> Result<Vec<Board>> {
+    crate::once::of(format!("boards:{project}"), || read(project))
+}
+
+fn read(project: i64) -> Result<Vec<Board>> {
     Board::query()
         .filter(Board::PROJECT_ID.eq(Some(project)))
         .order_by("position")

@@ -146,8 +146,8 @@ pub fn settings(project: i64) -> Result<ProjectSettings> {
     crate::access::require(project, Level::Admin)?;
     Ok(ProjectSettings {
         frame: super::frame()?,
-        project: directory::view(project)?,
-        config: config::view(project)?,
+        project: directory::led(project)?,
+        config: config::full(project)?,
         shared: sharing::view(&Project::get(Id::from(project))?)?,
         boards: setup::list(project)?,
         rules: rules::list(project)?,

@@ -146,7 +146,7 @@ test('a sprint without issues cannot start and a row moves into it', async () =>
 test('a picked file is attached to the issue', async () => {
   const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
 
-  await page.fire(page.find('Menu', 'Add'), 'choose', 'files')
+  await page.fire(page.find('Menu', 'Add file, subtask, link …'), 'choose', 'files')
   await page.fire(page.find('FileField', 'Attach a file'), 'change', [{ id: 'up-1', name: 'plan.pdf', size: 9 }])
 
   expect(page.visits.filter((visit) => visit.method !== 'get')).toEqual([{ method: 'post', path: '/issues/1/attachments', data: { back: '/WEB/issues/WEB-1' }, files: ['up-1'] }])

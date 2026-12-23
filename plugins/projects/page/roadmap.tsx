@@ -7,6 +7,7 @@ import { ProjectHeader } from './header.tsx'
 import { ROLE, useText } from './model.ts'
 import { Panel } from './panel.tsx'
 import { linesOf } from './roadmap-lines.ts'
+import { TimelineNotes } from './timeline-notes.tsx'
 import { Shell } from './shell.tsx'
 import type { Config, Frame, PanelData, ProjectView, RoadmapData } from './types.ts'
 
@@ -27,7 +28,7 @@ export function ProjectRoadmap({ frame, project, config, roadmap, panel }: Proje
   const canEdit = project.role >= ROLE.member && !project.archived
   const epics = open ? roadmap.epics.filter((epic) => !epic.resolved) : roadmap.epics
   const show = (key: string) => void visit('get', get(`${base}?issue=${key}` as `/${string}/roadmap`))
-  const { rows, links } = linesOf(roadmap, epics, config.sprints)
+  const { rows, links, overlaps, undated } = linesOf(roadmap, epics, config.sprints, open)
   const all = [...roadmap.epics, ...roadmap.children]
   const keyOf = (id: string) => all.find((issue) => String(issue.id) === id)?.key ?? ''
   const move = ({ id, start, end }: { id: string; start: string; end: string }) => void act('patch', patch(`/issues/${id}`), { patch: { startDate: start, dueDate: end }, back })
@@ -58,6 +59,7 @@ export function ProjectRoadmap({ frame, project, config, roadmap, panel }: Proje
             {...(canEdit ? { onMove: move, onLink: link } : {})}
           />
         ) : null}
+        <TimelineNotes overlaps={overlaps} undated={undated} onOpen={show} />
       </Stack>
       <Cursor keys={epics.map((epic) => epic.key)} selected={selected} onOpen={show} />
       {panel ? <Panel key={panel.detail.issue.id} data={panel} projects={frame.projects} back={back} closed={base} onSubtask={setCreating} /> : null}

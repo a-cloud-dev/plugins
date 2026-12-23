@@ -10,6 +10,10 @@ fn key(id: &str) -> String {
     format!("name:{id}")
 }
 
+pub fn known(id: &str, name: &str) {
+    once::put(key(id), Some(name.to_owned()));
+}
+
 pub struct Names(HashMap<String, String>);
 
 impl Names {
