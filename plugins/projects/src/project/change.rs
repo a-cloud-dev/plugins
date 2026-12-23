@@ -3,11 +3,12 @@ use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::project::{boards, gate, layout};
+use crate::tables::IssueVersion;
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
 use crate::tables::{NewIssueType, NewStatus, NewTransition, Status, Transition};
-use crate::{dates, fail, input, signals};
+use crate::{dates, fail, input, rules, signals};
 pub use types::{ColumnInput, ConfigChange};
 
 mod types;
@@ -208,6 +209,22 @@ fn add_version(
     .map(drop)
 }
 
+fn publish(mut version: FixVersion, released: bool) -> Result<()> {
+    let is_news = released && !version.released;
+    version.released = released;
+    let version = version.update()?;
+    if !is_news {
+        return Ok(());
+    }
+    rules::queue_many(version.project_id, "released", || {
+        let held = IssueVersion::query()
+            .filter(IssueVersion::VERSION_ID.eq(version.id.get()))
+            .all()?;
+        let ids = held.iter().map(|row| Id::from(row.issue_id));
+        Issue::query().filter(Issue::ID.is_in(ids)).all()
+    })
+}
+
 fn update_version(
     project: i64,
     id: i64,
@@ -315,9 +332,7 @@ fn release(project: i64, change: ConfigChange) -> Result<()> {
             description,
         } => update_version(project, id, &name, (start_date, release_date), &description),
         ConfigChange::ReleaseVersion { id, released } => {
-            let mut version = version_of(project, id)?;
-            version.released = released;
-            version.update().map(drop)
+            publish(version_of(project, id)?, released)
         }
         ConfigChange::ArchiveVersion { id, archived } => {
             let mut version = version_of(project, id)?;

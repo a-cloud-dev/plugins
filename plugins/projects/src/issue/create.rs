@@ -6,7 +6,7 @@ use acloud::serde_json::Value;
 
 use super::{Loaded, catalogue, fields, history, watch};
 use crate::access::{self, Level};
-use crate::project::layout;
+use crate::project::{gate, layout};
 use crate::tables::{Issue, IssueComponent, IssueVersion, NewIssue, Project};
 use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
 use crate::{dates, fail, rank, rich, rules, signals};
@@ -182,6 +182,9 @@ pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
     let (project, _) = access::project(project, Level::Member)?;
     let (issue, status) = placed(&project, draft)?;
     layout::complete(&issue)?;
+    if draft.status_id.is_some() {
+        gate::enter(&issue)?;
+    }
     announce(&project, &issue, &status)?;
     Ok(Loaded { issue, project })
 }

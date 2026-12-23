@@ -4,7 +4,7 @@ use crate::access::{self, Level};
 use crate::issue::{fields, history};
 use crate::project::boards;
 use crate::tables::{Issue, NewSprint, Sprint};
-use crate::{dates, fail, input, signals};
+use crate::{dates, fail, input, rules, signals};
 
 #[acloud::data]
 #[derive(Clone)]
@@ -98,11 +98,36 @@ pub struct Renaming {
     pub capacity: Option<f64>,
 }
 
+const RENAMED: &str = r#"UPDATE "activity" SET
+    "old_value" = CASE WHEN "old_value" = $2 THEN $3 ELSE "old_value" END,
+    "new_value" = CASE WHEN "new_value" = $2 THEN $3 ELSE "new_value" END
+  WHERE "field" = 'sprint' AND ("old_value" = $2 OR "new_value" = $2)
+    AND "issue_id" IN (SELECT "id" FROM "issue" WHERE "project_id" = $1)"#;
+
+fn call(sprint: &mut Sprint, name: String) -> Result<()> {
+    if sprint.name == name {
+        return Ok(());
+    }
+    let old = std::mem::replace(&mut sprint.name, name.clone());
+    acloud::db::statement(RENAMED)
+        .bind(sprint.project_id)
+        .bind(old)
+        .bind(name)
+        .execute()?;
+    Ok(())
+}
+
+fn tell_rules(sprint: &Sprint, event: &str) -> Result<()> {
+    let id = sprint.id.get();
+    let held = || Issue::query().filter(Issue::SPRINT_ID.eq(id)).all();
+    rules::queue_many(sprint.project_id, event, held)
+}
+
 pub fn rename(id: i64, wanted: &Renaming) -> Result<SprintView> {
     let mut sprint = load(id, Level::Member)?;
     let (name, goal) = (&wanted.name, &wanted.goal);
     sprint.capacity = wanted.capacity.map(fields::points).transpose()?;
-    sprint.name = input::name(name, 80)?;
+    call(&mut sprint, input::name(name, 80)?)?;
     sprint.goal = input::short(goal, 500)?;
     sprint.update()?;
     changed(sprint.project_id)?;
@@ -140,7 +165,7 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
         ));
     }
     if let Some(name) = input.name.as_deref().filter(|n| !n.trim().is_empty()) {
-        sprint.name = input::name(name, 80)?;
+        call(&mut sprint, input::name(name, 80)?)?;
     }
     sprint.goal = input::short(&input.goal, 500)?;
     sprint.state = "active".to_owned();
@@ -148,6 +173,7 @@ pub fn start(id: i64, input: &SprintStart) -> Result<SprintView> {
     sprint.ends_at = Some(input.ends_at);
     sprint.committed_points = Some(points(id, false)?);
     sprint.update()?;
+    tell_rules(&sprint, "sprintStarted")?;
     changed(sprint.project_id)?;
     Ok(sprint.into())
 }
@@ -189,6 +215,7 @@ pub fn complete(id: i64, move_to: Option<i64>) -> Result<SprintView> {
     sprint.completed_points = Some(points(id, true)?);
     sprint.completed_at = Some(dates::now());
     sprint.state = "closed".to_owned();
+    tell_rules(&sprint, "sprintCompleted")?;
     move_open(id, move_to)?;
     sprint.update()?;
     changed(sprint.project_id)?;

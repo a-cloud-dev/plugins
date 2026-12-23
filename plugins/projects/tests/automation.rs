@@ -134,3 +134,46 @@ fn a_failing_rule_is_logged_and_a_condition_sees_only_its_project() {
     w.app.run_jobs().unwrap();
     assert_eq!(w.read("/AUT/rules/runs")[0]["outcome"], "failed");
 }
+
+#[test]
+fn rules_hear_of_sprints_and_releases() {
+    let mut w = World::new();
+    w.send("/", json!({"key": "SPR", "name": "SPR", "kind": "scrum"}));
+    for event in ["sprintStarted", "sprintCompleted", "released"] {
+        let steps = json!([{"actions": [act("label", event)]}]);
+        w.send(
+            "/SPR/rules",
+            json!({"name": event, "event": event, "query": "", "steps": steps}),
+        );
+    }
+    let (inside, outside) = (w.issue("SPR", "Inside"), w.issue("SPR", "Outside"));
+    let sprint = w.send("/SPR/sprints", json!({}))["id"].as_i64().unwrap();
+    patch(&mut w, inside, json!({"points": 2}));
+    w.send(
+        &format!("/issue/{inside}/move"),
+        json!({"sprintId": sprint}),
+    );
+    let start = json!({"goal": "", "startsAt": 1_000_000, "endsAt": 4_000_000_000_i64});
+    w.send(&format!("/sprint/{sprint}/start"), start);
+    w.app.run_jobs().unwrap();
+    assert_eq!(labels(&mut w, inside), json!(["sprintStarted"]));
+    w.send(&format!("/sprint/{sprint}/complete"), json!({}));
+    w.app.run_jobs().unwrap();
+    assert_eq!(
+        labels(&mut w, inside),
+        json!(["sprintStarted", "sprintCompleted"])
+    );
+    let version = json!({"action": "addVersion", "name": "One", "description": ""});
+    w.send("/SPR/config", version);
+    let version = w.named("SPR", "versions", "One");
+    patch(&mut w, inside, json!({"versionIds": [version]}));
+    for released in [true, false] {
+        let change = json!({"action": "releaseVersion", "id": version, "released": released});
+        w.send("/SPR/config", change);
+    }
+    w.app.run_jobs().unwrap();
+    let runs = w.read("/SPR/rules/runs");
+    assert_eq!(runs.as_array().unwrap().len(), 3);
+    assert_eq!(runs[0]["detail"], "label");
+    assert_eq!(labels(&mut w, outside), json!([]));
+}

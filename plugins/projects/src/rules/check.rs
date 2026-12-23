@@ -8,7 +8,16 @@ use crate::project::change::status_of;
 use crate::search::{self, run};
 use crate::{fail, input};
 
-const EVENTS: [&str; 5] = ["created", "moved", "edited", "commented", "daily"];
+const EVENTS: [&str; 8] = [
+    "created",
+    "moved",
+    "edited",
+    "commented",
+    "sprintStarted",
+    "sprintCompleted",
+    "released",
+    "daily",
+];
 const SCOPES: [&str; 4] = ["issue", "parent", "children", "linked"];
 const FIELDS: [&str; 13] = [
     "summary",

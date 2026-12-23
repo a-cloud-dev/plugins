@@ -5,7 +5,7 @@ type Text = (key: string, values?: Record<string, string | number>) => string
 type Option = { value: string; label: string }
 export type Draft = Omit<Rule, 'id'> & { id?: number }
 
-export const EVENTS = ['created', 'moved', 'edited', 'commented', 'daily'] as const
+export const EVENTS = ['created', 'moved', 'edited', 'commented', 'sprintStarted', 'sprintCompleted', 'released', 'daily'] as const
 export const SCOPES = ['issue', 'parent', 'children', 'linked'] as const
 export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions'] as const
 export const ACTIONS = ['assign', 'move', 'priority', 'label', 'unlabel', 'comment', 'notify', 'due', 'flag', 'unflag', 'subtask', 'sprint'] as const

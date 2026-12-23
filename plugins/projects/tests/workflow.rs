@@ -252,6 +252,8 @@ fn reports_tell_what_happened_in_a_sprint_and_how_long_work_takes() {
             .contains(&json!(ids[2]))
     );
     w.send(&format!("/sprint/{sprint}/complete"), json!({}));
+    let renamed = json!({"name": "First voyage"});
+    w.put(&format!("/sprint/{sprint}"), renamed);
     let outcome = w.read(&format!("/REP/reports?kind=sprint&sprint={sprint}"))["outcome"].clone();
     let open = keys(&outcome["open"]);
     assert!(
@@ -320,6 +322,12 @@ fn a_step_can_name_who_may_take_it_what_it_needs_and_who_gets_the_issue() {
         (answer.status, String::from_utf8(answer.body).unwrap())
     };
     assert!(to(&mut w, id, done).1.contains("Only the assignee"));
+    let task = w.named("GAT", "types", "Task");
+    let ready = json!({"typeId": task, "summary": "Ready at once", "statusId": done});
+    assert_eq!(w.app.post("/GAT/issues", &ready).status, 422);
+    let ready = json!({"typeId": task, "summary": "Ready at once", "statusId": done,
+        "assigneeId": ANNA.0, "dueDate": "2027-01-15"});
+    w.send("/GAT/issues", ready);
     let offered = w.read(&format!("/issue/{id}"))["transitions"].to_string();
     assert!(
         !offered.contains(&format!("\"toStatusId\":{done}")),

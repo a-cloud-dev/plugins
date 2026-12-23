@@ -13,6 +13,7 @@ use crate::{dates, fail};
 pub use run::{apply, daily};
 
 const RULE_LIMIT: i64 = 50;
+const ISSUES_AT_ONCE: usize = 500;
 const RUNS_SHOWN: i64 = 100;
 
 #[acloud::data]
@@ -113,6 +114,21 @@ pub fn queue_all(project: i64, issues: &[Issue], event: &str) -> Result<()> {
     }
     issues
         .iter()
+        .try_for_each(|issue| enqueue(issue, event, Vec::new()))
+}
+
+pub fn queue_many(
+    project: i64,
+    event: &str,
+    issues: impl Fn() -> Result<Vec<Issue>>,
+) -> Result<()> {
+    if !listens(project, event)? {
+        return Ok(());
+    }
+    let found = issues()?;
+    let first = found.iter().take(ISSUES_AT_ONCE);
+    first
+        .into_iter()
         .try_for_each(|issue| enqueue(issue, event, Vec::new()))
 }
 
