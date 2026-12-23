@@ -211,7 +211,7 @@ pub fn send_out(access: &Access, space: Id, page: Option<Id>, form: &str) -> Res
     )
 }
 
-pub fn insert_items(transfer: Id, found: &[Found], pages: &[Id]) -> Result<()> {
+pub fn insert_items(transfer: Id, found: &[Found], pages: &[Id], before: usize) -> Result<()> {
     for (part, some) in found.chunks(ROWS_AT_ONCE).enumerate() {
         let first = part * ROWS_AT_ONCE;
         let mut rows = Vec::with_capacity(some.len());
@@ -220,7 +220,7 @@ pub fn insert_items(transfer: Id, found: &[Found], pages: &[Id]) -> Result<()> {
                 transfer,
                 place: one.place.clone(),
                 parent: one.parent.clone(),
-                position: i32::try_from(first + at)?,
+                position: i32::try_from(before + first + at)?,
                 title: one.title.chars().take(250).collect(),
                 emoji: String::new(),
                 source: one.source.clone(),

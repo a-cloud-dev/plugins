@@ -6,6 +6,8 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 **Missing:** a space can be open to everybody through its default role. That role lives in the plugin, so the platform does not know it. Notifications, live updates and the global search reach only people who hold their own grant.
 **A user notices:** a mention in an open space notifies nobody who was not invited by name. The page is missing in the search of the cloud for them.
+**Also:** `item.who_may(action, people)` is refused with 403 for people without a grant of their own on the thing. So the home page of a space cannot tell them who looks after it.
+**Announced** as `Grantee::Everyone`. The plugin handles "Everyone" in its lists already; `accessible`, search entries, `notify` and `live` follow when the SDK is public.
 **Interface:** `Grantee::everyone()` in `acloud::sharing`, returned by `accessible`, and accepted by search entries, `notify` and `live`.
 
 ## 2. Live updates for a shown page
@@ -40,7 +42,9 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 `Page width` and `TitleField` arrived. Left:
 
-- **A banner** for the cover colour of a page, and room for its emoji beside the title while writing.
+- **A banner** for the cover of a page. The plugin draws a picture in the chosen colour and shows it with `Image`, which works; it cannot reach over the full width of the page or stand behind the title. Also wanted: room for the emoji beside the title while writing.
+- **A card** as a tile that leads somewhere (icon, title, second line, `to`). The overview uses a `List` with one entry for each, which looks the same but is read out as six lists.
+- **`Button` with `to` and an icon.**
 - **`Crumbs` in the title bar** that shorten themselves. Tags in `AppHeader` lie over the buttons on a phone (tried again), so the bar shows the space and the pages above stand once, as links, over the title.
 - **Room for the title bar beside a side panel.** At 768 pixels the panel is 480 wide and the buttons of the bar can run into it. Wanted: the panel as an overlay below 1024 pixels.
 - **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.
@@ -56,7 +60,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 ## 7. Full text search in the plugin's own tables
 
 **Missing:** `to_tsvector`, `@@` and `tsquery` are refused by the SQL gate. Operators on `jsonb` are not leakproof, so row security keeps PostgreSQL from using their index: with 10,000 pages a search took 6 seconds.
-**Today:** the words of a page, one line per first letter, found by that letter. With 10,000 pages a search takes 50 to 80 ms (`SCORECARD.md`), but the time still grows with the number of pages, and the lines take 37 MB.
+**Today:** the words of a page, one line per first letter, found by that letter. With 10,000 pages a search takes 40 to 140 ms, the most for a word that is on every page (`SCORECARD.md`), and the time still grows with the number of pages.
 **Interface:** either allow `to_tsvector('simple', …)`, `plainto_tsquery`, `@@` and a `tsvector` column, or a query on the search of the platform: `acloud::search::find(query, about, limit) -> Vec<Hit>`, checked for the caller.
 
 ## 8. Render, files and other plugins
@@ -86,7 +90,7 @@ Reported for 2f877ebd, corrected in 49d1ecae. Tried again: a page planned for a 
 ## 12. Smaller things
 
 - **The language of the browser:** `me().language` is empty for people who never chose one, although the page is shown in the language of their browser. Templates and errors from the server came in English then. The plugin sends the language along where it writes texts; the errors still come in English.
-- **Limits in the test app:** `TestApp` does not know "one transaction holds too much work" (1000 effects or 1 MiB) nor "a title is 300 bytes at most". Two faults of the wiki were green in the tests for that reason.
+- **Limits in the test app:** `TestApp` does not know "one transaction holds too much work" (1000 effects or 1 MiB) nor "a title is 300 bytes at most", nor that `who_may` is refused without an own grant (see 1), nor the computing time of a job. Four faults of the wiki were green in the tests for that reason.
 
 - **Language:** `useLocale()` for dates and names of languages in the page; the plugin reads it from a text key today.
 - **Names in the menu of the plugin** come from `page.json` in one language only.

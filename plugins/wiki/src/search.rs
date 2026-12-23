@@ -137,7 +137,7 @@ macro_rules! wanted {
 fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
     let query = access.ask(crate::visible_with!(
         below!(),
-        ", term AS MATERIALIZED (SELECT value FROM jsonb_array_elements_text($11::jsonb)),
+        ", term AS MATERIALIZED (SELECT value FROM jsonb_array_elements_text($11::jsonb) LIMIT 6),
          found AS MATERIALIZED (
              SELECT one.page, bool_or(one.titled) AS titled FROM (
                  SELECT w.page, w.titled, term.value

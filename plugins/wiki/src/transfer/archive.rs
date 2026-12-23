@@ -144,9 +144,9 @@ pub fn open(blob: &str) -> Result<Option<Archive>> {
 }
 
 impl Archive {
-    pub fn names(&self) -> Vec<String> {
+    pub fn names(&self) -> Vec<&str> {
         let files = self.entries.iter().filter(|one| !one.name.ends_with('/'));
-        files.map(|one| one.name.clone()).collect()
+        files.map(|one| one.name.as_str()).collect()
     }
 
     pub fn has(&self, name: &str) -> bool {

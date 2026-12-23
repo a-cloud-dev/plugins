@@ -32,7 +32,7 @@ mod handlers {
             frame: Frame::plain(&access)?,
             visited: home::visited(&access, 6)?,
             starred: home::starred(&access, 20)?,
-            news: home::news(&access, 12)?,
+            news: home::news(&access, 8)?,
             begun: home::is_begun(&access)?,
             drafts: home::drafts(&access, 8)?,
         })

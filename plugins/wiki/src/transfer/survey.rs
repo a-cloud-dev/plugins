@@ -1,10 +1,14 @@
-use std::collections::BTreeMap;
+use std::collections::hash_map::DefaultHasher;
+use std::collections::{BTreeSet, HashMap};
+use std::hash::BuildHasherDefault;
 
 use acloud::serde_json::{Value, json};
 
 use super::archive::Archive;
 use super::paths::{joined, last, stem};
 use crate::webpage::{Token, tokens};
+
+type Plain = BuildHasherDefault<DefaultHasher>;
 
 const MOST_INDEX: u64 = 8 * 1024 * 1024;
 
@@ -35,8 +39,13 @@ impl Form {
 }
 
 fn has_end(name: &str, ends: &[&str]) -> bool {
-    let name = name.to_lowercase();
-    ends.iter().any(|end| name.ends_with(end))
+    ends.iter().any(|end| {
+        let tail = name
+            .len()
+            .checked_sub(end.len())
+            .and_then(|at| name.get(at..));
+        tail.is_some_and(|tail| tail.eq_ignore_ascii_case(end))
+    })
 }
 
 fn is_hidden(name: &str) -> bool {
@@ -44,7 +53,7 @@ fn is_hidden(name: &str) -> bool {
         .any(|part| part.starts_with('.') || part == "__MACOSX")
 }
 
-pub fn form_of(names: &[String]) -> Option<Form> {
+pub fn form_of(names: &[&str]) -> Option<Form> {
     let any = |ends: &[&str]| {
         names
             .iter()
@@ -53,7 +62,7 @@ pub fn form_of(names: &[String]) -> Option<Form> {
     if names.iter().any(|name| last(name) == "entities.xml") {
         return Some(Form::Xml);
     }
-    if any(&["/index.html"]) || names.iter().any(|name| name == "index.html") {
+    if any(&["/index.html"]) || names.contains(&"index.html") {
         return Some(Form::Html);
     }
     if any(&[".md", ".markdown"]) {
@@ -81,13 +90,16 @@ fn at(place: &str, title: &str, source: &str) -> Found {
 }
 
 fn is_cover(place: &str) -> bool {
-    let name = last(place).to_lowercase();
-    place.contains('/') && (name == "readme" || name == "index")
+    let name = last(place);
+    let is_named = ["readme", "index"]
+        .iter()
+        .any(|known| name.eq_ignore_ascii_case(known));
+    is_named && place.contains('/')
 }
 
 fn by_folder(paths: &[String]) -> Vec<Found> {
     let mut order: Vec<String> = Vec::new();
-    let mut found: BTreeMap<String, Found> = BTreeMap::new();
+    let mut found: HashMap<String, Found, Plain> = HashMap::default();
     for path in paths {
         let own = stem(path);
         let place = if is_cover(own) {
@@ -95,14 +107,15 @@ fn by_folder(paths: &[String]) -> Vec<Found> {
         } else {
             own
         };
-        let ends = place.match_indices('/').map(|(end, _)| end);
-        for end in ends.chain([place.len()]) {
-            let place = &place[..end];
-            let title = plain_title(last(place));
-            found.entry(place.to_owned()).or_insert_with(|| {
-                order.push(place.to_owned());
-                at(place, &title, "")
-            });
+        let mut missing = Vec::new();
+        let mut above = Some(place);
+        while let Some(place) = above.filter(|place| !found.contains_key(*place)) {
+            missing.push(place);
+            above = place.rsplit_once('/').map(|(folder, _)| folder);
+        }
+        for place in missing.into_iter().rev() {
+            order.push(place.to_owned());
+            found.insert(place.to_owned(), at(place, &plain_title(last(place)), ""));
         }
         if let Some(held) = found.get_mut(place).filter(|held| held.source.is_empty()) {
             held.source.clone_from(path);
@@ -120,6 +133,8 @@ fn by_folder(paths: &[String]) -> Vec<Found> {
 }
 
 fn by_index(index: &str, text: &str, paths: &[String]) -> Vec<Found> {
+    let known: BTreeSet<&String> = paths.iter().collect();
+    let mut places: BTreeSet<String> = BTreeSet::new();
     let mut found: Vec<Found> = Vec::new();
     let mut items: Vec<Option<String>> = Vec::new();
     let mut open: Option<usize> = None;
@@ -132,7 +147,7 @@ fn by_index(index: &str, text: &str, paths: &[String]) -> Vec<Found> {
             Token::Open(tag) if tag.name == "a" && items.last() == Some(&None) => {
                 let path = joined(index, tag.get("href"));
                 let place = stem(&path).to_owned();
-                let is_new = paths.contains(&path) && found.iter().all(|one| one.place != place);
+                let is_new = known.contains(&path) && places.insert(place.clone());
                 if !is_new {
                     continue;
                 }
@@ -156,8 +171,8 @@ fn by_index(index: &str, text: &str, paths: &[String]) -> Vec<Found> {
         }
     }
     for path in paths.iter().filter(|path| *path != index) {
-        if found.iter().all(|one| &one.source != path) {
-            let place = stem(path);
+        let place = stem(path);
+        if places.insert(place.to_owned()) {
             found.push(at(place, &plain_title(last(place)), path));
         }
     }
@@ -173,8 +188,9 @@ pub fn pages(archive: &mut Archive, form: Form) -> Vec<Found> {
         _ => &[".html", ".htm"],
     };
     let names = archive.names();
-    let wanted = |name: &String| !is_hidden(name) && has_end(name, ends);
-    let paths: Vec<String> = names.into_iter().filter(wanted).collect();
+    let wanted = |name: &&str| !is_hidden(name) && has_end(name, ends);
+    let paths = names.into_iter().filter(wanted).map(str::to_owned);
+    let paths: Vec<String> = paths.collect();
     let index = paths
         .iter()
         .filter(|path| last(path).eq_ignore_ascii_case("index.html"))
@@ -245,12 +261,9 @@ mod tests {
 
     #[test]
     fn the_kind_of_an_archive_is_seen_in_its_names() {
-        assert_eq!(
-            form_of(&owned(&["entities.xml", "a.html"])),
-            Some(Form::Xml)
-        );
-        assert_eq!(form_of(&owned(&["K/index.html"])), Some(Form::Html));
-        assert_eq!(form_of(&owned(&["a.md", "b.html"])), Some(Form::Markdown));
-        assert_eq!(form_of(&owned(&["__MACOSX/a.md", "x.txt"])), None);
+        assert_eq!(form_of(&["entities.xml", "a.html"]), Some(Form::Xml));
+        assert_eq!(form_of(&["K/index.html"]), Some(Form::Html));
+        assert_eq!(form_of(&["a.md", "b.html"]), Some(Form::Markdown));
+        assert_eq!(form_of(&["__MACOSX/a.md", "x.txt"]), None);
     }
 }

@@ -1,83 +1,12 @@
+mod archives;
 mod kit;
-
-use std::io::{Cursor, Read, Write};
 
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
-use kit::{Wiki, is_refused, paragraph, stored};
-use zip::write::SimpleFileOptions;
-use zip::{ZipArchive, ZipWriter};
+use archives::{bring, fetch, id_of, moved_to, outline, unzipped, zipped};
+use kit::{Wiki, is_refused, paragraph};
 
 const PNG: &[u8] = b"\x89PNG\r\n\x1a\nnot much of a picture";
-
-fn zipped(files: &[(&str, &[u8])]) -> Vec<u8> {
-    let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
-    for (name, bytes) in files {
-        writer
-            .start_file(*name, SimpleFileOptions::default())
-            .expect("a new file");
-        writer.write_all(bytes).expect("written");
-    }
-    writer.finish().expect("finished").into_inner()
-}
-
-fn unzipped(bytes: Vec<u8>) -> Vec<(String, Vec<u8>)> {
-    let mut archive = ZipArchive::new(Cursor::new(bytes)).expect("a good archive");
-    let mut all = Vec::new();
-    for at in 0..archive.len() {
-        let mut file = archive.by_index(at).expect("a file");
-        let mut bytes = Vec::new();
-        file.read_to_end(&mut bytes).expect("its checksum is right");
-        all.push((file.name().expect("a name").into_owned(), bytes));
-    }
-    all
-}
-
-fn moved_to(answer: &Answer) -> String {
-    match answer {
-        Answer::Redirect(to) => to.clone(),
-        other => panic!("not started: {other:?}"),
-    }
-}
-
-fn bring(wiki: &mut Wiki, key: &str, name: &str, bytes: &[u8]) -> (String, Value) {
-    wiki.app.stand_ins().attach(name, "application/zip", bytes);
-    let to = moved_to(&wiki.post(&format!("/spaces/{key}/import"), json!({})));
-    wiki.app.run_jobs().expect("the jobs run");
-    let shown = wiki.props(&to);
-    (to, shown)
-}
-
-fn fetch(wiki: &mut Wiki, path: &str, form: &str) -> Vec<u8> {
-    let to = moved_to(&wiki.post(path, json!({"form": form})));
-    wiki.app.run_jobs().expect("the jobs run");
-    let Answer::Page(page) = wiki.get(&to) else {
-        panic!("the transfer is shown");
-    };
-    let blob = stored(
-        page.files
-            .first()
-            .unwrap_or_else(|| panic!("no file: {}", page.props)),
-    );
-    wiki.app.stand_ins().blob(&blob).expect("kept").0.to_vec()
-}
-
-fn outline(wiki: &mut Wiki, key: &str) -> Vec<String> {
-    let tree = wiki.props(&format!("/spaces/{key}/pages"))["frame"]["tree"].clone();
-    let rows = tree.as_array().expect("a tree").clone();
-    rows.iter()
-        .map(|row| row["title"].as_str().unwrap_or_default().to_owned())
-        .collect()
-}
-
-fn id_of(wiki: &mut Wiki, title: &str) -> i64 {
-    let hits = wiki.props(&format!("/search?q={}", title.replace(' ', "%20")))["hits"].clone();
-    let hits = hits.as_array().expect("hits").clone();
-    let found = hits.iter().find(|hit| hit["title"] == title);
-    found.unwrap_or_else(|| panic!("{title} is missing"))["id"]
-        .as_i64()
-        .expect("an id")
-}
 
 fn full_page(target: i64, blob: &str) -> Value {
     json!({"type": "doc", "content": [
@@ -407,4 +336,22 @@ fn a_very_large_export_is_unpacked_in_steps() {
         wiki.props(&format!("/pages/{night}"))["attachments"][0]["name"],
         "pier.png"
     );
+}
+
+#[test]
+fn more_pages_than_one_step_plans_keep_their_order() {
+    let mut wiki = Wiki::start();
+    wiki.space("team", json!({}));
+    let names: Vec<String> = (0..1200).map(|at| format!("Box {at:04}.md")).collect();
+    let files: Vec<(&str, &[u8])> = names
+        .iter()
+        .map(|name| (name.as_str(), b"Rope".as_slice()))
+        .collect();
+    let (_, shown) = bring(&mut wiki, "TEAM", "store.zip", &zipped(&files));
+    assert_eq!(shown["state"], "done", "{shown}");
+    assert_eq!(shown["total"], 1200);
+    let found = outline(&mut wiki, "TEAM");
+    let boxes: Vec<&String> = found.iter().filter(|line| line.contains("Box ")).collect();
+    assert_eq!(boxes.len(), 1200);
+    assert!(boxes.is_sorted(), "the pages keep the order of the archive");
 }

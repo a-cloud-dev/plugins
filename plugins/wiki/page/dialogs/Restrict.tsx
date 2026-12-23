@@ -11,7 +11,7 @@ type Held = { view: Party[]; edit: Party[]; inherited: { page: number; title: st
 function Group({ kind, parties, onChange }: { kind: 'view' | 'edit'; parties: Party[]; onChange: (next: Party[]) => void }) {
   const t = useT()
   return (
-    <Section title={t(`restrict.${kind}`)} hint={t(`restrict.${kind}Hint`)}>
+    <Section title={t(`restrict.${kind}`)} hint={kind === 'edit' ? t('restrict.editHint') : undefined}>
       <List label={t(`restrict.${kind}`)}>
         {parties.length === 0 ? <ListItem title={t(`restrict.everyone.${kind}`)} leading={[{ kind: 'icon', icon: 'people', label: t('people.everyone') }]} /> : null}
         {parties.map((party) => (

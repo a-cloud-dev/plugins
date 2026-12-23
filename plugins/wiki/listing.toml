@@ -33,6 +33,13 @@ en = "A page with headings, a table and a warning, the page tree beside it and a
 de = "Eine Seite mit Überschriften, Tabelle und Warnung, daneben der Seitenbaum und ein Kommentar zu einer Stelle"
 
 [[screenshots]]
+file = "assets/home.webp"
+
+[screenshots.alt]
+en = "The home page of a space with a cover, its pages and what changed lately"
+de = "Die Startseite eines Bereichs mit Titelbild, seinen Seiten und den letzten Änderungen"
+
+[[screenshots]]
 file = "assets/write.webp"
 
 [screenshots.alt]

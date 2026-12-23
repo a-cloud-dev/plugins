@@ -1,6 +1,7 @@
 use std::io::BufReader;
 
 use acloud::blobs;
+use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::{from_slice, to_vec};
 
@@ -12,6 +13,7 @@ use super::unpack::{Outcome, Unpacked, blobs_of};
 use crate::tables::Transfer;
 
 const MOST_PAGES: usize = 10_000;
+const PLANNED_AT_ONCE: usize = 1000;
 const MOST_XML: u64 = 1024 * 1024 * 1024;
 const SCAN_AT_ONCE: u64 = 6 * 1024 * 1024;
 const PART: usize = 256 * 1024;
@@ -43,9 +45,21 @@ fn plan(transfer: &mut Transfer, found: &[survey::Found]) -> Result<()> {
         });
         return Ok(());
     }
-    insert_items(transfer.id, found, &[])?;
+    let held: Option<(i64,)> = statement("SELECT count(*) FROM transfer_item WHERE transfer = $1")
+        .bind(transfer.id)
+        .one()?;
+    let held = usize::try_from(held.map_or(0, |(count,)| count))?;
+    let end = found.len().min(held + PLANNED_AT_ONCE);
+    insert_items(
+        transfer.id,
+        found.get(held..end).unwrap_or_default(),
+        &[],
+        held,
+    )?;
     transfer.total = i32::try_from(found.len())?;
-    transfer.enter("making");
+    if end == found.len() {
+        transfer.enter("making");
+    }
     Ok(())
 }
 
@@ -82,18 +96,16 @@ pub fn scan(transfer: &mut Transfer) -> Result<()> {
         blobs::release(&old)?;
     }
     match finished {
-        None => {
-            transfer.fail("unreadable");
-            Ok(())
-        }
-        Some(true) => plan(transfer, &facts.pages()),
-        Some(false) => {
-            let held = blobs::store("facts", "application/json", &to_vec(&facts)?)?;
-            held.keep()?;
-            transfer.work.0.facts = Some(held.id);
-            Ok(())
-        }
+        None => transfer.fail("unreadable"),
+        Some(true) => plan(transfer, &facts.pages())?,
+        Some(false) => {}
     }
+    if transfer.state == "scanning" {
+        let held = blobs::store("facts", "application/json", &to_vec(&facts)?)?;
+        held.keep()?;
+        transfer.work.0.facts = Some(held.id);
+    }
+    Ok(())
 }
 
 fn reader_at(xml: &Unpacked, at: u64) -> Result<impl std::io::BufRead> {

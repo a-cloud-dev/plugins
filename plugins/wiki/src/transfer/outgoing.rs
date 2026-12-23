@@ -134,7 +134,7 @@ fn gather(access: &Access, transfer: &mut Transfer) -> Result<()> {
         transfer.fail("empty");
         return Ok(());
     }
-    insert_items(transfer.id, &found, &pages)?;
+    insert_items(transfer.id, &found, &pages, 0)?;
     transfer.total = i32::try_from(found.len())?;
     if transfer.form == "html" {
         let mut pack = Pack::new()?;
