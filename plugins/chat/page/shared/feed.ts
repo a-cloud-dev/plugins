@@ -8,8 +8,10 @@ export type Line = { message: MessageView; day: boolean; fresh: boolean; head: b
 
 export const isSaid = (message: Pick<MessageView, 'kind'>): boolean => SAID.has(message.kind)
 
-export function linesOf(messages: MessageView[], freshFrom: string | null, apart = false): Line[] {
-  const shown = messages.filter((message) => message.kind !== 'other' && (message.kind !== 'deleted' || message.replies > 0))
+const COMING = new Set(['invited', 'joined'])
+
+export function linesOf(messages: MessageView[], freshFrom: string | null, apart = false, betweenTwo = false): Line[] {
+  const shown = messages.filter((message) => message.kind !== 'other' && !(betweenTwo && COMING.has(message.kind)) && (message.kind !== 'deleted' || message.replies > 0))
   const lines: Line[] = []
   for (const [at, message] of shown.entries()) {
     const before = shown[at - 1]
@@ -33,7 +35,8 @@ const COUNTED = ['invited', 'joined', 'left', 'removed'] as const
 
 export function toldOf(folded: MessageView[]): Told[] {
   const told = COUNTED.flatMap((kind): Told[] => {
-    const own = folded.filter((message) => message.kind === kind)
+    const same = folded.filter((message) => message.kind === kind)
+    const own = same.filter((message, at) => same.findIndex((one) => one.name === message.name && one.about === message.about) === at)
     const [first] = own
     if (!first || (kind === 'joined' && folded.some((message) => message.kind === 'invited'))) return []
     const byOne = own.every((message) => message.name === first.name)

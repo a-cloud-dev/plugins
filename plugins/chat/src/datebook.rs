@@ -1,10 +1,13 @@
 use acloud::collections::{self, Batch, Kind, scheduling};
 use acloud::prelude::*;
 
+const MOST_PEOPLE: usize = 50;
+
 pub struct Dated {
     pub uid: String,
     pub title: String,
     pub place: String,
+    pub people: Vec<String>,
     pub start: Timestamp,
     pub end: Timestamp,
     pub all_day: bool,
@@ -60,6 +63,30 @@ pub fn value_of(data: &str, name: &str) -> Option<(String, String)> {
             let (found, more) = head.split_once(';').unwrap_or((head, ""));
             (found == name).then(|| (more.to_owned(), plain(value)))
         })
+}
+
+fn name_in(line: &str) -> Option<String> {
+    let after = line.split_once("CN=")?.1;
+    let name = match after.strip_prefix('"') {
+        Some(quoted) => quoted.split('"').next(),
+        None => after.split([';', ':']).next(),
+    };
+    name.filter(|name| !name.is_empty()).map(str::to_owned)
+}
+
+pub fn people_of(data: &str) -> Vec<String> {
+    let mut people: Vec<String> = Vec::new();
+    let lines = unfolded(data);
+    let event = lines.iter().skip_while(|line| *line != "BEGIN:VEVENT");
+    for line in event.take_while(|line| *line != "END:VEVENT") {
+        let is_person = ["ORGANIZER;", "ATTENDEE;"]
+            .iter()
+            .any(|start| line.starts_with(start));
+        let name = is_person.then(|| name_in(line)).flatten();
+        people.extend(name.filter(|name| !people.contains(name)));
+    }
+    people.truncate(MOST_PEOPLE);
+    people
 }
 
 fn escaped(text: &str) -> String {
@@ -201,6 +228,7 @@ pub fn between(start: Timestamp, end: Timestamp) -> Result<Vec<Dated>> {
                 uid: one.key.uid.clone(),
                 title: text("SUMMARY"),
                 place: text("LOCATION"),
+                people: people_of(&object.data),
                 all_day: read("DTSTART").is_some_and(|(more, _)| more.contains("VALUE=DATE")),
                 start: one.start,
                 end: one.end,

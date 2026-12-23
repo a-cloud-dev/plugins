@@ -2,7 +2,7 @@
 
 Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd.
 
-**How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
+**How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
 Runs and pictures were made with one correction in a private copy of the SDK: the unit of the times, CR 2. With the official SDK every message carries the year 9999 until that is fixed.
 
@@ -27,7 +27,9 @@ Pictures at 1440 and 375, light and dark: `pictures/`.
 | One rounded writing line, format bar on demand | done |
 | Formatting visible while writing | not done, next step |
 | Activity in the list, place beside it, message marked | done |
-| Meetings and calls as asked | done, without picture and sound: CR 15 |
+| Meetings: the next one with its people, Join and a link to copy beside the list of two weeks | done, `a_planned_meeting_stands_in_the_calendar_and_has_a_conversation`. The week view waits for the calendar element |
+| Calls: people with buttons for video and audio beside the history, a call button in each row | done, without picture and sound: CR 15 |
+| Joining is not told in a chat of two, and once per person elsewhere | done, `page/shared.test.ts` |
 | Drafts in the list, saved messages in the menu of the person | done |
 
 Channels of a team show posts from the start, because subjects keep a busy channel readable. The running conversation can be chosen per channel under Details.
@@ -81,7 +83,7 @@ Channels of a team show posts from the start, because subjects keep a busy chann
 | Weight | Function in Teams | State | Proof or gap | Help |
 | --- | --- | --- | --- | --- |
 | 3 | Picture and sound | missing | waits for `CallRoom`: CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/use-meeting-controls-in-microsoft-teams) |
-| 3 | Join from the list or with a link or code | worse | run. No link in the calendar: CR 17 | [page](https://support.microsoft.com/en-us/teams/meetings/join-a-meeting-in-microsoft-teams) |
+| 3 | Join from the list or with a link or code | worse | run. The link is copied from the next meeting. No link in the calendar entry: CR 17 | [page](https://support.microsoft.com/en-us/teams/meetings/join-a-meeting-in-microsoft-teams) |
 | 3 | Meet now | worse | run, `meeting_now_opens_a_call_page`. Without picture and sound | [page](https://support.microsoft.com/en-us/teams/meetings/start-an-instant-meeting-in-microsoft-teams) |
 | 3 | Plan with people, repeat, in the calendar | equal | run, `a_meeting_is_refused_with_a_wrong_time_or_place`. No look at when people are free | [page](https://support.microsoft.com/en-us/teams/meetings/schedule-a-meeting-in-microsoft-teams) |
 | 2 | Waiting room | missing | CR 15 | [page](https://support.microsoft.com/en-us/teams/meetings/using-the-lobby-in-microsoft-teams-meetings) |

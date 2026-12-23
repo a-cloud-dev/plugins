@@ -241,6 +241,7 @@ fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
     let line = office.props(coming)["meetings"].clone();
     assert_eq!(line.as_array().map(Vec::len), Some(1));
     assert_eq!(line[0]["title"], "Crane, tides; and more");
+    assert_eq!(line[0]["people"], json!(["ada", "ben"]));
     assert_eq!(
         format!("/c/{}", line[0]["room"].as_str().unwrap_or_default()),
         path

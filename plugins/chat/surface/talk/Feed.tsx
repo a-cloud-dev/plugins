@@ -57,7 +57,7 @@ function step(event: KeyboardEvent<HTMLElement>) {
 export function Feed({ messages, start, fresh, pending, around, hasOlder, hasNewer, label, foot }: Props) {
   const { t, locale, tell, data } = useLink()
   const asPosts = data.posts && !around.inThread
-  const lines = useMemo(() => linesOf(messages, fresh, asPosts), [messages, fresh, asPosts])
+  const lines = useMemo(() => linesOf(messages, fresh, asPosts, data.kind === 'direct'), [messages, fresh, asPosts, data.kind])
   const ids = [...messages.map((message) => message.id), ...pending.map((one) => one.key)]
   const { box, onScroll, toEnd, away } = useScroll(ids, pending.length > 0 || messages.at(-1)?.mine === true, start, () => {
     if (hasOlder && !around.inThread) tell('older')

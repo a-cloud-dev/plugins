@@ -1,4 +1,4 @@
-import { Button, Empty, List, ListItem, Row, Section, Stack, ToggleChip, useState, useT, type Mark } from '@a-cloud/ui'
+import { Avatar, Button, Empty, Icon, IconButton, Row, Section, Stack, Text, ToggleChip, useState, useT } from '@a-cloud/ui'
 import { post, type CallLine, type Calls as Data } from '../generated.ts'
 import { newKey, useAct, type Act, type Outcome } from '../shared/act.ts'
 import { spanOf, whenOf } from '../shared/clock.ts'
@@ -17,20 +17,53 @@ export function oftenOf(calls: CallLine[]): CallLine[] {
   return firsts.sort((one, other) => (counts.get(other.room) ?? 0) - (counts.get(one.room) ?? 0)).slice(0, MOST_OFTEN)
 }
 
-const actionsOf = (t: (key: string) => string) => [
-  { id: 'video', icon: 'eye' as const, label: t('call.video') },
-  { id: 'audio', icon: 'bell' as const, label: t('call.audio') },
-  { id: 'chat', icon: 'comment' as const, label: t('meeting.chat') },
-]
+const nameOf = (call: CallLine, t: (key: string) => string): string => call.title || t('room.nameless')
 
-const does = (act: Act, room: string, id: string) => (id === 'chat' ? act.go(pathOf(room)) : void startCall(act, room, id === 'audio'))
+function Again({ call, act }: { call: CallLine; act: Act }) {
+  const t = useT()
+  return (
+    <Row gap={1}>
+      <Button onPress={() => void startCall(act, call.room, false)}>{t('calls.short.video')}</Button>
+      <Button onPress={() => void startCall(act, call.room, true)}>{t('calls.short.audio')}</Button>
+      <IconButton icon="comment" label={t('meeting.chat')} onPress={() => act.go(pathOf(call.room))} />
+    </Row>
+  )
+}
+
+const Face = ({ call }: { call: CallLine }) => {
+  const t = useT()
+  return call.direct ? <Avatar name={call.title} /> : <Icon icon="people" label={t('kind.group')} framed />
+}
 
 function Item({ call, act }: { call: CallLine; act: Act }) {
   const t = useT()
   const isMissed = call.way === 'missed'
-  const marks: Mark[] = call.live ? [{ kind: 'tag', label: t('call.running'), signal: 'green', strong: true }] : isMissed ? [{ kind: 'tag', label: t('calls.way.missed'), signal: 'red', strong: true }] : []
-  const about = [t(`calls.way.${call.way}`), t(call.video ? 'calls.video' : 'calls.audio'), call.seconds > 0 ? spanOf(call.seconds) : ''].filter(Boolean).join(' · ')
-  return <ListItem title={call.title || t('room.nameless')} description={about} meta={whenOf(call.started_at, t('locale'))} leading={[call.direct ? { kind: 'avatar', name: call.title } : { kind: 'icon', icon: 'people', label: t('kind.group'), framed: true }]} trailing={marks} to={pathOf(call.room)} actions={actionsOf(t)} onAction={(id) => does(act, call.room, id)} />
+  const about = [t(`calls.way.${call.way}`), t(call.video ? 'calls.video' : 'calls.audio'), call.seconds > 0 && !isMissed ? spanOf(call.seconds) : ''].filter(Boolean).join(' · ')
+  return (
+    <Row gap={3} align="between">
+      <Row gap={3}>
+        <Face call={call} />
+        <Stack gap={0}>
+          <Text>{nameOf(call, t)}</Text>
+          <Text size="small" tone={isMissed ? 'danger' : 'muted'}>{call.live ? t('call.running') : about}</Text>
+        </Stack>
+      </Row>
+      <Row gap={3}>
+        <Text size="small" tone="muted">{whenOf(call.started_at, t('locale'))}</Text>
+        {call.live ? <Button variant="filled" onPress={() => void startCall(act, call.room, !call.video)}>{t('call.join')}</Button> : <Button onPress={() => void startCall(act, call.room, !call.video)}>{t('calls.back')}</Button>}
+      </Row>
+    </Row>
+  )
+}
+
+function Card({ call, act }: { call: CallLine; act: Act }) {
+  const t = useT()
+  return (
+    <Row gap={3} align="between">
+      <Row gap={3}><Face call={call} /><Text>{nameOf(call, t)}</Text></Row>
+      <Again call={call} act={act} />
+    </Row>
+  )
 }
 
 function Dialling({ act }: { act: Act }) {
@@ -74,16 +107,20 @@ export function Calls({ frame, calls }: Data) {
   }
   return (
     <Frame title={t('nav.calls')} frame={frame} at="calls" act={act}>
-      <Dialling act={act} />
-      <Section title={t('calls.often')}>
-        <List label={t('calls.often')}>
-          {often.map((call) => <ListItem key={call.room} title={call.title || t('room.nameless')} leading={[call.direct ? { kind: 'avatar', name: call.title } : { kind: 'icon', icon: 'people', label: t('kind.group'), framed: true }]} to={pathOf(call.room)} actions={actionsOf(t)} onAction={(id) => does(act, call.room, id)} />)}
-        </List>
-      </Section>
-      <Section title={t('calls.history')}>
-        <Row gap={1} wrap>{WAYS.map((one) => <ToggleChip key={one} label={t(`calls.only.${one}`)} pressed={way === one} onChange={(on) => setWay(on ? one : '')} />)}</Row>
-        <List label={t('calls.history')} empty={t('calls.nothing')}>{shown.map((call) => <Item key={call.id} call={call} act={act} />)}</List>
-      </Section>
+      <Stack gap={6} columns={2}>
+        <Stack gap={4}>
+          <Dialling act={act} />
+          <Section title={t('calls.often')}>
+            <Stack gap={3}>{often.map((call) => <Card key={call.room} call={call} act={act} />)}</Stack>
+          </Section>
+        </Stack>
+        <Section title={t('calls.history')}>
+          <Stack gap={3}>
+            <Row gap={1} wrap>{WAYS.map((one) => <ToggleChip key={one} label={t(`calls.only.${one}`)} pressed={way === one} onChange={(on) => setWay(on ? one : '')} />)}</Row>
+            {shown.length === 0 ? <Text tone="muted">{t('calls.nothing')}</Text> : shown.map((call) => <Item key={call.id} call={call} act={act} />)}
+          </Stack>
+        </Section>
+      </Stack>
     </Frame>
   )
 }

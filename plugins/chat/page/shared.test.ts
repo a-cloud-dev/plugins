@@ -7,7 +7,7 @@ import { fitted } from './room/Area.tsx'
 import { spanFrom } from './dialogs/NewMeeting.tsx'
 import type { CallLine, Frame, RoomLine } from './generated.ts'
 import { deskOf } from './room/Area.tsx'
-import { codeOf } from './screens/Meetings.tsx'
+import { codeOf, nearest } from './screens/Meetings.tsx'
 import { oftenOf } from './screens/Calls.tsx'
 import { spanOf } from './shared/clock.ts'
 import { freshFrom, linesOf, subjectOf, toldOf, withSubject } from './shared/feed.ts'
@@ -95,6 +95,8 @@ test('joins and invitations are told in one line', () => {
   expect(lines.map((line) => line.folded.length)).toEqual([5, 1])
   expect(toldOf(folded)).toEqual([{ key: 'fold.invited', name: 'Ada Berg', about: 'b', count: 3 }])
   expect(toldOf([said('a', { kind: 'joined' })])).toEqual([{ key: 'event.joined', name: 'Ada Berg', about: '', count: 1 }])
+  expect(toldOf([said('a', { kind: 'joined' }), said('b', { kind: 'joined' })])[0]?.count).toBe(1)
+  expect(linesOf([said('a', { kind: 'joined' }), said('b')], null, false, true).map((line) => line.message.id)).toEqual(['b'])
   expect(toldOf([said('a', { kind: 'topic', about: 'one' }), said('b', { kind: 'topic', about: 'two' })])[0]?.about).toBe('two')
 })
 
@@ -149,4 +151,12 @@ test('a notice leads to its place beside the list, a post names who answered', (
 
 test('a short line shows the sign of an emoji, not its name', () => {
   expect(plainOf('Done :white_check_mark: *now*')).toBe('Done ✅ now')
+})
+
+test('the next meeting is the one that has not ended and has a room', () => {
+  const at = Date.parse('2026-05-04T10:00:00Z')
+  const meeting = (uid: string, start: string, end: string, more: object = {}) => ({ uid, title: uid, place: '', people: [], start: `2026-05-04T${start}:00Z`, end: `2026-05-04T${end}:00Z`, all_day: false, room: uid, code: null, mine: true, ...more })
+  const all = [meeting('over', '08:00', '09:00'), meeting('entry', '10:00', '11:00', { room: null }), meeting('soon', '10:05', '10:30')]
+  expect(nearest(all, at)?.uid).toBe('soon')
+  expect(nearest(all.slice(0, 2), at)).toBeUndefined()
 })
