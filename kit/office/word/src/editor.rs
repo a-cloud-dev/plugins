@@ -1,13 +1,16 @@
 use std::sync::Arc;
 
-use office_bridge::{MAX_SIDE, fits, reserved};
+use office_bridge::{MAX_SIDE, Theme, fits, reserved};
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
+use wordcraft_engine::io::{ExportOptions, Password, open_bytes_with, save_bytes_with};
 use wordcraft_engine::layout::DocLayout;
 use wordcraft_engine::render::{RenderOptions, render_area_to};
 use wordcraft_geom::Rect;
 
 use crate::changed::{Changed, changes};
+use crate::flow::FLOW;
+use crate::link::FOLLOW;
 use crate::press::PRESS;
 
 const ASKED: &[&str] = &["view.state"];
@@ -17,20 +20,29 @@ fn shows(id: &str) -> bool {
     id.starts_with("view.") && !ASKED.contains(&id)
 }
 
+fn ending(name: &str) -> String {
+    name.rsplit('.').next().unwrap_or_default().to_lowercase()
+}
+
 pub struct Editor {
     pub(crate) session: Session,
     pub(crate) shown: Arc<DocLayout>,
     pub(crate) repaint: bool,
+    theme: Option<Theme>,
+    lock: Option<(String, Password)>,
 }
 
 impl Editor {
     pub fn open(name: &str, bytes: &[u8], password: Option<&str>) -> Result<Self, String> {
         fits(bytes)?;
-        let (document, _) = wordcraft_engine::io::open_bytes_with(name, bytes, password)?;
+        let (document, locked) = open_bytes_with(name, bytes, password)?;
+        let password = password.filter(|_| locked);
         Ok(Self {
             session: Session::new(document),
             shown: Arc::default(),
             repaint: true,
+            theme: Theme::of(bytes),
+            lock: password.map(|password| (ending(name), Password::new(password))),
         })
     }
 
@@ -38,9 +50,16 @@ impl Editor {
         if id == PRESS {
             return self.press(params);
         }
+        if id == FLOW {
+            return Ok(self.flow(params));
+        }
+        if id == FOLLOW {
+            return self.follow();
+        }
         if reserved(id) {
             return Err(format!("{id} is not available here"));
         }
+        self.lend(id);
         let before = self.session.rev();
         let result = self
             .session
@@ -145,6 +164,13 @@ impl Editor {
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
-        wordcraft_engine::io::save_bytes(name, &self.session.doc)
+        let lock = self.lock.as_ref().filter(|(kind, _)| *kind == ending(name));
+        let password = lock.map(|(_, password)| password.as_str());
+        let options = ExportOptions::default();
+        let saved = save_bytes_with(name, &self.session.doc, password, &options)?;
+        Ok(match &self.theme {
+            Some(theme) => theme.back_in(saved),
+            None => saved,
+        })
     }
 }

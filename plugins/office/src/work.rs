@@ -8,7 +8,7 @@ use acloud::{ErrorKind, blobs, blobs::Blob};
 use crate::{Kind, model, names, templates};
 
 const EXPORTS: &[&str] = &[
-    "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "ods", "csv", "tsv", "pptx", "odp",
+    "pdf", "docx", "odt", "rtf", "html", "md", "txt", "xlsx", "csv", "tsv", "pptx",
 ];
 
 #[acloud::view]
@@ -110,17 +110,28 @@ pub fn create(
     put(&folder, name, kind.extension(), &upload.finish()?)
 }
 
-pub fn copy(file: &str, folder: Option<String>) -> Result<Entry> {
+fn writable(extension: &str) -> Result<()> {
+    if EXPORTS.contains(&extension) {
+        Ok(())
+    } else {
+        Err(Error::invalid("Office cannot write this kind of file"))
+    }
+}
+
+pub fn copy(file: &str, folder: Option<String>, extension: Option<String>) -> Result<Entry> {
     let entry = openable(file)?;
-    let (stem, extension) = entry.name.rsplit_once('.').unwrap_or((&entry.name, ""));
+    let (stem, held) = entry.name.rsplit_once('.').unwrap_or((&entry.name, ""));
+    let extension = extension.filter(|extension| !extension.is_empty());
+    if let Some(extension) = &extension {
+        writable(extension)?;
+    }
+    let extension = extension.as_deref().unwrap_or(held);
     put(&target(folder)?, stem, extension, &sent()?)
 }
 
 pub fn export(file: &str, extension: &str, folder: Option<String>) -> Result<Entry> {
     let entry = openable(file)?;
-    if !EXPORTS.contains(&extension) {
-        return Err(Error::invalid("Office cannot write this kind of file"));
-    }
+    writable(extension)?;
     let stem = entry
         .name
         .rsplit_once('.')

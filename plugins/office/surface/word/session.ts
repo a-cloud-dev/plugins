@@ -14,6 +14,7 @@ export type View = {
   marked: readonly Box[]
   object: Framed | null
   empty: boolean
+  flows: boolean
   story: 'body' | 'header' | 'note' | 'box'
   undo: string | null
   redo: string | null
@@ -51,7 +52,8 @@ export type Paragraph = {
   numbering: { num: number; level: number } | null
 }
 
-export type Status = { words: number; selected: number; marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null }
+export type Counted = { words: number; selected: number }
+export type Status = Counted & { marks: boolean; tracking: boolean; paragraph: Paragraph | null; rowHeight: number | null; link: string | null }
 
 export type WordState = {
   view: View
@@ -64,13 +66,14 @@ export type WordState = {
   shown: Shown
 }
 
-const EMPTY: View = { revision: 0, changed: null, pages: [], caret: null, marked: [], object: null, empty: true, story: 'body', undo: null, redo: null, dirty: false }
+const COUNT_MS = 300
+const EMPTY: View = { revision: 0, changed: null, pages: [], caret: null, marked: [], object: null, empty: true, flows: false, story: 'body', undo: null, redo: null, dirty: false }
 
 const FIRST: WordState = {
   view: EMPTY,
   look: {},
   disabled: new Set(),
-  status: { words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null },
+  status: { words: 0, selected: 0, marks: false, tracking: false, paragraph: null, rowHeight: null, link: null },
   refused: null,
   section: null,
   table: null,
@@ -79,6 +82,7 @@ const FIRST: WordState = {
 
 export class WordSession extends Session<WordState> {
   private typed = ''
+  private counting: ReturnType<typeof setTimeout> | null = null
   private typing = false
 
   constructor(engine: Engine, requested: (request: Request) => void) {
@@ -113,9 +117,19 @@ export class WordSession extends Session<WordState> {
   }
 
   protected async rest(): Promise<void> {
-    const [look, off, status] = await Promise.all([this.ask<Look>('format.state'), this.engine.call<string[]>('disabled'), this.engine.call<Status>('status')])
+    const [look, off, status] = await Promise.all([this.ask<Look>('format.state'), this.engine.call<string[]>('disabled'), this.engine.call<Omit<Status, keyof Counted>>('status')])
     const disabled = new Set(off)
     const [section, shown, table] = await Promise.all([this.ask<Section>('layout.section'), this.ask<Shown>('view.state'), disabled.has('table.deleteTable') ? null : this.ask<TableState>('table.properties')])
-    this.store.set({ look: look ?? {}, disabled, status, section, table, shown: shown ?? this.store.get().shown })
+    const { words, selected } = this.store.get().status
+    this.store.set({ look: look ?? {}, disabled, status: { ...status, words, selected }, section, table, shown: shown ?? this.store.get().shown })
+    this.count()
+  }
+
+  private count(): void {
+    if (this.counting) clearTimeout(this.counting)
+    this.counting = setTimeout(async () => {
+      const counted = await this.engine.call<Counted>('words')
+      this.store.set({ status: { ...this.store.get().status, ...counted } })
+    }, COUNT_MS)
   }
 }

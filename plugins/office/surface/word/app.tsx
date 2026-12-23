@@ -1,3 +1,4 @@
+import { FileText, WrapText } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Params } from '../core/session.ts'
 import { useStore } from '../core/store.ts'
@@ -30,7 +31,11 @@ function useLists(session: WordSession) {
   return { styles, fonts, themes }
 }
 
+const PHONE = 700
+const READING = 1.1
+
 function useZoom(frame: FrameState, session: WordSession): number {
+  const flows = useStore(session.store, (state) => state.view.flows)
   const pages = useStore(session.store, (state) => state.view.pages)
   const [size, setSize] = useState([innerWidth, innerHeight] as const)
   useEffect(() => {
@@ -39,16 +44,20 @@ function useZoom(frame: FrameState, session: WordSession): number {
     return () => removeEventListener('resize', read)
   }, [])
   if (!frame.fit) return frame.zoom
+  if (flows) return size[0] < PHONE ? READING : 1
   const [width, height] = pages[0] ?? [595, 842]
-  const room = size[0] - (frame.navigation && size[0] > 700 ? 240 : 0) - (frame.pane && size[0] > 700 ? 300 : 0) - 32
+  const room = size[0] - (frame.navigation && size[0] > PHONE ? 240 : 0) - (frame.pane && size[0] > PHONE ? 300 : 0) - 32
   const wide = room / cssScale(width)
   return Math.min(5, Math.max(0.1, frame.fit === 'width' ? Math.min(wide, 2.5) : Math.min(wide, (size[1] - 240) / cssScale(height))))
 }
 
 function useFrame(session: WordSession) {
-  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > 700, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false })
+  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false })
   const setFrame = useCallback((change: Partial<FrameState>) => setHeld((before) => ({ ...before, ...change })), [])
   const zoom = useZoom(held, session)
+  useEffect(() => {
+    if (innerWidth < PHONE) void session.run('surface.flow', { width: innerWidth / cssScale(READING) })
+  }, [session])
   const frame = useMemo(() => ({ ...held, zoom }), [held, zoom])
   return { frame, setFrame }
 }
@@ -76,17 +85,36 @@ function ownActions(session: WordSession, frame: FrameState, setFrame: (change: 
   }
 }
 
+const VIEWS = [
+  { id: 'view.printLayout', mode: 'print', words: ['Print layout', 'Seitenlayout'], icon: FileText },
+  { id: 'view.webLayout', mode: 'web', words: ['Flowing text, as wide as the window', 'Fließender Text, so breit wie das Fenster'], icon: WrapText },
+] as const
+
+function Views({ model }: { model: Model }) {
+  const say = useWords()
+  return (
+    <span className="views">
+      {VIEWS.map(({ id, mode, words, icon: Icon }) => (
+        <button key={id} type="button" title={say(words)} aria-label={say(words)} aria-pressed={model.state.shown.mode === mode} onClick={() => model.run({ id, words })}>
+          <Icon size={15} aria-hidden />
+        </button>
+      ))}
+    </span>
+  )
+}
+
 function Status({ model, page }: { model: Model; page: number }) {
   const say = useWords()
   const { status, view, look } = model.state
   const language = typeof look.lang === 'string' && look.lang ? new Intl.DisplayNames([say(['en', 'de'])], { type: 'language' }).of(look.lang) : null
   return (
     <>
-      <span>{say([`Page ${page + 1} of ${view.pages.length}`, `Seite ${page + 1} von ${view.pages.length}`])}</span>
+      {view.flows ? null : <span>{say([`Page ${page + 1} of ${view.pages.length}`, `Seite ${page + 1} von ${view.pages.length}`])}</span>}
       <button type="button" onClick={() => model.run({ id: 'ui.wordCount', words: ['Word count', 'Wörter zählen'] })}>
         {status.selected > 0 ? say([`${status.selected} of ${status.words} words`, `${status.selected} von ${status.words} Wörtern`]) : say([`${status.words} words`, `${status.words} Wörter`])}
       </button>
       {language ? <span className="wide-only">{language}</span> : null}
+      <Views model={model} />
       {status.tracking ? <span className="wide-only">{say(['Tracking changes', 'Änderungen werden verfolgt'])}</span> : null}
     </>
   )

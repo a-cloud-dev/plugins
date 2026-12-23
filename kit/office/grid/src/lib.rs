@@ -103,6 +103,11 @@ impl Engine {
         self.editor.picture(id)
     }
 
+    pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {
+        let after = self.save(name)?;
+        Ok(office_bridge::losses(before, &after).to_string())
+    }
+
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {
         self.editor.save(name).map_err(|error| JsError::new(&error))
     }

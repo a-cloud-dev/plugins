@@ -18,3 +18,6 @@ serde_json.workspace = true
 gridcraft-engine.workspace = true
 gridcraft-chart.workspace = true
 office-bridge.workspace = true
+
+[dev-dependencies]
+zip = { version = "9", default-features = false, features = ["deflate"] }

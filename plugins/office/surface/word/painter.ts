@@ -2,7 +2,7 @@ import type { Engine } from '../core/engine.ts'
 import type { View } from './session.ts'
 
 type Span = { top: number; bottom: number }
-type Sheet = { canvas: HTMLCanvasElement; waiting: Span[] }
+type Sheet = { page: number; top: number; canvas: HTMLCanvasElement; waiting: Span[] }
 
 const STRIP = 512
 const POINTS_PER_INCH = 72
@@ -30,7 +30,7 @@ export function taken(spans: readonly Span[], seen: Span): { strip: Span; rest: 
 }
 
 export class Painter {
-  private sheets = new Map<number, Sheet>()
+  private sheets = new Set<Sheet>()
   private busy = false
   private turn = 0
 
@@ -48,32 +48,35 @@ export class Painter {
     this.turn += 1
   }
 
-  attach(page: number, canvas: HTMLCanvasElement): () => void {
-    const sheet = { canvas, waiting: [{ top: 0, bottom: canvas.height }] }
-    this.sheets.set(page, sheet)
+  attach(page: number, top: number, canvas: HTMLCanvasElement): () => void {
+    const sheet = { page, top, canvas, waiting: [{ top: 0, bottom: canvas.height }] }
+    this.sheets.add(sheet)
     void this.pump()
-    return () => {
-      if (this.sheets.get(page) === sheet) this.sheets.delete(page)
-    }
+    return () => void this.sheets.delete(sheet)
   }
 
   changed({ changed }: View): void {
-    if (changed === null) {
-      for (const sheet of this.sheets.values()) sheet.waiting = [{ top: 0, bottom: sheet.canvas.height }]
-    }
-    for (const [page, top, bottom] of changed ?? []) {
-      const sheet = this.sheets.get(page)
-      if (!sheet) continue
-      const span = { top: Math.max(0, Math.floor(top * this.scale)), bottom: Math.min(sheet.canvas.height, Math.ceil(bottom * this.scale)) }
-      if (span.bottom > span.top) sheet.waiting = added(sheet.waiting, span)
+    for (const sheet of this.sheets) {
+      const { page, top: from, canvas } = sheet
+      if (changed === null) sheet.waiting = [{ top: 0, bottom: canvas.height }]
+      for (const [at, top, bottom] of changed ?? []) {
+        if (at !== page) continue
+        const span = { top: Math.max(0, Math.floor(top * this.scale) - from), bottom: Math.min(canvas.height, Math.ceil(bottom * this.scale) - from) }
+        if (span.bottom > span.top) sheet.waiting = added(sheet.waiting, span)
+      }
     }
     void this.pump()
   }
 
-  private pick(): [number, Sheet] | null {
-    const waiting = [...this.sheets].filter(([, sheet]) => sheet.waiting.length > 0)
-    const shown = waiting.find(([page, sheet]) => {
-      const seen = this.seen(page)
+  private window({ page, top }: Sheet): Span {
+    const seen = this.seen(page)
+    return { top: seen.top - top, bottom: seen.bottom - top }
+  }
+
+  private pick(): Sheet | null {
+    const waiting = [...this.sheets].filter((sheet) => sheet.waiting.length > 0)
+    const shown = waiting.find((sheet) => {
+      const seen = this.window(sheet)
       return sheet.waiting.some((span) => span.bottom > seen.top && span.top < seen.bottom)
     })
     return shown ?? waiting[0] ?? null
@@ -83,7 +86,7 @@ export class Painter {
     if (this.busy) return
     this.busy = true
     try {
-      for (let next = this.pick(); next; next = this.pick()) await this.paint(...next)
+      for (let next = this.pick(); next; next = this.pick()) await this.paint(next)
     } catch {
       this.sheets.clear()
     } finally {
@@ -91,17 +94,17 @@ export class Painter {
     }
   }
 
-  private async paint(page: number, sheet: Sheet): Promise<void> {
-    const cut = taken(sheet.waiting, this.seen(page))
+  private async paint(sheet: Sheet): Promise<void> {
+    const cut = taken(sheet.waiting, this.window(sheet))
     if (!cut) return
     sheet.waiting = cut.rest
-    const { canvas } = sheet
+    const { canvas, page } = sheet
     const { top, bottom } = cut.strip
     const { scale, turn } = this
     const height = bottom - top
-    const area = new Float32Array([0, top / scale, canvas.width / scale, height / scale])
+    const area = new Float32Array([0, (sheet.top + top) / scale, canvas.width / scale, height / scale])
     const pixels = await this.engine.call<Uint8Array<ArrayBuffer>>('paint', page, area, new Uint32Array([canvas.width, height]), this.dark)
-    if (this.turn !== turn || this.sheets.get(page) !== sheet || pixels.length !== canvas.width * height * 4) return
+    if (this.turn !== turn || !this.sheets.has(sheet) || pixels.length !== canvas.width * height * 4) return
     canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), canvas.width, height), 0, top)
   }
 }

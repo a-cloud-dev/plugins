@@ -19,7 +19,7 @@ export const TEMPLATES: Record<Kind, readonly string[]> = {
 const EXTENSIONS: Record<Kind, readonly string[]> = {
   document: ['docx', 'docm', 'dotx', 'odt', 'rtf', 'txt', 'md'],
   sheet: ['xlsx', 'xlsm', 'ods', 'csv', 'tsv'],
-  slides: ['pptx', 'pptm', 'odp'],
+  slides: ['pptx', 'pptm'],
 }
 
 export const kindOf = (text: string | null): Kind | null => NAMES.find((kind) => kind === text) ?? null

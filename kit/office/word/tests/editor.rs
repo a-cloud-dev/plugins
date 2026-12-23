@@ -188,3 +188,71 @@ fn a_row_tells_the_height_it_is_drawn_with() -> Outcome {
     assert!(editor.status()["rowHeight"].as_f64().unwrap_or_default() > 10.0);
     Ok(())
 }
+
+#[test]
+fn a_link_leads_to_its_address_or_its_place() -> Outcome {
+    let mut editor = opened(REPORT)?;
+    let nothing = editor.run("surface.follow", &json!({}))?;
+    assert_eq!(nothing["requests"], json!([]));
+    editor.run("insert.bookmark", &json!({ "name": "Anfang" }))?;
+    editor.run("caret.docEnd", &json!({}))?;
+    editor.run(
+        "insert.link",
+        &json!({ "url": "https://example.org/", "text": "Mehr" }),
+    )?;
+    assert_eq!(editor.status()["link"], "https://example.org/");
+    let web = editor.run("surface.follow", &json!({}))?;
+    assert_eq!(web["requests"][0]["address"], "https://example.org/");
+    editor.run("text.insert", &json!({ "text": " " }))?;
+    editor.run(
+        "insert.link",
+        &json!({ "bookmark": "Anfang", "text": "nach oben" }),
+    )?;
+    let below = editor.view()["caret"].clone();
+    editor.run("surface.follow", &json!({}))?;
+    let above = editor.view()["caret"].clone();
+    assert_eq!(above[0], 0);
+    assert_ne!(above, below);
+    Ok(())
+}
+
+fn styles(bytes: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
+    let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
+    let mut written = String::new();
+    archive
+        .by_name("word/styles.xml")?
+        .read_to_string(&mut written)?;
+    Ok(written)
+}
+
+#[test]
+fn a_style_a_command_needs_comes_with_its_first_use() -> Outcome {
+    let mut editor = opened(REPORT)?;
+    assert!(!styles(&editor.save("report.docx")?)?.contains("\"Hyperlink\""));
+    editor.run("caret.docEnd", &json!({}))?;
+    for text in [" https://example.org/plan", " "] {
+        editor.run("text.insert", &json!({ "text": text }))?;
+    }
+    editor.run("references.footnote", &json!({}))?;
+    let written = styles(&editor.save("report.docx")?)?;
+    for id in ["Hyperlink", "FootnoteReference", "FootnoteText"] {
+        assert!(written.contains(&format!("w:styleId=\"{id}\"")), "{id}");
+    }
+    Ok(())
+}
+
+#[test]
+fn the_text_flows_in_the_width_of_the_screen_and_the_file_stays_the_same() -> Outcome {
+    let mut editor = opened(REPORT)?;
+    let paper = editor.view()["pages"].clone();
+    let before = text(&mut editor)?;
+    editor.run("surface.flow", &json!({ "width": 280.0 }))?;
+    let shown = editor.view();
+    assert_eq!(shown["flows"], true);
+    assert_eq!(shown["pages"].as_array().map(Vec::len), Some(1));
+    assert!(shown["pages"][0][0].as_f64().unwrap_or_default() <= 280.0);
+    assert_eq!(text(&mut editor)?, before);
+    editor.run("surface.flow", &json!({}))?;
+    assert_eq!(editor.view()["pages"], paper);
+    Ok(())
+}

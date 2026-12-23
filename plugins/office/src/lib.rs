@@ -43,6 +43,7 @@ mod screens {
     #[data]
     struct Copy {
         folder: Option<String>,
+        extension: Option<String>,
     }
 
     #[data]
@@ -125,7 +126,7 @@ mod screens {
 
     #[post("/edit/{file}/copy")]
     fn copy(file: String, copy: Json<Copy>) -> Result<Answer> {
-        let entry = work::copy(&file, copy.0.folder)?;
+        let entry = work::copy(&file, copy.0.folder, copy.0.extension)?;
         data(&entry.id)
     }
 

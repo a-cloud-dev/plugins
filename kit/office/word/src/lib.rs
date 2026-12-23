@@ -1,6 +1,9 @@
 mod changed;
 mod dark;
 mod editor;
+mod flow;
+mod lent;
+mod link;
 mod press;
 mod view;
 
@@ -34,6 +37,10 @@ impl Engine {
         self.editor.status().to_string()
     }
 
+    pub fn words(&self) -> String {
+        self.editor.words().to_string()
+    }
+
     pub fn commands(&self) -> String {
         self.editor.commands().to_string()
     }
@@ -53,6 +60,11 @@ impl Engine {
         self.editor
             .paint(page, area, size, dark)
             .unwrap_or_default()
+    }
+
+    pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {
+        let after = self.save(name)?;
+        Ok(office_bridge::losses(before, &after).to_string())
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {

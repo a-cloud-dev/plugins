@@ -111,6 +111,32 @@ fn the_copy_of_a_conflict_gets_a_free_name() -> acloud::Result<()> {
 }
 
 #[test]
+fn a_copy_can_go_on_in_a_format_that_can_be_written() -> acloud::Result<()> {
+    let mut app = started()?;
+    let folder = app.stand_ins().add_folder(None, "Trips");
+    app.stand_ins().give_file("1", &folder, true);
+    let file = app
+        .stand_ins()
+        .add_file(Some(&folder), "Budget.ods", b"theirs");
+    let copy = |app: &mut TestApp, extension: &str| {
+        app.stand_ins().attach("Budget.xlsx", TYPE, b"mine");
+        app.visit(
+            Method::Post,
+            &format!("/edit/{file}/copy"),
+            &json!({ "folder": folder, "extension": extension }),
+        )
+    };
+
+    assert!(props(copy(&mut app, "xlsx")).is_string());
+    let start = props(app.visit(Method::Get, "/", &json!({})));
+    assert_eq!(start["recent"][0]["name"], "Budget.xlsx");
+    let start = props(app.visit(Method::Get, "/", &json!({})));
+    copy(&mut app, "exe");
+    assert_eq!(props(app.visit(Method::Get, "/", &json!({}))), start);
+    Ok(())
+}
+
+#[test]
 fn an_export_lies_beside_and_is_not_a_recent_file() -> acloud::Result<()> {
     let mut app = started()?;
     let folder = app.stand_ins().add_folder(None, "Trips");

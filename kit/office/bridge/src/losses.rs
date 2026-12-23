@@ -1,0 +1,214 @@
+use serde_json::{Value, json};
+
+use crate::package::Package;
+
+struct Kind {
+    name: &'static str,
+    parts: &'static [&'static str],
+    marks: &'static [&'static str],
+}
+
+const fn kind(
+    name: &'static str,
+    parts: &'static [&'static str],
+    marks: &'static [&'static str],
+) -> Kind {
+    Kind { name, parts, marks }
+}
+
+const TEXT: &[&str] = &["word/document", "word/header", "word/footer", "content.xml"];
+const DRAWN: &[&str] = &[
+    "xl/drawings/drawing",
+    "ppt/slides/slide",
+    "word/document",
+    "word/header",
+    "word/footer",
+    "content.xml",
+];
+const SHEETS: &[&str] = &["xl/worksheets/"];
+
+const KINDS: &[Kind] = &[
+    kind(
+        "pictures",
+        DRAWN,
+        &[
+            "<xdr:pic>",
+            "<xdr:pic ",
+            "<p:pic>",
+            "<pic:pic",
+            "<draw:image ",
+        ],
+    ),
+    kind(
+        "shapes",
+        DRAWN,
+        &[
+            "<xdr:sp ",
+            "<xdr:sp>",
+            "<xdr:cxnSp ",
+            "<xdr:cxnSp>",
+            "<p:sp>",
+            "<p:sp ",
+            "<p:cxnSp>",
+        ],
+    ),
+    kind(
+        "charts",
+        &["xl/charts/chart", "ppt/charts/chart", "word/charts/chart"],
+        &["<c:chart>"],
+    ),
+    kind("pivots", &["xl/pivotTables/"], &["<pivotTableDefinition"]),
+    kind("rules", SHEETS, &["<cfRule ", "<x14:cfRule "]),
+    kind(
+        "checks",
+        SHEETS,
+        &["<dataValidation ", "<x14:dataValidation "],
+    ),
+    kind(
+        "tables",
+        &[
+            "xl/tables/",
+            "ppt/slides/slide",
+            "word/document",
+            "content.xml",
+        ],
+        &["<table ", "<a:tbl>", "<w:tbl>", "<table:table "],
+    ),
+    kind(
+        "comments",
+        &[
+            "xl/comments",
+            "word/comments",
+            "ppt/comments/",
+            "content.xml",
+        ],
+        &[
+            "<comment ",
+            "<w:comment ",
+            "<p:cm ",
+            "<p188:cm ",
+            "<office:annotation ",
+        ],
+    ),
+    kind("equations", TEXT, &["<m:oMath>"]),
+    kind(
+        "notes",
+        TEXT,
+        &[
+            "<w:footnoteReference ",
+            "<w:endnoteReference ",
+            "<text:note ",
+        ],
+    ),
+    kind("changes", TEXT, &["<w:ins ", "<w:del "]),
+    kind("animations", &["ppt/slides/slide"], &["<p:timing"]),
+];
+
+const LOCKED: &[u8] = &[0xD0, 0xCF, 0x11, 0xE0];
+const MACROS: &[&str] = &["vbaProject.bin", "jsaProject.bin"];
+
+fn count(content: &[u8], mark: &str) -> usize {
+    let mark = mark.as_bytes();
+    let mut found = 0;
+    let mut at = 0;
+    while let Some(step) = content[at..].iter().position(|byte| *byte == b'<') {
+        at += step;
+        if content[at..].starts_with(mark) {
+            found += 1;
+        }
+        at += 1;
+    }
+    found
+}
+
+fn counts(bytes: &[u8]) -> Option<Vec<usize>> {
+    let mut package = Package::open(bytes)?;
+    let mut held = vec![0; KINDS.len() + 1];
+    for name in package.names() {
+        let path = name.replace('\\', "/");
+        if MACROS.iter().any(|end| path.ends_with(end)) {
+            held[KINDS.len()] += 1;
+        }
+        let wanted: Vec<usize> = (0..KINDS.len())
+            .filter(|kind| KINDS[*kind].parts.iter().any(|part| path.starts_with(part)))
+            .collect();
+        if wanted.is_empty() || !path.ends_with(".xml") {
+            continue;
+        }
+        let content = package.read(&name)?;
+        for kind in wanted {
+            held[kind] += KINDS[kind]
+                .marks
+                .iter()
+                .map(|mark| count(&content, mark))
+                .sum::<usize>();
+        }
+    }
+    Some(held)
+}
+
+pub fn losses(before: &[u8], after: &[u8]) -> Value {
+    if before.starts_with(LOCKED) && !after.starts_with(LOCKED) {
+        return json!([{ "kind": "password", "count": 1 }]);
+    }
+    let (Some(before), Some(after)) = (counts(before), counts(after)) else {
+        return json!([]);
+    };
+    let names = KINDS.iter().map(|kind| kind.name).chain(["macros"]);
+    names
+        .zip(before.iter().zip(&after))
+        .filter(|(_, (before, after))| before > after)
+        .map(|(name, (before, after))| json!({ "kind": name, "count": before - after }))
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io::{Cursor, Write};
+
+    use zip::ZipWriter;
+    use zip::result::ZipResult;
+    use zip::write::SimpleFileOptions;
+
+    use super::*;
+
+    fn package(parts: &[(&str, &str)]) -> ZipResult<Vec<u8>> {
+        let mut out = ZipWriter::new(Cursor::new(Vec::new()));
+        for (name, content) in parts {
+            out.start_file(*name, SimpleFileOptions::default())?;
+            out.write_all(content.as_bytes())?;
+        }
+        Ok(out.finish()?.into_inner())
+    }
+
+    #[test]
+    fn what_a_save_drops_is_named_and_counted() -> ZipResult<()> {
+        let drawing = "xl/drawings/drawing1.xml";
+        let before = package(&[
+            (drawing, "<a><xdr:pic><xdr:pic macro=\"\"/><xdr:sp></a>"),
+            ("xl/vbaProject.bin", "x"),
+        ])?;
+        let after = package(&[(drawing, "<a><xdr:pic></a>")])?;
+        assert_eq!(
+            losses(&before, &after),
+            json!([
+                { "kind": "pictures", "count": 1 },
+                { "kind": "shapes", "count": 1 },
+                { "kind": "macros", "count": 1 },
+            ])
+        );
+        assert_eq!(losses(&after, &before), json!([]));
+        Ok(())
+    }
+
+    #[test]
+    fn plain_files_and_locked_files_are_told_apart() -> ZipResult<()> {
+        let after = package(&[("word/document.xml", "<w:document/>")])?;
+        assert_eq!(losses(b"a,b", b"a,b"), json!([]));
+        assert_eq!(
+            losses(LOCKED, &after),
+            json!([{ "kind": "password", "count": 1 }])
+        );
+        Ok(())
+    }
+}

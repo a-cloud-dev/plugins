@@ -24,7 +24,8 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | `Alt` shows key tips | stands; the letters are taken from the words, not those of Word |
 | File opens a full page: New, Open, Info, Save a copy, Print, Export | stands; Options missing |
 | Panes right (search, comments, changes, spelling), navigation left | stands; the pane for styles and for the format of a picture are missing |
-| Phone: document first, ribbon as a sheet from below | stands |
+| Phone: document first, ribbon as a sheet from below | stands; a document flows in reading size at the width of the screen, the page view is one tap away in the status bar. A picture or table wider than the screen is moved sideways |
+| A file that would lose something when saved | stands: a bar names what and how much before anything is written, with a copy as the first choice |
 
 ### Documents
 
@@ -40,7 +41,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Review | Proofing, Language, Comments, Tracking, Changes | Speech, Accessibility, Compare, Protect |
 | View | Views, Show, Zoom | Window |
 | Table design, Table layout, Picture, Shape, Header and footer | stand | |
-| Work area | grey, ruler above, status bar with page, words, language, zoom | ruler at the left, buttons for the views in the status bar |
+| Work area | grey, ruler above, status bar with page, words, language, page or flowing view, zoom | ruler at the left |
 
 ### Spreadsheets
 
@@ -72,7 +73,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
 | Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
 
-Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen: `pictures/`.
+Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss: `pictures/`.
 
 ## 2. Daily and weekly functions, documents
 
@@ -116,7 +117,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Undo, redo | equal | runs; `a_question_leaves_the_history_and_the_file_alone` |
 | 3 | Sort and filter | equal | run "lists"; `a_filter_lists_every_value_of_its_column` |
 | 3 | Tables with styles | equal | run "lists", pictures |
-| 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; titles and change of type are built, not walked yet |
+| 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; columns, bars, lines, pie, ring, points, bubbles and net seen in a workbook made with Excel; titles and change of type are built, not walked yet |
 | 3 | Saves itself, sums right after opening again | equal | `a_changed_number_reaches_every_sum_and_the_saved_file` |
 | 3 | Print and PDF | equal | run "export"; `pages_are_printed_and_kept_as_pdf` |
 | 3 | Work in one workbook at the same time | **worse** | not there, as with documents |
@@ -154,10 +155,23 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 
 ## 3. Fidelity
 
+259 files made by Microsoft Office, LibreOffice and others, from the test folders of openly licensed packages (python-docx, python-pptx, mammoth, odfpy, umya-spreadsheet, spreadsheet-ods, xlsx-populate, docx4js), opened, saved and compared part by part, element by element:
+
+| | Opened | Written again | Content lost |
+| --- | --- | --- | --- |
+| Documents (docx, odt) | 84 of 84 | 84 | 2: a picture that is only a link to another place |
+| Spreadsheets (xlsx, xlsm, ods) | 104 of 106; two ask for their password | 83; 21 ods can be read but not written | 4: pictures inside a group, two PivotTables, three of 89 formatting rules, a foreign macro |
+| Presentations (pptx) | 69 of 69 | 69 | 1: a timing without an effect |
+
+- Every one of the seven is noticed by the editor and named before the first save: `what_a_save_drops_is_named_and_counted`, run "loss". Word and Excel tell this only when the format is changed.
+- What is not counted as content: identifiers of saving sessions, printer settings, small preview pictures, positions of windows. Colours of styles that point to the design are written as fixed colours in 12 of 84 documents: a later change of the design no longer reaches them.
+- Effects and gradients of the design come back from the first file: `the_design_of_a_workbook_stays_whole`.
+- A document with a password keeps it: `a_locked_document_stays_locked`. A workbook cannot be locked again; the bar says so first.
+- 17 of the files lie in `kit/office/samples` with their sources and are opened, saved and compared in every test run.
+- odp is no longer offered: the engine cannot read it. ods goes on as xlsx: `an_opendocument_workbook_is_read_and_goes_on_as_xlsx`.
 - A part of the file the engine does not know survives saving: `a_part_the_engine_does_not_know_survives_saving`.
 - A damaged file gives a message with a reason: `damaged_files_are_refused_with_a_reason`.
 - Dark: text and lines are lifted to 4.5 to 1 on the page and on filled cells, the file keeps its colours: `every_colour_can_be_read_on_a_dark_page_and_on_a_filled_cell`. View, White page switches it off.
-- Not measured yet: a set of publicly licensed files, opened, saved and compared part by part.
 
 ## 4. Measured
 
@@ -165,8 +179,9 @@ Headless Chromium in a container with 4 shared cores, own server on the same mac
 
 | | At most | Measured |
 | --- | --- | --- |
-| Key to drawn, begin and end of 240 pages | 30 ms | median 23 and 25 ms; one in ten takes longer than 26 and 33 ms, so **not always inside at the end of the text** |
+| Key to drawn, begin and end of 240 pages | 30 ms | median 23 and 24 to 26 ms, 90 of 100 below 27 and 28 to 31 ms; **3 to 20 of 120 keys at the end lie above 30 ms**. 11 of them are the layout inside the engine, which stays unchanged |
 | Scrolling | 60 a second | median 16.7 ms, 95th 19.7 ms a frame |
+| The same document open, engine kept | | 1.4 s |
 | First page, engine not kept, 20 Mbit/s | 3 s | not measured |
 | First page, engine kept | 0.5 s | not measured |
 
@@ -185,4 +200,4 @@ Not counted yet.
 
 ## 6. Worst lines, next
 
-Two people at once; spelling on slides; the phone, where a whole page at 43 % cannot be read.
+Two people at once; spelling on slides; grouped pictures and foreign PivotTables, which are only announced, not kept.

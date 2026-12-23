@@ -43,7 +43,7 @@ export type Prim =
   | { Rect: { x: number; y: number; w: number; h: number; fill: Rgba | null; stroke: Stroke; radius: number } }
   | { Line: { pts: readonly (readonly [number, number])[]; color: Rgba; width: number; dash: boolean } }
   | { Polygon: { pts: readonly (readonly [number, number])[]; fill: Rgba; stroke: Stroke } }
-  | { Wedge: { cx: number; cy: number; r: number; inner: number; start: number; end: number; fill: Rgba; stroke: Stroke } }
+  | { Wedge: { cx: number; cy: number; r_outer: number; r_inner: number; a0: number; a1: number; fill: Rgba; stroke: Stroke } }
   | { Circle: { cx: number; cy: number; r: number; fill: Rgba | null; stroke: Stroke } }
   | { Text: { x: number; y: number; text: string; size: number; color: Rgba; bold: boolean; align: string; valign: string; rotation: number } }
 

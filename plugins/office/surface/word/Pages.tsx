@@ -7,7 +7,7 @@ import type { Model } from './model.ts'
 import { ObjectFrame } from './ObjectFrame.tsx'
 import { Ruler } from './Ruler.tsx'
 import { cssScale, Painter } from './painter.ts'
-import { place, pageAt, within, type Placed } from './places.ts'
+import { GAP, place, pageAt, tilesOf, within, type Placed, type Tile } from './places.ts'
 import type { Box, WordSession } from './session.ts'
 
 type Props = { model: Model; zoom: number; dark: boolean; readOnly: boolean; field: RefObject<HTMLTextAreaElement | null>; onPage: (page: number) => void }
@@ -33,17 +33,27 @@ function useWindow(area: RefObject<HTMLDivElement | null>): Window {
   return shown
 }
 
-function Sheet({ at, painter, scale, left }: { at: Placed; painter: Painter; scale: number; left: number }) {
+function Part({ tile, painter, width, scale }: { tile: Tile; painter: Painter; width: number; scale: number }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const width = Math.round(at.width * devicePixelRatio)
-  const height = Math.round(at.height * devicePixelRatio)
+  const { page, top, height } = tile
   useEffect(() => {
     if (!canvas.current) return
     canvas.current.width = width
     canvas.current.height = height
-    return painter.attach(at.page, canvas.current)
-  }, [painter, at.page, width, height, scale])
-  return <canvas ref={canvas} className="sheet" data-page={at.page + 1} style={{ left: left + at.left, top: at.top, width: at.width, height: at.height }} />
+    return painter.attach(page, top, canvas.current)
+  }, [painter, page, top, width, height, scale])
+  return <canvas ref={canvas} style={{ top: top / devicePixelRatio, width: width / devicePixelRatio, height: height / devicePixelRatio }} />
+}
+
+function Sheet({ at, painter, scale, left, shown }: { at: Placed; painter: Painter; scale: number; left: number; shown: Window }) {
+  const width = Math.round(at.width * devicePixelRatio)
+  return (
+    <div className="sheet" data-page={at.page + 1} style={{ left: left + at.left, top: at.top, width: at.width, height: at.height }}>
+      {tilesOf(at, devicePixelRatio, shown.top - AHEAD, shown.top + shown.height + AHEAD).map((tile) => (
+        <Part key={tile.index} tile={tile} painter={painter} width={width} scale={scale} />
+      ))}
+    </div>
+  )
 }
 
 function boxStyle([page, x, y, w, h]: Box, placed: readonly Placed[], css: number, left: number) {
@@ -91,6 +101,10 @@ function usePointer(session: WordSession, spot: (event: PointerEvent) => Spot | 
     const hit = (await session.run('surface.press', { ...at, extend: event.shiftKey, count: last.current.count, locked: readOnly })) as { text: boolean } | undefined
     if (!hit?.text && drag.current === held) drag.current = null
     held.busy = false
+    if ((event.ctrlKey || event.metaKey) && hit?.text) {
+      drag.current = null
+      return void session.run('surface.follow')
+    }
     void follow()
   }
   const move = (event: PointerEvent) => {
@@ -140,9 +154,14 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const view = useStore(session.store, (state) => state.view)
   const shown = useWindow(area)
   const css = cssScale(zoom)
+  const { flows } = view
+  const web = model.state.shown.mode === 'web'
+  useEffect(() => {
+    if (web && flows && shown.width > 0) void session.run('surface.flow', { width: shown.width / css })
+  }, [session, web, flows, shown.width, css])
   const sizes = view.pages.map((page) => page.join('x')).join()
-  const layout = useMemo(() => place(view.pages, css), [sizes, css])
-  const left = Math.max(12, (shown.width - layout.width) / 2)
+  const layout = useMemo(() => place(view.pages, css, flows ? 0 : GAP), [sizes, css, flows])
+  const left = Math.max(flows ? 0 : 12, (shown.width - layout.width) / 2)
   const painter = usePainter(session, layout, shown, css, dark)
   const spot = (event: { clientX: number; clientY: number }): Spot | null => {
     const frame = area.current?.getBoundingClientRect()
@@ -170,11 +189,11 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const framed = view.object && layout.placed[view.object.page]
   return (
     <div className="work">
-      {model.frame.ruler ? <Ruler model={model} css={css} left={left} scrolled={shown.left} readOnly={readOnly} /> : null}
+      {model.frame.ruler && !flows ? <Ruler model={model} css={css} left={left} scrolled={shown.left} readOnly={readOnly} /> : null}
       <div className="pages" ref={area} onKeyDown={() => setMini(false)} onPointerDown={(event) => (setMini(false), void down(event))} onPointerMove={move} onPointerUp={(event) => (up(), setMini(event.pointerType === 'mouse'))} onPointerCancel={up} onContextMenu={(event) => void context(event)}>
-        <div className="paper" style={{ height: layout.height, width: Math.max(layout.width + 24, shown.width) }}>
+        <div className="paper" style={{ height: layout.height, width: Math.max(layout.width + (flows ? 0 : 24), shown.width) }}>
           {within(layout.placed, shown.top - AHEAD, shown.top + shown.height + AHEAD).map((at) => (
-            <Sheet key={at.page} at={at} painter={painter} scale={css} left={left} />
+            <Sheet key={at.page} at={at} painter={painter} scale={css} left={left} shown={shown} />
           ))}
           {view.object
             ? null

@@ -1,4 +1,15 @@
+mod losses;
+mod package;
+mod theme;
+
 use serde_json::{Value, json};
+
+pub use losses::losses;
+pub use theme::Theme;
+
+#[cfg(target_family = "wasm")]
+#[global_allocator]
+static MEMORY: talc::wasm::WasmDynamicTalc = talc::wasm::new_wasm_dynamic_allocator();
 
 pub const MAX_FILE: usize = 96 * 1024 * 1024;
 pub const MAX_SIDE: u32 = 6000;

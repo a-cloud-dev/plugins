@@ -64,10 +64,10 @@ function one(pen: Pen, theme: Theme, prim: Prim): void {
     pen.closePath()
     finish(pen, theme, prim.Polygon.fill, prim.Polygon.stroke)
   } else if ('Wedge' in prim) {
-    const { cx, cy, r, inner, start, end, fill, stroke } = prim.Wedge
-    const [from, to] = [start - Math.PI / 2, end - Math.PI / 2]
+    const { cx, cy, r_outer: outer, r_inner: inner, a0, a1, fill, stroke } = prim.Wedge
+    const [from, to] = [a0 - Math.PI / 2, a1 - Math.PI / 2]
     pen.beginPath()
-    pen.arc(cx, cy, r, from, to)
+    pen.arc(cx, cy, outer, from, to)
     if (inner > 0) pen.arc(cx, cy, inner, to, from, true)
     else pen.lineTo(cx, cy)
     pen.closePath()

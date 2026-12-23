@@ -9,7 +9,7 @@ import { looks, type Model } from './model.ts'
 type Issue = { text?: string; suggestions?: string[] } | null
 
 function entriesOf(model: Model, issue: Issue): Entry[] {
-  const { disabled, view } = model.state
+  const { disabled, view, status } = model.state
   const entries: Entry[] = []
   if (issue?.text) {
     const words = (issue.suggestions ?? []).slice(0, 5)
@@ -35,6 +35,7 @@ function entriesOf(model: Model, issue: Issue): Entry[] {
     ...entries,
     { id: 'ui.font', words: ['Font…', 'Schriftart …'], icon: Type },
     { id: 'ui.paragraph', words: ['Paragraph…', 'Absatz …'], icon: Pilcrow },
+    ...(status.link ? [{ id: 'surface.follow', words: ['Open link', 'Link öffnen'] } as const] : []),
     { id: 'ui.link', words: ['Link…', 'Link …'], icon: Link2 },
     { id: 'ui.newComment', words: ['New comment', 'Neuer Kommentar'], icon: MessageSquarePlus },
   ]

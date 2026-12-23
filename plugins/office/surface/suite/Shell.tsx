@@ -6,9 +6,10 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
-import { FormDialog } from '../ui/FormDialog.tsx'
-import { Conflict, Refused, TitleBar } from '../ui/Frame.tsx'
+import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
+import { Refused, TitleBar } from '../ui/Frame.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
+import { Notices } from '../ui/Notices.tsx'
 import { Opening } from '../ui/Opening.tsx'
 import { Ribbon } from '../ui/Ribbon.tsx'
 import { Search } from '../ui/Search.tsx'
@@ -19,6 +20,14 @@ import type { App, Area, Parts } from './app.ts'
 import { useOpened, type Opened } from './opened.ts'
 
 type Props<S extends Session> = { app: App<S>; surface: Area; file: OpenFile; dark: boolean }
+const LEAVING: Omit<FormSpec, 'done'> = {
+  words: ['Leave without saving?', 'Ohne Speichern verlassen?'],
+  note: ['Your changes are not saved and will be gone.', 'Deine Änderungen sind nicht gespeichert und gehen verloren.'],
+  fields: [],
+  start: {},
+  submit: ['Leave', 'Verlassen'],
+}
+
 type Requests = { current: (request: Request) => void }
 
 function usePrinting(surface: Area, latest: { current: Parts | null }) {
@@ -62,7 +71,13 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
     document.addEventListener('visibilitychange', leave)
     return () => document.removeEventListener('visibilitychange', leave)
   }, [saving])
-  const home = () => void saving.now().then(() => surface.send('home'))
+  const home = async () => {
+    await saving.now()
+    const { state: kept, edited } = saving.store.get()
+    if (!edited || (kept !== 'held' && kept !== 'conflict')) return surface.send('home')
+    setBackstage(false)
+    setForm({ ...LEAVING, done: () => surface.send('home') })
+  }
   const about = () => void saving.now().then(() => surface.send('file'))
   const close = (then?: () => void) => {
     setBackstage(false)
@@ -71,7 +86,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
   return (
     <HostContext value={host}>
       <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
-        <TitleBar file={file} saving={saving} onHome={home} onFile={about}>
+        <TitleBar file={file} saving={saving} onHome={() => void home()} onFile={about}>
           <Search tabs={parts.tabs} onDone={refocus} />
           <button type="button" className="aside" title={say(['Comments', 'Kommentare'])} aria-pressed={parts.comments} onClick={() => void open('comments')}>
             <MessageSquare size={16} aria-hidden />
@@ -83,7 +98,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
           </button>
         </TitleBar>
         <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} />
-        <Conflict saving={saving} />
+        <Notices saving={saving} name={file.name} />
         {parts.body}
         {parts.below}
         <footer className="status">
@@ -92,7 +107,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, requests 
           <Zoom zoom={parts.zoom} onZoom={parts.onZoom} />
         </footer>
         {backstage ? (
-          <Backstage name={file.name} back={app.words.back} formats={app.formats} onClose={() => close(refocus)} onHome={home} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())} onExport={(extension) => saving.export(extension, () => session.engine.call('save', `file.${extension}`))}>
+          <Backstage name={file.name} back={app.words.back} formats={app.formats} onClose={() => close(refocus)} onHome={() => void home()} onCopy={() => void saving.copy()} onPrint={() => close(() => void print())} onExport={(extension) => saving.export(extension, () => session.engine.call('save', `file.${extension}`))}>
             {parts.properties}
           </Backstage>
         ) : null}

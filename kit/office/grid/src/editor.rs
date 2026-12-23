@@ -5,7 +5,7 @@ use gridcraft_engine::core::Value;
 use gridcraft_engine::io::{open_bytes_with_password, save_bytes};
 use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind};
 use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
-use office_bridge::{fits, reserved};
+use office_bridge::{Theme, fits, reserved};
 use serde_json::{Value as Json, json};
 
 use crate::language::{Language, lists};
@@ -67,6 +67,7 @@ pub struct Editor {
     copied: Option<(String, String)>,
     warnings: Vec<String>,
     pub(crate) row: Option<Row>,
+    theme: Option<Theme>,
 }
 
 impl Editor {
@@ -91,6 +92,7 @@ impl Editor {
             copied: None,
             warnings,
             row: None,
+            theme: Theme::of(bytes),
         })
     }
 
@@ -332,7 +334,11 @@ impl Editor {
         if name.ends_with(".pdf") {
             return self.printed(name.trim_end_matches(".pdf"));
         }
-        save_bytes(&self.document()?.wb, name).map_err(|error| error.to_string())
+        let saved = save_bytes(&self.document()?.wb, name).map_err(|error| error.to_string())?;
+        Ok(match &self.theme {
+            Some(theme) => theme.back_in(saved),
+            None => saved,
+        })
     }
 }
 

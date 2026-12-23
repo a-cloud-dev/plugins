@@ -11,3 +11,7 @@ workspace = true
 
 [dependencies]
 serde_json.workspace = true
+zip = { version = "9.9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+[target.'cfg(target_family = "wasm")'.dependencies]
+talc = "5.2"

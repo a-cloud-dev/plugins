@@ -1,7 +1,8 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Engine } from '../core/engine.ts'
+import { Engine, EngineError } from '../core/engine.ts'
 import type { OpenFile } from '../core/file.ts'
+import type { Loss } from '../core/keeping.ts'
 import { Saving } from '../core/saving.ts'
 import type { BaseView, Request, Session } from '../core/session.ts'
 import type { Step } from '../ui/Opening.tsx'
@@ -13,16 +14,18 @@ type Held<S extends Session> = { step: Step; reason: string | null; opened: Open
 
 const PASSWORD = /password/i
 const WRONG = /wrong|incorrect/i
+const CHECK_MS = 700
 
 export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceArea<OpenFile>, file: OpenFile, requests: { current: (request: Request) => void }) {
   const [held, setHeld] = useState<Held<S>>({ step: 'loading', reason: null, opened: null })
   const bytes = useRef<ArrayBuffer | null>(null)
   const turn = useRef(0)
-  const kept = async (session: S) => {
-    const content = await session.engine.call<Uint8Array<ArrayBuffer>>('save', file.name)
-    bytes.current = content.buffer
+  const kept = async (session: S, name: string) => {
+    const content = await session.engine.call<Uint8Array<ArrayBuffer>>('save', name)
+    if (name === file.name) bytes.current = content.buffer
     return content
   }
+  const lost = (session: S) => session.engine.call<Loss[]>('losses', file.name).catch((cause: unknown) => (cause instanceof EngineError && cause.crashed ? [] : null))
   const open = useCallback(
     async (password?: string) => {
       let ready = false
@@ -37,7 +40,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         if (PASSWORD.test(reason)) return setHeld({ step: 'password', reason: WRONG.test(reason) && password ? 'wrong' : null, opened: null })
         return setHeld({ step: 'failed', reason, opened: null })
       }
-      const saving = new Saving(surface, { name: file.name, bytes: () => kept(session) }, file.writable)
+      const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(session) }, file.writable)
       ready = true
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
       let before = editsOf(session.store.get().view)
@@ -47,6 +50,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         before = now
         saving.changed()
       })
+      setTimeout(() => void saving.check(), CHECK_MS)
       turn.current += 1
       setHeld({ step: 'reading', reason: null, opened: { session, saving, turn: turn.current } })
     },

@@ -13,6 +13,7 @@ const STATES: Record<SaveState, { words: Words; icon: LucideIcon }> = {
   changed: { words: ['Not saved yet', 'Noch nicht gespeichert'], icon: CloudAlert },
   saving: { words: ['Saving…', 'Wird gespeichert …'], icon: CloudUpload },
   conflict: { words: ['Changed by someone else', 'Von jemand anderem geändert'], icon: CloudAlert },
+  held: { words: ['Not saved', 'Nicht gespeichert'], icon: CloudAlert },
   failed: { words: ['Not saved, trying again', 'Nicht gespeichert, neuer Versuch folgt'], icon: CloudAlert },
   locked: { words: ['Read only', 'Nur lesen'], icon: Lock },
 }
@@ -55,26 +56,6 @@ export function TitleBar({ file, saving, onHome, onFile, children }: { file: Ope
       </span>
       {children}
     </header>
-  )
-}
-
-export function Conflict({ saving }: { saving: Saving }) {
-  const say = useWords()
-  const { state } = useStore(saving.store, (held) => held)
-  if (state !== 'conflict') return null
-  return (
-    <div className="notice" role="alert">
-      <CloudAlert size={16} aria-hidden />
-      <p>
-        {say([
-          'Someone else saved this file while you were editing. Your changes are still here, but they are not saved.',
-          'Jemand anderes hat diese Datei gespeichert, während du daran gearbeitet hast. Deine Änderungen sind noch hier, aber nicht gespeichert.',
-        ])}
-      </p>
-      <button type="button" className="filled" onClick={() => void saving.copy()}>
-        {say(['Keep my version as a copy', 'Meine Fassung als Kopie behalten'])}
-      </button>
-    </div>
   )
 }
 

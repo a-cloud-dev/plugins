@@ -47,6 +47,7 @@ impl Editor {
             "revision": session.rev(),
             "changed": bands(changed),
             "pages": pages,
+            "flows": self.flows(),
             "caret": caret,
             "marked": marked,
             "object": object.map(|hit| {
@@ -109,6 +110,12 @@ impl Editor {
                 })
             }),
             "rowHeight": self.row_height(),
+            "link": self.link(),
+        })
+    }
+
+    pub fn words(&self) -> Value {
+        json!({
             "words": self.session.word_count(),
             "selected": self.session.selected_text().split_whitespace().count(),
         })

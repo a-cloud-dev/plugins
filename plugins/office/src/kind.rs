@@ -24,7 +24,6 @@ const FORMATS: &[(&str, Kind)] = &[
     ("tsv", Kind::Sheet),
     ("pptx", Kind::Slides),
     ("pptm", Kind::Slides),
-    ("odp", Kind::Slides),
 ];
 
 impl Kind {

@@ -6,8 +6,11 @@ export async function insertPicture(session: WordSession, file: Blob): Promise<v
 }
 
 const PRINT_SCALE = 200 / 72
+const BACK: Readonly<Record<string, string>> = { web: 'view.webLayout', draft: 'view.draft', outline: 'view.outline' }
 
 export async function printed(session: WordSession): Promise<HTMLElement> {
+  const back = BACK[session.store.get().shown.mode]
+  if (back) await session.run('view.printLayout')
   const holder = document.createElement('div')
   holder.className = 'printed'
   const { pages } = session.store.get().view
@@ -21,6 +24,7 @@ export async function printed(session: WordSession): Promise<HTMLElement> {
     canvas.getContext('2d')?.putImageData(new ImageData(new Uint8ClampedArray(pixels.buffer), canvas.width, canvas.height), 0, 0)
     holder.append(canvas)
   }
+  if (back) await session.run(back)
   const [width, height] = pages[0] ?? [595, 842]
   const style = document.createElement('style')
   style.textContent = `@page { size: ${width}pt ${height}pt; margin: 0; }`
