@@ -1,6 +1,8 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 25bc533 and the a.cloud of the round-2 branch, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with the SDK branch `sdk/addresses` and a.cloud 6496f3cd, by reading the source unless a line says otherwise.
+
+Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
 
 ## First of all
 
@@ -23,6 +25,12 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Links out of a surface | A video call or a place opens in a new tab; the frame may not open anything. | `surface.open(address)`, which the host asks about |
 | A surface as high as the room that is left | `height` takes pixels or the default `calc(100dvh - 12rem)`, so the page scrolls or leaves a gap. | `height="fill"` |
 
+## Notices
+
+| Missing | Why | Could look like |
+| --- | --- | --- |
+| A new notice shows itself on an open page | A reminder only puts a dot on the bell, up to a minute late, and up to ten minutes late in a tab in the background. Every app has this gap. | `features/shell/Overlays.tsx` already asks for `notifications` every minute. It remembers the ids it has seen, takes the first answer as known, and calls `notify` of `ui/hooks/snackbar.ts` with the text, "Open" and the id of the notice for each new unread one. Apps a person has silenced are not in the answer. `showNotification` of `ui/hooks/browserNotifications.ts` exists and is used nowhere: it can do the same for a tab in the background, once the person has allowed it, if the poll keeps running there |
+
 ## Data
 
 | Missing | Why | Could look like |
@@ -31,13 +39,14 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | Working hours and time zone of others | Suggestions for a common time should respect them. | in `scheduling::free_busy` |
 | Repeating events and time zones in the test stand-ins | `between` reads all times as UTC and shows a series once, so clock changes can only be tested in the plugin's own functions and on a real server. | the expansion of the server in the test kit |
 | Search in all of an event | `collections::entries` looks at titles only, so a place or a guest finds nothing. | `Filter { text, within: Title \| Everything }` |
-| Import without invitations | An imported event with guests would invite them again. The plugin marks them with `SCHEDULE-AGENT=CLIENT`, and later changes then reach nobody either. | `Batch::quietly()` |
 | Birthdays | Another app may not read the birthdays of the address book as a calendar. | a calendar `birthdays` the core fills, like the holidays of a region |
 
 ## Done or in work
 
 | Entry | State |
 | --- | --- |
+| Import without invitations, many events at once | a.cloud round 4, SDK `sdk/addresses` |
+| Reminders reach everybody who sees the calendar | a.cloud 6496f3cd |
 | A surface could not be packaged | SDK, `sdk/surface-package` |
 | Addresses for organizer and guests, and which of them is me | `scheduling::addresses` and `my_addresses`, SDK `sdk/addresses`, core `platform2/scheduling-addresses` |
 | A plugin with `#[acloud::on_alarm]` could not be built | SDK `sdk/addresses` |

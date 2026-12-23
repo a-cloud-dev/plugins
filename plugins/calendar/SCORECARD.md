@@ -1,85 +1,109 @@
 # Scorecard: Calendar against Google Calendar
 
-State of 2026-12-23. The yardstick is Google Calendar as its public help describes it; the original is the calendar that was built into a.cloud. A line counts as done only with a test (`tests/…`, `src/…`, `grid/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-23. The yardstick is Google Calendar in the browser, as its public help describes it. The number in a line is the page of the help: `support.google.com/calendar/answer/<number>`. Nobody had Google Calendar open beside ours, so nothing here is a measured comparison of speed or looks.
 
-**Not finished.** The work has just begun: lines marked "open" are not built yet.
+- **Result**: missing, worse, equal, better. "Equal" and "better" stand only where a test or a look in the browser proves that ours works; "unproven" means built, but not proven yet.
+- **Weight**: 3 daily, 2 weekly, 1 seldom.
+- **Proof**: `tests/…` and `src/…` are Rust tests, `surface/…` are tests of the grid, **B** was done in a browser on a real server with the release build.
 
 ## Looking
 
-| Function | Weight | State | Proof or what is missing |
+| Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Week view with time axis, all-day row, now line, working hours | 3 | open | |
-| Day view | 3 | open | |
-| Month view with bars over days and "n more" | 3 | open | |
-| Schedule (agenda) | 3 | open | |
-| Year view | 1 | open | |
-| 4 days and work week | 2 | open | |
-| Previous, today, next; keys `j` `k` `t` | 3 | open | |
-| Mini month with week numbers | 3 | open | |
-| Several calendars, shown and hidden, own colours | 3 | open | |
-| Overlapping events side by side | 3 | open | |
-| Second time zone beside the axis | 2 | open | |
-| Clock changes: 23 and 25 hour days shown as they are | 2 | open | |
-| Jump to a date | 1 | open | |
-| Search in title, place, text and guests | 2 | open | |
-| Print | 1 | open | |
+| Day, week, month, schedule, 4 days, year (6084644) | 3 | equal | **B** all views at 1440, 768 and 375 pixels, light and dark; `surface/app/state/range.test.ts`, `surface/app/views/schedule.test.ts` |
+| Work week, hiding weekends (6084644) | 2 | equal | **B** key `6`; settings |
+| Working hours in the grid (7638168) | 2 | worse | One span for all chosen days; Google has hours per day and declines meetings outside of them |
+| Previous, next, today, small month, go to a date (37034) | 3 | equal | **B** `n` `p` `t` `g` |
+| Week numbers (6084644) | 1 | equal | **B** in the grid and the small month |
+| Second time zone (37064) | 2 | equal | **B** settings; `surface/app/engine/time.test.ts` |
+| World clock (37064) | 1 | missing | |
+| Clock changes | 2 | better | The day says that an hour is skipped or happens twice; the help of Google names nothing like it. `surface/app/engine/time.test.ts`, `src/ical/timezone_tests.rs` |
+| Several calendars shown and hidden, own colours (37095) | 3 | equal | `tests/people.rs::hidden_calendars_and_settings_belong_to_one_person`, `…a_shared_calendar_has_a_colour_of_its_own…` |
+| Search with fields for what, who, where, without, dates (37176) | 2 | worse | Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
+| Print (41067) | 1 | missing | |
+| Dark theme, density (15240542, 15619910) | 2 | worse | Dark: **B**. No choice of density |
+| Without a connection (1340696) | 1 | missing | |
+| Holidays, birthdays, other calendars (13748345, 13748346) | 2 | missing | Needs calendars from outside, see [CORE-REQUESTS.md](CORE-REQUESTS.md) |
+| How the time was spent (10738043) | 1 | missing | |
 
 ## Writing
 
-| Function | Weight | State | Proof or what is missing |
+| Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Create by click and by dragging in the grid | 3 | open | |
-| Quick create with title, time and calendar | 3 | open | |
-| "Lunch with Anna tomorrow 12-13 at Cafe Nord", English and German | 3 | open | |
-| Move and resize by dragging, also to other days and between all-day and timed | 3 | open | |
-| Move and resize with the keyboard | 2 | open | |
-| Undo and redo of every change | 3 | open | |
-| Full editor: title, time, all day, place, text, calendar, colour, busy or free, visibility, reminders, guests | 3 | open | |
-| Edit the title in place | 2 | open | |
-| Repeat: day, weekday, week, month, year, and own rules | 3 | open | |
-| "This, following, all" for changes and deletion | 3 | open | |
-| Duplicate, copy to another calendar | 2 | open | |
-| Move to another calendar | 2 | open | |
-| Two people change one event at once: nobody's change is lost | 2 | open | |
-| Trash with restore | 1 | open | |
-| Other time zone per event | 2 | open | |
-| Files at an event | 1 | open | |
-| Tasks in the calendar | 1 | open | |
+| Create by click or by dragging in the grid (72143) | 3 | equal | **B** |
+| Quick entry with more options (72143) | 3 | equal | **B** |
+| Day, time, place, people and repeating read from one sentence, English and German | 2 | better | The help page for creating events describes fields, not sentences. `surface/app/nlp/parse.test.ts`; **B** |
+| Move and change the length by dragging (72143) | 3 | equal | **B**, taken back with `z` |
+| Move and change the length with the keyboard | 1 | equal | **B** `shift` and arrows by 15 minutes or a day, `alt` `shift` and arrows for the length |
+| Undo (37034) | 3 | better | Every change can be undone and redone, also of a series; an undo never overwrites what somebody else changed since. `tests/events.rs`, `surface/app/state/store.test.ts`; **B** |
+| Title, time, all day, place, text, colour, busy or free, visibility, notifications (72143, 34580) | 3 | worse | All there, but the text has no formatting, lists or links |
+| Repeating with interval, days, end (37115) | 3 | equal | **B** every week on two days, ending after three, changed to every day later; `tests/events.rs::a_series_gets_another_rule_with_an_end`, `surface/app/state/repeat.test.ts` |
+| This, following, all (37115) | 3 | equal | `tests/events.rs::one_day_of_a_series_is_moved_and_the_rest_is_split_off`; **B** |
+| Length of new events, quick meetings (19029742) | 2 | missing | |
+| Duplicate, copy to another calendar | 2 | worse | Only by dragging with `alt` |
+| Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
+| Other time zone for one event (37064) | 2 | missing | |
+| Trash, restoring for 30 days (37113) | 2 | worse | Undo only. `tests/events.rs::a_deleted_event_comes_back_with_undo` |
+| Files at an event, video call, rooms (72143) | 2 | missing | |
+| Tasks (9901136), focus time, out of office, working location (18616218) | 2 | missing | |
+| Appointment pages (10729749) | 1 | missing | |
 
 ## With others
 
-| Function | Weight | State | Proof or what is missing |
+| Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Invite people, see their answers | 3 | open | |
-| Answer yes, maybe, no | 3 | open | |
-| List of open invitations | 2 | open | |
-| Find a time with everybody's busy times and suggestions | 2 | open | |
-| Share a calendar: busy only, see, change, manage; people and groups | 3 | open | |
-| Leave a shared calendar | 1 | open | |
-| Private events stay masked for others | 3 | open | |
-| Withdrawn rights take effect at once | 3 | open | |
-| Link to one event | 2 | open | |
-| Video call at an event | 2 | open | |
-| Appointment pages others can book | 1 | open | |
-| Rooms | 1 | open | |
-| Working hours, focus time, out of office | 1 | open | |
+| Invite people and see their answers (37161) | 3 | worse | People of this a.cloud only: nobody outside gets an invitation, and no groups. `tests/people.rs::a_guest_is_found_invited_and_answers` |
+| Optional guests, what guests may do, mail to all guests (37161) | 2 | missing | |
+| Answer yes, no, maybe (37135) | 3 | equal | `tests/people.rs::a_guest_is_found_invited_and_answers` |
+| Note with the answer, propose another time, forward (37135) | 2 | missing | |
+| Free times of up to 50 people, suggested times (6294878) | 2 | equal | **B** one stripe per person in the grid; `surface/app/engine/availability.test.ts`. Rooms are missing |
+| Calendars of several people side by side in the day view (6294878) | 2 | missing | |
+| Share with people and groups: busy, see, change, manage (37082) | 3 | worse | **B**; `tests/people.rs`. No way to publish, or to share with everybody at once |
+| Private events are only busy for others (34580) | 3 | equal | **B** with two people; for free and busy only: `tests/people.rs::whoever_sees_only_free_and_busy_learns_no_titles` |
+| Whoever loses a calendar no longer sees it | 3 | equal | **B** gone from the open page without a reload. Server: `tests/people.rs::a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared`; open page: `tests/around.rs::whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page` |
+| Public calendar, embedding, link to subscribe (37083, 41207, 37100) | 1 | missing | |
+| Give a calendar or an event to somebody else (78739) | 1 | missing | |
 
-## Around it
+## Notifications and settings
 
-| Function | Weight | State | Proof or what is missing |
+| Function of Google Calendar | Weight | Ours | Proof, or what is missing |
 | --- | --- | --- | --- |
-| Reminders as notifications | 3 | open | |
-| Own default reminder | 2 | open | |
-| Settings: view, first day of the week, weekends, week numbers, working hours and days, second time zone | 2 | open | |
-| Import and export of `.ics` | 2 | open | |
-| Subscribe to a calendar link | 2 | open | |
-| Birthdays from the contacts | 2 | open | |
-| Today's events on the start page | 2 | open | |
-| Found by the search of a.cloud | 2 | open | |
-| Phone at 375 px, tablet at 768 px, light and dark | 3 | open | |
-| All of it with the keyboard and a screen reader | 2 | open | |
-| English and German | 3 | open | |
+| Several notifications per event, default for new events (37242) | 3 | worse | One default for all calendars, none for all-day events. **B** |
+| Notification while the page is open, on the desktop, snooze (37242) | 3 | worse | The reminder only appears in the bell of a.cloud, up to a minute late; a click opens the event. **B**; `tests/around.rs::a_reminder_leads_to_its_event` |
+| Notification by mail, changes per calendar (37242) | 2 | missing | |
+| Keyboard shortcuts (37034) | 2 | equal | The same keys. **B**; `surface/app/state/range.test.ts` |
+| Import and export (37118) | 2 | worse | One `.ics` file per calendar: no CSV, no zip of all calendars. `tests/files.rs`; **B** |
+| Phones and other programs over CalDAV | 2 | equal | Same calendars. `tests/around.rs::an_open_page_hears_of_changes_made_on_a_phone`; no phone was used |
+| Languages (6084644) | 2 | worse | English and German. `surface/app/messages/messages.test.ts` |
+| Screen reader | 2 | unproven | Names and announcements are built, nobody has listened to them |
 
-## Measured
+## Speed
 
-Nothing yet.
+Measured on 2026-12-23 on a Mac under load (load average 15 to 30): server in release build without link-time optimisation, 10,000 events in one calendar, time until the answer of the server.
+
+| Request | Time |
+| --- | --- |
+| Week | 22 to 26 ms, single requests 93 and 117 ms |
+| Day | 28 ms |
+| Schedule | 34 ms |
+| Month | 47 ms |
+| Year, events per day | 84 ms |
+| Import of 10,000 events | 2.4 s in 9 requests |
+
+In the browser on the same machine, so without the way through a network, with the same 10,000 events, scripts already in the cache of the browser, load average 16, 8 times each:
+
+| Step | Time |
+| --- | --- |
+| Opening the page until the grid stands | 157 to 179 ms |
+| Opening the page until the events stand | 194 to 266 ms |
+| Next week until its events stand | 37 to 78 ms |
+
+Not measured: the very first visit without a cache, a slow network, and clicks or seconds per task against Google.
+
+## The largest gaps
+
+1. Guests outside of this a.cloud get no invitation.
+2. A notification is easy to miss.
+3. The search only finds titles.
+4. Guests cannot propose another time or add a note, and nobody is optional.
+5. No holidays, birthdays or subscribed calendars.
