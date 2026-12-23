@@ -1,6 +1,6 @@
 # Status
 
-**Now:** ready for a review. On the new pair (server `9628b4f1`, SDK `d71ddcb`). New: export to Excel, own stamps kept, pictures in the listing, names for screen readers. All daily and weekly tools were driven in a real a.cloud.
+**Now:** the four points of the review of 19:15 are mended, please walk them again: words are kept however a field goes away, a paragraph flows on in one box, organising comes back to the page one was at, a phone shows one sheet at a time. Found on the way: on a phone the lower bar lay below the screen; leaving did not wait for a save under way. The engine is being built once more: until that commit a changed paragraph loses its justification and can get a little narrower.
 
 **Next:** with the correction release: take out the slower saving (`surface/core/pace.ts`), save after 1.5 s again and try more than 40 saves in an hour. Then `download(name, blob)` for exports with the next pair. Known gaps: reading text in scans, checking certificates, mentions in comments, accessibility check of a file.
 
@@ -11,4 +11,4 @@
 
 **Questions**
 
-None at the moment. Both answers of 18:00 are taken: exports go to Files until `download(name, blob)` comes.
+None. When a folder is refused, PDF now says so and opens the picker again; tried only up to the picker, because no folder can be chosen in it yet (1b).

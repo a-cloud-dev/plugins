@@ -25,7 +25,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
-| Edit text on the page | paragraphs flow | click twice and write; font, size, colour, alignment | equal | tried; `content.rs` |
+| Edit text on the page | paragraphs flow | click twice and write: the paragraph flows on in one box, keeps its width and its alignment; font, size, colour, alignment. What is written is kept when the page scrolls away, on search and on leaving | equal | `paragraphs.rs`, `drafts.test.ts`; walked in the browser |
 | Edit pictures | yes | add, move, size, turn, mirror, replace, delete | equal | tried; turning, deleting: `content.rs` |
 | Links, crop, header, page numbers, watermark | yes, many settings | yes, fewer settings; running numbers with zeros (Bates) | worse | header, watermark, link tried; `content.rs` |
 | Prepare a form | 5 clicks to a form with fields | 2 clicks to found fields, or draw them | better | tried |
