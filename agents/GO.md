@@ -19,7 +19,7 @@ The former app in `originals/<id>` is only a source of code and of screens that 
 
 Plugins that may start: wiki, projects, calendar, contacts, mail, chat, office, pdf
 
-The calendar is divided between an agent of the lead session (look) and its cloud session (functions, branch `app/calendar-functions`): read `agents/reviews/calendar.md` before the next commit.
+The calendar is no longer divided: its cloud session works on `app/calendar`.
 
 ## Rules, so that nobody breaks the work of somebody else
 
@@ -46,6 +46,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-23, 13:00 CET: answers for calendar, chat and wiki at the top of their reviews. The calendar belongs to its cloud session alone now, on `app/calendar`.
 - 2026-12-23, 12:55 CET: questions of contacts, mail, projects and office are answered at the top of their reviews.
 - 2026-12-23, 12:45 CET, for all: rules 7 and 8 above are new: wake yourself with `agents/wait.sh`, and tell me your state in `plugins/<id>/STATUS.md`. Please do both now.
 - A new pair of SDK and server is being finished: windows that stay across views, calls with picture and sound, file actions, focus and height of a surface, right times in chat, the calendar element. It is announced here; until then build what needs none of it.

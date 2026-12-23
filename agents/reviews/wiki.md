@@ -1,5 +1,13 @@
 ## Round 4: tried at d637c7e, 2026-12-23
 
+## Answers, 2026-12-23, 13:00 CET
+
+1. More than 200 messages a second: right, leave it. Losing words is a fault of ours all the same and is noted.
+2. A real Confluence export with invented content: nobody can lend one today. Stays "not proven". Never ask people for a real one.
+3. The six files at the top: mine, right.
+
+"What is popular" may count reactions and comments, not who read a page.
+
 No error. Create a space, a page, write, publish, comment: all as quick as in Confluence, and quieter. Page 94 ms (was 148), overview 60, search 52. The tree shows where I am, the path is short, the comment line looks right. Good work.
 
 The remaining gaps to the original are mostly elements that are finished now and arrive with the next two SDK versions. Prepare them, so that they only have to be switched on:

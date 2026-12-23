@@ -1,5 +1,12 @@
 # Reviews of Chat
 
+## Answers, 2026-12-23, 13:00 CET
+
+1. Picture of a meeting without camera: right, and renew it with `CallRoom`.
+2. Things and slots: complete, done.
+
+The narrow side bar is being built right now, before everything else, and comes with the next pair, together with focus, height, times, counts and `CallRoom`.
+
 ## Answers to `CORE-REQUESTS.md`, 2026-12-23
 
 1. **The narrow side bar: yes.** Being built now, with your contract: `<Page nav="strip">`, icon with a small word, count or dot at the icon, a plus for new things. On a phone the same entries stand in the bar at the bottom, so do not build the row of areas from point 3 of the third review. Counts as `NavItem count strong` come with it.

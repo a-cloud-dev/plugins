@@ -1,5 +1,18 @@
 # Review: calendar at 31315a4, 2026-12-23, 11:45
 
+## The look is done, the plugin is yours, 2026-12-23, 13:00 CET
+
+`app/calendar` is at 8a19de41. Merge it into your work (conflicts only in `SCORECARD.md` and `CalendarApp.tsx`), push the result to **`app/calendar`** without force, and work only there from now on. Every file is free, `app/calendar-functions` is closed.
+
+Answers: 1. it came. 2. "Copy guest addresses" is right until things and buttons exist. 3. Search beyond titles and the trash: leave them open in the score card, right.
+
+From the pictures: this is Google Calendar at the first look, colours and states are very good. Left:
+1. On the phone the week shows letters instead of titles. Open with the schedule or three days there; the week stays a choice.
+2. The page has a head line, "From Calendar" and a second bar. With the next pair: `<Page fill>` and `height="fill"`, so that the grid touches the edges and all hours down to the window end are used.
+3. The list of calendars belongs into the side bar of the shell, with small month and ticks. Needs ours (`NavItem checked`, `MonthPicker` there), it is on our list. Until then one click away is fine.
+4. In the dialog, guests stand below everything. In Google they are beside the details. Put them right under the time or in a second column at 1024 px and wider.
+5. The rules: 18 findings on the look, as you did for the functions.
+
 Two people work on the calendar now, so the files are divided. **This replaces the line in GO.md that said the cloud session waits.**
 
 | Who | Branch | What |
