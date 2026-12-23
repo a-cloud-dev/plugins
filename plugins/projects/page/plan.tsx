@@ -1,4 +1,4 @@
-import { Callout, Empty, List, ListItem, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
+import { Button, Callout, Empty, List, ListItem, Row, Section, Stack, Text, Timeline, ToggleChip, useRemember, useState } from '@a-cloud/ui'
 import { useAct, useTurn } from './act.ts'
 import type { IssueRequest } from './create-issue.tsx'
 import { get, post } from './generated.ts'
@@ -7,6 +7,7 @@ import { Panel } from './panel.tsx'
 import { planAddress, PlanHead } from './plan-head.tsx'
 import { planLines, shiftedProject, tried, type Shift } from './plan-lines.ts'
 import { AS_PLANNED, ScenarioBar, ScenarioList, scenarioOf } from './plan-scenarios.tsx'
+import { SuggestDates } from './plan-suggest.tsx'
 import { ZOOMS } from './roadmap.tsx'
 import { TimelineNotes } from './timeline-notes.tsx'
 import { Shell } from './shell.tsx'
@@ -68,12 +69,22 @@ export function Plans({ frame, plan, asked, plans, panel }: PlansProps) {
   const [trying, setTrying] = useRemember(false, 'plan.trying')
   const [shifts, setShifts] = useRemember<Shift[]>([], 'plan.shifts')
   const [chosen, setChosen] = useRemember(0, 'plan.scenario')
+  const [suggesting, setSuggesting] = useState(false)
+  const [note, setNote] = useState('')
   const saved = plans.find((entry) => String(entry.id) === asked)
   const scenario = scenarioOf(plan.scenarios, chosen, shifts)
   const load = (next: Scenario | null) => {
+    setNote('')
     setChosen(next?.id ?? 0)
     setShifts(next?.shifts ?? [])
     if (next !== null) setTrying(true)
+  }
+  const suggest = (found: Shift[], told: string) => {
+    load(null)
+    setNote(told)
+    if (found.length === 0) return
+    setShifts(found)
+    setTrying(true)
   }
   const projects = frame.projects.filter((project) => plan.projects.includes(project.id))
   const base = planAddress('timeline', asked)
@@ -110,8 +121,11 @@ export function Plans({ frame, plan, asked, plans, panel }: PlansProps) {
           {ZOOMS.map((id) => <ToggleChip key={id} label={t(`prj.roadmap.zoom.${id}`)} pressed={zoom === id} onChange={() => setZoom(id)} />)}
           <ToggleChip label={t('prj.roadmap.open')} pressed={open} onChange={setOpen} />
           <ToggleChip label={t('prj.plan.try')} pressed={trying} onChange={setTrying} />
+          {roadmap.epics.length === 0 ? null : <Button variant="outlined" onPress={() => setSuggesting(true)}>{t('prj.suggest.title')}</Button>}
         </Row>
         {trying || shifts.length > 0 ? <ScenarioBar shifts={shifts} scenario={scenario} owns={saved?.mine ?? false} asked={asked} back={back} act={act} onApply={() => void apply()} onDiscard={() => load(null)} /> : null}
+        {note === '' ? null : <Text tone="muted">{note}</Text>}
+        {suggesting ? <SuggestDates plan={plan} projects={projects} onSuggest={suggest} onClose={() => setSuggesting(false)} /> : null}
         {error === '' ? null : <Callout tone="danger">{error}</Callout>}
         {roadmap.epics.length === 0 ? <Empty icon="bolt" title={t('prj.roadmap.empty')} body={t('prj.plan.emptyBody')} /> : <Timeline label={t('prj.nav.plan')} column={t('prj.report.col.issues')} scale={ZOOMS.find((id) => id === zoom) ?? 'month'} rows={rows} links={links} markers={markers} empty={t('prj.roadmap.allDone')} onOpen={openRow} onMove={move} onLink={link} />}
         <TimelineNotes overlaps={overlaps} undated={undated} onOpen={(key) => void visit('get', beside(key))} />

@@ -31,4 +31,16 @@ export const views = {
     types: ['Types', 'Typen'],
     updated: ['updated in the last 7 days', 'in 7 Tagen geändert'],
   },
+  suggest: {
+    everything: ['Plan everything anew', 'Alles neu planen'],
+    gaps: ['Fill the gaps', 'Lücken füllen'],
+    gapsHint: ['Filling the gaps gives dates to issues without any and moves those that are late or start before what blocks them. What is in progress or in a sprint stays.', 'Lücken füllen gibt Vorgängen ohne Termine welche und verschiebt, was überfällig ist oder vor dem beginnt, worauf es wartet. Was in Arbeit oder in einem Sprint ist, bleibt.'],
+    hint: ['In the order of the backlog, after what blocks an issue, on working days and only as fast as the project was so far. Nothing is saved until you apply it.', 'In der Reihenfolge des Backlogs, nach dem, worauf ein Vorgang wartet, an Arbeitstagen und nur so schnell, wie das Projekt bisher war. Gespeichert wird erst beim Übernehmen.'],
+    more: ['The first {shown} changes. {more} more follow when you apply these and ask again.', 'Die ersten {shown} Änderungen. {more} weitere folgen, wenn du diese übernimmst und noch einmal fragst.'],
+    noPace: ['No finished sprint yet: {points} point a day', 'Noch kein fertiger Sprint: {points} Punkt am Tag'],
+    nothing: ['Everything has dates that fit already.', 'Alles hat schon passende Termine.'],
+    pace: ['{points} points a day in the last sprints', '{points} Punkte am Tag in den letzten Sprints'],
+    paces: ['Pace of the projects', 'Tempo der Projekte'],
+    title: ['Suggest dates', 'Termine vorschlagen'],
+  },
 } as const

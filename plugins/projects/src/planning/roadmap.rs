@@ -15,6 +15,8 @@ pub struct Bar {
     pub parent_id: Option<i64>,
     pub sprint_id: Option<i64>,
     pub resolved: bool,
+    pub started: bool,
+    pub points: Option<f64>,
 }
 
 #[acloud::data]
@@ -44,8 +46,10 @@ const EPICS: &str = concat!(
     r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
       'projectId', i."project_id",
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
-      'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL)
+      'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL,
+      'started', w."category" = 'progress', 'points', i."points")
     FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue_type" t ON t."id" = i."type_id"
+    JOIN "status" w ON w."id" = i."status_id"
     WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL"#,
     seen!("i", "$2"),
     r#" AND t."level" = 0
@@ -56,15 +60,19 @@ const CHILDREN: &str = concat!(
     r#"SELECT jsonb_build_object('id', i."id", 'key', concat(p."key", '-', i."number"),
       'projectId', i."project_id",
       'summary', i."summary", 'startDate', i."start_date", 'dueDate', i."due_date", 'parentId', i."parent_id",
-      'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL)
-    FROM "issue" i JOIN "project" p ON p."id" = i."project_id" JOIN "issue" e ON e."id" = i."parent_id"
-    JOIN "issue_type" t ON t."id" = e."type_id"
-    WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL"#,
-    seen!("i", "$2"),
-    r#" AND e."archived_at" IS NULL"#,
+      'sprintId', i."sprint_id", 'resolved', i."resolved_at" IS NOT NULL,
+      'started', w."category" = 'progress', 'points', i."points")
+    FROM (SELECT i.* FROM "issue" i
+      WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint)) AND i."archived_at" IS NULL
+        AND i."parent_id" = ANY(ARRAY(SELECT e."id" FROM "issue" e JOIN "issue_type" t ON t."id" = e."type_id"
+          WHERE e."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
+            AND e."archived_at" IS NULL AND t."level" = 0"#,
     seen!("e", "$2"),
-    r#" AND t."level" = 0
-    ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id" LIMIT 1000"#
+    r#"))"#,
+    seen!("i", "$2"),
+    r#" ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id" LIMIT 1000) i
+    JOIN "project" p ON p."id" = i."project_id" JOIN "status" w ON w."id" = i."status_id"
+    ORDER BY i."resolved_at" IS NOT NULL, i."rank", i."id""#
 );
 
 const AHEAD: &str = concat!(

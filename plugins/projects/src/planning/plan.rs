@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
+use super::pace::{self, Pace};
 use super::roadmap::{self, Roadmap};
 use super::saved;
 use super::scenarios::{self, ScenarioView};
@@ -44,6 +45,7 @@ pub struct Plan {
     pub sprints: Vec<SprintLoad>,
     pub people: Vec<PersonLoad>,
     pub scenarios: Vec<ScenarioView>,
+    pub paces: Vec<Pace>,
 }
 
 #[acloud::data]
@@ -136,6 +138,7 @@ pub fn of(keys: &str) -> Result<Plan> {
         roadmap,
         sprints: sprints(&projects)?,
         people: people(&projects)?,
+        paces: pace::of(&projects)?,
         projects,
     })
 }

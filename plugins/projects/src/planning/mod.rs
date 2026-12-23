@@ -6,6 +6,7 @@ pub mod gathered;
 pub mod insight;
 pub mod lean;
 pub mod overview;
+pub mod pace;
 pub mod plan;
 pub mod program;
 pub mod releases;

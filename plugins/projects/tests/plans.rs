@@ -192,3 +192,31 @@ fn the_sprints_of_all_projects_tell_what_waits_for_what() {
     assert_eq!(summaries(&program["issues"]), ["Quay of APP"]);
     assert_eq!(program["blockers"], json!([]));
 }
+
+#[test]
+fn a_plan_knows_the_pace_of_its_projects_and_what_is_in_progress() {
+    let mut w = World::new();
+    w.project("WEB");
+    let site = epic(&mut w, "WEB", "Site");
+    let shown = plan(&mut w, "/plan?projects=WEB");
+    assert_eq!(shown["paces"][0]["pointsADay"], Value::Null);
+    let id = w.issue("WEB", "Sized");
+    let body = json!({"parentId": site, "points": 6.0});
+    let response = w.app.patch(&format!("/issue/{id}"), &body);
+    w.ok(response);
+    let made = w.send("/WEB/sprints", json!({"name": "One"}));
+    let sprint = made["id"].as_i64().unwrap();
+    w.send(&format!("/issue/{id}/move"), json!({"sprintId": sprint}));
+    let span = json!({"startsAt": 1_800_000_000, "endsAt": 1_801_000_000});
+    w.send(&format!("/sprint/{sprint}/start"), span);
+    let done = w.named("WEB", "statuses", "Done");
+    w.send(&format!("/issue/{id}/move"), json!({"statusId": done}));
+    w.send(&format!("/sprint/{sprint}/complete"), json!({}));
+    let shown = plan(&mut w, "/plan?projects=WEB");
+    assert_eq!(shown["paces"][0]["pointsADay"], 6.0);
+    let child = &shown["roadmap"]["children"][0];
+    assert_eq!(
+        (&child["points"], &child["started"]),
+        (&json!(6.0), &json!(false))
+    );
+}

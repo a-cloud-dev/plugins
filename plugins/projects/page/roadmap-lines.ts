@@ -9,7 +9,7 @@ export type Dated = Pick<Sprint, 'id' | 'startsAt' | 'endsAt'>
 
 const MOST_OPEN = 5
 
-function spanOf(issue: Bar, sprint: Dated | undefined): Pick<Line, 'start' | 'end'> {
+export function spanOf(issue: Bar, sprint: Dated | undefined): Pick<Line, 'start' | 'end'> {
   const start = issue.startDate ?? issue.dueDate
   const end = issue.dueDate ?? issue.startDate
   if (start !== null && end !== null) return { start, end }
