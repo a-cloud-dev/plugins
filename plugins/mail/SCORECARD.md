@@ -164,6 +164,7 @@ Compared with the public help of Gmail, not with a trial in an account.
 6. Tiles always show the name.
 7. The state of saving stands beside the title. **Waiting:** the paper clip, fields without labels, `Cc` and `Bcc` exactly on the line of the field (core request 12). "Choose files" has a line of its own until then, so nothing stands beside it at another height.
 8. The answer stands below its message, its receivers in one line, and "Send" ends at 879 px in a window of 900 px. Where the place for the answer was never on the screen, and on a phone, it opens in the panel, with "Send" in sight (`page: an answer whose place was never in sight…`, measured at 1440 by 900 and 600, 768 by 1024, 375 by 812). **Not good yet:** at 1440 by 780 the end of the message was in sight but "Send" is not (core request 12, scrolling). Going to another conversation while writing takes the answer along into the panel.
+9. Nothing is wider than 375 px, measured element by element: list, conversation, writing, search, snoozing, all settings and the dialogs for a new label, filter, signature and template. The page for the absence was 193 px too wide and is fixed. Not measured: the dialogs of folders and of Files.
 
 ## Not done
 

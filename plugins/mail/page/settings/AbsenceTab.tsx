@@ -1,4 +1,4 @@
-import { Button, DateField, Form, Row, Section, Switch, Text, TextField, useState, useT } from '@a-cloud/ui'
+import { Button, DateField, Form, Section, Switch, Text, TextField, useState, useT } from '@a-cloud/ui'
 import { put } from '../generated.ts'
 import { asDay, joined } from '../shared/moments.ts'
 import type { TabProps } from './tab.ts'
@@ -20,18 +20,16 @@ export function AbsenceTab({ view, teller, here }: TabProps) {
     const end = final ? new Date(final.getFullYear(), final.getMonth(), final.getDate() + 1) : null
     return teller.run('put', put('/absence'), { enabled, subject, text, start: start?.toISOString() ?? null, end: end?.toISOString() ?? null }, here, t('saved'))
   }
-  const flip = (next: boolean) => {
+  const flip = async (next: boolean) => {
     setOn(next)
-    if (!next && absence.enabled) void save(false)
+    if (!next && absence.enabled && !(await save(false))) setOn(true)
   }
   return (
     <Section title={t('tab.absence')} hint={t('absence.why')}>
       <Form onSubmit={() => void save(on)}>
-        <Switch label={t('absence.on')} checked={on} onChange={flip} />
-        <Row gap={2}>
-          <DateField label={t('absence.first')} value={first} onChange={setFirst} />
-          <DateField label={t('absence.last')} value={last} min={first} onChange={setLast} />
-        </Row>
+        <Switch label={t('absence.on')} checked={on} onChange={(next) => void flip(next)} />
+        <DateField label={t('absence.first')} value={first} onChange={setFirst} />
+        <DateField label={t('absence.last')} value={last} min={first} onChange={setLast} />
         <TextField label={t('subject')} value={subject} maxLength={200} onChange={setSubject} />
         <TextField label={t('message')} value={text} multiline maxLength={4000} onChange={setText} />
         <Text tone="muted" size="small">{t('absence.once')}</Text>

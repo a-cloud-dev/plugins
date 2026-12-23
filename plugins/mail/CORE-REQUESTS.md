@@ -2,6 +2,12 @@
 
 What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 1dc74ef, a.cloud 6496f3cd.
 
+**After the rule of 2026-12-23, 13:30** (only general pieces that a second app would use too):
+
+- General: 1 (every form with a text), 3 (writing beside anything), 4 (calendar, chat), 6 (reminders of any app), 8, 9, 10, 12, and the speed in 7, which every app with search has.
+- About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
+- Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
+
 ## 1. Mod+Enter in the editor
 
 - **What:** in `RichText`, Mod+Enter inserts a page break and never reaches a `Hotkey` of the page (`ui/RichText/engine/keymap.ts`). Mod+Shift+Enter is swallowed too.
@@ -43,7 +49,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - **What:** the platform finds words in sender and subject. The text of a message, attachment names and operators are not covered, there are no totals, and a list cannot leave out a label. The first tab of the inbox therefore reads further pages until it is full.
 - **What this costs:** the plugin keeps a second full text index of its own, filled page by page while a person uses it.
 - **Speed:** `search::find` first reads the rights of every entry the person has (`readable_entries.sql`, 73 to 98 ms with 10,000 entries) and then joins all of them (`find_entries.sql`, 46 to 53 ms), also when the subject is named and only one row can match. Looking for the words first, or checking the named subject once, would bring a search below 100 ms.
-- **Wished:** text search with the operators of `src/search/parse.rs`, and a total.
+- **Wished:** the speed above, and text of an entry in the search of the platform, for every app. Operators and totals stay in the plugin.
 
 ## 8. Hotkeys
 
@@ -69,8 +75,7 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - Printing one conversation without the navigation.
 - The headers `List-Unsubscribe` and `List-Id`, so that unsubscribing works without looking for a link and mailing lists are known for certain.
 - `recent_people` names everybody who ever wrote. Whether the person wrote to somebody has to be searched in the sent folder.
-- Forwarding of all mail, somebody else reading a mailbox, absence replies only to people one knows.
-- An own name and signature for each address.
+- Forwarding of all mail, somebody else reading a mailbox.
 - Generated types: a struct with `#[serde(default)]` or an enum inside another struct becomes `unknown`.
 - `Answer::file` shows nothing for a blob that is not kept, because the address answers 404. The test stand-in accepts it, so no test finds this.
 - The local PostgreSQL of `acloud-plugin test` does not start as root, as in many containers.
