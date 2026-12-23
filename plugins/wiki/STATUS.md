@@ -1,6 +1,6 @@
 # Wiki, 2026-12-23
 
-**Now:** gaps of the score card that need nothing from the platform. Since the last review: blog per space, reactions on comments, deleting a version, unsaved words come back after a reload, comments and names from a Confluence XML export, following people and what is popular, the rules of `CLAUDE.md`.
+**Now:** gaps of the score card that need nothing from the platform. Since the last review: blog per space, reactions on comments, deleting a version, unsaved words come back after a reload, comments and names from a Confluence XML export, following people and what is popular, several people and labels in the search, the rules of `CLAUDE.md`.
 
 **Next:** a summary once a day, then the lines of the score card that are equal and could be better.
 

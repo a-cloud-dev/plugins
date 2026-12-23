@@ -11,7 +11,7 @@ use crate::names::{Names, PersonRef};
 use crate::tables::Space;
 use crate::views::Backlink;
 
-const MOST_HITS: i64 = 50;
+const MOST_CHOSEN: usize = 20;
 const TERMS: usize = 6;
 const FEW: usize = 10;
 const OTHER_FORMS: u32 = 20;
@@ -32,6 +32,8 @@ pub struct Filter {
     pub days: String,
     #[serde(default)]
     pub titles: String,
+    #[serde(default)]
+    pub kind: String,
     #[serde(default)]
     pub under: String,
 }
@@ -93,6 +95,7 @@ pub fn search(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
         &filter.label,
         &filter.author,
         &filter.days,
+        &filter.kind,
         &filter.under,
     ]
     .iter()
@@ -142,9 +145,11 @@ macro_rules! wanted {
         "p.state = 'current' AND p.published IS NOT NULL
          AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
          AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
-         AND ($7::text IS NULL OR EXISTS (SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = $7))
-         AND ($8::text IS NULL OR p.editor = $8)
-         AND ($9::timestamptz IS NULL OR p.edited_at >= $9) AND "
+         AND ($7::jsonb IS NULL OR EXISTS (
+             SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label IN (SELECT jsonb_array_elements_text($7::jsonb))))
+         AND ($8::jsonb IS NULL OR p.editor IN (SELECT jsonb_array_elements_text($8::jsonb)))
+         AND ($9::timestamptz IS NULL OR p.edited_at >= $9)
+         AND ($10::bool IS NULL OR p.is_post = $10) AND "
     };
 }
 
@@ -169,7 +174,7 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
              WHERE ",
         wanted!(),
         crate::may_see!(),
-        " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $10)
+        " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT 50)
          SELECT h.id, h.title, h.emoji, s.name,
              CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 0 OR h.rank > 0 THEN NULL
                  ELSE (SELECT a.name FROM attachment a
@@ -194,7 +199,7 @@ fn by_filter(access: &Access, filter: &Filter) -> Result<Vec<Row>> {
           FROM wiki_page p JOIN space s ON s.id = p.space WHERE ",
         wanted!(),
         crate::may_see!(),
-        " ORDER BY p.edited_at DESC, p.id LIMIT $10"
+        " ORDER BY p.edited_at DESC, p.id LIMIT 50"
     ));
     narrowed(query, access, filter).rows()
 }
@@ -216,7 +221,7 @@ fn by_forms(access: &Access, filter: &Filter, known: &[Row]) -> Result<Vec<Row>>
           JOIN wiki_page p ON p.id = wanted.id::bigint JOIN space s ON s.id = p.space WHERE ",
         wanted!(),
         crate::may_see!(),
-        " ORDER BY wanted.place LIMIT $10"
+        " ORDER BY wanted.place LIMIT 50"
     ));
     narrowed(query, access, filter)
         .bind(Json(json!(ids)))
@@ -235,10 +240,10 @@ fn narrowed(query: Statement, access: &Access, filter: &Filter) -> Statement {
     query
         .bind(filter.under.parse::<i64>().ok())
         .bind(present(&filter.space))
-        .bind(present(&filter.label))
-        .bind(author(access, filter))
+        .bind(chosen(&filter.label).map(Json))
+        .bind(authors(access, filter).map(Json))
         .bind(since(&filter.days))
-        .bind(MOST_HITS)
+        .bind(is_post(&filter.kind))
 }
 
 pub fn place(access: &Access, filter: &Filter) -> Option<Backlink> {
@@ -250,10 +255,24 @@ pub fn place(access: &Access, filter: &Filter) -> Option<Backlink> {
     })
 }
 
-fn author(access: &Access, filter: &Filter) -> Option<String> {
-    match filter.author.as_str() {
-        "me" => Some(access.me().to_owned()),
-        other => present(other),
+fn chosen(text: &str) -> Option<Vec<String>> {
+    let all: Vec<String> = text.split(',').filter_map(present).collect();
+    (!all.is_empty()).then(|| all.into_iter().take(MOST_CHOSEN).collect())
+}
+
+fn authors(access: &Access, filter: &Filter) -> Option<Vec<String>> {
+    let mut people = chosen(&filter.author)?;
+    for person in people.iter_mut().filter(|person| *person == "me") {
+        access.me().clone_into(person);
+    }
+    Some(people)
+}
+
+fn is_post(kind: &str) -> Option<bool> {
+    match kind {
+        "post" => Some(true),
+        "page" => Some(false),
+        _ => None,
     }
 }
 

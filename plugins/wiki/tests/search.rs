@@ -159,3 +159,38 @@ fn page_and_people_pickers_answer_by_name() {
     assert_eq!(people[0]["name"], "Ben Cole");
     assert!(matches!(wiki.get("/nowhere"), Answer::NotFound));
 }
+
+#[test]
+fn several_labels_and_people_and_the_kind_narrow_a_search() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let quay = wiki.page(space, None, "Quay", "harbour");
+    let crane = wiki.ben().page(space, None, "Crane", "harbour");
+    wiki.cleo().page(space, None, "Ferry", "harbour");
+    let input = json!({"space": space, "title": "News", "post": true});
+    let Answer::Redirect(to) = wiki.ada().post("/pages", input) else {
+        panic!("the post was not made");
+    };
+    let news = to.trim_start_matches("/pages/").trim_end_matches("/edit");
+    wiki.publish(
+        news.parse().expect("an id"),
+        "News",
+        crate::kit::text("harbour"),
+    );
+    for (page, label) in [(quay, "north"), (crane, "south")] {
+        let path = format!("/pages/{page}/labels");
+        wiki.put(&path, json!({"labels": [label]}));
+    }
+    let mut found = |query: &str| {
+        let mut titles = wiki.ada().found(query);
+        titles.sort();
+        titles
+    };
+    assert_eq!(found("q=harbour&label=north,south"), ["Crane", "Quay"]);
+    assert_eq!(found("label=south"), ["Crane"]);
+    assert_eq!(found("q=harbour&author=2,3"), ["Crane", "Ferry"]);
+    assert_eq!(found("q=harbour&author=me,2"), ["Crane", "News", "Quay"]);
+    assert_eq!(found("kind=post"), ["News"]);
+    assert_eq!(found("q=harbour&kind=page"), ["Crane", "Ferry", "Quay"]);
+    assert_eq!(found("q=harbour&author=2&label=north"), Vec::<&str>::new());
+}
