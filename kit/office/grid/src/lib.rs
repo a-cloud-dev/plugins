@@ -36,6 +36,10 @@ impl Engine {
         answer(parse(params).and_then(|params| self.editor.run(id, &params))).to_string()
     }
 
+    pub fn ask(&mut self, id: &str, params: &str) -> String {
+        answer(parse(params).and_then(|params| self.editor.ask(id, &params))).to_string()
+    }
+
     pub fn view(&mut self) -> String {
         self.editor.view().to_string()
     }

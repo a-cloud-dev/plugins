@@ -144,6 +144,33 @@ fn an_undone_entry_is_gone_in_one_step() -> Outcome {
 }
 
 #[test]
+fn a_question_leaves_the_history_and_the_file_alone() -> Outcome {
+    let mut editor = budget()?;
+    typed(&mut editor, "B4", "5", "down")?;
+    editor.run("edit.undo", &json!({}))?;
+    let before = editor.view();
+    for id in [
+        "pageLayout.pageSetup",
+        "pageLayout.headerFooter",
+        "data.outlineSettings",
+        "data.scenarioManager",
+        "home.manageRules",
+        "formulas.nameManager",
+        "formulas.calculationOptions",
+        "formulas.recentlyUsed",
+    ] {
+        editor.ask(id, &json!({}))?;
+        let after = editor.view();
+        for key in ["revision", "undo", "redo", "dirty"] {
+            assert_eq!(after[key], before[key], "{id} {key}");
+        }
+    }
+    editor.run("edit.redo", &json!({}))?;
+    assert_eq!(shown(&mut editor, "B4")?, "5");
+    Ok(())
+}
+
+#[test]
 fn the_view_repeats_the_window_only_after_a_change() -> Outcome {
     let mut editor = budget()?;
     assert!(editor.view()["window"].is_object());

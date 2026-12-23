@@ -97,8 +97,9 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Type, correct, Enter and Tab as in Excel, also typed fast | equal | runs "basic" and "fast"; `enter_after_tabs_returns_to_the_first_column`, `enter_stays_inside_a_chosen_area` |
 | 3 | Formulas, in German with German names and commas | equal | `formulas_change_language_and_come_back`, `every_function_name_has_one_translation`; suggestions, arguments and pointing at cells in run "basic" |
 | 3 | Numbers, dates, money, percent | equal | `typed_values_are_read_the_german_way` |
-| 3 | Copy, cut, paste, fill handle | equal | moving cells by dragging is built, not walked yet; run "basic"; `copied_german_numbers_come_back_as_numbers` |
-| 3 | Rows and columns: insert, delete, hide, size | open | run "basic" inserts by the menu; delete, hide and size are built, not walked yet |
+| 3 | Copy, cut, paste, fill handle, move by dragging | equal | runs "basic" and "open lines"; `copied_german_numbers_come_back_as_numbers` |
+| 3 | Rows and columns: insert, delete, hide, size | equal | runs "basic" and "open lines", sums follow |
+| 3 | Undo, redo | equal | runs; `a_question_leaves_the_history_and_the_file_alone` |
 | 3 | Sort and filter | equal | run "lists"; `a_filter_lists_every_value_of_its_column` |
 | 3 | Tables with styles | equal | run "lists", pictures |
 | 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; titles and change of type are built, not walked yet |

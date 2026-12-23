@@ -60,6 +60,11 @@ export class SheetSession extends Session<SheetState> {
     if (!this.looking) void this.follow()
   }
 
+  override async ask<T>(id: string, params: Params = {}): Promise<T | null> {
+    const answer = await this.engine.call<{ ok?: { value: T } }>('ask', id, JSON.stringify(params)).catch(() => null)
+    return answer?.ok?.value ?? null
+  }
+
   choose(chosen: Chosen | null): void {
     this.store.set({ chosen })
   }

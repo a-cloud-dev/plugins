@@ -1,3 +1,5 @@
+use std::mem::take;
+
 use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::Value;
 use gridcraft_engine::io::{open_bytes_with_password, save_bytes};
@@ -141,6 +143,17 @@ impl Editor {
         };
         self.language.answer(&mut value);
         Ok(json!({ "value": value, "requests": self.requests() }))
+    }
+
+    pub fn ask(&mut self, id: &str, params: &Json) -> Result<Json, String> {
+        let document = self.session.doc_mut().map_err(|error| error.to_string())?;
+        let (book, revision) = (document.wb.clone(), document.revision);
+        let (undo, redo) = (take(&mut document.undo), take(&mut document.redo));
+        let answer = self.run(id, params);
+        let document = self.session.doc_mut().map_err(|error| error.to_string())?;
+        (document.wb, document.revision) = (book, revision);
+        (document.undo, document.redo) = (undo, redo);
+        answer
     }
 
     pub(crate) fn apply(&mut self, id: &str, params: Json) -> Result<Json, String> {
