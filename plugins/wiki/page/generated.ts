@@ -4,6 +4,8 @@ export type Attachment = { id: number; page: number; owner: string; name: string
 export type NewAttachment = { page: number; owner: string; name: string; media_type: string; size: number; blob: string; created_at: string }
 export type Comment = { id: number; page: number; parent: number | null; author: string; body: unknown; quote: string | null; block: string | null; resolved_at: string | null; resolved_by: string | null; created_at: string; edited_at: string | null }
 export type NewComment = { page: number; parent?: number | null; author: string; body: unknown; quote?: string | null; block?: string | null; resolved_at?: string | null; resolved_by?: string | null; created_at: string; edited_at?: string | null }
+export type CommentReaction = { id: number; comment: number; person: string; emoji: string }
+export type NewCommentReaction = { comment: number; person: string; emoji: string }
 export type CoverPicture = { id: number; colour: string; blob: string }
 export type NewCoverPicture = { colour: string; blob: string }
 export type Draft = { id: number; page: number; person: string; title: string; doc: unknown; base_number: number; updated_at: string; publish_at: string | null; writers: unknown | null; discarded_at: string | null }
@@ -90,7 +92,7 @@ export type PageInfo = { id: number; title: string; emoji: string; cover: string
 export type Node = { id: number; parent: number | null; title: string; emoji: string; published: boolean; children: boolean }
 export type ReactionRow = { emoji: string; count: number; mine: boolean }
 export type AttachmentRow = { id: number; name: string; media_type: string; size: number; blob: string; picture: boolean }
-export type CommentRow = { id: number; parent: number | null; author: PersonRef; body: unknown; quote: string | null; block: string | null; resolved_by: string | null; resolved_at: string | null; created_at: string; edited: boolean; mine: boolean }
+export type CommentRow = { id: number; parent: number | null; author: PersonRef; body: unknown; quote: string | null; block: string | null; resolved_by: string | null; resolved_at: string | null; created_at: string; edited: boolean; mine: boolean; reactions: Array<ReactionRow> }
 export type SpaceHome = { description: string; changed: Array<Recent>; keepers: Array<string> }
 export type AskRow = { id: number; person: string; words: string; asked_at: string; space: string | null; pages: Array<string> }
 export type Crumb = { label: string; path: string }
@@ -99,8 +101,8 @@ export type DiffPart = { kind: string; text: string }
 
 export type GetPath = '/' | '/find/pages' | '/find/people' | `/pages/${string}` | `/pages/${string}/edit` | `/pages/${string}/export` | `/pages/${string}/history` | `/pages/${string}/restrictions` | '/search' | '/spaces' | `/spaces/${string}` | `/spaces/${string}/blog` | `/spaces/${string}/export` | `/spaces/${string}/export/${string}` | `/spaces/${string}/labels` | `/spaces/${string}/pages` | `/spaces/${string}/settings` | `/spaces/${string}/statuses` | `/spaces/${string}/templates` | `/spaces/${string}/templates/${string}` | `/spaces/${string}/trash` | '/tasks' | `/transfers/${string}`
 export type PostPath = '/pages' | `/pages/${string}/ask` | `/pages/${string}/attachments` | `/pages/${string}/comments` | `/pages/${string}/copy` | `/pages/${string}/draft/back` | `/pages/${string}/export` | `/pages/${string}/move` | `/pages/${string}/publish` | `/pages/${string}/start` | `/pages/${string}/template` | `/pages/${string}/versions/${string}/restore` | '/personal' | '/spaces' | `/spaces/${string}/export` | `/spaces/${string}/import`
-export type PutPath = `/comments/${string}` | `/comments/${string}/resolved` | `/pages/${string}/draft` | `/pages/${string}/home` | `/pages/${string}/labels` | `/pages/${string}/look` | `/pages/${string}/marks/${string}` | `/pages/${string}/open` | `/pages/${string}/plan` | `/pages/${string}/reaction` | `/pages/${string}/restrictions` | `/pages/${string}/state` | `/pages/${string}/status` | `/pages/${string}/tick` | `/requests/${string}` | `/spaces/${string}` | `/spaces/${string}/archived` | `/spaces/${string}/grants` | `/spaces/${string}/marks/${string}` | `/spaces/${string}/templates/${string}`
-export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/pages/${string}` | `/pages/${string}/draft` | `/pages/${string}/plan` | `/spaces/${string}` | `/spaces/${string}/templates/${string}` | `/transfers/${string}/pages`
+export type PutPath = `/comments/${string}` | `/comments/${string}/reaction` | `/comments/${string}/resolved` | `/pages/${string}/draft` | `/pages/${string}/home` | `/pages/${string}/labels` | `/pages/${string}/look` | `/pages/${string}/marks/${string}` | `/pages/${string}/open` | `/pages/${string}/plan` | `/pages/${string}/reaction` | `/pages/${string}/restrictions` | `/pages/${string}/state` | `/pages/${string}/status` | `/pages/${string}/tick` | `/requests/${string}` | `/spaces/${string}` | `/spaces/${string}/archived` | `/spaces/${string}/grants` | `/spaces/${string}/marks/${string}` | `/spaces/${string}/templates/${string}`
+export type DeletePath = `/attachments/${string}` | `/comments/${string}` | `/pages/${string}` | `/pages/${string}/draft` | `/pages/${string}/plan` | `/pages/${string}/versions/${string}` | `/spaces/${string}` | `/spaces/${string}/templates/${string}` | `/transfers/${string}/pages`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

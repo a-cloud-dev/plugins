@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use acloud::db::statement;
 use acloud::prelude::*;
@@ -9,6 +9,7 @@ use crate::document;
 use crate::language::refuse;
 use crate::names::{Names, PersonRef};
 use crate::notify;
+use crate::social::{self, ReactionRow};
 use crate::tables::{Comment, NewComment};
 
 const MOST_CHARACTERS: usize = 10_000;
@@ -42,6 +43,7 @@ pub struct CommentRow {
     pub created_at: Timestamp,
     pub edited: bool,
     pub mine: bool,
+    pub reactions: Vec<ReactionRow>,
 }
 
 type Row = (
@@ -60,11 +62,12 @@ type Row = (
 
 pub struct Remarks {
     rows: Vec<Row>,
+    reactions: BTreeMap<i64, Vec<ReactionRow>>,
     pub are_cut: bool,
 }
 
 impl Remarks {
-    pub fn on(page: Id) -> Result<Self> {
+    pub fn on(page: Id, me: &str) -> Result<Self> {
         let mut rows: Vec<Row> = statement(
             "SELECT c.id, c.parent, c.author, c.body, c.quote, c.resolved_at, c.resolved_by, c.created_at, c.edited_at, one.total, c.block
              FROM comment c JOIN (
@@ -79,7 +82,16 @@ impl Remarks {
         .rows()?;
         let are_cut = rows.first().is_some_and(|row| row.9 > rows.len() as i64);
         rows.sort_by_key(|row| row.0);
-        Ok(Self { rows, are_cut })
+        let reactions = if rows.is_empty() {
+            BTreeMap::new()
+        } else {
+            social::on_comments(page, me)?
+        };
+        Ok(Self {
+            rows,
+            reactions,
+            are_cut,
+        })
     }
 
     pub fn people(&self) -> impl Iterator<Item = &String> {
@@ -90,8 +102,9 @@ impl Remarks {
         named.flatten()
     }
 
-    pub fn shown(self, names: &Names, me: &str) -> Vec<CommentRow> {
+    pub fn shown(mut self, names: &Names, me: &str) -> Vec<CommentRow> {
         let shown = self.rows.into_iter().map(|row| CommentRow {
+            reactions: self.reactions.remove(&row.0.get()).unwrap_or_default(),
             id: row.0,
             parent: row.1,
             mine: row.2 == me,

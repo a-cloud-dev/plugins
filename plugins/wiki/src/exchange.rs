@@ -12,6 +12,7 @@ pub mod handlers {
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
+    use crate::versions;
 
     #[get("/spaces/{key}/labels", read_only)]
     fn known_labels(key: String) -> Result<Answer> {
@@ -93,6 +94,18 @@ pub mod handlers {
     fn delete_comment(id: Id) -> Result<Answer> {
         comments::delete(&Access::load()?, id)?;
         Ok(done())
+    }
+
+    #[put("/comments/{id}/reaction")]
+    fn react_to_comment(id: Id, input: Json<ReactionInput>) -> Result<Answer> {
+        social::react_to_comment(&Access::load()?, id, &input.emoji, input.on)?;
+        Ok(done())
+    }
+
+    #[delete("/pages/{id}/versions/{number}")]
+    fn delete_version(id: Id, number: i32) -> Result<Answer> {
+        versions::delete(&Access::load()?, id, number)?;
+        Ok(redirect(format!("/pages/{id}/history")))
     }
 
     #[put("/comments/{id}/resolved")]

@@ -85,6 +85,8 @@ export const en = {
   'history.compare': "Compare with the version before",
   'history.compared': "Changes from version {from} to {to}",
   'history.current': "Current",
+  'history.delete': "Delete this version",
+  'history.delete.sure': "Delete version {number}? Nobody can look at it or bring it back afterwards.",
   'history.empty': "Not published yet",
   'history.from': "Compare with",
   'history.imported': "Imported",

@@ -1,9 +1,8 @@
-import { FileField, FileLink, Hotkey, IconButton, List, ListItem, Menu, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { FileField, FileLink, Hotkey, IconButton, List, ListItem, Row, Section, Spacer, Stack, Tag, Text, TextField, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
 import { useAsk, type Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, PageInfo, Reaction } from '../shared/types.ts'
-
-export const REACTIONS = ['👍', '❤️', '🎉', '😄', '🤔', '👀']
+import { Reactions } from './Reactions.tsx'
 
 type LabelProps = { page: PageInfo; labels: string[]; space: string; reactions: Reaction[]; canEdit: boolean; act: Act }
 
@@ -29,7 +28,7 @@ export function Labels({ page, labels, space, reactions, canEdit, act }: LabelPr
         ))}
         {canEdit ? <IconButton icon={typing ? 'close' : 'tag'} label={t('labels.edit')} onPress={() => (typing ? setTyping(false) : void type())} /> : null}
         {canEdit ? <Hotkey keys="l" label={t('labels.edit')} onPress={() => void type()} /> : null}
-        <Reactions page={page} reactions={reactions} act={act} />
+        <Reactions path={`/pages/${page.id}`} reactions={reactions} act={act} />
       </Row>
       {typing ? <TextField label={t('labels.edit')} hint={t('labels.hint')} value={labels.join(', ')} autoFocus onCommit={(text) => void commit(text)} /> : null}
       {typing && offered.length > 0 ? (
@@ -40,21 +39,6 @@ export function Labels({ page, labels, space, reactions, canEdit, act }: LabelPr
         </Row>
       ) : null}
     </Stack>
-  )
-}
-
-function Reactions({ page, reactions, act }: { page: PageInfo; reactions: Reaction[]; act: Act }) {
-  const t = useT()
-  const react = (emoji: string, on: boolean) => void act.run('put', `/pages/${page.id}/reaction`, { emoji, on })
-  const used = reactions.filter((one) => one.count > 0)
-  const free = REACTIONS.filter((emoji) => !used.some((one) => one.emoji === emoji))
-  return (
-    <>
-      {used.map((one) => (
-        <ToggleChip key={one.emoji} label={`${one.emoji} ${one.count}`} pressed={one.mine} onChange={(on) => react(one.emoji, on)} />
-      ))}
-      {free.length > 0 ? <Menu label={t('reactions.add')} icon="plus" items={free.map((emoji) => ({ id: emoji, label: emoji }))} onChoose={(emoji) => react(emoji, true)} /> : null}
-    </>
   )
 }
 

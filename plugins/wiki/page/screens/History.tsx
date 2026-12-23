@@ -49,6 +49,8 @@ function Shown({ shown }: { shown: NonNullable<HistoryData['shown']> }) {
   )
 }
 
+const before = (versions: Version[], number: number): number | undefined => versions.find((one) => one.number < number)?.number
+
 type VersionsProps = { id: number; role: Role; current: number; versions: Version[]; shown?: number; onChoose: (number: number, action: string) => void }
 
 function Versions({ id, role, current, versions, shown, onChoose }: VersionsProps) {
@@ -67,8 +69,9 @@ function Versions({ id, role, current, versions, shown, onChoose }: VersionsProp
           leading={[one.author, ...one.with].slice(0, 3).map(({ name }) => ({ kind: 'avatar' as const, name }))}
           trailing={one.number === current ? [{ kind: 'chip', label: t('history.current'), signal: 'green' }] : undefined}
           actions={[
-            ...(one.number > 1 ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),
+            ...(before(versions, one.number) !== undefined ? [{ id: 'compare', icon: 'eye' as const, label: t('history.compare') }] : []),
             ...(one.number !== current && reaches(role, 'edit') ? [{ id: 'restore', icon: 'clock' as const, label: t('history.restore') }] : []),
+            ...(one.number !== current && role === 'admin' ? [{ id: 'delete', icon: 'trash' as const, label: t('history.delete') }] : []),
           ]}
           onAction={(action) => onChoose(one.number, action)}
         />
@@ -83,12 +86,14 @@ export function History({ frame, id, title, role, current, versions, discarded, 
   const act = useAct()
   const visit = useVisit()
   const [restoring, setRestoring] = useState<number | null>(null)
+  const [deleting, setDeleting] = useState<number | null>(null)
   const go = (query: string) => void visit('get', `/pages/${id}/history?${query}`)
   const options = versions.map((one) => ({ value: String(one.number), label: fill(t('history.version'), { number: one.number }) }))
-  const from = String(compared?.from ?? Math.max(current - 1, 1))
+  const from = String(compared?.from ?? before(versions, current) ?? current)
   const to = String(compared?.to ?? current)
   const choose = (number: number, action: string) => {
-    if (action === 'compare') go(`from=${number - 1}&to=${number}`)
+    if (action === 'compare') go(`from=${before(versions, number) ?? number}&to=${number}`)
+    else if (action === 'delete') setDeleting(number)
     else setRestoring(number)
   }
   return (
@@ -115,6 +120,9 @@ export function History({ frame, id, title, role, current, versions, discarded, 
       ) : null}
       {restoring === null ? null : (
         <Confirm question={fill(t('history.restore.sure'), { number: restoring })} action={t('history.restore')} busy={act.busy} onConfirm={() => void act.run('post', `/pages/${id}/versions/${restoring}/restore`)} onCancel={() => setRestoring(null)} />
+      )}
+      {deleting === null ? null : (
+        <Confirm question={fill(t('history.delete.sure'), { number: deleting })} action={t('history.delete')} busy={act.busy} onConfirm={() => void act.run('delete', `/pages/${id}/versions/${deleting}`).then((done) => done && setDeleting(null))} onCancel={() => setDeleting(null)} />
       )}
       <Stack gap={4} aside={compared !== null || shown !== null}>
         {compared ? <Compared compared={compared} /> : null}

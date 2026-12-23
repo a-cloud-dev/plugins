@@ -114,7 +114,7 @@ On the side of the wiki the rest exists: `/tasks` filters by person, space and s
 
 ## 8. Render, files and other plugins
 
-- **Export as PDF and Word**, and print: waits for `render`. Markdown and HTML work today.
+- **Export as PDF and Word**, and print: waits for `render`: the SDK has `render::document`, a.cloud 6496f3cd does not answer it yet. Markdown and HTML work today.
 - **Text from files**, for the search inside attachments: waits for `extract`. The import from Word does not wait any more, the plugin reads such files itself.
 - **Larger uploads:** a file for a plugin can have 64 MB (`MAX_UPLOAD_MEGABYTES`), while a stored file can have 256 MB. The export of a Confluence space with pictures is often larger. Wanted: the same limit for both, for a field that asks for it.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.

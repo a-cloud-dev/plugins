@@ -1,9 +1,11 @@
+use std::collections::BTreeMap;
+
 use acloud::db::statement;
 use acloud::prelude::*;
 
 use crate::access::{Access, Role};
 use crate::language::refuse;
-use crate::tables::{NewPageLabel, PageLabel};
+use crate::tables::{Comment, NewPageLabel, PageLabel};
 
 pub const REACTIONS: [&str; 6] = ["👍", "❤️", "🎉", "😄", "🤔", "👀"];
 const MOST_LABELS: usize = 20;
@@ -98,14 +100,55 @@ pub fn reactions(given: &[(String, i64, bool)]) -> Vec<ReactionRow> {
     shown.collect()
 }
 
+fn check_reaction(emoji: &str) -> Result<()> {
+    if REACTIONS.contains(&emoji) {
+        return Ok(());
+    }
+    Err(refuse(
+        "Pick one of the reactions",
+        "Wähle eine der Reaktionen",
+    ))
+}
+
+pub fn react_to_comment(access: &Access, comment: Id, emoji: &str, on: bool) -> Result<()> {
+    let page = access
+        .page(Comment::get(comment)?.page, Role::View)?
+        .page
+        .id;
+    check_reaction(emoji)?;
+    let text = if on {
+        "INSERT INTO comment_reaction (comment, person, emoji) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
+    } else {
+        "DELETE FROM comment_reaction WHERE comment = $1 AND person = $2 AND emoji = $3"
+    };
+    statement(text)
+        .bind(comment)
+        .bind(access.me().to_owned())
+        .bind(emoji.to_owned())
+        .execute()?;
+    crate::live::text_changed(page)
+}
+
+pub fn on_comments(page: Id, me: &str) -> Result<BTreeMap<i64, Vec<ReactionRow>>> {
+    let rows: Vec<(Id, String, i64, bool)> = statement(
+        "SELECT r.comment, r.emoji, count(*), bool_or(r.person = $2)
+         FROM comment_reaction r JOIN comment c ON c.id = r.comment
+         WHERE c.page = $1 GROUP BY r.comment, r.emoji ORDER BY min(r.id) LIMIT 5000",
+    )
+    .bind(page)
+    .bind(me.to_owned())
+    .rows()?;
+    let mut all: BTreeMap<i64, Vec<ReactionRow>> = BTreeMap::new();
+    for (comment, emoji, count, mine) in rows {
+        let given = ReactionRow { emoji, count, mine };
+        all.entry(comment.get()).or_default().push(given);
+    }
+    Ok(all)
+}
+
 pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
     access.page(page, Role::View)?;
-    if !REACTIONS.contains(&emoji) {
-        return Err(refuse(
-            "Pick one of the reactions",
-            "Wähle eine der Reaktionen",
-        ));
-    }
+    check_reaction(emoji)?;
     let text = if on {
         "INSERT INTO reaction (page, person, emoji) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
     } else {
@@ -190,6 +233,7 @@ pub fn forget_person(person: &str) -> Result<()> {
         "DELETE FROM page_mark WHERE person = $1",
         "DELETE FROM space_mark WHERE person = $1",
         "DELETE FROM reaction WHERE person = $1",
+        "DELETE FROM comment_reaction WHERE person = $1",
         "DELETE FROM access_request WHERE person = $1",
         "DELETE FROM version_author WHERE person = $1",
         "UPDATE task SET person = NULL WHERE person = $1",

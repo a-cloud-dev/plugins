@@ -2,8 +2,9 @@ use acloud::db::statement;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use crate::access::Access;
+use crate::access::{Access, Role};
 use crate::document::{Extract, extract};
+use crate::language::refuse;
 use crate::names::{Names, PersonRef};
 use crate::tables::{
     NewPageLink, NewPageVersion, NewVersionAuthor, PageLink, PageVersion, VersionAuthor, WikiPage,
@@ -111,6 +112,30 @@ pub fn find(page: Id, number: i32) -> Result<PageVersion> {
         .filter(PageVersion::NUMBER.eq(number))
         .first()?
         .ok_or_else(Error::not_found)
+}
+
+pub fn near(page: Id, number: i32) -> Result<PageVersion> {
+    let found: Option<(i32,)> = statement(
+        "SELECT number FROM page_version WHERE page = $1
+         ORDER BY number > $2, abs(number - $2) LIMIT 1",
+    )
+    .bind(page)
+    .bind(number)
+    .one()?;
+    find(page, found.ok_or_else(Error::not_found)?.0)
+}
+
+pub fn delete(access: &Access, page: Id, number: i32) -> Result<()> {
+    let found = access.page(page, Role::Admin)?;
+    access.require_open_space(found.page.space, Role::Admin)?;
+    if found.page.published == Some(number) {
+        return Err(refuse(
+            "The current version stays. Restore another one first",
+            "Die aktuelle Version bleibt. Stelle zuerst eine andere wieder her",
+        ));
+    }
+    PageVersion::delete(find(page, number)?.id)?;
+    Ok(())
 }
 
 pub fn co_authors(page: Id, number: Option<i32>) -> Result<Vec<(i32, String)>> {

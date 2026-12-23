@@ -87,6 +87,8 @@ export const de: Record<keyof typeof en, string> = {
   'history.compare': "Mit der Version davor vergleichen",
   'history.compared': "Änderungen von Version {from} zu {to}",
   'history.current': "Aktuell",
+  'history.delete': "Diese Version löschen",
+  'history.delete.sure': "Version {number} löschen? Niemand kann sie danach ansehen oder zurückholen.",
   'history.empty': "Noch nicht veröffentlicht",
   'history.from': "Vergleichen mit",
   'history.imported': "Importiert",

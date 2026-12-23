@@ -73,6 +73,7 @@ export type Remark = {
   created_at: string
   edited: boolean
   mine: boolean
+  reactions: Reaction[]
 }
 
 export type Version = { number: number; title: string; author: Person; with: Person[]; created_at: string; summary: string; restored: number | null; imported: boolean }

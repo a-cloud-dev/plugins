@@ -208,6 +208,17 @@ pub struct Comment {
     pub edited_at: Option<Timestamp>,
 }
 
+#[derive(Table)]
+#[table(unique(comment, person, emoji))]
+pub struct CommentReaction {
+    pub id: Id,
+    #[references(Comment, on_delete = cascade)]
+    pub comment: Id,
+    #[index]
+    pub person: String,
+    pub emoji: String,
+}
+
 #[acloud::resource("view", "edit", "delete", "share")]
 #[derive(Table)]
 #[table(unique(page, kind))]

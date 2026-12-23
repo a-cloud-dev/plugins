@@ -159,3 +159,32 @@ fn a_tick_changes_the_page_but_makes_no_version_and_tells_nobody() {
     assert_eq!(content[0]["attrs"]["list"]["text"], "☐");
     assert_eq!(content[1]["content"][0]["attrs"]["list"]["text"], "☑");
 }
+
+#[test]
+fn an_old_version_is_deleted_by_an_admin_and_the_rest_still_compares() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "edit");
+    let page = wiki.page(space, None, "Plan", "one");
+    wiki.publish(page, "Plan", text("two"));
+    wiki.publish(page, "Plan", text("three"));
+    let path = format!("/pages/{page}");
+    let two = format!("{path}/versions/2");
+    assert_eq!(wiki.ben().delete(&two), Answer::Denied);
+    assert!(is_refused(
+        &wiki.ada().delete(&format!("{path}/versions/3"))
+    ));
+    let back = Answer::Redirect(format!("{path}/history"));
+    assert_eq!(wiki.delete(&two), back);
+    assert_eq!(wiki.delete(&two), Answer::NotFound);
+    let seen = wiki.props(&format!("{path}/history?from=2&to=3"));
+    let compared = (&seen["compared"]["from"], &seen["compared"]["to"]);
+    assert_eq!(compared, (&json!(1), &json!(3)));
+    assert_eq!(seen["versions"].as_array().map(Vec::len), Some(2));
+    assert_eq!(
+        wiki.get(&format!("{path}/history?show=2")),
+        Answer::NotFound
+    );
+    wiki.publish(page, "Plan", text("four"));
+    assert_eq!(wiki.props(&path)["page"]["version"], 4);
+}

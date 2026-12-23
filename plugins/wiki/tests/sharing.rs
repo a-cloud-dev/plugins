@@ -180,6 +180,33 @@ fn comments_are_changed_by_their_author_and_deleted_by_an_admin_too() {
 }
 
 #[test]
+fn whoever_reads_a_comment_can_react_to_it() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    wiki.grant("TEAM", "user", "2", "view");
+    let page = wiki.page(space, None, "Plan", "x");
+    let path = format!("/pages/{page}");
+    wiki.post(&format!("{path}/comments"), json!({"body": text("one")}));
+    let id = wiki.props(&path)["comments"][0]["id"].as_i64().unwrap();
+    let at = format!("/comments/{id}/reaction");
+    let like = |on: bool| json!({"emoji": "👍", "on": on});
+    assert_eq!(wiki.ada().put(&at, like(true)), Answer::Done);
+    assert_eq!(wiki.ben().put(&at, like(true)), Answer::Done);
+    assert_eq!(wiki.ben().put(&at, like(true)), Answer::Done);
+    let other = json!({"emoji": "x", "on": true});
+    assert!(is_refused(&wiki.ben().put(&at, other)));
+    assert_eq!(wiki.cleo().put(&at, like(true)), Answer::NotFound);
+    let seen = |wiki: &mut Wiki| wiki.props(&path)["comments"][0]["reactions"].clone();
+    let both = json!([{"emoji": "👍", "count": 2, "mine": true}]);
+    assert_eq!(seen(wiki.ben()), both);
+    assert_eq!(wiki.ben().put(&at, like(false)), Answer::Done);
+    let one = json!([{"emoji": "👍", "count": 1, "mine": false}]);
+    assert_eq!(seen(wiki.ben()), one);
+    wiki.ada().grant("TEAM", "user", "2", "none");
+    assert_eq!(wiki.ben().put(&at, like(true)), Answer::NotFound);
+}
+
+#[test]
 fn whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others() {
     let mut wiki = Wiki::start();
     let space = wiki.space("open", json!({"default_role": "view"}));

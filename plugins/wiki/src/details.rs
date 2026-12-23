@@ -8,8 +8,8 @@ use crate::views::{self, Comparison, ExportFiles, ExportSpace, History, ShownVer
 use crate::{attachments, diff, drafts, social, versions};
 
 fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
-    let old = versions::find(page, from)?;
-    let new = versions::find(page, to)?;
+    let old = versions::near(page, from)?;
+    let new = versions::near(page, to)?;
     let mut lines = diff::compare(
         std::slice::from_ref(&old.title),
         std::slice::from_ref(&new.title),
@@ -18,7 +18,11 @@ fn compared(page: Id, from: i32, to: i32) -> Result<Comparison> {
         &diff::lines(&old.doc),
         &diff::lines(&new.doc),
     ));
-    Ok(Comparison { from, to, lines })
+    Ok(Comparison {
+        from: old.number,
+        to: new.number,
+        lines,
+    })
 }
 
 pub fn history(

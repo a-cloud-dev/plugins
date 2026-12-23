@@ -5,6 +5,7 @@ import { passages } from '../shared/doc.ts'
 import { fill, when } from '../shared/format.ts'
 import { useMentions, withMentions, withoutMentions } from '../shared/people.ts'
 import { type PageInfo, type Remark } from '../shared/types.ts'
+import { Reactions } from './Reactions.tsx'
 import { Reader } from './Reader.tsx'
 
 type Panel = { page: PageInfo; doc: Doc | null; comments: Remark[]; cut: boolean; canComment: boolean; act: Act; onClose: () => void }
@@ -44,6 +45,9 @@ function One({ remark, page, act, canComment }: { remark: Remark; page: PageInfo
         {mine || page.role === 'admin' ? <IconButton icon="trash" label={t('comments.delete')} onPress={() => setAsking(true)} /> : null}
       </Row>
       {mine ? <Note label={t('comments.edit')} value={remark.body} onSend={(body) => act.run('put', path, { body })} /> : <Reader label={t('comments')} doc={remark.body} />}
+      <Row gap={1} wrap>
+        <Reactions path={path} reactions={remark.reactions} act={act} />
+      </Row>
       {asking ? <Confirm question={t('comments.sure')} action={t('comments.delete')} busy={act.busy} onConfirm={() => void act.run('delete', path)} onCancel={() => setAsking(false)} /> : null}
     </Stack>
   )

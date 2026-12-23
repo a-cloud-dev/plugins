@@ -331,7 +331,7 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
         let first = frame.tree.iter().filter(|node| node.parent.is_none());
         children.extend(first.filter(|node| node.id != id).take(MOST_FIRST).cloned());
     }
-    let remarks = Remarks::on(id)?;
+    let remarks = Remarks::on(id, access.me())?;
     let standing = standing::of(id, access.me())?;
     let with = versions::co_authors(id, page.published)?;
     let own = [Some(&page.owner), page.editor.as_ref()]

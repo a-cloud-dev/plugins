@@ -1,5 +1,5 @@
 {
-  "migration": 9,
+  "migration": 10,
   "floor": 5,
   "tables": [
     {
@@ -201,6 +201,43 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "comment_reaction",
+      "columns": [
+        {
+          "name": "comment",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "comment",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "emoji",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "comment",
+          "person",
+          "emoji"
+        ]
       ]
     },
     {

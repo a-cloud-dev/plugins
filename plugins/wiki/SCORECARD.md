@@ -54,7 +54,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 
 | Weight | Function of Confluence | Help | Ours | Proof, or what is missing |
 | --- | --- | --- | --- | --- |
-| 2 | List of versions, look at one | a | equal | run 9. Deleting a single version is missing |
+| 2 | List of versions, look at one | a | equal | run 9. An administrator of the space can delete an old version: `an_old_version_is_deleted_by_an_admin_and_the_rest_still_compares` |
 | 2 | Compare two versions | a | equal | word by word, `a_changed_paragraph_shows_its_changed_words`, `page/changes.test.ts`. Formatting and pictures are not compared |
 | 2 | Restore a version as a new one | a | equal | run 9, `restoring_a_version_publishes_it_again` |
 | 2 | See what changed since the last visit | – | **better** | a mark on the page and on the overview leads straight to the comparison. No page of the help that was read has it. `a_page_says_when_others_changed_it_since_the_last_visit` |
@@ -70,7 +70,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Changes of others appear by themselves | a | equal | run "live": comment, version, title in the tree and label after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Text appears when it is published, there while it is typed |
 | 2 | Watch a page or a space | j | equal | one key, `w`, as there |
 | 2 | Labels | l | equal | run 6 |
-| 2 | Reactions | o | equal | six kinds, on pages. On comments they are missing |
+| 2 | Reactions | o | equal | six kinds, on pages and on comments, for everyone who may read them: `whoever_reads_a_comment_can_react_to_it` |
 | 2 | Attachments | b | equal | run "attach". Dropping a file beside the text: CR 6 |
 | 1 | Reading time | u | equal | from two minutes on, `page/page.test.ts` |
 | 1 | Who has seen a page, and how often | u | **missing on purpose** | it watches colleagues while they read. There it needs a paid plan |
