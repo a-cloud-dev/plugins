@@ -14,7 +14,7 @@ use crate::names::{Names, PersonRef};
 use crate::tables::{Attachment, NewAttachment};
 
 pub const MOST_BYTES: u64 = 250 * 1024 * 1024;
-const MOST_PER_PAGE: i64 = 200;
+const MOST_PER_PAGE: usize = 200;
 const MOST_RELEASED: usize = 500;
 pub const COVER_PREFIX: &str = "attachment:";
 const PICTURES: [&str; 4] = ["image/png", "image/jpeg", "image/gif", "image/webp"];
@@ -84,6 +84,7 @@ pub fn is_real_picture(file: &Blob) -> Result<bool> {
 pub fn of(page: Id) -> Result<Vec<Attachment>> {
     Attachment::query()
         .filter(Attachment::PAGE.eq(page))
+        .filter(Attachment::DELETED_AT.is_null())
         .order_by(Attachment::ID)
         .all()
 }
@@ -129,17 +130,19 @@ pub fn fits(file: &Blob) -> Result<()> {
     Ok(())
 }
 
-pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
-    fits(file)?;
-    let count = Attachment::query()
-        .filter(Attachment::PAGE.eq(page))
-        .count()?;
-    if count >= MOST_PER_PAGE {
+pub fn require_room(held: usize) -> Result<()> {
+    if held >= MOST_PER_PAGE {
         return Err(refuse(
             "This page already has 200 attachments",
             "An dieser Seite hängen schon 200 Dateien",
         ));
     }
+    Ok(())
+}
+
+pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
+    fits(file)?;
+    require_room(of(page)?.len())?;
     let media_type = true_type(file)?;
     file.keep()?;
     let name = clean_name(&file.name);
@@ -153,6 +156,7 @@ pub fn keep(page: Id, person: &str, file: &Blob) -> Result<Attachment> {
         blob: file.id.clone(),
         created_at: Timestamp::now(),
         newest: None,
+        deleted_at: None,
     })
 }
 
@@ -207,6 +211,7 @@ pub fn take(access: &Access, page: Id, files: &[Blob]) -> Result<()> {
 pub fn elsewhere(access: &Access, blob: &str) -> Result<Option<Attachment>> {
     let found = Attachment::query()
         .filter(Attachment::BLOB.eq(blob.to_owned()))
+        .filter(Attachment::DELETED_AT.is_null())
         .all()?;
     let mut seen = found.into_iter();
     Ok(seen.find(|one| access.page(one.page, Role::View).is_ok()))
@@ -243,6 +248,7 @@ pub fn copy_one(from: &Attachment, page: Id) -> Result<Attachment> {
         blob: from.blob.clone(),
         created_at: from.created_at,
         newest: None,
+        deleted_at: None,
     })
 }
 
@@ -265,24 +271,6 @@ pub fn copy_all(from: Id, to: Id, cover: &str) -> Result<String> {
         }
     }
     Ok(new_cover)
-}
-
-pub fn delete(access: &Access, id: Id) -> Result<Id> {
-    let found = Attachment::get(id)?;
-    let page = access.editable(found.page)?.page;
-    let gone: Vec<(String,)> = statement(
-        "DELETE FROM attachment WHERE page = $1 AND (id = $2 OR newest = $2) RETURNING blob",
-    )
-    .bind(page.id)
-    .bind(id)
-    .rows()?;
-    release_if_unused(gone.into_iter().map(|(blob,)| blob).collect())?;
-    statement("UPDATE wiki_page SET cover = '' WHERE id = $1 AND cover = $2")
-        .bind(page.id)
-        .bind(format!("{COVER_PREFIX}{id}"))
-        .execute()?;
-    crate::live::text_changed(page.id)?;
-    Ok(page.id)
 }
 
 pub fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {

@@ -182,8 +182,9 @@ fn pack_one(
         return Ok(Some(0));
     };
     let page = found.page;
-    let doc = content::published_doc(&page)?.unwrap_or_default();
     let mut held = attachments::of(page.id)?;
+    let doc = content::published_doc(&page)?.unwrap_or_default();
+    let doc = crate::embed::newest(&held, doc);
     let shown = crate::document::extract(&doc).uploads;
     held.retain(|one| one.newest.is_none() || shown.contains(&one.blob));
     let begun = held.get(item.progress.packed);

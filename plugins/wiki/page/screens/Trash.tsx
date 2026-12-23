@@ -1,49 +1,69 @@
-import { AppHeader, Empty, List, ListItem, Section, useState, useT } from '@a-cloud/ui'
+import { AppHeader, Empty, ListItem, Section, useState, useT } from '@a-cloud/ui'
 import { useAct } from '../shared/act.ts'
+import { AskList, type RowElement } from '../shared/AskList.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
-import { fill, named, when } from '../shared/format.ts'
+import { fill, named, size, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import type { FrameData } from '../shared/types.ts'
 
 type Removed = { id: number; title: string; emoji: string; state: string; state_at: string; below: number }
-export type TrashData = { frame: FrameData; trashed: Removed[]; archived: Removed[] }
+type RemovedFile = { id: number; name: string; size: number; page: number; title: string; older: number; deleted_at: string }
+export type TrashData = { frame: FrameData; trashed: Removed[]; archived: Removed[]; files: RemovedFile[] }
 
-export function Trash({ frame, trashed, archived }: TrashData) {
+export function Trash({ frame, trashed, archived, files }: TrashData) {
   const t = useT()
   const act = useAct()
-  const [doomed, setDoomed] = useState<number | null>(null)
+  const [doomed, setDoomed] = useState<{ path: string; question: string } | null>(null)
   const choose = (page: Removed, action: string) => {
     if (action === 'restore') void act.run('put', `/pages/${page.id}/state`, { state: 'current' }, t('trash.restored'))
-    else setDoomed(page.id)
+    else setDoomed({ path: `/pages/${page.id}`, question: fill(t('trash.sure'), { title: page.title || t('untitled') }) })
   }
-  const purge = (page: Removed) => void act.run('delete', `/pages/${page.id}`, undefined, t('trash.purged')).then(() => setDoomed(null))
-  const target = trashed.find((page) => page.id === doomed)
+  const purge = (path: string) => void act.run('delete', path, undefined, t('trash.purged')).then(() => setDoomed(null))
+  const chooseFile = (file: RemovedFile, action: string) => {
+    if (action === 'restore') void act.run('put', `/attachments/${file.id}/restore`, undefined, t('trash.restored'))
+    else setDoomed({ path: `/attachments/${file.id}/purge`, question: fill(t('trash.sure.file'), { title: file.name }) })
+  }
   const rows = (pages: Removed[]) =>
     pages.map((page) => (
       <ListItem
-        key={page.id}
+        key={`/pages/${page.id}`}
         title={named(page.emoji, page.title || t('untitled'))}
         description={page.below > 0 ? fill(t('trash.below'), { n: page.below }) : undefined}
         meta={when(t, page.state_at)}
         to={`/pages/${page.id}`}
-        actions={[{ id: 'restore', icon: 'open', label: t('trash.restore') }, ...(page.state === 'trashed' ? [{ id: 'purge', icon: 'trash' as const, label: t('trash.purge'), danger: true }] : [])]}
+        actions={[{ id: 'restore', icon: 'clock', label: t('trash.restore') }, ...(page.state === 'trashed' ? [{ id: 'purge', icon: 'trash' as const, label: t('trash.purge'), danger: true }] : [])]}
         onAction={(action) => choose(page, action)}
       />
     ))
+  const fileRows = files.map((file) => (
+    <ListItem
+      key={`/attachments/${file.id}/purge`}
+      title={file.name}
+      description={[file.title || t('untitled'), size(t, file.size), ...(file.older > 0 ? [fill(t('attach.versions'), { n: file.older })] : [])].join(' · ')}
+      meta={when(t, file.deleted_at)}
+      leading={[{ kind: 'icon', icon: 'paperclip', label: t('attach') }]}
+      to={`/pages/${file.page}`}
+      actions={[
+        { id: 'restore', icon: 'clock', label: t('trash.restore') },
+        { id: 'purge', icon: 'trash', label: t('trash.purge'), danger: true },
+      ]}
+      onAction={(action) => chooseFile(file, action)}
+    />
+  ))
+  const asked = doomed ? <Confirm question={doomed.question} action={t('trash.purge')} busy={act.busy} onConfirm={() => purge(doomed.path)} onCancel={() => setDoomed(null)} /> : null
+  const list = (shown: RowElement[]) => <AskList rows={shown} at={doomed?.path ?? null} question={asked} />
   return (
     <Frame title={t('space.trash')} frame={frame} at="trash" act={act}>
       <AppHeader title={t('space.trash')} />
-      {trashed.length + archived.length === 0 ? <Empty icon="trash" title={t('trash.empty')} body={t('trash.empty.body')} /> : null}
-      {target ? <Confirm question={fill(t('trash.sure'), { title: target.title || t('untitled') })} action={t('trash.purge')} busy={act.busy} onConfirm={() => purge(target)} onCancel={() => setDoomed(null)} /> : null}
+      {trashed.length + archived.length + files.length === 0 ? <Empty icon="trash" title={t('trash.empty')} body={t('trash.empty.body')} /> : null}
       {trashed.length > 0 ? (
-        <Section title={t('trash.trashed')}>
-          <List>{rows(trashed)}</List>
-        </Section>
+        <Section title={t('trash.trashed')}>{list(rows(trashed))}</Section>
+      ) : null}
+      {files.length > 0 ? (
+        <Section title={t('trash.files')}>{list(fileRows)}</Section>
       ) : null}
       {archived.length > 0 ? (
-        <Section title={t('trash.archived')}>
-          <List>{rows(archived)}</List>
-        </Section>
+        <Section title={t('trash.archived')}>{list(rows(archived))}</Section>
       ) : null}
     </Frame>
   )

@@ -49,13 +49,13 @@ const FILES: &str = crate::visible_with!(
     ", term AS MATERIALIZED (SELECT value, left(value, 1) AS first FROM jsonb_array_elements_text($10::jsonb) LIMIT 6),
       matched AS MATERIALIZED (
           SELECT one.id, bool_or(one.inside) AS inside FROM (
-              SELECT a.id, term.value, FALSE AS inside FROM term JOIN attachment a ON a.newest IS NULL AND strpos(lower(a.name), term.value) > 0
+              SELECT a.id, term.value, FALSE AS inside FROM term JOIN attachment a ON a.newest IS NULL AND a.deleted_at IS NULL AND strpos(lower(a.name), term.value) > 0
               UNION ALL
               SELECT a.id, w.value, TRUE FROM (
                   SELECT f.blob, term.value FROM term CROSS JOIN LATERAL (
                       SELECT blob FROM file_words
                       WHERE letter = term.first AND strpos(words, ' ' || term.value) > 0 OFFSET 0) f) w
-              JOIN attachment a ON a.newest IS NULL AND a.blob = w.blob) one
+              JOIN attachment a ON a.newest IS NULL AND a.deleted_at IS NULL AND a.blob = w.blob) one
           GROUP BY one.id HAVING count(DISTINCT one.value) = jsonb_array_length($10::jsonb)),
       hit AS MATERIALIZED (
           SELECT o.id, p.id AS page, p.title, p.emoji, s.name AS space, o.name, o.blob, o.owner, o.created_at

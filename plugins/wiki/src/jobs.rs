@@ -171,7 +171,7 @@ pub mod work {
         loop {
             let pages = removal::expired()?;
             if pages.is_empty() {
-                return Ok(());
+                return crate::discards::forget_old();
             }
             removal::erase(&pages)?;
             acloud::db::save()?;

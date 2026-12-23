@@ -22,8 +22,8 @@ mod handlers {
     use crate::tasks::{self, TaskFilter};
     use crate::templates;
     use crate::{
-        asking, attachments, blog, details, feed, moves, pages, planned, removal, search, tree,
-        versions, views,
+        asking, attachments, blog, details, discards, feed, moves, pages, planned, removal, search,
+        tree, versions, views,
     };
 
     fn to_page(id: Id) -> Result<Answer> {
@@ -165,6 +165,7 @@ mod handlers {
         show(&views::Trash {
             trashed: removal::list(&access, space.id, "trashed")?,
             archived: removal::list(&access, space.id, "archived")?,
+            files: discards::list(&access, space.id)?,
             frame: Frame::in_space(&access, &space)?,
         })
     }
@@ -294,7 +295,19 @@ mod handlers {
 
     #[delete("/attachments/{id}")]
     fn delete_attachment(id: Id) -> Result<Answer> {
-        attachments::delete(&Access::load()?, id)?;
+        discards::discard(&Access::load()?, id)?;
+        Ok(done())
+    }
+
+    #[put("/attachments/{id}/restore")]
+    fn restore_attachment(id: Id) -> Result<Answer> {
+        discards::restore(&Access::load()?, id)?;
+        Ok(done())
+    }
+
+    #[delete("/attachments/{id}/purge")]
+    fn purge_attachment(id: Id) -> Result<Answer> {
+        discards::purge(&Access::load()?, id)?;
         Ok(done())
     }
 

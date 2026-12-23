@@ -30,6 +30,7 @@ impl TemplateFile {
     fn lent(self) -> Attachment {
         Attachment {
             newest: None,
+            deleted_at: None,
             id: self.id,
             page: self.template,
             owner: self.owner,

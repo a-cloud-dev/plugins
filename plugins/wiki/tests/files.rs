@@ -1,5 +1,7 @@
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
 
 use crate::archives::{fetch, unzipped};
 use crate::kit::Wiki;
@@ -101,4 +103,105 @@ fn a_cover_shows_the_newest_version_and_pasted_pictures_stay_apart() {
     wiki.publish(page, "Plan", doc);
     let shown = files(&mut wiki, page);
     assert_eq!(shown.as_array().map(Vec::len), Some(3), "{shown}");
+}
+
+#[test]
+fn a_deleted_file_waits_in_the_trash_and_comes_back() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "comment"}));
+    let page = wiki.page(space, None, "Plan", "x");
+    put(&mut wiki, page, "pier.txt", "text/plain", b"berth one");
+    put(&mut wiki, page, "pier.txt", "text/plain", b"berth two!");
+    let id = files(&mut wiki, page)[0]["id"].clone();
+    let path = format!("/attachments/{id}");
+    let refused = wiki.delete(&format!("{path}/purge"));
+    assert_eq!(refused, Answer::NotFound);
+    assert_eq!(wiki.delete(&path), Answer::Done);
+    assert_eq!(files(&mut wiki, page), json!([]));
+    assert!(wiki.found("q=pier").is_empty());
+    let shown = wiki.props("/spaces/TEAM/trash")["files"].clone();
+    assert_eq!(shown.as_array().map(Vec::len), Some(1));
+    assert_eq!(
+        (&shown[0]["name"], &shown[0]["older"]),
+        (&json!("pier.txt"), &json!(1))
+    );
+
+    put(&mut wiki, page, "pier.txt", "text/plain", b"berth three");
+    let restore = format!("{path}/restore");
+    assert_eq!(wiki.ben().put(&restore, json!({})), Answer::Denied);
+    assert_eq!(wiki.ada().put(&restore, json!({})), Answer::Done);
+    let back = files(&mut wiki, page);
+    assert_eq!(back.as_array().map(Vec::len), Some(1));
+    assert_eq!(back[0]["size"], 11);
+    assert_eq!(back[0]["older"].as_array().map(Vec::len), Some(2));
+}
+
+#[test]
+fn a_picture_in_the_text_follows_the_newest_version_of_its_file() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let old = wiki.app.stand_ins().attach("quay.png", "image/png", PNG);
+    let doc = json!({"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "image", "attrs": {"src": format!("upload:{}", old.id), "width": 100, "height": 50}}]}]});
+    wiki.publish(page, "Plan", doc);
+    let newer = [PNG, b"newer"].concat();
+    let new = put(&mut wiki, page, "quay.png", "image/png", &newer);
+    let shown = wiki.props(&format!("/pages/{page}"));
+    let source = &shown["doc"]["content"][0]["content"][0]["attrs"]["src"];
+    assert_eq!(source, &json!(format!("upload:{new}")));
+    let Answer::Page(export) = wiki.get(&format!("/pages/{page}/export")) else {
+        panic!("an export is shown");
+    };
+    let html = export.files.iter().find(|file| file.key == "html");
+    let blob = crate::kit::stored(html.expect("the web page"));
+    let held = wiki.app.stand_ins();
+    let text = String::from_utf8(held.blob(&blob).expect("stored").0.to_vec()).expect("text");
+    assert!(text.contains(&STANDARD.encode(&newer)), "{text}");
+    drop(held);
+    let id = shown["attachments"][0]["id"].clone();
+    wiki.delete(&format!("/attachments/{id}"));
+    wiki.put(&format!("/attachments/{id}/restore"), json!({}));
+    let shown = wiki.props(&format!("/pages/{page}"));
+    let source = &shown["doc"]["content"][0]["content"][0]["attrs"]["src"];
+    assert_eq!(source, &json!(format!("upload:{new}")));
+}
+
+#[test]
+fn files_leave_the_trash_after_thirty_days() -> acloud::Result<()> {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let old = put(&mut wiki, page, "old.txt", "text/plain", b"berth one");
+    let new = put(&mut wiki, page, "young.txt", "text/plain", b"berth two");
+    let shown = files(&mut wiki, page);
+    for one in shown.as_array().into_iter().flatten() {
+        wiki.delete(&format!("/attachments/{}", one["id"]));
+    }
+    wiki.app.run(|| {
+        acloud::db::statement(
+            "UPDATE attachment SET deleted_at = deleted_at - interval '31 days' WHERE name = 'old.txt'",
+        )
+        .execute()
+    })?;
+    wiki.app.run_job("empty_trash", "")?;
+    let left = wiki.props("/spaces/TEAM/trash")["files"].clone();
+    assert_eq!(left.as_array().map(Vec::len), Some(1));
+    assert_eq!(left[0]["name"], "young.txt");
+    assert!(!is_kept(&mut wiki, &old) && is_kept(&mut wiki, &new));
+    Ok(())
+}
+
+#[test]
+fn a_file_deleted_for_good_takes_its_versions_along() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let first = put(&mut wiki, page, "pier.txt", "text/plain", b"berth one");
+    let second = put(&mut wiki, page, "pier.txt", "text/plain", b"berth two");
+    let path = format!("/attachments/{}", files(&mut wiki, page)[0]["id"]);
+    wiki.delete(&path);
+    assert!(is_kept(&mut wiki, &first) && is_kept(&mut wiki, &second));
+    assert_eq!(wiki.delete(&format!("{path}/purge")), Answer::Done);
+    assert!(!is_kept(&mut wiki, &first) && !is_kept(&mut wiki, &second));
+    assert_eq!(wiki.props("/spaces/TEAM/trash")["files"], json!([]));
 }

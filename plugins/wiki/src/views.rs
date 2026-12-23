@@ -172,6 +172,7 @@ pub struct Trash {
     pub frame: Frame,
     pub trashed: Vec<Removed>,
     pub archived: Vec<Removed>,
+    pub files: Vec<crate::discards::RemovedFile>,
 }
 
 #[acloud::view]
@@ -330,7 +331,7 @@ pub fn page(access: &Access, id: Id, comments: bool) -> Result<Answer> {
     let names = Names::of(remarks.people().chain(own))?;
     social::record_visit(id, access.me())?;
     let banner = banner_of(&frame, &page)?;
-    let doc = content::shown_doc(access, &page)?;
+    let doc = crate::embed::newest(&held, content::shown_doc(access, &page)?);
     let answer = show(&WikiPageView {
         banner: banner.is_some(),
         home: home_of(access, &frame, id)?,

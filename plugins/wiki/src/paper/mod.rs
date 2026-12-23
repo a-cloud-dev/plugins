@@ -125,6 +125,7 @@ impl Paper {
 
     pub fn add(&mut self, at: usize, page: Id, title: &str, doc: &Value) -> Result<()> {
         self.held = attachments::of(page)?;
+        let doc = &crate::embed::newest(&self.held, doc.clone());
         self.contents.clear();
         headings(doc, &mut self.contents);
         self.first_mark = self.marks + 1;

@@ -207,7 +207,7 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
                        AND (titled OR NOT $12) OFFSET 0) w
                  UNION ALL
                  SELECT a.page, FALSE, term.value
-                 FROM term JOIN attachment a ON a.newest IS NULL AND strpos(lower(a.name), term.value) > 0 WHERE NOT $12) one
+                 FROM term JOIN attachment a ON a.newest IS NULL AND a.deleted_at IS NULL AND strpos(lower(a.name), term.value) > 0 WHERE NOT $12) one
              GROUP BY one.page HAVING count(DISTINCT one.value) = jsonb_array_length($11::jsonb)),
          hit AS MATERIALIZED (
              SELECT p.id, p.title, p.emoji, p.space, p.editor, p.edited_at,
@@ -221,7 +221,7 @@ fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Ro
          SELECT h.id, h.title, h.emoji, s.name,
              CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 0 OR h.rank > 0 THEN NULL
                  ELSE (SELECT a.name FROM attachment a
-                       WHERE a.page = h.id AND a.newest IS NULL AND strpos(lower(a.name), $11::jsonb ->> 0) > 0 LIMIT 1) END,
+                       WHERE a.page = h.id AND a.newest IS NULL AND a.deleted_at IS NULL AND strpos(lower(a.name), $11::jsonb ->> 0) > 0 LIMIT 1) END,
              CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 61 THEN '…' ELSE '' END ||
                  substr(t.body, greatest(strpos(lower(t.body), $11::jsonb ->> 0) - 60, 1), 220),
              h.editor, h.edited_at, h.rank

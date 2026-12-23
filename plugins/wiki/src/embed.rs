@@ -1,12 +1,14 @@
+use std::collections::BTreeMap;
+
 use acloud::blobs;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
 use base64::Engine;
 use base64::engine::general_purpose::STANDARD;
 
-use crate::attachments;
 use crate::document::UPLOAD;
 use crate::tables::Attachment;
+use crate::{attachments, pixels};
 
 const MOST_BYTES: i64 = 8 * 1024 * 1024;
 
@@ -47,8 +49,41 @@ fn walk(node: &mut Value, held: &[Attachment], budget: &mut Budget) -> Result<()
     Ok(())
 }
 
+fn follow(node: &mut Value, newer: &BTreeMap<String, &Attachment>) {
+    if node["type"] == "image" {
+        let source = node["attrs"]["src"].as_str().unwrap_or_default();
+        let blob = source.strip_prefix(UPLOAD).unwrap_or_default();
+        if let Some(now) = newer.get(blob) {
+            let told = node["attrs"]["width"].as_f64();
+            node["attrs"]["src"] = json!(format!("{UPLOAD}{}", now.blob));
+            let size = blobs::get(&now.blob).ok().as_ref().and_then(pixels::of);
+            if let (Some(told), Some((width, height))) = (told, size) {
+                let height = told * f64::from(height) / f64::from(width.max(1));
+                node["attrs"]["height"] = json!(height.round());
+            }
+        }
+    }
+    if let Some(children) = node.get_mut("content").and_then(Value::as_array_mut) {
+        children.iter_mut().for_each(|child| follow(child, newer));
+    }
+}
+
+pub fn newest(held: &[Attachment], mut doc: Value) -> Value {
+    let now: BTreeMap<Id, &Attachment> = held.iter().map(|one| (one.id, one)).collect();
+    let newer: BTreeMap<String, &Attachment> = held
+        .iter()
+        .filter_map(|one| Some((one.blob.clone(), *now.get(&one.newest?)?)))
+        .filter(|(_, one)| attachments::is_picture(&one.media_type))
+        .collect();
+    if !newer.is_empty() {
+        follow(&mut doc, &newer);
+    }
+    doc
+}
+
 pub fn drawn(held: &[Attachment], mut doc: Value, budget: &mut Budget) -> Result<Value> {
     if doc.is_object() {
+        doc = newest(held, doc);
         walk(&mut doc, held, budget)?;
     }
     Ok(doc)

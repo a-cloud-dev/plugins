@@ -12,6 +12,7 @@ mod covers;
 mod details;
 mod diff;
 mod digest;
+mod discards;
 mod document;
 mod drafts;
 mod editing;

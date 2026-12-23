@@ -2,6 +2,7 @@ import { AppHeader, Button, Callout, Diff, Empty, List, ListItem, Row, Section, 
 import { changes } from '../shared/changes.ts'
 import { Reader } from '../page/Reader.tsx'
 import { useAct } from '../shared/act.ts'
+import { AskList, type Question } from '../shared/AskList.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
@@ -75,15 +76,17 @@ function Shown({ shown }: { shown: NonNullable<HistoryData['shown']> }) {
 
 const before = (versions: Version[], number: number): number | undefined => versions.find((one) => one.number < number)?.number
 
-type VersionsProps = { id: number; role: Role; current: number; versions: Version[]; shown?: number; onChoose: (number: number, action: string) => void }
+type VersionsProps = { id: number; role: Role; current: number; versions: Version[]; shown?: number; at: number | null; question: Question; onChoose: (number: number, action: string) => void }
 
-function Versions({ id, role, current, versions, shown, onChoose }: VersionsProps) {
+function Versions({ id, role, current, versions, shown, at, question, onChoose }: VersionsProps) {
   const t = useT()
   const describe = (one: Version) => [moment(t, one.created_at), one.imported ? t('history.imported') : one.restored === null ? one.summary : fill(t('history.restored'), { number: one.restored })].filter(Boolean).join(' · ')
   return (
     <Section title={t('history.versions')}>
-      <List label={t('history.versions')}>
-      {versions.map((one) => (
+      <AskList
+        at={at === null ? null : String(at)}
+        question={question}
+        rows={versions.map((one) => (
         <ListItem
           key={one.number}
           title={fill(t('history.version'), { number: one.number })}
@@ -100,7 +103,7 @@ function Versions({ id, role, current, versions, shown, onChoose }: VersionsProp
           onAction={(action) => onChoose(one.number, action)}
         />
       ))}
-      </List>
+      />
     </Section>
   )
 }
@@ -109,17 +112,21 @@ export function History({ frame, id, title, role, current, versions, discarded, 
   const t = useT()
   const act = useAct()
   const visit = useVisit()
-  const [restoring, setRestoring] = useState<number | null>(null)
-  const [deleting, setDeleting] = useState<number | null>(null)
+  const [asked, setAsked] = useState<{ number: number; what: 'restore' | 'delete' } | null>(null)
   const go = (query: string) => void visit('get', `/pages/${id}/history?${query}`)
   const options = versions.map((one) => ({ value: String(one.number), label: fill(t('history.version'), { number: one.number }) }))
   const from = String(compared?.from ?? before(versions, current) ?? current)
   const to = String(compared?.to ?? current)
   const choose = (number: number, action: string) => {
     if (action === 'compare') go(`from=${before(versions, number) ?? number}&to=${number}`)
-    else if (action === 'delete') setDeleting(number)
-    else setRestoring(number)
+    else setAsked({ number, what: action === 'delete' ? 'delete' : 'restore' })
   }
+  const agree = async ({ number, what }: NonNullable<typeof asked>) => {
+    const path = `/pages/${id}/versions/${number}`
+    if (what === 'restore') await act.run('post', `${path}/restore`)
+    else if (await act.run('delete', path)) setAsked(null)
+  }
+  const question = asked ? <Confirm question={fill(t(`history.${asked.what}.sure`), { number: asked.number })} action={t(`history.${asked.what}`)} busy={act.busy} harmless={asked.what === 'restore'} onConfirm={() => void agree(asked)} onCancel={() => setAsked(null)} /> : null
   return (
     <Frame title={fill(t('history.title'), { title })} frame={frame} at="page" act={act}>
       <AppHeader title={fill(t('history.title'), { title })}>
@@ -142,16 +149,10 @@ export function History({ frame, id, title, role, current, versions, discarded, 
           <Select label={t('history.with')} compact value={to} options={options} onChange={(value) => go(`from=${from}&to=${value}`)} />
         </Row>
       ) : null}
-      {restoring === null ? null : (
-        <Confirm question={fill(t('history.restore.sure'), { number: restoring })} action={t('history.restore')} busy={act.busy} onConfirm={() => void act.run('post', `/pages/${id}/versions/${restoring}/restore`)} onCancel={() => setRestoring(null)} />
-      )}
-      {deleting === null ? null : (
-        <Confirm question={fill(t('history.delete.sure'), { number: deleting })} action={t('history.delete')} busy={act.busy} onConfirm={() => void act.run('delete', `/pages/${id}/versions/${deleting}`).then((done) => done && setDeleting(null))} onCancel={() => setDeleting(null)} />
-      )}
       <Stack gap={4} aside={compared !== null || shown !== null}>
         {compared ? <Compared compared={compared} /> : null}
         {shown ? <Shown shown={shown} /> : null}
-        <Versions id={id} role={role} current={current} versions={versions} shown={shown?.number} onChoose={choose} />
+        <Versions id={id} role={role} current={current} versions={versions} shown={shown?.number} at={asked?.number ?? null} question={question} onChoose={choose} />
       </Stack>
     </Frame>
   )
