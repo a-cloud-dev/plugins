@@ -35,7 +35,7 @@ function One({ remark, page, act, canComment }: { remark: Remark; page: PageInfo
         {mine || page.role === 'admin' ? <IconButton icon="trash" label={t('comments.delete')} onPress={() => setAsking(true)} /> : null}
       </Row>
       {mine ? <Note label={t('comments.edit')} value={remark.body} onSend={(body) => act.run('put', path, { body })} /> : <Reader label={t('comments')} doc={remark.body} />}
-      {asking ? <Confirm question={t('comments.sure')} action={t('comments.delete')} busy={act.busy} onConfirm={() => void act.run('delete', path, undefined, t('comments.deleted'))} onCancel={() => setAsking(false)} /> : null}
+      {asking ? <Confirm question={t('comments.sure')} action={t('comments.delete')} busy={act.busy} onConfirm={() => void act.run('delete', path)} onCancel={() => setAsking(false)} /> : null}
     </Stack>
   )
 }

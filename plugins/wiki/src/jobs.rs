@@ -26,7 +26,15 @@ pub mod work {
 
     #[job]
     fn index_pages(input: PageWork) -> Result<()> {
-        index::write(&input.pages)
+        let at = input.pages.len().min(index::IN_ONE_JOB);
+        let (now, later) = input.pages.split_at(at);
+        now.chunks(index::AT_ONCE).try_for_each(index::write)?;
+        if later.is_empty() {
+            return Ok(());
+        }
+        INDEX_PAGES.enqueue(&PageWork {
+            pages: later.to_vec(),
+        })
     }
 
     #[job]

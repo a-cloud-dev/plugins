@@ -12,17 +12,14 @@ const FAMILIES: Record<string, string[]> = {
   'access.': ['none', 'view', 'comment', 'edit'],
   'cover.': ['none', 'sky', 'mint', 'sand', 'rose', 'plum', 'night', 'forest', 'stone'],
   'edit.': ['saved', 'saving', 'unsaved', 'failed', 'fresh'],
-  'panel.': ['info', 'note', 'warning', 'success'],
   'people.': ['user', 'group'],
-  'page.': ['trashed', 'archived'],
+  'page.': ['move', 'copy'],
   'page.is.': ['trashed', 'archived'],
-  'page.star.': ['on', 'off'],
   'page.watch.': ['on', 'off'],
   'restrict.': ['view', 'edit', 'viewHint', 'editHint'],
   'restrict.everyone.': ['view', 'edit'],
   'restrict.inherited.': ['view', 'edit'],
   'role.': ['view', 'comment', 'edit', 'admin'],
-  'space.': ['star.on', 'star.off', 'watch.on', 'watch.off'],
   'starter.': ['blank', 'knowledge', 'project', 'team'],
 }
 

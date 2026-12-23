@@ -37,15 +37,15 @@ export function Header({ page, frame, act, wide, comments, onWide, onTool, onCom
   const edit = () => void visit('get', `${path}/edit`)
   const mark = (name: 'star' | 'watch') => {
     const on = name === 'star' ? !page.starred : !page.watching
-    void act.run('put', `${path}/marks/${name}`, { on }, t(`page.${name}.${on ? 'on' : 'off'}`))
+    void act.run('put', `${path}/marks/${name}`, { on }, name === 'watch' ? t(`page.watch.${on ? 'on' : 'off'}`) : '')
   }
   const choose = (id: string) => {
     if (id === 'history' || id === 'export') void visit('get', `${path}/${id}`)
     else if (id === 'watch') mark('watch')
     else if (id === 'wide') onWide()
     else if (id === 'home') void act.run('put', `${path}/home`, {}, t('page.home.done'))
-    else if (id === 'trash') void act.run('put', `${path}/state`, { state: 'trashed' }, t('page.trashed'))
-    else if (id === 'archive') void act.run('put', `${path}/state`, { state: 'archived' }, t('page.archived'))
+    else if (id === 'trash') void act.run('put', `${path}/state`, { state: 'trashed' })
+    else if (id === 'archive') void act.run('put', `${path}/state`, { state: 'archived' })
     else if (id === 'move' || id === 'copy' || id === 'restrict' || id === 'template' || id === 'look' || id === 'attach') onTool(id)
   }
   return (
@@ -68,7 +68,7 @@ export function Header({ page, frame, act, wide, comments, onWide, onTool, onCom
 export function Gone({ page, act }: { page: PageInfo; act: Act }) {
   const t = useT()
   if (page.state === 'current') return null
-  const restore = () => void act.run('put', `/pages/${page.id}/state`, { state: 'current' }, t('trash.restored'))
+  const restore = () => void act.run('put', `/pages/${page.id}/state`, { state: 'current' })
   return (
     <Callout tone="warning" title={t(`page.is.${page.state}`)}>
       {reaches(page.role, 'edit') ? <Button onPress={restore}>{t('trash.restore')}</Button> : null}

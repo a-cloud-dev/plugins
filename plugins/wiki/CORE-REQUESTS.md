@@ -18,9 +18,9 @@ Each entry says what is missing, what a user notices today, and the interface th
 
 `RichText` in `@a-cloud/ui`.
 
+- **A tone for success** in `Callout`; it has information, warning and danger only.
 - **One look for reading and writing.** The reading mode has a smaller schema than the live editor: panel, expandable part, contents, code, mention, status and due date make the whole document blank. The plugin splits documents and draws these parts with elements of the library. Wanted: `RichText` without `onChange` shows everything the live editor can write, with the same spacing, table header and code style.
 - **Uploaded pictures in tables and panels** in reading mode.
-- **`placeholder` and `autofocus`** for the live editor, or an element for a large title. A new page starts in a labelled text field today.
 - **The compact comment field takes the focus when it opens.** After the first click the next key goes to the shortcuts of the page.
 - **Mentions stay mentions in the compact field.** They become plain text; the plugin finds the people again by name.
 - **Comments on a passage:** `onSelection(range)` and `marks={[{ id, from, to }]}` with a click event, so that a comment starts from the selected text and the passage is marked.
@@ -29,17 +29,23 @@ Each entry says what is missing, what a user notices today, and the interface th
 - **Tick a checklist item while reading:** `onCheck(path, checked)` for `RichText readOnly`, so that a task is done with one click and not with edit, tick, publish.
 - **Internal links open in the same tab**, and headings have an address (`#heading`).
 
-## 4. A tree for the side column
+## 4. The tree
 
-**Missing:** `NavItem` always draws an icon, has no menu of its own and no levels.
-**A user notices:** the emoji of a page shows only on the page, not in the tree. Pages are moved with a dialog, not by dragging. There is no "+" at a page in the tree.
-**Interface:** `<Tree items onOpen onToggle onMove(id, parent, index) onAdd actions />` with `mark` per item, arrow keys, loading of children on demand.
+`Tree` arrived and does nearly everything: levels, emoji, dragging, keys, loading on demand. Left:
+
+- **Show the current page.** Open branches come from the memory of the browser only. Whoever opens a page from the search or from a link does not see it in the tree, although the plugin sends the whole way to it. The way to `current` should be open.
+- **A menu per page**, `actions` as in `ListItem`: rename, copy, move, trash.
+- **Moving on a touch screen.** Dragging needs a mouse.
 
 ## 5. Page layout
 
-- **A centred column** of about 760 pixels with a full-width switch: `<Page width="reading" | "full">`. `Stack aside` gives the width, not the centring.
-- **A banner** for the cover colour of a page.
-- **`Crumbs`** on narrow screens, and a **diff** element with added and removed words.
+`Page width` and `TitleField` arrived. Left:
+
+- **A banner** for the cover colour of a page, and room for its emoji beside the title while writing.
+- **`Crumbs` in the title bar** that shorten themselves. Tags in `AppHeader` lie over the buttons on a phone, so the bar shows the place as plain text and the links stand under the title.
+- **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.
+- **An icon for comments**, and a number on an `IconButton`.
+- **A diff** element with added and removed words.
 
 ## 6. Dropping files
 
@@ -50,7 +56,7 @@ Each entry says what is missing, what a user notices today, and the interface th
 ## 7. Full text search in the plugin's own tables
 
 **Missing:** `to_tsvector`, `@@` and `tsquery` are refused by the SQL gate. Operators on `jsonb` are not leakproof, so row security keeps PostgreSQL from using their index: with 10,000 pages a search took 6 seconds.
-**Today:** one line of words per page, read from start to end. The numbers are in `SCORECARD.md`; the time grows with the number of pages.
+**Today:** the words of a page, one line per first letter, found by that letter. With 10,000 pages a search takes 50 to 80 ms (`SCORECARD.md`), but the time still grows with the number of pages, and the lines take 37 MB.
 **Interface:** either allow `to_tsvector('simple', …)`, `plainto_tsquery`, `@@` and a `tsvector` column, or a query on the search of the platform: `acloud::search::find(query, about, limit) -> Vec<Hit>`, checked for the caller.
 
 ## 8. Render, files and other plugins

@@ -77,7 +77,7 @@ export function Attachments({ page, attachments, adding, canEdit, act }: FilePro
               {size(t, one.size)}
             </Text>
             <Spacer />
-            {canEdit ? <IconButton icon="trash" label={fill(t('attach.delete'), { name: one.name })} onPress={() => void act.run('delete', `/attachments/${one.id}`, undefined, t('attach.deleted'))} /> : null}
+            {canEdit ? <IconButton icon="trash" label={fill(t('attach.delete'), { name: one.name })} onPress={() => void act.run('delete', `/attachments/${one.id}`)} /> : null}
           </Row>
         ))}
         {canEdit && adding ? <FileField label={t('attach.add')} multiple clearing={sent} error={error} onChange={(files) => void attach(files)} /> : null}

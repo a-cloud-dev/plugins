@@ -6,7 +6,7 @@ export function SpaceRow({ space, act }: { space: Space; act: Act }) {
   const t = useT()
   const toggle = (mark: string) => {
     const on = mark === 'star' ? !space.starred : !space.watching
-    void act.run('put', `/spaces/${space.key}/marks/${mark}`, { on }, t(`space.${mark}.${on ? 'on' : 'off'}`))
+    void act.run('put', `/spaces/${space.key}/marks/${mark}`, { on })
   }
   const leading: Mark[] = [space.emoji === '' ? { kind: 'avatar', name: space.name, square: true, colour: space.colour } : { kind: 'text', text: space.emoji }]
   const trailing: Mark[] = [{ kind: 'text', text: space.personal ? t('space.personal') : t(`role.${space.role}`), tone: 'muted' }]

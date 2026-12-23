@@ -14,6 +14,7 @@ const MOST_SUBJECTS: usize = 10;
 const MOST_TEXT: usize = 12_000;
 const MOST_BODY: usize = 200_000;
 pub const AT_ONCE: usize = 40;
+pub const IN_ONE_JOB: usize = 400;
 
 pub fn words(text: &str) -> BTreeSet<String> {
     text.split(|c: char| !c.is_alphanumeric())
@@ -123,12 +124,9 @@ pub fn refresh(ids: &[Id]) -> Result<()> {
     if ids.len() <= AT_ONCE {
         return if ids.is_empty() { Ok(()) } else { write(ids) };
     }
-    for some in ids.chunks(AT_ONCE) {
-        jobs::work::INDEX_PAGES.enqueue(&jobs::PageWork {
-            pages: some.to_vec(),
-        })?;
-    }
-    Ok(())
+    jobs::work::INDEX_PAGES.enqueue(&jobs::PageWork {
+        pages: ids.to_vec(),
+    })
 }
 
 pub fn forget(ids: &[Id]) -> Result<()> {

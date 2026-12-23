@@ -36,7 +36,7 @@ function Details({ space, act }: { space: Space; act: Act }) {
 
 function Access({ space, grants, act }: { space: Space; grants: Grant[]; act: Act }) {
   const t = useT()
-  const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role }, t('saved'))
+  const set = (party: Party, role: string | null) => void act.run('put', `/spaces/${space.key}/grants`, { party: { kind: party.kind, id: party.id }, role })
   return (
     <Section title={t('settings.access')} hint={t('settings.access.hint')}>
       <Stack gap={2}>
@@ -60,7 +60,7 @@ function Templates({ space, templates, act }: { space: Space; templates: Templat
   const [editing, setEditing] = useState<number | null>(null)
   const [doomed, setDoomed] = useState<TemplateRow | null>(null)
   const path = (row: TemplateRow) => `/spaces/${space.key}/templates/${row.custom}`
-  const remove = (row: TemplateRow) => void act.run('delete', path(row), undefined, t('settings.templates.deleted')).then(() => setDoomed(null))
+  const remove = (row: TemplateRow) => void act.run('delete', path(row)).then(() => setDoomed(null))
   const rename = async (row: TemplateRow, title: string) => {
     if (await act.run('put', path(row), { title, description: row.description }, t('saved'))) setEditing(null)
   }

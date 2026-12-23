@@ -15,7 +15,7 @@ export function Relocate({ kind, page, space, spaces, act, onClose }: Props) {
   const goal = spaces.find((one) => one.id === target) ?? space
   const send = async () => {
     const at = parent ? { space: parent.space_id, parent: parent.id } : { space: goal.id }
-    const done = await act.run('post', `/pages/${page}/${kind}`, kind === 'copy' ? { ...at, children } : at, t(`${kind}.done`))
+    const done = await act.run('post', `/pages/${page}/${kind}`, kind === 'copy' ? { ...at, children } : at)
     if (done) onClose()
     else setFailure(t('move.failed'))
   }

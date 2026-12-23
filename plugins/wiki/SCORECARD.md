@@ -18,8 +18,8 @@ Pages of the public help that were read: create, edit and publish; delete, resto
 | 3 | Lost connection: the text stays and is saved when it returns | works | run "states", `page/draft.test.ts` |
 | 3 | Publish, publish with a note, without notifying watchers | works | runs 3 and 4 |
 | 3 | Edit together at the same moment with cursors | **missing** | CR 9. Instead: own drafts, a hint who else is writing, no silent overwriting: `two_people_publishing_at_once_do_not_overwrite_each_other`, run "conflict" |
-| 3 | Page tree: levels, stays open, new page inside | part | `the_tree_stays_open_where_it_was_and_folds_on_request`. No dragging, no emoji as mark in the side column: CR 4 |
-| 2 | Move, reorder, move to another space | works | run 8, `pages_move_with_their_children_only_with_edit_rights_on_both_sides`. With a dialog, not by dragging |
+| 3 | Page tree: levels, emoji, stays open, new page inside, drag to move or reorder, arrow keys | works | run "tree", `the_tree_holds_the_way_to_the_page_and_the_branches_opened_before`. The branch of a page opened by a link stays closed: CR 4 |
+| 2 | Move, reorder, move to another space | works | runs 8 and "tree", `pages_move_with_their_children_only_with_edit_rights_on_both_sides`. On a phone pages move with the dialog, which puts them last |
 | 2 | Copy, also with child pages | works | `copying_takes_children_labels_and_files_along` |
 | 2 | Templates, built in and own per space | works | `templates_make_pages_and_belong_to_one_space` |
 | 2 | Tick a checklist item while reading | **missing** | CR 3. Edit, tick, publish |
@@ -84,7 +84,7 @@ Clicks and keys, without the typing of the text itself. Ours are counted from th
 | Comment | 4 (`m`, line, field, `Ctrl+Enter`) | not stated |
 | Add a label | 2 (label button, `Enter`) | not stated |
 | Search and open | 2 (`/`, result) | 2 (`/`, result) |
-| Move a page | 4 (menu, Move, target, Move) | 4 (menu, Move, target, Move) |
+| Move a page | 1 drag, or Shift and an arrow key; 4 with the dialog | 4 (menu, Move, target, Move) |
 | Restore an old version | 4 (menu, History, Restore, confirm) | not stated |
 | Lock a page for one person | 4 (menu, Restrict, person, Save) | 4 or more (Share, access, Restricted, person) |
 | Restore from the trash | 2 (Trash in the side column, Restore) | 5 (menu, settings, Content, Trash, Restore), administrators only |
@@ -94,14 +94,44 @@ The comment needs one click too many, because the field does not take the focus 
 ## 3. Clearly better
 
 1. **Publishing and creating take one step** each, where the yardstick asks for a place and access in a window first.
-2. **Whoever may edit a page can bring it back from the trash**, with its child pages and in its old place. In the yardstick only administrators can, and the page returns to the top of the space.
+2. **Whoever may edit a page can bring it back from the trash**, with its child pages and in its old place, as long as the page above it is there. In the yardstick only administrators can, and the page returns to the top of the space.
+   Proof: run 10, `trash_and_archive_take_the_subtree_along_and_restore_brings_it_back`.
 3. **Restrictions on editing hold for everything below a page.** In the yardstick only those on reading do.
    Proof: `an_edit_restriction_lets_others_read_and_comment_but_not_change`.
 4. **A space leaves as one file** that opens in every browser, pictures included, or as Markdown.
+   Proof: run "export", `a_page_and_a_space_are_exported_in_tree_order`.
+5. **A page moves with Shift and an arrow key** in the tree, without a window. Proof: run "tree".
 
 ## 4. Speed
 
-Being measured with 10,000 pages; numbers follow.
+Measured on 2026-12-23 in the browser of a signed-in person, from sending the request until the whole answer had arrived, so the network on the machine and the check of the session count too. Release build of a.cloud (2f877ebd), PostgreSQL 16, 2 cores shared with the browser, one space with 10,000 published pages in three levels, 2,000 of them hidden from the member by restrictions. 15 calls each, in milliseconds: the middle one and the second slowest.
+
+| | Administrator | | Member | |
+| --- | --- | --- | --- | --- |
+| | middle | slow | middle | slow |
+| Start | 52 | 58 | 32 | 36 |
+| Spaces | 35 | 39 | 17 | 19 |
+| Tree of the space | 31 | 38 | 29 | 37 |
+| Page | 63 | 77 | 89 | 96 |
+| Page with 20 child pages | 56 | 72 | 66 | 83 |
+| Editor | 36 | 41 | 55 | 60 |
+| History with comparison | 34 | 37 | 79 | **185** |
+| Search, common word | 66 | 79 | 63 | 69 |
+| Search, two words | 55 | 60 | 53 | 59 |
+| Search, one letter | 53 | 56 | 56 | 70 |
+| Search by label | 32 | 42 | 34 | 39 |
+| Settings, trash | 34 | 40 | 41 | 50 |
+| Open a branch | 17 | 25 | 24 | 26 |
+| Save a draft | 20 | 29 | 24 | 33 |
+| Publish | 40 | 45 | 54 | 59 |
+| Comment | 17 | 20 | 31 | 35 |
+| Star, labels | 17 | 20 | 30 | 35 |
+| Move a page | 25 | 29 | 42 | 49 |
+| Restrict a page with 20 below it (administrator), 500 below it (member) | 81 | 95 | 60 | 78 |
+
+First view, from the address until the page can be used: start 0.2 to 0.3 s, page 0.3 to 0.4 s; the slowest of all runs, straight after a restart, 1.7 s.
+
+**Not reached:** one history view in 15 took 185 ms, and the first view after a restart of the plugin takes longer than a second. A page view sends about 20 queries, and the platform checks the rights before each one.
 
 ## 5. Looks
 
@@ -110,7 +140,7 @@ Every screen was looked at in pictures: start, spaces, search, all pages, page, 
 | | Light | Dark |
 | --- | --- | --- |
 | 1440 | all | all |
-| 768 | all, German | start, page, search |
+| 768 | all, German | none since the change to the centred column |
 | 375 | start, page, editor, all pages | all, German |
 
 States: empty (trash, new page, templates), missing page, lost connection while writing and publishing.
@@ -121,9 +151,9 @@ Found this way and corrected: a raw "failed 0" when the connection was lost, sav
 
 - "I cannot see my colleague type." True, and the largest gap: CR 9.
 - "I have to reload to see an answer to my comment." True: CR 2.
-- "I drag pages in the tree." Not here yet: CR 4.
+- "The tree does not show where I am when I come from the search." True: CR 4.
 - "I tick my tasks on the page." Not here yet: CR 3.
-- "Reading does not look exactly like writing." Panels and table headers differ: CR 3.
+- "Reading does not look exactly like writing." Title, column, tables and warnings are the same now; the success panel has the colour of a hint, and the editor keeps its tool bar above the text: CR 3.
 
 ## 7. Verdict
 

@@ -10,7 +10,7 @@ export type SpacePagesData = { frame: FrameData }
 function Header({ space, act }: { space: Space; act: Act }) {
   const t = useT()
   const visit = useVisit()
-  const mark = (name: string, on: boolean) => void act.run('put', `/spaces/${space.key}/marks/${name}`, { on }, t(`space.${name}.${on ? 'on' : 'off'}`))
+  const mark = (name: string, on: boolean) => void act.run('put', `/spaces/${space.key}/marks/${name}`, { on })
   return (
     <AppHeader title={named(space.emoji, space.name)} colour={space.emoji === '' ? space.colour : undefined}>
       <Spacer />
