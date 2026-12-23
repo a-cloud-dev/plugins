@@ -1,6 +1,6 @@
 # Score card of the chat
 
-Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23, SDK 1dc74ef, a.cloud 6496f3cd.
+Yardstick: Microsoft Teams, as described in its public help. State of 2026-12-23, SDK d71ddcb, a.cloud 9628b4f1.
 
 **How to read it.** Weight 3 is used daily, 2 weekly, 1 rarely. The state compares with Teams: **better**, **equal**, **worse**, **missing**. The proof is a test in `tests/suite/` (real PostgreSQL, with the stand-in of the SDK for the rooms of the server), a test in `page/`, or **run**: a scripted browser with two people signed in to a real a.cloud. `CR n` is an entry in `CORE-REQUESTS.md`. Some help pages were read only as an excerpt of a search: mentions, saving, tabs, joining by code, meeting now, waiting room, meeting chat.
 
