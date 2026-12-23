@@ -73,3 +73,20 @@ A big step: the empty page at once, templates beside it, the large title, quiet 
 5. "What others changed" is empty for a new wiki and still comes first. Show only what has content; for a new wiki show the next steps.
 6. "Draft saved Dec 23, 2026, 1:04 AM" is too much: "Saved", the time as a hint.
 7. Page view 100 ms, overview 62 ms, search 50 ms with 5 pages (server built for debugging). Give numbers with 10,000 pages and a release build; `SCORECARD.md` is named in your requests but is not in the branch.
+
+## Round 5, tried at d9e7ea5
+
+Run in the real app on the coming server with the coming SDK: space from a template, page, writing, publishing, commenting, phone and dark: no error, no failed request. Page 84 ms, overview 73 ms, search 90 ms (median of 11, debug build, busy machine).
+
+First of all: **the coming SDK has `Grantee::Everyone`**, and the branch does not build with it (`src/restrictions.rs`). Handle it as a real case ("Everyone" in restrictions and space permissions).
+
+What still separates it from Confluence:
+
+1. **Overview** is nearly empty: one space and two pages on a whole screen. Confluence starts with "pick up where you left off" as cards with space and time, then what others changed, then drafts. Spaces belong beside it, not above.
+2. **Templates** are a plain list of twelve lines. Show a preview of what the page will look like, with a search and groups (meetings, planning, decisions).
+3. **Comments panel** says "Comments" twice, in the title and as a heading below it. "Quote words from the page" goes as soon as comments on a passage are there.
+4. **Space home** has only a title and a list. A cover, a short description, recently changed pages and the people who look after the space.
+5. **Reading**: reading time, views and who has seen the page stand in Confluence under the title; decide which of them are worth it and write the reason into the score card.
+6. **Measure** with 10,000 pages, a tree six levels deep and a release build; put the numbers into SCORECARD.md.
+
+Coming with the next round and therefore nothing to build yourself: writing together in one page, comments on a passage, ticking tasks while reading, own blocks in the slash menu.

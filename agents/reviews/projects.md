@@ -81,3 +81,20 @@ Runs without a single error in the browser. Backlog, sprints, releases and the h
 
 After that update the score card and go on with its worst line. Mark every one of these with a picture before and after.
 
+
+## Round 6, tried at aeea41f
+
+Run in the real app on the coming server with the coming SDK: no error, no failed request. Board 51 ms, backlog 66 ms, backlog with an open issue 67 ms (median of 11, debug build, busy machine). Dragging works, details are open, the ready dashboard and the week grid are there. Good.
+
+First of all: **the coming SDK has `Grantee::Everyone`**, and the branch does not build with it. Two matches stop it, `src/shares.rs` and `src/project/members.rs`. Handle it as a real case ("Everyone" in People, with a level), not with a value that shows an empty name.
+
+What still separates it from Jira:
+
+1. **Time sheet**: the cells look dead. Show on hover and focus that a time can be typed, arrow keys and Tab move between cells, `1h 30m`, `1.5` and `90m` are understood. Total belongs at the end, Saturday and Sunday can be switched on.
+2. **Backlog rows**: epic, status, points and person start at a different place in every row, because the row is a line of chips. Fixed columns, so that the eye can run down one of them.
+3. **Issue panel**: "Details" is a lone button that looks pressed. It is a section that folds: heading with an arrow, like "Linked issues".
+4. **Issue on its own page**: two columns as in round 5, number 4. Name the address in the score card.
+5. **Settings**: "People" takes persons, groups and everyone in one field.
+6. **Measure** with 10,000 issues, 50 sprints and a release build; put the numbers into SCORECARD.md. Without them the row "speed" stays open.
+
+In SCORECARD.md name for each row how you tried it. A row without a test or a walk in the browser counts as missing.
