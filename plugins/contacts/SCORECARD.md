@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 33 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (80 tests against PostgreSQL 17) and `build` are green, 34 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -158,7 +158,7 @@ Still open: a run with a screen reader.
 | Import of 390 pictures, 24 MB | about 15 s | 10 |
 | Export of 9,507 contacts with 530 pictures, 37 MB | 17.9 s | 16 |
 
-A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. On server 9628b4f1 with the same 33,507 contacts: the list 110/140 ms, search 55/64, merge suggestions 144/216, a contact 44/47, export of all as vCard with 530 pictures 32 s. The loading state was looked at in 1440 light, 768 dark and 375 light.
+A table of 24,000 rows was read to the end, 24,000 created and none failed, about 1,000 rows in 5 s, going on after it was closed at row 5,800. With 33,507 contacts afterwards (middle/slow): the list 129/152 ms, page 200 of it 120/123, search 73/78, a label 81/86, merge suggestions 156/167. The goal of 100 ms is for 10,000 contacts, where the list needs 80. On server 9628b4f1 with the same 33,507 contacts: the list 110/140 ms, search 55/64, merge suggestions 144/216, a contact 44/47, export of all as vCard with 530 pictures 32 s. On server 7d7c1397: the list 110/121 ms, search 52/57, merge suggestions 151/181, a contact 44/48; the history with 33,365 changes went from 131/141 to 65/67, it sorted all of them to count each action. The loading state was looked at in 1440 light, 768 dark and 375 light.
 
 **Without a connection.** Saving a new contact and starring (B, network cut in the browser) and writing a note (test) say "No connection. Try again.", and what was typed stays. Before this check the form said "saved" and emptied itself although nothing had arrived; tests `without a connection nothing typed is lost…`, `a note that could not be saved…`, `a right that is gone is named`. An import whose connection breaks stops, says so, and "Continue" finished it with 300 of 300 and nothing twice.
 

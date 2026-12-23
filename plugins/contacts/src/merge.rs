@@ -53,6 +53,7 @@ pub struct Groups {
     pub total: usize,
     pub page: usize,
     pub pages: usize,
+    pub dismissed: bool,
 }
 
 struct Found {
@@ -255,6 +256,7 @@ pub fn suggestions(books: &Books, person: &str, page: usize) -> Result<Groups> {
     Ok(Groups {
         groups: grouped(books, &explain(&shown)?)?,
         total: found.len(),
+        dismissed: found.is_empty() && !dismissed(person)?.is_empty(),
         page,
         pages,
     })

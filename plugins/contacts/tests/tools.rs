@@ -95,13 +95,16 @@ fn a_suggestion_can_be_put_aside_and_brought_back() {
     let one = kit.create(json!({"name": "Ida Lund"}));
     let two = kit.create(json!({"name": "ida lund"}));
     let total = |kit: &mut Kit| kit.props("/merge")["suggestions"]["total"].clone();
+    let dismissed = |kit: &mut Kit| kit.props("/merge")["suggestions"]["dismissed"].clone();
     assert_eq!(total(&mut kit), 1);
     kit.post("/merge/dismiss", json!({"ids": [one, two]}));
     assert_eq!(total(&mut kit), 0);
+    assert_eq!(dismissed(&mut kit), true);
     kit.delete("/merge/dismiss", json!({}));
     assert_eq!(total(&mut kit), 1);
     kit.post("/merge/all", json!({}));
     assert_eq!(kit.names("/").len(), 1);
+    assert_eq!(dismissed(&mut kit), false);
 }
 
 #[test]

@@ -48,13 +48,15 @@ type Raw = (
 );
 
 const DEEDS: &str = "WITH deed AS (
-        SELECT max(id) AS id, step, count(DISTINCT uid) AS amount, bool_and(undone) AS undone,
-               count(*) OVER () AS total
+        SELECT max(id) AS id, step, bool_and(undone) AS undone, count(*) OVER () AS total
         FROM change
         WHERE mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
         GROUP BY step, CASE WHEN step = '' THEN id ELSE 0 END
         ORDER BY max(id) DESC LIMIT $2 OFFSET $3)
-    SELECT h.id, h.step, h.action, h.kind, d.amount, h.name, h.mirror, h.person, h.at, d.undone,
+    SELECT h.id, h.step, h.action, h.kind,
+           CASE WHEN h.step = '' THEN 1 ELSE (SELECT count(DISTINCT n.uid) FROM change n
+             WHERE n.step = h.step AND n.mirror = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))) END,
+           h.name, h.mirror, h.person, h.at, d.undone,
            c.id, d.total
     FROM deed d JOIN change h ON h.id = d.id
     LEFT JOIN card c ON c.mirror = h.mirror AND c.uid = h.uid

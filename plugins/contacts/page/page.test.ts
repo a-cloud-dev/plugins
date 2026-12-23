@@ -263,3 +263,12 @@ test('what was typed into a form and not saved comes back to its own contact onl
   expect(page.find('TextField', 'Job title').props.value).toBe('')
   expect((await open(2)).find('TextField', 'Job title').props.value).toBe('')
 })
+
+test('an empty merge page offers the dismissed ones only when there are some', async () => {
+  const open = (dismissed: boolean) => openPage({ view: 'Merge', data: JSON.parse(JSON.stringify({ frame, suggestions: { groups: [], total: 0, page: 0, pages: 0, dismissed } })) })
+  expect((await open(false)).all('Empty')).toHaveLength(1)
+  expect((await open(false)).all('Button')).toHaveLength((await open(true)).all('Button').length - 1)
+  const page = await open(true)
+  await page.press(page.find('Button', 'Show dismissed suggestions again'))
+  expect(page.visits).toContainEqual(expect.objectContaining({ method: 'delete', path: '/merge/dismiss' }))
+})

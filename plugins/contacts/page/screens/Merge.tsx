@@ -9,7 +9,7 @@ import { withQuery } from '../shared/paths.ts'
 import { face } from '../shared/people.ts'
 import type { FrameData, Group } from '../shared/types.ts'
 
-export type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; page: number; pages: number } }
+export type MergeData = { frame: FrameData; suggestions: { groups: Group[]; total: number; page: number; pages: number; dismissed: boolean } }
 
 const idsOf = (group: Group): number[] => group.members.map((member) => member.id)
 
@@ -62,9 +62,11 @@ export function Merge({ frame, suggestions }: MergeData) {
       ) : null}
       {nothing ? (
         <Empty icon="copy" title={t('merge.none')} body={t('merge.none.body')}>
-          <Button variant="text" onPress={() => void act.run('delete', '/merge/dismiss')}>
-            {t('merge.again')}
-          </Button>
+          {suggestions.dismissed ? (
+            <Button variant="text" onPress={() => void act.run('delete', '/merge/dismiss')}>
+              {t('merge.again')}
+            </Button>
+          ) : null}
         </Empty>
       ) : null}
       {groups.map((group) => (
