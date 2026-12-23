@@ -1,4 +1,4 @@
-import { AppHeader, Button, FileField, Form, Row, Section, Select, Text, useForm, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, FileField, Form, Row, Section, Select, Text, useForm, useState, useT, useVisit } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { count, fill } from '../shared/format.ts'
@@ -65,7 +65,6 @@ export function Exchange(data: ExchangeData) {
   const first = data.label + data.book !== ''
   return (
     <Frame title={t('nav.exchange')} frame={data.frame} at="exchange" act={act} here={here} readable>
-      <AppHeader title={t('nav.exchange')} />
       {first ? null : <Import frame={data.frame} />}
       {data.frame.total > 0 ? <Export {...data} /> : <Text tone="muted">{t('export.nothing')}</Text>}
     </Frame>

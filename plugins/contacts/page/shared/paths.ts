@@ -7,3 +7,11 @@ export function withQuery(path: string, values: Record<string, string | number |
 }
 
 export const listPath = (query: Partial<Query>): string => withQuery('/', { ...query })
+
+let seen = '/'
+
+export const lastList = (): string => seen
+
+export const rememberList = (path: string): void => {
+  seen = path
+}

@@ -1,4 +1,4 @@
-import { AppHeader, Button, List, ListItem, ProgressBar, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
+import { Button, List, ListItem, ProgressBar, Row, Section, Text, useT, useVisit } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { count, fill, type Texts } from '../shared/format.ts'
@@ -22,8 +22,7 @@ export function Importing({ frame, report }: ImportingData) {
   const visit = useVisit()
   const { stopped, again } = useSteps(`/import/${report.id}/next`, report.place, report.done)
   return (
-    <Frame title={t('import')} frame={frame} at="exchange" act={act} here={`/import/${report.id}`} readable>
-      <AppHeader title={fill(t('import.title'), { name: report.name })} />
+    <Frame title={t('import')} heading={fill(t('import.title'), { name: report.name })} frame={frame} at="exchange" act={act} here={`/import/${report.id}`} readable>
       {report.done ? null : (
         <Section title={t(stopped ? 'import.stopped' : 'import.running')} hint={t('import.leave')}>
           <ProgressBar label={t('import.running')} value={report.total === 0 ? 0 : report.place / report.total} />

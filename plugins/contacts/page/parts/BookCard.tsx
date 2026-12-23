@@ -1,9 +1,11 @@
 import { Button, ColourField, Form, IconButton, Menu, Row, Section, Select, Stack, Text, TextField, useForm, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { asHex, colours, hexOf, signalOf } from '../shared/colours.ts'
-import { count, fill } from '../shared/format.ts'
-import { canManage, type Book } from '../shared/types.ts'
+import { count, fill, type Texts } from '../shared/format.ts'
+import { canManage, type Book, type Share } from '../shared/types.ts'
 import { PeoplePicker } from './PeoplePicker.tsx'
+
+const partyName = (t: Texts, share: Share): string => (share.kind === 'everyone' || share.kind === 'unknown' ? t(`party.${share.kind}`) : share.name)
 
 const ROLES = ['view', 'edit', 'manage']
 
@@ -35,10 +37,14 @@ function Sharing({ book, act }: { book: Book; act: Act }) {
       <PeoplePicker act={act} without={book.shares.map((share) => `${share.kind}:${share.party}`)} onPick={({ kind, id }) => grant(kind, id, 'view')} />
       {book.shares.map((share) => (
         <Row key={share.id} gap={2} align="between">
-          <Text>{share.name}</Text>
+          <Text>{partyName(t, share)}</Text>
           <Row gap={2}>
-            <Select compact label={fill(t('share.role'), { name: share.name })} value={share.role} options={roles} onChange={(role) => grant(share.kind, share.party, role)} />
-            <IconButton icon="close" label={fill(t('share.end'), { name: share.name })} onPress={() => void act.run('delete', `/books/${book.id}/shares/${share.id}`)} />
+            {share.kind === 'unknown' || share.role === 'unknown' ? (
+              <Text tone="muted">{t(`role.${share.role}`)}</Text>
+            ) : (
+              <Select compact label={fill(t('share.role'), { name: partyName(t, share) })} value={share.role} options={roles} onChange={(role) => grant(share.kind, share.party, role)} />
+            )}
+            <IconButton icon="close" label={fill(t('share.end'), { name: partyName(t, share) })} onPress={() => void act.run('delete', `/books/${book.id}/shares/${share.id}`)} />
           </Row>
         </Row>
       ))}
@@ -81,7 +87,7 @@ export function BookCard({ book, act, last }: { book: Book; act: Act; last: bool
     if (item === 'leave') return void act.run('post', `/books/${book.id}/leave`)
     open(item === 'change' ? 'change' : 'delete')
   }
-  const people = book.shares.map((share) => share.name).join(', ')
+  const people = book.shares.map((share) => partyName(t, share)).join(', ')
   return (
     <Section title={book.name} hint={[hint, book.description].filter((part) => part !== '').join(' · ')}>
       {people === '' || opened === 'share' ? null : <Text tone="muted">{fill(t('share.with'), { people: people.slice(0, 400) })}</Text>}

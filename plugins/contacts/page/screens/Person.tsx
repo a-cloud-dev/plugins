@@ -1,12 +1,14 @@
-import { AppHeader, Avatar, Button, Callout, Hotkey, IconButton, Image, Menu, MultiSelectField, Row, Section, Stack, StatusChip, Text, TextField, useState, useT, useVisit } from '@a-cloud/ui'
+import { Avatar, Button, Callout, Hotkey, IconButton, Menu, Row, Stack, Text, TitleField, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach } from '../parts/Details.tsx'
+import { Labels, Notes } from '../parts/Own.tsx'
 import { PersonHistory } from '../parts/PersonHistory.tsx'
+import { Portrait } from '../parts/Portrait.tsx'
+import { Quick } from '../parts/Quick.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { fill } from '../shared/format.ts'
-import { withQuery } from '../shared/paths.ts'
+import { lastList } from '../shared/paths.ts'
 import { role } from '../shared/people.ts'
 import { canWrite, type Fields, type FrameData, type Person as Shown } from '../shared/types.ts'
 
@@ -14,17 +16,24 @@ export type PersonData = { frame: FrameData; person: Shown }
 
 const titleOf = (fields: Fields, nameless: string): string => fields.name || fields.company || fields.emails[0]?.value || fields.phones[0]?.value || nameless
 
-function Head({ person, title }: { person: Shown; title: string }) {
+type HeadProps = PersonData & { title: string; act: Act; children?: Parameters<typeof Row>[0]['children'] }
+
+function Head({ frame, person, title, act, children }: HeadProps) {
   const t = useT()
   return (
-    <Row gap={3} align="start">
-      {person.photo ? <Image file="photo" alt={fill(t('photo.of'), { name: title })} /> : <Avatar name={title.slice(0, 100)} />}
-      <Stack gap={1}>
-        <Text size="large">{title}</Text>
-        {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
-        {person.can_write ? null : <StatusChip label={t('readonly')} />}
-      </Stack>
-    </Row>
+    <Stack gap={2}>
+      {person.photo ? <Portrait label={fill(t('photo.of'), { name: title })} /> : null}
+      <Row gap={3} align="start">
+        {person.photo ? null : <Avatar name={title.slice(0, 100)} />}
+        <Stack gap={1}>
+          <TitleField readOnly label={t('column.name')} value={title} />
+          {role(person.fields) === '' ? null : <Text tone="muted">{role(person.fields)}</Text>}
+          <Labels frame={frame} person={person} act={act} />
+          <Quick fields={person.fields} />
+        </Stack>
+        {children}
+      </Row>
+    </Stack>
   )
 }
 
@@ -34,7 +43,7 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   const ids = [person.id]
   const targets = frame.books.filter((book) => canWrite(book) && book.id !== person.book)
   const carry = async (book: string, copy: boolean) => {
-    if (await act.quiet('post', '/move', { ids, book, copy })) copy ? act.say(t('copied')) : await visit('get', '/')
+    if (await act.quiet('post', '/move', { ids, book, copy })) copy ? act.say(t('copied')) : await visit('get', lastList())
   }
   const choose = (item: string) => {
     const [action = '', book = ''] = item.split(':', 2)
@@ -68,36 +77,6 @@ function Tools({ frame, person, act, onHistory, onDelete }: PersonData & { act: 
   )
 }
 
-function Own({ frame, person, act }: PersonData & { act: Act }) {
-  const t = useT()
-  const { fields } = person
-  const names = [...new Set([...frame.labels.map((label) => label.name), ...fields.labels])]
-  const save = (patch: Partial<Fields>) => void act.run('put', `/c/${person.id}`, { patch, version: person.version })
-  if (!person.can_write)
-    return (
-      <>
-        {fields.labels.length === 0 ? null : (
-          <Row gap={1} wrap>
-            {fields.labels.map((label) => (
-              <StatusChip key={label} label={label.slice(0, 100)} />
-            ))}
-          </Row>
-        )}
-        {fields.notes === '' ? null : (
-          <Section title={t('field.notes')}>
-            <Text>{fields.notes}</Text>
-          </Section>
-        )}
-      </>
-    )
-  return (
-    <>
-      {names.length === 0 ? null : <MultiSelectField label={t('nav.labels')} values={fields.labels.slice(0, 100)} options={names.slice(0, 500).map((name) => ({ value: name, label: name }))} onChange={(labels) => save({ labels })} />}
-      <TextField label={t('field.notes')} multiline value={fields.notes} onCommit={(notes) => (notes === fields.notes ? undefined : save({ notes }))} />
-    </>
-  )
-}
-
 export function Person({ frame, person }: PersonData) {
   const t = useT()
   const act = useAct()
@@ -105,23 +84,20 @@ export function Person({ frame, person }: PersonData) {
   const [opened, open] = useState<'history' | 'delete' | null>(null)
   const title = titleOf(person.fields, t('nameless')).slice(0, 400)
   const remove = async () => {
-    if (await act.quiet('post', '/delete', { ids: [person.id] })) await visit('get', '/')
+    if (await act.quiet('post', '/delete', { ids: [person.id] })) await visit('get', lastList())
   }
   return (
-    <Frame title={title} frame={frame} at="person" act={act} here={`/c/${person.id}`} readable>
-      <AppHeader title={title}>
-        <Bar>
-          <Tools frame={frame} person={person} act={act} onHistory={() => open(opened === 'history' ? null : 'history')} onDelete={() => open('delete')} />
-        </Bar>
-      </AppHeader>
+    <Frame title={title} heading={t('nav.all')} frame={frame} at="person" act={act} here={`/c/${person.id}`} readable>
       {opened === 'delete' ? <Confirm question={fill(t('delete.sure.name'), { name: title })} action={t('delete')} busy={act.busy} onConfirm={() => void remove()} onCancel={() => open(null)} /> : null}
       {person.damaged ? <Callout tone="warning">
           <Text>{t('damaged')}</Text>
         </Callout> : null}
-      <Head person={person} title={title} />
+      <Head frame={frame} person={person} title={title} act={act}>
+        <Tools frame={frame} person={person} act={act} onHistory={() => open(opened === 'history' ? null : 'history')} onDelete={() => open('delete')} />
+      </Head>
       <Reach fields={person.fields} />
       <More fields={person.fields} />
-      <Own frame={frame} person={person} act={act} />
+      <Notes person={person} act={act} />
       {frame.books.length > 1 ? (
         <Text tone="muted" size="small">
           {fill(t('person.book'), { book: person.book_name })}
@@ -130,7 +106,7 @@ export function Person({ frame, person }: PersonData) {
       {opened === 'history' ? <PersonHistory id={person.id} version={person.version} act={act} onClose={() => open(null)} /> : null}
       {person.can_write ? <Hotkey keys="e" label={t('edit')} onPress={() => void visit('get', `/c/${person.id}/edit`)} /> : null}
       {person.can_write ? <Hotkey keys="s" label={t('star')} onPress={() => void act.run('put', '/star', { ids: [person.id], on: !person.fields.starred })} /> : null}
-      <Hotkey keys="escape" label={t('back')} onPress={() => (opened === null ? void visit('get', '/') : open(null))} />
+      <Hotkey keys="escape" label={t('back')} onPress={() => (opened === null ? void visit('get', lastList()) : open(null))} />
     </Frame>
   )
 }

@@ -1,4 +1,4 @@
-import { AppHeader, Button, DateField, Form, Row, Section, Select, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, DateField, Form, Row, Section, Select, useState, useT, useVisit } from '@a-cloud/ui'
 import { DeedList } from '../parts/EventList.tsx'
 import { Pager } from '../parts/Pager.tsx'
 import { Bar } from '../shared/Bar.tsx'
@@ -60,13 +60,10 @@ export function History({ frame, deeds }: HistoryData) {
   }
   return (
     <Frame title={t('nav.history')} frame={frame} at="history" act={act} here={here} readable>
-      <AppHeader title={t('nav.history')}>
-        <Bar>
-          {deeds.total > 0 && !asking ? <Button onPress={() => ask(true)}>{t('back.to')}</Button> : null}
-        </Bar>
-      </AppHeader>
+      <Bar hint={fill(t('history.keep'), { n: 30 })}>
+        {deeds.total > 0 && !asking ? <Button onPress={() => ask(true)}>{t('back.to')}</Button> : null}
+      </Bar>
       {asking ? <Back busy={act.busy} onRun={(at) => void back(at)} onCancel={() => ask(false)} /> : null}
-      <Text tone="muted">{fill(t('history.keep'), { n: 30 })}</Text>
       <DeedList deeds={deeds.rows} books={frame.books.length > 1} onUndo={(deed) => void undo(deed)} />
       <Pager path="/history" events={deeds} />
     </Frame>

@@ -2,6 +2,7 @@ import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { didText } from './parts/EventList.tsx'
+import { waysTo } from './parts/Quick.tsx'
 import { en } from './texts/en.ts'
 import { NOTHING, type FrameData, type Row } from './shared/types.ts'
 
@@ -79,4 +80,30 @@ test('an undo asks the server and stays on the page', async () => {
 test('changes of a device are named in the history, never by a raw key', () => {
   const t = (key: string) => en[key] ?? `raw ${key}`
   for (const kind of ['created', 'changed', 'removed']) expect(didText(t, { action: '', kind, count: 1, name: 'Ida Lund' })).toMatch(/^(Added|Changed|Deleted) Ida Lund$/)
+})
+
+test('the page of a person offers the ways to reach them', () => {
+  const t = (key: string) => en[key] ?? key
+  const full = { ...fields, phones: [{ label: 'fax', value: '030 1' }, { label: 'mobile', value: '+49 1555 01' }], addresses: [{ label: 'home', street: 'Sample Street 1', extended: '', city: 'Lunau', region: '', code: '12345', country: '' }] }
+  expect(waysTo(t, full).map((way) => [way.label, way.href.split(/[:?]/)[0]])).toEqual([['Email', 'mailto'], ['Call', 'tel'], ['Map', 'https']])
+  expect(waysTo(t, NOTHING)).toEqual([])
+})
+
+test('notes open for writing only when asked, and labels stand under the name', async () => {
+  const page = await openPage({ view: 'Person', data: { frame, person: { ...person, fields: { ...fields, labels: ['Choir'] } } } })
+  expect(page.all('TextField')).toHaveLength(0)
+  expect(page.find('TitleField').props.value).toBe('Ida Lund')
+  expect(page.all('Tag').map((tag) => tag.props.label)).toEqual(['Choir'])
+  await page.press(page.find('Button', '+ Notes'))
+  await page.fire(page.find('TextField', 'Notes'), 'commit', 'Plays the viola')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/c/1', data: { patch: { notes: 'Plays the viola' } } })
+})
+
+test('a right this version does not know is shown and cannot be chosen', async () => {
+  const shares = [{ id: 's1', kind: 'everyone', party: '', name: '', role: 'unknown' }]
+  const page = await openPage({ view: 'AddressBooks', data: { frame: { ...frame, books: [{ ...book, shares }] } } })
+  await page.press(page.find('Button', 'Share'))
+  expect(words(page)).toContain('Everyone')
+  expect(words(page)).toContain('Right this version does not know')
+  expect(page.all('Select')).toHaveLength(0)
 })

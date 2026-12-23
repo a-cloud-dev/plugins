@@ -1,4 +1,4 @@
-import { Button, Hotkey, IconButton, NameField, NavAction, NavItem, NavSection, Page, ProgressBar, Row, Stack, Text, Toast, useEffect, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Button, Hotkey, NameField, NavAction, NavItem, NavSection, Page, ProgressBar, Row, Stack, Text, Toast, useEffect, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { didText } from '../parts/EventList.tsx'
 import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
@@ -8,7 +8,7 @@ import { canWrite, type FrameData } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -57,6 +57,7 @@ function Keys({ frame }: { frame: FrameData }) {
 
 const QUIET: Place[] = ['exchange', 'books', 'history']
 const LONG_WAIT = 200
+const UNDO_SHOWN = 20_000
 
 function Loading({ frame, here }: { frame: FrameData; here: string }) {
   const t = useT()
@@ -75,35 +76,55 @@ function Loading({ frame, here }: { frame: FrameData; here: string }) {
   )
 }
 
+const first = { step: '', here: '' }
+
+function useUndoShown(step: string, here: string): boolean {
+  const [over, end] = useState('')
+  if (step !== first.step) Object.assign(first, { step, here })
+  useEffect(() => {
+    if (step === '') return
+    const timer = setTimeout(() => {
+      first.here = ''
+      end(step)
+    }, UNDO_SHOWN)
+    return () => clearTimeout(timer)
+  }, [step])
+  return step !== '' && step !== over && first.here === here
+}
+
 function UndoLine({ frame, act, here }: { frame: FrameData; act: Act; here: string }) {
   const t = useT()
   const visit = useVisit()
   const { undo } = frame
-  const [closed, close] = useState('')
-  if (!undo || closed === undo.step) return null
+  const shown = useUndoShown(undo?.step ?? '', here)
+  if (!undo) return null
   const back = async () => {
     const done = await act.tell<{ restored: number; skipped: number }>('/undo', { step: undo.step }, ({ skipped }) => (skipped > 0 ? fill(t('undo.some'), { n: skipped }) : t('undo.done')))
     if (done) await visit('get', undo.action === 'created' && here.startsWith('/c/') ? '/' : here)
   }
   return (
-    <Row gap={2} wrap>
-      <Text tone="muted">{didText(t, undo)}</Text>
-      <Button variant="text" disabled={act.busy} onPress={() => void back()}>
-        {t('undo')}
-      </Button>
-      <IconButton icon="close" label={t('hide')} onPress={() => close(undo.step)} />
+    <>
+      {shown ? (
+        <Row gap={2}>
+          <Text tone="muted">{didText(t, undo)}</Text>
+          <Button variant="text" disabled={act.busy} onPress={() => void back()}>
+            {t('undo')}
+          </Button>
+        </Row>
+      ) : null}
       <Hotkey keys="z" label={t('undo')} onPress={() => void back()} />
-    </Row>
+    </>
   )
 }
 
-export function Frame({ title, frame, at, act, here, chosen = '', readable = false, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const [naming, setNaming] = useState(false)
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
     <Page title={title} width={readable ? 'readable' : 'full'}>
+      <AppHeader title={heading} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>
         <NavItem label={t('nav.all')} icon="people" to="/" active={at === 'all'} />

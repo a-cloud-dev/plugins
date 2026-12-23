@@ -1,4 +1,4 @@
-import { AppHeader, Button, FileLink, ProgressBar, Row, Section, Text, useT } from '@a-cloud/ui'
+import { Button, FileLink, ProgressBar, Row, Section, Text, useT } from '@a-cloud/ui'
 import { Frame } from '../shared/Frame.tsx'
 import { useAct } from '../shared/act.ts'
 import { count, fill } from '../shared/format.ts'
@@ -14,7 +14,6 @@ export function Exported({ frame, state }: ExportedData) {
   const { stopped, again } = useSteps(`/export/${state.id}/next`, state.place, state.done)
   return (
     <Frame title={t('export')} frame={frame} at="exchange" act={act} here={`/export/${state.id}`} readable>
-      <AppHeader title={t('export')} />
       {state.done ? (
         <Section title={fill(t(state.count === 1 ? 'export.done.one' : 'export.done'), { n: count(t, state.count) })} hint={t(`format.${state.format}`)}>
           <Row>

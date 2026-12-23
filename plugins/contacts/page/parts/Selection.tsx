@@ -1,9 +1,9 @@
 import { Button, Checkbox, IconButton, Menu, NameField, Popover, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { Confirm } from '../shared/Confirm.tsx'
 import type { Act } from '../shared/act.ts'
-import { count, fill } from '../shared/format.ts'
+import { count, fill, type Texts } from '../shared/format.ts'
 import { listPath, withQuery } from '../shared/paths.ts'
-import { canWrite, type FrameData, type Query, type Row as Person } from '../shared/types.ts'
+import { canWrite, type Book, type FrameData, type Query, type Row as Person } from '../shared/types.ts'
 
 type Props = { frame: FrameData; query: Query; rows: Person[]; total: number; ids: number[]; act: Act; onSelect: (ids: number[]) => void }
 type Opened = 'delete' | null
@@ -44,6 +44,16 @@ function LabelChoice({ frame, rows, ids, act, onClose }: Pick<Props, 'frame' | '
   )
 }
 
+function entries(t: Texts, others: Book[]) {
+  return [
+    { id: 'star', label: t('star'), icon: 'star' as const },
+    { id: 'unstar', label: t('unstar') },
+    ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
+    ...others.flatMap((book) => [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }, { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]),
+    { id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true },
+  ]
+}
+
 export function Selection({ frame, query, rows, total, ids, act, onSelect }: Props) {
   const t = useT()
   const visit = useVisit()
@@ -66,13 +76,7 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
     if (action === 'export') return void act.run('post', '/export', { ids, format: book })
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
-  const items = [
-    { id: 'star', label: t('star'), icon: 'star' as const },
-    { id: 'unstar', label: t('unstar') },
-    ...FORMATS.map((format, index) => ({ id: `export:${format}`, label: fill(t('export.as'), { format: t(`format.short.${format}`) }), icon: index === 0 ? ('download' as const) : undefined })),
-    ...(canMove ? others.flatMap((book) => [{ id: `move:${book.id}`, label: fill(t('move.to'), { book: book.name }) }, { id: `copy:${book.id}`, label: fill(t('copy.to'), { book: book.name }) }]) : []),
-    { id: 'delete', label: t('delete'), icon: 'trash' as const, danger: true, separator: true },
-  ]
+  const items = entries(t, canMove ? others : [])
   return (
     <Stack gap={2}>
       <Row gap={2} wrap>

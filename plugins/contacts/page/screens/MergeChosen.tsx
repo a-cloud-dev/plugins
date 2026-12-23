@@ -1,4 +1,4 @@
-import { AppHeader, Button, Hotkey, Section, Select, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Hotkey, Section, Select, Text, useState, useT, useVisit } from '@a-cloud/ui'
 import { More, Reach } from '../parts/Details.tsx'
 import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -29,15 +29,13 @@ export function MergeChosen({ frame, group }: MergeChosenData) {
   const ids = members.map((member) => member.id)
   const merge = () => void act.run('post', '/merge/chosen', { ids, keep: keep === '' ? null : Number(keep), choose })
   return (
-    <Frame title={t('merge.title')} frame={frame} at="merge" act={act} here={withQuery('/merge/chosen', { ids: ids.join(',') })} readable>
-      <AppHeader title={fill(t('merge.count'), { n: members.length })}>
-        <Bar>
-          <Button onPress={() => void visit('get', '/merge')}>{t('cancel')}</Button>
-          <Button variant="filled" disabled={act.busy} onPress={merge}>
-            {t('merge')}
-          </Button>
-        </Bar>
-      </AppHeader>
+    <Frame title={t('merge.title')} heading={fill(t('merge.count'), { n: members.length })} frame={frame} at="merge" act={act} here={withQuery('/merge/chosen', { ids: ids.join(',') })} readable>
+      <Bar>
+        <Button onPress={() => void visit('get', '/merge')}>{t('cancel')}</Button>
+        <Button variant="filled" disabled={act.busy} onPress={merge}>
+          {t('merge')}
+        </Button>
+      </Bar>
       {differing.length + books.length > 1 ? (
         <Section title={t('merge.differ')} hint={t('merge.differ.hint')}>
           {differing.map((name) => (

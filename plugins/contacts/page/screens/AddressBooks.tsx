@@ -1,4 +1,4 @@
-import { AppHeader, Button, Section, Text, useState, useT } from '@a-cloud/ui'
+import { Button, Section, useState, useT } from '@a-cloud/ui'
 import { BookCard, BookForm } from '../parts/BookCard.tsx'
 import { Bar } from '../shared/Bar.tsx'
 import { Frame } from '../shared/Frame.tsx'
@@ -14,11 +14,9 @@ export function AddressBooks({ frame }: AddressBooksData) {
   const own = frame.books.filter((book) => book.role === 'owner')
   return (
     <Frame title={t('nav.books')} frame={frame} at="books" act={act} here="/books" readable>
-      <AppHeader title={t('nav.books')}>
-        <Bar>
-          {creating ? null : <Button onPress={() => create(true)}>{t('book.new')}</Button>}
-        </Bar>
-      </AppHeader>
+      <Bar hint={t('books.devices')}>
+        {creating ? null : <Button onPress={() => create(true)}>{t('book.new')}</Button>}
+      </Bar>
       {creating ? (
         <Section title={t('book.new')}>
           <BookForm onDone={() => create(false)} />
@@ -27,7 +25,6 @@ export function AddressBooks({ frame }: AddressBooksData) {
       {frame.books.map((book) => (
         <BookCard key={book.id} book={book} act={act} last={own.length < 2} />
       ))}
-      <Text tone="muted">{t('books.devices')}</Text>
     </Frame>
   )
 }

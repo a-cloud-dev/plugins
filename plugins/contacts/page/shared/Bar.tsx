@@ -1,5 +1,16 @@
-import { Row } from '@a-cloud/ui'
+import { Row, Stack, Text } from '@a-cloud/ui'
 
-export function Bar({ children }: { children?: Parameters<typeof Row>[0]['children'] }) {
-  return <Row gap={2}>{children}</Row>
+type Props = { hint?: string; children?: Parameters<typeof Row>[0]['children'] }
+
+export function Bar({ hint, children }: Props) {
+  return (
+    <Row gap={2} align="end">
+      {hint === undefined ? null : (
+        <Stack>
+          <Text tone="muted">{hint}</Text>
+        </Stack>
+      )}
+      {children}
+    </Row>
+  )
 }

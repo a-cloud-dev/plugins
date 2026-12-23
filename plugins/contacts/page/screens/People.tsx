@@ -1,12 +1,11 @@
-import { AppHeader, Button, Empty, Hotkey, Menu, Row, SearchField, Select, Table, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Empty, Hotkey, Menu, Row, SearchField, Select, Spacer, Table, useEffect, useRef, useState, useT, useVisit } from '@a-cloud/ui'
 import { LabelTools } from '../parts/LabelTools.tsx'
 import { Selection, cleared } from '../parts/Selection.tsx'
 import { COLUMNS, columnsOf, lineOf, pageOf } from '../parts/table.ts'
-import { Bar } from '../shared/Bar.tsx'
 import { Frame, type Place } from '../shared/Frame.tsx'
-import { useAct } from '../shared/act.ts'
-import { count, fill } from '../shared/format.ts'
-import { listPath, withQuery } from '../shared/paths.ts'
+import { useAct, type Act } from '../shared/act.ts'
+import { count, fill, type Texts } from '../shared/format.ts'
+import { listPath, rememberList, withQuery } from '../shared/paths.ts'
 import { canWrite, type Found, type FrameData, type Query } from '../shared/types.ts'
 
 export type PeopleData = { frame: FrameData; query: Query; found: Found }
@@ -70,6 +69,46 @@ function Nobody({ frame, query }: Pick<PeopleData, 'frame' | 'query'>) {
   )
 }
 
+function Letters({ found, onGo }: { found: Found; onGo: (page: number) => void }) {
+  const t = useT()
+  if (found.letters.length < 2) return null
+  const options = [{ value: '', label: t('letters.short') }, ...found.letters.map(({ letter, page }) => ({ value: `${page}`, label: letter }))]
+  return <Select compact label={t('letters')} value="" options={options} onChange={(page) => (page === '' ? undefined : onGo(Number(page)))} />
+}
+
+function View({ frame, act }: { frame: FrameData; act: Act }) {
+  const t = useT()
+  const { prefs } = frame
+  const set = (changes: Partial<typeof prefs>) => void act.run('put', '/prefs', { ...prefs, ...changes })
+  const choose = (item: string) => {
+    if (item === 'first' || item === 'last') return set({ sort: item })
+    set({ columns: prefs.columns.includes(item) ? prefs.columns.filter((one) => one !== item) : [...prefs.columns, item] })
+  }
+  const items = [
+    { id: 'first', label: t('sort.first'), checked: prefs.sort === 'first' },
+    { id: 'last', label: t('sort.last'), checked: prefs.sort === 'last' },
+    ...COLUMNS.map((key, index) => ({ id: key, label: t(`column.${key}`), checked: prefs.columns.includes(key), separator: index === 0 })),
+  ]
+  return <Menu label={t('view')} icon="settings" items={items} onChoose={choose} />
+}
+
+function RowKeys({ id, onSelect, onStar }: { id: number; onSelect: () => void; onStar: () => void }) {
+  const t = useT()
+  const visit = useVisit()
+  return (
+    <>
+      <Hotkey keys="x" label={t('keys.select')} onPress={onSelect} />
+      <Hotkey keys="enter" label={t('keys.open')} onPress={() => void visit('get', `/c/${id}`)} />
+      <Hotkey keys="s" label={t('star')} onPress={onStar} />
+    </>
+  )
+}
+
+function placeName(t: Texts, frame: FrameData, { at, chosen }: { at: Place; chosen: string }): string {
+  if (at === 'book') return frame.books.find((book) => book.id === chosen)?.name ?? ''
+  return chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : chosen
+}
+
 export function People({ frame, query, found }: PeopleData) {
   const t = useT()
   const act = useAct()
@@ -81,12 +120,13 @@ export function People({ frame, query, found }: PeopleData) {
   const { at, chosen } = placeOf(query)
   const { prefs } = frame
   const writable = new Set(frame.books.filter(canWrite).map((book) => book.id))
+  rememberList(listPath(query))
   const go = (changes: Partial<Query>) => void visit('get', listPath({ ...query, ...changes }))
   useEffect(() => {
     select([])
     setCursor(-1)
   }, [query.label, query.book, query.view, query.q])
-  const place = chosen === '' ? t(at === 'starred' ? 'nav.starred' : 'nav.all') : at === 'book' ? (frame.books.find((book) => book.id === chosen)?.name ?? '') : chosen
+  const place = placeName(t, frame, { at, chosen })
   const current = found.rows[cursor]
   const step = (by: number) => () => setCursor(Math.max(0, Math.min(found.rows.length - 1, cursor + by)))
   const toggle = (id: number) => select(ids.includes(id) ? ids.filter((one) => one !== id) : [...ids, id])
@@ -96,33 +136,18 @@ export function People({ frame, query, found }: PeopleData) {
     if (action === 'delete') return void act.run('post', '/delete', { ids: [id] })
     void act.run('put', '/star', { ids: [id], on: !found.rows.find((one) => one.id === id)?.starred })
   }
-  const setPrefs = (changes: Partial<typeof prefs>) => void act.run('put', '/prefs', { ...prefs, ...changes })
-  const chooseView = (item: string) => {
-    if (item === 'first' || item === 'last') return setPrefs({ sort: item })
-    setPrefs({ columns: prefs.columns.includes(item) ? prefs.columns.filter((one) => one !== item) : [...prefs.columns, item] })
-  }
-  const view = [
-    { id: 'first', label: t('sort.first'), checked: prefs.sort === 'first' },
-    { id: 'last', label: t('sort.last'), checked: prefs.sort === 'last' },
-    ...COLUMNS.map((key, index) => ({ id: key, label: t(`column.${key}`), checked: prefs.columns.includes(key), separator: index === 0 })),
-  ]
   const shownIds = new Set(found.rows.map((row) => String(row.id)))
   return (
-    <Frame title={place} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)}>
-      <AppHeader title={found.total > 0 ? `${place} (${count(t, found.total)})` : place}>
-        <Bar>
-          {at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}
-          <Menu label={t('view')} icon="settings" items={view} onChoose={chooseView} />
-        </Bar>
-      </AppHeader>
+    <Frame title={place} heading={found.total > 0 ? `${place} (${count(t, found.total)})` : place} frame={frame} at={at} act={act} chosen={chosen} here={listPath(query)}>
       {ids.length > 0 ? (
         <Selection frame={frame} query={query} rows={found.rows} total={found.total} ids={ids} act={act} onSelect={select} />
       ) : (
-        <Row gap={2}>
+        <Row gap={2} align="between">
           <SearchField key={asked} autoFocus={asked > 0} label={t('search')} placeholder={t('search')} value={typed} onChange={type} />
-          {found.letters.length > 1 ? (
-            <Select compact label={t('letters')} value="" options={[{ value: '', label: t('letters.short') }, ...found.letters.map(({ letter, page }) => ({ value: `${page}`, label: letter }))]} onChange={(page) => (page === '' ? undefined : go({ page: Number(page) }))} />
-          ) : null}
+          <Letters found={found} onGo={(page) => go({ page })} />
+          <Spacer />
+          {at === 'label' ? <LabelTools key={chosen} name={chosen} count={found.total} act={act} /> : null}
+          <View frame={frame} act={act} />
         </Row>
       )}
       {found.rows.length === 0 ? (
@@ -146,9 +171,7 @@ export function People({ frame, query, found }: PeopleData) {
       <Hotkey keys="j" label={t('keys.next')} onPress={step(1)} />
       <Hotkey keys="k" label={t('keys.previous')} onPress={step(-1)} />
       <Hotkey keys="a" label={t('keys.all')} onPress={() => select(found.rows.map((row) => row.id))} />
-      {current ? <Hotkey keys="x" label={t('keys.select')} onPress={() => toggle(current.id)} /> : null}
-      {current ? <Hotkey keys="o" label={t('keys.open')} onPress={() => void visit('get', `/c/${current.id}`)} /> : null}
-      {current ? <Hotkey keys="s" label={t('star')} onPress={() => onAction({ row: String(current.id), action: 'star' })} /> : null}
+      {current ? <RowKeys id={current.id} onSelect={() => toggle(current.id)} onStar={() => onAction({ row: String(current.id), action: 'star' })} /> : null}
       {ids.length > 0 ? <Hotkey keys="escape" label={t('selection.clear')} onPress={() => select([])} /> : null}
     </Frame>
   )

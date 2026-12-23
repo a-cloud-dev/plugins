@@ -29,7 +29,7 @@ export type Fields = {
 }
 
 export type Role = 'view' | 'edit' | 'manage' | 'owner'
-export type Share = { id: string; kind: 'user' | 'group'; party: string; name: string; role: Role }
+export type Share = { id: string; kind: 'user' | 'group' | 'everyone' | 'unknown'; party: string; name: string; role: Role | 'unknown' }
 export type Book = { id: string; name: string; description: string; colour: string; role: Role; owner: string; usual: boolean; count: number; shares: Share[] }
 export type Label = { name: string; count: number }
 export type Prefs = { sort: 'first' | 'last'; columns: string[] }
