@@ -8,6 +8,7 @@ use acloud::prelude::*;
 use crate::access::{Access, Role};
 use crate::frame::Frame;
 use crate::grants::{self, GrantInput};
+use crate::jobs::AskedWork;
 use crate::names::Names;
 use crate::restrictions::{self, NamedParty, Party, RestrictionInput};
 use crate::tables::{AccessRequest, NewAccessRequest, Space, WikiPage};
@@ -98,17 +99,45 @@ pub fn ask(access: &Access, id: Id, input: &AskInput) -> Result<()> {
         }
     }
     crate::live::text_changed(id)?;
-    notify::send(access, "asks", &page, &page.title, &deciders(&page)?)
+    crate::jobs::work::TELL_DECIDERS.enqueue(&AskedWork {
+        page: id,
+        person: access.me().to_owned(),
+        name: access.actor.name.clone(),
+    })
 }
 
-fn missing(page: &WikiPage, person: &str) -> Result<Missing> {
+pub fn tell_deciders(asked: &AskedWork) -> Result<()> {
+    let Some(page) = WikiPage::query()
+        .filter(WikiPage::ID.eq(asked.page))
+        .first()?
+    else {
+        return Ok(());
+    };
+    let mut people = deciders(&page)?;
+    people.remove(&asked.person);
+    notify::tell(&asked.name, "asks", &page, &page.title, &people)
+}
+
+fn is_named(guard: Id, person: &str) -> Result<bool> {
+    let found: Option<(bool,)> = statement(
+        "SELECT EXISTS (SELECT 1 FROM restriction_member WHERE restriction = $1
+             AND (grantee_kind = 'everyone' OR grantee_kind = 'user' AND grantee = $2))",
+    )
+    .bind(guard)
+    .bind(person.to_owned())
+    .one()?;
+    Ok(found == Some((true,)))
+}
+
+fn missing(access: &Access, page: &WikiPage, person: &str) -> Result<Missing> {
     let guards: Vec<(Id, Id, String)> = statement(
         "SELECT r.id, p.id, p.title FROM guard g JOIN restriction r ON r.id = g.restriction
          JOIN wiki_page p ON p.id = r.page WHERE g.page = $1 AND g.kind = 'view' ORDER BY r.id",
     )
     .bind(page.id)
     .rows()?;
-    let keys: Vec<Id> = guards.iter().map(|(guard, _, _)| *guard).collect();
+    let guard = guards.iter().map(|(guard, _, _)| *guard);
+    let keys: Vec<Id> = guard.filter(|guard| access.holds(*guard)).collect();
     let theirs = Access::in_space((person, ""), page.space, &keys)?;
     let role = theirs.role_in(page.space);
     if role == Some(Role::Admin) || page.owner == person && role.is_some() {
@@ -117,12 +146,15 @@ fn missing(page: &WikiPage, person: &str) -> Result<Missing> {
             pages: BTreeMap::new(),
         });
     }
-    let closed = guards
-        .into_iter()
-        .filter(|(guard, _, _)| !theirs.holds(*guard));
+    let mut pages = BTreeMap::new();
+    for (guard, page, title) in guards {
+        if !theirs.holds(guard) && !is_named(guard, person)? {
+            pages.insert(page, title);
+        }
+    }
     Ok(Missing {
         space: role.is_none(),
-        pages: closed.map(|(_, page, title)| (page, title)).collect(),
+        pages,
     })
 }
 
@@ -153,7 +185,7 @@ pub fn waiting(access: &Access, page: &WikiPage, role: Role) -> Result<Vec<AskRo
     let space = Space::get(page.space)?.name;
     let mut shown = Vec::new();
     for row in rows {
-        let missing = missing(page, &row.person)?;
+        let missing = missing(access, page, &row.person)?;
         if missing.is_nothing() || !missing.may_be_given(access, page) {
             continue;
         }
@@ -191,7 +223,7 @@ fn open_to(access: &Access, page: Id, party: &Party) -> Result<()> {
 pub fn answer(access: &Access, id: Id, allow: bool) -> Result<()> {
     let request = AccessRequest::get(id)?;
     let page = access.editable(request.page)?.page;
-    let missing = missing(&page, &request.person)?;
+    let missing = missing(access, &page, &request.person)?;
     if !missing.may_be_given(access, &page) {
         return Err(Error::denied());
     }

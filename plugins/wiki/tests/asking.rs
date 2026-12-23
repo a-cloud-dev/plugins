@@ -3,10 +3,10 @@ use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 fn ask(wiki: &mut Wiki, page: i64) -> Answer {
-    wiki.post(
-        &format!("/pages/{page}/ask"),
-        json!({"words": "For the audit"}),
-    )
+    let path = format!("/pages/{page}/ask");
+    let answer = wiki.post(&path, json!({"words": "For the audit"}));
+    wiki.app.run_jobs().expect("the deciders are told");
+    answer
 }
 
 fn asks(wiki: &mut Wiki, page: i64) -> Vec<Value> {
@@ -112,4 +112,21 @@ fn a_declined_question_is_gone_and_gives_nothing() {
     assert!(wiki.ben().is_closed(page));
     let names = titles(&wiki.props("/spaces/TEAM/pages")["frame"]["tree"]);
     assert!(!names.contains(&"Contracts".to_owned()));
+}
+
+#[test]
+fn an_admin_who_is_not_named_in_the_restriction_opens_it_too() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "view"}));
+    wiki.grant("TEAM", "user", "3", "admin");
+    let page = wiki.page(space, None, "Contracts", "x");
+    limit(&mut wiki, page, &[]);
+    limit(&mut wiki, page, &["1"]);
+    ask(wiki.ben(), page);
+    let waiting = asks(wiki.cleo(), page);
+    assert_eq!(waiting[0]["pages"], json!(["Contracts"]));
+    let path = format!("/requests/{}", waiting[0]["id"]);
+    assert_eq!(wiki.put(&path, json!({"on": true})), Answer::Done);
+    assert!(!wiki.ben().is_closed(page));
+    assert!(asks(wiki.cleo(), page).is_empty());
 }

@@ -41,11 +41,11 @@ pub fn send(
         .filter(|person| *person != access.me())
         .cloned()
         .collect();
-    tell(access, kind, page, title, &people)
+    tell(&access.actor.name, kind, page, title, &people)
 }
 
 pub fn tell(
-    access: &Access,
+    from: &str,
     kind: &str,
     page: &WikiPage,
     title: &str,
@@ -68,7 +68,7 @@ pub fn tell(
         Subject::new("space", page.space),
         format!("/pages/{}", page.id),
     )
-    .argument("person", access.actor.name.clone())
+    .argument("person", from.to_owned())
     .argument("title", short);
     for (guard,) in guards {
         note = note.about(Subject::new("restriction", guard));

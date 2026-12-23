@@ -89,7 +89,7 @@ pub fn run(work: &PlannedWork) -> Result<()> {
     if !may || !unchanged || content::ready(&draft.title, &draft.doc.0).is_err() {
         unplan(page.id, &work.person)?;
         let author = BTreeSet::from([work.person.clone()]);
-        return notify::tell(&access, "waiting", &page, &draft.title, &author);
+        return notify::tell(&work.name, "waiting", &page, &draft.title, &author);
     }
     let publication = PublishInput {
         expected: Some(draft.base_number),

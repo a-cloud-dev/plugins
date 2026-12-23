@@ -27,6 +27,13 @@ pub struct PlannedWork {
 }
 
 #[data]
+pub struct AskedWork {
+    pub page: Id,
+    pub person: String,
+    pub name: String,
+}
+
+#[data]
 pub struct DigestWork {
     pub after: Id,
 }
@@ -41,7 +48,7 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{DigestWork, FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
+    use super::{AskedWork, DigestWork, FileWork, PageWork, PlannedWork, SpaceWork, TransferWork};
     use crate::{asking, comments, digest, drafts, index, planned, removal, transfer};
 
     #[job]
@@ -82,6 +89,11 @@ pub mod work {
     #[job]
     fn publish_planned(input: PlannedWork) -> Result<()> {
         planned::run(&input)
+    }
+
+    #[job]
+    fn tell_deciders(input: AskedWork) -> Result<()> {
+        asking::tell_deciders(&input)
     }
 
     #[job]
