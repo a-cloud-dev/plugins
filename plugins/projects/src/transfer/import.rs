@@ -67,7 +67,7 @@ fn priority_of(text: &str) -> Result<Option<i32>> {
         .ok_or_else(|| fail::invalid("The priority is 1 to 5.", "Die Priorität ist 1 bis 5."))
 }
 
-fn paragraphs(text: &str) -> Option<Value> {
+pub fn paragraphs(text: &str) -> Option<Value> {
     if text.is_empty() {
         return None;
     }

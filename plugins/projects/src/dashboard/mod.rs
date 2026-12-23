@@ -54,6 +54,19 @@ pub struct Line {
 }
 
 #[acloud::data]
+#[serde(rename_all = "camelCase")]
+pub struct Running {
+    pub id: i64,
+    pub name: String,
+    pub project: String,
+    pub ends_at: Option<i64>,
+    pub issues: i64,
+    pub done: i64,
+    pub points: f64,
+    pub points_done: f64,
+}
+
+#[acloud::data]
 #[derive(Default)]
 pub struct Found {
     pub total: i64,
@@ -62,6 +75,7 @@ pub struct Found {
     pub columns: Vec<String>,
     pub lines: Vec<Line>,
     pub weeks: Vec<ThroughputPoint>,
+    pub sprints: Vec<Running>,
 }
 
 #[acloud::data]
@@ -175,12 +189,35 @@ fn trend(query: &str, visible: &Visible) -> Result<Found> {
     })
 }
 
+fn running(query: &str, visible: &Visible) -> Result<Found> {
+    let found = run::sprinting(query, visible)?;
+    let sprints = found.into_iter().map(
+        |(id, name, project, ends_at, issues, done, points, points_done)| Running {
+            id,
+            name,
+            project,
+            ends_at,
+            issues,
+            done,
+            points,
+            points_done,
+        },
+    );
+    let sprints: Vec<Running> = sprints.collect();
+    Ok(Found {
+        total: sprints.iter().map(|sprint| sprint.issues).sum(),
+        sprints,
+        ..Found::default()
+    })
+}
+
 fn evaluate(gadget: &GadgetView, visible: &Visible) -> Result<Found> {
     let query = gadget.query.as_str();
     match (gadget.kind.as_str(), &gadget.group_by, &gadget.across) {
         ("count", Some(group), _) => buckets(query, group, visible),
         ("matrix", Some(group), Some(across)) => matrix(query, (group, across), visible),
         ("trend", _, _) => trend(query, visible),
+        ("sprint", _, _) => running(query, visible),
         _ => {
             let wanted = run::Wanted {
                 query,

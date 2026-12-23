@@ -19,7 +19,7 @@ export function Fields({ config, change }: SettingsProps) {
     return isAdded
   }
   return (
-    <Section title={t('prj.settings.fields')} hint={t('prj.settings.fieldsHint')}>
+    <Section title={t('prj.settings.fields')}>
       <Stack gap={3}>
         <List label={t('prj.settings.fields')} empty={t('prj.settings.fieldsNone')}>
           {config.fields.map((field) => (
@@ -38,7 +38,7 @@ export function Fields({ config, change }: SettingsProps) {
 export function Components({ config, change }: SettingsProps) {
   const t = useText()
   return (
-    <Section title={t('prj.settings.components')} hint={t('prj.settings.componentsHint')}>
+    <Section title={t('prj.settings.components')}>
       <Stack gap={3}>
         <List label={t('prj.settings.components')} empty={t('prj.settings.componentsNone')}>
           {config.components.map((component) => (

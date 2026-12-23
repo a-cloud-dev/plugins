@@ -25,23 +25,30 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Backlog: create, start, change, complete, delete sprints | 3 | done | `tests/screens.rs`, B |
 | Backlog: move to a sprint, to the top, to the bottom | 3 | partly | picker and layout "Plan", B; dragging in the list needs the core |
 | Backlog: several sprints at once, capacity | 2 | done | `tests/domain.rs`; the board shows all running sprints or one |
+| Points per person in every sprint | 1 | done | B: one line under the name of the sprint |
+| Project templates: Scrum, Kanban, bug tracking, simple tasks | 1 | done | `tests/templates.rs`, B: own types, statuses, columns; bugs start with a text to fill in |
 | Backlog: epic and version panel | 1 | done | filters by epic and by version, `tests/gathered.rs`, B; no panel beside the list |
 | Issue list with columns, sorting, grouping, pages | 3 | done | `page/page.test.ts`, B |
 | Query language with suggestions, saved and shared filters, export | 3 | done | `tests/queries.rs`, `surfaces.rs` |
 | Query functions, `was`, `changed` with who and when, own fields compared and sorted | 2 | done | `tests/queries.rs`; no `membersOf`, the directory does not name the members of a group |
-| Bulk change: status, sprint, assignee, priority, version, label, delete | 2 | done | `tests/workflow.rs`, B; 1000 at a time in the backlog, 200 per page of the list, as many as Jira |
+| Bulk change: status, sprint, assignee, priority, version, label, order, archive, delete | 2 | done | `tests/workflow.rs`, B; 1000 at a time in the backlog, 200 per page of the list, as many as Jira |
 | Roadmap with dates | 2 | partly | months as a board; bars and dependencies need the core |
 | Releases with progress | 2 | done | `tests/workflow.rs` |
 | Burndown, velocity, flow, throughput | 2 | partly | right numbers, `tests/workflow.rs`; shown as tables with bars, a chart needs the core |
 | Burnup, sprint report, cycle time, time in status, workload, time tracking | 2 | partly | right numbers, `tests/workflow.rs`, B; shown as tables with bars, no control chart. |
 | Epic report and version report | 1 | done | `tests/gathered.rs`, B: done and open issues, points, issues without an estimate, and the day it may be ready at the pace of the last 30 days; 64 and 30 ms with 10,000 issues |
-| Dashboards with gadgets | 2 | done | `tests/dashboards.rs`, `tests/surfaces.rs`, B: several named dashboards, shared with people and groups (each sees only their own issues), gadgets edited and moved; list, count by one or two fields, created and resolved per week; no wallboard, no sprint gadget |
+| Dashboards with gadgets | 2 | done | `tests/dashboards.rs`, `tests/surfaces.rs`, B: several named dashboards, shared with people and groups (each sees only their own issues), gadgets edited and moved; list, count by one or two fields, created and resolved per week; also the progress of all running sprints; no wallboard |
 | Notifications, reminders | 3 | done | `tests/surfaces.rs`, `agenda` |
 | Rules (automation) | 2 | done | `tests/automation.rs`, `tests/surfaces.rs`, B: created, moved, field changed, commented, every day; conditions in the search language; “otherwise”; branches to parent, subtasks and linked issues; twelve actions; words filled in; templates; on and off; log. Rules do not set off other rules. Also when a sprint starts or is completed and when a version is released. Missing: web requests (waits for the http client) |
 | Workflow: statuses, allowed steps, conditions | 2 | done | `tests/workflow.rs`, B: per step who may take it, what it needs first (eleven fields, own fields, logged work, everything below done) and who gets the issue afterwards; more afterwards with rules. Creating an issue directly in a status asks for the same. Missing: a picture of the workflow, one workflow per type |
 | Issue types, own fields, components | 1 | done | `tests/domain.rs`, `tests/layout.rs`, B: every type has its needed fields, its hidden fields and a template for the description; needed fields appear in the dialog and cannot be emptied later. An import and a rule do not ask for them. |
 | Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs`; no rights per action, no security levels |
 | Import and export as CSV | 1 | done | `tests/surfaces.rs`: also takes a Jira export with its column names, people, status, epics and subtasks; rows changed on the way are listed. At most 1000 rows and 1 MiB per file |
+| Rights per action, issues only some may see | 1 | missing | three roles only |
+| Shared settings for several projects | 1 | missing | |
+| Roadmap over several projects, dependencies, team capacity, scenarios | 1 | missing | bars need the core |
+| Notification rules per person | 1 | missing | fixed set of notices |
+| Goals, time sheets | 1 | missing | time per issue only |
 | Forms, service desk, development links, webhooks, issues from mail | 1 | missing | stage 5 |
 
 ## Effort of the main tasks
@@ -72,37 +79,36 @@ Release build of a.cloud 2f877ebd without link-time optimisation, PostgreSQL 16 
 
 | Page | Median ms | Slowest ms | KB |
 | --- | --- | --- | --- |
-| work | 60 | 107 | 34 |
-| board | 60 | 66 | 33 |
-| backlog | 85 | 99 | 136 |
-| issues | 73 | 80 | 28 |
-| issues text | 86 | 117 | 28 |
-| issues query | 58 | 60 | 28 |
-| panel | 75 | 78 | 37 |
-| issue | 58 | 60 | 7 |
-| roadmap | 49 | 51 | 32 |
-| releases | 23 | 24 | 3 |
-| reports, slowest of ten kinds over 180 days: sprint report | 61 | 62 | 36 |
-| reports, slowest single call: cumulative flow | 58 | 80 | 18 |
-| settings | 40 | 43 | 5 |
-| dashboard | 68 | 76 | 4, over all 10,000 issues |
-| search | 56 | 58 | 28 |
-| directory | 34 | 38 | 4 |
-| small board | 46 | 50 | 10 |
+| work | 33 | 42 | 37 |
+| board | 32 | 36 | 36 |
+| backlog | 53 | 58 | 144 |
+| issues | 48 | 50 | 31 |
+| issues text | 65 | 68 | 30 |
+| issues query | 44 | 45 | 29 |
+| panel | 50 | 54 | 45 |
+| issue | 38 | 41 | 12 |
+| roadmap | 35 | 36 | 33 |
+| releases | 16 | 17 | 3 |
+| reports, slowest of ten kinds over 180 days: sprint report (earlier run) | 61 | 62 | 36 |
+| settings | 25 | 26 | 6 |
+| dashboard | 49 | 49 | 5, over all 10,000 issues |
+| search | 35 | 39 | 29 |
+| directory | 19 | 19 | 4 |
+| small board | 28 | 30 | 11 |
 
-Every page is under 100 ms in the middle. The start page (107 ms) and the list with a search text (117 ms) were over it once in six calls. About 60 ms of a backlog request are spent in some 110 calls between plugin and platform, 40 ms in the database.
+Every page stayed under 70 ms in every one of its six calls. Earlier runs on the same machine under more load were up to twice as slow, with the start page at 107 and the text search at 117 ms once.
 
 Queries, measured the same way with 30,000 status changes added:
 
 | Query | Median ms | Slowest ms |
 | --- | --- | --- |
-| `status was "To Do"` | 87 | 181, the first call |
-| `status was not Done before -1d` | 111 | 116 |
-| `status changed to Done after -30d` | 49 | 53 |
-| `assignee was currentUser()` | 58 | 60 |
-| `text ~ ladder` | 66 | 69 |
+| `status was "To Do"` | 96 | 161, the first call |
+| `status was not Done before -1d` | 109 | 116 |
+| `status changed to Done after -30d` | 46 | 51 |
+| `assignee was currentUser()` | 53 | 61 |
+| `text ~ ladder` | 67 | 69 |
 
-`was` with a time is over the limit.
+`was` with a time is over the limit when it reads all 40,000 changes and nearly every issue matches; the statement alone takes 43 ms.
 
 Actions on the same project, 7 calls each, one rule switched on that hears the change of a priority:
 

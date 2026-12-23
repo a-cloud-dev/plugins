@@ -55,7 +55,7 @@ export function Types({ project, config, change }: SettingsProps) {
   const hideable = listed(HIDEABLE)
   const names = (ids: string[]) => ids.map((id) => needs.find((need) => need.value === id)?.label ?? '').filter(Boolean).join(', ')
   return (
-    <Section title={t('prj.settings.types')} hint={t('prj.settings.typesHint')}>
+    <Section title={t('prj.settings.types')}>
       <Stack gap={3}>
         <List label={t('prj.settings.types')}>
           {config.types.map((type) => (

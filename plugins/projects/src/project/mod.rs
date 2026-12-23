@@ -81,10 +81,10 @@ fn next_color() -> Result<String> {
 }
 
 fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
-    if input.kind != "scrum" && input.kind != "kanban" {
+    if !defaults::NAMES.contains(&input.kind.as_str()) {
         return Err(fail::invalid(
-            "Choose scrum or kanban.",
-            "Bitte Scrum oder Kanban wählen.",
+            "Choose scrum, kanban, bugs or tasks.",
+            "Bitte Scrum, Kanban, Fehler oder Aufgaben wählen.",
         ));
     }
     Ok(NewProject {
@@ -96,7 +96,11 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
             Some(color) => input::color(color)?,
             None => next_color()?,
         },
-        kind: input.kind,
+        kind: match input.kind.as_str() {
+            "scrum" => "scrum",
+            _ => "kanban",
+        }
+        .to_owned(),
         issue_counter: 0,
         created_by: creator.to_owned(),
         created_at: dates::now(),
@@ -106,7 +110,8 @@ fn checked(input: CreateProject, creator: &str) -> Result<NewProject> {
 
 pub fn create(input: CreateProject) -> Result<Project> {
     let creator = access::person();
-    let with_examples = input.examples;
+    let with_examples = input.examples && defaults::has_examples(&input.kind);
+    let template = input.kind.clone();
     let new = checked(input, &creator)?;
     let lead = new.lead_id.clone().unwrap_or_else(|| creator.clone());
     let project = fail::named(
@@ -119,7 +124,7 @@ pub fn create(input: CreateProject) -> Result<Project> {
         members.push((Grantee::User(lead), ALL));
     }
     project.resource().register_shared(&members)?;
-    defaults::seed(&project)?;
+    defaults::seed(&project, &template)?;
     if with_examples {
         examples::fill(&project)?;
     }

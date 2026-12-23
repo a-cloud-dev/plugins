@@ -7,7 +7,7 @@ import { BacklogBoard } from './backlog-board.tsx'
 import type { IssueRequest } from './create-issue.tsx'
 import { Cursor } from './cursor.tsx'
 import { IssueTable } from './issue-table.tsx'
-import { filled, PLANNING } from './list-columns.ts'
+import { filled, PLANNING, sharesOf } from './list-columns.ts'
 import { MoveTo } from './move-to.tsx'
 import { QuickLine } from './quick-line.tsx'
 import { post } from './generated.ts'
@@ -69,6 +69,7 @@ function Stretch(props: SectionProps) {
   const title = sprint?.name ?? t('prj.backlog.title')
   const dates = sprint?.startsAt && sprint.endsAt ? [`${shortDate(dayOf(sprint.startsAt), t)} – ${shortDate(dayOf(sprint.endsAt), t)}`] : []
   const state = sprint ? [t(`prj.sprint.${sprint.state}`), ...dates] : []
+  const shares = sprint ? sharesOf(issues, t('prj.unassigned')) : []
   return (
     <Section title={title} hint={[...state, plural('prj.backlog.issues', more ? more.total : issues.length), sprint?.capacity ? t('prj.backlog.ofCapacity', { points, capacity: sprint.capacity }) : t('prj.backlog.points', { points })].join(' · ')}>
       {props.canEdit ? (
@@ -77,6 +78,7 @@ function Stretch(props: SectionProps) {
         </Row>
       ) : null}
       {sprint?.capacity && points > sprint.capacity ? <Callout tone="warning">{t('prj.sprint.tooMuch', { over: points - sprint.capacity })}</Callout> : null}
+      {shares.length > 1 ? <Text tone="muted">{shares.map(([name, sum]) => `${name} ${sum}`).join(' · ')}</Text> : null}
       {sprint?.goal ? <Text tone="muted">{sprint.goal}</Text> : null}
       <IssueTable label={title} issues={issues} names={config} columns={columns} empty={t(sprint ? 'prj.backlog.emptySprint' : 'prj.backlog.emptySection')} onOpen={props.onOpen} {...(props.canEdit ? { checked: props.checked, onCheck: props.onCheck, onMove: props.onMove } : {})} />
       {more ? (
@@ -131,7 +133,7 @@ export function ProjectBacklog({ frame, project, config, backlog, people, panel 
       <ProjectHeader project={project} active="backlog" back={back} />
       <Filters epics={backlog.epics} versions={config.versions.filter((version) => !version.archived)} layout={layout} onLayout={setLayout} {...filters} />
       {error ? <Callout tone="danger">{error}</Callout> : null}
-      {checked.length > 0 ? <BulkBar ids={checked} project={project} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
+      {checked.length > 0 ? <BulkBar canPlace ids={ordered.map((issue) => issue.id).filter((id) => checked.includes(id))} project={project} config={{ ...config, sprints }} people={people} onDone={changed} onNone={() => setChecked([])} /> : null}
       {layout === 'plan' ? (
         <BacklogBoard issues={issues} sprints={sprints} config={config} selected={panel?.detail.issue.id} canEdit={canEdit} onOpen={open} onAdd={(sprint) => setCreating({ sprint })} onMove={(id, to) => void act('post', post(`/issues/${id}/move`), { to, back })} />
       ) : (

@@ -132,3 +132,42 @@ fn a_two_way_table_and_a_trend_count_what_the_query_finds() {
     let wrong = gadget("No", "matrix", &json!({"across": "weather"}));
     assert_eq!(w.app.post("/dashboard/gadgets", &wrong).status, 422);
 }
+
+#[test]
+fn a_gadget_shows_how_far_the_running_sprints_are() {
+    let mut w = World::new();
+    w.project("RUN");
+    let (one, two) = (w.issue("RUN", "One"), w.issue("RUN", "Two"));
+    let sprint = w.send("/RUN/sprints", json!({"name": "Sprint 1"}))["id"].clone();
+    for (id, points) in [(one, 3), (two, 5)] {
+        w.app
+            .patch(&format!("/issue/{id}"), &json!({"points": points}));
+        w.send(&format!("/issue/{id}/move"), json!({"sprintId": sprint}));
+    }
+    w.send(
+        "/dashboard/gadgets",
+        gadget("Sprints", "sprint", &json!({"query": "project = RUN"})),
+    );
+    assert_eq!(w.read("/dashboard")[0]["sprints"], json!([]));
+    let (start, end) = (1_800_000_000, 1_801_209_600);
+    w.send(
+        &format!("/sprint/{sprint}/start"),
+        json!({"startsAt": start, "endsAt": end}),
+    );
+    let done = w.named("RUN", "statuses", "Done");
+    w.send(&format!("/issue/{one}/move"), json!({"statusId": done}));
+    let board = w.read("/dashboard");
+    assert_eq!(board[0]["error"], Value::Null);
+    let shown = &board[0]["sprints"][0];
+    assert_eq!(
+        (&shown["issues"], &shown["done"], &shown["points"]),
+        (&json!(2), &json!(1), &json!(8.0))
+    );
+    assert_eq!(shown["pointsDone"], json!(3.0));
+    w.act(BEN);
+    w.send(
+        "/dashboard/gadgets",
+        gadget("Sprints", "sprint", &json!({"query": "project = RUN"})),
+    );
+    assert_eq!(w.read("/dashboard")[0]["sprints"], json!([]));
+}

@@ -1,0 +1,62 @@
+#![allow(clippy::unwrap_used, clippy::expect_used)]
+
+mod common;
+
+use acloud::serde_json::{Value, json};
+use common::{World, keys};
+
+fn names(list: &Value) -> Vec<&str> {
+    let list = list.as_array().unwrap();
+    list.iter().map(|e| e["name"].as_str().unwrap()).collect()
+}
+
+#[test]
+fn a_project_starts_with_the_types_and_statuses_of_its_template() {
+    let mut w = World::new();
+    let made = w.send(
+        "/",
+        json!({"key": "FIX", "name": "Faults", "kind": "bugs", "examples": true}),
+    );
+    assert_eq!(made["kind"], "kanban");
+    let config = w.config("FIX");
+    assert_eq!(names(&config["types"]), ["Bug", "Task", "Subtask"]);
+    assert_eq!(
+        names(&config["statuses"]),
+        ["Reported", "Confirmed", "In Progress", "In Test", "Done"]
+    );
+    assert_eq!(config["types"][0]["layout"]["template"]["type"], "doc");
+    assert_eq!(config["types"][1]["layout"], Value::Null);
+    w.issue("FIX", "The lamp flickers");
+    w.send(
+        "/",
+        json!({"key": "TODO", "name": "Chores", "kind": "tasks"}),
+    );
+    let config = w.config("TODO");
+    assert_eq!(names(&config["types"]), ["Task", "Subtask"]);
+    assert_eq!(config["statuses"].as_array().unwrap().len(), 3);
+    let wrong = json!({"key": "BAD", "name": "Bad", "kind": "weather"});
+    assert_eq!(w.app.post("/", &wrong).status, 422);
+}
+
+#[test]
+fn many_issues_go_to_the_top_or_the_bottom_and_keep_their_order() {
+    let mut w = World::new();
+    w.project("RNK");
+    let ids: Vec<i64> = (1..=5)
+        .map(|n| w.issue("RNK", &format!("Issue {n}")))
+        .collect();
+    let order = |w: &mut World| keys(&w.read("/RNK/backlog")["issues"]);
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [ids[2], ids[4]], "place": "top"}),
+    );
+    assert_eq!(order(&mut w), ["RNK-3", "RNK-5", "RNK-1", "RNK-2", "RNK-4"]);
+    w.send(
+        "/issue/bulk",
+        json!({"ids": [ids[2], ids[0]], "place": "bottom"}),
+    );
+    assert_eq!(order(&mut w), ["RNK-5", "RNK-2", "RNK-4", "RNK-3", "RNK-1"]);
+    w.act(common::BEN);
+    let refused = w.send("/issue/bulk", json!({"ids": [ids[0]], "place": "top"}));
+    assert_eq!(refused["failed"], 1);
+}

@@ -2,7 +2,7 @@ import { Button, Checkbox, Dialog, Form, Row, Select, TextField, Toast, useCall,
 import { Buttons } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { get, post } from './generated.ts'
-import { PRIORITIES, ROLE, useText } from './model.ts'
+import { PRIORITIES, ROLE, useText, usualType } from './model.ts'
 import { Rich } from './rich.tsx'
 import { missingIn, Needed, NO_EXTRA, sentWith, type Catalogue, type Extra } from './needed-fields.tsx'
 import type { Doc, IssueType, Person, ProjectView } from './types.ts'
@@ -56,7 +56,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
   const options = useOptions(project?.key ?? '', request !== null)
   const { types: all, people } = options
   const types = all.filter((type) => (request?.childLevel === undefined ? type.level < 2 : type.level === request.childLevel))
-  const chosen = types.find((type) => String(type.id) === draft.type) ?? types.find((type) => type.name === 'Task') ?? types[0]
+  const chosen = types.find((type) => String(type.id) === draft.type) ?? usualType(types)
   const template = chosen?.layout?.template ?? null
   const description = draft.description ?? template
   const change = (changes: Partial<typeof EMPTY>) => setDraft({ ...draft, ...changes })

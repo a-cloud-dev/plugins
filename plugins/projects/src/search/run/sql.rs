@@ -139,6 +139,16 @@ pub const FLOWING: &str = concat!(
   GROUP BY "week""#
 );
 
+pub const SPRINTS: &str = concat!(
+    r#"SELECT s."id", s."name", p."name", s."ends_at", count(*), count(i."resolved_at"),
+  coalesce(sum(i."points"), 0), coalesce(sum(i."points") FILTER (WHERE i."resolved_at" IS NOT NULL), 0)
+  FROM "issue" i JOIN "sprint" s ON s."id" = i."sprint_id" AND s."state" = 'active'
+  JOIN "project" p ON p."id" = s."project_id""#,
+    scope!(),
+    matching!("$2"),
+    r#" GROUP BY s."id", s."name", p."name", s."ends_at" ORDER BY s."ends_at", s."id" LIMIT 20"#
+);
+
 pub const GROUPED: &str = concat!(
     "SELECT ",
     group!("$3"),

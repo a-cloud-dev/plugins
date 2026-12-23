@@ -5,11 +5,11 @@ import { post } from './generated.ts'
 import { PRIORITIES, ROLE, usePlural, useText } from './model.ts'
 import type { Config, Person, ProjectView } from './types.ts'
 
-type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; delete?: boolean; patch?: { priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[] } }
+type Change = { statusId?: number; sprintId?: number | null; addLabel?: string; delete?: boolean; place?: 'top' | 'bottom'; patch?: { priority?: number; assigneeId?: string | null; archived?: boolean; versionIds?: number[] } }
 
 type Asked = { change: Change; what: string }
 
-type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; onDone: (said: string) => void; onNone: () => void }
+type BulkBarProps = { ids: number[]; project: ProjectView; config: Config; people: Person[]; canPlace?: boolean; onDone: (said: string) => void; onNone: () => void }
 
 const NONE = 'none'
 const AT_ONCE = 25
@@ -25,7 +25,7 @@ function Confirm({ asked, count, onYes, onClose }: { asked: Asked; count: number
   )
 }
 
-export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBarProps) {
+export function BulkBar({ ids, project, config, people, canPlace, onDone, onNone }: BulkBarProps) {
   const t = useText()
   const call = useCall()
   const refusal = useRefusal()
@@ -35,9 +35,10 @@ export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBa
   const run = async (change: Change) => {
     setAsked(null)
     const total = { changed: 0, failed: 0 }
+    const sent = change.place === 'top' ? [...ids].reverse() : ids
     for (let at = 0; at < ids.length; at += AT_ONCE) {
       setDone(at)
-      const { data, errors } = await call('post', post('/bulk'), { bulk: { ids: ids.slice(at, at + AT_ONCE), ...change } })
+      const { data, errors } = await call('post', post('/bulk'), { bulk: { ids: change.place === 'top' ? sent.slice(at, at + AT_ONCE).reverse() : sent.slice(at, at + AT_ONCE), ...change } })
       const result = data as { changed: number; failed: number } | undefined
       if (!result) return onDone(refusal(errors) ?? '')
       total.changed += result.changed
@@ -65,6 +66,7 @@ export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBa
       {menu('prj.field.assignee', [{ id: NONE, label: t('prj.unassigned') }, ...persons], (id) => ({ patch: { assigneeId: id === NONE ? null : id } }))}
       {project.kind === 'scrum' ? menu('prj.field.sprint', [{ id: NONE, label: t('prj.backlog.title') }, ...named(config.sprints)], (id) => ({ sprintId: id === NONE ? null : Number(id) })) : null}
       {menu('prj.field.versions', named(config.versions.filter((version) => !version.archived)), (id) => ({ patch: { versionIds: [Number(id)] } }))}
+      {canPlace ? <Menu label={t('prj.bulk.place')} items={(['top', 'bottom'] as const).map((id) => ({ id, label: t(`prj.bulk.place.${id}`) }))} onChoose={(id) => void run({ place: id as 'top' | 'bottom' })} /> : null}
       <Button variant="outlined" onPress={() => setLabelling(true)}>{t('prj.bulk.addLabel')}</Button>
       {project.role >= ROLE.admin ? <Button variant="outlined" onPress={() => setAsked({ change: { patch: { archived: true } }, what: t('prj.issue.archiveHint') })}>{t('prj.issue.archive')}</Button> : null}
       {project.role >= ROLE.admin ? <Button variant="danger" onPress={() => setAsked({ change: { delete: true }, what: t('prj.bulk.deleteWarning') })}>{t('prj.delete')}</Button> : null}

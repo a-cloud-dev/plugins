@@ -117,3 +117,8 @@ export function dayOf(seconds: number): string {
 export function numberOf(text: string): number | null {
   return text.trim() === '' ? null : Number(text.replace(',', '.'))
 }
+
+export function usualType<T extends { name: string; level: number }>(types: T[]): T | undefined {
+  const standard = types.filter((type) => type.level === 1)
+  return types[0]?.level === 1 ? types[0] : (standard.find((type) => type.name === 'Task') ?? standard[0] ?? types[0])
+}

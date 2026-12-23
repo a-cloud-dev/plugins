@@ -22,10 +22,10 @@ export function CreateProject({ open, onClose }: { open: boolean; onClose: () =>
         <Select
           label={t('prj.project.kind')}
           value={form.data.kind}
-          options={[{ value: 'scrum', label: t('prj.kind.scrum') }, { value: 'kanban', label: t('prj.kind.kanban') }]}
+          options={['scrum', 'kanban', 'bugs', 'tasks'].map((value) => ({ value, label: t(`prj.kind.${value}`) }))}
           onChange={(kind) => form.setData({ kind })}
         />
-        <Checkbox label={t('prj.project.examples')} checked={form.data.examples} onChange={(examples) => form.setData({ examples })} />
+        {form.data.kind === 'scrum' || form.data.kind === 'kanban' ? <Checkbox label={t('prj.project.examples')} checked={form.data.examples} onChange={(examples) => form.setData({ examples })} /> : null}
         <Buttons label={t('prj.create')} disabled={form.processing} onClose={onClose} />
       </Form>
     </Dialog>

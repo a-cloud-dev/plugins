@@ -1,7 +1,7 @@
 import { Form, IconButton, Row, TextField, useCall, useState } from '@a-cloud/ui'
 import { useRefusal, useTurn } from './act.ts'
 import { post } from './generated.ts'
-import { useText } from './model.ts'
+import { useText, usualType } from './model.ts'
 import type { Config, ProjectView } from './types.ts'
 
 type QuickLineProps = { project: ProjectView; config: Config; where: string; place: { sprintId?: number; statusId?: number }; back: `/${string}`; onClose: () => void }
@@ -14,7 +14,7 @@ export function QuickLine({ project, config, where, place, back, onClose }: Quic
   const [summary, setSummary] = useState('')
   const [error, setError] = useState('')
   const kinds = config.types.filter((type) => type.level === 1)
-  const kind = kinds.find((type) => type.name === 'Task') ?? kinds[0]
+  const kind = usualType(config.types)
   const submit = async () => {
     const wanted = summary.trim()
     if (wanted === '' || kind === undefined) return

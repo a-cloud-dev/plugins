@@ -45,11 +45,26 @@ function Trend({ data }: { data: GadgetData }) {
   )
 }
 
+function Sprints({ data }: { data: GadgetData }) {
+  const t = useText()
+  const visit = useTurn()
+  return (
+    <List label={data.gadget.title} empty={t('prj.dashboard.noSprint')}>
+      {data.sprints.map(({ id, name, project, endsAt, issues, done, points, pointsDone }) => {
+        const [part, whole] = points > 0 ? [pointsDone, points] : [done, issues]
+        const label = t(points > 0 ? 'prj.backlog.ofCapacity' : 'prj.release.progress', { points: part, capacity: whole, done: part, total: whole })
+        return <ListItem key={id} title={name} description={project} meta={endsAt === null ? undefined : t('prj.release.due', { date: shortDate(dayOf(endsAt), t) })} trailing={[{ kind: 'text', text: label, tone: 'muted' }, { kind: 'progress', value: part / whole, label }]} onPress={() => void visit('get', listAddress('/search', { q: `sprint = "${name.replaceAll('"', '')}"` }))} />
+      })}
+    </List>
+  )
+}
+
 function Content({ data, names }: { data: GadgetData; names: Names }) {
   const t = useText()
   const { kind, title } = data.gadget
   if (kind === 'count') return <Buckets data={data} />
   if (kind === 'matrix') return <Matrix data={data} />
+  if (kind === 'sprint') return <Sprints data={data} />
   if (kind === 'trend') return <Trend data={data} />
   return <IssueTable label={title} issues={data.issues} names={names} empty={t('prj.dashboard.none')} columns={filled(['key', 'status'], data.issues)} />
 }

@@ -40,6 +40,15 @@ const HAS: Record<string, (issue: IssueRow) => boolean> = {
   due: (issue) => issue.dueDate !== null,
 }
 
+export function sharesOf(issues: IssueRow[], nobody: string): [string, number][] {
+  const sums = new Map<string, number>()
+  for (const issue of issues) {
+    const name = issue.assigneeName ?? nobody
+    if (issue.points) sums.set(name, (sums.get(name) ?? 0) + issue.points)
+  }
+  return [...sums].sort((a, b) => b[1] - a[1])
+}
+
 export function filled(columns: readonly string[], issues: IssueRow[]): readonly string[] {
   return columns.filter((column) => issues.some(HAS[column] ?? (() => true)))
 }

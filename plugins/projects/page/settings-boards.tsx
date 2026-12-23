@@ -8,7 +8,7 @@ export function Boards({ project, boards }: SettingsProps) {
   const t = useText()
   const [adding, setAdding] = useState(false)
   return (
-    <Section title={t('prj.settings.boards')} hint={t('prj.settings.boardsHint')}>
+    <Section title={t('prj.settings.boards')}>
       <Stack gap={3}>
         <List label={t('prj.settings.boards')}>
           {boards.map((board) => (

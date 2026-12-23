@@ -57,7 +57,7 @@ function Details({ project, people, send }: SettingsProps) {
         <Button variant="filled" disabled={draft.name.trim() === ''} onPress={() => update(draft)}>{t('prj.save')}</Button>
         <Button variant="outlined" onPress={() => update({ archived: !project.archived })}>{t(project.archived ? 'prj.project.unarchive' : 'prj.project.archive')}</Button>
       </Row>
-      <Section title={t('prj.project.delete')} hint={t('prj.project.deleteHint', { key: project.key })}>
+      <Section title={t('prj.project.delete')}>
         <Row gap={2}><Button variant="danger" onPress={() => setAsking(true)}>{t('prj.project.delete')}</Button></Row>
       </Section>
       <Dialog title={`${t('prj.project.delete')}: ${project.name}`} description={t('prj.project.deleteHint', { key: project.key })} open={asking} onClose={() => setAsking(false)}>

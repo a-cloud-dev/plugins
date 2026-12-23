@@ -2,7 +2,7 @@ use acloud::prelude::*;
 
 use super::movement::{self, MoveTo};
 use super::patch::{self, Patch};
-use super::{archive, held, load, rows};
+use super::{Loaded, archive, held, load, rows};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::tables::Issue;
@@ -21,6 +21,15 @@ pub struct Bulk {
     pub sprint_id: Option<Option<i64>>,
     pub add_label: Option<String>,
     pub delete: bool,
+    pub place: Option<Place>,
+}
+
+#[acloud::data]
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub enum Place {
+    Top,
+    Bottom,
 }
 
 #[acloud::data]
@@ -37,6 +46,31 @@ pub fn delete(id: i64) -> Result<()> {
         .execute()?;
     super::attach::release_of_issue(id)?;
     Issue::delete(loaded.issue.id)
+}
+
+const FIRST: &str = r#"SELECT "id" FROM "issue"
+  WHERE "project_id" = $1 AND coalesce("sprint_id", 0) = $2 ORDER BY "rank", "id" LIMIT 1"#;
+const LAST: &str = r#"SELECT "id" FROM "issue"
+  WHERE "project_id" = $1 AND coalesce("sprint_id", 0) = $2 ORDER BY "rank" DESC, "id" DESC LIMIT 1"#;
+
+fn put(loaded: &mut Loaded, place: Place) -> Result<()> {
+    let text = match place {
+        Place::Top => FIRST,
+        Place::Bottom => LAST,
+    };
+    let found: Option<(i64,)> = acloud::db::statement(text)
+        .bind(loaded.issue.project_id)
+        .bind(loaded.issue.sprint_id.unwrap_or(0))
+        .one()?;
+    let Some((edge,)) = found.filter(|(edge,)| *edge != loaded.issue.id.get()) else {
+        return Ok(());
+    };
+    let to = MoveTo {
+        before_id: (place == Place::Top).then_some(edge),
+        after_id: (place == Place::Bottom).then_some(edge),
+        ..MoveTo::default()
+    };
+    movement::apply(loaded, &to)
 }
 
 fn one(id: i64, bulk: &Bulk) -> Result<()> {
@@ -67,6 +101,9 @@ fn one(id: i64, bulk: &Bulk) -> Result<()> {
         };
         movement::apply(&mut loaded, &to)?;
     }
+    if let Some(place) = bulk.place {
+        put(&mut loaded, place)?;
+    }
     rows::one(id).map(drop)
 }
 
@@ -81,7 +118,11 @@ pub fn run(bulk: &Bulk) -> Result<BulkResult> {
         changed: 0,
         failed: 0,
     };
-    for &id in &bulk.ids {
+    let mut ids = bulk.ids.clone();
+    if bulk.place == Some(Place::Top) {
+        ids.reverse();
+    }
+    for id in ids {
         match one(id, bulk) {
             Ok(()) => result.changed += 1,
             Err(error) if error.kind().status() < 500 => result.failed += 1,

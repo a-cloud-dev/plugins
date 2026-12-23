@@ -13,26 +13,28 @@ use crate::dates::DAY;
 use crate::names::Names;
 
 const HELD: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT h."id"), '[]') FROM (
-    SELECT a."issue_id" AS "id", a."new_value" AS "value", a."at" AS "since", a."actor_id" AS "actor",
-        lead(a."at") OVER (PARTITION BY a."issue_id" ORDER BY a."id") AS "until"
-      FROM "activity" a WHERE a."field" = $2
+    SELECT a."issue_id" AS "id", a."actor_id" AS "actor" FROM "activity" a
+      WHERE a."field" = $2 AND $3 -> 'values' ? coalesce(lower(a."new_value"), '')
+        AND a."at" <= cast($3 ->> 'until' AS bigint)
+        AND NOT EXISTS (SELECT 1 FROM "activity" b WHERE b."issue_id" = a."issue_id"
+          AND b."field" = $2 AND b."id" > a."id" AND b."at" <= cast($3 ->> 'from' AS bigint))
     UNION ALL
-    SELECT a."issue_id", a."old_value", i."created_at", i."reporter_id", a."at"
-      FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id"
-      WHERE a."field" = $2 AND NOT EXISTS (SELECT 1 FROM "activity" b
-        WHERE b."issue_id" = a."issue_id" AND b."field" = $2 AND b."id" < a."id")
+    SELECT a."issue_id", i."reporter_id" FROM "activity" a JOIN "issue" i ON i."id" = a."issue_id"
+      WHERE a."field" = $2 AND $3 -> 'values' ? coalesce(lower(a."old_value"), '')
+        AND i."created_at" <= cast($3 ->> 'until' AS bigint) AND a."at" > cast($3 ->> 'from' AS bigint)
+        AND NOT EXISTS (SELECT 1 FROM "activity" b
+          WHERE b."issue_id" = a."issue_id" AND b."field" = $2 AND b."id" < a."id")
     UNION ALL
-    SELECT i."id", CASE $2 WHEN 'status' THEN st."name" WHEN 'sprint' THEN sp."name"
-        WHEN 'priority' THEN cast(i."priority" AS text) WHEN 'resolution' THEN i."resolution"
-        ELSE i."assignee_id" END, i."created_at", i."reporter_id", cast(NULL AS bigint)
+    SELECT i."id", i."reporter_id"
       FROM "issue" i JOIN "status" st ON st."id" = i."status_id"
       LEFT JOIN "sprint" sp ON sp."id" = i."sprint_id"
-      WHERE NOT EXISTS (SELECT 1 FROM "activity" b WHERE b."issue_id" = i."id" AND b."field" = $2)
+      WHERE i."created_at" <= cast($3 ->> 'until' AS bigint)
+        AND $3 -> 'values' ? coalesce(lower(CASE $2 WHEN 'status' THEN st."name"
+          WHEN 'sprint' THEN sp."name" WHEN 'priority' THEN cast(i."priority" AS text)
+          WHEN 'resolution' THEN i."resolution" ELSE i."assignee_id" END), '')
+        AND NOT EXISTS (SELECT 1 FROM "activity" b WHERE b."issue_id" = i."id" AND b."field" = $2)
   ) h JOIN "issue" i ON i."id" = h."id"
   WHERE i."project_id" IN (SELECT cast(jsonb_array_elements_text($1) AS bigint))
-    AND ($3 -> 'values' ? coalesce(lower(h."value"), ''))
-    AND h."since" <= cast($3 ->> 'until' AS bigint)
-    AND (h."until" IS NULL OR h."until" > cast($3 ->> 'from' AS bigint))
     AND (jsonb_array_length($3 -> 'by') = 0 OR $3 -> 'by' ? h."actor")"#;
 
 const EVER: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT h."id"), '[]') FROM (

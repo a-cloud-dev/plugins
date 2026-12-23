@@ -172,6 +172,19 @@ pub fn crossed(
         .rows()
 }
 
+pub type SprintRow = (i64, String, String, Option<i64>, i64, i64, f64, f64);
+
+pub fn sprinting(query: &str, visible: &Visible) -> Result<Vec<SprintRow>> {
+    let compiled = compile::compile(&parse::parse(query)?, visible)?;
+    let Some(clause) = single(compiled.clauses, visible)? else {
+        return Ok(Vec::new());
+    };
+    acloud::db::statement(sql::SPRINTS)
+        .bind(visible.parameter())
+        .bind(Json(clause.parameter()))
+        .rows()
+}
+
 pub fn flowing(query: &str, since: i64, visible: &Visible) -> Result<Vec<(i64, i64, i64)>> {
     let compiled = compile::compile(&parse::parse(query)?, visible)?;
     let Some(clause) = single(compiled.clauses, visible)? else {
