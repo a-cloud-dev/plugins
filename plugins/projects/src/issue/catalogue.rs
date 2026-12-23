@@ -114,7 +114,7 @@ fn fits(field: &CustomField, value: &Value) -> Result<()> {
     ))
 }
 
-fn set_values(issue: &Issue, values: &BTreeMap<String, Option<Value>>) -> Result<()> {
+pub fn set_values(issue: &Issue, values: &BTreeMap<String, Option<Value>>) -> Result<()> {
     for (field, value) in values {
         let id: i64 = field.parse().unwrap_or(0);
         let found = CustomField::find(Id::from(id))?

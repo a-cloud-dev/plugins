@@ -1,4 +1,5 @@
 import { Callout, Dialog, List, ListItem, SearchField, Stack, Text, useCall, useEffect, useState } from '@a-cloud/ui'
+import { useRefusal } from './act.ts'
 import { get, post, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { Candidates, FilterView, Person, Share } from './types.ts'
@@ -8,6 +9,7 @@ const NOBODY: Candidates = { people: [], groups: [] }
 export function ShareFilter({ filter, onClose }: { filter: FilterView; onClose: () => void }) {
   const t = useText()
   const call = useCall()
+  const refusal = useRefusal()
   const [shares, setShares] = useState<Share[]>([])
   const [words, setWords] = useState('')
   const [found, setFound] = useState(NOBODY)
@@ -24,7 +26,7 @@ export function ShareFilter({ filter, onClose }: { filter: FilterView; onClose: 
   }
   const add = async (grantee: { userId: string } | { groupId: string }) => {
     const { data, errors } = await call('post', post(path), grantee)
-    setError(Object.values(errors)[0] ?? '')
+    setError(refusal(errors) ?? '')
     if (data === undefined) return
     setShares(data as Share[])
     setWords('')

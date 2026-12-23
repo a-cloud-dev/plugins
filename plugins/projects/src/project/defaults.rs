@@ -28,6 +28,7 @@ fn types(project: i64) -> Result<()> {
             color: color.to_owned(),
             level,
             position,
+            layout: None,
         })?;
     }
     Ok(())

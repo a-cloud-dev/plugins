@@ -5,6 +5,7 @@ mod defaults;
 pub mod directory;
 mod examples;
 pub mod gate;
+pub mod layout;
 pub mod members;
 
 use acloud::prelude::*;

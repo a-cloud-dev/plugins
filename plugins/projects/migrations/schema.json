@@ -1,5 +1,5 @@
 {
-  "migration": 6,
+  "migration": 7,
   "floor": 5,
   "tables": [
     {
@@ -775,6 +775,14 @@
           "name": "position",
           "type": "i32",
           "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "layout",
+          "type": "json",
+          "nullable": true,
           "unique": false,
           "index": false,
           "references": null

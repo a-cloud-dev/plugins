@@ -1,9 +1,12 @@
+use std::collections::BTreeMap;
+
 use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::{Loaded, fields, history, watch};
+use super::{Loaded, catalogue, fields, history, watch};
 use crate::access::{self, Level};
+use crate::project::layout;
 use crate::tables::{Issue, IssueComponent, IssueVersion, NewIssue, Project};
 use crate::tables::{NewIssueComponent, NewIssueVersion, Status};
 use crate::{dates, fail, rank, rich, rules, signals};
@@ -25,6 +28,8 @@ pub struct Draft {
     pub points: Option<f64>,
     pub component_ids: Vec<i64>,
     pub version_ids: Vec<i64>,
+    pub original_estimate: Option<i32>,
+    pub values: BTreeMap<String, Option<Value>>,
 }
 
 pub fn start_status(project: i64, wanted: Option<i64>) -> Result<Status> {
@@ -111,7 +116,7 @@ fn assembled(
         start_date: None,
         due_date: fields::date(draft.due_date.as_deref())?,
         points: draft.points.map(fields::points).transpose()?,
-        original_estimate: None,
+        original_estimate: draft.original_estimate.map(fields::minutes).transpose()?,
         remaining_estimate: None,
         parent_id: draft.parent_id,
         sprint_id: draft.sprint_id,
@@ -138,35 +143,46 @@ fn link_catalogue(issue: &Issue, draft: &Draft) -> Result<()> {
             version_id: id,
         })?;
     }
-    Ok(())
+    catalogue::set_values(issue, &draft.values)
 }
 
-pub fn insert(project: &Project, draft: &Draft) -> Result<Issue> {
+fn placed(project: &Project, draft: &Draft) -> Result<(Issue, Status)> {
     let (mut new, status) = prepare(project, draft)?;
     new.number = reserve_numbers(project.id.get(), 1)?;
     new.rank = rank::between(last_rank(project.id.get())?.as_deref(), None);
     let issue = Issue::insert(new)?;
     link_catalogue(&issue, draft)?;
+    Ok((issue, status))
+}
+
+fn announce(project: &Project, issue: &Issue, status: &Status) -> Result<()> {
     history::activity(issue.id.get(), "created", None, None)?;
-    history::entered(issue.id.get(), &status)?;
+    history::entered(issue.id.get(), status)?;
     watch::add(issue.id.get(), &access::person())?;
     if let Some(assignee) = &issue.assignee_id {
         watch::add(issue.id.get(), assignee)?;
         signals::notify(
             signals::Kind::Assigned,
-            &issue,
+            issue,
             &project.key,
             std::slice::from_ref(assignee),
         )?;
     }
-    signals::issue_changed(&issue, &project.key)?;
-    rules::queue(&issue, "created")?;
+    signals::issue_changed(issue, &project.key)?;
+    rules::queue(issue, "created")
+}
+
+pub fn insert(project: &Project, draft: &Draft) -> Result<Issue> {
+    let (issue, status) = placed(project, draft)?;
+    announce(project, &issue, &status)?;
     Ok(issue)
 }
 
 pub fn create(project: i64, draft: &Draft) -> Result<Loaded> {
     let (project, _) = access::project(project, Level::Member)?;
-    let issue = insert(&project, draft)?;
+    let (issue, status) = placed(&project, draft)?;
+    layout::complete(&issue)?;
+    announce(&project, &issue, &status)?;
     Ok(Loaded { issue, project })
 }
 

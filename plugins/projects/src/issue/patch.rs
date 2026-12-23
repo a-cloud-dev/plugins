@@ -9,6 +9,7 @@ use super::{Loaded, fields, load, watch};
 use crate::access::Level;
 use crate::input::nullable;
 use crate::names::Names;
+use crate::project::{gate, layout};
 use crate::tables::{Issue, IssueType};
 use crate::{dates, fail, rich, rules, signals};
 
@@ -207,11 +208,14 @@ fn tell(issue: &Issue, key: &str, reassigned: bool) -> Result<()> {
 pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     let mut issue = Issue::get(loaded.issue.id)?;
     let mut changes = Changes::default();
+    let needs = layout::needs(patch.type_id.unwrap_or(issue.type_id))?;
+    let before = gate::missing(&issue, &needs)?;
     basics(&mut issue, patch, &mut changes)?;
     schedule(&mut issue, patch, &mut changes)?;
     hierarchy(&mut issue, patch, &mut changes)?;
     let reassigned = assignment(&mut issue, patch, &mut changes)?;
     super::catalogue::apply(&issue, patch, &mut changes)?;
+    gate::demand(&issue, &needs, &before)?;
     if changes.is_empty() {
         return Ok(());
     }

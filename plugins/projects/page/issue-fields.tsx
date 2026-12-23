@@ -1,9 +1,10 @@
 import { Avatar, Button, Callout, DateField, MultiSelectField, Properties, Property, Row, Select, Stack, Text, TextField, useRemember } from '@a-cloud/ui'
 import { useAct } from './act.ts'
+import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
-import { minutesText, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
+import { minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
-import type { Config } from './types.ts'
+import type { OwnField } from './types.ts'
 
 type Change = (changes: Record<string, unknown>) => void
 
@@ -17,10 +18,6 @@ function Line({ label, value, disabled, onCommit }: { label: string; value: stri
       <TextField label={label} value={value} placeholder="—" disabled={disabled} onCommit={onCommit} />
     </Property>
   )
-}
-
-function numberOf(text: string): number | null {
-  return text.trim() === '' ? null : Number(text.replace(',', '.'))
 }
 
 function planning({ data, change }: Rows, t: (key: string) => string): Entry[] {
@@ -54,9 +51,9 @@ function planning({ data, change }: Rows, t: (key: string) => string): Entry[] {
 
 function catalogue({ data, change }: Rows, t: (key: string) => string): Entry[] {
   const { detail, config } = data
-  const group = (id: 'componentIds' | 'versionIds', label: string, entries: { id: number; name: string }[]): Entry[] =>
+  const group = (name: string, id: 'componentIds' | 'versionIds', label: string, entries: { id: number; name: string }[]): Entry[] =>
     entries.length === 0 ? [] : [{
-      id,
+      id: name,
       empty: detail[id].length === 0,
       row: (
         <Property key={id} label={label}>
@@ -65,26 +62,19 @@ function catalogue({ data, change }: Rows, t: (key: string) => string): Entry[] 
       ),
     }]
   return [
-    ...group('componentIds', t('prj.field.components'), config.components),
-    ...group('versionIds', t('prj.field.versions'), config.versions.filter((version) => !version.archived || detail.versionIds.includes(version.id))),
-    ...config.fields.map((field) => ({ id: `field${field.id}`, empty: (detail.values[String(field.id)] ?? '') === '', row: <Custom key={field.id} field={field} data={data} change={change} /> })),
+    ...group('components', 'componentIds', t('prj.field.components'), config.components),
+    ...group('fixVersions', 'versionIds', t('prj.field.versions'), config.versions.filter((version) => !version.archived || detail.versionIds.includes(version.id))),
+    ...config.fields.map((field) => ({ id: `field:${field.id}`, empty: (detail.values[String(field.id)] ?? '') === '', row: <Custom key={field.id} field={field} data={data} change={change} /> })),
   ]
 }
 
-function Custom({ field, data, change }: Rows & { field: Config['fields'][number] }) {
-  const current = data.detail.values[String(field.id)]
-  const value = current === undefined || current === null ? '' : String(current)
-  const set = (next: string | number | null) => change({ values: { [field.id]: next } })
-  const disabled = !data.detail.mayEdit
-  const plain = (next: string) => set(next === '' ? null : next)
-  if (field.kind === 'select' || field.kind === 'date') {
-    return (
-      <Property label={field.name}>
-        {field.kind === 'date' ? <DateField label={field.name} disabled={disabled} value={value} onChange={plain} /> : <Select label={field.name} disabled={disabled} value={value} options={[{ value: '', label: '—' }, ...field.options.map((option) => ({ value: option, label: option }))]} onChange={plain} />}
-      </Property>
-    )
-  }
-  return <Line label={field.name} disabled={disabled} value={value} onCommit={(text) => set(field.kind === 'number' ? numberOf(text) : text.trim() === '' ? null : text)} />
+function Custom({ field, data, change }: Rows & { field: OwnField }) {
+  const { detail, people } = data
+  return (
+    <Property label={field.name}>
+      <OwnInput field={field} people={people} disabled={!detail.mayEdit} value={detail.values[String(field.id)]} onChange={(value) => change({ values: { [field.id]: value } })} />
+    </Property>
+  )
 }
 
 function SprintRow({ data, back, act }: { data: IssueProps['data']; back: string; act: ReturnType<typeof useAct>['act'] }) {
@@ -151,7 +141,9 @@ export function Fields({ data, back }: IssueProps) {
   const [all, setAll] = useRemember(false, 'all-fields')
   const { detail } = data
   const change: Change = (changes) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: changes, back })
-  const entries = [...planning({ data, change }, t), ...catalogue({ data, change }, t)]
+  const hidden = data.config.types.find((type) => type.id === detail.issue.typeId)?.layout?.hidden ?? []
+  const isHidden = (id: string) => hidden.includes(id === 'remainingEstimate' ? 'originalEstimate' : id)
+  const entries = [...planning({ data, change }, t), ...catalogue({ data, change }, t)].filter((entry) => !entry.empty || !isHidden(entry.id))
   const empty = entries.filter((entry) => entry.empty)
   return (
     <Stack gap={2}>

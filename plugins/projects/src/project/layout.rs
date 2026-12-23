@@ -1,0 +1,98 @@
+use acloud::http::Json;
+use acloud::prelude::*;
+use acloud::serde_json::Value;
+
+use super::gate;
+use crate::tables::{Issue, IssueType};
+use crate::{fail, input, rich};
+
+const HIDDEN: [&str; 8] = [
+    "labels",
+    "parent",
+    "points",
+    "startDate",
+    "dueDate",
+    "originalEstimate",
+    "components",
+    "fixVersions",
+];
+const LATER: [&str; 3] = ["parent", "worklog", "children"];
+
+#[acloud::data]
+#[derive(Clone, Default)]
+#[serde(default)]
+pub struct Layout {
+    pub needs: Vec<String>,
+    pub hidden: Vec<String>,
+    pub template: Option<Value>,
+}
+
+impl Layout {
+    fn is_plain(&self) -> bool {
+        self.needs.is_empty() && self.hidden.is_empty() && self.template.is_none()
+    }
+}
+
+fn impossible() -> acloud::Error {
+    fail::invalid(
+        "This choice of fields is not possible.",
+        "Diese Auswahl von Feldern ist nicht möglich.",
+    )
+}
+
+fn tidy(mut names: Vec<String>) -> Vec<String> {
+    names.sort();
+    names.dedup();
+    names
+}
+
+fn checked(project: i64, layout: Layout) -> Result<Layout> {
+    let own = gate::own_names(project)?;
+    let (needs, hidden) = (tidy(layout.needs), tidy(layout.hidden));
+    let needed = |name: &String| {
+        !LATER.contains(&name.as_str()) && (own.contains(name) || gate::is_known(name))
+    };
+    let hideable = |name: &String| own.contains(name) || HIDDEN.contains(&name.as_str());
+    if !needs.iter().all(needed) || !hidden.iter().all(hideable) {
+        return Err(impossible());
+    }
+    if let Some(both) = needs.iter().find(|name| hidden.contains(name)) {
+        let (english, german) = gate::names_of(both)?.unwrap_or_default();
+        return Err(fail::invalid(
+            &format!("{english} cannot be needed and hidden."),
+            &format!("{german} kann nicht nötig und verborgen sein."),
+        ));
+    }
+    let written = match &layout.template {
+        Some(document) => !rich::plain_text(document)?.trim().is_empty(),
+        None => false,
+    };
+    Ok(Layout {
+        needs,
+        hidden,
+        template: layout.template.filter(|_| written),
+    })
+}
+
+pub fn set(project: i64, id: i64, name: &str, layout: Layout) -> Result<()> {
+    let found = IssueType::find(Id::from(id))?.filter(|kind| kind.project_id == project);
+    let mut kind = found.ok_or_else(fail::not_found)?;
+    let layout = checked(project, layout)?;
+    kind.name = input::name(name, 60)?;
+    kind.layout = (!layout.is_plain()).then_some(Json(layout));
+    fail::named(
+        kind.update(),
+        "This name already exists.",
+        "Diesen Namen gibt es schon.",
+    )
+    .map(drop)
+}
+
+pub fn needs(kind: i64) -> Result<Vec<String>> {
+    let kind = IssueType::get(Id::from(kind))?;
+    Ok(kind.layout.map(|layout| layout.0.needs).unwrap_or_default())
+}
+
+pub fn complete(issue: &Issue) -> Result<()> {
+    gate::demand(issue, &needs(issue.type_id)?, &[])
+}

@@ -39,7 +39,7 @@ State of 2026-12-23. The yardstick is Jira as its public documentation describes
 | Notifications, reminders | 3 | done | `tests/surfaces.rs`, `agenda` |
 | Rules (automation) | 2 | done | `tests/automation.rs`, `tests/surfaces.rs`, B: created, moved, field changed, commented, every day; conditions in the search language; “otherwise”; branches to parent, subtasks and linked issues; twelve actions; words filled in; templates; on and off; log. Rules do not set off other rules. Missing: triggers for sprints and releases, web requests (waits for the http client) |
 | Workflow: statuses, allowed steps, conditions | 2 | done | `tests/workflow.rs`, B: per step who may take it, what it needs first (eleven fields, own fields, logged work, everything below done) and who gets the issue afterwards; more afterwards with rules. Missing: a picture of the workflow, one workflow per type; creating an issue directly in a status does not ask for the needed fields |
-| Issue types, own fields, components | 1 | done | `tests/domain.rs`; the same for every type |
+| Issue types, own fields, components | 1 | done | `tests/domain.rs`, `tests/layout.rs`, B: every type has its needed fields, its hidden fields and a template for the description; needed fields appear in the dialog and cannot be emptied later. An import and a rule do not ask for them. |
 | Roles viewer, member, administrator; groups | 2 | done | `tests/access.rs`; no rights per action, no security levels |
 | Import and export as CSV | 1 | done | `tests/surfaces.rs`: also takes a Jira export with its column names, people, status, epics and subtasks; rows changed on the way are listed. At most 1000 rows and 1 MiB per file |
 | Forms, service desk, development links, webhooks, issues from mail | 1 | missing | stage 5 |
@@ -157,6 +157,5 @@ Every text exists in both languages, and none is unused: `page/messages.test.ts`
 
 ## Next, worst first
 
-1. Required fields and own fields per type.
-2. The gaps in the table of screens.
+1. The gaps in the table of screens.
 3. Then stages 3 to 5 of the plan.

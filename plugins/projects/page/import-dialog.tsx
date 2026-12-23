@@ -1,4 +1,5 @@
 import { Button, Dialog, FileField, Form, List, ListItem, Row, Section, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
 
@@ -23,6 +24,7 @@ function Notes({ title, notes }: { title: string; notes: Note[] }) {
 export function ImportDialog({ projectKey, onClose }: { projectKey: string; onClose: (changed: boolean) => void }) {
   const t = useText()
   const call = useCall()
+  const refusal = useRefusal()
   const [files, setFiles] = useState<string[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,7 +33,7 @@ export function ImportDialog({ projectKey, onClose }: { projectKey: string; onCl
     setBusy(true)
     const { data, errors } = await call('post', post(`/${projectKey}/import`), {}, { files })
     setBusy(false)
-    setError(Object.values(errors)[0] ?? '')
+    setError(refusal(errors) ?? '')
     if (data !== undefined) setResult(data as Result)
   }
   const close = () => onClose(result !== null && result.created > 0)

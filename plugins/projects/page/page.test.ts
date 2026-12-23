@@ -3,8 +3,11 @@ import { openPage, type Reply } from '@a-cloud/ui/testing'
 import { expect, test } from 'vitest'
 import './index.tsx'
 import { main as de } from './messages/de.ts'
+import { setup as deSetup } from './messages/deSetup.ts'
 import { tools as deTools } from './messages/deTools.ts'
 import { main as en } from './messages/en.ts'
+import { missingIn, NO_EXTRA, sentWith } from './needed-fields.tsx'
+import { setup as enSetup } from './messages/enSetup.ts'
 import { tools as enTools } from './messages/enTools.ts'
 
 const project = { id: 1, key: 'WEB', name: 'Website', leadName: 'Maya', color: '#4f5bd5', kind: 'kanban', archived: false, starred: false, role: 3, openIssues: 2, description: '', leadId: 'maya' }
@@ -227,8 +230,17 @@ test('an issue dropped into a sprint is planned between its neighbours', async (
   page.close()
 })
 
+test('what is typed into needed fields is sent in the form of the field', () => {
+  const fields = [{ id: 4, name: 'Crew', kind: 'number', options: [] }, { id: 5, name: 'Tide', kind: 'multiselect', options: ['High', 'Low'] }]
+  const typed = { ...NO_EXTRA, texts: { points: '2,5', originalEstimate: '1h 30m', labels: 'calm  sea', 'field:4': '3' }, values: { 5: ['Low'] } }
+  expect(sentWith(typed, fields)).toMatchObject({ points: 2.5, originalEstimate: 90, labels: ['calm', 'sea'], values: { 4: 3, 5: ['Low'] } })
+  const rest = { assigneeId: null, description: null }
+  expect(missingIn(['assignee', 'points', 'dueDate', 'field:4', 'field:5'], { ...sentWith(typed, fields), ...rest })).toEqual(['assignee', 'dueDate'])
+  expect(sentWith(NO_EXTRA, fields)).toMatchObject({ points: null, originalEstimate: null, dueDate: null, labels: [], values: {} })
+})
+
 test('both languages hold the same texts', () => {
-  expect(Object.keys({ ...de, ...deTools }).sort()).toEqual(Object.keys({ ...en, ...enTools }).sort())
+  expect(Object.keys({ ...de, ...deSetup, ...deTools }).sort()).toEqual(Object.keys({ ...en, ...enSetup, ...enTools }).sort())
 })
 
 test('the query field suggests own fields, relations and functions', () => {

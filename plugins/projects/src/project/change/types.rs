@@ -1,4 +1,5 @@
 use crate::project::gate::Gate;
+use crate::project::layout::Layout;
 
 #[acloud::data]
 #[serde(rename_all = "camelCase")]
@@ -52,6 +53,12 @@ pub enum ConfigChange {
         icon: String,
         color: String,
         level: i32,
+    },
+    EditType {
+        id: i64,
+        name: String,
+        #[serde(default)]
+        layout: Layout,
     },
     DeleteType {
         id: i64,

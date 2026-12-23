@@ -1,5 +1,5 @@
 import { Button, Dialog, Form, Row, Select, TextField, useCall, useState } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { useRefusal, useTurn } from './act.ts'
 import { get, post } from './generated.ts'
 import { useText } from './model.ts'
 import type { ProjectView } from './types.ts'
@@ -7,13 +7,14 @@ import type { ProjectView } from './types.ts'
 export function NewBoard({ project, onClose }: { project: ProjectView; onClose: () => void }) {
   const t = useText()
   const call = useCall()
+  const refusal = useRefusal()
   const visit = useTurn()
   const [name, setName] = useState('')
   const [kind, setKind] = useState('kanban')
   const [error, setError] = useState('')
   const submit = async () => {
     const { data, errors } = await call('post', post(`/${project.key}/boards`), { board: { name, kind } })
-    const first = Object.values(errors)[0]
+    const first = refusal(errors)
     if (first !== undefined) return setError(first)
     onClose()
     void visit('get', get(`/${project.key}/boards/${(data as { id: number }).id}`))

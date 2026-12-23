@@ -1,45 +1,11 @@
 import { List, ListItem, Section, Select, Stack, TextField, useState } from '@a-cloud/ui'
-import { typeLook, typeMark, useText } from './model.ts'
+import { useText } from './model.ts'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
 
-const LEVELS = ['0', '1', '2'] as const
 const KINDS = ['text', 'number', 'date', 'select', 'multiselect', 'user'] as const
-const LOOKS = [
-  { icon: 'bookmark', color: '#188038' },
-  { icon: 'task_alt', color: '#1a73e8' },
-  { icon: 'bug_report', color: '#d93025' },
-  { icon: 'bolt', color: '#9334e6' },
-  { icon: 'checklist', color: '#1a73e8' },
-  { icon: 'subdirectory_arrow_right', color: '#1a73e8' },
-  { icon: 'flag', color: '#e8710a' },
-  { icon: 'rocket_launch', color: '#129eaf' },
-] as const
 
-const dropAction = (label: string) => [{ id: 'drop', icon: 'trash', label, danger: true } as const]
-
-export function Types({ config, change }: SettingsProps) {
-  const t = useText()
-  const [level, setLevel] = useState('1')
-  const [look, setLook] = useState<string>('task_alt')
-  const chosen = LOOKS.find((entry) => entry.icon === look) ?? LOOKS[1]
-  const looks = LOOKS.map((entry) => ({ value: entry.icon, label: t(`prj.look.${entry.icon}`), mark: { kind: 'icon', label: t(`prj.look.${entry.icon}`), ...typeLook({ id: 0, name: '', level: 1, ...entry }) } as const }))
-  return (
-    <Section title={t('prj.settings.types')} hint={t('prj.settings.typesHint')}>
-      <Stack gap={3}>
-        <List label={t('prj.settings.types')}>
-          {config.types.map((type) => (
-            <ListItem key={type.id} title={type.name} meta={t(`prj.level.${type.level}`)} leading={[typeMark(type)]} actions={dropAction(`${t('prj.delete')}: ${type.name}`)} onAction={() => void change({ action: 'deleteType', id: type.id })} />
-          ))}
-        </List>
-        <AddName label={t('prj.settings.typeName')} onAdd={(name) => change({ action: 'addType', name, icon: chosen.icon, color: chosen.color, level: Number(level) })}>
-          <Select label={t('prj.settings.look')} value={chosen.icon} options={looks} onChange={setLook} />
-          <Select label={t('prj.settings.level')} value={level} options={LEVELS.map((id) => ({ value: id, label: t(`prj.level.${id}`) }))} onChange={setLevel} />
-        </AddName>
-      </Stack>
-    </Section>
-  )
-}
+export const dropAction = (label: string) => [{ id: 'drop', icon: 'trash', label, danger: true } as const]
 
 export function Fields({ config, change }: SettingsProps) {
   const t = useText()

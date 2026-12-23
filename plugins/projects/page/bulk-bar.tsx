@@ -1,4 +1,5 @@
 import { Button, Dialog, Form, Menu, Row, Text, TextField, useCall, useState } from '@a-cloud/ui'
+import { useRefusal } from './act.ts'
 import { post } from './generated.ts'
 import { PRIORITIES, ROLE, usePlural, useText } from './model.ts'
 import type { Config, Person, ProjectView } from './types.ts'
@@ -46,6 +47,7 @@ function Label({ onAdd, onClose }: { onAdd: (label: string) => void; onClose: ()
 export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBarProps) {
   const t = useText()
   const call = useCall()
+  const refusal = useRefusal()
   const [done, setDone] = useState<number | null>(null)
   const [asked, setAsked] = useState<Asked | null>(null)
   const [labelling, setLabelling] = useState(false)
@@ -56,7 +58,7 @@ export function BulkBar({ ids, project, config, people, onDone, onNone }: BulkBa
       setDone(at)
       const { data, errors } = await call('post', post('/bulk'), { bulk: { ids: ids.slice(at, at + AT_ONCE), ...change } })
       const result = data as { changed: number; failed: number } | undefined
-      if (!result) return onDone(Object.values(errors)[0] ?? '')
+      if (!result) return onDone(refusal(errors) ?? '')
       total.changed += result.changed
       total.failed += result.failed
     }

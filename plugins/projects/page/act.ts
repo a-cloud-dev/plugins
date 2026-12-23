@@ -1,4 +1,5 @@
 import { useState, useVisit } from '@a-cloud/ui'
+import { useText } from './model.ts'
 
 type Visit = ReturnType<typeof useVisit>
 
@@ -29,4 +30,12 @@ export function useAct() {
     return first === ''
   }
   return { act, error }
+}
+
+export function useRefusal() {
+  const t = useText()
+  return (errors: Record<string, string>): string | undefined => {
+    const first = Object.values(errors)[0]
+    return first === 'invalid' || first?.startsWith('failed ') ? t('prj.refused') : first
+  }
 }

@@ -2,7 +2,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
-use crate::project::{boards, gate};
+use crate::project::{boards, gate, layout};
 use crate::tables::{BoardColumn, Component, CustomField, FixVersion, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
 use crate::tables::{NewBoardColumn, NewComponent, NewCustomField, NewFixVersion};
@@ -179,6 +179,7 @@ fn add_type(project: i64, name: &str, icon: &str, color: &str, level: i32) -> Re
         color: input::color(color)?,
         level,
         position: i32::try_from(position).unwrap_or(i32::MAX),
+        layout: None,
     }))?;
     Ok(())
 }
@@ -276,6 +277,7 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
             color,
             level,
         } => add_type(project, &name, &icon, &color, level),
+        ConfigChange::EditType { id, name, layout } => layout::set(project, id, &name, layout),
         ConfigChange::DeleteType { id } => delete_type(project, id),
         ConfigChange::AddComponent { name } => taken(Component::insert(NewComponent {
             project_id: project,

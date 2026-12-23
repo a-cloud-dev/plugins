@@ -78,7 +78,7 @@ fn is_met(issue: &Issue, need: &str) -> Result<bool> {
     })
 }
 
-fn names_of(need: &str) -> Result<Option<(String, String)>> {
+pub fn names_of(need: &str) -> Result<Option<(String, String)>> {
     if let Some(id) = own_field(need) {
         let field = CustomField::find(Id::from(id))?;
         return Ok(field.map(|field| (field.name.clone(), field.name)));
@@ -87,14 +87,44 @@ fn names_of(need: &str) -> Result<Option<(String, String)>> {
     Ok(known.map(|(_, english, german)| ((*english).to_owned(), (*german).to_owned())))
 }
 
-fn missing(issue: &Issue, needs: &[String]) -> Result<Vec<(String, String)>> {
+pub fn missing(issue: &Issue, needs: &[String]) -> Result<Vec<String>> {
     let mut found = Vec::new();
     for need in needs {
         if !is_met(issue, need)? {
-            found.extend(names_of(need)?);
+            found.push(need.clone());
         }
     }
     Ok(found)
+}
+
+pub fn demand(issue: &Issue, needs: &[String], excused: &[String]) -> Result<()> {
+    let mut names = Vec::new();
+    for need in missing(issue, needs)? {
+        if !excused.contains(&need) {
+            names.extend(names_of(&need)?);
+        }
+    }
+    if names.is_empty() {
+        return Ok(());
+    }
+    let (english, german): (Vec<String>, Vec<String>) = names.into_iter().unzip();
+    Err(fail::invalid(
+        &format!("Needed first: {}.", english.join(", ")),
+        &format!("Vorher nötig: {}.", german.join(", ")),
+    ))
+}
+
+pub fn is_known(need: &str) -> bool {
+    NEEDS.iter().any(|(id, ..)| *id == need)
+}
+
+pub fn own_names(project: i64) -> Result<Vec<String>> {
+    Ok(CustomField::query()
+        .filter(CustomField::PROJECT_ID.eq(project))
+        .all()?
+        .into_iter()
+        .map(|field| format!("{OWN}{}", field.id.get()))
+        .collect())
 }
 
 fn refusal(who: &str) -> Error {
@@ -133,14 +163,7 @@ impl Gate {
         if !self.admits(issue)? {
             return Err(refusal(&self.who));
         }
-        let missing = missing(issue, &self.needs)?;
-        if !missing.is_empty() {
-            let (english, german): (Vec<String>, Vec<String>) = missing.into_iter().unzip();
-            return Err(fail::invalid(
-                &format!("Needed first: {}.", english.join(", ")),
-                &format!("Vorher nötig: {}.", german.join(", ")),
-            ));
-        }
+        demand(issue, &self.needs, &[])?;
         self.hand_over(issue, changes)
     }
 
@@ -170,13 +193,8 @@ fn checked(project: i64, gate: Gate) -> Result<Gate> {
     let mut needs = gate.needs;
     needs.sort();
     needs.dedup();
-    let fields = CustomField::query()
-        .filter(CustomField::PROJECT_ID.eq(project))
-        .all()?;
-    let known = |need: &String| match own_field(need) {
-        Some(id) => fields.iter().any(|field| field.id.get() == id),
-        None => NEEDS.iter().any(|(id, ..)| id == need),
-    };
+    let own = own_names(project)?;
+    let known = |need: &String| own.contains(need) || is_known(need);
     if !WHO.contains(&who) || !ASSIGN.contains(&gate.assign.as_str()) || !needs.iter().all(known) {
         return Err(fail::invalid(
             "This condition is not possible.",

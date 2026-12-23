@@ -7,6 +7,7 @@ use crate::once;
 use crate::planning::sprints::SprintView;
 use crate::project::boards;
 use crate::project::gate::Gate;
+use crate::project::layout::Layout;
 use crate::tables::{FixVersion, IssueType};
 use crate::tables::{Sprint, Status, Transition};
 
@@ -19,6 +20,8 @@ pub struct TypeView {
     pub icon: String,
     pub color: String,
     pub level: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub layout: Option<Layout>,
 }
 
 #[acloud::data]
@@ -172,7 +175,7 @@ pub fn versions(project: i64) -> Result<Vec<FixVersion>> {
 
 const CATALOGUE: &str = r#"SELECT jsonb_build_object(
   'types', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', t."id", 'name', t."name", 'icon', t."icon",
-      'color', t."color", 'level', t."level") ORDER BY t."position", t."id"), '[]'::jsonb)
+      'color', t."color", 'level', t."level", 'layout', t."layout") ORDER BY t."position", t."id"), '[]'::jsonb)
     FROM "issue_type" t WHERE t."project_id" = $1),
   'statuses', (SELECT coalesce(jsonb_agg(jsonb_build_object('id', s."id", 'projectId', s."project_id",
       'name', s."name", 'category', s."category", 'position', s."position") ORDER BY s."position", s."id"), '[]'::jsonb)
@@ -231,6 +234,7 @@ pub fn type_views(projects: &[i64]) -> Result<Vec<TypeView>> {
             icon: t.icon,
             color: t.color,
             level: t.level,
+            layout: None,
         })
         .collect())
 }

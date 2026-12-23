@@ -199,8 +199,12 @@ mod pages {
     #[get("/options/{project}", read_only)]
     fn create_options(project: String) -> Result<Answer> {
         let id = resolve(&project)?;
+        let found = config::view(id)?;
         data(&CreateOptions {
-            types: config::view(id)?.types,
+            types: found.types,
+            fields: found.fields,
+            components: found.components,
+            versions: found.versions,
             people: members::people_who_may(id, "", Level::Member)?,
         })
     }

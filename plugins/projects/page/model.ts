@@ -113,3 +113,7 @@ export function usePlural(): (key: string, count: number) => string {
 export function dayOf(seconds: number): string {
   return new Date(seconds * 1000).toISOString().slice(0, 10)
 }
+
+export function numberOf(text: string): number | null {
+  return text.trim() === '' ? null : Number(text.replace(',', '.'))
+}

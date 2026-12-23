@@ -1,0 +1,69 @@
+import { DateField, MultiSelectField, TextField } from '@a-cloud/ui'
+import { numberOf, parseMinutes, useText } from './model.ts'
+import { OwnInput, type OwnValue } from './own-field.tsx'
+import type { Config, Layout, Person } from './types.ts'
+
+export type Extra = { texts: Record<string, string>; componentIds: number[]; versionIds: number[]; values: Record<string, OwnValue> }
+
+export type Catalogue = Pick<Config, 'fields' | 'components' | 'versions'>
+
+type NeededProps = { layout: Layout; catalogue: Catalogue; people: Person[]; extra: Extra; onChange: (extra: Extra) => void }
+
+export const NO_EXTRA: Extra = { texts: {}, componentIds: [], versionIds: [], values: {} }
+
+const TYPED = ['text', 'number']
+
+const written = (extra: Extra, id: string) => extra.texts[id]?.trim() ?? ''
+
+export function sentWith(extra: Extra, fields: Catalogue['fields']) {
+  const typed = fields.filter((field) => TYPED.includes(field.kind) && written(extra, `field:${field.id}`) !== '')
+  return {
+    labels: written(extra, 'labels').split(/\s+/).filter(Boolean),
+    points: numberOf(written(extra, 'points')),
+    dueDate: written(extra, 'dueDate') || null,
+    originalEstimate: parseMinutes(written(extra, 'originalEstimate')) ?? null,
+    componentIds: extra.componentIds,
+    versionIds: extra.versionIds,
+    values: { ...extra.values, ...Object.fromEntries(typed.map((field) => [field.id, field.kind === 'number' ? numberOf(written(extra, `field:${field.id}`)) : written(extra, `field:${field.id}`)])) },
+  }
+}
+
+type Sent = ReturnType<typeof sentWith> & { assigneeId: string | null; description: object | null }
+
+export function missingIn(needs: string[], sent: Sent): string[] {
+  const held: Record<string, boolean> = {
+    assignee: sent.assigneeId !== null,
+    description: sent.description !== null,
+    labels: sent.labels.length > 0,
+    points: sent.points !== null,
+    dueDate: sent.dueDate !== null,
+    originalEstimate: sent.originalEstimate !== null,
+    components: sent.componentIds.length > 0,
+    fixVersions: sent.versionIds.length > 0,
+  }
+  const values: Record<string, OwnValue> = sent.values
+  return needs.filter((need) => (need.startsWith('field:') ? (values[need.slice('field:'.length)] ?? null) === null : held[need] === false))
+}
+
+export function Needed({ layout, catalogue, people, extra, onChange }: NeededProps) {
+  const t = useText()
+  const set = (changes: Partial<Extra>) => onChange({ ...extra, ...changes })
+  const write = (id: string, text: string) => set({ texts: { ...extra.texts, [id]: text } })
+  const line = (id: string, label: string) => <TextField key={id} label={label} required maxLength={2000} value={extra.texts[id] ?? ''} onChange={(text) => write(id, text)} />
+  const several = (label: string, id: 'componentIds' | 'versionIds', entries: { id: number; name: string }[]) => (
+    <MultiSelectField key={id} label={label} values={extra[id].map(String)} options={entries.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(values) => set({ [id]: values.map(Number) })} />
+  )
+  const input = (need: string) => {
+    const field = catalogue.fields.find((entry) => `field:${entry.id}` === need)
+    if (field && TYPED.includes(field.kind)) return line(need, field.name)
+    if (field) return <OwnInput key={need} field={field} people={people} value={extra.values[field.id]} onChange={(value) => set({ values: { ...extra.values, [field.id]: value } })} />
+    if (need === 'labels') return line(need, t('prj.field.labels'))
+    if (need === 'points') return line(need, t('prj.field.points'))
+    if (need === 'originalEstimate') return line(need, t('prj.field.estimate'))
+    if (need === 'dueDate') return <DateField key={need} label={t('prj.field.dueDate')} value={extra.texts[need] ?? ''} onChange={(date) => write(need, date)} />
+    if (need === 'components') return several(t('prj.field.components'), 'componentIds', catalogue.components)
+    if (need === 'fixVersions') return several(t('prj.field.versions'), 'versionIds', catalogue.versions.filter((version) => !version.archived))
+    return null
+  }
+  return <>{layout.needs.map(input)}</>
+}

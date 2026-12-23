@@ -12,6 +12,7 @@ pub struct IssueType {
     pub color: String,
     pub level: i32,
     pub position: i32,
+    pub layout: Option<Json<crate::project::layout::Layout>>,
 }
 
 #[derive(Table)]

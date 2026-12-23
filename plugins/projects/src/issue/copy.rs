@@ -51,6 +51,7 @@ fn one(project: &Project, wanted: Wanted<'_>) -> Result<Issue> {
         points: from.points,
         component_ids: catalogue::components_of(id)?,
         version_ids: catalogue::versions_of(id)?,
+        ..Draft::default()
     };
     let issue = create::insert(project, &draft)?;
     let mut copied = Loaded {

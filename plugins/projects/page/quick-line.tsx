@@ -1,5 +1,5 @@
 import { Form, IconButton, Row, TextField, useCall, useState } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { useRefusal, useTurn } from './act.ts'
 import { post } from './generated.ts'
 import { useText } from './model.ts'
 import type { Config, ProjectView } from './types.ts'
@@ -9,6 +9,7 @@ type QuickLineProps = { project: ProjectView; config: Config; where: string; pla
 export function QuickLine({ project, config, where, place, back, onClose }: QuickLineProps) {
   const t = useText()
   const call = useCall()
+  const refusal = useRefusal()
   const visit = useTurn()
   const [summary, setSummary] = useState('')
   const [error, setError] = useState('')
@@ -19,7 +20,7 @@ export function QuickLine({ project, config, where, place, back, onClose }: Quic
     if (wanted === '' || kind === undefined) return
     setSummary('')
     const { errors } = await call('post', post(`/${project.key}/issues`), { issue: { typeId: kind.id, summary: wanted, ...place } })
-    const first = Object.values(errors)[0]
+    const first = refusal(errors)
     if (first !== undefined) {
       setSummary(wanted)
       return setError(first)

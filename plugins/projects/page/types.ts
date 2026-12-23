@@ -17,7 +17,11 @@ export type FilterView = { id: number; name: string; query: string; ownerName: s
 
 export type Frame = { me: string; projects: ProjectView[]; filters: FilterView[] }
 
-export type IssueType = { id: number; name: string; icon: string; color: string; level: number }
+export type IssueType = { id: number; name: string; icon: string; color: string; level: number; layout?: Layout | null }
+
+export type Layout = { needs: string[]; hidden: string[]; template: Doc | null }
+
+export type OwnField = { id: number; name: string; kind: string; options: string[] }
 
 export type Status = { id: number; projectId?: number; name: string; category: string; position: number }
 
@@ -41,7 +45,7 @@ export type Config = {
   components: { id: number; name: string }[]
   versions: { id: number; name: string; released: boolean; archived: boolean }[]
   members: Member[]
-  fields: { id: number; name: string; kind: string; options: string[] }[]
+  fields: OwnField[]
   sprints: Sprint[]
 }
 

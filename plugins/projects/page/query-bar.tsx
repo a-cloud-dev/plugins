@@ -1,5 +1,5 @@
 import { Button, Dialog, FileLink, Form, Menu, Row, SearchField, Spacer, Stack, Text, TextField, Toast, useCall, useState } from '@a-cloud/ui'
-import { useTurn } from './act.ts'
+import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
 import { usePlural, useText } from './model.ts'
@@ -14,12 +14,13 @@ type QueryBarProps = { path: string; found: Found; filters: FilterView[]; config
 function NameFilter({ filter, query, onDone, onClose }: { filter?: FilterView; query: string; onDone: () => void; onClose: () => void }) {
   const t = useText()
   const call = useCall()
+  const refusal = useRefusal()
   const [name, setName] = useState(filter?.name ?? '')
   const [error, setError] = useState('')
   const submit = async () => {
     const body = { filter: { name, query } }
     const { errors } = filter ? await call('put', put(`/filters/${filter.id}`), body) : await call('post', post('/filters'), body)
-    const first = Object.values(errors)[0]
+    const first = refusal(errors)
     if (first !== undefined) return setError(first)
     onDone()
   }

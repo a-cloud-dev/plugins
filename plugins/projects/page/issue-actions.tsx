@@ -1,5 +1,5 @@
 import { Button, Checkbox, Dialog, Form, Row, Select, Text, TextField, useCall, useState } from '@a-cloud/ui'
-import { useAct, useTurn } from './act.ts'
+import { useAct, useRefusal, useTurn } from './act.ts'
 import { issueAddress } from './address.ts'
 import { get, patch, post } from './generated.ts'
 import { ROLE, useText } from './model.ts'
@@ -14,6 +14,7 @@ const MANY = 12
 
 function useMade(onClose: () => void) {
   const call = useCall()
+  const refusal = useRefusal()
   const visit = useTurn()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -21,7 +22,7 @@ function useMade(onClose: () => void) {
     setBusy(true)
     const { data, errors } = await call('post', path, body)
     setBusy(false)
-    const first = Object.values(errors)[0]
+    const first = refusal(errors)
     if (first !== undefined) return setError(first)
     const { key } = data as { key: string }
     onClose()
