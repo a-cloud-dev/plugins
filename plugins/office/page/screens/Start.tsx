@@ -1,11 +1,15 @@
-import { Button, CommandPicker, FilePicker, List, ListItem, NavAction, Page, Row, SearchField, Section, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, FilePicker, List, ListItem, NavAction, Page, Row, SearchField, Section, Surface, Text, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { post, remove, type Recent, type Start as Props } from '../generated.ts'
+import type { en } from '../texts/en.ts'
 import { Nav } from '../shared/Nav.tsx'
 import { FACTS, KINDS, kindOf, TEMPLATES, type Kind } from '../shared/kinds.ts'
 
-const when = (at: string, language: string): string => new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(at))
+const FEATURED = ['document:letter', 'document:report', 'document:notes', 'sheet:budget', 'sheet:tracker', 'slides:pitch', 'slides:project']
+const FIRST_HEIGHT = 170
 
-type Wish = { kind: Kind; template: string | null }
+type Texts = keyof typeof en
+
+type Wish = { kind: Kind; template: string | null; name: string | null }
 
 function Files({ recent }: { recent: readonly Recent[] }) {
   const t = useT()
@@ -25,8 +29,8 @@ function Files({ recent }: { recent: readonly Recent[] }) {
               key={file.file}
               title={file.name}
               to={`/edit/${file.file}`}
-              leading={[{ kind: 'icon', icon: FACTS[kind].icon, label: t(kind), signal: FACTS[kind].signal }]}
-              meta={when(file.seen, t('language'))}
+              leading={[{ kind: 'avatar', name: t(kind), square: true, colour: FACTS[kind].colour }]}
+              trailing={[{ kind: 'date', value: file.seen, show: 'relative' }]}
               actions={[
                 { id: 'pin', icon: 'bookmark', label: t(file.pinned ? 'unpin' : 'pin'), pressed: file.pinned },
                 { id: 'forget', icon: 'close', label: t('forget') },
@@ -40,29 +44,33 @@ function Files({ recent }: { recent: readonly Recent[] }) {
   )
 }
 
-function Templates({ kind, onChoose, onClose }: { kind: Kind | null; onChoose: (wish: Wish) => void; onClose: () => void }) {
-  const t = useT()
-  const options = (kind ? [kind] : KINDS).flatMap((of) => TEMPLATES[of].map((name) => ({ id: `${of}:${name}`, label: `${t(name)} (${t(of)})` })))
-  return (
-    <CommandPicker
-      label={t('template')}
-      open
-      options={options}
-      onClose={onClose}
-      onChoose={(id) => {
-        const [of = 'document', template = null] = id.split(':')
-        onChoose({ kind: kindOf(of) ?? 'document', template })
-      }}
-    />
-  )
+const tilesOf = (at: Kind | null, all: boolean, t: (key: Texts) => string) => {
+  const kinds = at ? [at] : KINDS
+  const blank = kinds.map((kind) => ({ id: kind, label: t(at ? 'blank' : kind), kind, picture: null }))
+  const made = kinds.flatMap((kind) => TEMPLATES[kind].map((name) => ({ id: `${kind}:${name}`, label: t(name), kind, picture: `${name}-${t('language')}` })))
+  return [...blank, ...made.filter(({ id }) => at || all || FEATURED.includes(id))]
 }
 
-type Asking = { what: 'template' | 'file' | 'folder' } | { what: 'target'; wish: Wish } | null
+function Gallery({ at, all, onChoose }: { at: Kind | null; all: boolean; onChoose: (wish: Wish) => void }) {
+  const t = useT()
+  const surface = useSurface()
+  const [height, setHeight] = useState(FIRST_HEIGHT)
+  const hear = ({ type, data }: { type: string; data: unknown }) => {
+    if (type === 'height') setHeight(Math.min(4000, Math.max(80, Number(data))))
+    if (type !== 'new') return
+    const [kind = '', template = null] = String(data).split(':')
+    onChoose({ kind: kindOf(kind) ?? 'document', template, name: template && t(template as Texts) })
+  }
+  return <Surface name="gallery" label={t('templates')} height={height} surface={surface} data={{ tiles: tilesOf(at, all, t) }} onMessage={hear} />
+}
+
+type Asking = { what: 'file' | 'folder' } | { what: 'target'; wish: Wish } | null
 
 export function Start({ kind = null, recent = [], folder = null }: Partial<Props>) {
   const t = useT()
   const visit = useVisit()
   const [asking, setAsking] = useState<Asking>(null)
+  const [all, setAll] = useState(false)
   const at = kindOf(kind)
   const create = (wish: Wish, target: string | null = folder?.id ?? null) => {
     if (target === null) return setAsking({ what: 'target', wish })
@@ -71,18 +79,14 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
   }
   return (
     <Page title={at ? t(FACTS[at].plural) : t('all')}>
-      <NavAction label={t(at ?? 'document')} icon="plus" onPress={() => create({ kind: at ?? 'document', template: null })} />
+      <NavAction label={t(at ?? 'document')} icon="plus" onPress={() => create({ kind: at ?? 'document', template: null, name: null })} />
       <Nav at={at ?? 'all'} />
-      <Section title={t('new')}>
-        <Row wrap>
-          {(at ? [at] : KINDS).map((of) => (
-            <Button key={of} variant={at || of === 'document' ? 'filled' : 'outlined'} onPress={() => create({ kind: of, template: null })}>
-              {t(of)}
-            </Button>
-          ))}
-          <Button onPress={() => setAsking({ what: 'template' })}>{t('templates')}</Button>
-          <Button onPress={() => setAsking({ what: 'file' })}>{t('open')}</Button>
-        </Row>
+      <Section
+        title={t('new')}
+        actions={[...(at ? [] : [{ id: 'all', label: t(all ? 'templates.few' : 'templates.all') }]), { id: 'open', label: t('open') }]}
+        onAction={(action) => (action === 'all' ? setAll(!all) : setAsking({ what: 'file' }))}
+      >
+        <Gallery at={at} all={all} onChoose={create} />
         {folder ? (
           <Row align="start">
             <Text tone="muted" size="small">{`${t('where')} ${folder.name}`}</Text>
@@ -90,10 +94,13 @@ export function Start({ kind = null, recent = [], folder = null }: Partial<Props
               {t('where.change')}
             </Button>
           </Row>
-        ) : null}
+        ) : (
+          <Text tone="muted" size="small">
+            {t('where.first')}
+          </Text>
+        )}
       </Section>
       <Files recent={recent} />
-      {asking?.what === 'template' ? <Templates kind={at} onChoose={create} onClose={() => setAsking(null)} /> : null}
       <FilePicker label={t('open')} kind="file" write open={asking?.what === 'file'} onClose={() => setAsking(null)} onChoose={({ id }) => void visit('post', post('/open'), { file: String(id) })} />
       <FilePicker label={t('folder')} kind="folder" write open={asking?.what === 'target' || asking?.what === 'folder'} onClose={() => setAsking(null)} onChoose={({ id }) => (asking?.what === 'target' ? create(asking.wish, String(id)) : void visit('post', post('/place'), { folder: String(id) }).then(() => setAsking(null)))} />
     </Page>

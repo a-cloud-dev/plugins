@@ -15,6 +15,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Head line: name, state, undo, redo, command search `Alt+Q`, Comments | stands |
 | Head line: click the name to rename, Share | stands: both open a window with share, rename, earlier versions and download |
 | Files: a click opens the file here, "New" offers document, workbook and presentation | stands |
+| Start page: blank files and 24 templates as pictures of their first page, recent files with the mark of their kind and the time in words, pins | stands; the folder of a recent file is missing (CORE-REQUESTS 11) |
 | Links: `Ctrl` and click, right click, in cells also the card at the cell | stands, also to places inside the file |
 | Ribbon with File first, tabs, groups with names and lines, corner button, big and small buttons, split buttons | stands |
 | Double click on a tab and `Ctrl+F1` fold the ribbon | stands |
@@ -73,7 +74,7 @@ As in `agents/office-layout.md`. A command that does nothing is left out, not sh
 | Shape, Picture, Table, Diagram, Chart, Playback, Slide master | stand when chosen | |
 | Work area | slides with numbers at the left, on the phone below; notes; panes for format, selection, animations, comments, search; buttons for the views and zoom in the status bar; ruler, grid, guides | |
 
-Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss, mailings and drawing: `pictures/`.
+Pictures of the three sizes, light and dark, empty selection, table, picture and chart chosen, and the bar that names a loss, mailings, drawing and the start page: `pictures/`.
 
 ## 2. Daily and weekly functions, documents
 

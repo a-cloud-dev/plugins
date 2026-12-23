@@ -10,19 +10,19 @@ const recent = [
 test('a new document goes to the folder used last', async () => {
   const page = await openPage({ view: 'Start', data: { kind: null, recent: [], folder: { id: '9', name: 'Letters' } } })
 
-  await page.press(page.find('Button', 'Document'))
+  await page.fire(page.find('Surface'), 'message', { type: 'new', data: 'document' })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'document', template: null, folder: '9', language: 'en' } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'document', template: null, name: null, folder: '9', language: 'en' } }])
   page.close()
 })
 
 test('without a folder the first new file asks for one', async () => {
   const page = await openPage({ view: 'Start', data: { kind: 'sheet', recent: [], folder: null } })
 
-  await page.press(page.find('Button', 'Spreadsheet'))
+  await page.fire(page.find('Surface'), 'message', { type: 'new', data: 'sheet' })
   await page.fire(page.all('FilePicker').find((picker) => picker.props.open === true) ?? page.find('FilePicker'), 'choose', { id: 12 })
 
-  expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'sheet', template: null, folder: '12', language: 'en' } }])
+  expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'sheet', template: null, name: null, folder: '12', language: 'en' } }])
   page.close()
 })
 
@@ -33,5 +33,14 @@ test('files are listed and pinned', async () => {
 
   expect(page.all('ListItem').map((item) => item.props.title).sort()).toEqual(['Costs.xlsx', 'Trip.docx'])
   expect(page.visits).toEqual([{ method: 'post', path: '/recent/5/pin', data: { pinned: true } }])
+  page.close()
+})
+
+test('a template gives the new file its name', async () => {
+  const page = await openPage({ view: 'Start', data: { kind: null, recent: [], folder: { id: '9', name: 'Letters' } } })
+
+  await page.fire(page.find('Surface'), 'message', { type: 'new', data: 'sheet:budget' })
+
+  expect(page.visits).toEqual([{ method: 'post', path: '/new', data: { kind: 'sheet', template: 'budget', name: 'Budget', folder: '9', language: 'en' } }])
   page.close()
 })

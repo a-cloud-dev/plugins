@@ -210,6 +210,13 @@ fn a_new_file_opens_in_the_chosen_folder() -> acloud::Result<()> {
         assert!(matches!(made, Answer::Redirect(to) if to.starts_with("/edit/")));
         assert_eq!(start["recent"][0]["name"], name);
     }
+    app.visit(
+        Method::Post,
+        "/new",
+        &json!({ "kind": "sheet", "template": "budget", "name": "Monatsbudget", "folder": folder, "language": "de" }),
+    );
+    let start = props(app.visit(Method::Get, "/", &json!({})));
+    assert_eq!(start["recent"][0]["name"], "Monatsbudget.xlsx");
     Ok(())
 }
 

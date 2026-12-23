@@ -5,16 +5,16 @@ const NAMES: readonly Kind[] = ['document', 'sheet', 'slides']
 export const KINDS: readonly Kind[] = NAMES
 
 export const FACTS = {
-  document: { path: '/documents', plural: 'documents', icon: 'note', signal: 'blue' },
-  sheet: { path: '/sheets', plural: 'sheets', icon: 'chart', signal: 'green' },
-  slides: { path: '/slides', plural: 'presentations', icon: 'board', signal: 'orange' },
+  document: { path: '/documents', plural: 'documents', icon: 'note', colour: '#2b63c9' },
+  sheet: { path: '/sheets', plural: 'sheets', icon: 'chart', colour: '#1a7a45' },
+  slides: { path: '/slides', plural: 'presentations', icon: 'board', colour: '#c2541b' },
 } as const
 
-export const TEMPLATES: Record<Kind, readonly string[]> = {
+export const TEMPLATES = {
   document: ['letter', 'report', 'notes', 'resume', 'proposal', 'plan', 'essay', 'newsletter', 'brochure', 'recipe'],
   sheet: ['budget', 'invoice', 'tracker', 'schedule', 'expenses', 'inventory', 'calendar', 'grades'],
   slides: ['pitch', 'project', 'review', 'training', 'lesson', 'portfolio'],
-}
+} as const satisfies Record<Kind, readonly string[]>
 
 const EXTENSIONS: Record<Kind, readonly string[]> = {
   document: ['docx', 'docm', 'dotx', 'odt', 'rtf', 'txt', 'md'],

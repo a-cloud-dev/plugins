@@ -24,6 +24,7 @@ Here with SDK 0.65.3 and in use: the page for one surface, the keyboard at the s
 | 6 | Reading the clipboard | The button Paste can only ask for `Ctrl+V`: the sealed frame may not read the clipboard | `surface.clipboard.read()` after a click |
 | 7 | The live channel for a file | Two people in one document; today a second writer keeps a copy | announced |
 | 9 | A template of `[[creates]]` per language | The first sheet of a new workbook is called Sheet1 for a German reader too | `template = { en = "blank.xlsx", de = "blank-de.xlsx" }` |
+| 11 | Where a file lies | The start page shall show the folder of a recent file; `files::Entry` does not say it, and what we keep ourselves is wrong after the first move | `Entry.folder: Option<{ id, name }>`, empty when the person may not see the folder |
 | 10 | Forms in a surface | The frame of a surface has no `allow-forms`: every `<form>` in it is silently dead, only the console says so. We use a small element of our own now | `acloud-plugin check` names a `<form>` in a surface, or the frame gets `allow-forms` |
 | 8 | Labels of a surface in the language of the person without passing them | The language comes with our data today | `surface.language` |
 

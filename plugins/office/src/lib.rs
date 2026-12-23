@@ -26,6 +26,7 @@ mod screens {
     struct Wanted {
         kind: String,
         template: Option<String>,
+        name: Option<String>,
         folder: Option<String>,
         language: Option<String>,
     }
@@ -91,6 +92,7 @@ mod screens {
         let Wanted {
             kind,
             template,
+            name,
             folder,
             language,
         } = wanted.0;
@@ -98,6 +100,7 @@ mod screens {
         let entry = work::create(
             kind,
             template.as_deref(),
+            name,
             folder,
             language.as_deref() == Some("de"),
         )?;

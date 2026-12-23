@@ -98,16 +98,17 @@ fn put(folder: &str, wanted: &str, extension: &str, content: &Blob) -> Result<En
 pub fn create(
     kind: Kind,
     template: Option<&str>,
+    name: Option<String>,
     folder: Option<String>,
     german: bool,
 ) -> Result<Entry> {
     let folder = target(folder)?;
     let bytes = templates::content(kind, template, german)
         .ok_or_else(|| Error::invalid("there is no such template"))?;
-    let name = kind.untitled(german);
+    let name = titled(name, kind.untitled(german));
     let mut upload = blobs::create(&format!("{name}.{}", kind.extension()), kind.media_type())?;
     upload.write(bytes)?;
-    put(&folder, name, kind.extension(), &upload.finish()?)
+    put(&folder, &name, kind.extension(), &upload.finish()?)
 }
 
 fn writable(extension: &str) -> Result<()> {
