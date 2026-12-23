@@ -33,7 +33,7 @@ ul, ol { list-style: none; }
 .turning { animation: turn 1s linear infinite; color: var(--muted-foreground); }
 @keyframes turn { to { transform: rotate(1turn); } }
 
-.work { flex: 1; min-width: 0; position: relative; display: flex; }
+.work { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; }
 .pages { flex: 1; min-width: 0; overflow: auto; position: relative; background: var(--desk); outline: 0; }
 .paper { position: relative; margin: 0 auto; }
 .sheet { position: absolute; background: #fff; box-shadow: var(--shade); }

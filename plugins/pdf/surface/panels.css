@@ -139,7 +139,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .opening [role=form], .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
 
 @media (max-width: 759px) {
-  .side, .side.right { position: absolute; inset: auto 0 0 0; width: auto; max-height: 62%; z-index: 20; border: 0; border-top: 1px solid var(--border); border-radius: 8px 8px 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 18%); }
+  .side, .side.right { position: absolute; inset: auto 0 41px 0; width: auto; max-height: 62%; z-index: 20; border: 0; border-top: 1px solid var(--border); border-radius: 8px 8px 0 0; box-shadow: 0 -8px 24px rgb(0 0 0 / 18%); }
   .all-tools { display: grid; grid-template-columns: 1fr 1fr; }
   .all-tools button { min-height: 48px; }
   .search { right: 8px; left: 8px; top: 8px; width: auto; }
