@@ -6,8 +6,8 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 
 | Function | Acrobat | PDF | Verdict | Proof |
 | --- | --- | --- | --- | --- |
-| Open and read, scroll without end | yes | first page 0.75 s after the click on a kept engine, page load included, also with 1,000 pages | equal | tried; not measured against Acrobat |
-| Long files | not found | 500 pages, three numbers: first page 0.5 to 0.7 s after the click, page load included (goal 0.5); scrolling 16.7 ms for half of all frames, 17.9 ms for 95 %, 22.7 ms at worst; first hit of a search 0.16 to 0.29 s. A jump far away is drawn after 92 ms. 1,000 pages: the same scrolling | equal | measured, 5 s of scrolling |
+| Open and read, scroll without end | yes | first page 0.36 to 0.44 s after the click in the list, five runs with 500 pages (goal 0.5); 0.75 s when the whole browser page is loaded anew | equal | tried; not measured against Acrobat |
+| Long files | not found | 500 pages: first page as above; scrolling 16.7 ms for half of all frames, 17.9 ms for 95 %, 22.7 ms at worst; first hit of a search 0.16 to 0.29 s. A jump far away is drawn after 92 ms. 1,000 pages: the same scrolling | equal | measured, 5 s of scrolling |
 | Everything with the keyboard | keys for all areas, many to be switched on | the list, a file, a changed paragraph, "Saved": 25 keys and no mouse; Ctrl+Enter or Escape ends writing and keeps it, the focus goes back to the paragraph, Ctrl+Z takes it back. A highlight and a comment too: F6 goes from area to area, arrow keys and Enter mark, draw and place, F7 chooses text | equal | tried |
 | Search | find bar and a list | list with context, all hits marked, 500 pages: first hit of a frequent word after 163, 222 and 286 ms in three runs (goal 200, set for 200 pages); one that first stands 100 pages further on after 0.5 s; the whole file after 2.3 to 2.7 s, with a bar that shows how far | equal | tried, measured |
 | Select and copy text | yes | yes, small bar at the chosen text | equal | tried |
@@ -54,7 +54,7 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Sharing, versions, review with others | yes | comes with the platform | missing | `CORE-REQUESTS.md` |
 | For screen readers and keyboard | not found | every panel and dialog, light, dark and phone: no fault found by axe-core | equal | tried; not with a real screen reader |
 | Accessibility check | full check with 32 points, a report | the same 32 points in 0.3 s, 0.8 s for 500 pages; what can be mended is mended in the list: marking up, language, title, Tab order, fields, bookmarks, descriptions of pictures. No report as a file, no editing of single tags | equal | tried; `access.rs`, `rules.test.ts` |
-| PDF/A for archives | yes, several kinds | Export, PDF/A-2b, 2 clicks. If something is in the way no file is made, and the reasons are named, such as the fonts that are missing. Missing fonts are not added, attached files have to go first | equal for whole files, worse for old ones | veraPDF 1.30.4 finds no fault in two invented files; `archive.rs`, `archive.test.ts` |
+| PDF/A for archives | yes, several kinds | Export, PDF/A-2b, 2 clicks. Old files that only name Helvetica, Arial, Times, Courier or ZapfDingbats get free fonts of the same measure put in; €, @, « and » may take slightly more room. If something else is in the way no file is made, and the reasons are named, such as another font that is missing. Attached files have to go first | equal | veraPDF 1.30.4 finds no fault in three invented files; `archive.rs`, `archive.test.ts` |
 | PDF/X for printers, checks and repairs of one's own | yes | no | missing | |
 
 ## Ten things that disappoint someone who comes from Acrobat

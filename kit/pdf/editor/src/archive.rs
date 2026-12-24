@@ -1,5 +1,6 @@
 use crate::answers::trouble;
 use crate::desk::Desk;
+use crate::standins::with_stand_ins;
 use pdfcraft_engine::Edit;
 use pdfcraft_engine::pdfa::{Issue, Level};
 use serde_json::{Value, json};
@@ -18,7 +19,8 @@ fn told(issue: &Issue) -> Value {
 
 impl Desk {
     pub(crate) fn archived(&mut self) -> Result<Vec<u8>, String> {
-        let bytes = self.copied(vec![Edit::ConvertPdfA { level: LEVEL }])?;
+        let bytes = self.save().map(with_stand_ins)?;
+        let bytes = self.changed(bytes, vec![Edit::ConvertPdfA { level: LEVEL }])?;
         let left = self.against(bytes.clone())?;
         if left.is_empty() {
             return Ok(bytes);

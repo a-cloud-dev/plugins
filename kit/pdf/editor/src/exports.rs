@@ -162,7 +162,12 @@ impl Desk {
     }
 
     pub(crate) fn copied(&mut self, edits: Vec<Edit>) -> Result<Vec<u8>, String> {
-        let copy = self.save().and_then(|bytes| self.aside(bytes))?;
+        let bytes = self.save()?;
+        self.changed(bytes, edits)
+    }
+
+    pub(crate) fn changed(&mut self, bytes: Vec<u8>, edits: Vec<Edit>) -> Result<Vec<u8>, String> {
+        let copy = self.aside(bytes)?;
         let done = edits
             .into_iter()
             .try_for_each(|edit| self.session.apply(copy, edit))

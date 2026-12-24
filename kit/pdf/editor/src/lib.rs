@@ -18,6 +18,7 @@ mod paper;
 mod sheets;
 mod shell;
 mod spread;
+mod standins;
 
 pub use desk::Desk;
 pub use exports::Joined;

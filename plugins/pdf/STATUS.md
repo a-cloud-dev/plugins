@@ -2,7 +2,7 @@
 
 **Now:** on the new pair, server `f8849ccf`, SDK `b8509db` (0.77.0). All 15 windows walked on it, axe finds nothing of ours. Quick actions answered `busy` touch only pinning on the start page, no line of our own. The bar is `Title.tsx`, the search `Search.tsx`, ready for `FileBar`.
 
-**New: accessibility.** The full check with 32 points, mended where they are listed: marking up headings and paragraphs, language, title, Tab order, form fields, descriptions of pictures. 500 pages are checked in 0.8 s. **Also new: PDF/A** in the export, judged by veraPDF; what is in the way is named instead of a file with a false label.
+**New: accessibility.** The full check with 32 points, mended where they are listed: marking up headings and paragraphs, language, title, Tab order, form fields, descriptions of pictures. 500 pages are checked in 0.8 s. **Also new: PDF/A** in the export, judged by veraPDF; standard fonts that an old file only names are put in; what is in the way is named instead of a file with a false label.
 
 **New: justified paragraphs with several fonts** stay even and in one piece. Found on the way and mended: in files from LibreOffice and browsers a second change could write rows over each other. **Header and watermark** remember the settings used last.
 

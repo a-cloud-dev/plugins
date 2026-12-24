@@ -19,6 +19,9 @@ getrandom = { version = "0.4", features = ["wasm_js"] }
 pdfcraft-engine = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
 pdfcraft-render = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
 pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+pdfcraft-fonts = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+hayro-interpret = "0.7.0"
+read-fonts = { version = "0.44.0", features = ["agl"] }
 pdfcraft-forms = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
 
 [workspace.lints.rust]

@@ -2368,11 +2368,15 @@ checksum = "7e036b411754132fd6b74e94b74e9a13c5cf606fa93d1885c35860d3060820b1"
 name = "pdf-editor"
 version = "0.1.0"
 dependencies = [
+ "hayro-interpret",
  "js-sys",
  "miniz_oxide 0.8.9",
  "pdf-pages",
+ "pdfcraft-cos",
  "pdfcraft-engine",
+ "pdfcraft-fonts",
  "pdfcraft-render",
+ "read-fonts 0.44.0",
  "serde",
  "serde_json",
  "wasm-bindgen",
