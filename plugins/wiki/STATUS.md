@@ -1,6 +1,6 @@
 # Wiki, 2026-12-24
 
-**Now:** on the pair 873c51e5 and 871c1bf. New since the last review:
+**Now:** on the pair 805397b1 and 4413667. New since the last review:
 
 - Shortcuts of a space in the side bar, only to pages of the wiki, because `NavItem` cannot lead out (CR 12).
 - Lists of open tasks in a page: from the pages below, or from those with a label.
