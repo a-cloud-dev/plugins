@@ -1,3 +1,4 @@
+pub mod affected;
 pub mod archive;
 pub mod attach;
 pub mod bulk;
@@ -16,6 +17,7 @@ pub mod patch;
 pub mod picks;
 pub mod reactions;
 pub mod relocate;
+pub mod resolution;
 pub mod restatus;
 pub mod rows;
 pub mod votes;

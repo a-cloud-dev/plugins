@@ -29,6 +29,7 @@ export const setup: Texts = {
     user: ['Person', 'Person'],
   },
   layout: {
+    affectedVersions: ['Affected versions', 'Betrifft Versionen'],
     assignee: ['Assignee', 'Zugewiesen'],
     components: ['Components', 'Komponenten'],
     description: ['Description', 'Beschreibung'],

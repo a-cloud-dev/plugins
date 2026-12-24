@@ -4,7 +4,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::{Loaded, catalogue, fields, history, watch};
+use super::{Loaded, affected, catalogue, fields, history, resolution, watch};
 use crate::access::{self, Level};
 use crate::input::nullable;
 use crate::project::{layout, workflow};
@@ -31,6 +31,7 @@ pub struct Draft {
     pub points: Option<f64>,
     pub component_ids: Vec<i64>,
     pub version_ids: Vec<i64>,
+    pub affected_ids: Vec<i64>,
     pub original_estimate: Option<i32>,
     pub values: BTreeMap<String, Option<Value>>,
     #[serde(deserialize_with = "nullable")]
@@ -123,7 +124,7 @@ fn assembled(
         description: draft.description.clone().map(Json),
         description_text,
         status_id: status.id.get(),
-        resolution: done.then(|| "Done".to_owned()),
+        resolution: resolution::usual(done),
         priority: fields::priority(draft.priority.unwrap_or(3))?,
         assignee_id: assignee,
         reporter_id: Some(access::person()),
@@ -164,6 +165,7 @@ fn link_catalogue(issue: &Issue, draft: &Draft) -> Result<()> {
             version_id: id,
         })?;
     }
+    affected::set(issue, &draft.affected_ids, &mut history::Changes::default())?;
     catalogue::set_values(issue, &draft.values)
 }
 

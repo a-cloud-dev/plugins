@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::{Loaded, fields, history, load};
+use super::{Loaded, fields, history, load, resolution};
 use crate::access::{self, Level};
 use crate::input::nullable;
 use crate::project::{config, workflow};
@@ -34,10 +34,11 @@ fn set_status(
     let old = Status::get(Id::from(issue.status_id))?;
     changes.note("status", Some(old.name), Some(target.name.clone()));
     let done = target.category == "done";
-    let resolution = done.then(|| "Done".to_owned());
+    let held = issue.resolution.clone().filter(|_| done);
+    let resolution = held.or_else(|| resolution::usual(done));
     changes.note("resolution", issue.resolution.clone(), resolution.clone());
     issue.resolution = resolution;
-    issue.resolved_at = done.then(dates::now);
+    issue.resolved_at = done.then(|| issue.resolved_at.unwrap_or_else(dates::now));
     issue.status_id = to;
     Ok(Some(target))
 }

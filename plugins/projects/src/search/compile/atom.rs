@@ -52,7 +52,10 @@ pub struct Clause {
 }
 
 fn holds_many(slot: Slot) -> bool {
-    matches!(slot, "label" | "component" | "fixversion" | "watcher")
+    matches!(
+        slot,
+        "label" | "component" | "fixversion" | "affected" | "watcher"
+    )
 }
 
 fn tighten(held: &mut BTreeMap<Slot, Bound>, slot: Slot, bound: Bound, higher: bool) {

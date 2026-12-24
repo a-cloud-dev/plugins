@@ -115,6 +115,7 @@ fn noted(field: Field) -> Result<&'static str> {
         Field::Start => "startDate",
         Field::Component => "components",
         Field::FixVersion => "fixVersions",
+        Field::AffectedVersion => "affectedVersions",
         Field::Flagged => "flag",
         other => return recorded(other),
     })

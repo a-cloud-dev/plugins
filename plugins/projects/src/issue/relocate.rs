@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::{Loaded, catalogue, create, history, load};
+use super::{Loaded, affected, catalogue, create, history, load};
 use crate::access::{self, Level};
 use crate::project::config;
 use crate::project::directory::resolve;
@@ -145,6 +145,7 @@ fn one(mut issue: Issue, from: &Project, to: &Project, parent: Option<i64>) -> R
     issue.update()?;
     carry_components(id, &components, target)?;
     carry_versions(id, &versions, target)?;
+    affected::carry(id, target)?;
     carry_values(id, target)?;
     let new_key = format!("{}-{}", to.key, issue.number);
     history::activity(id, "key", Some(old_key), Some(new_key))?;

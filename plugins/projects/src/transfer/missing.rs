@@ -62,8 +62,14 @@ fn catalogue(project: i64, sheet: &Sheet) -> Result<()> {
     let held = FixVersion::query()
         .filter(FixVersion::PROJECT_ID.eq(project))
         .all()?;
-    let held = held.into_iter().map(|version| version.name);
-    for name in names(sheet, "versions", held) {
+    let mut held: Vec<String> = held.into_iter().map(|version| version.name).collect();
+    let mut new = Vec::new();
+    for field in ["versions", "affected"] {
+        let found = names(sheet, field, held.iter().cloned());
+        held.extend(found.iter().cloned());
+        new.extend(found);
+    }
+    for name in new {
         change::apply(
             project,
             ConfigChange::AddVersion {

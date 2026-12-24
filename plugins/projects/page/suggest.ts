@@ -1,6 +1,7 @@
+import { RESOLUTIONS } from './model.ts'
 import type { Config } from './types.ts'
 
-export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team', 'pullRequest', 'build', 'branch', 'commit']
+export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'affectedVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team', 'pullRequest', 'build', 'branch', 'commit']
 const WORDS = ['AND', 'OR', 'ORDER BY']
 const PEOPLE = ['currentUser()']
 const DATES = ['startOfDay()', 'endOfDay()', 'startOfWeek()', 'endOfWeek()', 'startOfMonth()', 'endOfMonth()', 'startOfYear()', 'endOfYear()', 'now()']
@@ -30,6 +31,8 @@ function valuesOf(field: string, { config, known: seen }: Source): string[] {
     priority: ['Highest', 'High', 'Medium', 'Low', 'Lowest'],
     sprint: [...(seen?.sprint ?? names(config?.sprints)), 'openSprints()', 'futureSprints()', 'closedSprints()'],
     fixversion: names(config?.versions.filter((version) => !version.archived)).concat('releasedVersions()', 'unreleasedVersions()'),
+    affectedversion: names(config?.versions.filter((version) => !version.archived)),
+    resolution: [...RESOLUTIONS, 'Unresolved'],
     component: names(config?.components),
     level: names(config?.security),
     assignee: [...PEOPLE, 'EMPTY', ...(seen?.people ?? [])],

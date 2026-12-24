@@ -13,6 +13,14 @@ export const PRIORITIES: readonly { value: number; key: string; icon: IconName; 
   { value: 1, key: 'prj.priority.lowest', icon: 'priority-lowest', signal: 'gray' },
 ]
 
+const RESOLUTION_KEYS: Record<string, string> = { Done: 'prj.resolution.done', "Won't do": 'prj.resolution.dropped', Duplicate: 'prj.resolution.duplicate', 'Cannot reproduce': 'prj.resolution.unseen' }
+export const RESOLUTIONS = Object.keys(RESOLUTION_KEYS)
+
+export function resolutionName(value: string, t: (key: string) => string): string {
+  const key = RESOLUTION_KEYS[value]
+  return key ? t(key) : value
+}
+
 const TYPE_LOOKS: Record<string, { icon: IconName; signal: Signal }> = {
   bookmark: { icon: 'bookmark', signal: 'green' },
   task_alt: { icon: 'task', signal: 'blue' },

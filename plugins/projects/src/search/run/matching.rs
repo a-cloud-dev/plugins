@@ -24,6 +24,7 @@ macro_rules! matching {
             ranged!($clause, "start", "i.\"start_date\" COLLATE \"C\"", "text"),
             related!($clause, "component", "issue_component", "component_id", "bigint"),
             related!($clause, "fixversion", "issue_version", "version_id", "bigint"),
+            related!($clause, "affected", "issue_affected", "version_id", "bigint"),
             related!($clause, "watcher", "watcher", "user_id", "text"),
             " AND (", $clause, " -> 'in' -> 'label' IS NULL OR cast(lower(cast(i.\"labels\" AS text)) AS jsonb) ?| ARRAY(SELECT jsonb_array_elements_text(", $clause, " -> 'in' -> 'label')))",
             " AND (", $clause, " -> 'out' -> 'label' IS NULL OR NOT cast(lower(cast(i.\"labels\" AS text)) AS jsonb) ?| ARRAY(SELECT jsonb_array_elements_text(", $clause, " -> 'out' -> 'label')))",

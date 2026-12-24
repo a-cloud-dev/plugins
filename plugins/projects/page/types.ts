@@ -146,6 +146,8 @@ export type Detail = {
   worklogs: { id: number; userId: string; userName: string | null; minutes: number; workedOn: string; note: string }[]
   componentIds: number[]
   versionIds: number[]
+  affectedIds: number[]
+  resolution: string | null
   values: Record<string, unknown>
   links: { id: number; kind: string; outward: boolean; other: string; otherSummary: string; otherResolved: boolean }[]
   webLinks: WebLink[]

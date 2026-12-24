@@ -111,6 +111,7 @@ impl Leaf<'_> {
             Field::Team => ("team", named(Named::Team)?),
             Field::Component => ("component", named(Named::Component)?),
             Field::FixVersion => ("fixversion", self.versions(values)?),
+            Field::AffectedVersion => ("affected", self.versions(values)?),
             Field::Voter => ("id", keys::voted(values)?),
             Field::Key => ("id", keys::keys(self.scope, values)?),
             Field::Parent => ("parent", self.scope.issues(&words(values)?)?),

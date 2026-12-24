@@ -27,7 +27,7 @@ export const setup = { id: 5, name: 'Website', kind: 'kanban', query: '', settin
 export const board = { frame, project, config, boards: [{ id: 5, name: 'Website', kind: 'kanban' }], quick: [], board: { setup, types: [], placed: [], since: [], columns: config.columns, issues: [issue(1, 10, 'maya'), issue(2, 10, null), issue(3, 11, null)], sprints: [] }, panel: null }
 
 export const detail = {
-  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, goals: [], sprintName: null, worklogs: [], componentIds: [], versionIds: [], values: {},
+  issue: issue(1, 10, null), description: null, originalEstimate: null, remainingEstimate: null, timeSpent: 0, goals: [], sprintName: null, worklogs: [], componentIds: [], versionIds: [], affectedIds: [], resolution: null, values: {},
   links: [], webLinks: [], code: [], hasSource: false, watchers: [], watching: false, votes: 0, voted: false, attachments: [], subtasks: [], comments: [], activity: [], transitions: [], mayEdit: true, reporterName: 'Maya',
 }
 export const picks = { labels: ['harbour'], parents: [{ id: 4, key: 'WEB-4', summary: 'Launch' }], teams: [] }

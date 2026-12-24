@@ -12,7 +12,7 @@ use super::sheet::{self, Sheet};
 use super::stages::{self, plain_name};
 use super::store::{self, Ready};
 use super::{said, work};
-use crate::issue::create;
+use crate::issue::{create, resolution};
 use crate::tables::{NewIssue, Project, Status};
 use crate::{dates, fail};
 
@@ -174,6 +174,11 @@ impl Reading<'_> {
         let ended = at("resolved").or_else(|| at("completed"));
         let ended = ended.unwrap_or(issue.updated_at).max(issue.created_at);
         issue.resolved_at = issue.resolved_at.map(|_| ended);
+        let brought = resolution::brought(self.sheet.read(row, "resolution"));
+        issue.resolution = issue
+            .resolution
+            .take()
+            .map(|usual| brought.unwrap_or(usual));
     }
 
     fn held(&mut self, row: usize) -> Result<Held> {

@@ -54,6 +54,17 @@ pub struct IssueVersion {
 }
 
 #[derive(Table)]
+#[table(unique(issue_id, version_id))]
+pub struct IssueAffected {
+    pub id: Id,
+    #[references(Issue, on_delete = cascade)]
+    pub issue_id: i64,
+    #[index]
+    #[references(FixVersion, on_delete = cascade)]
+    pub version_id: i64,
+}
+
+#[derive(Table)]
 pub struct IssueValue {
     pub id: Id,
     pub issue_id: i64,

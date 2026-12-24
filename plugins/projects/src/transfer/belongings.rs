@@ -30,6 +30,7 @@ pub struct Belongings {
 pub struct Held {
     pub components: Vec<i64>,
     pub versions: Vec<i64>,
+    pub affected: Vec<i64>,
     pub values: Vec<(i64, Value)>,
 }
 
@@ -151,6 +152,7 @@ impl Belongings {
         };
         held.components = find("components", &self.components);
         held.versions = find("versions", &self.versions);
+        held.affected = find("affected", &self.versions);
         for (title, cell) in sheet.cells(row, "own") {
             let title = name(columns::bare(title));
             let Some(field) = self.fields.get(&title.to_lowercase()) else {

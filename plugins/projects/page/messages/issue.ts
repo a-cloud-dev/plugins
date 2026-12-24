@@ -17,6 +17,7 @@ export const issue: Texts = {
     created: ['created this issue', 'hat diesen Vorgang erstellt'],
     detached: ['removed the file {file}', 'hat die Datei {file} entfernt'],
     edited: ['edited {field}', 'hat {field} bearbeitet'],
+    'field.affectedVersions': ['the affected versions', 'die betroffenen Versionen'],
     'field.assignee': ['the assignee', 'die Zuständigkeit'],
     'field.attachment': ['the attachments', 'die Anhänge'],
     'field.components': ['the components', 'die Komponenten'],
@@ -96,7 +97,14 @@ export const issue: Texts = {
     empty: ['Add a description', 'Beschreibung hinzufügen'],
     '': ['Description', 'Beschreibung'],
   },
+  resolution: {
+    done: ['Done', 'Erledigt'],
+    dropped: ['Won’t do', 'Wird nicht gemacht'],
+    duplicate: ['Duplicate', 'Duplikat'],
+    unseen: ['Cannot reproduce', 'Nicht nachstellbar'],
+  },
   field: {
+    affectedVersions: ['Affected versions', 'Betrifft Versionen'],
     assignee: ['Assignee', 'Bearbeiter'],
     components: ['Components', 'Komponenten'],
     dueDate: ['Due date', 'Fälligkeitsdatum'],

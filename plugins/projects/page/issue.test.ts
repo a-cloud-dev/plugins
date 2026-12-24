@@ -216,3 +216,21 @@ test('a description somebody else saved meanwhile is not overwritten without a q
   expect(page.all('Dialog').filter((node) => node.props.title === 'The description was changed meanwhile')).toHaveLength(0)
   page.close()
 })
+
+test('a finished issue offers its resolution, and a bug the versions it was found in', async () => {
+  const versions = [{ id: 7, name: '1.0', archived: false }, { id: 8, name: '0.9', archived: true }]
+  const done = { ...detail, resolution: 'Handed over', affectedIds: [7] }
+  const page = await openPage({ view: 'ProjectIssue', data: { frame, project, panel: { ...panel, config: { ...panel.config, versions }, detail: done } } })
+  const choice = page.find('Select', 'Resolution')
+  expect(choice.props.options?.map((option) => option.label)).toEqual(['Done', 'Won’t do', 'Duplicate', 'Cannot reproduce', 'Handed over'])
+  await page.fire(choice, 'change', 'Duplicate')
+  expect(page.visits.at(-1)?.data).toMatchObject({ patch: { resolution: 'Duplicate' } })
+  const found = page.find('MultiSelectField', 'Affected versions')
+  expect(found.props.options?.map((option) => option.label)).toEqual(['1.0'])
+  await page.fire(found, 'change', [])
+  expect(page.visits.at(-1)?.data).toMatchObject({ patch: { affectedIds: [] } })
+  page.close()
+  const open = await openPage({ view: 'ProjectIssue', data: { frame, project, panel } })
+  expect(open.all('Select').some((node) => node.props.label === 'Resolution')).toBe(false)
+  open.close()
+})

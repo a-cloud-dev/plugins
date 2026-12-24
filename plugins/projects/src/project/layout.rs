@@ -10,7 +10,7 @@ use crate::issue::fields;
 use crate::tables::{CustomField, Issue, IssueType};
 use crate::{fail, input, rich};
 
-const HIDDEN: [&str; 8] = [
+const HIDDEN: [&str; 9] = [
     "labels",
     "parent",
     "points",
@@ -19,6 +19,7 @@ const HIDDEN: [&str; 8] = [
     "originalEstimate",
     "components",
     "fixVersions",
+    "affectedVersions",
 ];
 const LATER: [&str; 3] = ["parent", "worklog", "children"];
 

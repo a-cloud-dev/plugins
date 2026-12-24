@@ -8,7 +8,7 @@ import { OwnInput, type OwnValue } from './own-field.tsx'
 import type { IssueType, OwnField, Layout, Start } from './types.ts'
 
 const NEEDS = ['assignee', 'description', 'labels', 'points', 'dueDate', 'originalEstimate', 'components', 'fixVersions']
-const HIDEABLE = ['labels', 'points', 'startDate', 'dueDate', 'originalEstimate', 'components', 'fixVersions']
+const HIDEABLE = ['labels', 'points', 'startDate', 'dueDate', 'originalEstimate', 'components', 'fixVersions', 'affectedVersions']
 const NO_START: Start = { priority: null, assignee: null, labels: [] }
 const PLAIN: Layout = { needs: [], hidden: [], template: null }
 const STARTERS = ['', 'lead', 'me'] as const

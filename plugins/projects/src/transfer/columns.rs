@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use super::sheet::Sheet;
 use crate::fail;
 
-const FIELDS: [&str; 28] = [
+const FIELDS: [&str; 30] = [
     "summary",
     "description",
     "type",
@@ -29,6 +29,8 @@ const FIELDS: [&str; 28] = [
     "sprint",
     "components",
     "versions",
+    "affected",
+    "resolution",
     "original",
     "remaining",
     "work",
@@ -37,7 +39,7 @@ const FIELDS: [&str; 28] = [
 ];
 const SHOWN: usize = 80;
 
-const OTHER_NAMES: [(&str, &str); 74] = [
+const OTHER_NAMES: [(&str, &str); 79] = [
     ("issue type", "type"),
     ("issue key", "key"),
     ("issue id", "id"),
@@ -94,6 +96,11 @@ const OTHER_NAMES: [(&str, &str); 74] = [
     ("resolved at", "resolved"),
     ("fix versions", "versions"),
     ("fix version/s", "versions"),
+    ("affects versions", "affected"),
+    ("affects version/s", "affected"),
+    ("affected versions", "affected"),
+    ("betroffene versionen", "affected"),
+    ("lösung", "resolution"),
     ("component/s", "components"),
     ("component", "components"),
     ("custom field (sprint)", "sprint"),

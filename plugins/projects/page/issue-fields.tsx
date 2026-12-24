@@ -4,7 +4,7 @@ import { Labels } from './issue-labels.tsx'
 import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
-import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText, decimal } from './model.ts'
+import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, resolutionName, RESOLUTIONS, statusSignal, useText, decimal } from './model.ts'
 import { usePicks } from './picks.ts'
 import type { IssueProps } from './issue.tsx'
 import type { OwnField } from './types.ts'
@@ -53,7 +53,7 @@ function planning({ data, change }: Rows, t: (key: string) => string): Entry[] {
 
 function catalogue({ data, change }: Rows, t: (key: string) => string): Entry[] {
   const { detail, config } = data
-  const group = (name: string, id: 'componentIds' | 'versionIds', label: string, entries: { id: number; name: string }[]): Entry[] =>
+  const group = (name: string, id: 'componentIds' | 'versionIds' | 'affectedIds', label: string, entries: { id: number; name: string }[]): Entry[] =>
     entries.length === 0 ? [] : [{
       id: name,
       empty: detail[id].length === 0,
@@ -63,9 +63,11 @@ function catalogue({ data, change }: Rows, t: (key: string) => string): Entry[] 
         </Property>
       ),
     }]
+  const versions = (held: number[]) => config.versions.filter((version) => !version.archived || held.includes(version.id))
   return [
     ...group('components', 'componentIds', t('prj.field.components'), config.components),
-    ...group('fixVersions', 'versionIds', t('prj.field.versions'), config.versions.filter((version) => !version.archived || detail.versionIds.includes(version.id))),
+    ...group('fixVersions', 'versionIds', t('prj.field.versions'), versions(detail.versionIds)),
+    ...group('affectedVersions', 'affectedIds', t('prj.field.affectedVersions'), versions(detail.affectedIds)),
     ...config.fields.map((field) => ({ id: `field:${field.id}`, empty: (detail.values[String(field.id)] ?? '') === '', row: <Custom key={field.id} field={field} data={data} change={change} /> })),
   ]
 }
@@ -129,7 +131,8 @@ export function PersonChoice({ data, back }: Pick<IssueProps, 'data' | 'back'>) 
 
 function Choices({ data, change, full }: Rows & { full: boolean }) {
   const t = useText()
-  const { issue, mayEdit } = data.detail
+  const { issue, mayEdit, resolution } = data.detail
+  const resolutions = [...new Set([...RESOLUTIONS, resolution ?? 'Done'])].map((value) => ({ value, label: resolutionName(value, t) }))
   const priorities = PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key), mark: priorityMark(entry.value, t(entry.key)) }))
   return (
     <>
@@ -137,6 +140,11 @@ function Choices({ data, change, full }: Rows & { full: boolean }) {
       <Property label={t('prj.field.priority')}>
         <Select label={t('prj.field.priority')} disabled={!mayEdit} value={String(issue.priority)} options={priorities} onChange={(value) => change({ priority: Number(value) })} />
       </Property>
+      {resolution === null ? null : (
+        <Property label={t('prj.field.resolution')}>
+          <Select label={t('prj.field.resolution')} disabled={!mayEdit} value={resolution} options={resolutions} onChange={(value) => change({ resolution: value })} />
+        </Property>
+      )}
     </>
   )
 }

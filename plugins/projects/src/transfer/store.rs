@@ -9,6 +9,7 @@ use super::said::Said;
 use super::work::Work;
 use crate::issue::create;
 use crate::tables::{Activity, Comment, Issue, IssueComponent, IssueValue, IssueVersion};
+use crate::tables::{IssueAffected, NewIssueAffected};
 use crate::tables::{NewActivity, NewIssue, NewIssueComponent, NewIssueValue, NewIssueVersion};
 use crate::tables::{NewStatusLog, NewWatcher, Project, Status, StatusLog, Watcher, Worklog};
 use crate::{access, rank, rules, signals};
@@ -128,6 +129,12 @@ fn belong(issues: &[(i64, belongings::Held)]) -> Result<()> {
     }))?;
     IssueVersion::insert_all(issues.iter().flat_map(|(issue, held)| {
         held.versions.iter().map(|id| NewIssueVersion {
+            issue_id: *issue,
+            version_id: *id,
+        })
+    }))?;
+    IssueAffected::insert_all(issues.iter().flat_map(|(issue, held)| {
+        held.affected.iter().map(|id| NewIssueAffected {
             issue_id: *issue,
             version_id: *id,
         })

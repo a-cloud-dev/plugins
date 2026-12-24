@@ -1,5 +1,5 @@
 {
-  "migration": 37,
+  "migration": 38,
   "floor": 5,
   "tables": [
     {
@@ -1250,6 +1250,35 @@
           "index": true,
           "references": "team"
         }
+      ]
+    },
+    {
+      "name": "issue_affected",
+      "columns": [
+        {
+          "name": "issue_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": "issue",
+          "on_delete": "cascade"
+        },
+        {
+          "name": "version_id",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": "fix_version",
+          "on_delete": "cascade"
+        }
+      ],
+      "unique": [
+        [
+          "issue_id",
+          "version_id"
+        ]
       ]
     },
     {

@@ -8,6 +8,7 @@ pub fn slot_of(field: Field) -> Option<Slot> {
         Field::Labels => "label",
         Field::Component => "component",
         Field::FixVersion => "fixversion",
+        Field::AffectedVersion => "affected",
         Field::Sprint => "sprint",
         Field::Due => "due",
         Field::Start => "start",

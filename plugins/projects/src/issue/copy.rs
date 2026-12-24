@@ -1,7 +1,7 @@
 use acloud::prelude::*;
 
 use super::create::{self, Draft};
-use super::{Loaded, attach, catalogue, comments, detail, load, patch};
+use super::{Loaded, affected, attach, catalogue, comments, detail, load, patch};
 use crate::access::Level;
 use crate::project::config;
 use crate::tables::{Issue, IssueLink, NewIssueLink, Project};
@@ -55,6 +55,7 @@ fn one(project: &Project, wanted: Wanted<'_>) -> Result<Issue> {
         team_id: from.team_id,
         component_ids: catalogue::components_of(id)?,
         version_ids: catalogue::versions_of(id)?,
+        affected_ids: affected::of(id)?,
         ..Draft::default()
     };
     let issue = create::insert(project, &draft)?;

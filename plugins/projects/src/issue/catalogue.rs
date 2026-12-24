@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::history::Changes;
-use super::{fields, patch::Patch};
+use super::{affected, fields, patch::Patch};
 use crate::tables::{Component, FixVersion, NewIssueComponent, NewIssueValue, NewIssueVersion};
 use crate::tables::{CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
 use crate::{dates, fail};
@@ -145,6 +145,9 @@ pub fn apply(issue: &Issue, patch: &Patch, changes: &mut Changes) -> Result<()> 
     }
     if let Some(ids) = &patch.version_ids {
         set_versions(issue, ids, changes)?;
+    }
+    if let Some(ids) = &patch.affected_ids {
+        affected::set(issue, ids, changes)?;
     }
     if let Some(values) = &patch.values {
         set_values(issue, values)?;

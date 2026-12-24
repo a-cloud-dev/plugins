@@ -42,6 +42,8 @@ pub struct Patch {
     pub remaining_estimate: Option<Option<i32>>,
     pub component_ids: Option<Vec<i64>>,
     pub version_ids: Option<Vec<i64>>,
+    pub affected_ids: Option<Vec<i64>>,
+    pub resolution: Option<String>,
     pub values: Option<BTreeMap<String, Option<Value>>>,
     #[serde(deserialize_with = "nullable")]
     pub security_id: Option<Option<i64>>,
@@ -257,6 +259,7 @@ pub fn apply(loaded: &mut Loaded, patch: &Patch) -> Result<()> {
     team(&mut issue, patch, &mut changes)?;
     secrecy::change(&mut issue, patch.security_id, &mut changes)?;
     secrecy::still_seen(&issue)?;
+    super::resolution::set(&mut issue, patch.resolution.as_ref(), &mut changes)?;
     super::catalogue::apply(&issue, patch, &mut changes)?;
     gate::demand(&issue, &needs, &before)?;
     if changes.is_empty() {
