@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   release-please:
-    runs-on: ubuntu-24.04
+    runs-on: blacksmith-4vcpu-ubuntu-2404
     steps:
       - id: release
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc
@@ -24,7 +24,7 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         if: ${{ steps.release.outputs.releases_created == 'true' }}
         with:
           fetch-depth: 0
@@ -60,7 +60,7 @@ jobs:
           print("kinds=" + " ".join(sorted(kinds)))
           PY
 
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: useblacksmith/checkout@v1
         if: ${{ steps.engines.outputs.kinds != '' }}
         with:
           repository: a-cloud-dev/a.cloud
