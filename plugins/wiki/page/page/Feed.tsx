@@ -14,8 +14,10 @@ function Entry({ page, isNews }: { page: Recent; isNews: boolean }) {
       title={named(page.emoji, page.title || t('untitled'))}
       description={[page.editor, page.space, page.summary].filter(Boolean).join(' · ')}
       meta={when(t, page.at)}
+      oneLine
+      strong={isNews}
       leading={[{ kind: 'avatar', name: page.editor ?? '' }]}
-      trailing={isNews ? [{ kind: 'chip', label: t(label), signal: page.seen === null ? 'green' : 'blue' }] : undefined}
+      trailing={isNews ? [{ kind: 'chip', label: t(label), signal: page.seen === null ? 'green' : 'blue', hideOnNarrow: true }] : undefined}
       to={page.seen === null ? `/pages/${page.id}` : `/pages/${page.id}/history?from=${page.seen}&to=${page.version}`}
     />
   )

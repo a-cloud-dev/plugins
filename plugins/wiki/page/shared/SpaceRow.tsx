@@ -12,14 +12,14 @@ export function SpaceRow({ space, act }: { space: Space; act: Act }) {
     const on = mark === 'star' ? !space.starred : !space.watching
     void act.run('put', `/spaces/${space.key}/marks/${mark}`, { on })
   }
-  const trailing: Mark[] = [{ kind: 'text', text: space.personal ? t('space.personal') : t(`role.${space.role}`), tone: 'muted' }]
   return (
     <ListItem
       title={space.name}
+      oneLine
       description={space.description || space.key}
       to={`/spaces/${space.key}`}
       leading={[markOf(space)]}
-      trailing={trailing}
+      trailing={[{ kind: 'text', text: space.personal ? t('space.personal') : t(`role.${space.role}`), tone: 'muted', hideOnNarrow: true }]}
       actions={[
         { id: 'star', icon: 'star', label: t(space.starred ? 'space.unstar' : 'space.star'), pressed: space.starred },
         { id: 'watch', icon: 'bell', label: t(space.watching ? 'space.unwatch' : 'space.watch'), pressed: space.watching },

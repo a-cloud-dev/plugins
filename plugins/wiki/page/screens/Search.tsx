@@ -100,7 +100,8 @@ export function Search({ frame, filter, place, hits, few, labels, editors }: Sea
               marked={words}
               leading={beside(hit, t)}
               meta={hit.edited_at ? when(t, hit.edited_at) : undefined}
-              trailing={hit.editor ? [{ kind: 'avatar', name: hit.editor }] : undefined}
+              oneLine
+              trailing={hit.editor ? [{ kind: 'avatar', name: hit.editor, hideOnNarrow: true }] : undefined}
               to={`/pages/${hit.id}${hit.comment === null ? '' : '?comments=true'}`}
             />
           ))}

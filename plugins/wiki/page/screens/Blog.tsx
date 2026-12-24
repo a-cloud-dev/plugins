@@ -13,13 +13,15 @@ function PostRow({ post }: { post: Post }) {
   return (
     <ListItem
       title={named(post.emoji, post.title || t('untitled'))}
-      description={post.excerpt || undefined}
-      meta={[post.author, time].filter(Boolean).join(' · ')}
+      description={[post.author, post.excerpt].filter(Boolean).join(' · ')}
+      meta={time || undefined}
+      oneLine
+      strong={post.is_new}
       to={post.posted_at === null ? `/pages/${post.id}/edit` : `/pages/${post.id}`}
       leading={[{ kind: 'avatar', name: post.author }]}
       trailing={[
-        ...(post.is_new ? [{ kind: 'chip' as const, label: t('blog.new'), signal: 'green' as const }] : []),
-        ...(post.comments > 0 ? [{ kind: 'text' as const, text: fill(t(post.comments === 1 ? 'blog.comment' : 'blog.comments'), { n: post.comments }) }] : []),
+        ...(post.is_new ? [{ kind: 'chip' as const, label: t('blog.new'), signal: 'green' as const, hideOnNarrow: true }] : []),
+        ...(post.comments > 0 ? [{ kind: 'text' as const, text: fill(t(post.comments === 1 ? 'blog.comment' : 'blog.comments'), { n: post.comments }), hideOnNarrow: true }] : []),
       ]}
     />
   )

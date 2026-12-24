@@ -35,6 +35,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 - **Internal links open in the same tab**, and headings have an address (`#heading`).
 
+- **The link in an app block is too pale.** On the grey ground of the block axe finds too little contrast (`_childItem`, WCAG 1.4.3). It is the only finding on eleven pages at 1440 and 390.
+
 ## 4. The tree
 
 `Tree` arrived and does nearly everything: levels, emoji, dragging, keys, loading on demand, and it opens the way to the current page. Left:
@@ -60,9 +62,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 ## 8. Render, files and other plugins
 
-- **Export as PDF:** waits for `render`; `render::document` is in the SDK, the server 5aec211c does not answer it yet. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
+- **Export as PDF:** waits for `render`; `render::document` is in the SDK, the server f8849ccf was not seen to answer it. Until then the web page is printed as PDF in the browser. The Word file is made by the plugin itself.
 - **Text from files:** done by the wiki itself, PDF included. The newer versions of `pdf-extract` and `lopdf` need random numbers, which `acloud-plugin build` refuses, so version 0.8.2 is in use.
-- **A `FileField` that says whether files are still under way.** With `multiple`, `onChange` comes after every single file, so a page that sends and clears the field at the first call silently loses the others. This happened in the wiki and can happen in every plugin. Wanted: one call when all are there, as `DropArea` does, or `pending` in it.
 - **Reading 1 MiB of a blob at once** fails on the server ("result exceed the value limit", the list and its frame are larger than `max_value_bytes`), and works in the test app. So a page with a file over 1 MB was lost in every export, and no test saw it. The wiki reads 512 KiB now. Wanted: the same limit in the test app, and a line in the guide, or `Blob::read` that splits by itself. Other plugins that read in pieces of 1 MiB have the same fault.
 - **One archive over 256 MB:** the export of a space becomes several zip files then.
 - **Files, tasks and events inside a page**: waits for `files` and for embedding between plugins.
@@ -91,6 +92,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **The divider of the side column** has no name for screen readers.
 - **An address that answers with `data`** gives a page "500" when it is opened by itself, without the call of a page. "Not found" would be right.
 - **A second action while the first one runs** is answered with `visit: 'busy'` and dropped. Whoever ticks two tasks quickly loses the second. The wiki lets its own actions wait in a line and tries again (`page/shared/visits.ts`); every plugin needs that, so the host should keep them in a line. More than 20 visits in 10 seconds end the whole page, also with quick ticking.
+- **An empty second line.** When every mark of a row has `hideOnNarrow`, the row still keeps the height of the second line on a phone (`stacks` in `ui/List.tsx` counts marks that are hidden). With `oneLine` it goes away; the wiki uses both.
 - **`ListItem` with something below it**, as `below` of the row in the kit has it: a question before deleting belongs to its row, not to the top of a long list. The wiki splits the list in two there, which costs the round corners in between.
 - **An icon for bringing something back** (a curved arrow), for versions, the trash and discarded drafts. The wiki uses the clock.
 

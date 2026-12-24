@@ -1,4 +1,4 @@
-import { DropArea, FileField, List, ListItem, Section, Stack, Text, useRef, useState, useT } from '@a-cloud/ui'
+import { DropArea, FileField, List, ListItem, Section, Stack, Text, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, OlderFile, PageInfo } from '../shared/types.ts'
@@ -42,20 +42,15 @@ export function Attachments({ page, attachments, adding, canEdit, act }: Props) 
   const t = useT()
   const visit = useWrite()
   const [error, setError] = useState<string | undefined>()
-  const sent = useRef(new Set<string>())
-  const line = useRef<Promise<unknown>>(Promise.resolve())
-  const send = async (files: string[]) => {
-    const [failure] = Object.values(await visit('post', `/pages/${page.id}/attachments`, {}, { files }))
+  const [round, setRound] = useState(0)
+  const attach = async (files: readonly { id: string }[]) => {
+    if (files.length === 0) return
+    const [failure] = Object.values(await visit('post', `/pages/${page.id}/attachments`, {}, { files: files.map((file) => file.id) }))
     setError(failure)
-  }
-  const attach = (files: readonly { id: string }[]) => {
-    const fresh = files.map((file) => file.id).filter((id) => !sent.current.has(id))
-    if (fresh.length === 0) return
-    fresh.forEach((id) => sent.current.add(id))
-    line.current = line.current.then(() => send(fresh))
+    if (failure === undefined) setRound((before) => before + 1)
   }
   const remove = (id: number) => void act.run('delete', `/attachments/${id}`, undefined, t('attach.gone'))
-  const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={attach} /> : null
+  const drop = canEdit ? <DropArea label={t('attach.drop')} onDrop={(files) => void attach(files)} /> : null
   if (attachments.length === 0 && !adding && error === undefined) return drop
   return (
     <Section title={fill(t('attach.count'), { n: attachments.length })}>
@@ -69,7 +64,7 @@ export function Attachments({ page, attachments, adding, canEdit, act }: Props) 
             ))}
           </List>
         ) : null}
-        {canEdit && adding ? <FileField label={t('attach.add')} multiple error={error} onChange={attach} /> : null}
+        {canEdit && adding ? <FileField key={round} label={t('attach.add')} multiple error={error} onChange={(files) => void attach(files)} /> : null}
       </Stack>
     </Section>
   )
