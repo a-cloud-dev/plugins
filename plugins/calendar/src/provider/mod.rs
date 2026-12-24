@@ -51,9 +51,7 @@ pub fn begin() -> Result<()> {
 }
 
 pub fn calendars() -> Result<Vec<Calendar>> {
-    let own = store::own()?.into_iter().map(Access::own);
-    let all = own.chain(store::shared()?).filter(types::takes_events);
-    seen(all.collect())
+    seen(open()?)
 }
 
 fn require_name(details: &Details) -> Result<()> {
@@ -174,11 +172,11 @@ pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
     stored(&access, heads)
 }
 
-fn first_page(mut heads: Vec<(usize, Head)>, after: i64) -> (Vec<(usize, Head)>, Option<String>) {
-    heads.retain(|(_, head)| head.id.get() > after);
-    heads.sort_by_key(|(_, head)| head.id);
+fn first_page(mut heads: Vec<Head>, after: i64) -> (Vec<Head>, Option<String>) {
+    heads.retain(|head| head.id.get() > after);
+    heads.sort_by_key(|head| head.id);
     let mut bytes = 0;
-    let fitting = heads.iter().take(PAGE).take_while(|(_, head)| {
+    let fitting = heads.iter().take(PAGE).take_while(|head| {
         let is_first = bytes == 0;
         bytes += usize::try_from(head.size).unwrap_or(PAGE_BYTES);
         is_first || bytes <= PAGE_BYTES
@@ -187,20 +185,21 @@ fn first_page(mut heads: Vec<(usize, Head)>, after: i64) -> (Vec<(usize, Head)>,
     let has_more = count < heads.len();
     heads.truncate(count);
     let last = heads.last().filter(|_| has_more);
-    let next = last.map(|(_, head)| head.id.to_string());
+    let next = last.map(|head| head.id.to_string());
     (heads, next)
 }
 
-pub fn tally(calendar: &str, span: (i64, i64), zone: &str) -> Result<Vec<store::Tally>> {
-    store::tally(&store::by_id(calendar)?, span, zone)
-}
-
-pub fn series_between(calendar: &str, (from, to): (i64, i64)) -> Result<Span> {
-    let access = store::by_id(calendar)?;
-    let heads = store::series_in_range(&access, EVENT, from, to)?;
+fn spanned(open: &[Access], heads: Vec<Head>, (from, to): (i64, i64)) -> Result<Span> {
     let mut span = Span::default();
-    for object in store::texts(&access, heads)? {
+    for object in store::texts_of(open, heads)? {
         let taken = store::between(&object, from, to);
+        if taken.is_empty() {
+            continue;
+        }
+        let calendar = object.head.calendar;
+        let Some(access) = open.iter().find(|one| one.calendar.id == calendar) else {
+            continue;
+        };
         let event = Stored::of(access.role, object);
         let at = Timestamp::from_unix_seconds;
         span.occurrences
@@ -214,51 +213,50 @@ pub fn series_between(calendar: &str, (from, to): (i64, i64)) -> Result<Span> {
     Ok(span)
 }
 
+pub fn tally(calendar: &Access, span: (i64, i64), zone: &str) -> Result<Vec<store::Tally>> {
+    store::tally(calendar, span, zone)
+}
+
+pub fn series_between(calendar: &Access, (from, to): (i64, i64)) -> Result<Span> {
+    let heads = store::series_in_range(calendar, EVENT, from, to)?;
+    spanned(std::slice::from_ref(calendar), heads, (from, to))
+}
+
+fn read(open: &[Access], (from, to): (i64, i64), after: Option<&str>) -> Result<Span> {
+    if from >= to || to - from > LONGEST_SPAN {
+        return Err(Error::invalid("ask for at most 14 months at a time"));
+    }
+    let after = after.map_or(Ok(0), str::parse);
+    let after = after.map_err(|_| Error::invalid("this page does not exist"))?;
+    let heads = store::in_ranges(open, EVENT, from, to)?;
+    let (heads, next) = first_page(heads, after);
+    Ok(Span {
+        next,
+        ..spanned(open, heads, (from, to))?
+    })
+}
+
+pub fn open() -> Result<Vec<Access>> {
+    let own = store::own()?.into_iter().map(Access::own);
+    let all = own.chain(store::shared()?);
+    Ok(all.filter(types::takes_events).collect())
+}
+
+pub fn held_between(span: (i64, i64), after: Option<&str>) -> Result<Span> {
+    read(&open()?, span, after)
+}
+
 pub fn between(
     calendars: &[&str],
     start: Timestamp,
     end: Timestamp,
     after: Option<&str>,
 ) -> Result<Span> {
-    let (from, to) = (start.unix_seconds(), end.unix_seconds());
-    if from >= to || to - from > LONGEST_SPAN {
-        return Err(Error::invalid("ask for at most 14 months at a time"));
-    }
-    let after = after.map_or(Ok(0), str::parse);
-    let after = after.map_err(|_| Error::invalid("this page does not exist"))?;
-    let mut open = Vec::with_capacity(calendars.len());
-    let mut heads = Vec::new();
-    for (place, id) in calendars.iter().enumerate() {
-        let access = store::by_id(id)?;
-        let found = store::in_range(&access, Some(EVENT), from, to)?;
-        heads.extend(found.into_iter().map(|head| (place, head)));
-        open.push(access);
-    }
-    let (heads, next) = first_page(heads, after);
-    let mut span = Span {
-        next,
-        ..Span::default()
-    };
-    for (place, access) in open.iter().enumerate() {
-        let own = heads.iter().filter(|(at, _)| *at == place);
-        let own = own.map(|(_, head)| head.clone()).collect();
-        for object in store::texts(access, own)? {
-            let taken = store::between(&object, from, to);
-            if taken.is_empty() {
-                continue;
-            }
-            let event = Stored::of(access.role, object);
-            let at = Timestamp::from_unix_seconds;
-            span.occurrences
-                .extend(taken.into_iter().map(|(start, end)| Occurrence {
-                    key: event.key.clone(),
-                    start: at(start),
-                    end: at(end),
-                }));
-            span.events.push(event);
-        }
-    }
-    Ok(span)
+    let open: Vec<Access> = calendars
+        .iter()
+        .map(|id| store::by_id(id).map_err(Error::from))
+        .collect::<Result<_>>()?;
+    read(&open, (start.unix_seconds(), end.unix_seconds()), after)
 }
 
 pub fn titled(calendars: &[&str], text: &str, limit: u32) -> Result<Vec<Key>> {

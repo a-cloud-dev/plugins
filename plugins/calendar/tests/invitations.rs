@@ -62,6 +62,7 @@ fn a_guest_from_outside_is_invited_by_mail() {
     assert_eq!(sent[0].to, [CARA, DAN]);
     assert_eq!(sent[0].subject, "Invitation: Planning");
     for part in [
+        "Anna Berg (anna@example.org) invites you to this event.",
         "Planning",
         "Tuesday, March 2, 2027, 9:00 – 10:00 (Europe/Berlin)",
         "Room 4",
@@ -315,7 +316,11 @@ fn a_mail_speaks_the_language_of_the_organizer() {
 
     let sent = w.sent().remove(0);
     assert_eq!(sent.subject, "Einladung: Planning");
-    for part in ["Dienstag, 2. März 2027, 9:00 – 10:00", "Gäste: "] {
+    for part in [
+        "Anna Berg (anna@example.org) lädt dich zu diesem Termin ein.",
+        "Dienstag, 2. März 2027, 9:00 – 10:00",
+        "Gäste: ",
+    ] {
         assert!(sent.text.contains(part), "{}", sent.text);
     }
     w.change(&made, "all", None, json!({"title": "Plan"}));

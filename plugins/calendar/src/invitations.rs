@@ -58,7 +58,7 @@ fn post(letter: &Letter, from: &Identity) -> Result<String> {
     let words = Words::of(me()?.language.as_deref());
     let draft = Draft::from(&from.address)
         .subject(words.heading(letter, &summary))
-        .text(words.body(&summary))
+        .text(words.body(letter, &summary, (&from.name, &from.address)))
         .attach(&file);
     let draft = letter.addresses().into_iter().fold(draft, Draft::to);
     let sent = draft.send_with(&Sending {

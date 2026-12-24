@@ -24,8 +24,8 @@ pub use calendars::{
 pub use changes::since;
 pub use days::{Tally, tally};
 pub use events::{
-    Head, Object, all, in_range, named, of_uids, one, series_in_range, texts, titled, to_change,
-    visible,
+    Head, Object, all, in_range, in_ranges, named, of_uids, one, series_in_range, texts, texts_of,
+    titled, to_change, visible,
 };
 pub use fault::{Fault, Outcome};
 pub use letters::{Received, drop_letter, leave_letter, letter, letter_text, letters};

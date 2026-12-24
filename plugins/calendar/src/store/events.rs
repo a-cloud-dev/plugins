@@ -228,7 +228,36 @@ fn bundles(heads: &[Head]) -> Vec<Vec<Id>> {
     bundles
 }
 
+pub fn in_ranges(all: &[Access], kind: &str, from: i64, to: i64) -> Result<Vec<Head>> {
+    let ids: Vec<Id> = all.iter().map(|access| access.calendar.id).collect();
+    let mut heads = paged(|| {
+        Event::query()
+            .filter(Event::CALENDAR.is_in(ids.iter().copied()))
+            .filter(Event::ENDS.ge(from))
+            .filter(Event::STARTS.lt(to))
+            .filter(Event::KIND.eq(kind))
+            .only::<Head>()
+    })?;
+    heads.retain(|head| {
+        let is_seen =
+            role_in(all, head).is_some_and(|role| role.sight(&head.class) != Sight::Hidden);
+        is_seen && (head.ends > from || head.starts == head.ends)
+    });
+    Ok(heads)
+}
+
+fn role_in(all: &[Access], head: &Head) -> Option<Role> {
+    let own = all
+        .iter()
+        .find(|access| access.calendar.id == head.calendar);
+    own.map(|access| access.role)
+}
+
 pub fn texts(access: &Access, heads: Vec<Head>) -> Outcome<Vec<Object>> {
+    texts_of(std::slice::from_ref(access), heads)
+}
+
+pub fn texts_of(all: &[Access], heads: Vec<Head>) -> Outcome<Vec<Object>> {
     let mut data = HashMap::with_capacity(heads.len());
     for bundle in bundles(&heads) {
         data.extend(short_texts(bundle)?);
@@ -240,7 +269,8 @@ pub fn texts(access: &Access, heads: Vec<Head>) -> Outcome<Vec<Object>> {
             None if head.bytes() > TOGETHER => long_text(head.id)?,
             None => continue,
         };
-        found.push(shown(access.role, head, text)?);
+        let role = role_in(all, &head).ok_or(Fault::NotFound)?;
+        found.push(shown(role, head, text)?);
     }
     Ok(found)
 }

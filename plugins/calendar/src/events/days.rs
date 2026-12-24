@@ -7,7 +7,6 @@ use chrono_tz::Tz;
 use serde::Serialize;
 
 use super::range::check_span;
-use crate::calendars;
 use crate::ical;
 use crate::provider::{self, Key, Occurrence, Span, Stored};
 
@@ -82,15 +81,16 @@ pub fn count(asked: &Asked) -> Result<Days> {
     let mut days = Days {
         calendars: BTreeMap::new(),
     };
-    for held in calendars::held()? {
+    for held in provider::open()? {
+        let id = held.calendar.id.to_string();
         let span = (asked.from, asked.to);
-        for (first, last, count) in provider::tally(&held.id, span, zone.name())? {
-            let counts = days.calendars.entry(held.id.clone()).or_default();
+        for (first, last, count) in provider::tally(&held, span, zone.name())? {
+            let counts = days.calendars.entry(id.clone()).or_default();
             for day in first..=last.min(first + LONGEST_SHOWN) {
                 *counts.entry(day).or_default() += u32::try_from(count).unwrap_or(u32::MAX);
             }
         }
-        add(&mut days, &provider::series_between(&held.id, span)?, zone);
+        add(&mut days, &provider::series_between(&held, span)?, zone);
     }
     Ok(days)
 }

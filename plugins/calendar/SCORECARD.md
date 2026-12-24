@@ -157,19 +157,19 @@ Measured a fifth time on 2026-12-24 on the own tables of the app, server `873c51
 
 | Step | Median | Slowest |
 | --- | --- | --- |
-| Week, 12 requests | 71 ms | 101 ms |
-| Day, 6 requests | 62 ms | 64 ms |
-| Month, 19 requests | 73 ms | 90 ms |
-| Schedule, 12 requests | 67 ms | 94 ms |
-| Year, 6 requests | 32 ms | 34 ms |
+| Week, 12 requests | 59 ms | 69 ms |
+| Day, 6 requests | 52 ms | 55 ms |
+| Month, 19 requests | 67 ms | 90 ms |
+| Schedule, 12 requests | 60 ms | 68 ms |
+| Year, 6 requests | 22 ms | 22 ms |
 | Search, 2 requests | 61 and 74 ms | |
-| Opening the page until the events stand, 4 times | 975 ms | 984 ms |
+| Opening the page until the events stand, 4 times | 619 ms | 620 ms |
 | Import of 10,000 events, and the same again | 3.4 and 3.9 s | |
 | A phone asks for a month with 837 events | 45 ms | 46 ms |
 | A phone asks what is new, nothing is | 27 ms | 28 ms |
 | A phone reads all 10,000 names for the first time | 133 ms | 133 ms |
 
-Slower than on the storage of the core, which was compiled for the machine: a week takes 71 instead of 42 ms, and one of 12 was 1 ms above the 100 ms. Repaired on the way: the import failed as a whole above about 1,100 events in one part, and the year with 10,000 events broke off, both at the limits of the server for one request.
+Slower than on the storage of the core, which was compiled for the machine: a week takes 59 instead of 42 ms in the browser. All calendars are read with one statement now; before that a week took 71 ms, at worst 101. Repaired on the way: the import failed as a whole above about 1,100 events in one part, and the year with 10,000 events broke off, both at the limits of the server for one request.
 
 ### Clicks for the main tasks
 

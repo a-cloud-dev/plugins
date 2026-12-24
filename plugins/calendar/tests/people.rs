@@ -174,3 +174,35 @@ fn a_shared_calendar_has_a_colour_of_its_own_that_never_reaches_the_owner() {
         (&before["name"], &before["color"])
     );
 }
+
+#[test]
+fn one_answer_holds_all_calendars_each_with_its_own_rights() {
+    let mut w = World::new();
+    let secret = |name: &str| {
+        format!(
+            "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:{name}\r\nDTSTAMP:20270101T000000Z\r\nDTSTART:20270302T090000Z\r\nDTEND:20270302T100000Z\r\nSUMMARY:{name}\r\nCLASS:PRIVATE\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+        )
+    };
+    let own = w.own();
+    let import = |id: &str| format!("/calendars/{id}/import");
+    w.call(
+        Method::Post,
+        &import(&own),
+        &json!({"text": secret("Annas secret")}),
+    );
+    w.create(&own, fields("Open plan", "2027-03-02T11:00:00"), json!([]));
+    w.share(&own, "view");
+    w.act(BEN);
+    let bens = w.own();
+    w.call(
+        Method::Post,
+        &import(&bens),
+        &json!({"text": secret("Bens secret")}),
+    );
+
+    let seen = Value::from(w.events(MARCH, APRIL)).to_string();
+
+    assert!(seen.contains("Open plan"), "{seen}");
+    assert!(seen.contains("Bens secret"), "{seen}");
+    assert!(!seen.contains("Annas secret"), "{seen}");
+}

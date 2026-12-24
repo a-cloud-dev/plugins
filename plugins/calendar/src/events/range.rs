@@ -1,9 +1,8 @@
+use acloud::log;
 use acloud::prelude::*;
-use acloud::{Timestamp, log};
 use serde::Serialize;
 
 use super::shown;
-use crate::calendars;
 use crate::ical::EventView;
 use crate::provider;
 
@@ -31,16 +30,7 @@ pub fn check_span(from: i64, to: i64) -> Result<()> {
 
 pub fn between(asked: &Asked) -> Result<EventRange> {
     check_span(asked.from, asked.to)?;
-    let held = calendars::held()?;
-    let ids: Vec<&str> = held.iter().map(|found| found.id.as_str()).collect();
-    if ids.is_empty() {
-        return Ok(EventRange {
-            events: Vec::new(),
-            next: None,
-        });
-    }
-    let at = Timestamp::from_unix_seconds;
-    let span = provider::between(&ids, at(asked.from), at(asked.to), asked.after.as_deref())?;
+    let span = provider::held_between((asked.from, asked.to), asked.after.as_deref())?;
     let events = span
         .events
         .iter()

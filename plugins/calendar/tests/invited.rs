@@ -327,7 +327,9 @@ fn a_note_goes_with_the_answer_and_stays_with_ones_own_event() {
 
     assert_eq!(sent.to, [CARA]);
     assert!(
-        sent.text.starts_with("Ten minutes; 'late', sorry\n"),
+        sent.text.starts_with(
+            "Anna Berg (anna@example.org) may be coming.\n\nTen minutes; 'late', sorry\n"
+        ),
         "{}",
         sent.text
     );

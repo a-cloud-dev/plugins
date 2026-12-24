@@ -13,6 +13,7 @@ pub struct Words {
     declined: &'static str,
     repeats: &'static str,
     guests: &'static str,
+    said: [&'static str; 6],
     days: [&'static str; 7],
     months: [&'static str; 12],
 }
@@ -27,6 +28,14 @@ const ENGLISH: Words = Words {
     declined: "Declined",
     repeats: "Repeats",
     guests: "Guests",
+    said: [
+        "{who} invites you to this event.",
+        "{who} changed this event.",
+        "{who} called this event off.",
+        "{who} is coming.",
+        "{who} may be coming.",
+        "{who} is not coming.",
+    ],
     days: [
         "Monday",
         "Tuesday",
@@ -62,6 +71,14 @@ const GERMAN: Words = Words {
     declined: "Abgelehnt",
     repeats: "Wiederholt sich",
     guests: "Gäste",
+    said: [
+        "{who} lädt dich zu diesem Termin ein.",
+        "{who} hat diesen Termin geändert.",
+        "{who} hat diesen Termin abgesagt.",
+        "{who} kommt.",
+        "{who} kommt vielleicht.",
+        "{who} kommt nicht.",
+    ],
     days: [
         "Montag",
         "Dienstag",
@@ -91,6 +108,17 @@ fn clock(at: NaiveDateTime) -> String {
     format!("{}:{:02}", at.hour(), at.minute())
 }
 
+fn kind(letter: &Letter, summary: &Summary) -> usize {
+    match (letter.method, summary.answer) {
+        (Method::Request, _) if letter.is_new => 0,
+        (Method::Request, _) => 1,
+        (Method::Cancel, _) => 2,
+        (Method::Reply, Some(ParticipationStatus::Accepted)) => 3,
+        (Method::Reply, Some(ParticipationStatus::Declined)) => 5,
+        (Method::Reply, _) => 4,
+    }
+}
+
 impl Words {
     pub fn of(language: Option<&str>) -> &'static Self {
         if language.is_some_and(|code| code.to_ascii_lowercase().starts_with("de")) {
@@ -101,14 +129,15 @@ impl Words {
     }
 
     pub fn heading(&self, letter: &Letter, summary: &Summary) -> String {
-        let word = match (letter.method, summary.answer) {
-            (Method::Request, _) if letter.is_new => self.invited,
-            (Method::Request, _) => self.changed,
-            (Method::Cancel, _) => self.cancelled,
-            (Method::Reply, Some(ParticipationStatus::Accepted)) => self.accepted,
-            (Method::Reply, Some(ParticipationStatus::Declined)) => self.declined,
-            (Method::Reply, _) => self.tentative,
-        };
+        let words = [
+            self.invited,
+            self.changed,
+            self.cancelled,
+            self.accepted,
+            self.tentative,
+            self.declined,
+        ];
+        let word = words[kind(letter, summary)];
         let title: Vec<&str> = summary.title.split_whitespace().collect();
         format!("{word}: {}", title.join(" "))
     }
@@ -144,7 +173,17 @@ impl Words {
         }
     }
 
-    pub fn body(&self, summary: &Summary) -> String {
+    pub fn body(
+        &self,
+        letter: &Letter,
+        summary: &Summary,
+        (name, address): (&str, &str),
+    ) -> String {
+        let who = match name.trim() {
+            "" => address.to_owned(),
+            name => format!("{name} ({address})"),
+        };
+        let said = self.said[kind(letter, summary)].replace("{who}", &who);
         let time = summary.time.as_ref().map(|span| self.time(span));
         let time = time.unwrap_or_default();
         let repeats = if summary.repeats { self.repeats } else { "" };
@@ -155,6 +194,7 @@ impl Words {
         let head = [&summary.title, &time, repeats, &summary.place];
         let head: Vec<&str> = head.into_iter().filter(|line| !line.is_empty()).collect();
         let parts = [
+            said,
             summary.note.clone(),
             head.join("\n"),
             summary.text.clone(),
