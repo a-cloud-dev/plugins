@@ -5,7 +5,7 @@ import type { Act } from './act.ts'
 import { named } from './format.ts'
 import { hasPersonal, reaches, type FrameData } from './types.ts'
 
-type Place = 'overview' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'trash' | 'settings' | 'page'
+type Place = 'overview' | 'mine' | 'spaces' | 'tasks' | 'search' | 'pages' | 'blog' | 'trash' | 'settings' | 'page'
 type Opened = 'page' | 'space' | null
 type Props = { title: string; lead?: string; frame: FrameData; at: Place; act: Act; readable?: boolean; typed?: Typed; children?: Parameters<typeof Page>[0]['children'] }
 
@@ -71,6 +71,7 @@ export function Frame({ title, lead, frame, at, act, readable = false, typed, ch
       <NavAction label={primary} icon="plus" onPress={() => (canCreate ? create() : open('space'))} />
       <NavSection>
         <NavItem label={t('nav.overview')} icon="board" to="/" active={at === 'overview'} />
+        <NavItem label={t('nav.mine')} icon="note" to="/mine" active={at === 'mine'} />
         <NavItem label={t('nav.spaces')} icon="folder" to="/spaces" active={at === 'spaces'} />
         <NavItem label={t('nav.tasks')} icon="checklist" to="/tasks" active={at === 'tasks'} />
         <NavItem label={t('nav.search')} icon="search" to="/search" active={at === 'search'} />

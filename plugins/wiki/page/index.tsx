@@ -7,6 +7,7 @@ import { ExportFiles } from './screens/ExportFiles.tsx'
 import { ExportSpace } from './screens/ExportSpace.tsx'
 import { History } from './screens/History.tsx'
 import { Home } from './screens/Home.tsx'
+import { Mine } from './screens/Mine.tsx'
 import { Search } from './screens/Search.tsx'
 import { Settings } from './screens/Settings.tsx'
 import { SpacePages } from './screens/SpacePages.tsx'
@@ -19,6 +20,6 @@ import { de } from './texts/de.ts'
 import { en } from './texts/en.ts'
 
 definePlugin({
-  views: { Home, Spaces, SpacePages, Blog, WikiPageView: WikiPage, EditPage, EditTemplate, ClosedPage, History, Search, Tasks, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
+  views: { Home, Spaces, SpacePages, Blog, WikiPageView: WikiPage, EditPage, EditTemplate, ClosedPage, History, Mine, Search, Tasks, Trash, Settings, ExportFiles, ExportSpace, TransferView: Transfer },
   messages: { en, de },
 })

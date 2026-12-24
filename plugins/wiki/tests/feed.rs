@@ -80,3 +80,45 @@ fn popular_pages_come_by_reactions_and_comments_and_never_by_who_read_them() {
     wiki.ada().grant("BOARD", "user", "2", "none");
     assert_eq!(feed(wiki.ben(), "popular"), ["Loved", "Known"]);
 }
+
+#[test]
+fn the_lists_of_ones_own_pages_go_on_to_the_end() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    for number in 0..60 {
+        let page = wiki.page(space, None, &format!("Quay {number}"), "x");
+        wiki.put(&format!("/pages/{page}/marks/star"), json!({"on": true}));
+        wiki.draft(space, None, &format!("Plan {number}"));
+    }
+    for kind in ["created", "starred", "drafts"] {
+        let first = wiki.props(&format!("/mine?show={kind}"));
+        assert_eq!(titles(&first["pages"]).len(), 50, "{kind}");
+        assert_eq!(first["more"], true, "{kind}");
+        let all = wiki.props(&format!("/mine?show={kind}&most=100"));
+        assert_eq!(titles(&all["pages"]).len(), 60, "{kind}");
+        assert_eq!(all["more"], false, "{kind}");
+    }
+    assert_eq!(titles(&wiki.props("/")["drafts"]).len(), 9);
+    for kind in ["created", "starred", "drafts", "visited"] {
+        let others = wiki.ben().props(&format!("/mine?show={kind}"));
+        assert_eq!(others["pages"], json!([]), "{kind}");
+    }
+}
+
+#[test]
+fn a_page_leaves_the_own_lists_when_the_right_is_gone() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({}));
+    let page = wiki.page(space, None, "Quay", "x");
+    wiki.grant("TEAM", "user", "2", "view");
+    wiki.ben().get(&format!("/pages/{page}"));
+    wiki.put(&format!("/pages/{page}/marks/star"), json!({"on": true}));
+    assert_eq!(titles(&wiki.props("/mine")["pages"]), ["Quay"]);
+    let only_ada = json!({"view": [{"kind": "user", "id": "1"}], "edit": []});
+    wiki.ada()
+        .put(&format!("/pages/{page}/restrictions"), only_ada);
+    for kind in ["visited", "starred"] {
+        let left = wiki.ben().props(&format!("/mine?show={kind}"));
+        assert_eq!(left["pages"], json!([]), "{kind}");
+    }
+}

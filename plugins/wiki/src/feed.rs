@@ -49,13 +49,13 @@ pub fn overview(access: &Access, show: &str) -> Result<Home> {
         frame: Frame::plain(access)?,
         tasks: tasks::list(access, &TaskFilter::default(), 6)?,
         visited: home::visited(access, 6)?,
-        starred: home::starred(access, 20)?,
+        starred: home::starred(access, 9)?,
         show: show.to_owned(),
         feed,
         followed,
         daily: digest::is_on(access.me())?,
         begun: home::is_begun(access)?,
-        drafts: home::drafts(access, 8)?,
+        drafts: home::drafts(access, 9)?,
         me: access.me().to_owned(),
     })
 }

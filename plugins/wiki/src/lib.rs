@@ -39,6 +39,7 @@ mod live;
 mod looks;
 mod markdown;
 mod markup;
+mod mine;
 mod moves;
 mod names;
 mod notify;

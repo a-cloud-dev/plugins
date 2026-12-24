@@ -13,6 +13,7 @@ mod handlers {
     use crate::grants::{self, GrantInput};
     use crate::inputs::*;
     use crate::language::Speaker;
+    use crate::mine::MineInput;
     use crate::moves::{CopyInput, MoveInput};
     use crate::pages::PageInput;
     use crate::restrictions::{self, RestrictionInput};
@@ -22,8 +23,8 @@ mod handlers {
     use crate::tasks::{self, TaskFilter};
     use crate::templates;
     use crate::{
-        asking, attachments, blog, details, discards, feed, moves, pages, planned, removal, search,
-        tree, versions, views,
+        asking, attachments, blog, details, discards, feed, mine, moves, pages, planned, removal,
+        search, tree, versions, views,
     };
 
     fn to_page(id: Id) -> Result<Answer> {
@@ -39,6 +40,11 @@ mod handlers {
     fn follow(person: String, input: Json<On>) -> Result<Answer> {
         feed::follow(&Access::load()?, &person, input.on)?;
         Ok(done())
+    }
+
+    #[get("/mine", read_only)]
+    fn my_pages(asked: Query<MineInput>) -> Result<Answer> {
+        show(&mine::screen(&Access::load()?, &asked)?)
     }
 
     #[get("/tasks", read_only)]
