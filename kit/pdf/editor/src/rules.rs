@@ -1,9 +1,9 @@
 use pdfcraft_content::Op;
 use std::ops::Range;
 
-const PAINTS: [&str; 11] = ["f", "F", "f*", "S", "s", "B", "B*", "b", "b*", "n", "Do"];
-const PATHS: [&str; 7] = ["m", "l", "c", "v", "y", "h", "re"];
-const CLIPS: [&str; 2] = ["W", "W*"];
+pub(crate) const PAINTS: [&str; 11] = ["f", "F", "f*", "S", "s", "B", "B*", "b", "b*", "n", "Do"];
+pub(crate) const PATHS: [&str; 7] = ["m", "l", "c", "v", "y", "h", "re"];
+pub(crate) const CLIPS: [&str; 2] = ["W", "W*"];
 pub(crate) const START: [f64; 6] = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
 
 pub(crate) struct Rule {
@@ -17,9 +17,9 @@ pub(crate) struct Rule {
 }
 
 #[derive(Clone, Copy)]
-struct State {
-    turned: [f64; 6],
-    wide: f64,
+pub(crate) struct State {
+    pub turned: [f64; 6],
+    pub wide: f64,
 }
 
 pub(crate) fn numbers<const MANY: usize>(op: &Op) -> Option<[f64; MANY]> {
@@ -72,7 +72,7 @@ fn drawn(path: &[&Op], paint: &Op, state: State) -> Option<Rule> {
     })
 }
 
-fn stepped(op: &Op, state: &mut State, held: &mut Vec<State>) {
+pub(crate) fn stepped(op: &Op, state: &mut State, held: &mut Vec<State>) {
     if op.is("q") {
         held.push(*state);
     } else if op.is("Q") {

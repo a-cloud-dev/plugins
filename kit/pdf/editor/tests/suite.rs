@@ -23,6 +23,9 @@ mod files;
 #[path = "suite/forms.rs"]
 mod forms;
 #[cfg(test)]
+#[path = "suite/growing.rs"]
+mod growing;
+#[cfg(test)]
 #[path = "suite/links.rs"]
 mod links;
 #[cfg(test)]

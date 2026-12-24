@@ -13,14 +13,15 @@ type Lone = (Cell, Vec<[f64; 4]>, bool);
 
 pub(crate) struct Room {
     text: Vec<char>,
-    page: usize,
-    start: f64,
-    left: f64,
-    end: f64,
-    top: f64,
-    right: f64,
-    floor: f64,
-    wraps: bool,
+    pub page: usize,
+    pub start: f64,
+    pub left: f64,
+    pub end: f64,
+    pub top: f64,
+    pub right: f64,
+    pub floor: f64,
+    pub wraps: bool,
+    pub size: f64,
 }
 
 fn is_beside(cell: &Cell, low: f64, high: f64) -> bool {
@@ -126,6 +127,7 @@ impl Desk {
             text: letters([text.as_str()].into_iter()),
             page: *page,
             start: left_of(&cell, &others),
+            size: cell.size,
             left: cell.rect[0],
             end: cell.rect[2],
             top: cell.rect[3],
@@ -153,6 +155,18 @@ impl Desk {
             }
         }
         Ok(None)
+    }
+
+    pub(crate) fn is_in(&self, room: &Room, floor: f64) -> Result<bool, String> {
+        let now = self.filled(room)?;
+        Ok(now
+            .is_some_and(|(rect, is_whole)| is_whole && rect[1] >= floor && rect[2] <= room.right))
+    }
+
+    pub(crate) fn too_wide(&self, room: &Room) -> Result<Option<(f64, bool)>, String> {
+        let now = self.filled(room)?;
+        let now = now.filter(|(rect, _)| rect[2] > room.right);
+        Ok(now.map(|(rect, is_whole)| (rect[2] - rect[0], is_whole)))
     }
 
     pub(crate) fn wrapping(
@@ -187,8 +201,7 @@ impl Desk {
 }
 
 fn has_words(text: &str) -> bool {
-    let is_word = |part: &&str| part.contains(char::is_alphabetic);
-    text.split_whitespace().filter(is_word).count() > 1
+    text.contains(' ') && text.contains(char::is_alphabetic)
 }
 
 fn is_single(held: &TextBlock) -> bool {

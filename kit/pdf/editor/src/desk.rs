@@ -116,7 +116,7 @@ impl Desk {
         if let Edit::EditTextBlock { page, .. } = &edit {
             self.remember_starts(*page)?;
         }
-        self.written(edit)?;
+        self.stretched(edit)?;
         self.noted(What::Order(told, payload), aim, before)?;
         self.settled(before, reach)
     }

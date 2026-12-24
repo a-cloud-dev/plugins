@@ -237,18 +237,6 @@ fn a_cell_wraps_where_its_row_has_room() {
 }
 
 #[test]
-fn a_cell_without_room_below_stays_in_one_row() {
-    let mut desk = desk(TIGHT.to_vec());
-    let below = held(&mut desk, "Tore");
-    let tall = side(&held(&mut desk, "Dach"), 3);
-
-    write(&mut desk, "Dach", "Dach und Rinnen decken");
-
-    assert!((side(&held(&mut desk, "Dach und Rinnen decken"), 3) - tall).abs() < 1.0);
-    assert_eq!(held(&mut desk, "Tore"), below);
-}
-
-#[test]
 fn a_number_is_never_broken_into_rows() {
     let mut desk = desk(TIGHT.to_vec());
     let tall = side(&held(&mut desk, "3.150 €"), 3);
