@@ -33,7 +33,7 @@ ul, ol { list-style: none; }
 .turning { animation: turn 1s linear infinite; color: var(--muted-foreground); }
 @keyframes turn { to { transform: rotate(1turn); } }
 
-.work { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; }
+.work { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; background: var(--desk); }
 .pages { flex: 1; min-width: 0; overflow: auto; position: relative; background: var(--desk); outline: 0; touch-action: pan-x pan-y; }
 .editor.reading :is(.title, .modes, .side, .edge, .quick) { display: none; }
 .reading-bar { position: absolute; left: 50%; bottom: 12px; transform: translateX(-50%); z-index: 8; display: flex; align-items: center; gap: 4px; padding: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); box-shadow: 0 4px 16px rgb(0 0 0 / 12%); }
@@ -88,7 +88,11 @@ ul, ol { list-style: none; }
 .percent { font-size: 11px; height: 24px; min-width: 40px; color: var(--muted-foreground); }
 .percent:hover { background: var(--muted); }
 
+@media (min-width: 760px) {
+  .editor:not(.reading) .pages { margin-left: 56px; }
+}
 @media (max-width: 759px) {
+  .editor:not(.reading) .pages { padding-bottom: 48px; }
   .title .state span { display: none; }
   .title { gap: 0; }
   .editor > main { flex-direction: column; }
