@@ -50,6 +50,13 @@ pub fn start_of_month(seconds: i64, shift: i64) -> i64 {
     days_from_civil(months.div_euclid(12), months.rem_euclid(12) + 1, 1) * DAY
 }
 
+pub fn months_on(seconds: i64, shift: i64) -> i64 {
+    let day = civil_from_days(seconds.div_euclid(DAY)).2;
+    let first = start_of_month(seconds, shift);
+    let length = (start_of_month(seconds, shift + 1) - first) / DAY;
+    first + (day.min(length) - 1) * DAY + seconds.rem_euclid(DAY)
+}
+
 pub fn start_of_week(seconds: i64) -> i64 {
     let day = seconds.div_euclid(DAY);
     (day - (day + 3).rem_euclid(7)) * DAY
@@ -70,6 +77,18 @@ pub fn parse_date(text: &str) -> Option<i64> {
     let (year, month, day) = (number(year)?, number(month)?, number(day)?);
     let seconds = days_from_civil(year, month, day) * DAY;
     (civil_from_days(seconds / DAY) == (year, month, day)).then_some(seconds)
+}
+
+pub fn parse_moment(text: &str) -> Option<i64> {
+    let text = text.replace('/', "-");
+    let Some((day, time)) = text.split_once([' ', 'T']) else {
+        return parse_date(&text);
+    };
+    let (hours, minutes) = time.split_once(':')?;
+    let (hours, minutes): (u8, u8) = (hours.parse().ok()?, minutes.parse().ok()?);
+    let fits = hours < 24 && minutes < 60;
+    let seconds = i64::from(hours) * 3_600 + i64::from(minutes) * 60;
+    parse_date(day).filter(|_| fits).map(|at| at + seconds)
 }
 
 const YEAR_2200: i64 = 7_258_118_400;
@@ -100,6 +119,12 @@ mod tests {
         for text in ["2026-02-30", "2026-13-01", "yesterday", "26-01-01"] {
             assert_eq!(parse_date(text), None, "{text}");
         }
+        let last = parse_date("2027-01-31").unwrap_or(0);
+        assert_eq!(date_text(months_on(last, 1)), "2027-02-28");
+        assert_eq!(date_text(months_on(last, -12)), "2026-01-31");
+        let at = parse_moment("2026/12/31 10:30").unwrap_or(0);
+        assert_eq!(at - parse_date("2026-12-31").unwrap_or(0), 37_800);
+        assert_eq!(parse_moment("2026-12-31 25:00"), None);
         assert_eq!(date_text(start_of_week(0)), "1969-12-29");
         assert_eq!(
             date_text(start_of_month(parse_date("2026-12-22").unwrap_or(0), 0)),

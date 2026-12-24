@@ -18,6 +18,8 @@ pub fn slot_of(field: Field) -> Option<Slot> {
         Field::Security => "security",
         Field::Team => "team",
         Field::Points => "points",
+        Field::Estimate => "estimate",
+        Field::Remaining => "remaining",
         Field::Description => "description",
         Field::Watcher => "watcher",
         Field::Flagged => "flagged",

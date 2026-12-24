@@ -3,14 +3,14 @@ use std::collections::BTreeSet;
 use acloud::prelude::*;
 
 use super::super::QueryError;
-use super::super::ast::{Field, Func, Op, Value};
-use super::super::values::{category_of, moment, number_of, people_of, priority_of, text_of};
+use super::super::ast::{Field, Op, Value};
+use super::super::values::{minutes_of, moment, number_of, priority_of, text_of};
 use super::atom::{Atom, Bound, Slot};
 use super::empties::slot_of;
 use super::own::Own;
-use super::scope::{Named, Scope};
+use super::scope::Scope;
 use super::{Clauses, cross, one};
-use super::{code, keys};
+use super::{code, keys, measured};
 use crate::dates::{self, DAY};
 
 const CONTAINS_CHARS: usize = 200;
@@ -31,7 +31,7 @@ struct Span {
     above: Bound,
 }
 
-fn words(values: &[Value]) -> Result<Vec<String>> {
+pub fn words(values: &[Value]) -> Result<Vec<String>> {
     let found: std::result::Result<Vec<String>, QueryError> = values
         .iter()
         .map(|v| text_of(v).map(str::to_lowercase))
@@ -52,7 +52,7 @@ pub fn pattern(text: &str) -> String {
     found
 }
 
-fn unfit(english: &str, german: &str) -> acloud::Error {
+pub fn unfit(english: &str, german: &str) -> acloud::Error {
     QueryError::new(english, german, 0).into()
 }
 
@@ -63,18 +63,30 @@ impl Leaf<'_> {
                 let found = self.own_field(at)?.equal(values, self.now)?;
                 Ok(self.set("id", found))
             }
-            Field::Text | Field::Comment | Field::Summary | Field::Description => {
-                self.contains(field, values)
-            }
+            Field::Text
+            | Field::Comment
+            | Field::LoggedNote
+            | Field::Summary
+            | Field::Description => self.contains(field, values),
             Field::Points
+            | Field::Estimate
+            | Field::Remaining
             | Field::Created
             | Field::Updated
             | Field::Resolved
             | Field::Due
             | Field::Start => self.spans(field, values),
             Field::Resolution => self.resolution(values),
+            Field::Height => self.heights(Op::Eq, values),
+            Field::Watchers
+            | Field::Votes
+            | Field::Spent
+            | Field::Ratio
+            | Field::Viewed
+            | Field::CategoryChanged
+            | Field::LoggedOn => measured::equal(self, field, values),
             Field::Pull | Field::Build => Ok(self.set("id", code::equal(field, values)?)),
-            Field::Rank | Field::Commit | Field::Branch => Err(unfit(
+            Field::Rank | Field::Commit | Field::Branch | Field::Files => Err(unfit(
                 "this field cannot be compared with =",
                 "Dieses Feld kann nicht mit = verglichen werden",
             )),
@@ -86,76 +98,12 @@ impl Leaf<'_> {
         Own::find(self.scope, self.own.get(at).map_or("", String::as_str))
     }
 
-    fn versions(&self, values: &[Value]) -> Result<BTreeSet<String>> {
-        let mut names = Vec::new();
-        let mut released = Vec::new();
-        for value in values {
-            match value {
-                Value::Func(Func::ReleasedVersions, _) => released.push("true".to_owned()),
-                Value::Func(Func::UnreleasedVersions, _) => released.push("false".to_owned()),
-                other => names.push(text_of(other)?.to_lowercase()),
-            }
-        }
-        let mut found = self.scope.ids(Named::Version, &names)?;
-        found.extend(self.scope.ids(Named::Released, &released)?);
-        Ok(found)
-    }
-
-    fn listed(&self, field: Field, values: &[Value]) -> Result<Clauses> {
-        let named = |named: Named| self.scope.ids(named, &words(values)?);
-        let (slot, set) = match field {
-            Field::Project => ("project", named(Named::Project)?),
-            Field::Type => ("type", named(Named::Type)?),
-            Field::Status => ("status", named(Named::Status)?),
-            Field::Security => ("security", named(Named::Security)?),
-            Field::Team => ("team", named(Named::Team)?),
-            Field::Component => ("component", named(Named::Component)?),
-            Field::FixVersion => ("fixversion", self.versions(values)?),
-            Field::AffectedVersion => ("affected", self.versions(values)?),
-            Field::Voter => ("id", keys::voted(values)?),
-            Field::Key => ("id", keys::keys(self.scope, values)?),
-            Field::Parent => ("parent", self.scope.issues(&words(values)?)?),
-            Field::Labels => ("label", words(values)?.into_iter().collect()),
-            Field::StatusCategory => ("status", self.categories(values)?),
-            Field::Sprint => ("sprint", self.sprints(values)?),
-            Field::Priority => ("priority", priorities(values)?),
-            Field::Reporter => ("reporter", people(values)?),
-            Field::Watcher => ("watcher", people(values)?),
-            _ => ("assignee", people(values)?),
-        };
-        Ok(self.set(slot, set))
-    }
-
     pub fn set(&self, slot: Slot, set: BTreeSet<String>) -> Clauses {
         match (self.negated, set.is_empty()) {
             (false, _) => one(Atom::In(slot, set)),
             (true, false) => one(Atom::Out(slot, set)),
             (true, true) => vec![Vec::new()],
         }
-    }
-
-    fn categories(&self, values: &[Value]) -> Result<BTreeSet<String>> {
-        let mut found = Vec::new();
-        for value in values {
-            found.push(category_of(text_of(value)?)?.to_owned());
-        }
-        self.scope.ids(Named::Category, &found)
-    }
-
-    fn sprints(&self, values: &[Value]) -> Result<BTreeSet<String>> {
-        let mut names = Vec::new();
-        let mut states = Vec::new();
-        for value in values {
-            match value {
-                Value::Func(Func::OpenSprints, _) => states.push("active".to_owned()),
-                Value::Func(Func::FutureSprints, _) => states.push("planned".to_owned()),
-                Value::Func(Func::ClosedSprints, _) => states.push("closed".to_owned()),
-                other => names.push(text_of(other)?.to_lowercase()),
-            }
-        }
-        let mut found = self.scope.ids(Named::Sprint, &names)?;
-        found.extend(self.scope.ids(Named::SprintState, &states)?);
-        Ok(found)
     }
 
     fn resolution(&self, values: &[Value]) -> Result<Clauses> {
@@ -197,11 +145,12 @@ impl Leaf<'_> {
     }
 
     pub fn contains(&self, field: Field, values: &[Value]) -> Result<Clauses> {
-        if matches!(field, Field::Own(_) | Field::Comment) {
+        if matches!(field, Field::Own(_) | Field::Comment | Field::LoggedNote) {
             let mut found = BTreeSet::new();
             for value in values {
                 found.extend(match field {
                     Field::Own(at) => self.own_field(at)?.contains(value)?,
+                    Field::LoggedNote => measured::noted(value)?,
                     _ => keys::said(value)?,
                 });
             }
@@ -239,6 +188,15 @@ impl Leaf<'_> {
         if field == Field::Priority {
             return self.priority(op, value);
         }
+        if field == Field::Key {
+            return Ok(self.set("id", keys::beyond(self.scope, op, value)?));
+        }
+        if field == Field::Height {
+            return self.heights(op, std::slice::from_ref(value));
+        }
+        if measured::is_measured(field) {
+            return measured::ordered(self, field, op, value);
+        }
         let span = if matches!(field, Field::Created | Field::Updated | Field::Resolved)
             && !is_day(value)
         {
@@ -274,7 +232,10 @@ impl Leaf<'_> {
     pub fn empty(&self, field: Field) -> Result<Clauses> {
         let filled = match field {
             Field::Own(at) => Some(self.own_field(at)?.filled()?),
-            _ => code::filled(field)?,
+            _ => match code::filled(field)? {
+                None => measured::filled(self.scope, field)?,
+                found => found,
+            },
         };
         if let Some(filled) = filled {
             let opposite = Leaf {
@@ -302,21 +263,6 @@ fn opposite(op: Op) -> Op {
     }
 }
 
-fn priorities(values: &[Value]) -> Result<BTreeSet<String>> {
-    values
-        .iter()
-        .map(|value| Ok(priority_of(text_of(value)?)?.to_string()))
-        .collect()
-}
-
-fn people(values: &[Value]) -> Result<BTreeSet<String>> {
-    let mut found = BTreeSet::new();
-    for value in values {
-        found.extend(people_of(value)?);
-    }
-    Ok(found)
-}
-
 fn whole(field: Field, low: i64, length: i64) -> Span {
     let slot = match field {
         Field::Created => "created",
@@ -335,10 +281,14 @@ fn whole(field: Field, low: i64, length: i64) -> Span {
 
 fn span_of(field: Field, value: &Value, now: i64) -> Result<Span> {
     match field {
-        Field::Points => {
-            let at = number_of(value)?;
+        Field::Points | Field::Estimate | Field::Remaining => {
+            let (slot, at) = match field {
+                Field::Points => ("points", number_of(value)?),
+                Field::Estimate => ("estimate", minutes_of(value)?),
+                _ => ("remaining", minutes_of(value)?),
+            };
             Ok(Span {
-                slot: "points",
+                slot,
                 can_be_empty: true,
                 below: Bound::Real(at.next_down()),
                 low: Bound::Real(at),

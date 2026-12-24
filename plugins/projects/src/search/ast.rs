@@ -36,14 +36,33 @@ pub enum Field {
     Build,
     Commit,
     Branch,
+    LinkType,
+    Watchers,
+    Votes,
+    Viewed,
+    Files,
+    Estimate,
+    Remaining,
+    Spent,
+    Ratio,
+    LoggedOn,
+    LoggedBy,
+    LoggedNote,
+    Height,
+    CategoryChanged,
+    Filter,
     Own(usize),
 }
 
 impl Field {
+    pub fn spelled(name: &str) -> Option<Self> {
+        Self::lookup(&name.replace(' ', ""))
+    }
+
     pub fn lookup(name: &str) -> Option<Self> {
         Some(match name.to_lowercase().as_str() {
             "project" => Self::Project,
-            "key" | "issuekey" | "id" => Self::Key,
+            "key" | "issuekey" | "issue" | "id" => Self::Key,
             "type" | "issuetype" => Self::Type,
             "status" => Self::Status,
             "statuscategory" => Self::StatusCategory,
@@ -60,14 +79,14 @@ impl Field {
             "description" => Self::Description,
             "created" => Self::Created,
             "updated" => Self::Updated,
-            "resolved" => Self::Resolved,
+            "resolved" | "resolutiondate" => Self::Resolved,
             "due" | "duedate" => Self::Due,
             "start" | "startdate" => Self::Start,
             "resolution" => Self::Resolution,
             "level" | "security" => Self::Security,
             "team" => Self::Team,
-            "parent" | "epic" | "epiclink" => Self::Parent,
-            "points" | "storypoints" => Self::Points,
+            "parent" | "epic" | "epiclink" | "parentepic" => Self::Parent,
+            "points" | "storypoints" | "storypointestimate" => Self::Points,
             "watcher" => Self::Watcher,
             "rank" => Self::Rank,
             "flagged" => Self::Flagged,
@@ -78,6 +97,21 @@ impl Field {
             "build" | "pipeline" => Self::Build,
             "commit" => Self::Commit,
             "branch" => Self::Branch,
+            "issuelinktype" | "issuelink" => Self::LinkType,
+            "watchers" => Self::Watchers,
+            "votes" => Self::Votes,
+            "lastviewed" => Self::Viewed,
+            "attachments" | "attachment" => Self::Files,
+            "originalestimate" | "timeoriginalestimate" => Self::Estimate,
+            "remainingestimate" | "timeestimate" => Self::Remaining,
+            "timespent" => Self::Spent,
+            "workratio" => Self::Ratio,
+            "worklogdate" => Self::LoggedOn,
+            "worklogauthor" => Self::LoggedBy,
+            "worklogcomment" => Self::LoggedNote,
+            "hierarchylevel" => Self::Height,
+            "statuscategorychangeddate" => Self::CategoryChanged,
+            "filter" | "savedfilter" | "searchrequest" => Self::Filter,
             _ => return None,
         })
     }
@@ -116,6 +150,15 @@ pub enum Func {
     WatchedIssues,
     VotedIssues,
     IssueHistory,
+    LatestReleased,
+    EarliestUnreleased,
+    ComponentsLed,
+    SubTaskTypes,
+    StandardTypes,
+    ProjectsLed,
+    ProjectsWithRole,
+    UpdatedBy,
+    ChildrenOf,
 }
 
 impl Func {
@@ -140,6 +183,15 @@ impl Func {
             "watchedissues" => Self::WatchedIssues,
             "votedissues" => Self::VotedIssues,
             "issuehistory" => Self::IssueHistory,
+            "latestreleasedversion" => Self::LatestReleased,
+            "earliestunreleasedversion" => Self::EarliestUnreleased,
+            "componentsleadbyuser" => Self::ComponentsLed,
+            "subtaskissuetypes" => Self::SubTaskTypes,
+            "standardissuetypes" => Self::StandardTypes,
+            "projectsleadbyuser" => Self::ProjectsLed,
+            "projectswhereuserhasrole" => Self::ProjectsWithRole,
+            "updatedby" => Self::UpdatedBy,
+            "childissuesof" | "portfoliochildissuesof" => Self::ChildrenOf,
             _ => return None,
         })
     }
@@ -148,7 +200,7 @@ impl Func {
 #[derive(Clone, Debug, PartialEq)]
 pub enum Value {
     Text(String),
-    Func(Func, String),
+    Func(Func, Vec<String>),
     Empty,
 }
 

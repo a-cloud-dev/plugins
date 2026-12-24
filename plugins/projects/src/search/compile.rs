@@ -12,8 +12,13 @@ mod empties;
 mod history;
 mod keys;
 mod leaf;
+mod listed;
+mod measured;
+mod nested;
 mod own;
 mod scope;
+mod ties;
+mod versions;
 
 use atom::Atom;
 pub use atom::Clause;
@@ -76,9 +81,25 @@ struct Compiler<'a> {
     scope: Scope<'a>,
     now: i64,
     own: &'a [String],
+    plain: Vec<Option<Field>>,
+}
+
+fn plain(scope: &Scope<'_>, name: &str) -> Result<Option<Field>> {
+    let known = Field::spelled(name).filter(|_| name.contains(' '));
+    if known.is_none() || Own::exists(scope, name)? {
+        return Ok(None);
+    }
+    Ok(known)
 }
 
 impl Compiler<'_> {
+    fn field(&self, field: Field) -> Field {
+        match field {
+            Field::Own(at) => self.plain.get(at).copied().flatten().unwrap_or(field),
+            _ => field,
+        }
+    }
+
     fn leaf(&self, negated: bool) -> Leaf<'_> {
         Leaf {
             scope: &self.scope,
@@ -109,12 +130,12 @@ impl Compiler<'_> {
             Expr::Cmp { field, op, value } => {
                 let values = std::slice::from_ref(value);
                 match op {
-                    Op::Eq => self.leaf(negated).equal(*field, values),
-                    Op::Ne => self.leaf(!negated).equal(*field, values),
-                    Op::Contains => self.leaf(negated).contains(*field, values),
-                    Op::NotContains => self.leaf(!negated).contains(*field, values),
+                    Op::Eq => self.leaf(negated).equal(self.field(*field), values),
+                    Op::Ne => self.leaf(!negated).equal(self.field(*field), values),
+                    Op::Contains => self.leaf(negated).contains(self.field(*field), values),
+                    Op::NotContains => self.leaf(!negated).contains(self.field(*field), values),
                     Op::Gt | Op::Lt | Op::Ge | Op::Le => {
-                        self.leaf(negated).ordered(*field, *op, value)
+                        self.leaf(negated).ordered(self.field(*field), *op, value)
                     }
                 }
             }
@@ -122,15 +143,19 @@ impl Compiler<'_> {
                 field,
                 values,
                 negate,
-            } => self.leaf(negated != *negate).equal(*field, values),
-            Expr::Empty { field, negate } => self.leaf(negated != *negate).empty(*field),
+            } => self
+                .leaf(negated != *negate)
+                .equal(self.field(*field), values),
+            Expr::Empty { field, negate } => {
+                self.leaf(negated != *negate).empty(self.field(*field))
+            }
             Expr::Was {
                 field,
                 values,
                 negate,
                 when,
             } => {
-                let found = self.history().was(*field, values, when)?;
+                let found = self.history().was(self.field(*field), values, when)?;
                 let ids = found.ids.iter().map(i64::to_string).collect();
                 let negated = (negated != *negate) != found.others;
                 Ok(self.leaf(negated).set("id", ids))
@@ -141,7 +166,9 @@ impl Compiler<'_> {
                 to,
                 when,
             } => {
-                let found = self.history().changed(*field, (from, to), when)?;
+                let found = self
+                    .history()
+                    .changed(self.field(*field), (from, to), when)?;
                 Ok(self.leaf(negated).set("id", found))
             }
         }
@@ -163,6 +190,12 @@ fn sort_name(field: Field) -> Result<&'static str, QueryError> {
         Field::Rank => "rank",
         Field::Status => "status",
         Field::Type => "type",
+        Field::Project => "project",
+        Field::Resolution => "resolution",
+        Field::Estimate => "estimate",
+        Field::Remaining => "remaining",
+        Field::Votes => "votes",
+        Field::Watchers => "watchers",
         _ => {
             return Err(QueryError::new(
                 "this field cannot be used to sort",
@@ -180,8 +213,13 @@ pub struct Compiled {
 }
 
 pub fn compile(query: &Query, visible: &Visible) -> Result<Compiled> {
+    let scope = Scope::new(visible);
+    let names = query.own.iter();
     let compiler = Compiler {
-        scope: Scope::new(visible),
+        plain: names
+            .map(|name| plain(&scope, name))
+            .collect::<Result<_>>()?,
+        scope,
         now: dates::now(),
         own: &query.own,
     };
@@ -192,11 +230,12 @@ pub fn compile(query: &Query, visible: &Visible) -> Result<Compiled> {
     let mut order = Vec::new();
     for item in &query.order {
         let direction = if item.descending { "desc" } else { "asc" };
-        order.push(match item.field {
+        order.push(match compiler.field(item.field) {
             Field::Own(at) => {
                 let field = Own::find(&compiler.scope, &query.own[at])?;
                 json!(["own", direction, field.parameter().0])
             }
+            Field::Viewed => json!(["viewed", direction, crate::access::person()]),
             field => json!([sort_name(field)?, direction]),
         });
     }

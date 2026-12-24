@@ -60,7 +60,13 @@ pub fn number_of(value: &Value) -> Result<f64, QueryError> {
         .parse::<f64>()
         .ok()
         .filter(|p| p.is_finite())
-        .ok_or_else(|| QueryError::new("points must be a number", "Punkte sind eine Zahl", 0))
+        .ok_or_else(|| {
+            QueryError::new(
+                "a number is expected here",
+                "Hier wird eine Zahl erwartet",
+                0,
+            )
+        })
 }
 
 fn candidates(name: &str) -> acloud::Result<Vec<(String, String)>> {
@@ -102,14 +108,17 @@ fn relative(text: &str, now: i64) -> Option<i64> {
     };
     let unit = text.chars().last()?;
     let amount: u32 = text.strip_suffix(unit)?.parse().ok()?;
+    let amount = sign * i64::from(amount.min(100_000));
     let seconds = match unit {
+        'm' => 60,
         'h' => 3_600,
         'd' => DAY,
         'w' => 7 * DAY,
-        'm' => 30 * DAY,
+        'M' => return Some(dates::months_on(now, amount)),
+        'y' => return Some(dates::months_on(now, amount * 12)),
         _ => return None,
     };
-    Some(now + sign * i64::from(amount.min(100_000)) * seconds)
+    Some(now + amount * seconds)
 }
 
 fn started(func: Func, now: i64, shift: i64) -> Option<(i64, bool)> {
@@ -131,6 +140,32 @@ fn started(func: Func, now: i64, shift: i64) -> Option<(i64, bool)> {
     })
 }
 
+pub fn minutes_of(value: &Value) -> Result<f64, QueryError> {
+    let text = text_of(value)?;
+    let mut total = 0.0;
+    for part in text.split_whitespace() {
+        let digits = part.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+        let each = match &part[digits.len()..] {
+            "" | "m" => 1.0,
+            "h" => 60.0,
+            "d" => 480.0,
+            "w" => 2_400.0,
+            _ => return Err(bad_length(text)),
+        };
+        let amount: f64 = digits.parse().map_err(|_| bad_length(text))?;
+        total += amount * each;
+    }
+    Ok(total)
+}
+
+fn bad_length(text: &str) -> QueryError {
+    QueryError::new(
+        format!("{text} is not a length of time, use 2h or 1d 4h"),
+        format!("{text} ist keine Dauer, bitte 2h oder 1d 4h verwenden"),
+        0,
+    )
+}
+
 fn bad_date(text: &str) -> QueryError {
     QueryError::new(
         format!("{text} is not a date, use YYYY-MM-DD or -7d"),
@@ -140,6 +175,10 @@ fn bad_date(text: &str) -> QueryError {
 }
 
 fn by_function(func: Func, argument: &str, now: i64) -> Result<i64, QueryError> {
+    let (now, argument) = match relative(argument, now) {
+        Some(moved) if argument.ends_with(['M', 'y']) => (moved, ""),
+        _ => (now, argument),
+    };
     let steps = argument.trim_start_matches('+').parse::<i64>().ok();
     let shift = steps.unwrap_or(0).clamp(-10_000, 10_000);
     let (at, is_end) = started(func, now, shift).ok_or_else(|| {
@@ -158,11 +197,13 @@ fn by_function(func: Func, argument: &str, now: i64) -> Result<i64, QueryError> 
 
 pub fn moment(value: &Value, now: i64) -> Result<i64, QueryError> {
     match value {
-        Value::Func(func, argument) => by_function(*func, argument, now),
+        Value::Func(func, arguments) => {
+            by_function(*func, arguments.first().map_or("", String::as_str), now)
+        }
         value => {
             let text = text_of(value)?;
             relative(text, now)
-                .or_else(|| dates::parse_date(text))
+                .or_else(|| dates::parse_moment(text))
                 .ok_or_else(|| bad_date(text))
         }
     }

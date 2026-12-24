@@ -138,14 +138,17 @@ impl Parser {
         }
     }
 
-    fn argument(&mut self) -> String {
-        match self.peek().cloned() {
-            Some((Token::Word(text) | Token::Quoted(text), _)) => {
-                self.index += 1;
-                text
+    fn arguments(&mut self) -> Vec<String> {
+        let mut found = Vec::new();
+        while let Some((Token::Word(text) | Token::Quoted(text), _)) = self.peek().cloned() {
+            self.index += 1;
+            found.push(text);
+            if !matches!(self.peek(), Some((Token::Comma, _))) {
+                break;
             }
-            _ => String::new(),
+            self.index += 1;
         }
+        found
     }
 
     fn value(&mut self) -> Parsed<Value> {
@@ -159,7 +162,7 @@ impl Parser {
                 self.index += 1;
                 if matches!(self.peek(), Some((Token::Open, _))) {
                     self.index += 1;
-                    let argument = self.argument();
+                    let arguments = self.arguments();
                     self.expect(
                         &Token::Close,
                         ("closing parenthesis", "Schließende Klammer"),
@@ -171,7 +174,7 @@ impl Parser {
                             position,
                         )
                     })?;
-                    return Ok(Value::Func(func, argument));
+                    return Ok(Value::Func(func, arguments));
                 }
                 Ok(Value::Text(word))
             }

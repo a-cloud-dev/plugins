@@ -71,6 +71,19 @@ fn read() -> Result<Vec<FilterView>> {
     views(found)
 }
 
+pub fn query_of(name: &str) -> Result<Option<String>> {
+    let lower = name.to_lowercase();
+    let fits = |id: i64, held: &str| held.to_lowercase() == lower || id.to_string() == name;
+    if access::is_acting() {
+        let own = SavedFilter::OWNER_ID.eq(access::person());
+        let found = SavedFilter::query().filter(own).all()?;
+        let mut found = found.into_iter();
+        return Ok(found.find(|f| fits(f.id.get(), &f.name)).map(|f| f.query));
+    }
+    let mut found = list()?.into_iter();
+    Ok(found.find(|f| fits(f.id, &f.name)).map(|f| f.query))
+}
+
 pub fn open(id: i64) -> Result<Option<FilterView>> {
     Ok(list()?.into_iter().find(|filter| filter.id == id))
 }

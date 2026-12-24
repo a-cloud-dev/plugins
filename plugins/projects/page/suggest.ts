@@ -1,11 +1,12 @@
 import { RESOLUTIONS } from './model.ts'
 import type { Config } from './types.ts'
 
-export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'affectedVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team', 'pullRequest', 'build', 'branch', 'commit']
+export const FIELDS = ['project', 'key', 'type', 'status', 'statusCategory', 'assignee', 'reporter', 'priority', 'labels', 'component', 'fixVersion', 'affectedVersion', 'sprint', 'text', 'summary', 'description', 'created', 'updated', 'resolved', 'due', 'start', 'resolution', 'parent', 'points', 'watcher', 'flagged', 'archived', 'comment', 'voter', 'level', 'team', 'pullRequest', 'build', 'branch', 'commit', 'issueLinkType', 'filter', 'originalEstimate', 'remainingEstimate', 'timeSpent', 'workRatio', 'worklogDate', 'worklogAuthor', 'worklogComment', 'watchers', 'votes', 'attachments', 'lastViewed', 'hierarchyLevel', 'statusCategoryChangedDate']
+const LINKS = ['blocks', 'is blocked by', 'relates to', 'duplicates', 'is duplicated by', 'clones', 'is cloned by']
 const WORDS = ['AND', 'OR', 'ORDER BY']
 const PEOPLE = ['currentUser()']
 const DATES = ['startOfDay()', 'endOfDay()', 'startOfWeek()', 'endOfWeek()', 'startOfMonth()', 'endOfMonth()', 'startOfYear()', 'endOfYear()', 'now()']
-const ISSUES = ['linkedIssues(', 'watchedIssues()', 'votedIssues()', 'issueHistory()']
+const ISSUES = ['linkedIssues(', 'childIssuesOf(', 'updatedBy(', 'watchedIssues()', 'votedIssues()', 'issueHistory()']
 const RELATIONS = ['=', '!=', 'IN (', 'IS EMPTY', 'IS NOT EMPTY', 'WAS', 'CHANGED']
 const MOST = 6
 
@@ -21,19 +22,26 @@ export type Source = { config?: Config; known?: Known }
 
 function valuesOf(field: string, { config, known: seen }: Source): string[] {
   const names = (entries: { name: string }[] | undefined) => (entries ?? []).map((entry) => entry.name)
+  const types = [...(seen?.kind ?? names(config?.types)), 'standardIssueTypes()', 'subTaskIssueTypes()']
+  const versions = names(config?.versions.filter((version) => !version.archived)).concat('releasedVersions()', 'unreleasedVersions()', 'latestReleasedVersion()', 'earliestUnreleasedVersion()')
   const known: Record<string, string[]> = {
-    project: seen?.project ?? [],
+    project: [...(seen?.project ?? []), 'projectsLeadByUser()', 'projectsWhereUserHasRole('],
     labels: seen?.labels ?? [],
     status: seen?.status ?? names(config?.statuses),
     statuscategory: ['To Do', 'In Progress', 'Done'],
-    type: seen?.kind ?? names(config?.types),
-    issuetype: seen?.kind ?? names(config?.types),
+    type: types,
+    issuetype: types,
     priority: ['Highest', 'High', 'Medium', 'Low', 'Lowest'],
     sprint: [...(seen?.sprint ?? names(config?.sprints)), 'openSprints()', 'futureSprints()', 'closedSprints()'],
-    fixversion: names(config?.versions.filter((version) => !version.archived)).concat('releasedVersions()', 'unreleasedVersions()'),
-    affectedversion: names(config?.versions.filter((version) => !version.archived)),
+    fixversion: versions,
+    affectedversion: versions,
     resolution: [...RESOLUTIONS, 'Unresolved'],
-    component: names(config?.components),
+    component: [...names(config?.components), 'componentsLeadByUser()'],
+    issuelinktype: LINKS,
+    worklogauthor: PEOPLE,
+    worklogdate: DATES,
+    lastviewed: DATES,
+    statuscategorychangeddate: DATES,
     level: names(config?.security),
     assignee: [...PEOPLE, 'EMPTY', ...(seen?.people ?? [])],
     reporter: [...PEOPLE, ...(seen?.people ?? [])],
@@ -43,6 +51,7 @@ function valuesOf(field: string, { config, known: seen }: Source): string[] {
     build: ['running', 'passed', 'failed', 'stopped'],
     team: seen?.team ?? [],
     key: ISSUES,
+    issue: ISSUES,
     created: DATES,
     updated: DATES,
     resolved: DATES,

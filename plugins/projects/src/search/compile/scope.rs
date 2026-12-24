@@ -4,7 +4,8 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::json;
 
-use crate::access::Visible;
+use super::super::QueryError;
+use crate::access::{Level, Visible};
 use crate::own;
 
 pub enum Named {
@@ -16,9 +17,23 @@ pub enum Named {
     Version,
     Sprint,
     SprintState,
-    Released,
+    Level,
+    ComponentLead,
+    ProjectLead,
     Security,
     Team,
+}
+
+macro_rules! listed {
+    ($table:literal, $value:literal) => {
+        concat!(
+            r#"SELECT cast("id" AS text) FROM ""#,
+            $table,
+            r#"" WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND "#,
+            $value,
+            " IN (SELECT jsonb_array_elements_text($2))"
+        )
+    };
 }
 
 impl Named {
@@ -30,54 +45,24 @@ impl Named {
                   AND (lower("key") IN (SELECT jsonb_array_elements_text($2))
                     OR lower("name") IN (SELECT jsonb_array_elements_text($2)))"#
             }
-            Self::Type => {
-                r#"SELECT cast("id" AS text) FROM "issue_type"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Status => {
-                r#"SELECT cast("id" AS text) FROM "status"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Category => {
-                r#"SELECT cast("id" AS text) FROM "status"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND "category" IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Component => {
-                r#"SELECT cast("id" AS text) FROM "component"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Version => {
-                r#"SELECT cast("id" AS text) FROM "fix_version"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Sprint => {
-                r#"SELECT cast("id" AS text) FROM "sprint"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Security => {
-                r#"SELECT cast("id" AS text) FROM "security_level"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
+            Self::Type => listed!("issue_type", r#"lower("name")"#),
+            Self::Status => listed!("status", r#"lower("name")"#),
+            Self::Category => listed!("status", r#""category""#),
+            Self::Component => listed!("component", r#"lower("name")"#),
+            Self::Version => listed!("fix_version", r#"lower("name")"#),
+            Self::Sprint => listed!("sprint", r#"lower("name")"#),
+            Self::Security => listed!("security_level", r#"lower("name")"#),
+            Self::Level => listed!("issue_type", r#"cast("level" AS text)"#),
+            Self::ComponentLead => listed!("component", r#""lead_id""#),
+            Self::SprintState => listed!("sprint", r#""state""#),
+            Self::ProjectLead => {
+                r#"SELECT cast("id" AS text) FROM "project"
+                WHERE "id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
+                  AND "lead_id" IN (SELECT jsonb_array_elements_text($2))"#
             }
             Self::Team => {
                 r#"SELECT cast("id" AS text) FROM "team"
                 WHERE $1 IS NOT NULL AND lower("name") IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::Released => {
-                r#"SELECT cast("id" AS text) FROM "fix_version"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND cast("released" AS text) IN (SELECT jsonb_array_elements_text($2))"#
-            }
-            Self::SprintState => {
-                r#"SELECT cast("id" AS text) FROM "sprint"
-                WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
-                  AND "state" IN (SELECT jsonb_array_elements_text($2))"#
             }
         }
     }
@@ -131,6 +116,32 @@ impl<'a> Scope<'a> {
             .bind(Json(json!(names)))
             .rows()?;
         Ok(found.into_iter().map(|(id,)| id).collect())
+    }
+
+    pub fn visible(&self) -> &Visible {
+        self.visible
+    }
+
+    pub fn held(&self, roles: &[String]) -> Result<BTreeSet<String>> {
+        let role = roles.first().map(|role| role.to_lowercase());
+        let level = match role.as_deref().map(|role| role.trim_end_matches('s')) {
+            Some("administrator" | "admin") => Level::Admin,
+            Some("member") => Level::Member,
+            Some("viewer") => Level::Viewer,
+            _ => {
+                return Err(QueryError::new(
+                    "the roles are Administrators, Members and Viewers",
+                    "Die Rollen heißen Administrators, Members und Viewers",
+                    0,
+                )
+                .into());
+            }
+        };
+        let levels = self.visible.levels.iter();
+        Ok(levels
+            .filter(|(_, held)| *held == level)
+            .map(|(id, _)| id.to_string())
+            .collect())
     }
 
     pub fn issues(&self, keys: &[String]) -> Result<BTreeSet<String>> {

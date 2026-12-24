@@ -242,6 +242,8 @@ test('the query field suggests own fields, relations and functions', () => {
   expect(labels('"Team size" = S')).toEqual(['Small'])
   expect(suggest('project = WEB AND "Team size" = S', { config: own as never })[0]?.text).toBe('project = WEB AND "Team size" = Small ')
   expect(labels('due < startOfM')).toEqual(['startOfMonth()'])
+  expect(labels('issueLinkType = is')).toEqual(['is blocked by', 'is duplicated by', 'is cloned by'])
+  expect(labels('fixVersion = lat')).toEqual(['latestReleasedVersion()'])
   expect(ordered('a = b order by "Team size" DESC', 'key ASC')).toBe('a = b ORDER BY key ASC')
 })
 

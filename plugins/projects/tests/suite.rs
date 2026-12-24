@@ -31,6 +31,8 @@ mod gathered;
 #[cfg(test)]
 mod imports;
 #[cfg(test)]
+mod jql;
+#[cfg(test)]
 mod layout;
 #[cfg(test)]
 mod moving;

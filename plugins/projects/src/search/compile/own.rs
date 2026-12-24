@@ -69,6 +69,14 @@ impl Own {
         })
     }
 
+    pub fn exists(scope: &Scope<'_>, name: &str) -> Result<bool> {
+        let found: Vec<(i64, String)> = acloud::db::statement(FIELDS)
+            .bind(scope.projects())
+            .bind(name.to_owned())
+            .rows()?;
+        Ok(!found.is_empty())
+    }
+
     pub fn parameter(&self) -> Json<Data> {
         Json(json!(self.ids))
     }

@@ -13,6 +13,14 @@ macro_rules! by_number {
       WHEN 'updated' THEN cast(i.\"updated_at\" AS double precision)
       WHEN 'resolved' THEN cast(i.\"resolved_at\" AS double precision)
       WHEN 'points' THEN i.\"points\"
+      WHEN 'estimate' THEN cast(i.\"original_estimate\" AS double precision)
+      WHEN 'remaining' THEN cast(i.\"remaining_estimate\" AS double precision)
+      WHEN 'votes' THEN (SELECT cast(count(*) AS double precision) FROM \"vote\" v WHERE v.\"issue_id\" = i.\"id\")
+      WHEN 'watchers' THEN (SELECT cast(count(*) AS double precision) FROM \"watcher\" w WHERE w.\"issue_id\" = i.\"id\")
+      WHEN 'viewed' THEN (SELECT cast(max(w.\"viewed_at\") AS double precision) FROM \"issue_view\" w
+        WHERE w.\"issue_id\" = i.\"id\" AND w.\"user_id\" = $3 -> ",
+            $at,
+            " ->> 2)
       WHEN 'status' THEN cast(st.\"position\" AS double precision)
       WHEN 'type' THEN cast(ty.\"position\" AS double precision)
       WHEN 'assignee' THEN cast($4 ->> i.\"assignee_id\" AS double precision)
@@ -40,6 +48,8 @@ macro_rules! by_text {
       WHEN 'due' THEN i.\"due_date\"
       WHEN 'start' THEN i.\"start_date\"
       WHEN 'summary' THEN lower(i.\"summary\")
+      WHEN 'project' THEN p.\"key\"
+      WHEN 'resolution' THEN lower(i.\"resolution\")
       WHEN 'rank' THEN i.\"rank\"
       WHEN 'own' THEN (SELECT lower(v.\"value\" #>> '{}') FROM \"issue_value\" v
         WHERE v.\"issue_id\" = i.\"id\" AND v.\"field_id\" IN (SELECT cast(jsonb_array_elements_text($3 -> ",
