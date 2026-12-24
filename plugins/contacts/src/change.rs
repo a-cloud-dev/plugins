@@ -19,6 +19,7 @@ const PULL_FOR: Duration = Duration::from_secs(10);
 const CARDS_A_CHANGE: usize = 1_000;
 const WORK_FOR: Duration = Duration::from_secs(8);
 const CARDS_A_CALL: usize = 700;
+const MOST_TRIES: usize = 6;
 const HEAVY: usize = 600 * 1024;
 pub const MOST_SELECTED: usize = 1000;
 
@@ -249,6 +250,24 @@ fn try_some(
     Ok(done)
 }
 
+fn try_until_free(
+    books: &Books,
+    step: &Step,
+    ids: &[Id],
+    work: &mut impl FnMut(&mut Plan, &Book, &Held) -> Result<()>,
+) -> Result<Taken> {
+    let mut tries = 1;
+    loop {
+        match try_some(books, step, ids, work) {
+            Err(error) if error.kind() == ErrorKind::Conflict && tries < MOST_TRIES => {
+                tries += 1;
+                pull(books, &books.mirrors().into_iter().collect(), None)?;
+            }
+            other => return other,
+        }
+    }
+}
+
 pub fn each(
     books: &Books,
     step: &Step,
@@ -267,13 +286,7 @@ pub fn each(
     let (mut count, mut left, mut budget) = (0, ids, call_budget());
     while !left.is_empty() && !budget.is_spent() {
         let some = &left[..left.len().min(AT_ONCE)];
-        let taken = match try_some(books, step, some, &mut work) {
-            Err(error) if error.kind() == ErrorKind::Conflict => {
-                pull(books, &books.mirrors().into_iter().collect(), None)?;
-                try_some(books, step, some, &mut work)?
-            }
-            other => other?,
-        };
+        let taken = try_until_free(books, step, some, &mut work)?;
         acloud::db::save()?;
         count += taken.changed;
         left = &left[taken.ids..];

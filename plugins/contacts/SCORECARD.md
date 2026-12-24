@@ -184,7 +184,7 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 
 **Labels** stand in the order people count in, "Team 2" before "Team 10", accents beside their letter (`labels_stand_in_the_order_people_count_in`).
 
-**Several actions at the same time (B, server f8849ccf).** Four stars set within one moment, then taken away: all eight arrive and are shown. The history gave some of them to "Another app or device", because the call beside had read them first; so they could not be taken back as one's own step. Now each keeps its step (`a_change_another_call_read_first_keeps_its_step`, which failed before the repair). Files are read in pieces of at most 512 KiB.
+**Several actions at the same time (B, server f8849ccf).** Four stars set within one moment, then taken away: all eight arrive and are shown. The history gave some of them to "Another app or device", because the call beside had read them first; so they could not be taken back as one's own step. Now each keeps its step (`a_change_another_call_read_first_keeps_its_step`, which failed before the repair). A star, two labels and a new job title sent for one contact in the same moment: before, one or two of the four were refused as "changed by someone else"; now all four arrive, four runs out of four. Six contacts created, labelled and deleted at once: the numbers beside the labels and the history are right. Files are read in pieces of at most 512 KiB.
 
 **The window for a photo (B, server a2f98fe7).** Taken by click, by Enter on the picture and by Enter on the button, each time saved and on the card; Escape closes the window and leaves the form.
 
