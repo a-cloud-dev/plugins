@@ -1,3 +1,4 @@
+mod acquaintance;
 mod addressees;
 mod bin;
 pub mod calendar;

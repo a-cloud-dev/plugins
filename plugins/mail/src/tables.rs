@@ -22,6 +22,7 @@ pub struct Preference {
     pub index_token: String,
     pub index_place: String,
     pub indexed_all: bool,
+    pub told: i64,
 }
 
 #[derive(Table)]

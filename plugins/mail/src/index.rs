@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 use acloud::search::{self, Entry};
 
+use crate::acquaintance::Fresh;
 use crate::bin;
 use crate::category::Sorter;
 use crate::mailbox::{self, Folders, Letter, Narrow};
@@ -95,7 +96,13 @@ fn entry(about: &Subject, letter: &Letter) -> Entry {
     }
 }
 
-fn put(me: &Me, about: &Subject, sorter: &Sorter<'_>, talks: &[String]) -> Result<()> {
+fn put(
+    me: &Me,
+    about: &Subject,
+    sorter: &Sorter<'_>,
+    talks: &[String],
+    mut fresh: Option<&mut Fresh<'_>>,
+) -> Result<()> {
     let mut heads = mailbox::heads(talks)?;
     sorter.meet(&heads)?;
     if sorter.spare_known(&heads)? {
@@ -111,9 +118,12 @@ fn put(me: &Me, about: &Subject, sorter: &Sorter<'_>, talks: &[String]) -> Resul
             subscriptions::note(&me.id, letter)?;
         }
         sorter.sort(&heads, &letters)?;
+        if let Some(fresh) = fresh.as_deref_mut() {
+            fresh.meet(sorter, &letters);
+        }
         acloud::db::save()?;
     }
-    Ok(())
+    fresh.map_or(Ok(()), |fresh| fresh.tell())
 }
 
 pub fn step() -> Result<Progress> {
@@ -124,9 +134,15 @@ pub fn step() -> Result<Progress> {
     let sorter = Sorter::load(&me, &folders)?;
     let row = prefs::load(&me.id)?;
     let about = subject(row.id);
+    let newest = mailbox::newest()?;
     let news = mailbox::news(&row.index_token, NEWS_A_STEP)?;
     if !row.index_token.is_empty() {
-        put(&me, &about, &sorter, &news.talks)?;
+        let mut fresh = Fresh::since(row.told, newest, &me, &folders)?;
+        put(&me, &about, &sorter, &news.talks, Some(&mut fresh))?;
+    }
+    if !news.more && newest != row.told {
+        prefs::keep_told(row.id, newest)?;
+        acloud::db::save()?;
     }
     let mut place = row.index_place.clone();
     let mut complete = row.indexed_all;
@@ -134,7 +150,7 @@ pub fn step() -> Result<Progress> {
         let after = (!place.is_empty()).then_some(place.as_str());
         let page = mailbox::talks(&Narrow::default(), after, TALKS_A_STEP)?;
         let talks = page.talks;
-        put(&me, &about, &sorter, &talks)?;
+        put(&me, &about, &sorter, &talks, None)?;
         complete = page.next.is_none();
         place = page.next.unwrap_or_default();
     }

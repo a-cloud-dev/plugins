@@ -1,5 +1,5 @@
 {
-  "migration": 12,
+  "migration": 13,
   "floor": 12,
   "tables": [
     {
@@ -876,6 +876,14 @@
         {
           "name": "indexed_all",
           "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "told",
+          "type": "i64",
           "nullable": false,
           "unique": false,
           "index": false,

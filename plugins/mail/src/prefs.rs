@@ -68,10 +68,10 @@ pub fn load(person: &str) -> Result<Preference> {
     }
     let made = statement(
         "INSERT INTO preference (person, undo_seconds, pane, after, reply_all, previews, layout,
-           categories, density, binned_at, index_token, index_place, indexed_all,
+           categories, density, binned_at, index_token, index_place, indexed_all, told,
            notices)
          VALUES ($1, 10, 'none', 'list', false, true, 'tabs',
-           'promotions,social,updates', 'normal', 0, '', '', false, 'main') ON CONFLICT DO NOTHING",
+           'promotions,social,updates', 'normal', 0, '', '', false, 0, 'main') ON CONFLICT DO NOTHING",
     )
     .bind(person.to_owned())
     .execute()?;
@@ -115,6 +115,14 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     .bind(prefs.density)
     .bind(prefs.notices)
     .execute()?;
+    Ok(())
+}
+
+pub fn keep_told(id: Id, letter: i64) -> Result<()> {
+    statement("UPDATE preference SET told = $2 WHERE id = $1")
+        .bind(id)
+        .bind(letter)
+        .execute()?;
     Ok(())
 }
 

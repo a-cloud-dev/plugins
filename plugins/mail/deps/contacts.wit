@@ -1,4 +1,4 @@
-package plugin:contacts@1.1.0;
+package plugin:contacts@1.2.0;
 
 interface api {
   variant failure {
@@ -27,6 +27,10 @@ interface api {
   find: func(words: string, how-many: u32) -> result<list<person>, failure>;
 
   known: func(addresses: list<string>) -> result<list<string>, failure>;
+
+  wrote: func(to: list<person>) -> result<_, failure>;
+
+  heard: func(address: string, text: string) -> result<_, failure>;
 
   birthdays: func(%from: string, to: string) -> result<list<birthday>, failure>;
 }

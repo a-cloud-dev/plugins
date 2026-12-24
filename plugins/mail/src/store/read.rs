@@ -20,6 +20,7 @@ pub struct Found {
     pub flagged: bool,
     pub draft: bool,
     pub answered: bool,
+    pub handed: bool,
     pub preview: String,
     pub files: bool,
     pub size: i64,
@@ -33,7 +34,8 @@ macro_rules! rows_by {
         'preview', l.preview, 'files', l.files, 'size', l.size,
         'at', cast(extract(epoch FROM l.arrived_at) * 1000000 AS bigint),
         'folders', p.folders, 'seen', p.seen, 'flagged', p.flagged, 'draft', p.draft,
-        'answered', p.answered, 'keywords', coalesce(k.words, '[]'::jsonb))
+        'answered', p.answered, 'handed', coalesce(l.delivery LIKE 'send:%', false),
+        'keywords', coalesce(k.words, '[]'::jsonb))
     FROM letter l
     JOIN LATERAL (SELECT jsonb_agg(folder ORDER BY folder) AS folders, bool_and(seen) AS seen,
         bool_or(flagged) AS flagged, bool_or(draft) AS draft, bool_or(answered) AS answered
@@ -80,4 +82,9 @@ pub fn contents(person: &str, ids: &[i64]) -> Result<Vec<Content>> {
         shape: shape.0,
     });
     Ok(contents.collect())
+}
+
+pub fn newest() -> Result<i64> {
+    let found = statement("SELECT id FROM letter ORDER BY id DESC LIMIT 1").one::<(i64,)>()?;
+    Ok(found.map_or(0, |(id,)| id))
 }

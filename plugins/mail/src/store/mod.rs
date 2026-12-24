@@ -32,7 +32,7 @@ pub use manner::{absence, set_absence, set_signature, signature};
 pub use names::{addresses, domains, give, host};
 pub use people::recent;
 pub use reach::{Mark, owner, parse_address};
-pub use read::{Content, Found, contents, rows};
+pub use read::{Content, Found, contents, newest, rows};
 pub use rules::{Fate, fate, rules, set_rules};
 pub use shift::{expunge, move_letters, remove, transfer};
 pub use turn::{Turn, last};

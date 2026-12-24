@@ -23,6 +23,7 @@ fn letter(plain: &str) -> Letter {
             read: true,
             starred: false,
             draft: false,
+            handed: false,
             files: false,
             size: 0,
             labels: Vec::new(),

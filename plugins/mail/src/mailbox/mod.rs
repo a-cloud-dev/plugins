@@ -164,6 +164,10 @@ pub struct News {
     pub more: bool,
 }
 
+pub fn newest() -> Result<i64> {
+    store::newest()
+}
+
 pub fn news(token: &str, limit: u32) -> Result<News> {
     let found = store::news(&person()?, token, limit)?;
     Ok(News {

@@ -8,6 +8,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | --- | --- |
 | `src/mailbox` | the only place that calls `acloud::mail`; everything else uses its types |
 | `src/addressees.rs` | whom to suggest and who is known; the only place that calls the contacts app, whose functions `src/contacts.rs` holds (`acloud-plugin add --optional contacts`) |
+| `src/acquaintance.rs` | which new mail the contacts app hears of, each once: whom one wrote to and what known people wrote |
 | `src/invitation.rs` | finds the calendar file of a mail and asks the calendar app about it, whose functions `src/calendar.rs` holds (`acloud-plugin add --optional calendar`) |
 | `src/doc` | text and HTML of a message to and from the text of the editor |
 | `src/search`, `src/index.rs` | what a person types, and the full text index of their messages |

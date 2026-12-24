@@ -2,7 +2,7 @@ use acloud::ErrorKind;
 use acloud::log;
 use acloud::prelude::*;
 
-use crate::contacts;
+use crate::contacts::{self, Person};
 use crate::mailbox::{self, Contact};
 use crate::people::is_address;
 
@@ -10,11 +10,11 @@ const BOOK_HITS: u32 = 10;
 const MOST: usize = 8;
 const AT_ONCE: usize = 50;
 
-fn unless_missing<T>(answer: Result<Vec<T>>) -> Result<Vec<T>> {
+fn unless_missing<T: Default>(answer: Result<T>) -> Result<T> {
     match answer {
         Err(error) if error.kind() != ErrorKind::Internal => {
             log::info!("no address books: {error}");
-            Ok(Vec::new())
+            Ok(T::default())
         }
         answer => answer,
     }
@@ -35,6 +35,24 @@ pub fn in_books(addresses: &[String]) -> Result<Vec<String>> {
         found.extend(unless_missing(contacts::known(some))?);
     }
     Ok(found)
+}
+
+pub fn wrote(to: &[Contact]) -> Result<()> {
+    for some in to.chunks(AT_ONCE) {
+        let people: Vec<Person> = some
+            .iter()
+            .map(|one| Person {
+                name: one.name.clone(),
+                address: one.address.clone(),
+            })
+            .collect();
+        unless_missing(contacts::wrote(&people))?;
+    }
+    Ok(())
+}
+
+pub fn heard(address: &str, text: &str) -> Result<()> {
+    unless_missing(contacts::heard(address, text))
 }
 
 pub fn suggest(text: &str) -> Result<Vec<Contact>> {

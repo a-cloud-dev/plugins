@@ -2,6 +2,7 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
+use crate::acquaintance;
 use crate::language::{refuse, say};
 use crate::listing::{Listing, Row};
 use crate::mailbox::{self, Fate, Handed};
@@ -115,6 +116,7 @@ pub fn settle(person: &str) -> Result<Vec<Trouble>> {
     let ids: Vec<String> = past.iter().map(|row| row.submission.clone()).collect();
     let found = mailbox::handed(&ids)?;
     let mut troubles = Vec::new();
+    let mut sent = Vec::new();
     for row in past {
         let one = found.iter().find(|one| one.id == row.submission);
         match one {
@@ -131,9 +133,13 @@ pub fn settle(person: &str) -> Result<Vec<Trouble>> {
                 });
             }
             Some(one) if one.fate != Fate::Sent => {}
-            _ => Outgoing::delete(row.id)?,
+            left => {
+                Outgoing::delete(row.id)?;
+                sent.extend(left);
+            }
         }
     }
+    acquaintance::sent(&sent)?;
     Ok(troubles)
 }
 

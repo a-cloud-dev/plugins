@@ -73,6 +73,7 @@ mod tests {
             read: false,
             starred: false,
             draft: false,
+            handed: false,
             preview: words.to_owned(),
             files: false,
             size: 0,

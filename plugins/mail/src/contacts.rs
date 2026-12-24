@@ -4,7 +4,7 @@
 mod raw {
     acloud::wit_bindgen::generate!({
         path: "deps/contacts.wit",
-        world: "plugin:contacts/use-contacts@1.1.0",
+        world: "plugin:contacts/use-contacts@1.2.0",
         runtime_path: "acloud::wit_bindgen::rt",
         generate_all,
     });
@@ -32,6 +32,29 @@ pub fn known(addresses: &[String]) -> acloud::Result<Vec<String>> {
     }
     acloud::peer::call("contacts::known", || {
         raw::plugin::contacts::api::known(addresses).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn wrote(to: &[Person]) -> acloud::Result<()> {
+    let stand_in = acloud::peer::stand_in("contacts::wrote", || (to.to_vec(),));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("contacts::wrote", || {
+        raw::plugin::contacts::api::wrote(to).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn heard(address: &str, text: &str) -> acloud::Result<()> {
+    let stand_in =
+        acloud::peer::stand_in("contacts::heard", || (address.to_owned(), text.to_owned()));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("contacts::heard", || {
+        raw::plugin::contacts::api::heard(address, text).map_err(failed)
     })
 }
 

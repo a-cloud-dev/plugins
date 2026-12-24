@@ -149,6 +149,10 @@ impl<'a> Sorter<'a> {
         Ok(is_changed)
     }
 
+    pub fn is_in_books(&self, address: &str) -> bool {
+        self.books.borrow().contains(&address.to_lowercase())
+    }
+
     pub fn knows(&self, address: &str) -> Result<bool> {
         if let Some(known) = self.known.borrow().get(address) {
             return Ok(*known);
