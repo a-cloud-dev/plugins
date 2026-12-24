@@ -270,3 +270,10 @@ test('the one search field finds words, suggests people and opens the options', 
   await page.fire(page.find('Page'), 'filter', null)
   expect(page.find('Dialog', 'Search options')).toBeTruthy()
 })
+
+test('a message to one person offers no answer to all', async () => {
+  const page = await mail({ open: { ...open, messages: [{ ...message, to: message.to.slice(0, 1), cc: [] }] } })
+  const items = page.all('Menu').flatMap((menu) => menu.props.items.map((item) => item.id))
+  expect(items).toContain('forward')
+  expect(items).not.toContain('all')
+})

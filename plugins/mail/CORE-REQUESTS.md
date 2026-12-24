@@ -75,6 +75,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **A `List` in a `DockWindow` is cut off** when the window is full: its children stand in a `contents` element, so `[&>*]:shrink-0` never reaches them and a list of one file shrank from 52 to 31 px. Mail puts a `Stack` around it.
 - **axe 4 on f8849ccf**, ten pages, 1440 light and 375 dark: the frame of a page has an `<html>` without `lang`; a `DockWindow` is a second `<header>` landmark without a name of its own; a `NavItem` with a count is called "Inbox, 97" while it shows "Inbox 97". What was Mail's own (pale initials, labels and "Being sent") is mended.
 - **Somebody without an address:** Mail says so and where an administrator gives one. Wished: `me()` says whether the person administers this a.cloud, and a button may lead to `/admin/mail`; both are not possible today, so everybody reads the same words.
+- **The absence reply has no name:** it arrives as "ben", from the address alone, while every other mail of the same person says "Ben Cole" (walked on 73fdd82f). Wished: the name of the identity in its `From`.
 - **The same mail twice:** `Header` has no `message_id`. Mail finds the sent and the received copy of a mail to oneself by sender, subject, first words and time. Wished: `message_id` in `Header`.
 
 ## 2. The text of a mail

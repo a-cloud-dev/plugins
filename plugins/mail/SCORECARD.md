@@ -126,6 +126,8 @@ Also walked there: three chosen conversations archived and brought back with `z`
 
 On a phone in the dark, with touch: open, answer, send, back to the list, nothing wider than 375 px; "Undo" stands once, in the toast, and above the list only when the time to call back lasts longer (`page: a long time to call back…`).
 
+Between two people on 73fdd82f: the absence reply comes back to the writer, mail of a blocked sender goes to spam, and to the inbox again once unblocked.
+
 An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
 
 ## With 10,000 messages

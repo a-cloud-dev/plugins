@@ -68,7 +68,7 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
   const items: MenuItems = [
     ...(last ? [] : [{ id: 'fold', label: t('message.fold') }]),
     { id: 'reply', label: t('reply'), icon: 'reply' },
-    { id: 'all', label: t('reply.all'), icon: 'reply-all' },
+    ...(message.to.length + message.cc.length > 1 ? [{ id: 'all', label: t('reply.all'), icon: 'reply-all' as const }] : []),
     { id: 'forward', label: t('forward'), icon: 'forward' },
     { id: 'unread', label: t('act.unread.from'), icon: 'eye', separator: true },
     { id: message.kind === 'trash' ? 'delete' : 'trash', label: t(message.kind === 'trash' ? 'message.delete' : 'message.trash'), icon: 'trash' },
