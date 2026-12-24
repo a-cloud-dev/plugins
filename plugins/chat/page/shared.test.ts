@@ -9,7 +9,7 @@ import { spanFrom } from './dialogs/NewMeeting.tsx'
 import type { CallLine, Frame, RoomLine } from './generated.ts'
 import { deskOf } from './room/Area.tsx'
 import { drawnOf } from './dialogs/NewMeeting.tsx'
-import { isSoon, nearest } from './meetings/Agenda.tsx'
+import { isSoon, namedIn, nearest } from './meetings/Agenda.tsx'
 import { entryOf, stepped } from './meetings/Week.tsx'
 import { codeOf } from './screens/Meetings.tsx'
 import { dropStarted, keepStarted, startedIn, startedText } from '../surface/talk/started.ts'
@@ -162,7 +162,7 @@ test('what the surface gets never grows over its limit', () => {
 })
 
 test('meetings and calls count time and codes', () => {
-  expect(spanFrom('2026-05-04', '23:45', 30)).toMatchObject({ local_start: '20260504T234500', local_end: '20260505T001500' })
+  expect(spanFrom('2026-05-04', '23:45', 30)).toMatchObject({ local_start: '2026-05-04T23:45:00', local_end: '2026-05-05T00:15:00' })
   expect(spanFrom('2026-05-04', '25:00', 30)).toBeNull()
   expect(codeOf('https://cloud.example/apps/chat/join/abc-defg-hjk')).toBe('abc-defg-hjk')
   expect(spanOf(3725)).toBe('1:02:05')
@@ -189,14 +189,17 @@ test('a short line shows the sign of an emoji, not its name', () => {
 
 test('the next meeting is the one that has not ended and has a room', () => {
   const at = Date.parse('2026-05-04T10:00:00Z')
-  const meeting = (uid: string, start: string, end: string, more: object = {}) => ({ uid, title: uid, place: '', people: [], start: `2026-05-04T${start}:00Z`, end: `2026-05-04T${end}:00Z`, all_day: false, room: uid, code: null, mine: true, ...more })
+  const meeting = (uid: string, start: string, end: string, more: object = {}) => ({ uid, title: uid, place: '', people: [], start: `2026-05-04T${start}:00Z`, end: `2026-05-04T${end}:00Z`, all_day: false, busy: false, room: uid, code: null, mine: true, ...more })
   const all = [meeting('over', '08:00', '09:00'), meeting('entry', '10:00', '11:00', { room: null }), meeting('soon', '10:05', '10:30')]
   expect(nearest(all, at)?.uid).toBe('soon')
   expect(nearest(all.slice(0, 2), at)).toBeUndefined()
 })
 
 test('the calendar shows a meeting with its zone, an entry of all day with days', () => {
-  const meeting = { uid: 'u'.repeat(300), title: '', place: 'Pier 4', people: ['Ben Cole'], start: '2026-05-04T08:00:00Z', end: '2026-05-04T09:00:00Z', all_day: false, room: 'r', code: null, mine: true }
+  const meeting = { uid: 'u'.repeat(300), title: '', place: 'Pier 4', people: ['Ben Cole'], start: '2026-05-04T08:00:00Z', end: '2026-05-04T09:00:00Z', all_day: false, busy: false, room: 'r', code: null, mine: true }
+  const t = (key: string) => key
+  expect(namedIn({ ...meeting, title: '' }, t)).toBe('meeting.untitled')
+  expect(namedIn({ ...meeting, title: '', busy: true }, t)).toBe('meeting.busy')
   const shown = entryOf(meeting, true, 'Without a title')
   expect(shown).toMatchObject({ title: 'Without a title', start: meeting.start, end: meeting.end, allDay: false, signal: 'green', detail: 'Ben Cole' })
   expect(shown.id.length).toBe(200)

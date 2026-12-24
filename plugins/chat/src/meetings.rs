@@ -25,6 +25,7 @@ pub struct MeetingLine {
     pub start: Timestamp,
     pub end: Timestamp,
     pub all_day: bool,
+    pub busy: bool,
     pub room: Option<String>,
     pub code: Option<String>,
     pub mine: bool,
@@ -75,7 +76,7 @@ fn opened(caller: &Caller, title: &str, people: Vec<String>, key: String) -> Res
     Meeting::insert(NewMeeting {
         code: code(),
         room,
-        uid: format!("{}@chat", Uuid::random()),
+        uid: Uuid::random().to_string(),
         title: title.to_owned(),
         person: caller.id.clone(),
         starts_at: None,
@@ -224,6 +225,7 @@ pub fn coming(
                 start: one.start,
                 end: one.end,
                 all_day: one.all_day,
+                busy: one.busy,
             }
         })
         .collect();

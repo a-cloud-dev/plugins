@@ -195,4 +195,6 @@ The three points of 24 December, 09:00: after closing a dialog the keyboard was 
 
 Fifth walk, dialogs with the keyboard only: after "Forward" or "Set a status" the keyboard was on the empty page of the chat; now it is back on the message or the button (tried in the browser, changing chats by mouse still works). "Set a status" begins with the words, the presence stands last. "Remind me" and the switcher wait for the core (CR 28).
 
+Meetings with the calendar app: planned, the guest sees it after 0.5 s, called off it is gone there after 1.7 s, no page loaded again. A time somebody only keeps free is shown as "Busy".
+
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).

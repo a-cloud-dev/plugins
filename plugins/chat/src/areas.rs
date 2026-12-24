@@ -65,8 +65,9 @@ pub mod shown {
 
     use super::{Activity, Calls, InCall, Join, Meetings, Staying, Teams};
     use crate::context::caller;
+    use crate::datebook;
     use crate::frame::frame;
-    use crate::live::{with_inbox, with_room};
+    use crate::live::{with_dates, with_inbox, with_room};
     use crate::meetings::{Entrance, WantedMeeting};
     use crate::messenger as chat;
     use crate::room::Place;
@@ -222,13 +223,14 @@ pub mod shown {
         let frame = frame(&caller)?;
         let from = asked.0.from.unwrap_or_else(Timestamp::now);
         let found = meetings::coming(&caller, &frame.rooms, from)?;
+        let calendars = datebook::calendars()?;
         let answer = show(&Meetings {
             live: calls::live_rooms(&frame.rooms)?,
             meetings: found,
             from,
             frame,
         })?;
-        Ok(with_inbox(answer, &caller.id))
+        Ok(with_dates(with_inbox(answer, &caller.id), &calendars))
     }
 
     #[post("/meetings")]

@@ -62,6 +62,7 @@ export const areas = {
   'meeting.now': 'Jetzt',
   'meeting.allDay': 'Ganztägig',
   'meeting.untitled': 'Ohne Titel',
+  'meeting.busy': 'Belegt',
   'meeting.entry': 'Kalendereintrag',
   'meeting.one': 'Besprechung',
   'meeting.of': 'Besprechung mit {name}',

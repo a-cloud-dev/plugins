@@ -10,20 +10,22 @@ interface api {
     unavailable,
   }
 
-  record invited {
-    person: option<string>,
+  record attendee {
     name: string,
+    address: string,
   }
 
-  record date {
+  record dated {
     uid: string,
     key: option<string>,
+    calendar: string,
     title: string,
     place: string,
-    guests: list<invited>,
-    start: string,
-    end: string,
-    all-day: bool,
+    guests: list<attendee>,
+    start: s64,
+    end: s64,
+    whole-day: bool,
+    busy-only: bool,
   }
 
   enum repeat {
@@ -39,18 +41,20 @@ interface api {
     title: string,
     text: string,
     place: string,
-    zone: string,
+    time-zone: string,
     start: string,
     end: string,
     repeat: repeat,
     guests: list<string>,
   }
 
-  between: func(%from: string, to: string) -> result<list<date>, failure>;
+  calendars: func() -> result<list<string>, failure>;
 
-  plan: func(wanted: planned) -> result<_, failure>;
+  between: func(app: string, %from: s64, to: s64) -> result<list<dated>, failure>;
 
-  cancel: func(key: string) -> result<bool, failure>;
+  plan: func(app: string, wanted: planned) -> result<_, failure>;
+
+  cancel: func(app: string, key: string) -> result<bool, failure>;
 }
 world use-calendar {
   import api;

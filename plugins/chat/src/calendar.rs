@@ -10,38 +10,53 @@ mod raw {
     });
 }
 
-pub use raw::plugin::calendar::api::{Date, Invited, Planned, Repeat};
+pub use raw::plugin::calendar::api::{Attendee, Dated, Planned, Repeat};
 
 #[track_caller]
-pub fn between(from: &str, to: &str) -> acloud::Result<Vec<Date>> {
-    let stand_in = acloud::peer::stand_in("calendar::between", || (from.to_owned(), to.to_owned()));
+pub fn calendars() -> acloud::Result<Vec<String>> {
+    let stand_in = acloud::peer::stand_in("calendar::calendars", || ());
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::calendars", || {
+        raw::plugin::calendar::api::calendars().map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn between(app: &str, from: impl Into<i64>, to: impl Into<i64>) -> acloud::Result<Vec<Dated>> {
+    let from: i64 = from.into();
+    let to: i64 = to.into();
+    let stand_in = acloud::peer::stand_in("calendar::between", || {
+        (app.to_owned(), from.to_owned(), to.to_owned())
+    });
     if let Some(answer) = stand_in {
         return answer;
     }
     acloud::peer::call("calendar::between", || {
-        raw::plugin::calendar::api::between(from, to).map_err(failed)
+        raw::plugin::calendar::api::between(app, from, to).map_err(failed)
     })
 }
 
 #[track_caller]
-pub fn plan(wanted: &Planned) -> acloud::Result<()> {
-    let stand_in = acloud::peer::stand_in("calendar::plan", || (wanted.to_owned(),));
+pub fn plan(app: &str, wanted: &Planned) -> acloud::Result<()> {
+    let stand_in = acloud::peer::stand_in("calendar::plan", || (app.to_owned(), wanted.to_owned()));
     if let Some(answer) = stand_in {
         return answer;
     }
     acloud::peer::call("calendar::plan", || {
-        raw::plugin::calendar::api::plan(wanted).map_err(failed)
+        raw::plugin::calendar::api::plan(app, wanted).map_err(failed)
     })
 }
 
 #[track_caller]
-pub fn cancel(key: &str) -> acloud::Result<bool> {
-    let stand_in = acloud::peer::stand_in("calendar::cancel", || (key.to_owned(),));
+pub fn cancel(app: &str, key: &str) -> acloud::Result<bool> {
+    let stand_in = acloud::peer::stand_in("calendar::cancel", || (app.to_owned(), key.to_owned()));
     if let Some(answer) = stand_in {
         return answer;
     }
     acloud::peer::call("calendar::cancel", || {
-        raw::plugin::calendar::api::cancel(key).map_err(failed)
+        raw::plugin::calendar::api::cancel(app, key).map_err(failed)
     })
 }
 
@@ -64,3 +79,7 @@ const _: () = {
     static FACT: &str =
         "\u{1}acloud-more:{\"kind\":\"optional-peer\",\"plugin\":\"calendar\"}\u{1}";
 };
+
+/// Dates in a calendar changed.
+pub const DATES_CHANGED: acloud::events::Event<acloud::events::Elsewhere> =
+    acloud::events::Event::of_peer("calendar", "dates-changed", "calendar");

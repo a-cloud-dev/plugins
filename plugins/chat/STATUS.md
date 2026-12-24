@@ -12,4 +12,4 @@
 
 **Waits for** the service for picture and sound (CR 15), sending later (CR 7). I build nothing on `CallRoom`.
 
-**Questions:** none. **Chat no longer uses the calendar of the core** (CR 29, functions in `deps/calendar.wit`). Before merging: on 73fdd82f our page "Calendar" answers 403 until the calendar app offers them, a fault of the core with missing optional apps (CR 30).
+**Questions:** none. **Meetings stand in the calendar app** (its commit `bac76b7`), tried with the real app and two people (CR 29). Without it our page "Calendar" answers 403 until you have mended CR 30; new there: an optional app of another shape blocks the installation.

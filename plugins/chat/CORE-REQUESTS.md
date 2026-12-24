@@ -40,15 +40,9 @@ Wished: `Page` draws its title and the buttons beside it in the part that scroll
 
 ## 29. Meetings on the calendar app
 
-Done on 2026-12-24 as `agents/calendar-leaves-the-core.md` says: `src/datebook.rs` calls `calendar::between`, `plan` and `cancel`, the calendar is an optional app, `acloud::collections` is gone from chat. The functions we call stand in `deps/calendar.wit`. **For Calendar: please offer exactly these**, or tell us, then one `acloud-plugin add --optional calendar` and `datebook.rs` follow.
+Done on 2026-12-24: `src/datebook.rs` calls `calendars`, `between`, `plan` and `cancel` of the calendar app (its commit `bac76b7`) and hears `DATES_CHANGED`; `acloud::collections` is gone from chat. Without the calendar the page says so and keeps "Meet now" and "Join with a link". When `acloud::caller()` comes, our name goes away as the first argument.
 
-- `between(from, to)`: times in UTC as text (`2027-03-01T08:00:00Z`). Each `date` has `uid`, `key`, `title`, `place`, `guests` (with the one who planned, each `person` and `name`), `start`, `end`, `all_day`.
-- **`key` is the key of the app that asks**, also when a guest asks and not only the person who planned. Chat finds the chat, "Join" and the code by it. Entries of others have none.
-- `plan(planned)`: `key`, `title`, `text`, `place`, `zone`, `start` and `end` in local time (`20270301T090000`), `repeat` (`never`, `daily`, `workdays`, `weekly`, `monthly`), `guests` as ids of people.
-- `cancel(key)`: whether there was one.
-- An event of a plugin carries only the id of a row, not the person. For "the dates of a person have changed" chat needs to know whose; until it is said how, the week is drawn anew only when it is opened or when chat itself plans.
-
-Tried on 73fdd82f with a small calendar of our own beside chat: planned, seen by the guest with "Join", cancelled.
+Tried on 73fdd82f with the real calendar app beside chat and two people: a planned meeting stands with the guest after 0.5 s and is gone 1.7 s after it was called off, both without loading again.
 
 ## 30. A call to an optional app that is missing answers 403 for the whole page
 
@@ -58,9 +52,11 @@ Wished: an unbound optional import answers `failure.unavailable` to the caller.
 
 Also seen: the calendar installed **after** chat was not bound until chat was installed again. Wished: a new app binds the optional imports that wait for it.
 
+And: an optional app whose functions have another shape than expected blocks the installation ("between does not match between"), in both directions, so neither of the two can be renewed first. Wished: such an app counts as missing.
+
 ## 31. Names that an `export` module cannot use
 
-A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest` (E0574, E0782, pointing at the attribute), and a type `Plan` beside a function `plan` clashes in the description. Calendar would step on both. Wished: other generated names, or an error that says which name is taken.
+A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest` (E0574, E0782, pointing at the attribute), and a type `Plan` beside a function `plan` clashes in the description. Wished: other generated names, or an error that says which name is taken.
 
 ## 6. Rooms in the search of the cloud
 

@@ -4,7 +4,7 @@ import type { MeetingLine } from '../generated.ts'
 import type { Act } from '../shared/act.ts'
 import { dayKey, dayOf } from '../shared/clock.ts'
 import { pathOf } from '../shared/rooms.ts'
-import { spanned } from './Agenda.tsx'
+import { namedIn, spanned } from './Agenda.tsx'
 
 export const VIEWS = ['work', 'week', 'day', 'list'] as const
 export type Shown = (typeof VIEWS)[number]
@@ -20,11 +20,11 @@ export function stepped(day: string, shown: Shown, step: number): string {
 
 export const idOf = (meeting: MeetingLine): string => `${meeting.start} ${meeting.uid}`.slice(0, MOST_ID)
 
-export function entryOf(meeting: MeetingLine, isLive: boolean, untitled: string) {
+export function entryOf(meeting: MeetingLine, isLive: boolean, title: string) {
   const [start, end] = meeting.all_day ? [meeting.start.slice(0, 10), meeting.end.slice(0, 10)] : [meeting.start, meeting.end]
   return {
     id: idOf(meeting),
-    title: meeting.title || untitled,
+    title,
     start,
     end: end < start ? start : end,
     allDay: meeting.all_day,
@@ -40,7 +40,7 @@ function Card({ meeting, isLive, act }: { meeting: MeetingLine; isLive: boolean;
   return (
     <Stack gap={3}>
       <Stack gap={1}>
-        <Text size="large">{meeting.title || t('meeting.untitled')}</Text>
+        <Text size="large">{namedIn(meeting, t)}</Text>
         <Text tone="muted">{`${dayOf(meeting.start, t('locale'))}, ${spanned(meeting, t)}`}</Text>
         {meeting.place === '' ? null : <Text tone="muted">{meeting.place}</Text>}
         {isLive ? <Row><Tag label={t('call.running')} signal="green" strong /></Row> : null}
@@ -68,7 +68,7 @@ export function Week({ shown, day, meetings, isLive, act, onDay, onDrawn }: Prop
       label={t('nav.meetings')}
       view={shown === 'day' ? 'day' : 'week'}
       date={day}
-      entries={meetings.map((one) => entryOf(one, isLive(one.room), t('meeting.untitled')))}
+      entries={meetings.map((one) => entryOf(one, isLive(one.room), namedIn(one, t)))}
       hiddenWeekdays={shown === 'work' ? WEEKEND : undefined}
       workHours={WORK}
       onOpen={choose}

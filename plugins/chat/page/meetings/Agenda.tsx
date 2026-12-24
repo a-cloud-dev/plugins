@@ -17,6 +17,8 @@ const days = (meetings: MeetingLine[]): MeetingLine[][] =>
 
 export const isSoon = (meeting: MeetingLine, now = Date.now()): boolean => Date.parse(meeting.start) - now < NEAR_MS && Date.parse(meeting.end) > now
 
+export const namedIn = (meeting: MeetingLine, t: (key: string) => string): string => meeting.title || t(meeting.busy ? 'meeting.busy' : 'meeting.untitled')
+
 export const nearest = (meetings: MeetingLine[], now = Date.now()): MeetingLine | undefined =>
   meetings.find((meeting) => meeting.room !== null && !meeting.all_day && Date.parse(meeting.end) > now)
 
@@ -36,7 +38,7 @@ export function Next({ meeting, isLive, act }: ItemProps) {
     <Section title={t('meeting.next')}>
       <Stack gap={3}>
         <Stack gap={1}>
-          <Text size="large">{meeting.title || t('meeting.untitled')}</Text>
+          <Text size="large">{namedIn(meeting, t)}</Text>
           <Text tone="muted">{`${dayOf(meeting.start, t('locale'))}, ${spanned(meeting, t)}`}</Text>
           {isLive ? <Row><Tag label={t('call.running')} signal="green" strong /></Row> : null}
         </Stack>
@@ -64,7 +66,7 @@ function Item({ meeting, isLive }: Omit<ItemProps, 'act'>) {
   else if (isNow && !meeting.all_day) faces.push({ kind: 'tag', label: t('meeting.now'), signal: 'blue' })
   return (
     <ListItem
-      title={meeting.title || t('meeting.untitled')}
+      title={namedIn(meeting, t)}
       description={[spanned(meeting, t), room === null ? meeting.place : ''].filter(Boolean).join(' · ')}
       leading={[{ kind: 'icon', icon: room === null ? 'calendar' : 'people', label: t(room === null ? 'meeting.entry' : 'meeting.one'), framed: true }]}
       trailing={faces}

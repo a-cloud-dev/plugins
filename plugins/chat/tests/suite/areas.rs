@@ -227,7 +227,7 @@ fn planned(key: &str) -> Value {
     json!({
         "title": "Crane, tides; and more", "about": "Bring the plan", "people": [{"id": "ben", "name": "ben"}],
         "starts_at": "2027-03-01T08:00:00Z", "ends_at": "2027-03-01T09:00:00Z", "zone": "Europe/Berlin",
-        "local_start": "20270301T090000", "local_end": "20270301T100000", "repeat": "",
+        "local_start": "2027-03-01T09:00:00", "local_end": "2027-03-01T10:00:00", "repeat": "",
         "key": key,
     })
 }
@@ -306,6 +306,16 @@ fn the_week_shows_the_meetings_around_its_day_and_no_others() {
         let shown = props["meetings"].as_array().map(Vec::len);
         assert_eq!(shown, Some(count), "{from}");
     }
+}
+
+#[test]
+fn a_time_somebody_only_keeps_free_says_no_more_than_that() {
+    let mut office = Office::with_calendar();
+    let props = office.props("/meetings?from=2027-06-01T06:00:00Z");
+    let line = &props["meetings"][0];
+    assert_eq!(line["busy"], true);
+    assert_eq!(line["title"], "");
+    assert_eq!(line["room"], Value::Null);
 }
 
 #[test]

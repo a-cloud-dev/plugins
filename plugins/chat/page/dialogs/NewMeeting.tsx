@@ -18,7 +18,7 @@ export function spanFrom(day: string, time: string, minutes: number): { starts_a
   if (day === '' || hours === undefined || Number(hours) > 23 || Number(rest) > 59) return null
   const starts_at = isoAt(day, Number(hours), Number(rest))
   const end = new Date(Date.parse(starts_at) + minutes * 60_000)
-  const local = (moment: Date) => `${dayKey(moment.getTime()).replaceAll('-', '')}T${moment.toTimeString().slice(0, 8).replaceAll(':', '')}`
+  const local = (moment: Date) => `${dayKey(moment.getTime())}T${moment.toTimeString().slice(0, 8)}`
   return { starts_at, ends_at: end.toISOString(), local_start: local(new Date(starts_at)), local_end: local(end) }
 }
 
