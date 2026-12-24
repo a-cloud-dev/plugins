@@ -151,6 +151,7 @@ export const settingsDe = {
   'absence.on': 'Abwesenheitsnotiz senden',
   'absence.first': 'Erster Tag',
   'absence.last': 'Letzter Tag',
+  'absence.known': 'Nur an Leute, denen ich schon geschrieben habe',
   'absence.once': 'Newsletter und andere automatische E-Mails bekommen keine Antwort.',
   categories: 'Arten von E-Mails',
   'category.primary': 'Allgemein',

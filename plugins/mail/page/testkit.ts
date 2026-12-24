@@ -1,7 +1,7 @@
 import { openPage, type Reply, type Visit } from '@a-cloud/ui/testing'
 import './index.tsx'
 
-export const folder = (id: string, kind: string, name = '', unread = 0) => ({ id, kind, name, total: 0, unread })
+export const folder = (id: string, kind: string, name = '', unread = 0) => ({ id, kind, name, total: 4, unread })
 export const frame = {
   person: '1',
   folders: [folder('1', 'inbox', '', 2), folder('2', 'archive'), folder('3', 'spam'), folder('4', 'trash'), folder('9', 'folder', 'Receipts')],

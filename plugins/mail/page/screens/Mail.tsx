@@ -11,7 +11,7 @@ import { SearchOptions } from '../parts/SearchOptions.tsx'
 import type { Answer } from '../parts/MessageCard.tsx'
 import { useTeller, type Teller } from '../shared/act.ts'
 import { Frame } from '../shared/Frame.tsx'
-import { mailPath } from '../shared/paths.ts'
+import { mailPath, setupPath } from '../shared/paths.ts'
 import { placeName } from '../shared/places.ts'
 import { NOTHING } from '../shared/query.ts'
 import type { Act, Conditions, Mail as View, Message } from '../shared/types.ts'
@@ -150,6 +150,13 @@ function Nothing({ view }: { view: View }) {
     )
   }
   if (unread) return <Empty title={t('empty.unread')} icon="check" />
+  if (kind === 'inbox' && view.frame.folders.every((one) => one.total === 0)) {
+    return (
+      <Empty title={t('empty.fresh')} body={t('empty.fresh.body')} icon="inbox">
+        <Button onPress={() => void visit('get', setupPath('import'))}>{t('empty.fresh.do')}</Button>
+      </Empty>
+    )
+  }
   return (
     <Empty title={t(`empty.${kind}`)} body={t(`empty.${kind}.body`)} icon={kind === 'inbox' ? 'inbox' : 'list'}>
       <Text>{''}</Text>

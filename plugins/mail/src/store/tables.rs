@@ -231,6 +231,8 @@ pub struct Absence {
     pub text: String,
     pub start: Option<Timestamp>,
     pub end: Option<Timestamp>,
+    #[serde(default)]
+    pub known: bool,
 }
 
 #[derive(Table)]

@@ -94,7 +94,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | New mail appears without loading | = | `sorting::changed_mail_reloads_open_pages` |
 | 2 | Filters: conditions, actions, for older mail too (6579) | ⬇ no forwarding; they act while a mail is delivered, before anybody sees it | `arriving::a_filter_for_words_works_while_nobody_looks`, `sorting::a_filter_is_applied_to_older_mail`, walk |
 | 3 | Notice of new mail: first tab, all, never (1075549) | = 0.1 s after the mail came | `arriving::new_mail_is_told_once_to_its_owner`, `arriving::a_person_chooses_what_is_told`, walk |
-| 2 | Absence reply (25922) | ⬇ not only to contacts | `sorting::the_absence_reply_is_kept` |
+| 2 | Absence reply (25922) | = with first and last day, once a week to each person, never to a list or a machine; on wish only to people one has written to, where Gmail asks for its contacts | `sorting::the_absence_reply_is_kept`, `office::tests::an_absence_answers_each_person_once…`, `office::tests::an_absence_may_answer_only_people_one_wrote_to` |
 | 1 | Forward all mail (15162918), delegation | – core request 11 | |
 
 ## Everywhere
@@ -105,7 +105,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Phone: swipe to archive | = names what it will do while the finger moves | walk with touch at 375 px |
 | 3 | Phone: the most used commands of a conversation on one line | = | `page: a phone keeps…`, `pictures/conversation-375-light.png` |
 | 3 | Dark | = | pictures of the walk |
-| 3 | Empty, nothing found, gone, failed, loading | = a failed action puts the row back and says so | `page: a refused action…`, `pictures/state-…` |
+| 3 | Empty, new, nothing found, gone, failed, loading | = a person without any mail finds the way to bring it along; a failed action puts the row back and says so | `page: a refused action…`, `page: a new inbox shows…`, `pictures/state-…` |
 | 2 | Two languages | = | `texts.test.ts` |
 
 ## Mail programs

@@ -142,12 +142,12 @@ fn a_blocked_sender_lands_in_spam() {
 #[test]
 fn the_absence_reply_is_kept() {
     let mut post = Post::start();
-    let empty = json!({"enabled": true, "subject": "", "text": " ", "start": null, "end": null});
+    let empty = json!({"enabled": true, "subject": "", "text": " ", "start": null, "end": null, "known": true});
     assert_eq!(
         refused(post.put("/absence", empty)),
         "Write the reply people get."
     );
-    let away = json!({"enabled": true, "subject": "Away", "text": "Back on Monday", "start": null, "end": null});
+    let away = json!({"enabled": true, "subject": "Away", "text": "Back on Monday", "start": null, "end": null, "known": true});
     assert_eq!(post.put("/absence", away), Answer::Done);
     assert_eq!(post.page("/")["frame"]["away"], true);
 }

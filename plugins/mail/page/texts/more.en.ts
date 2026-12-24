@@ -151,6 +151,7 @@ export const settingsEn = {
   'absence.on': 'Send an absence reply',
   'absence.first': 'First day',
   'absence.last': 'Last day',
+  'absence.known': 'Only to people I have written to',
   'absence.once': 'Newsletters and other automatic mail get no reply.',
   categories: 'Kinds of mail',
   'category.primary': 'Primary',

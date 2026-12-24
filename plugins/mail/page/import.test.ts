@@ -7,7 +7,7 @@ import { frame } from './testkit.ts'
 
 const row = (changes: object = {}) => ({ id: 3, name: 'All mail.mbox', state: 'running', size: 900, before: 0, part: 40, last: true, added: 1200, known: 0, broken: 0, made_at: '2026-12-24T08:00:00Z', ...changes })
 const setup = (imports: object[], visit?: (visit: Visit) => object) =>
-  openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame, tab: 'import', filters: [], templates: [], subscriptions: [], imports, absence: { enabled: false, subject: '', text: '', start: null, end: null } })), locale: 'en', visit })
+  openPage({ view: 'Setup', data: JSON.parse(JSON.stringify({ frame, tab: 'import', filters: [], templates: [], subscriptions: [], imports, absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false } })), locale: 'en', visit })
 const settled = () => new Promise((done) => setTimeout(done, 20))
 const mail = (number: number) => `From ${number}@xxx Mon Jan 02 15:04:05 +0000 2023\nSubject: ${number}\n\nFrom here on it rains\n\nFrom the sea\n${'x'.repeat(50)}\n\n`
 

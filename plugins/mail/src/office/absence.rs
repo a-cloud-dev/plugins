@@ -43,7 +43,11 @@ fn is_first(person: &str, address: &str) -> Result<bool> {
 
 pub fn ask(person: &str, sender: &str, envelope: &Envelope) -> Result<()> {
     let sender = sender.to_ascii_lowercase();
-    if envelope.is_automatic || is_machine(&sender) || !is_active(&store::absence(person)?) {
+    let absence = store::absence(person)?;
+    if envelope.is_automatic || is_machine(&sender) || !is_active(&absence) {
+        return Ok(());
+    }
+    if absence.known && !store::has_written(person, &sender)? {
         return Ok(());
     }
     if store::addresses(person)?.contains(&sender) || !is_first(person, &sender)? {

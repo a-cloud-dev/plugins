@@ -131,8 +131,15 @@ test('an empty inbox says so, in German too', async () => {
   expect(page.find('Empty', 'Alles erledigt')).toBeTruthy()
 })
 
+test('a new inbox shows the way to bring mail along', async () => {
+  const folders = frame.folders.map((one) => ({ ...one, total: 0, unread: 0 }))
+  const page = await mail({ frame: { ...frame, folders }, list: { rows: [], next: null } })
+  await page.press(page.find('Button', 'Bring mail along'))
+  expect(page.visits.at(-1)?.path).toBe('/settings?tab=import')
+})
+
 test('a filter needs a condition and an action', async () => {
-  const setup = { frame, tab: 'filters', filters: [], templates: [], imports: [], subscriptions: [], absence: { enabled: false, subject: '', text: '', start: null, end: null } }
+  const setup = { frame, tab: 'filters', filters: [], templates: [], imports: [], subscriptions: [], absence: { enabled: false, subject: '', text: '', start: null, end: null, known: false } }
   const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en' })
   await page.press(page.find('Button', 'New filter'))
   expect(page.find('Button', 'Save').props.disabled).toBe(true)
@@ -151,7 +158,7 @@ test('tabs name their unread mail, and a conversation is moved between them', as
 })
 
 test('the absence stays on when switching it off fails', async () => {
-  const absence = { enabled: true, subject: 'Away', text: 'Back on Monday.', start: null, end: null }
+  const absence = { enabled: true, subject: 'Away', text: 'Back on Monday.', start: null, end: null, known: false }
   const setup = { frame, tab: 'absence', filters: [], templates: [], subscriptions: [], absence }
   const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en', visit: (visit) => (visit.path === '/absence' ? { errors: { call: 'Not now' } } : {}) })
   await page.fire(page.find('Switch'), 'change', false)

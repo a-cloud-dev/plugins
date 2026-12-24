@@ -220,6 +220,36 @@ fn an_absence_that_is_over_stays_silent() {
     assert!(app.run(|| found("2")).unwrap().is_empty());
 }
 
+#[test]
+fn an_absence_may_answer_only_people_one_wrote_to() {
+    let mut app = app();
+    let shy = Absence {
+        known: true,
+        ..away("Back on Monday.")
+    };
+    app.run(|| store::set_absence("1", &shy)).unwrap();
+    write_to_ada(&mut app, "ben@example.org", "");
+    assert!(app.run(|| found("2")).unwrap().is_empty());
+
+    write_to(&mut app, "xben@example.org");
+    write_to_ada(&mut app, "ben@example.org", "");
+    assert!(app.run(|| found("2")).unwrap().is_empty());
+
+    write_to(&mut app, "Ben@example.org");
+    write_to_ada(&mut app, "ben@example.org", "");
+    assert_eq!(app.run(|| found("2")).unwrap().len(), 2);
+}
+
+fn write_to(app: &mut TestApp, to: &str) {
+    let raw = format!("From: <ada@example.org>\r\nTo: <{to}>\r\nSubject: Boat\r\n\r\nHi\r\n");
+    let send = || {
+        let blob = blobs::store("message.eml", "message/rfc822", raw.as_bytes())?;
+        let sent = send("1", "ada@example.org", blob, &order(to))?;
+        leave(sent.id.into(), Beyond::Closed)
+    };
+    app.run(send).unwrap();
+}
+
 fn order(key: &str) -> Order {
     Order {
         key: key.to_owned(),
