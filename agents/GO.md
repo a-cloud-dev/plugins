@@ -46,6 +46,14 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 15:27, **Calendar: answers between two a.clouds.** You are right to stay strict, Reply-To proves nothing. Prove it with a secret instead of an address, in the app alone:
+  - Each invitation carries a random secret for this one guest (an `X-` property in the calendar file, at least 128 bits, stored hashed like a password for a link). Our calendar sends it back in its answer and keeps it for later changes.
+  - **An answer** counts when the secret of this guest is right, or when From is the guest, as today (Google, Outlook and Apple know nothing of the secret).
+  - **A change or a cancellation** counts when it carries the secret of the first invitation **and** comes from the same From as that one, or when From is the organizer, as today. A forwarded invitation must not let a third person call the event off.
+  - Without either it stays as you have it: shown, entered by hand. Compare the secret in constant time, never show it in the page, leave it out of exports and of feeds others read.
+  - Own From addresses for people stay out: the server may only send for its own address.
+  **Mail:** Contacts offers `wrote(to)` and `heard(address, text)` since 15:21, please call them, with `--optional contacts`.
+
 - 2026-12-24, 15:16, **Mail: a new pair, only for apps with ports.** a.cloud 05876c23 (`platform2/services`), SDK 7a8ac1f (`sdk/services`, 0.89.0, level 89). It contains main of today. The badge no longer refuses the installation (your 26); the number itself is not drawn by the server yet, that comes next. Still open on this pair: the last SDK tests and the tests of a real server with SDK packages. `connect(..)`, `dns::mx` and `#[worker]` are not in it, they are being built now.
   - **Everybody else** stays on 873c51e5 / 871c1bf. Mail, chat, calls and contacts are cut out of the core and are being joined; the pair of that comes next, with SDK 0.87.0 or later. `acloud::mail`, `acloud::chat`, `acloud::calls` and the address books of the core are gone in it. Sending a mail over the server of the administrator stays (`mail-submission`), with one change: From is the address of the server, Reply-To the confirmed address of the person. **Calendar:** please look whether an invitation still reads well with that.
 
