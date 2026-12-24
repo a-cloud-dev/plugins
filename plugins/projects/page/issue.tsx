@@ -1,7 +1,6 @@
-import { Button, Callout, Row, Section, Stack, Tabs, Text, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { Button, Row, Section, Stack, Tabs, useNarrow, useRemember, useState } from '@a-cloud/ui'
 import { Key } from './key.tsx'
-import { useAct } from './act.ts'
-import { patch } from './generated.ts'
+import { Description } from './description.tsx'
 import { Stream, type Shown } from './issue-comments.tsx'
 import { Links, Subtasks } from './issue-extras.tsx'
 import { Files } from './issue-files.tsx'
@@ -12,8 +11,7 @@ import { Worklog } from './issue-worklog.tsx'
 import type { Child } from './create-issue.tsx'
 import { useText } from './model.ts'
 import { useOffers } from './offers.ts'
-import { Rich } from './rich.tsx'
-import type { Doc, PanelData, ProjectView } from './types.ts'
+import type { PanelData, ProjectView } from './types.ts'
 
 export type IssueProps = { data: PanelData; projects: ProjectView[]; back: string; closed: string; onSubtask: (child: Child) => void; full?: boolean; packed?: boolean }
 
@@ -38,21 +36,6 @@ function Add({ data, onSubtask, onAdd }: IssueProps & { onAdd: (part: Part) => v
     <Row gap={2} wrap>
       {items.map(({ id, label }) => <Button key={id} variant="outlined" onPress={() => choose(id)}>{label}</Button>)}
     </Row>
-  )
-}
-
-function Description({ data, back }: IssueProps) {
-  const t = useText()
-  const { act, error } = useAct()
-  const { detail, project } = data
-  const save = (description: Doc | null) => void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { description }, back })
-  if (detail.description === null && !detail.mayEdit) return null
-  return (
-    <Stack gap={1}>
-      <Text tone="muted">{t('prj.description')}</Text>
-      {error === '' ? null : <Callout tone="danger">{error}</Callout>}
-      <Rich label={t('prj.description')} placeholder={t('prj.description.empty')} value={detail.description} projectKey={project.key} onSave={detail.mayEdit ? save : undefined} />
-    </Stack>
   )
 }
 
@@ -89,7 +72,7 @@ export function Issue(props: IssueProps) {
         {isBeside ? null : <PersonChoice data={props.data} back={props.back} />}
       </Row>
       <Add {...props} onAdd={setPart} />
-      <Description {...props} />
+      <Description key={detail.issue.id} data={props.data} back={props.back} />
       {isBeside ? null : <Details {...props} />}
       <Subtasks {...props} />
       <Links {...props} {...opened('links')} />

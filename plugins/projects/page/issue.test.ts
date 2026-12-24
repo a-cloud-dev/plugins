@@ -198,3 +198,21 @@ test('on a phone a project says which view is open and its issue shows who has i
   expect(small.find('Section', 'Details').props.actions?.[0]?.label).toContain('Show')
   small.close()
 })
+
+test('a description somebody else saved meanwhile is not overwritten without a question', async () => {
+  const text = (words: string) => ({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: words }] }] })
+  const shown = (words: string) => ({ frame, project, panel: { ...panel, detail: { ...detail, description: text(words) } } })
+  const page = await openPage({ view: 'ProjectIssue', data: shown('First words'), visit: () => ({ data: shown('Quite another thing') }) })
+  const save = (words: string) => page.fire(page.all('RichText').find((node) => node.events.includes('save') && node.props.label === 'Description')!, 'save', text(words))
+  await save('First words')
+  const before = page.visits.length
+  await save('First words and mine')
+  expect(page.visits).toHaveLength(before)
+  await page.press(page.find('Button', 'Keep both'))
+  const kept = [...text('Quite another thing').content, ...text('First words and mine').content]
+  expect(page.visits.at(-1)?.data).toMatchObject({ patch: { description: { content: kept } } })
+  await save('Quite another thing, longer')
+  expect(page.visits.at(-1)?.data).toMatchObject({ patch: { description: text('Quite another thing, longer') } })
+  expect(page.all('Dialog').filter((node) => node.props.title === 'The description was changed meanwhile')).toHaveLength(0)
+  page.close()
+})

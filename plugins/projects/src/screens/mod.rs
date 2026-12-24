@@ -104,6 +104,13 @@ pub struct ProjectIssue {
     pub packed: bool,
 }
 
+#[acloud::view]
+pub struct IssueGone {
+    pub frame: Frame,
+    pub project: ProjectView,
+    pub issue: String,
+}
+
 #[acloud::data]
 pub struct IssueOpen {
     #[serde(default)]
@@ -145,15 +152,23 @@ impl Panel {
 }
 
 fn beside(project: i64, key: &str) -> Result<Option<Panel>> {
-    (!key.is_empty()).then(|| panel(project, key)).transpose()
+    if key.is_empty() {
+        return Ok(None);
+    }
+    match panel(project, key) {
+        Err(error) if error.kind() == acloud::ErrorKind::NotFound => Ok(None),
+        found => found.map(Some),
+    }
 }
 
 fn beside_any(key: &str) -> Result<Option<Panel>> {
     if key.is_empty() {
         return Ok(None);
     }
-    let (_, home) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
-    panel(home.id.get(), key).map(Some)
+    match issue::find_by_key(key)? {
+        Some((_, home)) => beside(home.id.get(), key),
+        None => Ok(None),
+    }
 }
 
 const MOST_FOLLOWED: usize = 20;

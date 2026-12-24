@@ -19,6 +19,21 @@ export const views = {
     people: ['People in this project', 'Personen in diesem Projekt'],
     title: ['About this project', 'Über dieses Projekt'],
   },
+  gone: {
+    title: ['{key} is not here', '{key} gibt es hier nicht'],
+    body: ['It was deleted or moved, or you may not see it.', 'Der Vorgang wurde gelöscht oder verschoben, oder du darfst ihn nicht sehen.'],
+    list: ['All issues of the project', 'Alle Vorgänge des Projekts'],
+  },
+  meanwhile: {
+    title: ['The description was changed meanwhile', 'Die Beschreibung wurde inzwischen geändert'],
+    body: ['Someone saved another text while you were writing. Nothing of yours is saved yet.', 'Jemand hat einen anderen Text gespeichert, während du geschrieben hast. Von deinem ist noch nichts gespeichert.'],
+    mine: ['Your text', 'Dein Text'],
+    theirs: ['The text saved now', 'Der gespeicherte Text'],
+    none: ['Empty', 'Leer'],
+    keepMine: ['Use mine', 'Meinen nehmen'],
+    keepTheirs: ['Use the other', 'Den anderen nehmen'],
+    keepBoth: ['Keep both', 'Beide behalten'],
+  },
   phone: {
     tap: ['Tap an issue to enter its hours.', 'Tippe auf einen Vorgang, um Stunden einzutragen.'],
     views: ['View', 'Ansicht'],

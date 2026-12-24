@@ -14,6 +14,7 @@ import { FillForm } from './fill-form.tsx'
 import { Goals } from './goals.tsx'
 import { Timesheet } from './timesheet.tsx'
 import { Directory } from './directory.tsx'
+import { IssueGone } from './issue-gone.tsx'
 import { ProjectIssue } from './issue-view.tsx'
 import { ProjectIssues } from './issues.tsx'
 import { ProjectReleases } from './releases.tsx'
@@ -25,6 +26,6 @@ import { YourWork } from './work.tsx'
 import { de, en } from './messages/index.ts'
 
 definePlugin({
-  views: { Dashboard, Directory, FillForm, Goals, PlanCalendar, PlanProgram, PlanReleases, PlanTeams, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectCalendar, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, ProjectSummary, Search, Timesheet, YourWork },
+  views: { Dashboard, Directory, FillForm, Goals, IssueGone, PlanCalendar, PlanProgram, PlanReleases, PlanTeams, Plans, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectCalendar, ProjectIssue, ProjectIssues, ProjectReleases, ProjectReports, ProjectRoadmap, ProjectSettings, ProjectSummary, Search, Timesheet, YourWork },
   messages: { en, de },
 })

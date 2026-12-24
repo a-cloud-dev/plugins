@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 165,809 bytes when compressed, of 250 KB, the built plugin 4,698,858. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 219 tests of the server and 117 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 166,547 bytes when compressed, of 250 KB, the built plugin 4,702,573. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 220 tests of the server and 118 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -431,6 +431,14 @@ The fifth walk, as an administrator who sets up a workflow and rules:
 | The roles of the members were cut off to "Mem…" | fixed: a line for each with picture, whole role and remove |
 | No open page heard of the work of others, one had to load it again | fixed: a card moved by somebody else moves on an open board after 0.34 s; a half written comment and the cursor stay |
 
+The sixth walk, as two people at the same board and the same issue, `page/issue.test.ts`, `tests/screens.rs`:
+
+| Seen | State |
+| --- | --- |
+| Whoever saved a description last silently overwrote the text of the other | fixed: a question shows both texts and offers mine, the other or both, `39-written-at-once` |
+| An issue deleted by somebody else took the whole board with it: "We could not find that page" | fixed: the panel closes, the board stays; the page of the issue says so inside the project |
+| A dialog half filled in, a comment half written, rows ticked in the backlog | stay as they are when others change something |
+
 Only the first twenty open projects are followed on "Your work", the dashboard and the plan; the page takes no more. The search is not followed, so that its rows stay in place.
 
 ## What each role can do, tried on the real server
@@ -447,6 +455,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A sixth walk, as two people who work on the same board and the same issue at the same time.
+1. A seventh walk, as a team that moves over from Jira with an export of its issues.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

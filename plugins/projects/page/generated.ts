@@ -97,6 +97,7 @@ export type NewWorklog = { issue_id: number; user_id: string; minutes: number; w
 export type Directory = { frame: Frame; found: Array<unknown>; forms: Array<Offered>; q: string; archived: boolean }
 export type FillForm = { frame: Frame; form: unknown; sent: boolean }
 export type Goals = { frame: Frame; goals: Array<unknown>; closed: boolean; detail: GoalDetail | null; people: Array<Person> }
+export type IssueGone = { frame: Frame; project: unknown; issue: string }
 export type PlanCalendar = { frame: Frame; projects: Array<number>; asked: string; plans: Array<unknown>; config: Looks; calendar: unknown; panel: Panel | null }
 export type PlanProgram = { frame: Frame; projects: Array<number>; asked: string; plans: Array<unknown>; config: Looks; program: Program; panel: Panel | null }
 export type PlanReleases = { frame: Frame; projects: Array<number>; asked: string; plans: Array<unknown>; releases: Array<unknown> }

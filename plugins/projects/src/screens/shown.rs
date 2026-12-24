@@ -14,7 +14,7 @@ use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
 use crate::screens::{
-    CreateOptions, Panel, beside, beside_any, followed, followed_open, frame, panel, with_files,
+    CreateOptions, IssueGone, Panel, beside, beside_any, followed, followed_open, frame, with_files,
 };
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue};
 use crate::search;
@@ -208,12 +208,22 @@ fn moved(key: &str, to: &str) -> Result<Answer> {
     Ok(redirect(signals::path(to, found.0.number)))
 }
 
+fn gone(id: i64, key: &str) -> Result<Answer> {
+    show(&IssueGone {
+        frame: frame()?,
+        project: directory::view(id)?,
+        issue: key.chars().take(20).collect(),
+    })
+}
+
 pub fn show_issue(project: &str, key: &str, pack: bool) -> Result<Answer> {
     let id = resolve(project)?;
     if let Some((_, now)) = issue::find_by_key(key)?.filter(|(_, now)| now.id.get() != id) {
         return moved(key, &now.key);
     }
-    let open = panel(id, key)?;
+    let Some(open) = beside(id, key)? else {
+        return gone(id, key);
+    };
     let issue = open.detail.issue.id;
     let screen = show(&ProjectIssue {
         frame: frame()?,

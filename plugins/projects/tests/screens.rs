@@ -195,3 +195,22 @@ fn every_screen_of_a_project_hears_of_its_changes() {
         assert_eq!(heard(over), 2, "{over}");
     }
 }
+
+#[test]
+fn an_issue_that_is_gone_leaves_the_page_around_it() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.issue("WEB", "Boat");
+    for around in ["/WEB/board", "/WEB/backlog", "/WEB/calendar", "/", "/plan"] {
+        let (_, props) = open(&mut w, &format!("{around}?issue=WEB-9"));
+        assert!(props["panel"].is_null(), "{around}");
+    }
+    let (name, props) = open(&mut w, "/WEB/issues/WEB-9");
+    assert_eq!(
+        (name.as_str(), &props["issue"]),
+        ("IssueGone", &json!("WEB-9"))
+    );
+    w.act(BEN);
+    let answer = w.app.visit(Method::Get, "/WEB/issues/WEB-9", &json!({}));
+    assert_eq!(answer, Answer::NotFound);
+}
