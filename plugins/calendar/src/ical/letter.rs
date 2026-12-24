@@ -4,6 +4,7 @@ use super::address::{key_of, plain};
 use super::feed::calendar_node;
 use super::finish::finish;
 use super::incoming::origin_sequence;
+use super::note::{self, NOTE};
 use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
 use super::time::{When, local_of};
 use super::tree::{Item, Node, Prop};
@@ -63,6 +64,7 @@ pub struct Summary {
     pub text: String,
     pub guests: Vec<String>,
     pub repeats: bool,
+    pub note: String,
 }
 
 fn is_mailed(prop: &Prop) -> bool {
@@ -93,7 +95,8 @@ fn told(node: &Node) -> Node {
             prop.clone()
                 .without_param("SCHEDULE-STATUS")
                 .without_param("SCHEDULE-AGENT")
-                .without_param("X-ACLOUD-NOT-NOTIFIED"),
+                .without_param("X-ACLOUD-NOT-NOTIFIED")
+                .without_param(NOTE),
         );
     }
     told
@@ -184,7 +187,7 @@ pub fn letters(before: Option<&Node>, after: Option<&Node>) -> Vec<Letter> {
     all
 }
 
-pub fn reply(root: &Node, mine: &[String], from: &str, status: &str) -> Letter {
+pub fn reply(root: &Node, mine: &[String], from: &str, (status, note): (&str, &str)) -> Letter {
     let answered = |node: &Node| {
         let own = node
             .all("ATTENDEE")
@@ -197,7 +200,14 @@ pub fn reply(root: &Node, mine: &[String], from: &str, status: &str) -> Letter {
             answer.replace(Prop::new("SEQUENCE", &[], &sequence.to_string()));
         }
         answer.remove("ATTENDEE");
-        answer.push(own.without_param("RSVP").without_param("SCHEDULE-STATUS"));
+        if !note.is_empty() {
+            answer.push(note::comment(note));
+        }
+        answer.push(
+            own.without_param("RSVP")
+                .without_param("SCHEDULE-STATUS")
+                .without_param(NOTE),
+        );
         answer.push(
             node.get("ORGANIZER")?
                 .clone()
@@ -267,6 +277,7 @@ impl Letter {
             text: fields.description,
             guests: fields.participants.values().map(named).collect(),
             repeats: scope::is_recurring(first),
+            note: first.text("COMMENT").unwrap_or_default(),
         })
     }
 

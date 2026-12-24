@@ -49,7 +49,7 @@ The calendar of a.cloud in the browser: day, four days, week, month, year and ag
 
 A guest with a mail address gets an email with an `invite.ics` from the default mailbox of the organizer: when invited, when the time, place, title or text changes, and when it is called off or they are taken off the list. Reminders, colours and other guests are no reason to write. Whoever is invited to one date of a series hears only of that date. The email waits 30 seconds, and Undo calls it back in that time.
 
-Answers are read from the mail of the organizer while the calendar is open, or on the next opening. An answer counts only when it comes from the address of the guest, and only for the time it was given for. Mail in the spam folder is not read.
+Answers are read from the mail of the organizer while the calendar is open, or on the next opening. A note with an answer goes along as `COMMENT` and stands beside the guest; other guests do not get it. An answer counts only when it comes from the address of the guest, and only for the time it was given for. Mail in the spam folder is not read.
 
 An invitation from outside never comes into the calendar by itself. Once a person has answered it, later mails of the same organizer change it or call it off; what the person has set, such as reminders and colour, stays. The address of a sender can be forged, so such a mail can only touch an event of that organizer the person has answered, and never one they organize themselves.
 

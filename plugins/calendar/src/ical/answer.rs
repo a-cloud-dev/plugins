@@ -1,13 +1,13 @@
 use acloud::{Result, Timestamp};
 
 use super::address::{key_of, plain};
-use super::model::{EventPatch, ParticipationStatus, Scope};
+use super::model::{EventPatch, Participant, ParticipationStatus, Scope};
 use super::read::{events, exdate_keys, key_of as date_key, master, participants, start_of};
 use super::scope::{self, Edit};
 use super::series::{matching_key, occurrences_before};
 use super::time::When;
-use super::tree::{Node, parse};
-use super::{clock, finish};
+use super::tree::{Node, Prop, parse};
+use super::{clock, finish, note};
 
 const ANSWERS: [(&str, ParticipationStatus); 3] = [
     ("ACCEPTED", ParticipationStatus::Accepted),
@@ -23,6 +23,7 @@ pub struct Answer {
     start: Option<When>,
     sequence: i64,
     status: ParticipationStatus,
+    note: String,
 }
 
 fn when(node: &Node, name: &str) -> Option<When> {
@@ -40,6 +41,7 @@ fn answer(node: &Node) -> Option<Answer> {
         start: when(node, "DTSTART"),
         sequence: scope::sequence(node),
         status,
+        note: note::told(node, guest),
     })
 }
 
@@ -75,6 +77,10 @@ impl Answer {
         plain(&self.guest).eq_ignore_ascii_case(sender.trim())
     }
 
+    fn is_theirs(&self, prop: &Prop) -> bool {
+        key_of(&prop.value).as_ref() == Some(&self.guest)
+    }
+
     fn is_about(&self, start: &When, sequence: i64) -> bool {
         match &self.start {
             Some(answered) => {
@@ -96,8 +102,7 @@ impl Answer {
         let mut is_new = false;
         for node in root.nodes_mut().filter(|node| node.name == "VEVENT") {
             node.map_props(|prop| {
-                let is_theirs =
-                    prop.name == "ATTENDEE" && key_of(&prop.value).as_ref() == Some(&self.guest);
+                let is_theirs = prop.name == "ATTENDEE" && self.is_theirs(prop);
                 if !is_theirs || prop.param("PARTSTAT") == Some(name) {
                     return None;
                 }
@@ -108,6 +113,7 @@ impl Answer {
                         .without_param("RSVP"),
                 )
             });
+            is_new |= note::write(node, |prop| self.is_theirs(prop), &self.note);
         }
         Ok(is_new.then_some(root))
     }
@@ -125,10 +131,12 @@ impl Answer {
         };
         let mut people = participants(own.unwrap_or(head));
         let guest = plain(&self.guest);
-        let is_new = |status: ParticipationStatus| status != self.status;
+        let is_new = |known: &Participant| {
+            known.participation_status != self.status || known.note != self.note
+        };
         let Some(person) = people
             .get_mut(&guest)
-            .filter(|person| is_new(person.participation_status))
+            .filter(|person| is_new(person))
             .filter(|_| self.is_about(&start, scope::sequence(head)))
         else {
             return Ok(None);
@@ -144,7 +152,12 @@ impl Answer {
             patch: &patch,
             rules: None,
         };
-        Ok(scope::apply(root, &edit, "", clock(now))?.head)
+        let mut head = scope::apply(root, &edit, "", clock(now))?.head;
+        let own = head.iter_mut().flat_map(|root| root.nodes_mut());
+        for node in own.filter(|node| matching_key(node, &key, zone.as_deref())) {
+            note::write(node, |prop| self.is_theirs(prop), &self.note);
+        }
+        Ok(head)
     }
 
     pub fn applied(&self, data: &str, sender: &str, now: Timestamp) -> Result<Option<String>> {

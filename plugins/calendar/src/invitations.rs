@@ -68,7 +68,12 @@ fn body(summary: &Summary) -> String {
     };
     let head = [&summary.title, &summary.time, repeats, &summary.place];
     let head: Vec<&str> = head.into_iter().filter(|line| !line.is_empty()).collect();
-    let parts = [head.join("\n"), summary.text.clone(), guests];
+    let parts = [
+        summary.note.clone(),
+        head.join("\n"),
+        summary.text.clone(),
+        guests,
+    ];
     let parts: Vec<String> = parts.into_iter().filter(|part| !part.is_empty()).collect();
     parts.join("\n\n")
 }
@@ -126,7 +131,7 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
     };
     if let Some(said) = ical::said(data, &guest)?.filter(|_| !is_mine) {
         return if after.is_none() && said != DECLINED {
-            replied(data, DECLINED)
+            replied(data, DECLINED, "")
         } else {
             Ok(Told::default())
         };
@@ -154,7 +159,7 @@ pub fn called_back(mails: &[String]) -> bool {
     !mails.is_empty() && gone == mails.len()
 }
 
-fn replied(data: &str, status: &str) -> Result<Told> {
+fn replied(data: &str, status: &str, note: &str) -> Result<Told> {
     let all = mine()?;
     let own = Mine {
         address: "",
@@ -167,13 +172,13 @@ fn replied(data: &str, status: &str) -> Result<Told> {
             mails: Vec::new(),
         });
     };
-    let letter = ical::reply(data, &all, &from.address, status)?;
+    let letter = ical::reply(data, &all, &from.address, (status, note))?;
     if letter.to.is_empty() {
         return Ok(Told::default());
     }
     Ok(posted(&letter, Some(&from)))
 }
 
-pub fn reply(data: &str, status: &str) -> Told {
-    unless_broken(replied(data, status))
+pub fn reply(data: &str, status: &str, note: &str) -> Told {
+    unless_broken(replied(data, status, note))
 }

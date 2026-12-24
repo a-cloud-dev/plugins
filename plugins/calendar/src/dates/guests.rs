@@ -64,6 +64,7 @@ fn person(name: &str, address: &str, role: ParticipantRole) -> (String, Particip
         roles: vec![role],
         participation_status: status,
         kind: ParticipantKind::Individual,
+        note: String::new(),
     };
     (email.to_lowercase(), person)
 }

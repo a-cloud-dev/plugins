@@ -6,6 +6,7 @@ use super::model::{
     LinkKind, Participant, ParticipantKind, ParticipantRole, ParticipationStatus, Privacy,
     RecurrenceOverride, RecurrenceRule,
 };
+use super::note;
 use super::rrule;
 use super::time::{When, format_duration, format_local, local_of, parse_duration};
 use super::tree::{Node, Prop, unescape};
@@ -89,6 +90,7 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
             Some("ROOM") => ParticipantKind::Location,
             _ => ParticipantKind::Individual,
         },
+        note: note::of(prop),
     }
 }
 

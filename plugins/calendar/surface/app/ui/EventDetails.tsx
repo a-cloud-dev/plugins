@@ -18,12 +18,15 @@ function Guest({ participant }: { participant: Participant }) {
   const { t } = useEnv()
   const notes = [participant.roles.includes('owner') ? t('cal.organizer') : '', participant.roles.includes('optional') ? t('cal.guests.optional') : ''].filter(Boolean)
   return (
-    <li className="flex justify-between gap-2">
+    <li>
+      <div className="flex justify-between gap-2">
       <span className="truncate" title={participant.email}>
         {participant.name || participant.email}
         {notes.length > 0 ? ` (${notes.join(', ')})` : ''}
       </span>
       <span className="shrink-0 text-muted-foreground">{t(`cal.status.${participant.participationStatus}`)}</span>
+      </div>
+      {participant.note ? <p className="text-xs break-words text-muted-foreground">{participant.note}</p> : null}
     </li>
   )
 }

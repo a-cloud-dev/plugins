@@ -101,6 +101,8 @@ pub struct Participant {
     pub roles: Vec<ParticipantRole>,
     pub participation_status: ParticipationStatus,
     pub kind: ParticipantKind,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

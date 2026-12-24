@@ -148,11 +148,11 @@ export function createActions(ctx: Context) {
     dispatch({ type: 'popover', value: null })
   }
 
-  const rsvp = (occurrence: Occurrence, status: ParticipationStatus) => {
+  const rsvp = (occurrence: Occurrence, status: ParticipationStatus, note = '') => {
     const participants = Object.fromEntries(
-      Object.entries(occurrence.source.participants).map(([key, participant]) => [key, isMe(env.myAddresses, participant.email) ? { ...participant, participationStatus: status } : participant]),
+      Object.entries(occurrence.source.participants).map(([key, participant]) => [key, isMe(env.myAddresses, participant.email) ? { ...participant, participationStatus: status, note } : participant]),
     )
-    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, status })
+    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, status, note })
   }
 
   const duplicate = (occurrence: Occurrence, calendarId: string) => dispatch({ type: 'editor', value: copyOf(occurrence, zone, calendarId, env.myAddresses) })
