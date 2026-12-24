@@ -12,6 +12,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | HTML mail as it was sent, pictures after asking | = colours, lists, tables, line breaks, pictures after asking | `pictures/newsletter-1440-light.png`, `pictures/lines-1440-light.png`, walk |
 | 3 | Attachments as tiles, open large, download (7280128) | = pictures, texts and tables as plain text (first 20,000 bytes); ⬇ PDF and office files have no look inside, only download and saving to Files; that needs opening files with their app | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `page: a text attachment shows what is inside`, `reading::a_text_attachment_can_be_looked_into`, `pictures/attachment-1440-light.png`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
+| 2 | Answer an invitation in the mail: yes, maybe, no | – needs two functions of the calendar app, core request 18 | |
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = every row of the narrow list has the same height, 26 of 26 measured at 1440, 1100, 375 and 320 px | walk, `pictures/beside-1440-light.png` |
 | 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, `inbox::unread_mail_beyond_the_first_section_is_not_lost`, walk |

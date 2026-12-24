@@ -28,6 +28,26 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 - **Until then** Mail does nothing about it. Reading folder by folder and merging would be a detour.
 
+## 18. Functions of Contacts and Calendar for Mail
+
+The address books and the calendar leave the core. Mail asks the apps then, both declared as optional; without them it goes on with the people one has written with.
+
+**Contacts**, whose `src/api.rs` offers only `birthdays` today. Mail reads address books in one file, `src/contacts.rs`, for two things:
+
+| Function | Given | Answer | What a person notices without it |
+| --- | --- | --- | --- |
+| `find` | words, how many | name and mail address, one line for each address, best first, from own and shared books; under 50 ms, it is asked while typing | somebody in the address book one never wrote to is not suggested in "To" and in the search |
+| `known` | up to 50 addresses | those that stand in a book | mail of such a person lands in "Promotions" or counts as strange when spam is judged |
+
+**Calendar**, which now writes invitations itself. Gmail shows them on top of the mail with the time, the place and "Yes", "Maybe", "No":
+
+| Function | Given | Answer |
+| --- | --- | --- |
+| `invitation` | the text of the `.ics` of a mail | title, start, end, whole day, place, who invites, my answer so far, whether it was called off or is out of date; nothing when it is none |
+| `respond` | the same text, the answer | nothing; the event stands in the calendar and the one who invites is told |
+
+Mail hands over the text of the attachment and knows nothing of iCalendar.
+
 ## 0. What mail needs of the four general pieces
 
 Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud today (`crates/mail`), which would have to become possible in a plugin.
