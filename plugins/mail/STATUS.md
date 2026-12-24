@@ -2,7 +2,7 @@
 
 **Leaves the core:** step 4 stands, 25, 587, 465, 143 and 993 answer from the app, walked with real mail clients (20 MB both ways, IDLE at once). `acloud::mail` is called nowhere. The mail part of the core can go; sending to other servers is still missing (20). Pair of 15:16: a.cloud 05876c23 / SDK 7a8ac1f, the badge works.
 
-**Now:** Contacts hears whom one writes to and what known people write (15:27), walked with Contacts 8de916f9. Sending to other servers is written against small traits of my own (`src/abroad`, `src/office/errands.rs`): MX in order, encryption, dots, retries for five days, a returned letter in plain words, 2,000 people a day. It opens with one constant once `connect` and `dns::mx` are there. **Next:** DKIM for what leaves, then the open lines of the score card.
+**Now:** Contacts hears whom one writes to and what known people write (15:27), walked with Contacts 8de916f9. An invitation is answered with `respond_to` of Calendar bb0bc5af, tested, not walked: `/remote.php/dav/…` is still held by the core of this pair and Calendar cannot be installed on it. Sending to other servers is written against small traits of my own (`src/abroad`, `src/office/errands.rs`): MX in order, encryption, dots, retries for five days, a returned letter in plain words, 2,000 people a day. It opens with one constant once `connect` and `dns::mx` are there. **Next:** DKIM for what leaves, then the open lines of the score card.
 
 **Set the domain** in the settings of the app (`domains`, example `example.org`); everybody gets an address of their name at the first visit. Install Contacts and Calendar first, then Mail (request 29).
 

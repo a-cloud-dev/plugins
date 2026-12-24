@@ -152,6 +152,7 @@ pub fn respond(message: &str, index: u32, answer: &str) -> Result<Invitation> {
         _ => return Err(Error::invalid("the answer is yes, maybe or no")),
     };
     let text = text(message, index)?;
-    calendar::respond(&text, reply)?;
+    let sender = mailbox::letter(message)?.from.address;
+    calendar::respond_to(&text, &sender, reply)?;
     asked(&text)
 }

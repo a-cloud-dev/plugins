@@ -4,13 +4,15 @@
 mod raw {
     acloud::wit_bindgen::generate!({
         path: "deps/calendar.wit",
-        world: "plugin:calendar/use-calendar@1.1.0",
+        world: "plugin:calendar/use-calendar@1.3.0",
         runtime_path: "acloud::wit_bindgen::rt",
         generate_all,
     });
 }
 
-pub use raw::plugin::calendar::api::{Attendee, Dated, Invited, Planned, Repeat, Reply};
+pub use raw::plugin::calendar::api::{
+    Attendee, Changes, Dated, Invited, Planned, Repeat, Reply, Span, Standing,
+};
 
 #[track_caller]
 pub fn calendars() -> acloud::Result<Vec<String>> {
@@ -50,6 +52,30 @@ pub fn plan(app: &str, wanted: &Planned) -> acloud::Result<()> {
 }
 
 #[track_caller]
+pub fn meeting(app: &str, key: &str) -> acloud::Result<Option<Standing>> {
+    let stand_in = acloud::peer::stand_in("calendar::meeting", || (app.to_owned(), key.to_owned()));
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::meeting", || {
+        raw::plugin::calendar::api::meeting(app, key).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn change(app: &str, key: &str, wanted: &Changes) -> acloud::Result<bool> {
+    let stand_in = acloud::peer::stand_in("calendar::change", || {
+        (app.to_owned(), key.to_owned(), wanted.to_owned())
+    });
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::change", || {
+        raw::plugin::calendar::api::change(app, key, wanted).map_err(failed)
+    })
+}
+
+#[track_caller]
 pub fn cancel(app: &str, key: &str) -> acloud::Result<bool> {
     let stand_in = acloud::peer::stand_in("calendar::cancel", || (app.to_owned(), key.to_owned()));
     if let Some(answer) = stand_in {
@@ -80,6 +106,19 @@ pub fn respond(text: &str, answer: Reply) -> acloud::Result<()> {
     }
     acloud::peer::call("calendar::respond", || {
         raw::plugin::calendar::api::respond(text, answer).map_err(failed)
+    })
+}
+
+#[track_caller]
+pub fn respond_to(text: &str, sender: &str, answer: Reply) -> acloud::Result<()> {
+    let stand_in = acloud::peer::stand_in("calendar::respond_to", || {
+        (text.to_owned(), sender.to_owned(), answer.to_owned())
+    });
+    if let Some(answer) = stand_in {
+        return answer;
+    }
+    acloud::peer::call("calendar::respond_to", || {
+        raw::plugin::calendar::api::respond_to(text, sender, answer).map_err(failed)
     })
 }
 

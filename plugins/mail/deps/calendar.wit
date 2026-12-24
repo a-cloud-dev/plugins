@@ -1,4 +1,4 @@
-package plugin:calendar@1.1.0;
+package plugin:calendar@1.3.0;
 
 interface api {
   variant failure {
@@ -28,6 +28,12 @@ interface api {
     busy-only: bool,
   }
 
+  record span {
+    start: string,
+    end: string,
+    time-zone: string,
+  }
+
   enum repeat {
     never,
     daily,
@@ -46,6 +52,22 @@ interface api {
     end: string,
     repeat: repeat,
     guests: list<string>,
+  }
+
+  record standing {
+    now: planned,
+    own-rhythm: bool,
+    whole-day: bool,
+    others: list<attendee>,
+  }
+
+  record changes {
+    title: option<string>,
+    text: option<string>,
+    place: option<string>,
+    when: option<span>,
+    repeat: option<repeat>,
+    guests: option<list<string>>,
   }
 
   enum reply {
@@ -75,11 +97,17 @@ interface api {
 
   plan: func(app: string, wanted: planned) -> result<_, failure>;
 
+  meeting: func(app: string, key: string) -> result<option<standing>, failure>;
+
+  change: func(app: string, key: string, wanted: changes) -> result<bool, failure>;
+
   cancel: func(app: string, key: string) -> result<bool, failure>;
 
   invitation: func(text: string) -> result<option<invited>, failure>;
 
   respond: func(text: string, answer: reply) -> result<_, failure>;
+
+  respond-to: func(text: string, sender: string, answer: reply) -> result<_, failure>;
 }
 world use-calendar {
   import api;

@@ -78,9 +78,10 @@ fn an_invitation_is_read_and_answered_by_the_calendar_app() {
         Ok(Some(invited(*seen.borrow())))
     });
     held.peer(
-        "calendar::respond",
-        move |(text, answer): (String, Reply)| {
+        "calendar::respond_to",
+        move |(text, sender, answer): (String, String, Reply)| {
             assert_eq!(text.as_bytes(), FILE);
+            assert_eq!(sender, "lena@example.com");
             heard.replace(Some(answer));
             Ok(())
         },
