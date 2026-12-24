@@ -189,6 +189,8 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | Guests from outside get no invitation | needs the core |
 | No tasks beside the events | not planned |
 
+A series was walked too (**B**): one, the following or all of its events moved, renamed, deleted, copied and taken back. Found there and repaired: "every 1 days".
+
 Found later on the same day and repaired: a calendar can be shown alone, and all of them again with one click (**B**); an event with the address of a call had only the bare address, now it has "Join" (**B**). In the month a click on the number of a day or on "3 more" opened a new event, because the grid took every press for itself; now the number opens the day, and "3 more" lists the events of that day in place, from where each opens its card (**B**). `E` and `Delete` took the event selected before, not the one with the focus; now the focus goes first, also in the schedule (**B**).
 
 ## The largest gaps

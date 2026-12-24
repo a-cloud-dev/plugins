@@ -21,11 +21,12 @@ function NumberBox({ label, value, most, onChange }: { label: string; value: num
 function Every({ rule, date, onChange }: Props) {
   const { t } = useEnv()
   const unit = REPEAT_UNITS.find((candidate) => candidate === rule.frequency) ?? 'weekly'
+  const labelOf = (value: RepeatUnit) => t((rule.interval ?? 1) === 1 ? `cal.repeat.unit.${value}.one` : `cal.repeat.unit.${value}`)
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span>{t('cal.repeat.every')}</span>
       <NumberBox label={t('cal.repeat.interval')} value={rule.interval ?? 1} most={LONGEST_INTERVAL} onChange={(interval) => onChange({ ...rule, interval })} />
-      <div className="w-32"><Select field width={128} label={t('cal.repeat.unit')} value={unit} options={REPEAT_UNITS.map((value) => ({ value, label: t(`cal.repeat.unit.${value}`) }))} onChange={(next: RepeatUnit) => onChange(withUnit(rule, next, date))} /></div>
+      <div className="w-32"><Select field width={128} label={t('cal.repeat.unit')} value={unit} options={REPEAT_UNITS.map((value) => ({ value, label: labelOf(value) }))} onChange={(next: RepeatUnit) => onChange(withUnit(rule, next, date))} /></div>
     </div>
   )
 }

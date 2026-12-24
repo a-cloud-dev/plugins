@@ -12,10 +12,10 @@ type RowProps = { value: number; allDay: boolean; onChange: (minutes: number) =>
 const TIMED = [0, 5, 10, 15, 30, 60, 120, 1440, 2880, 10080]
 const WHOLE_DAY = [-540, 900, 2340, 9540]
 const UNITS = [
-  ['1', 'cal.repeat.unit.minutes'],
-  ['60', 'cal.repeat.unit.hours'],
-  ['1440', 'cal.repeat.unit.days'],
-  ['10080', 'cal.repeat.unit.weeks'],
+  ['1', 'cal.repeat.unit.minutes', 'cal.repeat.unit.minutes.one'],
+  ['60', 'cal.repeat.unit.hours', 'cal.repeat.unit.hours.one'],
+  ['1440', 'cal.repeat.unit.days', 'cal.repeat.unit.days.one'],
+  ['10080', 'cal.repeat.unit.weeks', 'cal.repeat.unit.weeks.one'],
 ] as const
 const LONGEST = 40_320
 const CUSTOM = 'custom'
@@ -28,7 +28,7 @@ function CustomTimed({ value, onChange }: Pick<RowProps, 'value' | 'onChange'>) 
   return (
     <div className="flex items-center gap-1">
       <InlineInput label={t('cal.reminder.amount')} width={56} value={String(Math.round(value / size))} onChange={(event) => onChange(amountOf(event.target.value, LONGEST / size) * size)} />
-      <Select field label={t('cal.repeat.unit')} width={120} value={String(size)} options={UNITS.map(([unit, label]) => ({ value: unit, label: t(label) }))} onChange={(unit) => { setSize(Number(unit)); onChange(Math.min(LONGEST, Math.round(value / size) * Number(unit))) }} />
+      <Select field label={t('cal.repeat.unit')} width={120} value={String(size)} options={UNITS.map(([unit, many, one]) => ({ value: unit, label: t(value === size ? one : many) }))} onChange={(unit) => { setSize(Number(unit)); onChange(Math.min(LONGEST, Math.round(value / size) * Number(unit))) }} />
     </div>
   )
 }
