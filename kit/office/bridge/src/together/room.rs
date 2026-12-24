@@ -6,7 +6,7 @@ use super::{Clash, Shared};
 
 pub trait Held<S: Shared> {
     fn document(&self) -> S::Doc;
-    fn put(&mut self, document: S::Doc, from: &S::Doc);
+    fn put(&mut self, document: S::Doc, sides: [&S::Doc; 3]);
     fn steps(&self) -> u64;
     fn undo(&mut self) -> bool;
     fn redo(&mut self) -> bool;
@@ -107,7 +107,7 @@ impl<S: Shared> Room<S> {
         self.ends
             .entry(held.steps())
             .or_insert_with(|| self.last.take().unwrap_or_else(|| now.clone()));
-        held.put(merged, &now);
+        held.put(merged, [base, &after, &now]);
         self.agreed = after;
         Ok(())
     }
@@ -158,8 +158,8 @@ impl<S: Shared> Room<S> {
         let before = self.as_agreed(step, raw.clone());
         let end = self.ends.remove(&step).or_else(|| self.last.take());
         let end = end.unwrap_or_else(|| now.clone());
-        let after = S::merge(&end, &before, &now).unwrap_or(now);
-        held.put(after, &raw);
+        let after = S::merge(&end, &before, &now).unwrap_or_else(|_| now.clone());
+        held.put(after, [&end, &now, &raw]);
         self.last = Some(before.clone());
         self.undone.push(Undone { before, after: end });
         true
@@ -172,8 +172,8 @@ impl<S: Shared> Room<S> {
         }
         let raw = held.document();
         if let Some(Undone { before, after }) = self.undone.pop() {
-            let merged = S::merge(&before, &after, &now).unwrap_or(now);
-            held.put(merged, &raw);
+            let merged = S::merge(&before, &after, &now).unwrap_or_else(|_| now.clone());
+            held.put(merged, [&before, &now, &raw]);
         }
         self.last = None;
         true

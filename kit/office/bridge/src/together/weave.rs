@@ -23,32 +23,75 @@ pub enum Woven<'a, T> {
     Kept([&'a T; 3]),
 }
 
-pub fn woven<'a, T>(
+fn walked<'a, T>(
     [base, theirs, mine]: [&'a [T]; 3],
     same: impl Fn(&T, &T) -> bool,
-    apart: impl Fn(&T) -> bool,
-    mut take: impl FnMut(Woven<'a, T>),
+    [them, me]: [Vec<Cut>; 2],
+    mut take: impl FnMut(Woven<'a, T>, Option<usize>),
 ) {
-    let them = cuts_at_edges(base, theirs, &same, &apart);
-    let me = cuts_at_edges(base, mine, &same, &apart);
     let (of_them, of_me) = (kept(base.len(), &them), kept(base.len(), &me));
     for (at, one) in base.iter().map(Some).chain([None]).enumerate() {
         let put = |cuts: &[Cut]| {
             let cut = cuts.iter().find(|cut| cut.old.start == at);
             cut.map_or(0..0, |cut| cut.new.clone())
         };
-        let (added, own) = (&theirs[put(&them)], &mine[put(&me)]);
-        let alike = added.len() == own.len() && added.iter().zip(own).all(|(a, b)| same(a, b));
-        let own = if alike { &[] } else { own };
-        added
-            .iter()
-            .chain(own)
-            .for_each(|new| take(Woven::Added(new)));
+        let (added, own) = (put(&them), put(&me));
+        let pairs = theirs[added.clone()].iter().zip(&mine[own.clone()]);
+        let alike = added.len() == own.len() && pairs.into_iter().all(|(a, b)| same(a, b));
+        for (step, new) in theirs[added].iter().enumerate() {
+            take(Woven::Added(new), alike.then_some(own.start + step));
+        }
+        for place in own.filter(|_| !alike) {
+            take(Woven::Added(&mine[place]), Some(place));
+        }
         let held = |of: &[Option<usize>]| of.get(at).copied().flatten();
         if let (Some(one), Some(a), Some(b)) = (one, held(&of_them), held(&of_me)) {
-            take(Woven::Kept([one, &theirs[a], &mine[b]]));
+            take(Woven::Kept([one, &theirs[a], &mine[b]]), Some(b));
         }
     }
+}
+
+pub fn woven<'a, T>(
+    all: [&'a [T]; 3],
+    same: impl Fn(&T, &T) -> bool,
+    apart: impl Fn(&T) -> bool,
+    mut take: impl FnMut(Woven<'a, T>),
+) {
+    let found = [all[1], all[2]].map(|new| cuts_at_edges(all[0], new, &same, &apart));
+    walked(all, same, found, |step, _| take(step));
+}
+
+pub fn lined<T>(old: &[T], new: &[T], same: impl Fn(&T, &T) -> bool) -> Vec<Cut> {
+    if old.len() == new.len() {
+        return Vec::new();
+    }
+    cuts(old, new, same)
+}
+
+pub fn woven_lines<'a, T>(
+    all: [&'a [T]; 3],
+    same: impl Fn(&T, &T) -> bool,
+    mut take: impl FnMut(Woven<'a, T>),
+) {
+    let found = [all[1], all[2]].map(|new| lined(all[0], new, &same));
+    walked(all, same, found, |step, _| take(step));
+}
+
+pub fn landed<T>(
+    all: [&[T]; 3],
+    same: impl Fn(&T, &T) -> bool,
+    apart: impl Fn(&T) -> bool,
+    at: usize,
+) -> usize {
+    let steps = [all[1], all[2]].map(|new| cuts_at_edges(all[0], new, &same, &apart));
+    let (mut passed, mut found) = (0, None);
+    walked(all, same, steps, |_, own| {
+        if found.is_none() && own.is_some_and(|own| own >= at) {
+            found = Some(passed);
+        }
+        passed += 1;
+    });
+    found.unwrap_or(passed)
 }
 
 fn meet(a: &Range<usize>, b: &Range<usize>) -> bool {
@@ -190,4 +233,26 @@ pub fn merged<T: Clone>(
         }
     }
     out
+}
+
+pub fn stretch_of<T>(
+    [base, theirs, mine]: [&[T]; 3],
+    same: impl Fn(&T, &T) -> bool,
+    many: impl Fn([&[T]; 3]) -> usize,
+    at: usize,
+) -> Option<(Stretch, usize)> {
+    let them = cuts(base, theirs, &same);
+    let me = cuts(base, mine, &same);
+    let mut before = 0;
+    for part in stretches(base.len(), &them, &me) {
+        if part.mine.contains(&at) {
+            return Some((part, before));
+        }
+        before += match part.by {
+            By::Nobody | By::Me => part.mine.len(),
+            By::Them => part.theirs.len(),
+            By::Both => many([&base[part.base], &theirs[part.theirs], &mine[part.mine]]),
+        };
+    }
+    None
 }

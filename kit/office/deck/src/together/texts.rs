@@ -2,13 +2,15 @@ use std::rc::Rc;
 
 use deckcraft_engine::model::TextBody;
 use office_bridge::together::Merged;
-use office_bridge::together::line::{cuts, moved, newest, same_letter};
+use office_bridge::together::line::{newest, same_letter};
 use office_bridge::together::tree::{Special, merge_as_by};
-use office_bridge::together::weave::{Woven, merged, woven};
+use office_bridge::together::weave::{By, Woven, landed, merged, stretch_of, woven};
 use serde_json::{Value, json};
 
-const RUNS: &str = "runs";
-const PARAGRAPHS: &str = "paragraphs";
+use super::tables;
+
+pub const RUNS: &str = "runs";
+pub const PARAGRAPHS: &str = "paragraphs";
 
 #[derive(Clone)]
 enum Item {
@@ -174,67 +176,35 @@ fn all_three(items: [&Item; 3]) -> Merged<Item> {
     })
 }
 
+fn region(all: [&[Value]; 3]) -> Merged<Vec<Value>> {
+    let [base, theirs, mine] = all.map(flat);
+    let mut clash = None;
+    let mut out = Builder::default();
+    woven([&base, &theirs, &mine], same, apart, |step| match step {
+        Woven::Added(item) => out.put(item),
+        Woven::Kept(items) => match all_three(items) {
+            Ok(item) => out.put(&item),
+            Err(found) => clash = Some(found),
+        },
+    });
+    clash.map_or_else(|| Ok(out.done()), Err)
+}
+
 fn paragraphs(all: [&[Value]; 3]) -> Merged<Vec<Value>> {
     let mut clash = None;
     let nothing = [blank()];
     let all = all.map(|one| if one.is_empty() { &nothing } else { one });
     let out = merged(all, Value::eq, |base, theirs, mine| {
-        let [base, theirs, mine] = [base, theirs, mine].map(flat);
-        let mut out = Builder::default();
-        woven([&base, &theirs, &mine], same, apart, |step| match step {
-            Woven::Added(item) => out.put(item),
-            Woven::Kept(items) => match all_three(items) {
-                Ok(item) => out.put(&item),
-                Err(found) => clash = Some(found),
-            },
-        });
-        out.done()
+        region([base, theirs, mine]).unwrap_or_else(|found| {
+            clash = Some(found);
+            Vec::new()
+        })
     });
     clash.map_or(Ok(out), Err)
 }
 
-fn words(row: &Value) -> Vec<String> {
-    let cells = row["cells"].as_array().into_iter().flatten();
-    let of = |cell: &Value| {
-        let paragraphs = cell["text"][PARAGRAPHS].as_array().into_iter().flatten();
-        let runs = paragraphs.flat_map(|one| one[RUNS].as_array().into_iter().flatten());
-        runs.filter_map(|run| run["text"].as_str()).collect()
-    };
-    cells.map(of).collect()
-}
-
-fn same_row(a: &(Vec<String>, Value), b: &(Vec<String>, Value)) -> bool {
-    let filled = |row: &[String]| row.iter().filter(|text| !text.is_empty()).count();
-    let least = filled(&a.0).min(filled(&b.0));
-    let alike =
-        a.0.iter()
-            .filter(|text| !text.is_empty() && b.0.contains(text));
-    alike.count() * 2 >= least
-}
-
-fn rows(all: [&[Value]; 3]) -> Merged<Vec<Value>> {
-    let [base, theirs, mine] = all.map(|rows| {
-        let named = rows.iter().map(|row| (words(row), row.clone()));
-        named.collect::<Vec<_>>()
-    });
-    let mut out = Ok(Vec::new());
-    woven(
-        [&base, &theirs, &mine],
-        same_row,
-        |_| true,
-        |step| {
-            let row = match step {
-                Woven::Added(row) => Ok(row.1.clone()),
-                Woven::Kept([a, b, c]) => merge_as_by(&a.1, &b.1, &c.1, SPECIAL),
-            };
-            match (&mut out, row) {
-                (Ok(done), Ok(row)) => done.push(row),
-                (Ok(_), Err(clash)) => out = Err(clash),
-                _ => {}
-            }
-        },
-    );
-    out
+fn uneven([base, theirs, mine]: &[&[Value]; 3]) -> bool {
+    theirs.len() != base.len() || mine.len() != base.len()
 }
 
 fn special(key: &str, [base, theirs, mine]: [&Value; 3]) -> Option<Merged<Value>> {
@@ -246,7 +216,8 @@ fn special(key: &str, [base, theirs, mine]: [&Value; 3]) -> Option<Merged<Value>
     ];
     let done = match key {
         PARAGRAPHS => paragraphs(all),
-        "rows" if all[1].len() != all[0].len() || all[2].len() != all[0].len() => rows(all),
+        "rows" if uneven(&all) => tables::rows(all),
+        "cells" if uneven(&all) => tables::cells(all),
         _ => return None,
     };
     Some(done.map(Value::Array))
@@ -254,26 +225,66 @@ fn special(key: &str, [base, theirs, mine]: [&Value; 3]) -> Option<Merged<Value>
 
 pub const SPECIAL: Special = special;
 
-fn letters(body: &TextBody) -> Vec<char> {
-    let each = body.paragraphs.iter().flat_map(|paragraph| {
-        let runs = paragraph.runs.iter().flat_map(|run| run.content().chars());
-        runs.chain(['\n'])
-    });
-    each.collect()
-}
-
 type Place = (usize, usize);
 
-pub fn follow(old: &TextBody, new: &TextBody, places: [Place; 2]) -> [Place; 2] {
-    let (before, after) = (letters(old), letters(new));
-    let steps = cuts(&before, &after, |a, b| same_letter(*a, *b));
-    places.map(|(paragraph, at)| {
-        let lines = before.split_inclusive(|letter| *letter == '\n');
-        let start: usize = lines.take(paragraph).map(<[char]>::len).sum();
-        let place = moved(&steps, (start + at).min(before.len()));
-        let upto = &after[..place.min(after.len().saturating_sub(1))];
-        let line = upto.iter().filter(|letter| **letter == '\n').count();
-        let begin = upto.iter().rposition(|letter| *letter == '\n');
-        (line, upto.len() - begin.map_or(0, |begin| begin + 1))
-    })
+fn lines(body: &TextBody) -> Option<Vec<Value>> {
+    let mut value = serde_json::to_value(body).ok()?;
+    folded(&mut value);
+    unfolded(&mut value).ok()?;
+    value[PARAGRAPHS].as_array().cloned()
+}
+
+fn many(all: [&[Value]; 3]) -> usize {
+    region(all).map_or(all[2].len(), |lines| lines.len())
+}
+
+fn wide(item: &Item) -> Option<usize> {
+    match item {
+        Item::Letter(..) => Some(1),
+        Item::Whole(run) if run["kind"]["kind"] == "break" => Some(1),
+        Item::Whole(run) => Some(run["text"].as_str().map_or(0, |text| text.chars().count())),
+        Item::End(_) => None,
+    }
+}
+
+fn reached(items: &[Item], off: usize) -> usize {
+    let mut left = off;
+    let passed = |item: &&Item| {
+        let more = left > 0 && wide(item).is_some();
+        left = left.saturating_sub(wide(item).unwrap_or(0));
+        more
+    };
+    items.iter().take_while(passed).count()
+}
+
+fn landing(all: [&[Value]; 3], (line, off): Place) -> Option<Place> {
+    let (part, before) = stretch_of(all, Value::eq, many, line)?;
+    let within = line - part.mine.start;
+    if matches!(part.by, By::Nobody | By::Me) {
+        return Some((before + within, off));
+    }
+    let [base, theirs, mine] = [&all[0][part.base], &all[1][part.theirs], &all[2][part.mine]];
+    let start = flat(&mine[..within]).len();
+    let [base, theirs, mine] = [base, theirs, mine].map(flat);
+    let mut upto = Vec::new();
+    let at = start + reached(&mine[start..], off);
+    let at = landed([&base, &theirs, &mine], same, apart, at);
+    woven([&base, &theirs, &mine], same, apart, |step| {
+        upto.push(match step {
+            Woven::Added(item) => wide(item),
+            Woven::Kept([_, _, item]) => wide(item),
+        });
+    });
+    let upto = &upto[..at];
+    let begin = upto.iter().rposition(Option::is_none);
+    let lines = upto.iter().filter(|wide| wide.is_none()).count();
+    let line = &upto[begin.map_or(0, |begin| begin + 1)..];
+    Some((before + lines, line.iter().flatten().sum()))
+}
+
+pub fn follow(sides: [&TextBody; 3], places: [Place; 2]) -> [Place; 2] {
+    let [Some(base), Some(theirs), Some(mine)] = sides.map(lines) else {
+        return places;
+    };
+    places.map(|place| landing([&base, &theirs, &mine], place).unwrap_or(place))
 }

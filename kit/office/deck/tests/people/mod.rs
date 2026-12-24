@@ -1,3 +1,4 @@
+mod alike;
 mod crowd;
 
 use deckcraft_engine::cmd::file::open_checked;

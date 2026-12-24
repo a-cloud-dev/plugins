@@ -1,9 +1,9 @@
 use std::mem::discriminant;
 use std::sync::Arc;
 
-use office_bridge::together::line::{cuts, newest, same_letter};
+use office_bridge::together::line::{Cut, cuts, kept, newest, same_letter};
 use office_bridge::together::tree::merge_as;
-use office_bridge::together::weave::{Woven, merged, woven};
+use office_bridge::together::weave::{Woven, lined, merged, woven, woven_lines};
 use office_bridge::together::{Clash, Merged};
 use wordcraft_engine::doc::para::OBJ;
 use wordcraft_engine::doc::{
@@ -151,7 +151,7 @@ fn both(items: [&Item; 3]) -> Merged<Item> {
     })
 }
 
-fn region(base: &[Arc<Block>], theirs: &[Arc<Block>], mine: &[Arc<Block>]) -> Merged<Blocks> {
+pub fn region(base: &[Arc<Block>], theirs: &[Arc<Block>], mine: &[Arc<Block>]) -> Merged<Blocks> {
     let texts = [base, theirs, mine].map(flat);
     if texts.iter().any(|text| text.len() > MOST_LETTERS) {
         return Err(Clash("a long stretch was changed twice".into()));
@@ -184,28 +184,45 @@ pub fn merge_blocks(base: &Blocks, theirs: &Blocks, mine: &Blocks) -> Merged<Blo
     clash.map_or(Ok(out), Err)
 }
 
+pub fn same_cell(a: &Cell, b: &Cell) -> bool {
+    a.blocks == b.blocks
+}
+
+pub fn same_row(a: &Row, b: &Row) -> bool {
+    a.cells.len() == b.cells.len() && a.cells.iter().zip(&b.cells).all(|(a, b)| same_cell(a, b))
+}
+
+fn replaced<T: PartialEq>([base, one, other]: [&[T]; 3], same: impl Fn(&T, &T) -> bool) -> bool {
+    let changed = |at: usize| match kept(base.len(), &lined(base, other, &same))[at] {
+        Some(place) => other[place] != base[at],
+        None => false,
+    };
+    let steps = lined(base, one, &same);
+    let swapped = steps.into_iter().filter(|cut| !cut.new.is_empty());
+    swapped.flat_map(|cut| cut.old).any(changed)
+}
+
 fn each<T: Clone + PartialEq>(
     [base, theirs, mine]: [&[T]; 3],
+    same: impl Fn(&T, &T) -> bool,
     one: impl Fn(&T, &T, &T) -> Merged<T>,
 ) -> Merged<Vec<T>> {
-    let mut clash = None;
-    let out = merged([base, theirs, mine], T::eq, |base, theirs, mine| {
-        if base.len() != theirs.len() || base.len() != mine.len() {
-            if !base.is_empty() {
-                clash = Some(Clash("a table was changed twice".into()));
-            }
-            return [theirs, mine].concat();
+    if replaced([base, theirs, mine], &same) || replaced([base, mine, theirs], &same) {
+        return Err(Clash("a table was changed twice".into()));
+    }
+    let mut out = Ok(Vec::new());
+    woven_lines([base, theirs, mine], same, |step| {
+        let line = match step {
+            Woven::Added(line) => Ok(line.clone()),
+            Woven::Kept([a, b, c]) => one(a, b, c),
+        };
+        match (&mut out, line) {
+            (Ok(done), Ok(line)) => done.push(line),
+            (Ok(_), Err(clash)) => out = Err(clash),
+            _ => {}
         }
-        let steps = base.iter().zip(theirs).zip(mine);
-        let all = steps
-            .map(|((a, b), c)| one(a, b, c))
-            .collect::<Merged<Vec<T>>>();
-        all.unwrap_or_else(|found| {
-            clash = Some(found);
-            Vec::new()
-        })
     });
-    clash.map_or(Ok(out), Err)
+    out
 }
 
 fn merge_cells(base: &Cell, theirs: &Cell, mine: &Cell) -> Merged<Cell> {
@@ -219,7 +236,11 @@ fn merge_cells(base: &Cell, theirs: &Cell, mine: &Cell) -> Merged<Cell> {
 fn merge_rows(base: &Row, theirs: &Row, mine: &Row) -> Merged<Row> {
     Ok(Row {
         props: merge_as(&base.props, &theirs.props, &mine.props)?,
-        cells: each([&base.cells, &theirs.cells, &mine.cells], merge_cells)?,
+        cells: each(
+            [&base.cells, &theirs.cells, &mine.cells],
+            same_cell,
+            merge_cells,
+        )?,
         controls: merge_as(&base.controls, &theirs.controls, &mine.controls)?,
     })
 }
@@ -239,11 +260,11 @@ fn merge_tables(base: &Arc<Block>, theirs: &Arc<Block>, mine: &Arc<Block>) -> Me
     Ok(Arc::new(Block::Table(Table {
         props: merge_as(&base.props, &theirs.props, &mine.props)?,
         grid: merge_as(&base.grid, &theirs.grid, &mine.grid)?,
-        rows: each([&base.rows, &theirs.rows, &mine.rows], merge_rows)?,
+        rows: each([&base.rows, &theirs.rows, &mine.rows], same_row, merge_rows)?,
         controls: merge_as(&base.controls, &theirs.controls, &mine.controls)?,
     })))
 }
 
-pub fn differing(old: &Blocks, new: &Blocks) -> Vec<office_bridge::together::line::Cut> {
+pub fn differing(old: &Blocks, new: &Blocks) -> Vec<Cut> {
     cuts(old, new, same_block)
 }

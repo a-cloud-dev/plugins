@@ -117,17 +117,32 @@ fn shifted(book: &Book, lines: &[(usize, Lines)]) -> Result<Book, String> {
     lines.iter().try_fold(book.clone(), step)
 }
 
+pub fn proven(old: &Book, new: &Book, pairs: &[Option<usize>]) -> (Book, Vec<(usize, Lines)>) {
+    let lines = lines_of(old, new, pairs);
+    if lines.is_empty() {
+        return (old.clone(), lines);
+    }
+    match shifted(old, &lines) {
+        Ok(was) if unlike(&was, new, pairs) < unlike(old, new, pairs) => (was, lines),
+        _ => (old.clone(), Vec::new()),
+    }
+}
+
+pub fn followed(old: &Book, new: &Book) -> Option<Lines> {
+    let active = old.active_sheet();
+    let new = onto(new, &old.styles);
+    let (_, lines) = proven(old, &new, &pairs(old, &new));
+    let found = lines.into_iter().find(|(at, _)| *at == active);
+    found.map(|(_, lines)| lines)
+}
+
 pub fn change(old: &Book, new: &Book) -> Result<Option<Value>, String> {
     if Arc::ptr_eq(old, new) {
         return Ok(None);
     }
     let new = onto(new, &old.styles);
     let pairs = pairs(old, &new);
-    let lines = lines_of(old, &new, &pairs);
-    let (was, lines) = match shifted(old, &lines) {
-        Ok(was) if unlike(&was, &new, &pairs) < unlike(old, &new, &pairs) => (was, lines),
-        _ => (old.clone(), Vec::new()),
-    };
+    let (was, lines) = proven(old, &new, &pairs);
     let was = onto(&was, &new.styles);
     let new = onto(&new, &was.styles);
     let empty = Sheet::new("");
@@ -214,10 +229,10 @@ struct Sides {
 fn level(sides: &Sides) -> Result<Sides, String> {
     let Sides { base, theirs, mine } = sides;
     let (of_them, of_me) = (pairs(base, theirs), pairs(base, mine));
-    let them = lines_of(base, theirs, &of_them);
-    let me = lines_of(base, mine, &of_me);
+    let (was, them) = proven(base, theirs, &of_them);
+    let (_, me) = proven(base, mine, &of_me);
     let mut out = Sides {
-        base: shifted(base, &them)?,
+        base: was,
         theirs: theirs.clone(),
         mine: mine.clone(),
     };

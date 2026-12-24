@@ -12,8 +12,9 @@ use gridcraft_engine::model::Workbook;
 use office_bridge::together::{Merged, Shared};
 use serde_json::Value;
 
+pub use book::followed;
 pub use cells::differing;
-pub use lines::{Axis, Lines, between};
+pub use lines::{Axis, Lines};
 
 pub struct Grid;
 

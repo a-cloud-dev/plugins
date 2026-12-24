@@ -2,14 +2,15 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use deckcraft_engine::cmd::file::open_checked;
-use deckcraft_engine::model::{Presentation, Shape, ShapeId, ShapeKind, Slide, TextBody, walk};
+use deckcraft_engine::model::table::Table;
+use deckcraft_engine::model::{Presentation, ShapeId, ShapeKind, Slide, TextBody, walk};
 use deckcraft_engine::{DocState, Selection, Session, Target, TextSel};
 use office_bridge::fits;
 use office_bridge::together::{Held, Shared, asked};
 use serde_json::{Value, json};
 
 use crate::Editor;
-use crate::together::{Deck, aligned, follow};
+use crate::together::{Deck, aligned, cell_place, follow};
 
 type Doc = Arc<Presentation>;
 
@@ -44,23 +45,45 @@ fn body<'a>(slide: &'a Slide, text: &TextSel) -> Option<&'a TextBody> {
     }
 }
 
-fn followed(old: &Slide, new: &Slide, text: &TextSel) -> Option<TextSel> {
-    let (before, after) = (body(old, text)?, body(new, text)?);
-    let [anchor, caret] = follow(before, after, [text.anchor, text.caret]);
+fn table_of(slide: &Slide, id: ShapeId) -> Option<&Table> {
+    match &slide.shape(id)?.kind {
+        ShapeKind::Table(table) => Some(table),
+        _ => None,
+    }
+}
+
+fn even(tables: [Option<&Table>; 4]) -> bool {
+    let size = |table: Option<&Table>| table.map(|table| (table.rows.len(), table.cols.len()));
+    let first = size(tables[0]);
+    tables.into_iter().all(|table| size(table) == first)
+}
+
+fn followed(sides: [Option<&Slide>; 3], new: &Slide, text: &TextSel) -> Option<TextSel> {
+    let tables = [sides[0], sides[1], sides[2], Some(new)];
+    let tables = tables.map(|slide| table_of(slide?, text.shape));
+    let mut to = text.clone();
+    if let (Some(cell), Some(old), Some(new)) = (text.cell, tables[2], tables[3]) {
+        to.cell = cell_place(old, new, cell);
+    }
+    let [base, theirs, mine] = sides.map(|side| body(side?, text));
+    let (mine, after) = (mine?, body(new, &to)?);
+    let known = base
+        .zip(theirs)
+        .filter(|_| text.cell.is_none() || even(tables));
+    let (base, theirs) = known.unwrap_or((mine, after));
+    let [anchor, caret] = follow([base, theirs, mine], [text.anchor, text.caret]);
     Some(TextSel {
         anchor,
         caret,
-        ..text.clone()
+        ..to
     })
 }
 
-fn reached(new: &Slide, cells: (ShapeId, (usize, usize), (usize, usize))) -> bool {
-    let table = new.shape(cells.0).map(|shape: &Shape| &shape.kind);
-    let Some(ShapeKind::Table(table)) = table else {
-        return false;
-    };
-    let inside = |at: (usize, usize)| at.0 < table.rows.len() && at.1 < table.cols.len();
-    inside(cells.1) && inside(cells.2)
+type Cells = (ShapeId, (usize, usize), (usize, usize));
+
+fn reached(old: &Slide, new: &Slide, (id, from, to): Cells) -> Option<Cells> {
+    let (old, new) = (table_of(old, id)?, table_of(new, id)?);
+    Some((id, cell_place(old, new, from)?, cell_place(old, new, to)?))
 }
 
 fn target(was: &Presentation, now: &Presentation, target: Target) -> Target {
@@ -88,7 +111,8 @@ fn target(was: &Presentation, now: &Presentation, target: Target) -> Target {
     }
 }
 
-fn carried(from: &Presentation, now: &Presentation, selection: &mut Selection) {
+fn carried(sides: [&Doc; 3], now: &Presentation, selection: &mut Selection) {
+    let from = sides[2];
     selection.target = target(from, now, selection.target);
     let last = now.slides.len().saturating_sub(1);
     let old = from.slides.get(selection.slide);
@@ -110,11 +134,11 @@ fn carried(from: &Presentation, now: &Presentation, selection: &mut Selection) {
     }
     let new = &now.slides[at];
     selection.shapes.retain(|id| new.shape(*id).is_some());
-    selection.cells = selection.cells.filter(|cells| reached(new, *cells));
-    selection.text = selection
-        .text
-        .take()
-        .and_then(|text| followed(old, new, &text));
+    let cells = selection.cells.take();
+    selection.cells = cells.and_then(|cells| reached(old, new, cells));
+    let sides = sides.map(|side| side.slide(old.id));
+    let text = selection.text.take();
+    selection.text = text.and_then(|text| followed(sides, new, &text));
 }
 
 impl Held<Deck> for Alone<'_> {
@@ -125,7 +149,8 @@ impl Held<Deck> for Alone<'_> {
             .unwrap_or_default()
     }
 
-    fn put(&mut self, document: Doc, from: &Doc) {
+    fn put(&mut self, document: Doc, sides: [&Doc; 3]) {
+        let from = sides[2];
         let Some(state) = self.session.active_mut() else {
             return;
         };
@@ -143,11 +168,11 @@ impl Held<Deck> for Alone<'_> {
                 .for_each(|cells| name(&mut cells.0));
         };
         rename(&mut state.selection);
-        carried(from, &document, &mut state.selection);
+        carried(sides, &document, &mut state.selection);
         let along = |before: &Doc| Deck::merge(from, &document, before).ok();
         if let Some(moving) = &mut state.interaction {
             rename(&mut moving.selection);
-            carried(from, &document, &mut moving.selection);
+            carried(sides, &document, &mut moving.selection);
             moving.doc = along(&moving.doc).unwrap_or_else(|| document.clone());
         }
         if let Some(draft) = &mut state.composition {
@@ -156,7 +181,7 @@ impl Held<Deck> for Alone<'_> {
                 (text.caret.0, text.caret.1.saturating_sub(draft.len))
             });
             rename(&mut draft.before_selection);
-            carried(from, &document, &mut draft.before_selection);
+            carried(sides, &document, &mut draft.before_selection);
             draft.before = along(&draft.before).unwrap_or_else(|| document.clone());
         }
         state.doc = document;

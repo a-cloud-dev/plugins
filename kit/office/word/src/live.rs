@@ -19,12 +19,12 @@ impl Held<Word> for Alone<'_> {
         self.0.doc.clone()
     }
 
-    fn put(&mut self, document: Document, from: &Document) {
+    fn put(&mut self, document: Document, sides: [&Document; 3]) {
         let session = &mut *self.0;
         session.close_typing();
         session.sel = Selection {
-            anchor: moved_place(from, &document, &session.sel.anchor),
-            focus: moved_place(from, &document, &session.sel.focus),
+            anchor: moved_place(sides, &document, &session.sel.anchor),
+            focus: moved_place(sides, &document, &session.sel.focus),
         };
         session.doc = document;
         session.touch();

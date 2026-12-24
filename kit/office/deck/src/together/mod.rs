@@ -6,6 +6,7 @@ mod merge;
 mod names;
 mod paper;
 mod shapes;
+mod tables;
 mod texts;
 
 use std::sync::Arc;
@@ -15,6 +16,7 @@ use office_bridge::together::{Merged, Shared};
 use serde_json::Value;
 
 pub use align::aligned;
+pub use tables::cell_place;
 pub use texts::follow;
 
 pub struct Deck;

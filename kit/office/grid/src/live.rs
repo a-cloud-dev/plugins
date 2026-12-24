@@ -10,7 +10,7 @@ use office_bridge::{fits, read};
 use serde_json::{Value as Json, json};
 
 use crate::Editor;
-use crate::together::{Axis, Grid, Lines, between, differing};
+use crate::together::{Axis, Grid, Lines, differing, followed};
 use crate::window::frame;
 
 pub(crate) const PLACES: &str = "surface.places";
@@ -61,17 +61,14 @@ fn calculated(calc: &mut Calc, from: Option<&Book>, book: &mut Workbook) {
     }
 }
 
-fn follow(lines: Option<&Lines>, at: CellRef) -> CellRef {
-    match lines {
-        Some(lines) if lines.axis == Axis::Rows => CellRef::new(lines.place(at.row, true), at.col),
-        Some(lines) => CellRef::new(at.row, lines.place(at.col, true)),
-        None => at,
+fn follow(lines: &Lines, at: CellRef) -> CellRef {
+    match lines.axis {
+        Axis::Rows => CellRef::new(lines.place(at.row, true), at.col),
+        Axis::Cols => CellRef::new(at.row, lines.place(at.col, true)),
     }
 }
 
-fn followed(old: &Sheet, new: &Sheet, selection: &Selection) -> Selection {
-    let lines = between(old, new);
-    let lines = lines.as_ref();
+fn carried(lines: &Lines, selection: &Selection) -> Selection {
     let range =
         |range: &RangeRef| RangeRef::new(follow(lines, range.start), follow(lines, range.end));
     Selection {
@@ -89,7 +86,7 @@ impl Held<Grid> for Alone<'_> {
             .unwrap_or_default()
     }
 
-    fn put(&mut self, document: Book, from: &Book) {
+    fn put(&mut self, document: Book, [_, _, from]: [&Book; 3]) {
         let Some(held) = self.session.active_mut() else {
             return;
         };
@@ -114,8 +111,9 @@ impl Held<Grid> for Alone<'_> {
         let last = held.wb.sheets.len().saturating_sub(1);
         let at = known.map_or(was.active_sheet().min(last), |(_, at)| at);
         held.wb.set_active_sheet(at);
-        if let (Some((old, _)), Some(new)) = (known, held.wb.active()) {
-            held.selection = followed(old, new, &held.selection);
+        let lines = known.and_then(|_| followed(&was, &held.wb));
+        if let Some(lines) = lines {
+            held.selection = carried(&lines, &held.selection);
         }
         let from = Arc::ptr_eq(&was, from).then_some(&was);
         calculated(&mut held.calc, from, Arc::make_mut(&mut held.wb));
