@@ -54,7 +54,8 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Sharing, versions, review with others | yes | comes with the platform | missing | `CORE-REQUESTS.md` |
 | For screen readers and keyboard | not found | every panel and dialog, light, dark and phone: no fault found by axe-core | equal | tried; not with a real screen reader |
 | Accessibility check | full check with 32 points, a report | the same 32 points in 0.3 s, 0.8 s for 500 pages; what can be mended is mended in the list: marking up, language, title, Tab order, fields, bookmarks, descriptions of pictures. No report as a file, no editing of single tags | equal | tried; `access.rs`, `rules.test.ts` |
-| Preflight for printers and archives (PDF/X, PDF/A) | yes | no | missing | |
+| PDF/A for archives | yes, several kinds | Export, PDF/A-2b, 2 clicks. If something is in the way no file is made, and the reasons are named, such as the fonts that are missing. Missing fonts are not added, attached files have to go first | equal for whole files, worse for old ones | veraPDF 1.30.4 finds no fault in two invented files; `archive.rs`, `archive.test.ts` |
+| PDF/X for printers, checks and repairs of one's own | yes | no | missing | |
 
 ## Ten things that disappoint someone who comes from Acrobat
 

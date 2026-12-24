@@ -6,7 +6,7 @@ use pdf_pages::{page_of, question};
 use pdfcraft_engine::compare::OfficeFormat;
 use pdfcraft_engine::optimize::Preset;
 use pdfcraft_engine::print::{Content, Settings};
-use pdfcraft_engine::{CombineSource, DataFormat, Edit, HIDDEN, Hidden, Session, SplitBy};
+use pdfcraft_engine::{CombineSource, DataFormat, DocId, Edit, HIDDEN, Hidden, Session, SplitBy};
 use serde_json::{Value, json};
 use std::sync::Arc;
 
@@ -129,6 +129,7 @@ impl Desk {
                 .session
                 .export_data(self.doc, DataFormat::Csv, false, true),
             "txt" => return self.words(),
+            "archive" => return self.archived(),
             "black" => return self.blacked(asked["clean"].as_bool().unwrap_or(true)),
             _ => return Err("the format is not known".into()),
         };
@@ -143,17 +144,25 @@ impl Desk {
     }
 
     fn blacked(&mut self, clean: bool) -> Result<Vec<u8>, String> {
-        let password = self.document()?.password.clone();
-        let bytes = Arc::new(self.save()?);
-        let copy = match password.as_deref() {
-            Some(password) => self.session.open("copy.pdf", None, bytes, Some(password)),
-            None => self.session.open_new("copy.pdf", bytes),
-        }
-        .map_err(|error| pdf_pages::trouble(&error))?;
         let mut edits = vec![Edit::ApplyRedactions { pages: None }];
         if clean {
             edits.push(Edit::Sanitize);
         }
+        self.copied(edits)
+    }
+
+    pub(crate) fn aside(&mut self, bytes: Vec<u8>) -> Result<DocId, String> {
+        let password = self.document()?.password.clone();
+        let bytes = Arc::new(bytes);
+        match password.as_deref() {
+            Some(password) => self.session.open("copy.pdf", None, bytes, Some(password)),
+            None => self.session.open_new("copy.pdf", bytes),
+        }
+        .map_err(|error| pdf_pages::trouble(&error))
+    }
+
+    pub(crate) fn copied(&mut self, edits: Vec<Edit>) -> Result<Vec<u8>, String> {
+        let copy = self.save().and_then(|bytes| self.aside(bytes))?;
         let done = edits
             .into_iter()
             .try_for_each(|edit| self.session.apply(copy, edit))

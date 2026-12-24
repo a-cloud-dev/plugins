@@ -1,3 +1,4 @@
+import { hindrancesOf, type Hindrance } from './archive.ts'
 import { Engine } from '../core/engine.ts'
 import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
@@ -163,6 +164,11 @@ export class Session {
   async export(as: string, more: Record<string, unknown> = {}): Promise<Bytes | null> {
     if (!(await this.ready())) return null
     return this.engine.call<Bytes>('export', JSON.stringify({ as, ...more })).catch((cause: unknown) => (this.refuse(cause), null))
+  }
+
+  async archive(): Promise<Bytes | Hindrance[] | null> {
+    if (!(await this.ready())) return null
+    return this.engine.call<Bytes>('export', JSON.stringify({ as: 'archive' })).catch((cause: unknown) => hindrancesOf(cause) ?? (this.refuse(cause), null))
   }
 
   async split(how: Record<string, unknown>): Promise<Bytes[] | null> {

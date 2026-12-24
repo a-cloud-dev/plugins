@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { MOST_FILES } from '../../core/saving.ts'
 import { useWords, type Words } from '../../core/words.ts'
+import { reasonsOf, type Hindrance } from '../archive.ts'
 import { useHost, useSession } from '../host.ts'
 import { sizeOf } from '../rails/Attachments.tsx'
 import { pagePictures } from '../pictures.ts'
@@ -25,6 +26,7 @@ const DATA: readonly Format[] = [
   { as: 'xfdf', extension: 'xfdf', name: 'XFDF', words: ['Comments and form, for other PDF programs', 'Kommentare und Formular, für andere PDF-Programme'] },
 ]
 
+const ARCHIVE: Format = { as: 'archive', extension: 'pdf', name: 'PDF/A', words: ['For archives and authorities, looks the same in many years', 'Für Archiv und Behörden, sieht auch in vielen Jahren gleich aus'] }
 const PICTURES: Format = { as: 'png', extension: 'png', name: 'PNG', words: ['A picture of each page', 'Ein Bild von jeder Seite'] }
 
 const PAGED = new Set([PICTURES.as, 'xlsx'])
@@ -32,15 +34,37 @@ const MANY: Words = [`A picture of each page, for files of up to ${MOST_FILES} p
 
 export const stemOf = (name: string): string => name.replace(/\.pdf$/i, '')
 
+function Hindered({ left }: { left: readonly Hindrance[] }) {
+  const say = useWords()
+  return (
+    <div role="alert" className="hindered">
+      <p>{say(['No PDF/A was made. This is in the way:', 'Es wurde kein PDF/A erstellt. Das steht im Weg:'])}</p>
+      <ul>
+        {reasonsOf(left).map(({ words, names }) => (
+          <li key={words[0]}>{names.length > 0 ? `${say(words)}: ${names.join(', ')}` : say(words)}</li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
 export function ExportPanel() {
   const { session, saving, file } = useHost()
   const say = useWords()
   const [busy, setBusy] = useState<string | null>(null)
   const [page, setPage] = useState(0)
+  const [left, setLeft] = useState<readonly Hindrance[]>([])
   const fields = useSession((state) => state.view.fields.length)
   const pages = useSession((state) => state.view.pages.length)
+  const archive = async () => {
+    const made = await session.archive()
+    if (Array.isArray(made)) return setLeft(made)
+    if (made) await saving.export([{ name: `${stemOf(file.name)} PDF-A.pdf`, bytes: made }], session.refuse)
+  }
   const make = async ({ as, extension }: Format) => {
     setBusy(as)
+    setLeft([])
+    if (as === ARCHIVE.as) return void (await archive().finally(() => setBusy(null)))
     setPage(0)
     if (as === PICTURES.as) {
       const made = await pagePictures(session, stemOf(file.name), setPage)
@@ -56,12 +80,13 @@ export function ExportPanel() {
       <Where />
       <p className="soft">{say(['This PDF stays as it is. Several pictures always go to Files.', 'Dieses PDF bleibt, wie es ist. Mehrere Bilder kommen immer in „Dateien“.'])}</p>
       <ul className="formats">
-        {[...FORMATS, PICTURES, ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
+        {[...FORMATS, ARCHIVE, PICTURES, ...DATA.filter(({ as }) => as !== 'csv' || fields > 0)].map((format) => (
           <li key={format.as}>
             <button type="button" disabled={busy !== null || (format.as === PICTURES.as && pages > MOST_FILES)} aria-busy={busy === format.as} onClick={() => void make(format)}>
               <b>{format.name}</b>
               <small>{busy === format.as ? (PAGED.has(busy) && page > 0 ? say([`Page ${page} of ${pages}`, `Seite ${page} von ${pages}`]) : say(['Working…', 'Wird erstellt …'])) : say(format.as === PICTURES.as && pages > MOST_FILES ? MANY : format.words)}</small>
             </button>
+            {format.as === ARCHIVE.as && left.length > 0 ? <Hindered left={left} /> : null}
           </li>
         ))}
       </ul>
