@@ -20,7 +20,7 @@ test('the bar shows the state of the file and sends its presses to the editor', 
   expect(page.fileBar().action('undo').disabled).toBe(false)
   expect(page.fileBar().action('redo').disabled).toBe(true)
   expect(page.fileBar().action('c1')).toMatchObject({ label: 'Bold', disabled: true })
-  expect(page.find('FileBar').props.icon).toBe('spreadsheet')
+  expect(page.find('FileBar').props.icon).toEqual({ asset: 'sheets.svg' })
   page.close()
 })
 

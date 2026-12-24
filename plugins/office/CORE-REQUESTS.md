@@ -28,6 +28,7 @@ Here with SDK 0.83.0 and in use: the page for one surface, the keyboard at the s
 | 17 | Leaving a live room when the window is closed | Closing a tab or loading another page leaves the member in the room for 34 s (measured); the others still see that face, and if that window was the one that saves, the file waits so long | the shell sends `leave` on `pagehide`, or the server lets a member go with its stream |
 | 18 | A join that failed | `liveRooms.enter` drops a refused `join` without a word, the window then stays alone. We ask again after 5 s without an answer | `surface.live.join` rejects, or the shell tries again |
 | 19 | One's own member in a live room | `onSnapshot` does not say which member of the roster one is; we write a name of our own into the presence | `member` in `LiveSnapshot` |
+| 20 | The icon of a type in a list and in the navigation | The owner's drawings for documents, spreadsheets and presentations shall stand wherever a type is shown. `FileBar` takes `{ asset }`; `NavItem`, `NavAction`, `Menu` and the marks of `ListItem` take only names of icons, so the recent files show a coloured letter and the navigation a general sign | `{ asset: 'docs.svg' }` wherever `icon` stands, or as a mark of its own |
 
 ## Things
 

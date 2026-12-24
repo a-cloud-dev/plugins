@@ -5,9 +5,9 @@ const NAMES: readonly Kind[] = ['document', 'sheet', 'slides']
 export const KINDS: readonly Kind[] = NAMES
 
 export const FACTS = {
-  document: { path: '/documents', plural: 'documents', icon: 'note', file: 'document', colour: '#2b63c9' },
-  sheet: { path: '/sheets', plural: 'sheets', icon: 'chart', file: 'spreadsheet', colour: '#1a7a45' },
-  slides: { path: '/slides', plural: 'presentations', icon: 'board', file: 'presentation', colour: '#c2541b' },
+  document: { path: '/documents', plural: 'documents', icon: 'note', file: { asset: 'docs.svg' }, colour: '#2b63c9' },
+  sheet: { path: '/sheets', plural: 'sheets', icon: 'chart', file: { asset: 'sheets.svg' }, colour: '#1a7a45' },
+  slides: { path: '/slides', plural: 'presentations', icon: 'board', file: { asset: 'slides.svg' }, colour: '#c2541b' },
 } as const
 
 export const TEMPLATES = {

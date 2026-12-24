@@ -4,14 +4,13 @@ html, body { margin: 0; background: var(--background); color: var(--foreground);
 .tile .page { display: block; box-sizing: border-box; aspect-ratio: 4 / 3; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: #fff; }
 .tile:hover .page { border-color: var(--hue); }
 .tile:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
-.tile img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
-.slides img { object-fit: contain; object-position: 50% 50%; }
+.tile .page > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+.slides .page:not(.blank) > img { object-fit: contain; object-position: 50% 50%; }
 .document { --hue: #2b63c9; }
 .sheet { --hue: #1a7a45; }
 .slides { --hue: #c2541b; }
-.slides .page { background: #f1f0ee; }
+.slides .page:not(.blank) { background: #f1f0ee; }
 .blank { display: grid !important; place-items: center; }
-.blank::before { content: ''; width: 34%; aspect-ratio: 3 / 4; border-radius: 3px; border: 2px solid var(--hue); background: linear-gradient(var(--hue), var(--hue)) 50% 50% / 12px 2px no-repeat, linear-gradient(var(--hue), var(--hue)) 50% 50% / 2px 12px no-repeat; }
-.sheet .blank::before { aspect-ratio: 1; }
-.slides .blank::before { width: 52%; aspect-ratio: 16 / 9; }
+.tile .blank .kind { width: 64px; height: 64px; }
+.words .kind { display: inline-block; width: 20px; height: 20px; margin-right: 6px; vertical-align: -5px; }
 @media (max-width: 480px) { #gallery { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; } }

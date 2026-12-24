@@ -1,7 +1,15 @@
 import type { SurfaceArea } from '@a-cloud/ui/surface'
+import { drawingOf } from './core/drawings.ts'
 import './gallery.css'
 
 type Tile = { id: string; label: string; kind: string; picture: string | null }
+
+const pictured = (address: string): HTMLImageElement => {
+  const image = document.createElement('img')
+  image.src = address
+  image.alt = ''
+  return image
+}
 
 const drawn = ({ label, kind, picture }: Tile, assets: string): HTMLButtonElement => {
   const button = document.createElement('button')
@@ -9,14 +17,12 @@ const drawn = ({ label, kind, picture }: Tile, assets: string): HTMLButtonElemen
   button.className = `tile ${kind}`
   const page = document.createElement('span')
   page.className = picture ? 'page' : 'page blank'
-  if (picture) {
-    const image = document.createElement('img')
-    image.src = new URL(`${picture}.webp`, assets).href
-    image.alt = ''
-    page.append(image)
-  }
+  const kindly = pictured(drawingOf(kind, assets))
+  kindly.className = 'kind'
+  page.append(picture ? pictured(new URL(`${picture}.webp`, assets).href) : kindly)
   const words = document.createElement('span')
-  words.textContent = label
+  words.className = 'words'
+  words.append(...(picture ? [kindly] : []), label)
   button.append(page, words)
   return button
 }

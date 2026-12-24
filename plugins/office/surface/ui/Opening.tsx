@@ -7,7 +7,7 @@ import { Form } from './Form.tsx'
 
 export type Step = 'loading' | 'reading' | 'password' | 'failed' | 'unreached'
 
-type Props = { file: OpenFile; step: Step; reason: string | null; onHome: () => void; onAgain: () => void; onPassword?: (password: string) => void }
+type Props = { file: OpenFile; assets: string; step: Step; reason: string | null; onHome: () => void; onAgain: () => void; onPassword?: (password: string) => void }
 
 const STEPS: Partial<Record<Step, Words>> = {
   loading: ['Getting everything ready…', 'Alles wird vorbereitet …'],
@@ -71,12 +71,12 @@ function Unreached({ onAgain, onHome }: { onAgain: () => void; onHome: () => voi
   )
 }
 
-export function Opening({ file, step, reason, onHome, onAgain, onPassword }: Props) {
+export function Opening({ file, assets, step, reason, onHome, onAgain, onPassword }: Props) {
   const say = useWords()
   const words = STEPS[step]
   return (
     <main className="opening" aria-busy={words !== undefined}>
-      <Logo kind={file.kind} />
+      <Logo kind={file.kind} assets={assets} />
       <h1>{file.name}</h1>
       {words ? (
         <>

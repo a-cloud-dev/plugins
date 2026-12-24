@@ -1,10 +1,10 @@
 # Status
 
-**Now:** server `73fdd82f`, SDK `ee75d9e`. Several people work in one document, one workbook and now one presentation, also in the same title. Slow line and a window closed in the middle of a word, measured for slides in a real a.cloud: the closed window loses 3 to 12 letters, with 600 ms delay 26, the other writer none. Found and mended on the way: a key pressed right after a click overtook the click; undo in slides took one letter instead of what was typed; the frame drawn to pick shapes had the wrong size; a word begun by one and capitalised by the other was torn apart, in documents too. Pictures: `pictures/together-slides-1440-light.webp`, `pictures/together-slides-375-light.webp`.
+**Now:** server `73fdd82f`, SDK `ee75d9e`. **Your new icons stand** in the bar of an open file, on the start page, at "New", at the templates and while a file opens: `pictures/icons-start-1440-light.webp`, `icons-start-375-dark.webp`, `icons-document-*`, `icons-sheet-*`, `icons-slides-*` (1440 and 375, light and dark). The recent files and the navigation take only names of icons, `CORE-REQUESTS.md` 20. Several people work in one document, one workbook and one presentation (`together-slides-*`); a window closed in the middle of a word loses 3 to 12 letters, with 600 ms delay 26, the other writer none. New: rehearse the times of a show, spelling of speaker notes. **A real fault found and mended:** typing fast into filled cells could mix old and new text or land in the wrong column.
 
 **Next:** the rest of my own review, then more that is clearly better than the original.
 
-**Waits for:** a face that goes with its window, a join that says when it failed (CORE-REQUESTS 17, 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
+**Waits for:** a face that goes with its window, a join that says when it failed (CORE-REQUESTS 17, 18); a picture as an icon in lists and navigation (20); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 
 **Questions:**
 

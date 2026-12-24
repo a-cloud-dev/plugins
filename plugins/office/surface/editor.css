@@ -12,10 +12,6 @@ h1, h2, h3, p { margin: 0; }
 .editor { display: flex; flex-direction: column; height: 100%; }
 .editor > main { flex: 1; min-height: 0; display: flex; position: relative; }
 
-.logo rect { fill: #2f62c9; }
-.logo.of-sheet rect { fill: #1d7a4c; }
-.logo.of-slides rect { fill: #bb4b29; }
-.logo path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; }
 .logo { flex: none; margin: 0 4px; }
 
 .ribbon { border-bottom: 1px solid var(--border); background: var(--background); }
