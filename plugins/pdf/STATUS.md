@@ -1,12 +1,12 @@
 # Status
 
-**Now:** on the new pair, server `f8849ccf`, SDK `b8509db` (0.77.0). All 15 windows walked on it, axe finds nothing of ours. Quick actions answered `busy` touch only pinning on the start page, no line of our own. The bar is `Title.tsx`, the search `Search.tsx`, ready for `FileBar`.
+**Now:** on the pair server `73fdd82f`, SDK `ee75d9e` (0.83.0). All 16 windows walked on it with the keyboard and with clicks, axe finds nothing of ours.
+
+**The one bar is in.** `Title.tsx` with its two rows is gone: back, undo, tools, name, saved, search, print, download, versions and share stand in the `FileBar`, the list gives its search to the bar. At [1440](../../kit/pdf/docs/pictures/bar-1440.webp) and [375](../../kit/pdf/docs/pictures/bar-375.webp). Words searched in the bar open the list of hits in the document; its field stays there to go on from hit to hit.
 
 **New: accessibility.** The full check with 32 points, mended where they are listed: marking up headings and paragraphs, language, title, Tab order, form fields, descriptions of pictures. 500 pages are checked in 0.8 s. **Also new: PDF/A** in the export, judged by veraPDF; standard fonts that an old file only names are put in; what is in the way is named instead of a file with a false label.
 
 **New: justified paragraphs with several fonts** stay even and in one piece. Found on the way and mended: in files from LibreOffice and browsers a second change could write rows over each other. **Header and watermark** remember the settings used last.
-
-**Walked as someone from Acrobat:** ten things written down in `SCORECARD.md`, nine mended. The worst was ours from the first day: a double click chose no word. New: a menu on the right mouse button, two pages side by side, a reading view, zoom with two fingers and towards the pointer, comments in four orders.
 
 **Two people in one file:** the first one to save wins; the other is told at once and keeps everything as a copy with one click. Not there: putting both changes together, and seeing that someone else has the file open.
 
