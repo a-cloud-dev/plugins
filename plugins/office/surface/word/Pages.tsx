@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type PointerEvent, type RefObject } from 'react'
 import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
+import { Crop, uncropped } from './Crop.tsx'
 import { Input } from './Input.tsx'
 import { ContextMenu, MiniBar } from './ContextMenu.tsx'
 import type { Model } from './model.ts'
@@ -191,6 +192,8 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
   const [mini, setMini] = useState(false)
   const first = mini && !view.empty && !view.object && !readOnly && !menu ? view.marked[0] : undefined
   const over = first && boxStyle(first, layout.placed, css, left)
+  const { cropping } = model.frame
+  useEffect(() => void (cropping && !view.object && model.setFrame(uncropped(model.frame))), [cropping, view.object])
   const framed = view.object && layout.placed[view.object.page]
   return (
     <div className={ruled ? 'work ruled' : 'work'}>
@@ -208,7 +211,8 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 const style = boxStyle(box, layout.placed, css, left)
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
-          {view.object && framed ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
+          {cropping && view.object && framed ? <Crop session={session} held={cropping} object={view.object} at={framed} css={css} left={left} onDone={() => model.setFrame(uncropped(model.frame))} /> : null}
+          {view.object && framed && !cropping ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
           <Others session={session} area={area} placed={layout.placed} styled={(box) => boxStyle(box, layout.placed, css, left)} />
           {view.empty && caret && !readOnly ? <i key={`${view.revision}:${caret.left}:${caret.top}`} className="caret" style={{ left: caret.left, top: caret.top, height: caret.height }} /> : null}
           {model.frame.ink.tool && !readOnly ? <InkLayer session={session} ink={model.frame.ink} onInk={(ink) => model.setFrame({ ink })} placed={layout.placed} css={css} left={left} spot={spot} /> : null}

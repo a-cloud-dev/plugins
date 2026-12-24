@@ -113,6 +113,11 @@ export class WordSession extends Session<WordState> {
     return this.engine.call('made', id, JSON.stringify(params), name)
   }
 
+  async wholePicture(width: number, height: number): Promise<ImageData | null> {
+    const pixels = await this.engine.call<Uint8Array<ArrayBuffer>>('wholePicture', width, height)
+    return pixels.length === width * height * 4 ? new ImageData(new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length), width, height) : null
+  }
+
   protected override reason(text: string): Words {
     if (/protected|only comments are allowed/i.test(text)) return ['This document is protected. You can stop that under Review, Restrict editing.', 'Dieses Dokument ist geschützt. Aufheben kannst du das unter Überprüfen, Bearbeitung einschränken.']
     return KNOWN.find(([part]) => text.includes(part))?.[1] ?? super.reason(text)

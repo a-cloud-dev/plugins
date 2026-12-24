@@ -10,9 +10,10 @@ import { correcting } from './correcting.ts'
 import { DIALOGS } from './dialogs/index.ts'
 import { loadRecipients } from './dialogs/recipients.tsx'
 import { base64, choosePictures } from '../ui/files.ts'
-import { insertPicture, printed } from './files.ts'
+import { insertChosen, printed } from './files.ts'
 import { inkActions, NO_INK } from './ink.ts'
-import type { FrameState, Model, Pane, Style } from './model.ts'
+import { fitting, uncropped } from './Crop.tsx'
+import type { Cropping, FrameState, Model, Pane, Style } from './model.ts'
 import { Pages } from './Pages.tsx'
 import { cssScale } from './painter.ts'
 import { Side } from './panes/index.tsx'
@@ -57,7 +58,7 @@ function useZoom(frame: FrameState, session: WordSession): number {
 }
 
 function useFrame(session: WordSession) {
-  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false, ink: NO_INK })
+  const [held, setHeld] = useState<FrameState>({ pane: null, navigation: false, ruler: innerWidth > PHONE, zoom: 1, fit: innerWidth < 860 ? 'width' : null, white: false, ink: NO_INK, cropping: null, before: null })
   const setFrame = useCallback((change: Partial<FrameState>) => setHeld((before) => ({ ...before, ...change })), [])
   const zoom = useZoom(held, session)
   useEffect(() => {
@@ -75,7 +76,14 @@ async function strip(session: WordSession, { id, preset }: Params): Promise<void
   if (!title) await session.run('select.paragraph')
 }
 
-function ownActions(session: WordSession, frame: FrameState, setFrame: (change: Partial<FrameState>) => void): Parts['own'] {
+function ownActions(session: WordSession, frame: FrameState, setFrame: (change: Partial<FrameState>) => void, open: (name: string) => void): Parts['own'] {
+  const crop = async () => {
+    const cropping = await session.ask<Cropping>('surface.picture')
+    const { zoom, fit } = frame
+    const small = cropping && !cropping.turned && innerWidth < PHONE ? { zoom: fitting(cropping, innerWidth, zoom), fit: null, before: { zoom, fit } } : {}
+    if (cropping && !cropping.turned) return setFrame({ cropping, ink: NO_INK, ...small })
+    if (cropping) open('cropNumbers')
+  }
   const pane = (name: Pane) => (params: Params) => setFrame({ pane: frame.pane === name && !params.open ? null : name })
   const change = (picture: Blob | undefined) => picture && void base64(picture).then((data) => session.run('picture.change', { data }))
   return {
@@ -86,7 +94,8 @@ function ownActions(session: WordSession, frame: FrameState, setFrame: (change: 
     ruler: () => setFrame({ ruler: !frame.ruler }),
     zoom: ({ fit, value }) => setFrame(fit ? { fit: fit as 'width' | 'page' } : { zoom: Number(value), fit: null }),
     strip: (params) => void strip(session, params),
-    picture: () => choosePictures((files) => files.forEach((picture) => void insertPicture(session, picture))),
+    crop: () => (frame.cropping ? setFrame(uncropped(frame)) : void crop()),
+    picture: () => choosePictures((files) => void insertChosen(session, files)),
     changePicture: () => choosePictures(([picture]) => change(picture)),
   }
 }
@@ -152,7 +161,7 @@ function useWord({ session, state, dark, readOnly, field, run, keep }: Setting<W
     properties: <Properties session={session} readOnly={readOnly} />,
     comments: frame.pane === 'comments',
     form: (name, params) => (name === 'recipients' ? loadRecipients(model) : (DIALOGS[name]?.(model, params) ?? null)),
-    own: { ...ownActions(session, frame, setFrame), readAloud: () => void speaker.start() },
+    own: { ...ownActions(session, frame, setFrame, (name) => run({ id: `ui.${name}`, words: ['', ''] })), readAloud: () => void speaker.start() },
     pages: () => printed(session),
   }
 }

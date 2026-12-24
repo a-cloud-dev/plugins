@@ -1,4 +1,5 @@
 import type { Action } from '../ui/ribbon.ts'
+import type { Edges } from '../ui/crop.ts'
 import type { Ink } from './ink.ts'
 import type { WordSession, WordState } from './session.ts'
 
@@ -16,7 +17,9 @@ export type Style = {
 
 export type Pane = 'find' | 'replace' | 'comments' | 'changes' | 'spelling' | 'accessibility' | 'styles'
 
-export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean; ink: Ink }
+export type Cropping = { crop: Edges; size: readonly [width: number, height: number]; turned: boolean; flipped: readonly [across: boolean, down: boolean] }
+
+export type FrameState = { pane: Pane | null; navigation: boolean; ruler: boolean; zoom: number; fit: 'width' | 'page' | null; white: boolean; ink: Ink; cropping: Cropping | null; before: { zoom: number; fit: FrameState['fit'] } | null }
 
 export type Section = {
   landscape: boolean

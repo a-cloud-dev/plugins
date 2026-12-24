@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { cutBy, dragged, settled, wholeOf } from './Crop.tsx'
+import { cutBy, dragged, wholeOf } from '../ui/crop.ts'
+import { settled } from './Crop.tsx'
 
 const rect = { x: 100, y: 50, w: 200, h: 100 }
 

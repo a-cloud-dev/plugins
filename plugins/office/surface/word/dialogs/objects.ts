@@ -1,3 +1,5 @@
+import { sized } from '../Crop.tsx'
+import type { Cropping } from '../model.ts'
 import { send, type Make } from './send.ts'
 
 const splitCells: Make = (model) => ({
@@ -79,14 +81,17 @@ const altText: Make = async (model) => {
   }
 }
 
-const crop: Make = (model) => {
+const cropNumbers: Make = async (model) => {
+  const held = await model.session.ask<Cropping>('surface.picture')
+  if (!held) return null
+  const [left, top, right, bottom] = held.crop.map((part) => Math.round(part * 1000) / 10) as [number, number, number, number]
   const side = (key: string, words: readonly [string, string]) => ({ key, words, type: 'number' as const, unit: 'percent' as const, step: 1, least: 0, most: 95 })
   return {
     words: ['Crop', 'Zuschneiden'],
-    start: { left: 0, top: 0, right: 0, bottom: 0 },
+    start: { left, top, right, bottom },
     fields: [side('left', ['Left', 'Links']), side('top', ['Top', 'Oben']), side('right', ['Right', 'Rechts']), side('bottom', ['Bottom', 'Unten'])],
-    done: (values) => send(model, 'picture.crop', Object.fromEntries(Object.entries(values).map(([key, value]) => [key, Number(value) / 100]))),
+    done: ({ left, top, right, bottom }) => send(model, 'picture.crop', sized([Number(left) / 100, Number(top) / 100, Number(right) / 100, Number(bottom) / 100], held)),
   }
 }
 
-export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, deleteCells, tableSort, tableFormula, tableProperties, altText, crop }
+export const objectDialogs: Readonly<Record<string, Make>> = { splitCells, deleteCells, tableSort, tableFormula, tableProperties, altText, cropNumbers }

@@ -1,5 +1,6 @@
 mod aloud;
 mod changed;
+mod crop;
 mod dark;
 mod edges;
 mod editor;
@@ -73,6 +74,11 @@ impl Engine {
         self.editor
             .paint(page, area, size, dark)
             .unwrap_or_default()
+    }
+
+    #[wasm_bindgen(js_name = wholePicture)]
+    pub fn whole_picture(&self, width: u32, height: u32) -> Vec<u8> {
+        self.editor.whole_picture(width, height).unwrap_or_default()
     }
 
     pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {

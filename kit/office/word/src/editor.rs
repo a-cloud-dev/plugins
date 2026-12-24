@@ -12,6 +12,7 @@ use wordcraft_geom::Rect;
 
 use crate::aloud::SENTENCES;
 use crate::changed::{Changed, changes};
+use crate::crop::PICTURE;
 use crate::edges::whole;
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
@@ -72,30 +73,24 @@ impl Editor {
         answer
     }
 
+    fn of_surface(&mut self, id: &str, params: &Value) -> Option<Result<Value, String>> {
+        Some(match id {
+            PLACES => Ok(self.places(params)),
+            PRESS => self.press(params),
+            FLOW => Ok(self.flow(params)),
+            SENTENCES => Ok(self.sentences()),
+            TEXTS => Ok(self.texts()),
+            MEND => self.mend(params),
+            STYLES => Ok(self.styles()),
+            FOLLOW => self.follow(),
+            PICTURE => Ok(self.picture()),
+            _ => return None,
+        })
+    }
+
     fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
-        if id == PLACES {
-            return Ok(self.places(params));
-        }
-        if id == PRESS {
-            return self.press(params);
-        }
-        if id == FLOW {
-            return Ok(self.flow(params));
-        }
-        if id == SENTENCES {
-            return Ok(self.sentences());
-        }
-        if id == TEXTS {
-            return Ok(self.texts());
-        }
-        if id == MEND {
-            return self.mend(params);
-        }
-        if id == STYLES {
-            return Ok(self.styles());
-        }
-        if id == FOLLOW {
-            return self.follow();
+        if let Some(answer) = self.of_surface(id, params) {
+            return answer;
         }
         if reserved(id) {
             return Err(format!("{id} is not available here"));

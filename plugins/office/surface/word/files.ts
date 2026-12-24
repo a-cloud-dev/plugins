@@ -9,6 +9,13 @@ export async function insertPicture(session: WordSession, file: Blob): Promise<v
   await session.run('insert.picture', { data: await base64(file) })
 }
 
+export async function insertChosen(session: WordSession, files: readonly Blob[]): Promise<void> {
+  for (const file of files) await insertPicture(session, file)
+  if (files.length !== 1) return
+  await session.run('caret.left')
+  await session.run('caret.right', { extend: true })
+}
+
 export async function insertSign(session: WordSession, { svg, words }: ChosenSign): Promise<void> {
   await session.run('insert.picture', { data: await signPicture(svg), width: SIGN, alt: speakerOf(document.documentElement.lang)(words) })
 }

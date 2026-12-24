@@ -4,6 +4,8 @@
 
 **New since then:** a serious one, found by a test that failed one time in four: working together could put typed text into the wrong cell, line or table cell, when contents were alike. Mended in all three apps and proven with thousands of random rounds (SCORECARD, own list 21). Also: text boxes and footers in rich text, German words, dates and samples in German documents, clear refusals (`inserted-*`, `cross-reference-*`).
 
+**Then:** pictures in documents are cropped by pulling their edges, with the same handles as on slides, by keys and on the phone (`crop-*`); an inserted picture is selected at once.
+
 **Next:** the rest of my own review, then more that is clearly better than the original.
 
 **Waits for:** a join that says when it failed (CORE-REQUESTS 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
