@@ -68,6 +68,8 @@ test('parent, label, watcher and reporter change in place and one stream tells w
   const activity = [
     { id: 9, actorId: 'maya', actorName: 'Maya', at: 1803891630, field: 'priority', oldValue: '3', newValue: '4' },
     { id: 8, actorId: 'maya', actorName: 'Maya', at: 1803891600, field: 'flag', oldValue: null, newValue: 'on' },
+    { id: 7, actorId: 'maya', actorName: 'Maya', at: 1803891600, field: 'own:Tide', oldValue: null, newValue: 'High' },
+    { id: 6, actorId: 'maya', actorName: 'Maya', at: 1803891600, field: 'own:Sails at', oldValue: null, newValue: '2027-01-02T09:30' },
   ]
   const comments = [{ id: 3, authorId: 'maya', authorName: 'Maya', body: null, bodyText: '', createdAt: 1803891700, editedAt: null, audience: null, answersId: null, reactions: [] }]
   const people = [{ id: 'maya', name: 'Maya' }, { id: 'jonas', name: 'Jonas' }]
@@ -90,7 +92,8 @@ test('parent, label, watcher and reporter change in place and one stream tells w
   ])
   const said = () => page.all('Text').map((text) => text.children?.join('') ?? '')
   await page.fire(page.find('Tabs', 'Activity'), 'change', 'history')
-  expect(said()).toEqual(expect.arrayContaining(['flagged the issue', 'Priority', 'Medium', '→', 'High']))
+  expect(said()).toEqual(expect.arrayContaining(['flagged the issue', 'Priority', 'Medium', '→', 'High', 'Tide', 'Sails at']))
+  expect(said().some((text) => text.startsWith('own:') || text.includes('T09:30'))).toBe(false)
   expect(page.all('Avatar').some((face) => face.props.name === 'Maya' && face.props.showName)).toBe(true)
   page.close()
 })

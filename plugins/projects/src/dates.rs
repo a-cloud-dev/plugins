@@ -83,6 +83,11 @@ pub fn parse_date(text: &str) -> Option<i64> {
     (civil_from_days(seconds / DAY) == (year, month, day)).then_some(seconds)
 }
 
+pub fn moment_text(at: i64) -> String {
+    let minutes = at.rem_euclid(DAY) / 60;
+    format!("{}T{:02}:{:02}", date_text(at), minutes / 60, minutes % 60)
+}
+
 pub fn parse_moment(text: &str) -> Option<i64> {
     let text = text.replace('/', "-");
     let Some((day, time)) = text.split_once([' ', 'T']) else {

@@ -1,16 +1,17 @@
-use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::project::workflow::{self, Step};
-use crate::project::{boards, directory, drawing, gate, layout, passing, sharing, statuses};
+use crate::project::{
+    boards, directory, drawing, gate, layout, own_fields, passing, sharing, statuses,
+};
 use crate::tables::{BoardColumn, Component, CustomField, Issue, IssueType};
 use crate::tables::{ColumnStatus, NewColumnStatus};
-use crate::tables::{NewBoardColumn, NewComponent, NewCustomField};
+use crate::tables::{NewBoardColumn, NewComponent};
 use crate::tables::{NewIssueType, Status};
 use crate::{fail, input, secrecy, signals};
 pub use release::decide;
-pub use types::{ColumnInput, ConfigChange};
+pub use types::{ColumnInput, ConfigChange, Renamed};
 
 mod carry;
 mod release;
@@ -132,24 +133,6 @@ fn add_type(project: i64, name: &str, icon: &str, color: &str, level: i32) -> Re
     Ok(())
 }
 
-fn add_field(project: i64, name: &str, kind: &str, options: Vec<String>) -> Result<()> {
-    let known = ["text", "number", "date", "select", "multiselect", "user"];
-    if !known.contains(&kind) || options.len() > 50 {
-        return Err(fail::invalid(
-            "Choose a known field kind with at most 50 options.",
-            "Bitte eine bekannte Feldart mit höchstens 50 Optionen wählen.",
-        ));
-    }
-    taken(CustomField::insert(NewCustomField {
-        project_id: project,
-        name: input::name(name, 60)?,
-        kind: kind.to_owned(),
-        options: Json(options),
-        origin_id: None,
-    }))?;
-    Ok(())
-}
-
 fn steps(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> {
     match change {
         ConfigChange::AddStatus { name, category, at } => {
@@ -228,7 +211,10 @@ fn catalogue(project: i64, change: ConfigChange) -> Result<()> {
             name,
             kind,
             options,
-        } => add_field(project, &name, &kind, options),
+        } => own_fields::add(project, &name, &kind, &options),
+        ConfigChange::EditField { id, name, options } => {
+            own_fields::edit(project, id, &name, &options)
+        }
         ConfigChange::DeleteField { id } => {
             let field = CustomField::find(Id::from(id))?.filter(|f| f.project_id == project);
             CustomField::delete(owned(field)?.id)?;

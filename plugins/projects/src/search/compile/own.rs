@@ -86,7 +86,7 @@ impl Own {
     }
 
     pub fn equal(&self, values: &[Value], now: i64) -> Result<BTreeSet<String>> {
-        if matches!(self.kind.as_str(), "number" | "date") {
+        if matches!(self.kind.as_str(), "number" | "date" | "moment") {
             let mut found = BTreeSet::new();
             for value in values {
                 found.extend(self.ordered(Op::Eq, value, now)?);
@@ -95,7 +95,7 @@ impl Own {
         }
         let mut names = Vec::new();
         for value in values {
-            match self.kind == "user" {
+            match self.kind == "user" || self.kind == "people" {
                 true => names.extend(people_of(value)?),
                 false => names.push(text_of(value)?.to_owned()),
             }
@@ -113,6 +113,15 @@ impl Own {
             acloud::db::statement(SPELLED)
                 .bind(self.parameter())
                 .bind(pattern(text_of(value)?)),
+        )
+    }
+
+    fn between(&self, low: String, high: String) -> Result<BTreeSet<String>> {
+        set_of(
+            acloud::db::statement(DAYS)
+                .bind(self.parameter())
+                .bind(low)
+                .bind(high),
         )
     }
 
@@ -145,12 +154,20 @@ impl Own {
                     Op::Le => (first, day(0)),
                     _ => (day(0), day(0)),
                 };
-                set_of(
-                    acloud::db::statement(DAYS)
-                        .bind(self.parameter())
-                        .bind(low)
-                        .bind(high),
-                )
+                self.between(low, high)
+            }
+            "moment" => {
+                let at = moment(value, now)?;
+                let whole = if at % dates::DAY == 0 { dates::DAY } else { 60 };
+                let (first, last) = ("0000".to_owned(), "9999".to_owned());
+                let (low, high) = match op {
+                    Op::Gt => (dates::moment_text(at + whole), last),
+                    Op::Ge => (dates::moment_text(at), last),
+                    Op::Lt => (first, dates::moment_text(at - 60)),
+                    Op::Le => (first, dates::moment_text(at + whole - 60)),
+                    _ => (dates::moment_text(at), dates::moment_text(at + whole - 60)),
+                };
+                self.between(low, high)
             }
             _ => Err(unfit()),
         }

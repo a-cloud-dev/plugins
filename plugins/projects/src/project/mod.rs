@@ -8,6 +8,7 @@ mod examples;
 pub mod gate;
 pub mod layout;
 pub mod members;
+pub mod own_fields;
 pub mod passing;
 pub mod rights;
 pub mod sharing;

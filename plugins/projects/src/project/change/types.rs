@@ -147,9 +147,22 @@ pub enum ConfigChange {
         #[serde(default)]
         options: Vec<String>,
     },
+    EditField {
+        id: i64,
+        name: String,
+        #[serde(default)]
+        options: Vec<Renamed>,
+    },
     DeleteField {
         id: i64,
     },
+}
+
+#[acloud::data]
+pub struct Renamed {
+    pub name: String,
+    #[serde(default)]
+    pub was: Option<String>,
 }
 
 #[acloud::data]
@@ -176,6 +189,7 @@ impl ConfigChange {
                 | Self::EditType { .. }
                 | Self::DeleteType { .. }
                 | Self::AddField { .. }
+                | Self::EditField { .. }
                 | Self::DeleteField { .. }
         )
     }

@@ -2,14 +2,13 @@ import { DateField, Dialog, Form, MultiSelectField, Select, Text, TextField, use
 import { Buttons } from './ask.tsx'
 import { numberOf, PRIORITIES, resolutionName, RESOLUTIONS, useText } from './model.ts'
 import type { Change } from './moving.ts'
-import { OwnInput, type OwnValue } from './own-field.tsx'
+import { OwnInput, TYPED, type OwnValue } from './own-field.tsx'
 import { useTeams } from './picks.ts'
 import type { Config, Person } from './types.ts'
 
 const MANY = 12
 const OWN = 'own:'
 const NEVER_EMPTY = ['status', 'type', 'priority', 'resolution']
-const TYPED = ['text', 'number']
 
 type Draft = Record<string, OwnValue>
 

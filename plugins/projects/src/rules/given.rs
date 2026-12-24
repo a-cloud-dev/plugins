@@ -3,7 +3,7 @@ use acloud::serde::de::DeserializeOwned;
 use acloud::serde_json::{self, Value};
 
 use super::web;
-use crate::issue::{catalogue, comments, fields, find_by_key, links};
+use crate::issue::{comments, fields, find_by_key, links, own_values};
 use crate::project::{config, statuses};
 use crate::tables::{CustomField, IssueType};
 use crate::{fail, names};
@@ -147,7 +147,7 @@ fn filling(project: i64, argument: &str) -> Result<String> {
         .filter(|field| field.project_id == project)
         .ok_or_else(|| fail::invalid("Unknown field.", "Unbekanntes Feld."))?;
     if !given.value.is_null() {
-        catalogue::fits(&field, &given.value)?;
+        own_values::fits(&field, &given.value)?;
     }
     kept(&given)
 }

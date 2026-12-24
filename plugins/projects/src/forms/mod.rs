@@ -144,7 +144,9 @@ fn own_field(project: i64, field: &str) -> Result<Option<CustomField>> {
         return Ok(None);
     };
     let found = CustomField::find(Id::from(id))?;
-    Ok(found.filter(|one| one.project_id == project && one.kind != "user"))
+    Ok(found.filter(|one| {
+        one.project_id == project && !["user", "people"].contains(&one.kind.as_str())
+    }))
 }
 
 fn questions(project: i64, wanted: &[Question]) -> Result<Vec<Question>> {

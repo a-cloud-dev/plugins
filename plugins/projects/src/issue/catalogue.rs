@@ -1,14 +1,9 @@
-use std::collections::BTreeMap;
-
-use acloud::http::Json;
 use acloud::prelude::*;
-use acloud::serde_json::Value;
 
 use super::history::Changes;
-use super::{affected, fields, patch::Patch};
-use crate::tables::{Component, FixVersion, NewIssueComponent, NewIssueValue, NewIssueVersion};
-use crate::tables::{CustomField, Issue, IssueComponent, IssueValue, IssueVersion};
-use crate::{dates, fail};
+use super::{affected, fields, own_values, patch::Patch};
+use crate::tables::{Component, FixVersion, NewIssueComponent, NewIssueVersion};
+use crate::tables::{Issue, IssueComponent, IssueVersion};
 
 fn join(names: &[(i64, String)]) -> Option<String> {
     let names: Vec<&str> = names.iter().map(|(_, name)| name.as_str()).collect();
@@ -93,52 +88,6 @@ fn set_versions(issue: &Issue, ids: &[i64], changes: &mut Changes) -> Result<()>
     Ok(())
 }
 
-pub fn fits(field: &CustomField, value: &Value) -> Result<()> {
-    let text = |v: &Value| v.as_str().is_some_and(|s| s.chars().count() <= 2000);
-    let fits = match field.kind.as_str() {
-        "number" => value.is_number(),
-        "date" => value
-            .as_str()
-            .is_some_and(|d| dates::parse_date(d).is_some()),
-        "multiselect" => value
-            .as_array()
-            .is_some_and(|all| all.len() <= 50 && all.iter().all(text)),
-        _ => text(value),
-    };
-    if fits {
-        return Ok(());
-    }
-    Err(fail::invalid(
-        "The value does not fit the field.",
-        "Der Wert passt nicht zum Feld.",
-    ))
-}
-
-pub fn set_values(issue: &Issue, values: &BTreeMap<String, Option<Value>>) -> Result<()> {
-    for (field, value) in values {
-        let id: i64 = field.parse().unwrap_or(0);
-        let found = CustomField::find(Id::from(id))?
-            .filter(|f| f.project_id == issue.project_id)
-            .ok_or_else(|| fail::invalid("Unknown field.", "Unbekanntes Feld."))?;
-        let old = IssueValue::query()
-            .filter(IssueValue::ISSUE_ID.eq(issue.id.get()))
-            .filter(IssueValue::FIELD_ID.eq(id))
-            .first()?;
-        if let Some(old) = old {
-            IssueValue::delete(old.id)?;
-        }
-        if let Some(value) = value.as_ref().filter(|v| !v.is_null()) {
-            fits(&found, value)?;
-            IssueValue::insert(NewIssueValue {
-                issue_id: issue.id.get(),
-                field_id: id,
-                value: Json(value.clone()),
-            })?;
-        }
-    }
-    Ok(())
-}
-
 pub fn apply(issue: &Issue, patch: &Patch, changes: &mut Changes) -> Result<()> {
     if let Some(ids) = &patch.component_ids {
         set_components(issue, ids, changes)?;
@@ -150,8 +99,7 @@ pub fn apply(issue: &Issue, patch: &Patch, changes: &mut Changes) -> Result<()> 
         affected::set(issue, ids, changes)?;
     }
     if let Some(values) = &patch.values {
-        set_values(issue, values)?;
-        changes.note("fields", None, Some(String::new()));
+        own_values::set(issue, values, changes)?;
     }
     Ok(())
 }

@@ -5,8 +5,8 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::gate;
-use crate::issue::catalogue::fits;
 use crate::issue::fields;
+use crate::issue::own_values::fits;
 use crate::tables::{CustomField, Issue, IssueType};
 use crate::{fail, input, rich};
 

@@ -27,7 +27,7 @@ export function FormEditor({ start, config, error, onSave, onClose }: EditorProp
   const [busy, setBusy] = useState(false)
   const set = (changes: Partial<FormDraft>) => setDraft((old) => ({ ...old, ...changes, questions: ordered(changes.questions ?? old.questions) }))
   const { questions } = draft
-  const own = config.fields.filter((field) => field.kind !== 'user').map((field) => ({ value: `own:${field.id}`, label: field.name }))
+  const own = config.fields.filter((field) => field.kind !== 'user' && field.kind !== 'people').map((field) => ({ value: `own:${field.id}`, label: field.name }))
   const askable = [...Object.entries(PLAIN).map(([value, key]) => ({ value, label: t(key) })), ...own]
   const nameOf = (field: string) => askable.find((one) => one.value === field)?.label ?? t('prj.form.gone')
   const left = askable.filter((one) => questions.every(({ field }) => field !== one.value))

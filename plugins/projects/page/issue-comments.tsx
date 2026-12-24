@@ -117,7 +117,11 @@ function Write(props: IssueProps & { writing: boolean }) {
   )
 }
 
+const OWN = 'own:'
+const MOMENT = /^\d{4}-\d\d-\d\dT\d\d:\d\d$/
+
 function fieldName(field: string, t: (key: string) => string): string {
+  if (field.startsWith(OWN)) return field.slice(OWN.length)
   const name = t(`prj.activity.field.${field}`)
   return name.startsWith('prj.') ? field : name
 }
@@ -132,6 +136,7 @@ function linkText(value: string, t: Translate): string {
 
 const spoken = (field: string, value: string | null, t: Translate): string | null => {
   if (value === null) return null
+  if (field.startsWith(OWN) && MOMENT.test(value)) return dateTime(Date.parse(`${value}:00Z`) / 1000, t)
   if (field === 'resolution') return resolutionName(value, t)
   return field === 'priority' && /^\d$/.test(value) ? t(priorityOf(Number(value)).key) : value
 }
@@ -158,7 +163,7 @@ const SENTENCES = new Set(['created', 'attachment', 'archive', 'flag', 'link'])
 function Side({ entry, value, statuses }: { entry: Told; value: string | null; statuses: Status[] }) {
   const t = useText()
   if (!value) return <Text tone="subtle">{t('prj.activity.empty')}</Text>
-  if (entry.field === 'priority' || entry.field === 'resolution') return <Text>{spoken(entry.field, value, t) ?? value}</Text>
+  if (entry.field === 'priority' || entry.field === 'resolution' || entry.field.startsWith(OWN)) return <Text>{spoken(entry.field, value, t) ?? value}</Text>
   if (entry.field !== 'status') return <Text>{value}</Text>
   const status = statuses.find(({ name }) => name === value)
   return <StatusChip tinted label={value} signal={status ? statusSignal(status, statuses) : 'gray'} />
@@ -172,7 +177,7 @@ function Change({ entry, statuses }: { entry: Told; statuses: Status[] }) {
   const title = t(key)
   return (
     <Row gap={2} wrap>
-      <Text tone="muted">{title === key ? field : title}</Text>
+      <Text tone="muted">{title === key ? fieldName(field, t) : title}</Text>
       {oldValue || newValue ? (
         <>
           <Side entry={entry} value={oldValue} statuses={statuses} />

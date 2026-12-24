@@ -4,7 +4,7 @@ use acloud::http::Json;
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
-use super::{Loaded, affected, catalogue, fields, history, resolution, watch};
+use super::{Loaded, affected, fields, history, own_values, resolution, watch};
 use crate::access::{self, Level};
 use crate::input::nullable;
 use crate::project::{layout, workflow};
@@ -166,7 +166,7 @@ fn link_catalogue(issue: &Issue, draft: &Draft) -> Result<()> {
         })?;
     }
     affected::set(issue, &draft.affected_ids, &mut history::Changes::default())?;
-    catalogue::set_values(issue, &draft.values)
+    own_values::set(issue, &draft.values, &mut history::Changes::default())
 }
 
 fn placed(project: &Project, draft: &Draft) -> Result<(Issue, Status)> {

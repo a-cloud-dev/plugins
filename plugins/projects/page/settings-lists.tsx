@@ -1,10 +1,11 @@
 import { List, ListItem, Section, Select, Stack, TextField, useState } from '@a-cloud/ui'
 import { useText } from './model.ts'
+import { FieldEditor, isChoice } from './field-editor.tsx'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
 import { useSure } from './sure.tsx'
 
-const KINDS = ['text', 'number', 'date', 'select', 'multiselect', 'user'] as const
+const KINDS = ['text', 'paragraph', 'number', 'date', 'moment', 'select', 'multiselect', 'user', 'people', 'url'] as const
 
 export const dropAction = (label: string) => [{ id: 'drop', icon: 'trash', label, danger: true } as const]
 
@@ -13,7 +14,9 @@ export function Fields({ config, change }: SettingsProps) {
   const { ask, question } = useSure()
   const [kind, setKind] = useState('text')
   const [options, setOptions] = useState('')
-  const hasOptions = kind === 'select' || kind === 'multiselect'
+  const [opened, setOpened] = useState<number | null>(null)
+  const chosen = config.fields.find((field) => field.id === opened)
+  const hasOptions = isChoice(kind)
   const listed = options.split(',').map((option) => option.trim()).filter(Boolean)
   const add = async (name: string) => {
     const isAdded = await change({ action: 'addField', name, kind, options: hasOptions ? listed : [] })
@@ -25,10 +28,11 @@ export function Fields({ config, change }: SettingsProps) {
       <Stack gap={3}>
         <List label={t('prj.settings.fields')} empty={t('prj.settings.fieldsNone')}>
           {config.fields.map((field) => (
-            <ListItem key={field.id} title={field.name} description={field.options.length > 0 ? field.options.join(', ').slice(0, 400) : undefined} meta={t(`prj.fieldKind.${field.kind}`)} actions={dropAction(`${t('prj.delete')}: ${field.name}`)} onAction={() => ask({ title: `${t('prj.delete')}: ${field.name}`, body: t('prj.sure.field'), run: () => void change({ action: 'deleteField', id: field.id }) })} />
+            <ListItem key={field.id} title={field.name} description={field.options.length > 0 ? field.options.join(', ').slice(0, 400) : undefined} meta={t(`prj.fieldKind.${field.kind}`)} selected={field.id === opened} onPress={() => setOpened(field.id === opened ? null : field.id)} actions={dropAction(`${t('prj.delete')}: ${field.name}`)} onAction={() => ask({ title: `${t('prj.delete')}: ${field.name}`, body: t('prj.sure.field'), run: () => void change({ action: 'deleteField', id: field.id }) })} />
           ))}
         </List>
         {question}
+        {chosen ? <FieldEditor key={chosen.id} field={chosen} change={change} onClose={() => setOpened(null)} /> : null}
         <AddName label={t('prj.settings.fieldName')} onAdd={add}>
           <Select label={t('prj.settings.fieldKind')} value={kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.fieldKind.${id}`) }))} onChange={setKind} />
           {hasOptions ? <TextField label={t('prj.settings.fieldOptions')} hint={t('prj.settings.fieldOptionsHint')} value={options} onChange={setOptions} /> : null}

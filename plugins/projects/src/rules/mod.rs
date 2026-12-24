@@ -5,6 +5,7 @@ mod given;
 mod lookup;
 mod make;
 mod reach;
+mod revalue;
 mod run;
 mod sums;
 mod today;
@@ -22,6 +23,7 @@ use crate::{dates, fail, names};
 
 pub use follow::{condition, fits, follow, following, possible, translated};
 pub use reach::leave;
+pub use revalue::revalue;
 pub use run::apply;
 pub use today::{RunNow, begin, daily, finish, fitting, hourly, restatus};
 

@@ -1,6 +1,6 @@
 import { DateField, MultiSelectField, TextField } from '@a-cloud/ui'
 import { numberOf, parseMinutes, useText } from './model.ts'
-import { OwnInput, type OwnValue } from './own-field.tsx'
+import { OwnInput, TYPED, type OwnValue } from './own-field.tsx'
 import type { Config, Layout, Person } from './types.ts'
 
 export type Extra = { texts: Record<string, string>; componentIds: number[]; versionIds: number[]; affectedIds: number[]; values: Record<string, OwnValue> }
@@ -10,8 +10,6 @@ export type Catalogue = Pick<Config, 'fields' | 'components' | 'versions'>
 type NeededProps = { fields: string[]; needs?: string[]; catalogue: Catalogue; people: Person[]; extra: Extra; onChange: (extra: Extra) => void }
 
 export const NO_EXTRA: Extra = { texts: {}, componentIds: [], versionIds: [], affectedIds: [], values: {} }
-
-const TYPED = ['text', 'number']
 
 const written = (extra: Extra, id: string) => extra.texts[id]?.trim() ?? ''
 
@@ -71,13 +69,13 @@ export function Needed({ fields, needs = [], catalogue, people, extra, onChange 
   const t = useText()
   const set = (changes: Partial<Extra>) => onChange({ ...extra, ...changes })
   const write = (id: string, text: string) => set({ texts: { ...extra.texts, [id]: text } })
-  const line = (id: string, label: string) => <TextField key={id} label={label} required={needs.includes(id)} maxLength={2000} value={extra.texts[id] ?? ''} onChange={(text) => write(id, text)} />
+  const line = (id: string, label: string, isLong = false) => <TextField key={id} label={label} required={needs.includes(id)} multiline={isLong} maxLength={isLong ? 10000 : 2000} value={extra.texts[id] ?? ''} onChange={(text) => write(id, text)} />
   const several = (label: string, id: 'componentIds' | 'versionIds' | 'affectedIds', entries: { id: number; name: string }[]) => (
     <MultiSelectField key={id} label={label} values={extra[id].map(String)} options={entries.map((entry) => ({ value: String(entry.id), label: entry.name }))} onChange={(values) => set({ [id]: values.map(Number) })} />
   )
   const input = (need: string) => {
     const field = catalogue.fields.find((entry) => `field:${entry.id}` === need)
-    if (field && TYPED.includes(field.kind)) return line(need, field.name)
+    if (field && TYPED.includes(field.kind)) return line(need, field.name, field.kind === 'paragraph')
     if (field) return <OwnInput key={need} field={field} people={people} value={extra.values[field.id]} onChange={(value) => set({ values: { ...extra.values, [field.id]: value } })} />
     if (need === 'labels') return line(need, t('prj.field.labels'))
     if (need === 'points') return line(need, t('prj.field.points'))

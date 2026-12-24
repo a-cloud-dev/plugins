@@ -90,6 +90,10 @@ fn seconds(minutes: Option<i32>) -> String {
     seconds.map(|all| all.to_string()).unwrap_or_default()
 }
 
+fn is_person(kind: &str) -> bool {
+    kind == "user" || kind == "people"
+}
+
 fn words(value: &Value) -> Vec<String> {
     match value {
         Value::Array(all) => all.iter().flat_map(words).collect(),
@@ -167,7 +171,7 @@ impl Whole<'_> {
             }
             for (name, kind, value) in &core.own {
                 for word in words(value) {
-                    let is_person = kind == "user";
+                    let is_person = is_person(kind);
                     let word = if is_person {
                         self.person(Some(&word))
                     } else {
@@ -205,7 +209,7 @@ pub fn csv(rows: &[IssueRow], lookup: &Lookup) -> Result<Option<String>> {
     let cores = pieces::cores(&ids)?;
     let (comments, work) = (pieces::comments(&ids)?, pieces::work(&ids)?);
     let own = cores.values().flat_map(|core| &core.own);
-    let own = own.filter(|(_, kind, _)| kind == "user");
+    let own = own.filter(|(_, kind, _)| is_person(kind));
     let people = rows
         .iter()
         .flat_map(|row| [&row.assignee_id, &row.reporter_id])
