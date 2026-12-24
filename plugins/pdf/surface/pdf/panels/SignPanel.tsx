@@ -29,7 +29,7 @@ export function SignPanel() {
       <div className="tool-list" role="group" aria-label={say(['Signature', 'Unterschrift'])}>
         <h3>{say(['Signature', 'Unterschrift'])}</h3>
         {signature ? (
-          <button type="button" className="own-signature" aria-pressed={tool === 'sign'} disabled={!may} aria-label={say(['Place my signature', 'Meine Unterschrift setzen'])} onClick={() => takeTool(host, 'sign')}>
+          <button type="button" className="own-signature" aria-pressed={tool === 'sign'} disabled={!may} aria-label={`${say(['Place my signature', 'Meine Unterschrift setzen'])}${'text' in signature ? `: ${signature.text}` : ''}`} onClick={() => takeTool(host, 'sign')}>
             <SignaturePicture signature={signature} />
           </button>
         ) : null}

@@ -1,11 +1,12 @@
 use crate::answers;
 use crate::desk::Desk;
+use crate::spread::Aim;
 use pdfcraft_engine::{BlockStyle, Edit, TextAlign, TextBlock, TextLine};
 use std::cell::{Cell, RefCell};
 
 const CLOSE: f64 = 0.35;
 const NEARLY_FULL: f64 = 0.25;
-const EVEN: f64 = 1.0;
+pub(crate) const EVEN: f64 = 1.0;
 const NEAR: f64 = 3.0;
 const LOOSE: f64 = 1.15;
 const BULLETS: [char; 6] = ['-', '–', '—', '•', '▪', '*'];
@@ -24,14 +25,19 @@ fn begins_a_point(row: &str) -> bool {
     bullet || counted
 }
 
-struct Row<'text> {
-    text: &'text str,
+pub(crate) struct Row<'text> {
+    pub(crate) text: &'text str,
     left: f64,
-    right: f64,
-    size: f64,
+    pub(crate) right: f64,
+    pub(crate) size: f64,
 }
 
-fn rows<'text>(block: &'text TextBlock, lines: &[TextLine]) -> Option<Vec<Row<'text>>> {
+fn shown(part: &TextLine) -> f64 {
+    let words = part.ink.iter().map(|word| word[2]);
+    words.reduce(f64::max).unwrap_or(part.rect[2])
+}
+
+pub(crate) fn rows<'text>(block: &'text TextBlock, lines: &[TextLine]) -> Option<Vec<Row<'text>>> {
     let texts: Vec<&str> = block.editor_text.split('\n').collect();
     if texts.len() != block.rows.len() || block.rotation.abs() > 0.5 {
         return None;
@@ -50,7 +56,7 @@ fn rows<'text>(block: &'text TextBlock, lines: &[TextLine]) -> Option<Vec<Row<'t
                     .fold(f64::MAX, f64::min),
                 right: parts
                     .iter()
-                    .map(|part| part.rect[2])
+                    .map(|part| shown(part))
                     .fold(f64::MIN, f64::max),
                 size: first.size.max(1.0),
             })
@@ -116,6 +122,7 @@ pub(crate) fn flowing(block: &TextBlock, lines: &[TextLine]) -> String {
         }
         out.push_str(below.text);
     }
+    out.truncate(out.trim_end().len());
     out
 }
 
@@ -182,6 +189,8 @@ impl Desk {
         let Some(rows) = rows(block, &lines).filter(|rows| rows.len() > 1) else {
             return Ok(style);
         };
+        let right = rows.iter().map(|row| row.right).fold(f64::MIN, f64::max);
+        let [left, bottom, _, top] = block.rect;
         let flush = rows
             .iter()
             .all(|row| (row.left - block.rect[0]).abs() < EVEN);
@@ -189,9 +198,9 @@ impl Desk {
             return Ok(style);
         }
         if style.width.is_none() {
-            style.width = Some(self.frames.width(page, block.rect));
+            style.width = Some(self.frames.width(page, [left, bottom, right, top]));
         }
-        if style.align.is_none() && justified(&rows, block.rect[2]) {
+        if style.align.is_none() && justified(&rows, right) {
             style.align = Some(TextAlign::Justify);
             self.frames.evened.set(true);
         }
@@ -209,8 +218,12 @@ impl Desk {
         else {
             return self.apply(edit);
         };
+        let aim = self.aim(*page, *block, text, style)?;
         if style.align != Some(TextAlign::Justify) {
-            return self.apply(edit);
+            return match aim {
+                Some(aim) => self.laid(&edit, &aim).map(|_| ()),
+                None => self.apply(edit),
+            };
         }
         if self.evened(*page, *block, &edit, text)? {
             return Ok(());
@@ -224,10 +237,32 @@ impl Desk {
                 ..style.clone()
             },
         };
-        match self.apply(edit) {
-            Err(_) if guessed => self.apply(ragged),
-            done => done,
+        match (self.apply(edit), aim) {
+            (Err(_), Some(aim)) => self.spread(&ragged, &aim),
+            (Err(_), None) if guessed => self.apply(ragged),
+            (done, _) => done,
         }
+    }
+
+    fn aim(
+        &self,
+        page: usize,
+        block: usize,
+        text: &str,
+        style: &BlockStyle,
+    ) -> Result<Option<Aim>, String> {
+        let blocks = self.document()?.text_blocks(page);
+        let moved = style.offset.is_some() || text.trim().is_empty();
+        let held = blocks
+            .get(block)
+            .filter(|held| !moved && held.rows.len() > 1);
+        Ok(held.map(|held| Aim {
+            page,
+            block,
+            text: text.to_owned(),
+            left: held.rect[0],
+            width: style.width.unwrap_or(held.rect[2] - held.rect[0]),
+        }))
     }
 
     fn evened(
@@ -277,7 +312,7 @@ impl Desk {
     }
 }
 
-fn letters<'text>(texts: impl Iterator<Item = &'text str>) -> Vec<char> {
+pub(crate) fn letters<'text>(texts: impl Iterator<Item = &'text str>) -> Vec<char> {
     let mut letters: Vec<char> = texts
         .flat_map(str::chars)
         .filter(|letter| !letter.is_whitespace())

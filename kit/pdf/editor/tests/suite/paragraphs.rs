@@ -200,3 +200,37 @@ fn a_paragraph_of_mixed_letters_keeps_its_words_and_its_column() {
     assert_eq!(after["text"], longer);
     assert!(wide(&after) < wide(&before) + 2.0, "{after:#?}");
 }
+
+fn changed_eight_times(file: &[u8]) {
+    let mut desk = desk(file.to_vec());
+    let held = |desk: &mut Desk| {
+        let all = blocks(desk);
+        assert_eq!(all.len(), 2, "{all:#?}");
+        all[0].clone()
+    };
+    let mut wanted = held(&mut desk)["text"].as_str().unwrap().to_owned();
+    let full = held(&mut desk)["box"][2].as_f64().unwrap();
+    for turn in 0..8 {
+        wanted = match turn % 2 {
+            0 => format!("Since the new year: {wanted}"),
+            _ => wanted.replacen("beams", "beams and doors", 1),
+        };
+        write(&mut desk, &wanted);
+        let now = held(&mut desk);
+        assert_eq!(now["text"], wanted, "{turn}");
+        let wide = now["box"][2].as_f64().unwrap();
+        assert!((wide - full).abs() < 4.0, "{turn}: {wide} {full}");
+    }
+    desk.undo().unwrap();
+    assert_ne!(held(&mut desk)["text"], wanted);
+}
+
+#[test]
+fn a_mixed_paragraph_of_an_office_stays_one_and_even() {
+    changed_eight_times(include_bytes!("../../../docs/examples/mixed-office.pdf"));
+}
+
+#[test]
+fn a_mixed_paragraph_of_a_browser_stays_one_and_even() {
+    changed_eight_times(include_bytes!("../../../docs/examples/mixed-browser.pdf"));
+}

@@ -14,8 +14,10 @@ mod flow;
 mod marks;
 mod measures;
 mod orders;
+mod paper;
 mod sheets;
 mod shell;
+mod spread;
 
 pub use desk::Desk;
 pub use exports::Joined;
