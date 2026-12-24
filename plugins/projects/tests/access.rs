@@ -237,6 +237,43 @@ fn a_member_who_is_no_administrator_finds_the_people_who_work_here() {
 }
 
 #[test]
+fn members_of_a_group_can_be_chosen_before_they_have_an_issue() {
+    let mut w = World::new();
+    for at in 0..60 {
+        let id = format!("crew{at}");
+        w.app.stand_ins().add_person(&id, &format!("Crew {at:02}"));
+    }
+    w.app.stand_ins().add_person("zoe", "Zoe");
+    w.app
+        .stand_ins()
+        .add_group("builders", "Builders", &["zoe", "mia"]);
+    w.project("WEB");
+    w.member("WEB", BEN, "viewer");
+    w.put(
+        "/WEB/members",
+        json!({"groupId": "builders", "role": "member"}),
+    );
+    let names = |found: Value| -> Vec<String> {
+        let all = found.as_array().unwrap().iter();
+        all.map(|one| one["name"].as_str().unwrap().to_owned())
+            .collect()
+    };
+    assert_eq!(
+        names(w.read("/WEB/people?q=")),
+        ["Anna", "Ben", "Mia", "Zoe"]
+    );
+    w.act(BEN);
+    assert_eq!(names(w.read("/WEB/people?q=zo")), ["Zoe"]);
+    assert!(names(w.read("/WEB/people?q=Crew")).is_empty());
+    w.act(ANNA);
+    let id = w.issue("WEB", "Paint the gate");
+    let given = w
+        .app
+        .patch(&format!("/issue/{id}"), &json!({"assigneeId": "zoe"}));
+    w.ok(given);
+}
+
+#[test]
 fn the_backlog_lists_work_but_not_its_subtasks() {
     let mut w = World::new();
     w.project("WEB");

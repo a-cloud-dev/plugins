@@ -50,6 +50,14 @@ impl Level {
         }
     }
 
+    pub fn action(self) -> &'static str {
+        match self {
+            Self::Viewer => "view",
+            Self::Member => "edit",
+            Self::Admin => "administer",
+        }
+    }
+
     pub fn word(self) -> &'static str {
         match self {
             Self::Viewer => "viewer",
@@ -182,12 +190,7 @@ pub fn sight() -> Result<acloud::http::Json<acloud::serde_json::Value>> {
 }
 
 pub fn may(project: i64, person: &str, level: Level) -> Result<bool> {
-    let action = match level {
-        Level::Viewer => "view",
-        Level::Member => "edit",
-        Level::Admin => "administer",
-    };
-    let found = Project::item(project).who_may(action, &[person.to_owned()])?;
+    let found = Project::item(project).who_may(level.action(), &[person.to_owned()])?;
     Ok(!found.is_empty())
 }
 

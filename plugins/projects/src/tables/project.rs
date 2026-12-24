@@ -35,15 +35,6 @@ pub struct ProjectStar {
 }
 
 #[derive(Table)]
-#[table(unique(project_id, user_id))]
-pub struct ProjectPerson {
-    pub id: Id,
-    #[references(Project, on_delete = cascade)]
-    pub project_id: i64,
-    pub user_id: String,
-}
-
-#[derive(Table)]
 pub struct Sprint {
     pub id: Id,
     pub project_id: i64,
