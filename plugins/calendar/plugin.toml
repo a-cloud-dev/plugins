@@ -18,6 +18,10 @@ de = "{who} hat {title} abgesagt"
 en = "{who} answered {title}"
 de = "{who} hat auf {title} geantwortet"
 
+[notifications.proposed]
+en = "{who} proposes another time for {title}"
+de = "{who} schlägt für {title} eine andere Zeit vor"
+
 [[serves]]
 path = "/remote.php/dav/calendars"
 name = { en = "Calendars on phones and other programs", de = "Kalender auf Handys und in anderen Programmen" }

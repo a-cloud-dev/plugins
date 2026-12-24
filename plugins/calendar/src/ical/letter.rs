@@ -6,7 +6,7 @@ use super::feed::calendar_node;
 use super::finish::finish;
 use super::incoming::origin_sequence;
 use super::model::ParticipationStatus;
-use super::note::{self, NOTE};
+use super::note::{self, Word};
 use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
 use super::time::{When, local_of};
 use super::tree::{Item, Node, Prop};
@@ -75,6 +75,7 @@ pub struct Summary {
     pub guests: Vec<String>,
     pub repeats: bool,
     pub note: String,
+    pub proposed: Option<Span>,
     pub answer: Option<ParticipationStatus>,
 }
 
@@ -103,11 +104,10 @@ fn told(node: &Node) -> Node {
     };
     for prop in node.props().filter(shown) {
         told.push(
-            prop.clone()
+            note::without(prop.clone())
                 .without_param("SCHEDULE-STATUS")
                 .without_param("SCHEDULE-AGENT")
-                .without_param("X-ACLOUD-NOT-NOTIFIED")
-                .without_param(NOTE),
+                .without_param("X-ACLOUD-NOT-NOTIFIED"),
         );
     }
     told
@@ -198,7 +198,7 @@ pub fn letters(before: Option<&Node>, after: Option<&Node>) -> Vec<Letter> {
     all
 }
 
-pub fn reply(root: &Node, mine: &[String], from: &str, (status, note): (&str, &str)) -> Letter {
+pub fn reply(root: &Node, mine: &[String], from: &str, (status, word): (&str, &Word)) -> Letter {
     let answered = |node: &Node| {
         let own = node
             .all("ATTENDEE")
@@ -211,13 +211,11 @@ pub fn reply(root: &Node, mine: &[String], from: &str, (status, note): (&str, &s
             answer.replace(Prop::new("SEQUENCE", &[], &sequence.to_string()));
         }
         answer.remove("ATTENDEE");
-        if !note.is_empty() {
-            answer.push(note::comment(note));
-        }
+        answer.items.extend(word.comment().map(Item::Prop));
         answer.push(
-            own.without_param("RSVP")
-                .without_param("SCHEDULE-STATUS")
-                .without_param(NOTE),
+            word.proposing(note::without(own))
+                .without_param("RSVP")
+                .without_param("SCHEDULE-STATUS"),
         );
         answer.push(
             node.get("ORGANIZER")?
@@ -258,6 +256,17 @@ fn span(node: &Node) -> Option<Span> {
     })
 }
 
+fn proposed(node: &Node) -> Option<Span> {
+    let proposed = Word::of(node.get("ATTENDEE")?).proposed?;
+    let zone = start_of(node).ok()?.zone_name();
+    Some(Span {
+        from: local_of(zone.as_deref(), proposed.start),
+        to: local_of(zone.as_deref(), proposed.end),
+        whole_day: false,
+        zone: zone.or_else(|| Some("UTC".to_owned())),
+    })
+}
+
 fn said(node: &Node) -> Option<ParticipationStatus> {
     let guest = node.get("ATTENDEE")?;
     Some(super::read::participant(guest, false).participation_status)
@@ -283,6 +292,7 @@ impl Letter {
             guests: fields.participants.values().map(named).collect(),
             repeats: scope::is_recurring(first),
             note: first.text("COMMENT").unwrap_or_default(),
+            proposed: proposed(first).filter(|_| self.method == Method::Reply),
             answer: said(first).filter(|_| self.method == Method::Reply),
         })
     }

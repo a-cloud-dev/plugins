@@ -2,6 +2,8 @@
 
 ## 3.0.0
 
+- A guest can propose another time, and the organizer takes it with one click.
+- Every mail about an event says in its first sentence who writes and why.
 - A meeting written on a phone also invites guests from outside by email, and an answer given on a phone reaches an organizer outside.
 - A note with an answer also reaches an organizer of the same a.cloud. No other guest reads it.
 - Other apps can ask for the dates of a person, plan a meeting, read it as it stands now, change parts of it and call it off.

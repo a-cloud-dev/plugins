@@ -348,3 +348,27 @@ fn a_note_goes_with_the_answer_and_stays_with_ones_own_event() {
     w.call(Method::Post, "/events/answer", &input);
     assert_eq!(w.mine()["participants"][ANNA.0].get("note"), None);
 }
+
+#[test]
+fn another_time_goes_out_by_mail_in_words_and_comes_back_in_the_event() {
+    let mut w = World::new();
+    w.respond(&file(&FIRST), Reply::Yes).unwrap();
+    w.sent();
+    let event = w.mine();
+    let input = json!({"calendarId": event["calendarId"], "uid": event["uid"], "status": "tentative", "note": "", "proposed": {"start": 1_804_172_400, "end": 1_804_176_000}});
+
+    w.call(Method::Post, "/events/answer", &input);
+
+    let sent = w.sent().remove(0);
+    assert!(
+        sent.text
+            .contains("Another time is proposed: Thursday, March 4, 2027, "),
+        "{}",
+        sent.text
+    );
+    let flat = sent.file.replace("\r\n ", "");
+    assert!(
+        flat.contains("X-ACLOUD-PROPOSED=20270304T150000Z/20270304T160000Z"),
+        "{flat}"
+    );
+}

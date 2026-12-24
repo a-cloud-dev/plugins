@@ -27,6 +27,16 @@ pub fn format_local(value: NaiveDateTime) -> String {
     value.format(LOCAL_FORMAT).to_string()
 }
 
+pub fn format_utc(seconds: i64) -> String {
+    local_of(None, seconds).format("%Y%m%dT%H%M%SZ").to_string()
+}
+
+pub fn parse_utc(text: &str) -> Option<i64> {
+    let is_utc = text.ends_with('Z');
+    let at = parse_ics_datetime(text).filter(|_| is_utc)?;
+    Some(at.and_utc().timestamp())
+}
+
 fn parse_ics_datetime(text: &str) -> Option<NaiveDateTime> {
     NaiveDateTime::parse_from_str(text.trim_end_matches('Z'), "%Y%m%dT%H%M%S").ok()
 }

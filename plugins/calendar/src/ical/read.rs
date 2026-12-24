@@ -6,7 +6,7 @@ use super::model::{
     LinkKind, Participant, ParticipantKind, ParticipantRole, ParticipationStatus, Privacy,
     RecurrenceOverride, RecurrenceRule,
 };
-use super::note;
+use super::note::Word;
 use super::rrule;
 use super::time::{When, format_duration, format_local, local_of, parse_duration};
 use super::tree::{Node, Prop, unescape};
@@ -73,6 +73,7 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
     if is_organizer {
         roles.retain(|role| *role != ParticipantRole::Attendee);
     }
+    let word = Word::of(prop);
     Participant {
         name: prop.param("CN").unwrap_or_default().to_owned(),
         email: plain(&prop.value),
@@ -90,7 +91,8 @@ pub fn participant(prop: &Prop, is_organizer: bool) -> Participant {
             Some("ROOM") => ParticipantKind::Location,
             _ => ParticipantKind::Individual,
         },
-        note: note::of(prop),
+        note: word.note,
+        proposed: word.proposed,
     }
 }
 

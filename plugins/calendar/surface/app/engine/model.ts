@@ -22,6 +22,8 @@ export type RecurrenceRule = {
 export type ParticipationStatus = 'needs-action' | 'accepted' | 'declined' | 'tentative' | 'delegated'
 export type ParticipantRole = 'owner' | 'attendee' | 'optional' | 'informational' | 'chair'
 
+export type Proposed = { start: number; end: number }
+
 export type Participant = {
   name: string
   email: string
@@ -29,7 +31,10 @@ export type Participant = {
   participationStatus: ParticipationStatus
   kind: 'individual' | 'group' | 'resource' | 'location'
   note?: string
+  proposed?: Proposed | null
 }
+
+export type Said = { status: ParticipationStatus; note: string; proposed: Proposed | null }
 
 export type LinkKind = 'file' | 'mail' | 'chat' | 'other'
 export type Link = { href: string; kind: LinkKind; title: string; rel?: string; contentType?: string }

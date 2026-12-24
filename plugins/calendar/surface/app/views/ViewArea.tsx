@@ -4,8 +4,10 @@ import { ScheduleGrid } from '@/ui/ScheduleGrid'
 import { spanOfInterval } from '@/ui/schedule/items'
 import type { Interval } from '@/ui/schedule/machine'
 import type { Signal } from '@/ui/theme/signal'
+import { isMe } from '../engine/identity'
 import { dayOfIso, formatLocalDate } from '../engine/time'
 import type { CalendarEnv } from '../state/env'
+import { saidAgain } from '../state/proposal'
 import { isWholeList } from '../state/range'
 import { usualMinutes } from '../state/reminders'
 import { hourHeightOf, type ViewAction, type ViewState } from '../state/viewState'
@@ -69,7 +71,7 @@ export function ViewArea({ env, isLoaded, view, dispatch, model, actions, draft,
         onOpenDay={(date) => dispatch({ type: 'gotoView', day: dayOfIso(date), view: 'day' })}
         onAction={(id, action) => {
           const occurrence = model.occurrenceMap.get(id)
-          if (occurrence) actions.rsvp(occurrence, action === 'accepted' ? 'accepted' : 'declined')
+          if (occurrence) actions.rsvp(occurrence, saidAgain(action === 'accepted' ? 'accepted' : 'declined', occurrence, (email) => isMe(env.myAddresses, email)))
         }}
       />
     </GridGestures>

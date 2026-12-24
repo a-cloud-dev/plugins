@@ -2,13 +2,14 @@ import type { Dispatch } from 'react'
 import { isMe } from '../engine/identity'
 import type { CalendarEnv } from '../state/env'
 import { copyOf, participantsFor, type Guest } from '../state/editorDraft'
+import { intervalOf, withAnswer } from '../state/proposal'
 import { remindersFor, usualMinutes } from '../state/reminders'
 import type { CalendarMessageKey } from '../messages'
 import type { ViewAction, ViewState } from '../state/viewState'
 import type { ScheduleAnchor, ScheduleChange, ScheduleSpan } from '@/ui/ScheduleGrid'
 import { intervalOfSpan } from '@/ui/schedule/items'
 import type { Interval } from '@/ui/schedule/machine'
-import { canEdit, type CalendarEvent, type EventPatch, type ParticipationStatus, type RecurrenceRule } from '../engine/model'
+import { canEdit, type CalendarEvent, type EventPatch, type Proposed, type RecurrenceRule, type Said } from '../engine/model'
 import type { Occurrence } from '../engine/occurrence'
 import { deleteOccurrence, editOccurrence, type EntityChange, type Scope } from '../engine/series'
 import type { QuickParse } from '../nlp/parse'
@@ -148,14 +149,18 @@ export function createActions(ctx: Context) {
     dispatch({ type: 'popover', value: null })
   }
 
-  const rsvp = (occurrence: Occurrence, status: ParticipationStatus, note = '') => {
-    const participants = Object.fromEntries(
-      Object.entries(occurrence.source.participants).map(([key, participant]) => [key, isMe(env.myAddresses, participant.email) ? { ...participant, participationStatus: status, note } : participant]),
-    )
-    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, status, note })
+  const rsvp = (occurrence: Occurrence, said: Said) => {
+    const { status, note, proposed } = said
+    const participants = withAnswer(occurrence.source, (email) => isMe(env.myAddresses, email), { participationStatus: status, note, proposed })
+    store.commit('edited', editOccurrence(occurrence.source, occurrence.recurrenceId, { participants }, 'all', newId), { kind: 'rsvp', event: occurrence.source, said })
+  }
+
+  const accept = (occurrence: Occurrence, proposed: Proposed) => {
+    moveOrResize(occurrence.id, intervalOf(proposed, zone), false, 'moved')
+    dispatch({ type: 'popover', value: null })
   }
 
   const duplicate = (occurrence: Occurrence, calendarId: string) => dispatch({ type: 'editor', value: copyOf(occurrence, zone, calendarId, env.myAddresses) })
 
-  return { open, createAt, change, duplicate, saveQuick, remove, requestDelete, rsvp, openQuick, commitEdit, requestEdit, announce }
+  return { open, createAt, change, duplicate, saveQuick, remove, requestDelete, rsvp, accept, openQuick, commitEdit, requestEdit, announce }
 }

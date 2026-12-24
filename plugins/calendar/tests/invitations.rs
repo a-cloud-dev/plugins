@@ -309,6 +309,26 @@ fn a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest() {
 }
 
 #[test]
+fn another_time_of_a_guest_outside_stands_at_the_guest() {
+    let mut w = World::new();
+    w.call(Method::Post, "/answers", &json!({}));
+    let made = meeting(&mut w, &[CARA, DAN], json!([]));
+    w.sent();
+    let said = reply(&made, CARA, "TENTATIVE", "").replace(
+        "PARTSTAT=TENTATIVE",
+        "PARTSTAT=TENTATIVE;X-ACLOUD-PROPOSED=20270304T150000Z/20270304T160000Z",
+    );
+
+    w.replies(CARA, &said);
+
+    let guest = w.events(MARCH, APRIL)[0]["participants"][CARA].clone();
+    assert_eq!(
+        guest["proposed"],
+        json!({"start": 1_804_172_400, "end": 1_804_176_000})
+    );
+}
+
+#[test]
 fn a_mail_speaks_the_language_of_the_organizer() {
     let mut w = World::new();
     w.app.set_language("de");

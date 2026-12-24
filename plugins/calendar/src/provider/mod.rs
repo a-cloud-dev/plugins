@@ -8,6 +8,7 @@ use acloud::prelude::*;
 use acloud::sharing::Grantee;
 
 use crate::ical::Entry;
+use crate::ical::Word;
 use crate::ical::tree::parse;
 use crate::invitations;
 use crate::schedule::{self, People};
@@ -269,7 +270,7 @@ pub fn titled(calendars: &[&str], text: &str, limit: u32) -> Result<Vec<Key>> {
     Ok(found)
 }
 
-pub fn respond(key: &Key, reply: Reply, note: &str) -> Result<Vec<String>> {
+pub fn respond(key: &Key, reply: Reply, word: &Word) -> Result<Vec<String>> {
     let access = store::by_id(&key.calendar)?;
     if access.role != Role::Owner {
         return Err(Error::denied());
@@ -283,7 +284,7 @@ pub fn respond(key: &Key, reply: Reply, note: &str) -> Result<Vec<String>> {
         people.is(&access.calendar.owner, address)
             || own.iter().any(|mine| mine.eq_ignore_ascii_case(address))
     };
-    if !schedule::answer(&mut root, is_me, (reply.word(), note)) {
+    if !schedule::answer(&mut root, is_me, (reply.word(), word)) {
         return Err(Error::invalid("you are not invited"));
     }
     let data = root.render();

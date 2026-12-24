@@ -3,7 +3,7 @@ use acloud::prelude::*;
 
 use super::plan::writable;
 use crate::api::dates::{Invited, Reply};
-use crate::ical::{self, Age, Incoming, Method, Mine};
+use crate::ical::{self, Age, Incoming, Method, Mine, Word};
 use crate::invitations;
 use crate::provider::{self, Batch, Key, Stored};
 use crate::settings;
@@ -144,7 +144,7 @@ pub fn respond(text: &str, answer: &Reply) -> Result<()> {
         .find(|(_, reply)| std::mem::discriminant(reply) == std::mem::discriminant(answer))
         .map_or("TENTATIVE", |(name, _)| *name);
     let data = entered(&wanted, &own, status)?;
-    let told = invitations::reply(&data, status, "");
+    let told = invitations::reply(&data, status, &Word::default());
     if told.missed.is_empty() {
         Ok(())
     } else {

@@ -1,7 +1,7 @@
 use super::address::{People, attendees, is_left_to_the_client, key_of};
 use super::read::{events, events_mut, head};
 use crate::ical::tree::{Node, Prop};
-use crate::ical::{NOTE, note_of};
+use crate::ical::{Word, without_word};
 
 const VOLATILE: [&str; 3] = ["DTSTAMP", "LAST-MODIFIED", "SEQUENCE"];
 const TIMES: [&str; 7] = [
@@ -13,7 +13,7 @@ const TIMES: [&str; 7] = [
     "RDATE",
     "RECURRENCE-ID",
 ];
-const PERSONAL: [&str; 5] = ["PARTSTAT", "RSVP", STATUS, NOT_TOLD, NOTE];
+const PERSONAL: [&str; 4] = ["PARTSTAT", "RSVP", STATUS, NOT_TOLD];
 pub const STATUS: &str = "SCHEDULE-STATUS";
 pub const NOT_TOLD: &str = "X-ACLOUD-NOT-NOTIFIED";
 
@@ -28,6 +28,7 @@ fn line(prop: &Prop) -> String {
     } else {
         &[]
     };
+    let prop = &without_word(prop.clone());
     let params: Vec<String> = prop
         .params
         .iter()
@@ -73,10 +74,10 @@ pub fn guests(root: &Node, owner: &str, people: &People) -> Vec<Guest> {
     found
 }
 
-pub fn answer_of(root: &Node, person: &str, people: &People) -> Option<(String, String)> {
+pub fn answer_of(root: &Node, person: &str, people: &People) -> Option<(String, Word)> {
     let own = attendees(head(root)?).find(|prop| people.is(person, &prop.value))?;
     let answer = own.param("PARTSTAT").unwrap_or("NEEDS-ACTION");
-    Some((answer.to_ascii_uppercase(), note_of(own)))
+    Some((answer.to_ascii_uppercase(), Word::of(own)))
 }
 
 fn told(prop: Prop, is_reached: bool, is_mailed: bool) -> Prop {
@@ -99,10 +100,9 @@ pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], case: (&Pe
             let guest = guests.iter().find(|guest| guest.key == key)?;
             let mut next = prop.clone();
             if is_moved {
-                next = next
+                next = without_word(next)
                     .with_param("PARTSTAT", "NEEDS-ACTION")
-                    .with_param("RSVP", "TRUE")
-                    .without_param(NOTE);
+                    .with_param("RSVP", "TRUE");
             }
             if guest.is_skipped {
                 return Some(next);

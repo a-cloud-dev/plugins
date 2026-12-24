@@ -2,6 +2,7 @@ use acloud::mail::{self, Draft, Identity, Sending};
 use acloud::prelude::*;
 use acloud::{Timestamp, Uuid, blobs, log};
 
+use crate::ical::Word;
 use crate::ical::{self, Letter, Mine};
 use crate::words::Words;
 use crate::{provider, schedule, store};
@@ -101,7 +102,7 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
     };
     if let Some(said) = ical::said(data, &guest)?.filter(|_| !is_mine) {
         return if after.is_none() && said != DECLINED {
-            replied(data, DECLINED, "")
+            replied(data, DECLINED, &Word::default())
         } else {
             Ok(Told::default())
         };
@@ -153,7 +154,7 @@ fn answered_ahead(before: &str, after: Option<&str>) -> Result<Told> {
     };
     match answer {
         Some(answer) if answer != earlier && ANSWERS.contains(&answer.as_str()) => {
-            replied(after.unwrap_or(before), &answer, "")
+            replied(after.unwrap_or(before), &answer, &Word::default())
         }
         _ => Ok(Told::default()),
     }
@@ -179,7 +180,7 @@ pub fn called_back(mails: &[String]) -> bool {
     !mails.is_empty() && gone == mails.len()
 }
 
-fn replied(data: &str, status: &str, note: &str) -> Result<Told> {
+fn replied(data: &str, status: &str, word: &Word) -> Result<Told> {
     let all = mine()?;
     let own = Mine {
         address: "",
@@ -192,13 +193,13 @@ fn replied(data: &str, status: &str, note: &str) -> Result<Told> {
             mails: Vec::new(),
         });
     };
-    let letter = ical::reply(data, &all, &from.address, (status, note))?;
+    let letter = ical::reply(data, &all, &from.address, (status, word))?;
     if letter.to.is_empty() {
         return Ok(Told::default());
     }
     Ok(posted(&letter, Some(&from)))
 }
 
-pub fn reply(data: &str, status: &str, note: &str) -> Told {
-    unless_broken(replied(data, status, note))
+pub fn reply(data: &str, status: &str, word: &Word) -> Told {
+    unless_broken(replied(data, status, word))
 }

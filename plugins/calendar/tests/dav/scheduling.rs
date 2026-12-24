@@ -1,4 +1,5 @@
 use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::json;
 
 use super::{Reply, count, event};
@@ -175,6 +176,57 @@ fn a_note_reaches_the_organizer_and_no_other_guest() {
     say(&mut w, "");
     assert!(!w.held(ANNA, "plan").contains("Ten minutes"));
     assert!(w.told().is_empty());
+}
+
+#[test]
+fn another_time_reaches_the_organizer_alone_and_ends_when_the_meeting_moves() {
+    let mut w = World::new();
+    let anna = "principal:principals/users/anna";
+    let ben = "principal:principals/users/ben";
+    w.save(ANNA, "plan", &planned("plan", anna, &[ben, MIA_BY_NAME]));
+    w.told();
+    let calendar = w.calendar_of(BEN);
+    let ask = |start: i64, end: i64| json!({"calendarId": calendar, "uid": "plan", "status": "tentative", "note": "", "proposed": {"start": start, "end": end}});
+    let at = 1_804_172_400;
+    w.act(BEN);
+
+    for wrong in [
+        ask(at, at),
+        ask(at, at + 40 * 86_400),
+        ask(i64::MAX - 9, i64::MAX),
+    ] {
+        assert!(!matches!(
+            w.visit(Method::Post, "/events/answer", &wrong),
+            Answer::Data(_)
+        ));
+    }
+    w.call(Method::Post, "/events/answer", &ask(at, at + 3600));
+
+    let proposed = "X-ACLOUD-PROPOSED=20270304T150000Z/20270304T160000Z";
+    let flat = |data: String| data.replace("\r\n ", "");
+    assert!(flat(w.held(ANNA, "plan")).contains(proposed));
+    assert_eq!(status_of(&w.held(ANNA, "plan"), ben), "TENTATIVE");
+    assert_eq!(w.told(), [[ANNA.0]]);
+
+    let named = w
+        .held(ANNA, "plan")
+        .replace("SUMMARY:Event plan", "SUMMARY:Anew");
+    w.save(ANNA, "plan", &named);
+    assert!(!w.held(MIA, "plan").contains("PROPOSED"));
+    assert!(flat(w.held(ANNA, "plan")).contains(proposed));
+
+    let start = |data: &str| {
+        let line = data.lines().find(|line| line.starts_with("DTSTART"));
+        line.unwrap_or_default().to_owned()
+    };
+    let held = w.held(ANNA, "plan");
+    let moved = held.replace(&start(&held), "DTSTART:20270304T150000Z");
+    let end = held.lines().find(|line| line.starts_with("DTEND"));
+    let moved = moved.replace(end.unwrap_or("none"), "DTEND:20270304T160000Z");
+    w.save(ANNA, "plan", &moved);
+    assert!(!w.held(ANNA, "plan").contains("PROPOSED"));
+    assert!(!w.held(BEN, "plan").contains("PROPOSED"));
+    assert_eq!(status_of(&w.held(ANNA, "plan"), ben), "NEEDS-ACTION");
 }
 
 #[test]

@@ -14,6 +14,7 @@ pub struct Words {
     repeats: &'static str,
     guests: &'static str,
     said: [&'static str; 6],
+    other: &'static str,
     days: [&'static str; 7],
     months: [&'static str; 12],
 }
@@ -36,6 +37,7 @@ const ENGLISH: Words = Words {
         "{who} may be coming.",
         "{who} is not coming.",
     ],
+    other: "Another time is proposed",
     days: [
         "Monday",
         "Tuesday",
@@ -79,6 +81,7 @@ const GERMAN: Words = Words {
         "{who} kommt vielleicht.",
         "{who} kommt nicht.",
     ],
+    other: "Vorgeschlagen ist eine andere Zeit",
     days: [
         "Montag",
         "Dienstag",
@@ -191,10 +194,14 @@ impl Words {
             [] => String::new(),
             names => format!("{}: {}", self.guests, names.join(", ")),
         };
+        let other = summary.proposed.as_ref();
+        let other = other.map(|span| format!("{}: {}", self.other, self.time(span)));
+        let other = other.unwrap_or_default();
         let head = [&summary.title, &time, repeats, &summary.place];
         let head: Vec<&str> = head.into_iter().filter(|line| !line.is_empty()).collect();
         let parts = [
             said,
+            other,
             summary.note.clone(),
             head.join("\n"),
             summary.text.clone(),

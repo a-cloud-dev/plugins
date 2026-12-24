@@ -2,7 +2,7 @@ import { PencilIcon, Trash2Icon, XIcon } from 'lucide-react'
 import { Button, IconButton } from '@/ui/Button'
 import { cn } from '@/ui/cn'
 import { Dot } from '@/ui/kit/Dot'
-import type { CalendarInfo, ParticipationStatus } from '../engine/model'
+import type { CalendarInfo, Proposed, Said } from '../engine/model'
 import { isOff, type Occurrence } from '../engine/occurrence'
 import { MS_DAY, zoneTable } from '../engine/time'
 import { useEnv } from '../state/env'
@@ -23,7 +23,8 @@ type Props = {
   onDelete: () => void
   onCopy: (calendarId: string) => void
   onColor: (color: string | null) => void
-  onRsvp: (status: ParticipationStatus, note: string) => void
+  onRsvp: (said: Said) => void
+  onAccept: (proposed: Proposed) => void
 }
 
 function When({ occurrence }: { occurrence: Occurrence }) {
@@ -43,7 +44,7 @@ function When({ occurrence }: { occurrence: Occurrence }) {
   )
 }
 
-export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onRsvp }: Props) {
+export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, onDelete, onCopy, onColor, onRsvp, onAccept }: Props) {
   const { t } = useEnv()
   if (!occurrence || !anchor) return null
   const calendar = calendars.find((candidate) => candidate.id === occurrence.calendarId)
@@ -68,10 +69,10 @@ export function EventPopover({ occurrence, anchor, calendars, onClose, onEdit, o
           </div>
           <When occurrence={occurrence} />
           <div className="empty:hidden"><JoinButton fields={occurrence.fields} t={t} /></div>
-          <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} />
+          <EventDetails occurrence={occurrence} calendarName={calendar?.name ?? ''} onAccept={canEdit && !occurrence.isInvitation ? onAccept : null} />
         </div>
         {isCalledOff && canEdit ? <div className="flex justify-end border-t border-border px-4 py-3"><Button onClick={onDelete}>{t('cal.cancelled.remove')}</Button></div> : null}
-        {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer key={occurrence.eventId} status={occurrence.myStatus} participants={Object.values(occurrence.fields.participants)} onRsvp={onRsvp} /> : null}
+        {occurrence.isInvitation && !isCalledOff && occurrence.myStatus !== null ? <Answer key={occurrence.eventId} occurrence={occurrence} status={occurrence.myStatus} onRsvp={onRsvp} /> : null}
       </div>
     </Card>
   )

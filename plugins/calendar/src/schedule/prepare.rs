@@ -3,6 +3,7 @@ use acloud::prelude::*;
 use super::address::{People, attendees, key_of, organizer};
 use super::compare::{Guest, answer_of, content_differs, guests, mark_guests, times_differ};
 use super::read::{events, head, head_text, tree};
+use crate::ical::Word;
 use crate::ical::tree::Node;
 use crate::invitations;
 
@@ -20,7 +21,7 @@ pub enum What {
     Reply {
         from: String,
         answer: String,
-        note: String,
+        word: Word,
         is_quiet: bool,
     },
 }
@@ -117,11 +118,11 @@ impl Case<'_> {
             .and_then(|(root, _)| answer_of(root, self.owner, self.people));
         let after = match new {
             Some(root) => answer_of(root, self.owner, self.people),
-            None => Some(("DECLINED".to_owned(), String::new())),
+            None => Some(("DECLINED".to_owned(), Word::default())),
         };
         let after = after.filter(|(answer, _)| ANSWERS.contains(&answer.as_str()));
         let after = after.filter(|after| before.as_ref() != Some(after));
-        let (Some((answer, note)), Some(root)) = (after, reference) else {
+        let (Some((answer, word)), Some(root)) = (after, reference) else {
             return prepared;
         };
         let is_same = before.is_some_and(|(earlier, _)| earlier == answer);
@@ -133,8 +134,8 @@ impl Case<'_> {
                 what: What::Reply {
                     from: self.owner.to_owned(),
                     answer,
-                    is_quiet: is_same && note.is_empty(),
-                    note,
+                    is_quiet: is_same && word.is_empty(),
+                    word,
                 },
             });
         }

@@ -7,7 +7,7 @@ use super::compare::{NOT_TOLD, STATUS};
 use super::prepare::{Letter, What};
 use super::read::{events_mut, head};
 use crate::ical::tree::{Item, Node, Prop, parse};
-use crate::ical::{NOTE, clean_note, noted};
+use crate::ical::{Word, is_beside, without_word};
 use crate::store::{self, Calendar, Condition, Fault, Held, Outcome};
 
 const FOREIGN: Fault = Fault::Denied("Somebody else organizes this event");
@@ -33,8 +33,8 @@ fn without_notes_of_others(root: &mut Node, person: &str) -> Result<()> {
     let people = People::named_in(&[Some(root)])?;
     for event in events_mut(root) {
         event.map_props(|prop| {
-            let is_told = prop.param(NOTE).is_some() && !people.is(person, &prop.value);
-            is_told.then(|| prop.clone().without_param(NOTE))
+            let is_told = is_beside(prop) && !people.is(person, &prop.value);
+            is_told.then(|| without_word(prop.clone()))
         });
     }
     Ok(())
@@ -129,9 +129,8 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
 pub fn answer(
     root: &mut Node,
     is_from: impl Fn(&str) -> bool,
-    (answer, note): (&str, &str),
+    (answer, word): (&str, &Word),
 ) -> bool {
-    let note = clean_note(note);
     let mut is_known = false;
     for event in events_mut(root) {
         event.map_props(|prop| {
@@ -140,13 +139,13 @@ pub fn answer(
             }
             is_known = true;
             let next = prop.clone().with_param("PARTSTAT", answer);
-            Some(noted(next.without_param("RSVP"), &note))
+            Some(word.beside(next.without_param("RSVP")))
         });
     }
     is_known
 }
 
-fn reply(letter: &Letter, from: &str, said: (&str, &str)) -> Outcome<Option<Calendar>> {
+fn reply(letter: &Letter, from: &str, said: (&str, &Word)) -> Outcome<Option<Calendar>> {
     let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
         return Ok(None);
     };
@@ -172,6 +171,7 @@ fn announce(letter: &Letter, calendar: &Calendar, who: &str) -> Result<()> {
         What::Request { is_new: true, .. } => "invited",
         What::Request { .. } => "changed",
         What::Cancel { .. } => "cancelled",
+        What::Reply { word, .. } if word.proposed.is_some() => "proposed",
         What::Reply { .. } => "answered",
     };
     let about = Subject::new("calendar", calendar.id);
@@ -188,8 +188,8 @@ fn hand_over(letter: &Letter) -> Outcome<Option<Calendar>> {
         What::Request { data, .. } => request(letter, data),
         What::Cancel { data } => cancel(letter, data),
         What::Reply {
-            from, answer, note, ..
-        } => reply(letter, from, (answer, note)),
+            from, answer, word, ..
+        } => reply(letter, from, (answer, word)),
     }
 }
 

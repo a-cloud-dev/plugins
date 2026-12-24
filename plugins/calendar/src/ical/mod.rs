@@ -36,7 +36,7 @@ pub use feed::{Entry, merge, split};
 pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
 pub use letter::{Letter, Method, Span, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
-pub use note::{NOTE, clean as clean_note, noted, of as note_of};
+pub use note::{Proposed, Word, is_beside, without as without_word};
 pub use occasion::{at, duration, end};
 use scope::Edit;
 use time::When;
@@ -103,7 +103,7 @@ pub fn letters(before: Option<&str>, after: Option<&str>) -> Result<Vec<Letter>>
     Ok(letter::letters(before.as_ref(), after.as_ref()))
 }
 
-pub fn reply(data: &str, mine: &[String], from: &str, said: (&str, &str)) -> Result<Letter> {
+pub fn reply(data: &str, mine: &[String], from: &str, said: (&str, &Word)) -> Result<Letter> {
     let mine: Vec<String> = mine.iter().filter_map(|own| address::key_of(own)).collect();
     Ok(letter::reply(&parsed(data)?, &mine, from, said))
 }

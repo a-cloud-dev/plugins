@@ -7,7 +7,7 @@ use super::scope::{self, Edit};
 use super::series::{matching_key, occurrences_before};
 use super::time::When;
 use super::tree::{Node, Prop, parse};
-use super::{clock, finish, note};
+use super::{clock, finish, note::Word};
 
 const ANSWERS: [(&str, ParticipationStatus); 3] = [
     ("ACCEPTED", ParticipationStatus::Accepted),
@@ -23,7 +23,7 @@ pub struct Answer {
     start: Option<When>,
     sequence: i64,
     status: ParticipationStatus,
-    note: String,
+    word: Word,
 }
 
 fn when(node: &Node, name: &str) -> Option<When> {
@@ -41,7 +41,7 @@ fn answer(node: &Node) -> Option<Answer> {
         start: when(node, "DTSTART"),
         sequence: scope::sequence(node),
         status,
-        note: note::told(node, guest),
+        word: Word::told(node, guest),
     })
 }
 
@@ -113,7 +113,7 @@ impl Answer {
                         .without_param("RSVP"),
                 )
             });
-            is_new |= note::write(node, |prop| self.is_theirs(prop), &self.note);
+            is_new |= self.word.write(node, |prop| self.is_theirs(prop));
         }
         Ok(is_new.then_some(root))
     }
@@ -132,7 +132,9 @@ impl Answer {
         let mut people = participants(own.unwrap_or(head));
         let guest = plain(&self.guest);
         let is_new = |known: &Participant| {
-            known.participation_status != self.status || known.note != self.note
+            known.participation_status != self.status
+                || known.note != self.word.note
+                || known.proposed != self.word.proposed
         };
         let Some(person) = people
             .get_mut(&guest)
@@ -155,7 +157,7 @@ impl Answer {
         let mut head = scope::apply(root, &edit, "", clock(now))?.head;
         let own = head.iter_mut().flat_map(|root| root.nodes_mut());
         for node in own.filter(|node| matching_key(node, &key, zone.as_deref())) {
-            note::write(node, |prop| self.is_theirs(prop), &self.note);
+            self.word.write(node, |prop| self.is_theirs(prop));
         }
         Ok(head)
     }
