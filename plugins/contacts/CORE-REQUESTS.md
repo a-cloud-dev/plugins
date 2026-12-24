@@ -1,6 +1,6 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK b8509db, a.cloud f8849ccf.
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK ee75d9e, a.cloud 73fdd82f.
 
 Delivered with this pair and in use here: links to mail addresses, numbers and web pages on cells, `Property` and `ListItem`, pictures and sizes of `Avatar`, `copy`, `count` on `NavItem`, `collections::Version::new`; since the correction release also counts of any size, a large `Avatar` beside a text, and sequences like `g s` beside `s`. An action on `Toast` is there too; the undo stays in its own line, for the reason in number 8.
 
@@ -33,13 +33,13 @@ Numbers 1 to 3 (row actions under the pointer, buttons in the head, short messag
 
 ## 8. Small ones
 
-- `NavAction` on a phone is a plus sign among five others in the bar at the top. Wanted: a round button at the lower right, above the bar at the bottom, as Google Contacts and Gmail have it (the review of mail asks for the same).
+- On a phone the new round button lies over the arrow to the next page of a `Table` until the page is scrolled to its end. Wanted: the row with the pages keeps clear of it.
+- After a reload on a phone the bar shows only the magnifier, not the words searched for. This app says them in the title of the page.
 - For people who do not see the page: the title of `AppHeader` is not a live region, so the number of hits ("Contacts (12)") is never said (`live` exists in the element and is not set). A `Text` that is said when it changes (`live`) would do for "1 selected" and "Deleted Ida Lund" as well.
 - `Toast` goes away with its element. Today one with an `action` stays for 8 seconds on the next page, where its button does nothing. That is why undo stands in a line here, which is not said aloud.
 - When the row with the focus is deleted, the focus falls to the start of the page. Wanted: the next row of the `Table` takes it.
 - Two `index(…)` in one `#[table(…)]` that share a column make clippy warn about a "duplicated attribute". It is a false alarm, and with `allow_attributes` denied a plugin cannot answer it.
 - `Hotkey` with `escape` does nothing while a field has the focus, so a form cannot be left by a key while typing. Wanted: `global` for keys of a plugin, as for `mod+enter`, or the first `escape` leaves the field.
-- Focus a `SearchField` or `NameField` by a key: a `ref` or `focus` prop. Today the field is made anew with `autoFocus`, which loses the cursor.
 - `useLocale()` for dates, instead of finding the language through a text.
 - Fields in a `Row` shrink with it. Today two fields side by side are cut off on a phone unless each is put into a `Stack` of its own.
 - `Table` on a phone: the second line of a cell stays when the cell has an avatar.

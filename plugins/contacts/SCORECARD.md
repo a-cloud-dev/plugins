@@ -1,6 +1,6 @@
 # Score card: Contacts against Google Contacts
 
-State of 2026-12-23, SDK b8509db, a.cloud f8849ccf. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
+State of 2026-12-23, SDK ee75d9e, a.cloud 73fdd82f. The yardstick is Google Contacts on the web, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `src/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
 The number in brackets is the help page, `https://support.google.com/contacts/answer/<number>`. Rows with *(known)* have no help page that says it; there the verdict rests on general knowledge of the product. Google Contacts itself was not operated for this comparison, so its seconds are not measurable here.
 
@@ -143,7 +143,7 @@ Two reach or pass 100 ms. Merge suggestions compare 32,540 keys at every visit. 
 
 ## Checked
 
-`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (82 tests against PostgreSQL 17) and `build` are green, 35 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
+`xtask verify --rules plugin`, clippy with the lints of a.cloud, `acloud-plugin check`, `test` (82 tests against PostgreSQL 17) and `build` are green, 37 page tests too. Two people were tried on a real server, a right taken away in between. Pictures looked at: list, contact, form, history, bin, books and merging in 1440, 768 and 375, light and dark, in English and German; the mail pages too, not in every combination.
 
 Still open: a run with a screen reader.
 
@@ -178,13 +178,16 @@ A table of 24,000 rows was read to the end, 24,000 created and none failed, abou
 8. The list has pages and does not go on by itself while scrolling (request 8).
 9. Undo stands in a line at the top and not at the lower edge (question in `STATUS.md`).
 10. Colleagues have no page of their own with address and number (request 6).
-11. On a phone "New contact" is a plus sign in the bar at the top, not a round button at the lower right (request 8).
+11. On a phone "New contact" was a plus sign in the bar at the top. Now it is a round button at the lower right.
+12. Two search fields stood above each other. Now there is one, in the bar, on every page of the app, and the list begins right below its title.
 
 **Reading only (B, server 5aec211c).** A second person with the right to read opens a contact from the list, at 1440 and 375: no star, no Edit, no Delete in the head, no buttons in the rows, `e` does nothing, the address of the form shows the contact and not the form. The number in the address bar belongs to one person; to hand a contact on there is "Copy link", which works for everybody who may see it.
 
 **Labels** stand in the order people count in, "Team 2" before "Team 10", accents beside their letter (`labels_stand_in_the_order_people_count_in`).
 
 **Several actions at the same time (B, server f8849ccf).** Four stars set within one moment, then taken away: all eight arrive and are shown. The history gave some of them to "Another app or device", because the call beside had read them first; so they could not be taken back as one's own step. Now each keeps its step (`a_change_another_call_read_first_keeps_its_step`, which failed before the repair). A star, two labels and a new job title sent for one contact in the same moment: before, one or two of the four were refused as "changed by someone else"; now all four arrive, four runs out of four. Six contacts created, labelled and deleted at once: the numbers beside the labels and the history are right. A double click on Save, Delete, Undo or Merge, and `mod+enter` pressed twice, act once (B). A single `Enter` in a field does not save, `mod+enter` does. Files are read in pieces of at most 512 KiB.
+
+**One bar, one search field (B, server 73fdd82f).** At 1440 light English and 375 dark German: the list follows while one types, also within a label; on every other page `Enter` leads to all contacts found. The words stand in the address and in the title, so back and reload keep them. Letters, view and the menu of a label stand in the head, and while contacts are chosen the head shows how many and what can be done with them, so nothing in the list moves (`the field of the bar searches within the list…`, `on every other page the field leads to all contacts…`).
 
 **The window for a photo (B, server a2f98fe7).** Taken by click, by Enter on the picture and by Enter on the button, each time saved and on the card; Escape closes the window and leaves the form.
 

@@ -4,13 +4,14 @@ import type { Act } from './act.ts'
 import { asHex } from './colours.ts'
 import { count, fill } from './format.ts'
 import { listPath, withQuery } from './paths.ts'
+import { useSearch } from './search.ts'
 import { useUndoShown } from './undo.ts'
 import { Unsaved } from './unsaved.tsx'
-import { canWrite, type FrameData } from './types.ts'
+import { canWrite, type FrameData, type Query } from './types.ts'
 
 export type Place = 'all' | 'starred' | 'hidden' | 'often' | 'others' | 'label' | 'book' | 'person' | 'merge' | 'exchange' | 'history' | 'bin' | 'books'
 type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; actions?: Children; children?: Children }
+type Props = { title: string; heading?: string; frame: FrameData; at: Place; act: Act; here: string; chosen?: string; readable?: boolean; quiet?: boolean; query?: Query; actions?: Children; children?: Children }
 
 const TOOLS: { at: Place; icon: IconName; to: string; key: string }[] = [
   { at: 'merge', icon: 'copy', to: '/merge', key: 'nav.merge' },
@@ -102,14 +103,15 @@ function UndoLine({ frame, act, here, quiet }: { frame: FrameData; act: Act; her
   )
 }
 
-export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, actions, children }: Props) {
+export function Frame({ title, heading = title, frame, at, act, here, chosen = '', readable = false, quiet = false, query, actions, children }: Props) {
   const t = useT()
   const visit = useVisit()
   const [naming, setNaming] = useState(false)
   act.place.current = here
+  const search = useSearch(query, frame.books.some(canWrite))
   const start = withQuery('/new', at === 'label' ? { label: chosen } : at === 'book' ? { book: chosen } : {})
   return (
-    <Page title={title} width={readable ? 'readable' : 'full'}>
+    <Page title={title} width={readable ? 'readable' : 'full'} {...search}>
       <AppHeader title={heading} actions={actions} />
       {frame.books.some(canWrite) ? <NavAction label={t('person.new')} icon="plus" onPress={() => void visit('get', start)} /> : null}
       <NavSection>

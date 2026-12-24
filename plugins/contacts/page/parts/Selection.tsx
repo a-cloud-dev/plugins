@@ -1,4 +1,4 @@
-import { Button, Checkbox, IconButton, Menu, NameField, Popover, Row, Stack, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Checkbox, IconButton, Menu, NameField, Popover, Stack, useEffect, useState, useT, useVisit } from '@a-cloud/ui'
 import { WriteTo } from './WriteTo.tsx'
 import { Confirm } from '../shared/Confirm.tsx'
 import type { Act } from '../shared/act.ts'
@@ -57,11 +57,14 @@ function entries(t: Texts, others: Book[], hidden: boolean) {
   ]
 }
 
-export function Selection({ frame, query, rows, total, ids, act, onSelect }: Props) {
+export function useSelection({ frame, query, rows, total, ids, act, onSelect }: Props) {
   const t = useT()
   const visit = useVisit()
   const [opened, open] = useState<Opened>(null)
   const [round, setRound] = useState(0)
+  useEffect(() => {
+    if (ids.length === 0) open(null)
+  }, [ids.length === 0])
   const others = frame.books.filter((book) => canWrite(book) && book.id !== query.book)
   const canMove = frame.books.filter(canWrite).length > 1
   const everyone = async () => {
@@ -81,11 +84,9 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
     void act.run('post', '/move', { ids, book, copy: action === 'copy' }).then(finish)
   }
   const items = entries(t, canMove ? others : [], query.view === 'hidden')
-  return (
-    <Stack gap={2}>
-      <Row gap={2} wrap>
+  const actions = (
+    <>
         <IconButton icon="close" label={t('selection.clear')} onPress={() => onSelect([])} />
-        <Text>{fill(t('selection.count'), { n: count(t, ids.length) })}</Text>
         {ids.length < total ? (
           <Button variant="text" onPress={() => void everyone()}>
             {fill(t('selection.all'), { n: count(t, total) })}
@@ -94,7 +95,10 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
         <LabelChoice key={`${round}:${ids.join()}`} frame={frame} rows={rows} ids={ids} act={act} onClose={() => setRound(round + 1)} />
         {ids.length > 1 && ids.length <= 20 ? <Button onPress={() => void visit('get', withQuery('/merge/chosen', { ids: ids.join(',') }))}>{t('merge')}</Button> : null}
         <Menu label={t('more')} icon="more" items={items} onChoose={choose} />
-      </Row>
+    </>
+  )
+  const asked = ids.length === 0 ? null : (
+    <>
       {opened === 'mail' ? <WriteTo path={withQuery('/addresses', { ids: ids.join(',') })} act={act} onClose={() => open(null)} /> : null}
       {opened === 'delete' ? (
         <Confirm
@@ -105,8 +109,9 @@ export function Selection({ frame, query, rows, total, ids, act, onSelect }: Pro
           onConfirm={() => void act.run('post', '/delete', { ids }).then(finish)}
         />
       ) : null}
-    </Stack>
+    </>
   )
+  return { actions, asked, heading: fill(t('selection.count'), { n: count(t, ids.length) }) }
 }
 
 export const cleared = (query: Query): string => listPath({ ...query, q: '', page: 0 })
