@@ -3,7 +3,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { color: var(--foreground); font: 14px/21px Inter, sans-serif; overflow-x: auto; }
-main { min-height: 21px; padding-bottom: 2px; overflow-wrap: anywhere; }
+main { min-height: 21px; padding-bottom: 2px; overflow-wrap: anywhere; white-space: pre-wrap; }
 .dark .own { padding: 16px; border-radius: 8px; color: #1f2328; background: #fff; color-scheme: light; }
 p, ul, ol, pre, h3, table, figure { margin: 0 0 10px; }
 p:empty, p.empty { height: 10px; margin: 0; }

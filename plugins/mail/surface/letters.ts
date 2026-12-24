@@ -55,14 +55,15 @@ function closedOf(letter: ClosedLetter, send: Send): HTMLElement {
   return line
 }
 
-function headOf(head: LetterHead, send: Send): HTMLElement {
+function headOf(head: LetterHead, send: Send, follow: (link: string) => void): HTMLElement {
   const line = made('div', 'head')
   const name = made('h3', 'name', head.name)
   const facts = press('facts', '', () => send('facts'))
   facts.setAttribute('aria-expanded', String(head.open))
   facts.append(made('span', '', `${head.when} · ${head.to}`), icon(head.open ? 'up' : 'down'))
   const who = made('div', 'who')
-  who.append(name, ' ', made('span', 'address', head.address), facts)
+  const { leave } = head
+  who.append(name, ' ', made('span', 'address', head.address), ...(leave ? [press('leave', leave.word, () => follow(leave.link))] : []), facts)
   const acts = made('div', 'acts')
   if (head.leaving) acts.append(made('span', 'leaving', head.leaving))
   const star = press('sign star', head.star, () => send('star'), 'star')
@@ -86,7 +87,7 @@ export default function draw(surface: SurfaceArea<LettersData>): void {
   const drawAll = ({ top, closed, head, line }: LettersData) => {
     root.className = line === 'above' ? 'ruled' : line === 'below' ? 'last' : ''
     const held = document.activeElement?.className ?? ''
-    root.replaceChildren(...(top ? [topOf(top, send)] : []), ...closed.map((letter) => closedOf(letter, send)), ...(head ? [headOf(head, send)] : []))
+    root.replaceChildren(...(top ? [topOf(top, send)] : []), ...closed.map((letter) => closedOf(letter, send)), ...(head ? [headOf(head, send, (link) => void surface.open(link))] : []))
     if (held) root.querySelector<HTMLElement>(`[class="${held}"]`)?.focus({ preventScroll: true })
     measure()
   }

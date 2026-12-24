@@ -31,3 +31,9 @@ test('a forged message warns before its words and offers no invitation', async (
   expect(page.find('Callout', 'This message is probably not from example.com').props).toMatchObject({ tone: 'danger' })
   expect(said(page)).not.toContain('Invitation')
 })
+
+test('every new message of a conversation stays open once it counts as read', async () => {
+  const two = [{ ...message, id: '71', read: false, body }, { ...message, id: '72', read: false, body }]
+  const page = await mail({ open: { ...open, messages: two } })
+  expect(page.visits.filter((one) => one.method === 'get').at(-1)?.path).toContain('show=71')
+})

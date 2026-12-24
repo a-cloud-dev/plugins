@@ -137,6 +137,8 @@ impl<'a> Sight<'a> {
             Place::Trash | Place::Spam => self.once(within.clone()),
             _ => self.once(self.present(heads)),
         };
+        let named = kept.iter().find(|head| !head.subject.is_empty());
+        let subject = &named.unwrap_or(last).subject;
         let to = matches!(place, Place::Sent | Place::Drafts);
         let inbox = self.folders.of(Kind::Inbox).unwrap_or_default();
         Some(Row {
@@ -149,7 +151,7 @@ impl<'a> Sight<'a> {
             address: last.address.clone(),
             to,
             drafts: kept.iter().filter(|head| self.is_draft(head)).count() as u32,
-            subject: last.subject.clone(),
+            subject: subject.clone(),
             preview: doc::lead(&last.preview).to_owned(),
             section: String::new(),
             labels: shown_labels(&kept),

@@ -42,7 +42,7 @@ function useOpened(open: Conversation, box: Mailbox) {
   const newest = open.messages.at(-1)?.id
   useEffect(() => {
     if (!unread) return
-    void call('post', post('/do'), { act: 'read', talks: [open.id] }).then(() => box.refresh())
+    void call('post', post('/do'), { act: 'read', talks: [open.id] }).then(() => box.show(shownIds(open), open.with_files))
   }, [open.id, newest])
   const files = open.messages.some((message) => (message.body?.files.length ?? 0) > 0)
   useEffect(() => {

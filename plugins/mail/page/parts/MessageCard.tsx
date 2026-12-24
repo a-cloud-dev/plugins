@@ -89,7 +89,7 @@ function menuOf(t: Texts, message: Message, last: boolean): MenuItems {
 
 function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, onAct, onFold, onKey }: Props & { facts: boolean; onFacts: () => void }) {
   const t = useT()
-  const { from, mine } = message
+  const { from, mine, body } = message
   const receivers = [...message.to, ...message.cc].map((one) => (own.includes(one.address.toLowerCase()) ? t('me') : firstName(one)))
   const named = `${receivers.slice(0, NAMED).join(', ') || t('nobody')}${receivers.length > NAMED ? ` +${receivers.length - NAMED}` : ''}`
   const first = allFirst && receivers.length > 1 ? 'all' : 'reply'
@@ -109,6 +109,7 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, o
     starred: message.starred,
     star: t(message.starred ? 'act.unstar' : 'act.star'),
     answer: t(first === 'all' ? 'reply.all' : 'reply'),
+    leave: body?.unsubscribe && !body.origin?.forged && message.kind !== 'spam' ? { word: t('unsubscribe'), link: body.unsubscribe } : null,
   }
   return (
     <Row gap={1}>
@@ -128,7 +129,6 @@ function Opened({ allFirst, message, body, last, answering, withFiles, teller, o
       {body.invitation === null || body.origin?.forged || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
       <Content body={body} withFiles={withFiles} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} />
       <Attachments message={message.id} files={body.files.filter((file) => !file.inside)} withFiles={withFiles} teller={teller} />
-      {body.unsubscribe ? <Row><Button variant="text" to={body.unsubscribe}>{t('unsubscribe')}</Button></Row> : null}
       {last && !answering ? (
         <Row gap={2} wrap>
           {answers.map((answer) => (

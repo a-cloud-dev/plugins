@@ -186,7 +186,8 @@ test('an undo that failed can be tried again', async () => {
 test('the way out of a newsletter is a button', async () => {
   const way = 'https://example.net/leave?id=7'
   const page = await mail({ open: { ...open, messages: [{ ...message, body: { ...body, unsubscribe: way } }] } })
-  expect(page.find('Button', 'Unsubscribe from this sender').props.to).toBe(way)
+  const heads = page.all('Surface').map((one) => (one.props.data as { head?: { leave: unknown } }).head).filter(Boolean)
+  expect(heads).toMatchObject([{ leave: { word: 'Unsubscribe', link: way } }])
 })
 
 test('without an address nothing is offered that cannot work', async () => {

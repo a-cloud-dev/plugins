@@ -53,6 +53,7 @@ fn an_answer_joins_the_conversation() {
     assert_eq!(messages.len(), 2);
     assert_eq!(messages[1]["mine"], true);
     assert_eq!(page["list"]["rows"][0]["count"], 2);
+    assert_eq!(page["list"]["rows"][0]["subject"], "Plan");
     assert_eq!(
         page["list"]["rows"][0]["people"],
         acloud::serde_json::json!(["lena", ""])

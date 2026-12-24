@@ -135,7 +135,7 @@ export const de = {
   'file.kept': 'In Dateien gespeichert',
   'file.drop': 'Anhang entfernen',
   'file.drive': 'Aus Dateien anhängen',
-  unsubscribe: 'Von diesem Absender abmelden',
+  unsubscribe: 'Abbestellen',
   reply: 'Antworten',
   'reply.all': 'Allen antworten',
   'reply.to': 'Antwort an',

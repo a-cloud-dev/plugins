@@ -154,6 +154,8 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 
 ## 12. For the look of a mail program
 
+- **A surface is at least 80 px high.** A mail of one line leaves a hole of 60 px between its words and "Reply"; Gmail has none. Wished: 24 px.
+
 - **Frame of a conversation:** drawn in a surface of our own now (`letters`). A surface is at least 80 px high, so a line of 56 px has to be stretched. Wished: 32 px as the lowest height.
 - **Signs:** answered, `archive`, `reply`, `reply-all`, `forward`, `send` and `spam` are in use.
 - **Bringing something into view:** a page cannot scroll to an element. An answer whose place was on the screen can still have "Send" below the window, measured at 780 px height. Wished: `scrollTo` for an element, or a row that stays at the lower edge.

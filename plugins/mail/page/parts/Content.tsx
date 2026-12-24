@@ -19,7 +19,8 @@ function addressOf(link: string): string {
   }
 }
 
-const guess = (blocks: Block[]) => blocks.length * LINE
+const linesOf = (block: Block) => (block.spans ?? []).reduce((all, span) => all + span.text.split('\n').length - 1, 1)
+const guess = (blocks: Block[]) => blocks.reduce((all, block) => all + linesOf(block), 0) * LINE
 
 export function Content({ body, withFiles, onKey, onWrite, onOriginal }: Props) {
   const t = useT()

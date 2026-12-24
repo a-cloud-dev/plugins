@@ -135,7 +135,7 @@ export const en = {
   'file.kept': 'Saved to Files',
   'file.drop': 'Remove attachment',
   'file.drive': 'Attach from Files',
-  unsubscribe: 'Unsubscribe from this sender',
+  unsubscribe: 'Unsubscribe',
   reply: 'Reply',
   'reply.all': 'Reply to all',
   'reply.to': 'Reply to',
