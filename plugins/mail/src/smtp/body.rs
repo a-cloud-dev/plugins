@@ -2,16 +2,25 @@ use std::time::Duration;
 
 use acloud::prelude::*;
 
-use super::data::{Body, Pile};
+use super::data::{Body, Breaks, Pile};
 use super::reply::Reply;
-use super::session::{Flow, LARGEST, Session};
+use super::session::{Flow, LARGEST, Role, Session};
 use super::{Desk, Handed};
+use crate::proof::{Claim, Seen, Witness};
 use crate::wire::{Next, Wire};
 
 pub const PIECE: usize = 256 * 1024;
 const DATA_WAIT: Duration = Duration::from_secs(180);
 
 impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
+    fn pile(&self) -> Pile {
+        let is_watched = self.setup.role == Role::Receiving;
+        Pile {
+            witness: is_watched.then(Witness::default),
+            ..Pile::default()
+        }
+    }
+
     pub(super) async fn data(&mut self) -> Result<Flow> {
         if let Some(refusal) = self.gate() {
             self.say(&refusal);
@@ -31,7 +40,7 @@ impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
         self.stream
             .say("354 Start mail input; end with <CRLF>.<CRLF>\r\n");
         let mut body = Body::new();
-        let mut pile = Pile::default();
+        let mut pile = self.pile();
         loop {
             let held = self.stream.held();
             let before = pile.open.len();
@@ -39,6 +48,7 @@ impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
             let used = done.unwrap_or(held.len());
             self.stream.used(used);
             pile.size += pile.open.len() - before;
+            pile.heard(before);
             if pile.size > LARGEST {
                 pile = Pile {
                     size: pile.size,
@@ -80,7 +90,7 @@ impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
     pub(super) async fn chunk(&mut self, size: usize, is_last: bool) -> Result<Flow> {
         let has_people = self.mail.as_ref().is_some_and(|mail| !mail.to.is_empty());
         let open = self.mail.as_mut().and_then(|mail| mail.chunks.take());
-        let (mut pile, mut breaks) = open.unwrap_or_default();
+        let (mut pile, mut breaks) = open.unwrap_or_else(|| (self.pile(), Breaks::default()));
         let is_welcome = self.gate().is_none() && has_people;
         if size > LARGEST || pile.size.saturating_add(size) > LARGEST {
             self.say(&Reply::too_big());
@@ -96,7 +106,9 @@ impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
             let count = some.len();
             if is_welcome {
                 breaks.feed(some);
+                let before = pile.open.len();
                 pile.open.extend_from_slice(some);
+                pile.heard(before);
             }
             self.stream.used(count);
             left -= count;
@@ -136,11 +148,22 @@ impl<W: Wire, D: Desk<W::Person>> Session<W, D> {
             ));
             return Ok(());
         }
+        let helo = self.helo.clone().unwrap_or_default();
+        let peer = self.stream.wire.peer().to_owned();
+        let seen: Option<Seen> = pile.witness.map(Witness::end);
+        let proof = match &seen {
+            Some(seen) => {
+                let claim = Claim::new(&peer, &helo, &mail.from);
+                Some(self.desk.prove(&claim, seen).await)
+            }
+            None => None,
+        };
         let handed = Handed {
             from: mail.from,
             to: mail.to,
-            helo: self.helo.clone().unwrap_or_default(),
-            peer: self.stream.wire.peer().to_owned(),
+            helo,
+            peer,
+            proof,
             secure: self.stream.wire.is_secure(),
             pieces: pile.pieces,
             last: pile.open,

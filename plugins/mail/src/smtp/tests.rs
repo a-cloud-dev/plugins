@@ -24,6 +24,14 @@ impl Desk<String> for Office {
         Ok(format!("{} bytes", bytes.len()))
     }
 
+    async fn prove(&self, claim: &Claim<'_>, seen: &Seen) -> Proof {
+        Proof {
+            from: seen.from.clone().unwrap_or_default(),
+            mailed: format!("{} {} {:?}", claim.sender, claim.helo, claim.ip),
+            ..Proof::default()
+        }
+    }
+
     async fn take(&self, _: Option<&String>, mail: Handed) -> Result<Reply> {
         self.0.borrow_mut().push(mail);
         Ok(Reply::new(250, "2.0.0 Message accepted"))

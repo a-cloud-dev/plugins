@@ -10,6 +10,7 @@ fn letter(plain: &str) -> Letter {
     };
     Letter {
         way_out: None,
+        proof: None,
         head: Head {
             id: "7".to_owned(),
             talk: "3".to_owned(),

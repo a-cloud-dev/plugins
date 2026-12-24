@@ -94,6 +94,7 @@ impl Post {
             helo: "out.example.com".to_owned(),
             peer: "192.0.2.7".to_owned(),
             secure: true,
+            proof: None,
             pieces: Vec::new(),
             last: raw(from, subject, words, files),
         };

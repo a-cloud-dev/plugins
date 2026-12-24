@@ -19,6 +19,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | `src/peek.rs` | the look inside a text attachment |
 | `src/subscriptions.rs` | senders with a link to unsubscribe |
 | `src/spam.rs` | what a person marked as spam or not, and what follows from it |
+| `src/proof/` | who a mail really is from: `spf`, `dkim`, `dmarc`; `witness` hashes a message while it streams in, `internet` asks the name server |
 | `src/bin.rs` | trash and spam older than 30 days |
 | `src/import/` | files with mail of other programs: `cut` takes a box apart, `hints` reads labels and marks, `carry` is the job, which goes on where it stopped |
 | `surface/bring/` | the browser cuts a file where a message begins and sends the next part when the last one is stored; a `FileField` takes 64 MB at most, mail of ten years has gigabytes |

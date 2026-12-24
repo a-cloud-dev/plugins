@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 
 use crate::mime::Part;
+use crate::proof::Proof;
 
 #[derive(Table)]
 #[table(unique(domain, local))]
@@ -76,6 +77,7 @@ pub struct Letter {
     pub preview: String,
     pub delivery: Option<String>,
     pub shape: Json<Part>,
+    pub proof: Option<Json<Proof>>,
 }
 
 #[derive(Table)]

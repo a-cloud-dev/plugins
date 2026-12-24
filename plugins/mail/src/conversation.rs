@@ -13,6 +13,7 @@ use crate::listing::Sight;
 use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
 use crate::peek;
 use crate::people;
+use crate::proof::{Outcome, Proof};
 use crate::shown;
 use crate::subscriptions;
 use crate::tables::Filter;
@@ -38,6 +39,15 @@ pub struct Attached {
 }
 
 #[data]
+pub struct Origin {
+    pub from: String,
+    pub mailed: String,
+    pub signed: String,
+    pub forged: bool,
+    pub open: bool,
+}
+
+#[data]
 pub struct Body {
     pub files: Vec<Attached>,
     pub reply_to: Vec<Contact>,
@@ -45,6 +55,7 @@ pub struct Body {
     pub unsubscribe: Option<String>,
     pub message_id: String,
     pub invitation: Option<u32>,
+    pub origin: Option<Origin>,
     pub blocks: Vec<Value>,
     pub hidden: u32,
     pub cut: bool,
@@ -102,6 +113,20 @@ fn attached(message: &str, part: &Part, pictures: &[u32]) -> Attached {
     }
 }
 
+fn origin(proof: &Proof) -> Origin {
+    let mailed = match proof.spf == Outcome::Pass {
+        true => proof.mailed.clone(),
+        false => String::new(),
+    };
+    Origin {
+        from: proof.from.clone(),
+        mailed,
+        signed: proof.signed.clone(),
+        forged: proof.is_forged(),
+        open: proof.is_open(),
+    }
+}
+
 fn body(letter: Letter, room: &mut usize) -> Result<Body> {
     let drawn = mailbox::drawn(&letter.head.id, (*room).min(drawn::ROOM))?;
     let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
@@ -114,6 +139,7 @@ fn body(letter: Letter, room: &mut usize) -> Result<Body> {
             .map(|part| attached(&letter.head.id, part, &drawn.pictures))
             .collect(),
         invitation: invitation::among(&letter.parts),
+        origin: letter.proof.as_ref().map(origin),
         unsubscribe: subscriptions::way_out(&letter)?,
         message_id: letter.message_id.unwrap_or_default(),
         reply_to: letter.reply_to,

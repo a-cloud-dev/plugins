@@ -9,6 +9,7 @@ use super::tables::{Letter, NewLetter, NewSlot, Slot};
 use super::threads;
 use super::turn::Turn;
 use crate::mime::{self, Envelope, Part, Who};
+use crate::proof::Proof;
 
 const LONGEST_LINE: usize = 2000;
 const PREVIEW: usize = 256;
@@ -19,6 +20,7 @@ pub struct Arrived {
     pub shape: Part,
     pub preview: String,
     pub files: bool,
+    pub proof: Option<Proof>,
 }
 
 #[derive(Clone, Default)]
@@ -77,6 +79,7 @@ pub fn prepare(blob: Blob) -> Result<Arrived> {
         shape,
         preview,
         files,
+        proof: None,
     })
 }
 
@@ -124,6 +127,7 @@ fn row(turn: &Turn, talk: i64, arrived: &Arrived, placed: &Placed) -> NewLetter 
         preview: arrived.preview.clone(),
         delivery: placed.delivery.clone(),
         shape: Json(arrived.shape.clone()),
+        proof: arrived.proof.clone().map(Json),
     }
 }
 

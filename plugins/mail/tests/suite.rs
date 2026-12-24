@@ -16,6 +16,7 @@ mod peers;
 mod ports;
 #[cfg(test)]
 mod programs;
+mod proving;
 #[cfg(test)]
 mod reading;
 #[cfg(test)]

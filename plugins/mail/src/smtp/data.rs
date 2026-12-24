@@ -1,3 +1,5 @@
+use crate::proof::Witness;
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum At {
     Start,
@@ -69,7 +71,16 @@ impl Breaks {
 
 #[derive(Default)]
 pub struct Pile {
+    pub witness: Option<Witness>,
     pub pieces: Vec<String>,
     pub open: Vec<u8>,
     pub size: usize,
+}
+
+impl Pile {
+    pub fn heard(&mut self, before: usize) {
+        if let Some(witness) = self.witness.as_mut() {
+            witness.feed(&self.open[before..]);
+        }
+    }
 }

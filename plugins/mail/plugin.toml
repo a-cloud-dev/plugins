@@ -1,3 +1,6 @@
+[lookups]
+why = { en = "Tells real senders from forged ones", de = "Unterscheidet echte Absender von gefälschten" }
+
 [notifications.arrived]
 en = "{sender}: {subject}"
 de = "{sender}: {subject}"

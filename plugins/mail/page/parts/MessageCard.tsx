@@ -6,6 +6,7 @@ import { nameOf, written } from '../shared/people.ts'
 import { Attachments } from './Attachments.tsx'
 import { Content } from './Content.tsx'
 import { Invited } from './Invited.tsx'
+import { Forged, OriginFacts } from './Origin.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Message } from '../shared/types.ts'
 
@@ -123,7 +124,8 @@ function Opened({ allFirst, message, body, last, answering, withFiles, teller, o
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
   return (
     <>
-      {body.invitation === null || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
+      {body.origin?.forged ? <Forged origin={body.origin} /> : null}
+      {body.invitation === null || body.origin?.forged || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
       <Content body={body} withFiles={withFiles} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} />
       <Attachments message={message.id} files={body.files.filter((file) => !file.inside)} withFiles={withFiles} teller={teller} />
       {body.unsubscribe ? <Row><Button variant="text" to={body.unsubscribe}>{t('unsubscribe')}</Button></Row> : null}
@@ -156,6 +158,7 @@ export function MessageCard(props: Props) {
             <Names label="Bcc" people={body.bcc} />
             <Names label={t('reply.to')} people={body.reply_to} />
             <Text tone="muted" size="small">{full(t, message.at)}</Text>
+            {body.origin ? <OriginFacts origin={body.origin} /> : null}
           </Stack>
         ) : null}
         {body ? <Opened {...props} body={body} /> : <Text tone="muted">{t('loading')}</Text>}

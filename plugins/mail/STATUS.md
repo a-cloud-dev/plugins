@@ -1,13 +1,15 @@
 # Status of Mail, 2026-12-24
 
-**Leaves the core:** step 4 stands, 25, 587, 465, 143 and 993 answer from the app, walked with real mail clients (20 MB both ways, IDLE at once). `acloud::mail` is called nowhere. The mail part of the core can go; sending to other servers is still missing (20). Pair of 15:16: a.cloud 05876c23 / SDK 7a8ac1f, the badge works.
+**Leaves the core:** 25, 587, 465, 143 and 993 answer from the app, walked with real mail clients. `acloud::mail` is called nowhere; the mail part of the core can go. On the services pair a.cloud 0ed6eff9 / SDK 94c4a9b.
 
-**Now:** Contacts hears whom one writes to and what known people write (15:27), walked with Contacts 8de916f9. An invitation is answered with `respond_to`, walked with Calendar bb0bc5af (its event left out, request 30). Sending to other servers is written against small traits of my own (`src/abroad`, `src/office/errands.rs`): MX in order, encryption, dots, retries for five days, a returned letter in plain words, 2,000 people a day. It opens with one constant once `connect` and `dns::mx` are there. **Next:** DKIM for what leaves, then the open lines of the score card.
+**Now:** forged senders are recognised (SPF, DKIM, DMARC) and land in spam with a warning. An import takes files of any size and goes on after a break (115 MB, 10,000 messages). An answer to an invitation reaches Calendar 1.4.0 by `arrived`, also a cancelled meeting, walked with eb1c3af9.
 
-**Set the domain** in the settings of the app (`domains`, example `example.org`); everybody gets an address of their name at the first visit. Install Contacts and Calendar first, then Mail (request 29).
+**Next:** the connection for delivery (`connect`, `encrypt`, `dns::mx`) behind the traits of `src/abroad`, tested against a server of the test; then DKIM for what leaves, then the open lines of the score card.
 
-**Honest gaps:** mail to other servers is named as not delivered. Pictures from the web are counted, not shown (21). A word search takes over a second with many mails, nearly all of it in the core (27).
+**Set the domain** in the settings of the app (`domains`, example `example.org`); everybody gets an address of their name at the first visit. `[lookups]` is new in `plugin.toml`.
 
-**Waits for** (`CORE-REQUESTS.md`): **the pair refuses every app with events of its own (30)**, the way out (20), also **TXT answers of the name server**, without which a forged sender cannot be told from a real one; optional apps that are not there or old (29); search (27); who is an administrator (23); `/` out of the list and text that fills the window (16), keys inside a window (1), `unsaved` for a page (14), full height of the list, paper clip (12).
+**Honest gaps:** mail to other servers is named as not delivered until a worker can start it. Pictures from the web are counted, not shown (21). A word search takes over a second with many mails, nearly all of it in the core (27).
 
-**Questions:** where does the private key for DKIM live? `[signing]` only signs web tokens. Mine until you say otherwise: in a table of the app, never shown, never in an export. Better would be `secrets::sign(name, bytes)` with RSA and SHA-256.
+**Waits for** (`CORE-REQUESTS.md`): the worker without a port (20) and the key for DKIM; the address Mail gives counts for nobody else (31); search (27); who is an administrator (23); `/` out of the list and text that fills the window (16), keys inside a window (1), `unsaved` for a page (14), full height of the list, paper clip (12).
+
+**Questions:** none.

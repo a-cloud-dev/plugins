@@ -183,6 +183,7 @@ fn a_quote_keeps_the_words_and_drops_the_scripts() {
             id: 1,
             blob: blob.id,
             shape: scan(&mut &raw[..]).map_err(Error::internal)?,
+            proof: None,
         })
     });
     assert!(

@@ -2,6 +2,7 @@ use acloud::prelude::*;
 
 use crate::mime::{self, Who};
 use crate::office;
+use crate::proof::Proof;
 use crate::store::tables::{Parcel, Reached, Shelf};
 use crate::store::{self, Content, Found};
 
@@ -150,6 +151,7 @@ pub struct Letter {
     pub text: String,
     pub parts: Vec<Part>,
     pub way_out: Option<String>,
+    pub proof: Option<Proof>,
 }
 
 fn decoded(part: &mime::Part) -> u64 {
@@ -181,6 +183,7 @@ impl Letter {
             cc: people(envelope.cc),
             bcc: people(envelope.bcc),
             way_out: envelope.way_out,
+            proof: content.proof,
             text,
             parts,
             head,

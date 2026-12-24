@@ -35,6 +35,7 @@ mod peek;
 mod people;
 mod places;
 mod prefs;
+pub mod proof;
 mod screens;
 mod search;
 mod searched;

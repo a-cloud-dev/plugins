@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use acloud::service::SignedIn;
 
 use crate::office::errands::{BEYOND, Beyond};
+use crate::proof::{self, Claim, Internet, Proof, Seen};
 use crate::smtp::{Desk, Handed, Reach, Reply, Role};
 
 thread_local! {
@@ -69,6 +70,10 @@ impl Desk<SignedIn> for Counter {
 
     async fn piece(&self, bytes: Vec<u8>) -> Result<String> {
         ports::piece(crate::wire::packed::text_of(&bytes)).await
+    }
+
+    async fn prove(&self, claim: &Claim<'_>, seen: &Seen) -> Proof {
+        proof::prove(&Internet, claim, seen).await
     }
 
     async fn take(&self, by: Option<&SignedIn>, mail: Handed) -> Result<Reply> {

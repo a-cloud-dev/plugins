@@ -6,6 +6,7 @@ use mail_parser::DateTime;
 
 use super::head::Head;
 use super::{absence, head};
+use crate::proof::Proof;
 use crate::smtp::{Handed, Reply};
 use crate::sorting;
 use crate::store::{self, Arrived, Marks, Placed, Turn};
@@ -21,8 +22,11 @@ fn trace(receiving: &Receiving) -> String {
     let mail = &receiving.mail;
     let how = if mail.secure { "ESMTPS" } else { "ESMTP" };
     let date = DateTime::from_timestamp(Timestamp::now().unix_seconds()).to_rfc822();
+    let proof = mail.proof.as_ref();
+    let proof = proof.map(|proof| proof.line(&receiving.host));
+    let proof = proof.unwrap_or_default();
     format!(
-        "Return-Path: <{}>\r\nReceived: from {} ([{}])\r\n\tby {} with {how};\r\n\t{date}\r\n",
+        "Return-Path: <{}>\r\n{proof}Received: from {} ([{}])\r\n\tby {} with {how};\r\n\t{date}\r\n",
         mail.from, mail.helo, mail.peer, receiving.host
     )
 }
@@ -108,9 +112,11 @@ pub fn deliver(turn: &Turn, arrived: &Arrived, sender: &str) -> Result<()> {
     let envelope = arrived.shape.envelope.as_deref();
     let envelope = envelope.cloned().unwrap_or_default();
     let fate = store::fate(person, &envelope)?;
+    let is_forged = arrived.proof.as_ref().is_some_and(Proof::is_forged);
+    let place = if is_forged { store::JUNK } else { store::INBOX };
     let folder = match fate.folder {
         Some(folder) => folder,
-        None => store::of_kind(person, store::INBOX)?.id.into(),
+        None => store::of_kind(person, place)?.id.into(),
     };
     let placed = Placed {
         folder,
@@ -121,7 +127,10 @@ pub fn deliver(turn: &Turn, arrived: &Arrived, sender: &str) -> Result<()> {
     if let Some(added) = store::add(turn, arrived, &placed)? {
         sorting::arrived(person, &added)?;
     }
-    absence::ask(person, sender, &envelope)
+    match is_forged {
+        true => Ok(()),
+        false => absence::ask(person, sender, &envelope),
+    }
 }
 
 pub(super) fn owners(addresses: &[String]) -> Result<BTreeSet<String>> {
@@ -134,7 +143,8 @@ pub(super) fn owners(addresses: &[String]) -> Result<BTreeSet<String>> {
 }
 
 pub(super) fn hand_out(mail: &Handed, people: &BTreeSet<String>, blob: Blob) -> Result<Reply> {
-    let arrived = store::prepare(blob)?;
+    let mut arrived = store::prepare(blob)?;
+    arrived.proof = mail.proof.clone();
     for person in people {
         deliver(&Turn::take(person)?, &arrived, &mail.from)?;
     }

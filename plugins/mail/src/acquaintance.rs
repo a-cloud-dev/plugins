@@ -9,6 +9,7 @@ use crate::invitation;
 use crate::mailbox::{self, Contact, Folders, Kind, Letter};
 use crate::outbox;
 use crate::people::Me;
+use crate::proof::Proof;
 
 pub struct Fresh<'a> {
     after: i64,
@@ -44,7 +45,11 @@ impl<'a> Fresh<'a> {
         for letter in letters {
             let head = &letter.head;
             let id = head.id.parse::<i64>().unwrap_or_default();
-            if id <= self.after || id > self.newest || head.is_in(&self.spam) {
+            if id <= self.after
+                || id > self.newest
+                || head.is_in(&self.spam)
+                || letter.proof.as_ref().is_some_and(Proof::is_forged)
+            {
                 continue;
             }
             if self.me.is(&head.address) {

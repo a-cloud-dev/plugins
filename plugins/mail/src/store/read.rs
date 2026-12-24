@@ -3,6 +3,7 @@ use acloud::prelude::*;
 
 use super::turn::numbers;
 use crate::mime::Part;
+use crate::proof::Proof;
 
 #[data]
 #[derive(Clone)]
@@ -66,20 +67,22 @@ pub struct Content {
     pub id: i64,
     pub blob: String,
     pub shape: Part,
+    pub proof: Option<Proof>,
 }
 
 pub fn contents(person: &str, ids: &[i64]) -> Result<Vec<Content>> {
     let found = statement(
-        "SELECT id, blob, shape FROM letter
+        "SELECT id, blob, shape, proof FROM letter
          WHERE person = $1 AND id = ANY(cast(cast($2 AS text) AS bigint[])) ORDER BY id",
     )
     .bind(person.to_owned())
     .bind(numbers(ids))
-    .rows::<(i64, String, Json<Part>)>()?;
-    let contents = found.into_iter().map(|(id, blob, shape)| Content {
+    .rows::<(i64, String, Json<Part>, Option<Json<Proof>>)>()?;
+    let contents = found.into_iter().map(|(id, blob, shape, proof)| Content {
         id,
         blob,
         shape: shape.0,
+        proof: proof.map(|proof| proof.0),
     });
     Ok(contents.collect())
 }

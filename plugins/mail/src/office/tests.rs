@@ -38,6 +38,7 @@ fn handed(to: &[&str], text: &str) -> Receiving {
             helo: "out.example.com".to_owned(),
             peer: "192.0.2.7".to_owned(),
             secure: true,
+            proof: None,
             pieces: Vec::new(),
             last: text.as_bytes().to_vec(),
         },
