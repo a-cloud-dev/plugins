@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use super::access::{self, OWNS};
 use super::log::{self, Fresh};
 use super::members;
-use super::tables::{Conversation, Membership, NewConversation, NewMembership};
+use super::tables::{Conversation, Membership, NewMembership};
 use super::types::{MembershipChange, NewRoom, Notify};
 use super::{bell, names, tally};
 use crate::context::Caller;
@@ -72,29 +72,55 @@ pub fn create(caller: &Caller, wanted: &NewRoom) -> Result<String> {
         two.sort_unstable();
         two.join(" ")
     });
-    let mut numbers = tally::reserve(people.len() + 2)?;
-    if let Some(found) = pair.as_deref().map(of_pair).transpose()?.flatten() {
-        if let Some((other, _)) = people.first() {
-            back_in(caller, &found.room, other)?;
+    let wanted = Wanted {
+        me,
+        people,
+        pair,
+        room: wanted,
+    };
+    if let Some(room) = known(&wanted)? {
+        return Ok(room);
+    }
+    let room = log::new_id();
+    if begun(&wanted, &room)? {
+        return made(&wanted, room);
+    }
+    known(&wanted)?.ok_or_else(|| Error::conflict("problem.state"))
+}
+
+fn known(wanted: &Wanted<'_>) -> Result<Option<String>> {
+    if let Some(found) = wanted.pair.as_deref().map(of_pair).transpose()?.flatten() {
+        if let Some((other, _)) = wanted.people.first() {
+            back_in(wanted.me, &found.room, other)?;
         }
-        return Ok(found.room);
+        return Ok(Some(found.room));
     }
-    let known = Conversation::query()
-        .filter(Conversation::PERSON.eq(me.id.as_str()))
-        .filter(Conversation::KEY.eq(wanted.key.as_str()))
+    let found = Conversation::query()
+        .filter(Conversation::PERSON.eq(wanted.me.id.as_str()))
+        .filter(Conversation::KEY.eq(wanted.room.key.as_str()))
         .first()?;
-    if let Some(known) = known {
-        return Ok(known.room);
-    }
-    made(
-        &mut numbers,
-        &Wanted {
-            me,
-            people,
-            pair,
-            room: wanted,
-        },
+    Ok(found.map(|one| one.room))
+}
+
+fn begun(wanted: &Wanted<'_>, room: &str) -> Result<bool> {
+    let now = Timestamp::now();
+    let count = i64::try_from(beginning(wanted, room).len()).map_err(Error::internal)?;
+    let made = acloud::db::statement(
+        r#"INSERT INTO "conversation" ("room", "kind", "name", "topic", "encrypted", "past",
+                "last", "heard", "pair", "person", "key", "made_at")
+            VALUES ($1, $2, $3, '', false, $4, $5, $6, $7, $8, $9, $6) ON CONFLICT DO NOTHING"#,
     )
+    .bind(room.to_owned())
+    .bind(if wanted.room.direct { "dm" } else { "group" }.to_owned())
+    .bind(wanted.room.name.trim().to_owned())
+    .bind(wanted.room.past)
+    .bind(count)
+    .bind(now)
+    .bind(wanted.pair.clone())
+    .bind(wanted.me.id.clone())
+    .bind(wanted.room.key.clone())
+    .execute()?;
+    Ok(made > 0)
 }
 
 fn beginning(wanted: &Wanted<'_>, room: &str) -> Vec<Fresh> {
@@ -124,24 +150,11 @@ fn beginning(wanted: &Wanted<'_>, room: &str) -> Vec<Fresh> {
     first
 }
 
-fn made(numbers: &mut tally::Numbers, wanted: &Wanted<'_>) -> Result<String> {
-    let room = log::new_id();
-    let talk = Conversation::insert(NewConversation {
-        room: room.clone(),
-        kind: if wanted.room.direct { "dm" } else { "group" }.to_owned(),
-        name: wanted.room.name.trim().to_owned(),
-        topic: String::new(),
-        encrypted: false,
-        past: wanted.room.past,
-        last: 0,
-        pair: wanted.pair.clone(),
-        person: wanted.me.id.clone(),
-        key: wanted.room.key.clone(),
-        made_at: Timestamp::now(),
-    })?;
+fn made(wanted: &Wanted<'_>, room: String) -> Result<String> {
+    let talk = access::talk(&room)?;
     bell::hang(&talk)?;
     let first = beginning(wanted, &room);
-    let placed = log::append(numbers, &first)?;
+    let placed = log::append(&mut tally::Numbers::first(), &first)?;
     let members: Vec<NewMembership> = first
         .iter()
         .zip(&placed)
@@ -164,7 +177,6 @@ fn made(numbers: &mut tally::Numbers, wanted: &Wanted<'_>) -> Result<String> {
                 read: at.position,
                 read_event: None,
                 notify: Notify::Everything.as_str().to_owned(),
-                changed: at.position,
             })
         })
         .collect();

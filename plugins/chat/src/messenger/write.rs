@@ -100,7 +100,7 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
         }
     }
     let access = rooms(caller, messages)?;
-    let mut numbers = tally::reserve(messages.len())?;
+    let mut numbers = tally::reserve_each(messages.iter().map(|one| one.room.as_str()))?;
     names::keep(caller)?;
     let mut sent = Vec::with_capacity(messages.len());
     for message in messages {
@@ -114,7 +114,10 @@ pub fn send(caller: &Caller, messages: &[Message]) -> Result<Vec<String>> {
         }
         answered(message)?;
         let made = [made];
-        for placed in log::append(&mut numbers, &made)? {
+        let own = numbers
+            .get_mut(message.room.as_str())
+            .ok_or_else(Error::not_found)?;
+        for placed in log::append(own, &made)? {
             let talk = access.iter().find(|one| one.talk.room == message.room);
             if let (Some(one), [made]) = (talk, &made) {
                 bell::ring(caller, &one.talk, made, &placed.event)?;
@@ -152,7 +155,7 @@ pub fn edit(caller: &Caller, room: &str, event: &str, text: &str, key: &str) -> 
     if said.person != access.me || said.kind != "message" {
         return Err(Error::denied());
     }
-    let mut numbers = tally::reserve(1)?;
+    let mut numbers = tally::reserve(room, 1)?;
     if log::known(&access.me, key)?.is_some() {
         return Ok(());
     }
@@ -186,7 +189,7 @@ pub fn react(caller: &Caller, room: &str, event: &str, sign: &str, key: &str) ->
     if said.kind != "message" {
         return Err(Error::not_found());
     }
-    let mut numbers = tally::reserve(1)?;
+    let mut numbers = tally::reserve(room, 1)?;
     let given = Said::query()
         .filter(Said::ABOUT.eq(Some(event.to_owned())))
         .filter(Said::KIND.eq("reaction"))
@@ -251,7 +254,7 @@ pub fn redact(caller: &Caller, room: &str, event: &str, key: &str) -> Result<()>
     if said.person != access.me && access.own.power < MANAGES {
         return Err(Error::denied());
     }
-    let mut numbers = tally::reserve(1)?;
+    let mut numbers = tally::reserve(room, 1)?;
     if message_in(room, event)?.redacted || log::known(&access.me, key)?.is_some() {
         return Ok(());
     }

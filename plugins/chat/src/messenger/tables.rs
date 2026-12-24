@@ -1,14 +1,6 @@
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 
-#[derive(Table)]
-pub struct Tally {
-    pub id: Id,
-    #[unique]
-    pub name: String,
-    pub value: i64,
-}
-
 #[acloud::resource("view", "share")]
 #[derive(Table)]
 #[table(unique(person, key))]
@@ -22,6 +14,7 @@ pub struct Conversation {
     pub encrypted: bool,
     pub past: bool,
     pub last: i64,
+    pub heard: Timestamp,
     #[unique]
     pub pair: Option<String>,
     pub person: String,
@@ -30,10 +23,9 @@ pub struct Conversation {
 }
 
 #[derive(Table)]
-#[table(unique(person, key), index(room, position))]
+#[table(unique(person, key), unique(room, position))]
 pub struct Said {
     pub id: Id,
-    #[unique]
     pub position: i64,
     #[unique]
     pub event: String,
@@ -83,7 +75,6 @@ pub struct Membership {
     pub read: i64,
     pub read_event: Option<String>,
     pub notify: String,
-    pub changed: i64,
 }
 
 #[derive(Table)]

@@ -32,8 +32,13 @@ pub(super) use entry;
 
 macro_rules! said {
     ($rest:literal) => {
+        said!("position", $rest)
+    };
+    ($cursor:literal, $rest:literal) => {
         concat!(
-            r#"SELECT s."position", s."at", "#,
+            "SELECT s.\"",
+            $cursor,
+            r#"", s."at", "#,
             entry!(),
             r#" FROM "said" s JOIN "membership" m ON m."room" = s."room" AND m."person" = $1
                 AND m."state" = 'join' AND s."position" >= m."since" "#,
@@ -59,8 +64,9 @@ const NAMED: &str = said!(
         AND s."kind" IN ('message', 'encrypted')"#
 );
 const FOUND: &str = said!(
-    r#"WHERE s."kind" = 'message' AND NOT s."redacted" AND s."position" < $3 AND s."text" ILIKE $2
-        AND ($5::text IS NULL OR s."room" = $5) ORDER BY s."position" DESC LIMIT $4"#
+    "id",
+    r#"WHERE s."kind" = 'message' AND NOT s."redacted" AND s."id" < $3 AND s."text" ILIKE $2
+        AND ($5::text IS NULL OR s."room" = $5) ORDER BY s."id" DESC LIMIT $4"#
 );
 const FILES: &str = said!(
     r#"WHERE s."room" = $2 AND s."kind" = 'message' AND s."blob" IS NOT NULL AND s."position" < $3

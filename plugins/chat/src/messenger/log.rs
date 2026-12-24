@@ -75,9 +75,9 @@ pub fn append(numbers: &mut Numbers, fresh: &[Fresh]) -> Result<Vec<Placed>> {
     if !mentions.is_empty() {
         Mention::insert_all(mentions)?;
     }
-    for (one, at) in fresh.iter().zip(&placed) {
+    for one in fresh {
         if one.shown || one.root.is_some() {
-            moved(&one.room, at.position)?;
+            moved(&one.room, now)?;
         }
     }
     Ok(placed)
@@ -97,14 +97,12 @@ fn mentioned((fresh, placed): (&Fresh, &Placed)) -> Vec<NewMention> {
         .collect()
 }
 
-fn moved(room: &str, position: i64) -> Result<()> {
-    acloud::db::statement(
-        r#"UPDATE "conversation" SET "last" = $2 WHERE "room" = $1 AND "last" < $2"#,
-    )
-    .bind(room.to_owned())
-    .bind(position)
-    .execute()
-    .map(drop)
+fn moved(room: &str, now: Timestamp) -> Result<()> {
+    acloud::db::statement(r#"UPDATE "conversation" SET "heard" = $2 WHERE "room" = $1"#)
+        .bind(room.to_owned())
+        .bind(now)
+        .execute()
+        .map(drop)
 }
 
 pub fn known(person: &str, key: &str) -> Result<Option<String>> {

@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use acloud::prelude::*;
 
 use super::access::MANAGES;
@@ -7,6 +9,7 @@ use super::types::{Details, Entry, Member, Notify, Receipt, Room, RoomPage};
 use crate::context::Caller;
 
 const MOST: u32 = 100;
+const AHEAD: Duration = Duration::from_secs(86400);
 
 type Row = (
     String,
@@ -15,7 +18,7 @@ type Row = (
     String,
     bool,
     String,
-    i64,
+    Timestamp,
     i64,
     i64,
     Option<i64>,
@@ -34,7 +37,7 @@ macro_rules! rooms {
                             AND (t."kind" = 'dm' OR o."state" IN ('join', 'invite'))
                         ORDER BY o."id" LIMIT 4) o), '') END,
                 t."topic", t."encrypted", m."state",
-                CASE WHEN m."state" = 'join' THEN t."last" ELSE m."position" END,
+                t."heard",
                 CASE WHEN m."state" = 'join' AND m."notify" = 'everything' THEN
                     (SELECT count(*) FROM (SELECT 1 FROM "said" s WHERE s."room" = t."room"
                         AND s."kind" = 'message' AND s."position" > m."read" AND s."person" <> $1
@@ -55,8 +58,7 @@ macro_rules! rooms {
 }
 
 const LISTED: &str = rooms!(
-    r#"AND CASE WHEN m."state" = 'join' THEN t."last" ELSE m."position" END < $2
-        ORDER BY 7 DESC LIMIT $3"#
+    r#"AND (t."heard", t."room") < ($2, $3) ORDER BY t."heard" DESC, t."room" DESC LIMIT $4"#
 );
 const CHOSEN: &str =
     rooms!(r#"AND m."room" = ANY(ARRAY(SELECT jsonb_array_elements_text($2::jsonb)))"#);
@@ -80,22 +82,28 @@ fn shown(me: &str, row: Row) -> Room {
     }
 }
 
+fn place(text: &str) -> Option<(Timestamp, &str)> {
+    let (heard, room) = text.split_once(' ')?;
+    Some((Timestamp::from_unix_micros(heard.parse().ok()?), room))
+}
+
 pub fn rooms(caller: &Caller, after: Option<&str>, limit: u32) -> Result<RoomPage> {
     let limit = limit.clamp(1, MOST);
-    let before = match after {
-        Some(text) => text.parse().map_err(|_| Error::invalid("problem.state"))?,
-        None => i64::MAX,
+    let (heard, room) = match after {
+        Some(text) => place(text).ok_or_else(|| Error::invalid("problem.state"))?,
+        None => (Timestamp::now().plus(AHEAD), ""),
     };
     let mut rows: Vec<Row> = acloud::db::statement(LISTED)
         .bind(caller.id.clone())
-        .bind(before)
+        .bind(heard)
+        .bind(room.to_owned())
         .bind(i64::from(limit) + 1)
         .rows()?;
     let has_more = rows.len() > limit as usize;
     rows.truncate(limit as usize);
     let next = rows
         .last()
-        .map(|row| row.6.to_string())
+        .map(|row| format!("{} {}", row.6.unix_micros(), row.0))
         .filter(|_| has_more);
     Ok(RoomPage {
         items: rows.into_iter().map(|row| shown(&caller.id, row)).collect(),

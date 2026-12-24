@@ -25,7 +25,7 @@ fn stated(room: &str, by: &str, whom: &str, state: &str) -> Result<Placed> {
         shown: true,
         ..Fresh::default()
     };
-    let mut numbers = tally::reserve(1)?;
+    let mut numbers = tally::reserve(room, 1)?;
     let mut placed = log::append(&mut numbers, &[happened])?;
     placed.pop().ok_or_else(Error::not_found)
 }
@@ -34,7 +34,6 @@ fn moved(member: Membership, state: &str, position: i64) -> Result<()> {
     Membership {
         state: state.to_owned(),
         position,
-        changed: position,
         ..member
     }
     .update()
@@ -127,7 +126,6 @@ fn invite(access: &Access, person: &str) -> Result<()> {
                 read: placed.position,
                 read_event: None,
                 notify: Notify::Everything.as_str().to_owned(),
-                changed: placed.position,
             })?;
         }
     }
@@ -168,7 +166,7 @@ pub fn set_role(caller: &Caller, room: &str, person: &str, role: Role) -> Result
     let member = membership(room, person)?
         .filter(|one| matches!(one.state.as_str(), "join" | "invite"))
         .ok_or_else(Error::not_found)?;
-    let changed = tally::one()?;
+    let mut numbers = tally::reserve(room, 1)?;
     let owners = Membership::query()
         .filter(Membership::ROOM.eq(room))
         .filter(Membership::STATE.eq("join"))
@@ -179,19 +177,25 @@ pub fn set_role(caller: &Caller, room: &str, person: &str, role: Role) -> Result
     }
     Membership {
         power: role.power(),
-        changed,
         ..member
     }
     .update()?;
+    let given = Fresh {
+        room: room.to_owned(),
+        person: access.me,
+        kind: "role",
+        whom: Some(person.to_owned()),
+        text: role.power().to_string(),
+        ..Fresh::default()
+    };
+    log::append(&mut numbers, &[given])?;
     log::announce(room)
 }
 
 pub fn set_notify(caller: &Caller, room: &str, notify: Notify) -> Result<()> {
     let access = access::joined(caller, room)?;
-    let changed = tally::one()?;
     Membership {
         notify: notify.as_str().to_owned(),
-        changed,
         ..access.own
     }
     .update()
@@ -228,7 +232,7 @@ pub fn set_room(caller: &Caller, room: &str, wanted: &Settings) -> Result<()> {
     if changes.is_empty() {
         return Ok(());
     }
-    let mut numbers = tally::reserve(changes.len())?;
+    let mut numbers = tally::reserve(room, changes.len())?;
     log::append(&mut numbers, &changes)?;
     acloud::db::statement(
         r#"UPDATE "conversation" SET "name" = coalesce($2, "name"), "topic" = coalesce($3, "topic")
@@ -246,7 +250,8 @@ pub fn mark_read(caller: &Caller, marks: &[Mark]) -> Result<()> {
         return Err(Error::invalid("problem.tooMany"));
     }
     let me = caller.id.clone();
-    let changed = tally::one()?;
+    let mut marks: Vec<&Mark> = marks.iter().collect();
+    marks.sort_by(|one, next| one.room.cmp(&next.room));
     for mark in marks {
         let known: Option<(i64,)> = acloud::db::statement(
             r#"SELECT s."position" FROM "said" s JOIN "membership" m ON m."room" = s."room"
@@ -258,14 +263,13 @@ pub fn mark_read(caller: &Caller, marks: &[Mark]) -> Result<()> {
         .one()?;
         let (position,) = known.ok_or_else(Error::not_found)?;
         let moved = acloud::db::statement(
-            r#"UPDATE "membership" SET "read" = greatest("read", $3), "read_event" = $4, "changed" = $5
+            r#"UPDATE "membership" SET "read" = greatest("read", $3), "read_event" = $4
                 WHERE "room" = $1 AND "person" = $2 AND ("read" < $3 OR "read_event" IS NULL)"#,
         )
         .bind(mark.room.clone())
         .bind(me.clone())
         .bind(position)
         .bind(mark.event.clone())
-        .bind(changed)
         .execute()?;
         if moved > 0 {
             live::room_changed(&mark.room)?;
@@ -300,6 +304,7 @@ pub fn forget(person: &str) -> Result<()> {
     let inside = Membership::query()
         .filter(Membership::PERSON.eq(person))
         .filter(Membership::STATE.is_in(["join", "invite"]))
+        .order_by("room")
         .all()?;
     for member in inside {
         gone(member, person)?;

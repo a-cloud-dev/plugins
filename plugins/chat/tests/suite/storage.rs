@@ -7,6 +7,8 @@ use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::{Session, TestApp};
 
 const EACH: usize = 40;
+const ROOMS: usize = 50;
+const MANY: usize = 120;
 
 fn talk(office: &mut Office, people: &[&str], key: &str) -> String {
     go(office.post("/talk", json!({"people": people, "key": key})))
@@ -78,6 +80,62 @@ fn who_reads_on_while_two_write_misses_no_message() {
         let sent: Vec<String> = (0..EACH).map(|at| format!("{who} {at}")).collect();
         assert_eq!(own, sent);
     }
+}
+
+#[test]
+fn nobody_waits_for_a_writer_in_another_room() {
+    let mut office = Office::start();
+    let held = office.harbour.clone();
+    let rooms: Vec<String> = (0..ROOMS)
+        .map(|at| office.room(&format!("berth-{at}"), &["ben"]))
+        .collect();
+    let sessions: Vec<Session> = rooms.iter().map(|_| office.app.session()).collect();
+    office
+        .app
+        .run(|| {
+            acloud::db::statement(
+                r#"UPDATE "conversation" SET "last" = "last" + 1 WHERE "room" = $1"#,
+            )
+            .bind(held)
+            .execute()?;
+            std::thread::scope(|scope| {
+                for (room, session) in rooms.iter().zip(&sessions) {
+                    scope.spawn(move || write_once(session, room));
+                }
+            });
+            Ok(())
+        })
+        .expect("one room is being written to");
+    office.be("ben");
+    for room in &rooms {
+        let shown = office.props(&format!("/c/{room}"));
+        assert_eq!(texts(&shown["messages"]), ["Hello"]);
+    }
+}
+
+#[test]
+fn a_person_in_very_many_rooms_sees_each_of_them_once() {
+    let mut office = Office::start();
+    let before = office.talk()["frame"]["rooms"].as_array().map(Vec::len);
+    for at in 0..MANY {
+        office.room(&format!("berth-{at}"), &["ada"]);
+    }
+    let shown = office.talk();
+    let rooms = shown["frame"]["rooms"].as_array().expect("rooms");
+    let ids: std::collections::HashSet<&str> = rooms
+        .iter()
+        .filter_map(|room| room["id"].as_str())
+        .collect();
+    assert_eq!(rooms.len(), ids.len());
+    assert_eq!(Some(rooms.len()), before.map(|known| known + MANY));
+}
+
+fn write_once(session: &Session, room: &str) {
+    let mut app = session.open().expect("a session");
+    app.sign_in("ben", "ben");
+    let words = json!({"text": "Hello", "key": room});
+    let answer = app.visit(Method::Post, &format!("/c/{room}/say"), &words);
+    assert!(matches!(answer, Answer::Data(_)), "{room}: {answer:?}");
 }
 
 #[test]
