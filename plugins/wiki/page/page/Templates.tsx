@@ -1,7 +1,8 @@
-import { Button, Form, List, ListItem, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useEffect, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
+import { Button, Form, List, ListItem, Row, SearchField, Section, Select, Stack, Tag, Text, TextField, ToggleChip, useEffect, useState, useT, type Doc } from '@a-cloud/ui'
 import { useAsk } from '../shared/act.ts'
 import type { TemplateRow } from '../shared/types.ts'
 import { Reader } from './Reader.tsx'
+import { useWrite } from '../shared/visits.ts'
 
 type Loaded = { title: string; emoji: string; doc: Doc; labels: string[]; gaps: { name: string; choices: string[] }[] }
 type Values = { [name: string]: string }
@@ -51,7 +52,7 @@ function Preview({ row, space, onUse }: { row: TemplateRow; space: string; onUse
 export function Templates({ page, space, onUse }: Props) {
   const t = useT()
   const { ask, failed } = useAsk()
-  const visit = useVisit()
+  const visit = useWrite()
   const [templates, setTemplates] = useState<TemplateRow[]>([])
   const [group, setGroup] = useState('meetings')
   const [query, setQuery] = useState('')

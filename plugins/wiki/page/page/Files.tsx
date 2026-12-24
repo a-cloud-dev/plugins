@@ -1,7 +1,8 @@
-import { DropArea, FileField, List, ListItem, Section, Stack, Text, useRef, useState, useT, useVisit } from '@a-cloud/ui'
+import { DropArea, FileField, List, ListItem, Section, Stack, Text, useRef, useState, useT } from '@a-cloud/ui'
 import type { Act } from '../shared/act.ts'
 import { fill, size, when } from '../shared/format.ts'
 import type { Attachment, OlderFile, PageInfo } from '../shared/types.ts'
+import { useWrite } from '../shared/visits.ts'
 
 type RowProps = { one: Attachment; canEdit: boolean; onRemove: (id: number) => void }
 
@@ -39,7 +40,7 @@ type Props = { page: PageInfo; attachments: Attachment[]; adding: boolean; canEd
 
 export function Attachments({ page, attachments, adding, canEdit, act }: Props) {
   const t = useT()
-  const visit = useVisit()
+  const visit = useWrite()
   const [error, setError] = useState<string | undefined>()
   const sent = useRef(new Set<string>())
   const line = useRef<Promise<unknown>>(Promise.resolve())

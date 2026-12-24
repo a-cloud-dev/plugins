@@ -1,7 +1,8 @@
-import { useCall, useEffect, useRef, useState, useT, useVisit, type Doc, type Json } from '@a-cloud/ui'
+import { useCall, useEffect, useRef, useState, useT, type Doc, type Json } from '@a-cloud/ui'
 import type { Act } from './act.ts'
 import { told, type Status } from './draft.ts'
 import type { EditData, Writing } from './editing.ts'
+import { useWrite } from './visits.ts'
 
 const PAUSE = 800
 const AGAIN = 3000
@@ -138,7 +139,7 @@ function useText(id: number, room: number, start: Start) {
 
 export function useTogether({ id, draft }: EditData, room: number, act: Act): Writing {
   const t = useT()
-  const visit = useVisit()
+  const visit = useWrite()
   const { settle, ...text } = useText(id, room, draft)
   const busy = useRef(false)
   const whole = async (): Promise<number | string> => {

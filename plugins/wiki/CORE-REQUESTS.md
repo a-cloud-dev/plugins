@@ -90,6 +90,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 - **`xtask` needs Rust 1.99.** With an older default toolchain the call in `CLAUDE.md` stops; `cargo +1.99 run` works.
 - **The divider of the side column** has no name for screen readers.
 - **An address that answers with `data`** gives a page "500" when it is opened by itself, without the call of a page. "Not found" would be right.
+- **A second action while the first one runs** is answered with `visit: 'busy'` and dropped. Whoever ticks two tasks quickly loses the second. The wiki lets its own actions wait in a line and tries again (`page/shared/visits.ts`); every plugin needs that, so the host should keep them in a line. More than 20 visits in 10 seconds end the whole page, also with quick ticking.
 - **`ListItem` with something below it**, as `below` of the row in the kit has it: a question before deleting belongs to its row, not to the top of a long list. The wiki splits the list in two there, which costs the round corners in between.
 - **An icon for bringing something back** (a curved arrow), for versions, the trash and discarded drafts. The wiki uses the clock.
 

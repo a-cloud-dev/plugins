@@ -99,9 +99,9 @@ pub fn known_labels(access: &Access, space: Option<Id>) -> Result<Vec<String>> {
     let rows: Vec<(String, i64)> = access
         .ask(crate::visible!(
             "SELECT l.label, count(*) FROM page_label l JOIN wiki_page p ON p.id = l.page
-             WHERE ($5::bigint IS NULL OR p.space = $5) AND p.state = 'current' AND ",
+             WHERE p.state = 'current' AND ",
             crate::may_see!(),
-            " GROUP BY l.label ORDER BY count(*) DESC, l.label LIMIT 200"
+            " GROUP BY l.label ORDER BY count(*) FILTER (WHERE p.space = $5) > 0 DESC, count(*) DESC, l.label LIMIT 200"
         ))
         .bind(space)
         .rows()?;

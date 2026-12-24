@@ -1,12 +1,13 @@
-import { useRef, useRemember, useState, useVisit, type Doc } from '@a-cloud/ui'
+import { useRef, useRemember, useState, type Doc } from '@a-cloud/ui'
 import type { FrameData, Picture } from './types.ts'
+import { useWrite } from './visits.ts'
 
 export type TemplateData = { frame: FrameData; me: string; id: number | null; title: string; emoji: string; description: string; doc: Doc; seen: string; images: Picture[] }
 type Text = Pick<TemplateData, 'title' | 'emoji' | 'description' | 'doc'>
 type Kept = Text & { place: string; seen: string; files: string[] }
 
 export function useTemplate(data: TemplateData, base: string, onAgain: () => void) {
-  const visit = useVisit()
+  const visit = useWrite()
   const place = `${data.me}:${base}:${data.id ?? 'new'}`
   const [kept, remember] = useRemember<Kept | null>(null, 'template')
   const [found] = useState(() => (kept?.place === place ? kept : null))

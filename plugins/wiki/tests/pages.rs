@@ -380,6 +380,13 @@ fn known_labels_of_a_space_are_only_for_those_who_see_it() {
         json!({"labels": ["quay"]}),
     );
     assert_eq!(wiki.data("/spaces/TEAM/labels"), json!(["quay"]));
+    let other = wiki.space("crew", json!({}));
+    for title in ["One", "Two"] {
+        let page = wiki.page(other, None, title, "x");
+        let labels = json!({"labels": ["berth", "quay"]});
+        wiki.put(&format!("/pages/{page}/labels"), labels);
+    }
+    assert_eq!(wiki.data("/spaces/TEAM/labels"), json!(["quay", "berth"]));
     let foreign = wiki.ben().get("/spaces/TEAM/labels");
     assert!(!matches!(foreign, Answer::Data(_)));
 }

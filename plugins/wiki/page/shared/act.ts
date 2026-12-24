@@ -1,6 +1,7 @@
-import { useCall, useState, useVisit, type Json, type VisitOptions } from '@a-cloud/ui'
+import { useCall, useState, useT, type Json, type VisitOptions } from '@a-cloud/ui'
+import { useWrite, type Visit } from './visits.ts'
 
-type Method = Parameters<ReturnType<typeof useVisit>>[0]
+type Method = Parameters<Visit>[0]
 
 export type Act = {
   run: (method: Method, path: string, data?: object, done?: string, options?: VisitOptions) => Promise<boolean>
@@ -10,7 +11,8 @@ export type Act = {
 }
 
 export function useAct(): Act {
-  const visit = useVisit()
+  const t = useT()
+  const visit = useWrite()
   const [message, say] = useState('')
   const [busy, setBusy] = useState(false)
   const run: Act['run'] = async (method, path, data, done = '', options) => {
@@ -19,7 +21,7 @@ export function useAct(): Act {
     const errors = await visit(method, path, data, options)
     setBusy(false)
     const [failure] = Object.values(errors)
-    say(failure ?? done)
+    say(errors.visit === 'busy' ? t('act.busy') : (failure ?? done))
     return failure === undefined
   }
   return { run, message, busy, say }

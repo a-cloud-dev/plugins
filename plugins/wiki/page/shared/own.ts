@@ -1,12 +1,13 @@
-import { useRef, useState, useVisit } from '@a-cloud/ui'
+import { useRef, useState } from '@a-cloud/ui'
 import type { Act } from './act.ts'
 import { useDraft } from './draft.ts'
 import type { EditData, Writing } from './editing.ts'
+import { useWrite } from './visits.ts'
 
 const STILL_HERE = 1000
 
 export function useOwn({ id, me, draft }: EditData, act: Act, onAgain: () => void): Writing {
-  const visit = useVisit()
+  const visit = useWrite()
   const text = useDraft(id, me, draft)
   const [conflict, setConflict] = useState(draft.base < draft.version)
   const sending = useRef(false)
