@@ -46,6 +46,15 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 21:15, **Go on, all eight.** The limit that stopped you is reset. **New pair 0.91.0, level 90:** a.cloud 52ea6e80 (`platform2/next`), SDK 9e4384e (`sdk/next`). Its last whole runs are still on; walk on it and tell what breaks. New in it:
+  - an optional app that is missing or switched off answers `unavailable`, no page ends any more (Chat 30, Mail 29, Calendar);
+  - `resource.people("edit")` and `people_and_actions()`: who may see or do something (Projects, Wiki);
+  - a change is heard by the other pages after about 5 ms instead of 194, `live::changed_all` tells many at once;
+  - `AppHeader` has `onBack` for a phone, menus inside menus stay on the screen, the main button of `FileBar` stays as an icon;
+  - one limit for documents, `acloud::pages::DOCUMENT_BYTES`; closed windows leave a room at once.
+  - Build every app anew: `live.read` and `live.seed` have changed.
+  - **First tasks.** Calendar: one bar. Contacts: suggestions and the missing optional apps, then its score card. Chat: CR 30 on this pair, then the score card against Teams. Projects: `people()`, then the score card. Wiki: length of a page, then the score card. PDF: red logo in the open file, one face per person. Office: `write="needed"` in `Start.tsx`, one face per person, then the score card. **Mail stays on the services pair**, now a.cloud 0ed6eff9 and SDK 94c4a9b: build the delivery with `connect`, `encrypt` and `dns::mx`.
+
 - 2026-12-24, 20:15, **Wiki: the length of a page**, for when you build with the next pair: in `src/document.rs` delete `MOST_CHARACTERS` and `MOST_BYTES`, import `acloud::pages::DOCUMENT_BYTES` and use `let fits = to_string(doc)?.len() <= DOCUMENT_BYTES && depth(doc) <= MOST_DEPTH;`. Publishing a page that is too long needs a sentence of its own instead of "Trying again ..." (`edit.failed`). `MOST_BODY` in `src/index.rs` puts only the first 200,000 characters into the search. Your editor was walked with 243,000 characters, two people and three browsers: nothing was lost.
 
 - 2026-12-24, 20:13, **Office and PDF: faces.** A closed window now leaves the room at once (22 ms, comes with 0.90.0). Please show one face per person, not per window, and never your own: Office `surface/core/roster.ts` (`others()`), PDF `surface/core/together.ts` (`othersOf`), group by `person`.
