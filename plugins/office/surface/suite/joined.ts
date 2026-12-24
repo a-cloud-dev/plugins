@@ -15,11 +15,15 @@ const REST_MS = 120
 
 type Held = { surface: Area; session: Session; saving: Saving; file: OpenFile }
 
-function deskOf(session: Session, name: string): Desk {
+function deskOf(session: Session, saving: Saving, name: string): Desk {
+  let sent: () => void = () => undefined
   return {
     run: async (id, params) => {
-      if (id !== 'room.take' || params?.['own']) return (await session.engine.call<{ value: unknown }>('run', id, JSON.stringify(params ?? {}))).value
-      return session.exact(id, params)
+      if (id === 'room.take' && !params?.['own']) return session.exact(id, params)
+      if (id === 'room.mine') sent = saving.sending()
+      const { value } = await session.engine.call<{ value: unknown }>('run', id, JSON.stringify(params ?? {}))
+      if (id === 'room.take' || (id === 'room.mine' && !value)) sent()
+      return value
     },
     agreed: (sent) => session.engine.call<Bytes>('agreed', name, sent),
     renew: async (bytes, alone) => {
@@ -71,7 +75,7 @@ export async function joined({ surface, session, saving, file }: Held): Promise<
     onClash: () => saving.clash(),
     onStale: () => surface.send('reload'),
   }
-  const live = new Together(deskOf(session, file.name), shelfOf(surface, saving), told, file.version, named)
+  const live = new Together(deskOf(session, saving, file.name), shelfOf(surface, saving), told, file.version, named)
   const start = async () => {
     await saving.check()
     if (['held', 'conflict'].includes(saving.store.get().state)) return

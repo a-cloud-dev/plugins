@@ -58,7 +58,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         const now = editsOf(view)
         if (now === before) return
         before = now
-        saving.changed()
+        saving.written()
         live?.live.changed()
       })
       live?.start()

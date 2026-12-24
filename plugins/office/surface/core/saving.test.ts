@@ -119,3 +119,24 @@ test('a file that took too long to write waits for one more click', async () => 
   await give?.()
   expect(given).toEqual([{ name: 'letter.pdf', size: 1 }])
 })
+
+test('what is written alone is unsaved until the file is stored, what is sent to a room only until it is there', async () => {
+  const { saving } = started('saved')
+  expect(saving.unsaved).toBe(false)
+  saving.written()
+  expect(saving.unsaved).toBe(true)
+  await vi.advanceTimersByTimeAsync(2000)
+  expect(saving.unsaved).toBe(false)
+
+  saving.live = { on: true, save: () => Promise.resolve('saved'), outside: () => undefined }
+  saving.written()
+  const early = saving.sending()
+  saving.written()
+  early()
+  expect(saving.unsaved).toBe(true)
+  saving.sending()()
+  expect(saving.unsaved).toBe(false)
+  expect(saving.store.get().state).toBe('changed')
+  saving.changed()
+  expect(saving.unsaved).toBe(false)
+})

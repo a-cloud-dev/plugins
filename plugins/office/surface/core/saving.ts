@@ -5,7 +5,7 @@ import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held'
-type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null }
+type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null; waiting: boolean }
 
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
@@ -17,6 +17,7 @@ export class Saving {
   readonly store: Store<Shown>
   live: { readonly on: boolean; save: () => Promise<string>; outside: (version: string) => void } | null = null
   private changedAt = 0
+  private typed = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
@@ -28,7 +29,7 @@ export class Saving {
     private work: Work,
     writable: boolean,
   ) {
-    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [] })
+    this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [], waiting: false })
     surface.onMessage(({ type, data }) => {
       if (type === 'saved') this.answer?.(data as Kept)
     })
@@ -42,6 +43,25 @@ export class Saving {
     if (state === 'saved') this.changedAt = Date.now()
     this.store.set({ state: 'changed' })
     this.plan(Math.min(REST_MS, Math.max(0, this.changedAt + LONGEST_MS - Date.now())))
+  }
+
+  written(): void {
+    this.typed += 1
+    this.store.set({ waiting: true })
+    this.changed()
+  }
+
+  sending(): () => void {
+    const { typed } = this
+    return () => {
+      if (typed === this.typed) this.store.set({ waiting: false })
+    }
+  }
+
+  get unsaved(): boolean {
+    const { state, edited, waiting } = this.store.get()
+    if (this.live?.on && state !== 'conflict' && state !== 'held') return waiting
+    return edited && state !== 'saved' && state !== 'locked'
   }
 
   async now(): Promise<void> {

@@ -2,10 +2,10 @@ import { FileBar, useT, type FileBarStatus } from '@a-cloud/ui'
 import type { en } from '../texts/en.ts'
 import { FACTS, type Kind } from './kinds.ts'
 
-export type Told = { state: string; undo: boolean; redo: boolean; comments: boolean }
+export type Told = { state: string; undo: boolean; redo: boolean; comments: boolean; unsaved: boolean }
 export type Commands = { all: { id: string; label: string }[]; off: string[] }
 
-export const UNTOLD: Told = { state: '', undo: false, redo: false, comments: false }
+export const UNTOLD: Told = { state: '', undo: false, redo: false, comments: false, unsaved: false }
 export const NO_COMMANDS: Commands = { all: [], off: [] }
 
 type Texts = keyof typeof en
@@ -29,7 +29,7 @@ export function Bar({ file, name, kind, told, commands, onAction, onFind, onBack
   return (
     <FileBar
       title={name}
-      icon={FACTS[kind].file}
+      icon={FACTS[kind].icon}
       node={file}
       back={{ label: t('all') }}
       status={state && { ...state, text: t(state.text) }}

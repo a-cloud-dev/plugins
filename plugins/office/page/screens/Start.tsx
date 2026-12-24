@@ -27,7 +27,7 @@ function Files({ recent, words }: { recent: readonly Recent[]; words: string }) 
               key={file.file}
               title={file.name}
               to={`/edit/${file.file}`}
-              leading={[{ kind: 'avatar', name: t(kind), square: true, colour: FACTS[kind].colour }]}
+              leading={[{ kind: 'icon', icon: FACTS[kind].icon, label: t(kind) }]}
               trailing={[{ kind: 'date', value: file.seen, show: 'relative' }]}
               actions={[
                 { id: 'pin', icon: 'bookmark', label: t(file.pinned ? 'unpin' : 'pin'), pressed: file.pinned },

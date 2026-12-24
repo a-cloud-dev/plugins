@@ -59,7 +59,7 @@ export function Editor({ file = '', name = '', kind = 'document', version = '', 
     if (type === 'copy' || type === 'export') void keep({ upload: textOf(data, 'upload'), extension: textOf(data, 'extension'), name: textOf(data, 'name') || null, open: type === 'copy' }, null)
   }
   return (
-    <Page title={title} fill>
+    <Page title={title} fill unsaved={told.unsaved}>
       <Bar
         file={file}
         name={title}
