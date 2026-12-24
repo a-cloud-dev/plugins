@@ -1,4 +1,4 @@
-use crate::kit::{Kit, Role};
+use crate::kit::{Kit, Right};
 use acloud::serde_json::json;
 
 #[test]
@@ -8,7 +8,7 @@ fn a_hidden_contact_leaves_the_list_of_one_person_only() {
     kit.post("/many", json!({"text": "Tom Berg"}));
     kit.put("/labels/apply", json!({"ids": [id], "add": ["Choir"]}));
     let book = kit.book();
-    kit.share(&book, "2", Role::View);
+    kit.share(&book, "2", Right::View);
     kit.put("/hidden", json!({"ids": [id], "on": true}));
     assert_eq!(kit.names("/"), ["Tom Berg"]);
     assert_eq!(kit.props("/")["found"]["total"], 1);

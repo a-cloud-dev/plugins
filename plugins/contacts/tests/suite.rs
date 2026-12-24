@@ -27,3 +27,6 @@ mod sharing;
 
 #[cfg(test)]
 mod tools;
+
+#[cfg(test)]
+mod shelf;

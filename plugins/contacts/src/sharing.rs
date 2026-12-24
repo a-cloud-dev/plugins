@@ -57,7 +57,6 @@ pub struct PartyRow {
 fn right_name(right: Right) -> &'static str {
     match right {
         Right::Unknown => "unknown",
-        Right::Busy => "busy",
         Right::View => "view",
         Right::Edit => "edit",
         Right::Manage => "manage",
@@ -95,7 +94,7 @@ fn shares(book: &Book) -> Result<Vec<ShareRow>> {
     if book.held.right < Right::Manage {
         return Ok(Vec::new());
     }
-    let rows = shelf::shares(&book.held.id)?.into_iter();
+    let rows = shelf::shares(&book.held)?.into_iter();
     let shown = rows.map(|share| {
         let (kind, party) = match share.party {
             Party::User(id) => ("user", id),
@@ -186,7 +185,7 @@ pub fn delete(books: &Books, id: &str, name: &str) -> Result<()> {
             "Schreib den Namen des Adressbuchs, um es zu löschen",
         ));
     }
-    shelf::delete(id)?;
+    shelf::delete(&book.held)?;
     acloud::db::statement("DELETE FROM mirror WHERE collection = $1")
         .bind(id.to_owned())
         .execute()?;
@@ -194,21 +193,24 @@ pub fn delete(books: &Books, id: &str, name: &str) -> Result<()> {
 }
 
 pub fn grant(books: &Books, id: &str, input: &GrantInput) -> Result<()> {
-    manager(books, id)?;
+    let book = manager(books, id)?;
     let party = party(&input.kind, &input.party)?;
-    shelf::grant(id, &party, right(&input.role)?)
+    shelf::grant(&book.held, &party, right(&input.role)?)
 }
 
 pub fn revoke(books: &Books, id: &str, share: &str) -> Result<()> {
-    manager(books, id)?;
-    shelf::revoke(id, share)
+    shelf::revoke(&manager(books, id)?.held, share)
 }
 
 pub fn leave(books: &Books, id: &str) -> Result<()> {
-    if books.by_id(id)?.is_own() {
-        return Err(Error::denied());
+    let book = books.by_id(id)?;
+    match shelf::leave(&book.held) {
+        Err(error) if error.kind() == acloud::ErrorKind::Denied && !book.is_own() => Err(refuse(
+            "This address book is shared with a group or with everyone, not with you alone. Whoever shares it can change that",
+            "Dieses Adressbuch ist für eine Gruppe oder für alle freigegeben, nicht für dich allein. Wer es freigibt, kann das ändern",
+        )),
+        other => other,
     }
-    shelf::leave(id)
 }
 
 pub fn parties(text: &str) -> Result<Vec<PartyRow>> {

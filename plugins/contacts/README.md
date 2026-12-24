@@ -20,7 +20,7 @@ Every change is noted with the contact as it was before (`change`), for 30 days.
 | `src/merge.rs`, `union.rs` | find duplicates, unite them |
 | `src/exchange/` | import and export: vCard, Google CSV, Outlook CSV |
 | `src/sharing.rs`, `labels.rs`, `birthdays.rs`, `photos.rs` | address books and rights, labels, agenda, pictures |
-| `src/shelf.rs` | the only place that reads, writes and shares address books of a.cloud |
+| `src/shelf/` | address books, their cards, shares and the counter of changes; nothing else touches these tables |
 | `src/lookup.rs`, `api.rs` | what other apps may ask |
 | `src/screens.rs`, `views.rs` | pages and actions |
 | `page/` | the pages; `texts/` in English and German |

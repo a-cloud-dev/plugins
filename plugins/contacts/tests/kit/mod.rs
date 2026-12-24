@@ -1,11 +1,10 @@
-pub use acloud::collections::Role;
-use acloud::collections::{self, Batch, Kind};
 use acloud::http::Method;
 use acloud::pages::Answer;
-use acloud::prelude::Grantee;
 use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::TestApp;
-use contacts as _;
+use contacts::shelf::{self, Changes, Entry, Party, Shelf, Version};
+
+pub use contacts::shelf::Right;
 
 pub struct Kit {
     pub app: TestApp,
@@ -121,53 +120,76 @@ impl Kit {
     }
 
     #[track_caller]
+    pub fn shelves(&mut self) -> Vec<Shelf> {
+        self.app.run(shelf::readable).expect("address books")
+    }
+
+    #[track_caller]
     pub fn book(&mut self) -> String {
-        let found = self
-            .app
-            .run(|| collections::all(Kind::AddressBook))
-            .expect("address books");
-        found[0].id.clone()
+        self.shelves()[0].id.clone()
+    }
+
+    #[track_caller]
+    fn change(&mut self, change: impl FnOnce(&mut Changes)) {
+        let mut changes = Changes::default();
+        change(&mut changes);
+        self.app
+            .run(|| changes.apply())
+            .expect("the change is taken");
+    }
+
+    #[track_caller]
+    fn entries(&mut self, book: &str) -> Vec<Entry> {
+        let shelves = self.shelves();
+        let shelf = shelves.iter().find(|shelf| shelf.id == book);
+        let shelf = shelf.expect("the address book");
+        let news = self.app.run(|| shelf::news(shelf, None, 500));
+        news.expect("contacts").changed
     }
 
     #[track_caller]
     pub fn phone_adds(&mut self, uid: &str, text: &str) {
         let book = self.book();
-        self.app
-            .run(|| Batch::new().add(&book, uid, text).apply())
-            .expect("the phone may add");
+        self.change(|changes| changes.add(&book, uid, text.to_owned()));
     }
 
     #[track_caller]
     pub fn phone_changes(&mut self, uid: &str, change: impl Fn(&str) -> Option<String>) {
         let book = self.book();
-        self.app
-            .run(|| {
-                let found = collections::get(&[collections::Key::new(&book, uid)])?;
-                let object = &found.items[0];
-                let batch = match change(&object.data) {
-                    Some(text) => Batch::new().replace(object, text),
-                    None => Batch::new().remove(object),
-                };
-                batch.apply()
-            })
-            .expect("the phone may change");
+        let held = self.entries(&book);
+        let entry = held.iter().find(|entry| entry.uid == uid);
+        let entry = entry.expect("the phone knows it");
+        let version = Version {
+            shelf: book,
+            uid: uid.to_owned(),
+            etag: entry.etag.clone(),
+        };
+        self.change(|changes| match change(&entry.data) {
+            Some(text) => changes.replace(version, text),
+            None => changes.remove(version),
+        });
     }
 
     #[track_caller]
     pub fn stored(&mut self, book: &str) -> Vec<String> {
-        let found = self
-            .app
-            .run(|| collections::objects(book, None, 500))
-            .expect("objects");
-        found.items.into_iter().map(|one| one.data).collect()
+        let held = self.entries(book).into_iter();
+        held.map(|entry| entry.data).collect()
     }
 
     #[track_caller]
-    pub fn share(&mut self, book: &str, person: &str, role: Role) -> String {
-        self.app
-            .run(|| collections::grant(book, &Grantee::User(person.to_owned()), role))
-            .expect("shared")
-            .id
+    pub fn share(&mut self, book: &str, person: &str, right: Right) -> String {
+        let shelves = self.shelves();
+        let shelf = shelves.iter().find(|shelf| shelf.id == book);
+        let shelf = shelf.expect("the address book");
+        let party = Party::User(person.to_owned());
+        let given = self.app.run(|| {
+            shelf::grant(shelf, &party, right)?;
+            shelf::shares(shelf)
+        });
+        let given = given.expect("shared").into_iter();
+        let mut mine =
+            given.filter(|share| matches!(&share.party, Party::User(id) if id == person));
+        mine.next().expect("the share").id
     }
 }
 

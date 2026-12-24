@@ -1,4 +1,4 @@
-use crate::kit::{Kit, Role, card};
+use crate::kit::{Kit, Right, card};
 use acloud::ErrorKind;
 use acloud::serde_json::json;
 use contacts::api::api;
@@ -109,7 +109,7 @@ fn other_plugins_see_only_what_the_person_may_see() {
     assert_eq!(addresses(&mut kit, "mira").len(), 2);
     assert!(addresses(kit.ben(), "mira").is_empty());
     assert!(known(kit.ben(), &["mira@example.com"]).is_empty());
-    let share = kit.ada().share(&book, "2", Role::View);
+    let share = kit.ada().share(&book, "2", Right::View);
     assert_eq!(addresses(kit.ben(), "mira"), ["mira@example.com"]);
     let both = ["mira@example.com", "secret@example.com"];
     assert_eq!(known(kit.ben(), &both), ["mira@example.com"]);

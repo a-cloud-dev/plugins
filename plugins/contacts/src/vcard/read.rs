@@ -175,6 +175,11 @@ pub fn first_text(node: &Node, name: &str) -> String {
         .unwrap_or_default()
 }
 
+pub fn is_private(node: &Node) -> bool {
+    let class = first_text(node, "CLASS").to_uppercase();
+    ["PRIVATE", "CONFIDENTIAL"].contains(&class.as_str())
+}
+
 pub fn categories(node: &Node) -> (Vec<String>, bool) {
     let mut names: Vec<String> = Vec::new();
     let mut starred = false;

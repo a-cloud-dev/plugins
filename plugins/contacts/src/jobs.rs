@@ -5,6 +5,7 @@ pub mod work {
     #[job(daily = "03:10")]
     fn tidy() -> Result<()> {
         crate::mirror::purge()?;
+        crate::shelf::forget_old()?;
         crate::exchange::import::forget_old()?;
         crate::exchange::export::forget_old()?;
         acloud::db::save()?;

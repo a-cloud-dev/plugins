@@ -197,3 +197,49 @@ pub struct Export {
     pub blob: String,
     pub made_at: Timestamp,
 }
+
+#[acloud::resource("view", "edit", "share")]
+#[derive(Table)]
+#[table(unique(owner, uri))]
+pub struct AddressBook {
+    pub id: Id,
+    pub owner: String,
+    pub uri: String,
+    pub name: String,
+    pub description: String,
+    pub colour: String,
+    pub usual: bool,
+    pub turn: i64,
+    pub floor: i64,
+    pub sheets: i64,
+    pub made_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(book, uri), unique(book, uid), index(book, turn))]
+pub struct Sheet {
+    pub id: Id,
+    #[references(AddressBook, on_delete = cascade)]
+    pub book: Id,
+    pub uri: String,
+    pub uid: String,
+    pub etag: String,
+    pub private: bool,
+    pub size: i32,
+    pub data: String,
+    pub turn: i64,
+    pub changed_at: Timestamp,
+}
+
+#[derive(Table)]
+#[table(index(book, turn))]
+pub struct Gone {
+    pub id: Id,
+    #[references(AddressBook, on_delete = cascade)]
+    pub book: Id,
+    pub uri: String,
+    pub uid: String,
+    pub turn: i64,
+    #[index]
+    pub at: Timestamp,
+}

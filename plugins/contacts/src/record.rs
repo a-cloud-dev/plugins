@@ -191,9 +191,7 @@ pub fn read(place: &Place, object: &Entry) -> Result<Option<Record>> {
             data: String::new(),
         }));
     };
-    let class = vcard::first_text(&node, "CLASS").to_uppercase();
-    let is_hidden = !place.is_own && ["PRIVATE", "CONFIDENTIAL"].contains(&class.as_str());
-    if is_hidden || !is_person(&node) {
+    if (!place.is_own && vcard::is_private(&node)) || !is_person(&node) {
         return Ok(None);
     }
     let photo = vcard::take_picture(&mut node)

@@ -8,7 +8,7 @@ use acloud::serde_json::json;
 use crate::books::Book;
 use crate::budget::Budget;
 use crate::record::{self, Place, Record};
-use crate::shelf::{self, News, Written};
+use crate::shelf::{self, News, Shelf, Written};
 use crate::{store, tally};
 
 const AT_ONCE: u32 = 500;
@@ -46,14 +46,14 @@ fn lock(mirror: Id) -> Result<Locked> {
     })
 }
 
-fn fetch(collection: &str, held: &mut Locked) -> Result<News> {
+fn fetch(shelf: &Shelf, held: &mut Locked) -> Result<News> {
     let token = Some(held.token.as_str()).filter(|token| !token.is_empty());
     let has_token = token.is_some();
-    match shelf::news(collection, token, AT_ONCE) {
+    match shelf::news(shelf, token, AT_ONCE) {
         Err(error) if has_token && error.kind() == ErrorKind::Invalid => {
             held.round += 1;
             held.complete = false;
-            shelf::news(collection, None, AT_ONCE)
+            shelf::news(shelf, None, AT_ONCE)
         }
         other => other,
     }
@@ -62,7 +62,7 @@ fn fetch(collection: &str, held: &mut Locked) -> Result<News> {
 pub fn pull(book: &Book, cause: Option<&Cause>, budget: &mut Budget) -> Result<bool> {
     loop {
         let mut held = lock(book.mirror)?;
-        let delta = fetch(&book.held.id, &mut held)?;
+        let delta = fetch(&book.held, &mut held)?;
         let is_first = held.round == 0 && !held.complete;
         let origin = Origin {
             collection: &book.held.id,

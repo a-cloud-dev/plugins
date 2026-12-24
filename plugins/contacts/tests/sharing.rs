@@ -1,4 +1,4 @@
-use crate::kit::{Kit, Role, card};
+use crate::kit::{Kit, Right, card};
 use acloud::pages::Answer;
 use acloud::serde_json::json;
 
@@ -29,7 +29,7 @@ fn a_viewer_reads_and_changes_nothing() {
     let mut kit = Kit::start();
     let id = kit.create(json!({"name": "Ida Lund"}));
     let book = kit.book();
-    kit.share(&book, "2", Role::View);
+    kit.share(&book, "2", Right::View);
     kit.ben();
     assert_eq!(kit.names("/"), ["Ida Lund"]);
     let seen = kit.id("Ida Lund");
@@ -56,7 +56,7 @@ fn an_editor_changes_and_a_revoked_right_ends_at_once() {
     let mut kit = Kit::start();
     kit.create(json!({"name": "Ida Lund"}));
     let book = kit.book();
-    let share = kit.share(&book, "2", Role::Edit);
+    let share = kit.share(&book, "2", Right::Edit);
     kit.ben();
     let seen = kit.id("Ida Lund");
     let path = format!("/c/{seen}");
@@ -93,7 +93,7 @@ fn private_cards_stay_with_their_owner() {
     kit.phone_adds("p1", &card("p1", "Ida Lund", "CLASS:PRIVATE"));
     kit.phone_adds("p2", &card("p2", "Ben Cole", ""));
     let book = kit.book();
-    kit.share(&book, "2", Role::Edit);
+    kit.share(&book, "2", Right::Edit);
     assert_eq!(kit.names("/").len(), 2);
     assert_eq!(kit.ben().names("/"), ["Ben Cole"]);
 }
@@ -122,10 +122,8 @@ fn address_books_are_made_shared_with_a_group_and_deleted() {
         kit.delete(&format!("/books/{id}"), json!({"name": "Harbour"})),
         Answer::Denied
     );
-    assert_eq!(
-        kit.post(&format!("/books/{id}/leave"), json!({})),
-        Answer::Done
-    );
+    let alone = kit.post(&format!("/books/{id}/leave"), json!({}));
+    assert!(crate::kit::is_refused(&alone));
     kit.ada();
     assert_eq!(kit.names(&format!("/?book={id}")), ["Ida Lund", "Mia Moor"]);
     let wrong = kit.delete(&format!("/books/{id}"), json!({"name": "harbor"}));
@@ -173,7 +171,7 @@ fn a_link_leads_each_person_to_their_own_copy() {
     assert_eq!(kit.get(&link), Answer::Redirect(format!("/c/{id}")));
     assert_eq!(kit.ben().get(&link), Answer::NotFound);
     let book = kit.ada().book();
-    kit.share(&book, "2", Role::View);
+    kit.share(&book, "2", Right::View);
     assert!(matches!(kit.ben().get(&link), Answer::Redirect(_)));
 }
 

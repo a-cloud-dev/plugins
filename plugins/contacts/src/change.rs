@@ -153,7 +153,7 @@ impl Plan {
     }
 
     pub fn apply(self, books: &Books, step: &Step) -> Result<()> {
-        if self.changes.len() == 0 {
+        if self.changes.is_empty() {
             return Ok(());
         }
         let written = self.changes.apply()?;
