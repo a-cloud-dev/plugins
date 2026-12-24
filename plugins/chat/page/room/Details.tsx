@@ -1,4 +1,4 @@
-import { Button, Form, List, ListItem, Row, Section, SidePanel, Stack, Switch, Tabs, Text, TextField, useState, useT, type Mark } from '@a-cloud/ui'
+import { Button, Form, IconButton, List, ListItem, Row, Section, Select, SidePanel, Stack, Switch, Tabs, Text, TextField, useState, useT, type Mark } from '@a-cloud/ui'
 import { ChangeMeeting } from '../dialogs/ChangeMeeting.tsx'
 import { CancelMeeting } from '../dialogs/CancelMeeting.tsx'
 import { post, remove, type MemberView, type Talk } from '../generated.ts'
@@ -6,6 +6,7 @@ import { newKey, type Act, type Outcome } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
 import { PeoplePicker, type Chosen } from '../shared/PeoplePicker.tsx'
 import { plainOf } from '../shared/plain.ts'
+import { choicesOf, doingOf, notifyOf, placedOf, type Placed } from '../shared/more.ts'
 import { isChannel, pathOf, titleOf } from '../shared/rooms.ts'
 import { presenceText, SIGNAL_OF, statusText } from '../shared/status.ts'
 
@@ -114,7 +115,22 @@ function Pins({ data: { room, head, pins }, act }: Props) {
   )
 }
 
-function About({ data: { room, head, planned_by_me, call }, act }: Props) {
+function Mine({ placed, act }: { placed: Placed; act: Act }) {
+  const t = useT()
+  const change = (id: string) => {
+    const doing = doingOf(id, placed)
+    if (doing) void act.run(post(doing.path), doing.input, t(doing.done ?? 'saved'))
+  }
+  const sorted = choicesOf(placed, t)
+  return (
+    <>
+      <Select label={t('notify.title')} value={`notify:${placed.notify}`} options={notifyOf(placed, t).map(({ id, label }) => ({ value: id, label }))} onChange={change} />
+      {placed.isChannel || placed.shelves.length === 0 ? null : <Select label={t('shelf.title')} value={sorted.value} options={sorted.options} onChange={change} />}
+    </>
+  )
+}
+
+function About({ data: { frame, room, head, planned_by_me, call, meeting }, act }: Props) {
   const t = useT()
   const [leaving, setLeaving] = useState(false)
   const [asked, ask] = useState<'change' | 'cancel' | null>(null)
@@ -135,9 +151,12 @@ function About({ data: { room, head, planned_by_me, call }, act }: Props) {
       ) : (
         <Text tone={head.topic === '' ? 'muted' : undefined}>{head.topic === '' ? t('channel.noTopic') : head.topic}</Text>
       )}
+      <Mine placed={placedOf(room, head, frame)} act={act} />
       {room.team === null ? null : <Button onPress={() => act.go(`/teams/${room.team}`)}>{t('team.about')}</Button>}
       {call === null ? null : <Text>{`${t('call.running')}: ${call.seats.filter((seat) => seat.here).map((seat) => seat.name).join(', ')}`}</Text>}
       <Row gap={2} wrap>
+        <IconButton icon="link" label={t('channel.link')} copy={pathOf(room.id)} />
+        {meeting === null ? null : <IconButton icon="calendar" label={t('meeting.link')} copy={`/join/${meeting}`} />}
         {planned_by_me ? <Button onPress={() => ask('change')}>{t('meeting.change')}</Button> : null}
         {planned_by_me ? <Button onPress={() => ask('cancel')}>{t('meeting.cancel')}</Button> : null}
         {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t(room.kind === 'channel' ? 'channel.leave' : 'chat.leave')}</Button>}

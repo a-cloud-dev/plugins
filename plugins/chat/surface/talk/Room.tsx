@@ -29,7 +29,7 @@ function usePending() {
 type PaneProps = { around: Around; pending: ReturnType<typeof usePending>; quote: Quote | null; onQuote: (quote: Quote | null) => void }
 
 function Thread({ around, pending, quote, onQuote }: PaneProps) {
-  const { data, t, tell } = useLink()
+  const { data, t, tell, barred } = useLink()
   const run = useRun()
   const { thread } = data
   if (thread === null) return null
@@ -37,11 +37,11 @@ function Thread({ around, pending, quote, onQuote }: PaneProps) {
   const follow = () => void run(`/c/${data.room}/follow`, { event: thread.root, on: !thread.following }, thread.following ? 'thread.unfollowed' : 'thread.followed')
   return (
     <section className="pane thread" aria-label={t('thread.title')}>
-      <header className="top">
+      {barred ? null : <header className="top">
         <h2>{t('thread.title')} <span className="quiet">{data.title}</span></h2>
         <Tool icon="bell" label={t(thread.following ? 'thread.unfollow' : 'thread.follow')} pressed={thread.following} onPress={follow} />
         <Tool icon="close" label={t('thread.close')} onPress={() => tell('thread', null)} />
-      </header>
+      </header>}
       <Feed messages={thread.messages} start={{ at: null, fresh: null }} fresh={null} pending={pending.waiting.filter((one) => one.thread === thread.root)} around={around} hasOlder={thread.older !== null} hasNewer={false} label={t('thread.title')} />
       {data.canSend ? <Composer key={thread.root} thread={thread.root} draft={thread.draft} quote={quote} onQuote={onQuote} onPending={pending.change} onEditLast={() => (last ? around.onEdit(last.id) : undefined)} placeholder={t('thread.answer')} /> : null}
     </section>
@@ -49,7 +49,7 @@ function Thread({ around, pending, quote, onQuote }: PaneProps) {
 }
 
 export function Room() {
-  const { data, t, tell, call, leaving } = useLink()
+  const { data, t, tell, call, leaving, barred } = useLink()
   const reading = useReading()
   const pending = usePending()
   const [quote, setQuote] = useState<{ quote: Quote; inThread: boolean } | null>(null)
@@ -90,7 +90,7 @@ export function Room() {
   const isOver = data.thread !== null && data.files === null
   return (
     <div className={`room${isOver ? ' split' : ''}${data.posts ? ' posts' : isChannelRoom(data) ? '' : ' bubbles'}`}>
-      <Head />
+      {barred && isOver ? null : <Head />}
       {data.files === null ? <section className="pane main" aria-label={data.title}>
         <Feed messages={data.messages} start={{ at: data.at, fresh: reading.line }} fresh={isAnswering ? null : reading.line} pending={waiting} around={main} hasOlder={data.older !== null} hasNewer={data.newer !== null} label={data.title} />
         <p className="told" aria-live="polite"><Told /></p>

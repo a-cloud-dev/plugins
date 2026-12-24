@@ -1,6 +1,7 @@
-import { Button, Callout, Empty, Row, Text, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Callout, Empty, Row, Text, useNarrow, useState, useT, useVisit } from '@a-cloud/ui'
 import { post, type CallLine, type Frame as FrameData, type NoticeLine, type RoomHead, type Talk as Data } from '../generated.ts'
 import { Area } from '../room/Area.tsx'
+import { Bar } from '../room/Bar.tsx'
 import { Details } from '../room/Details.tsx'
 import { Wishes, type Wished } from '../room/Wishes.tsx'
 import { useAct, type Act } from '../shared/act.ts'
@@ -57,15 +58,19 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   const act = useAct()
   const [wished, wish] = useState<Wished>(null)
   const [pressed, press] = useState<Pressed>(null)
+  const isNarrow = useNarrow()
   const place = calls ? 'calls' : notices ? 'activity' : area
   const title = t(`nav.${place}`)
   const named = data ? titleOf(data.room, t('room.nameless')) : title
   if (data?.room.invited) return <Frame title={title} tabTitle={named} frame={frame} at={area} room={data.room.id} act={act}><Invited data={data} act={act} /></Frame>
   const close = () => (data ? void visit('get', pathOf(data.room.id, { at: data.at, thread: data.thread?.root, list: data.list }), undefined, { background: true }) : undefined)
+  const onKey = (does: string, value?: string) => press({ does, value, count: (pressed?.count ?? 0) + 1 })
+  const barred = isNarrow && data !== null && !data.resting
   return (
     <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={data !== null && !data.resting} bare>
+      {barred ? <Bar data={data} frame={frame} act={act} onKey={onKey} /> : null}
       {data ? <Asked head={data.head} act={act} /> : null}
-      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={(does, value) => press({ does, value, count: (pressed?.count ?? 0) + 1 })} />
+      <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={onKey} barred={barred} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}
       <Wishes wished={freshOf(wished, data)} frame={frame} act={act} onClose={() => wish(null)} />
     </Frame>

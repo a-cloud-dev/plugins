@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { pathOf } from '../../page/shared/rooms.ts'
+import { doingOf, notifyOf, shelvesOf, starOf, type Placed } from '../../page/shared/more.ts'
 import { useLink, useOpen, useRun } from './context.ts'
 import { Faces, RoomFace, TeamSign } from './Face.tsx'
 import { Icon, Tool } from './icons.tsx'
@@ -23,32 +24,27 @@ function Calling() {
   )
 }
 
-const NOTIFY = ['everything', 'mentions', 'nothing'] as const
-
 function useMore() {
   const { data, rail, t, tell, addressOf } = useLink()
   const run = useRun()
-  const at = `/c/${data.room}`
-  const isChannel = isChannelRoom(data)
+  const placed: Placed = { room: data.room, starred: data.starred, notify: data.notify, shelf: data.shelf, shelves: rail.shelves, isChannel: isChannelRoom(data) }
   const items: Choice[] = [
-    { id: 'star', label: t(data.starred ? 'star.undo' : 'star.do') },
+    starOf(placed, t),
     { id: 'search', label: t('keys.searchHere') },
     { id: 'link', label: t('channel.link') },
     ...(data.meeting === null ? [] : [{ id: 'invite', label: t('meeting.link') }]),
-    ...NOTIFY.map((id, index) => ({ id: `notify:${id}`, label: t(`notify.${id}`), checked: data.notify === id, apart: index === 0 })),
-    ...(isChannel ? [] : rail.shelves.filter((shelf) => shelf.id !== data.shelf).map((shelf, index) => ({ id: `into:${shelf.id}`, label: `${t('shelf.into')} ${shelf.name}`, apart: index === 0 }))),
-    ...(data.shelf === null ? [] : [{ id: 'out', label: t('shelf.out') }]),
+    ...notifyOf(placed, t),
+    ...shelvesOf(placed, t),
     { id: 'pins', label: t('panel.pins'), apart: true },
   ]
   const copy = (path: string) => void navigator.clipboard.writeText(addressOf(path)).then(() => tell('say', t('message.copied')))
   const choose = (id: string) => {
-    if (id === 'star') void run(`${at}/place`, { starred: !data.starred })
+    const doing = doingOf(id, placed)
+    if (doing) void run(doing.path, doing.input, doing.done)
     else if (id === 'search') tell('key', 'searchHere')
     else if (id === 'link') copy(pathOf(data.room))
     else if (id === 'invite') copy(`/join/${data.meeting}`)
-    else if (id.startsWith('notify:')) void run(`${at}/notify`, { notify: id.slice(7) }, `notify.${id.slice(7)}`)
-    else if (id === 'pins' || id === 'about') tell('panel', id)
-    else void run(`${at}/place`, { shelf: id === 'out' ? null : Number(id.slice(5)), moved: true })
+    else tell('panel', id)
   }
   return { items, choose }
 }
@@ -67,7 +63,21 @@ function Tabs() {
   )
 }
 
+function Slim() {
+  return (
+    <header className="head-bar slim">
+      <Tabs />
+      <div className="doing"><Calling /></div>
+    </header>
+  )
+}
+
 export function Head() {
+  const { barred } = useLink()
+  return barred ? <Slim /> : <Full />
+}
+
+function Full() {
   const { data, t, tell } = useLink()
   const bar = useRef<HTMLElement>(null)
   const [isOpen, setOpen] = useState(false)

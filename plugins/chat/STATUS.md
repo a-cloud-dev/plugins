@@ -1,4 +1,4 @@
-**leaves the core: step 3 stands, with our own tables behind it** (rooms, both kinds of sync, threads, files, read marks, encrypted rooms, keys, backup; matrix-nio and matrix-js-sdk walk through it against PostgreSQL). Step 2 stands for rooms, messages and calls. Step 4 waits for **CR 37**.
+**leaves the core: step 3 stands, with our own tables behind it** (rooms, both kinds of sync, threads, files, read marks, encrypted rooms, keys, backup; matrix-nio and matrix-js-sdk walk through it against PostgreSQL). Step 2 stands for rooms, messages and calls. Step 4 comes after the release (CR 37).
 
 # Status of chat
 
@@ -6,8 +6,10 @@
 Measured on the release server: a room with 100,000 messages opens in 75 ms, sending takes 60 ms, a search 130 ms. Others see a message after 360 ms; 200 of them are the fixed gathering of the server, **CR 32**.
 Calls between two and in groups: the app decides who may enter, signs the pass for the media server, silences, removes and ends. Picture and sound wait for CR 15.
 
-**Next:** notices to phones (pushers). Then `#[acloud::serve]`, then the score card.
+**Phone:** an open conversation has one bar: way back, name, presence, search and menu stand in the bar of a.cloud, below it only the tabs with the call buttons; the bottom bar gives its room to the messages. Replies the same, the arrow leads back to the channel. It is a `FileBar`, because `AppHeader` still draws a bar of its own.
 
-**Waits for:** **CR 37 before step 4** (sign-in, waiting answers and `_matrix` at served paths), CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface). Without a calendar app our page "Calendar" answers 403 until CR 30 is mended.
+**Next:** score card: what our own tables make possible now (joining an open channel at once, presence and faces in the list, undo of a deletion on the server), then speed measured again.
 
-**Questions:** Shall rooms with encryption stay possible for Matrix programs? Our pages, search and notices cannot read them. If nobody answers: yes, for programs only, shown in our pages as "encrypted".
+**Waits for:** CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface), CR 30 (without a calendar app our page "Calendar" answers 403), CR 38 (menus of the bar on a phone). After the release: CR 37, notices to phones, CR 35.
+
+**Questions:** May a conversation use `FileBar` on a phone? If nobody answers: yes, until the bar takes actions of a page without a file.

@@ -167,3 +167,11 @@ Needed for step 4 (Matrix programs). `#[acloud::serve]` in 69ade351 fits CalDAV,
 7. **The password once more, and the end of a device.** Before a person replaces the keys that sign for them, a program sends the password again: `acloud::programs::confirm(password)` with the limits of the platform. And an event when the token of a device ends, so that its keys go too.
 
 **Until then:** the protocol is built and tested as plain code that knows no server, and `programs::answer(ask, device, (server name, address))` answers it from our tables. Two real programs walk through it in a test. Only the path is missing.
+
+## 38. The bar of an open thing on a phone
+
+Seen at 375 px with a.cloud 873c51e5, an open conversation with a `FileBar`.
+
+1. **A menu inside the menu leaves the screen.** An action with `items` lies under "More" on a phone. Its entries open to the left of the menu and are cut off at the edge: the ticks of the chosen entry and a part of the words are not to be seen. We put the choices into our panel instead.
+2. **No action stays in the bar.** `FileRow` folds everything on a phone, also the `main` one, though there is room for two buttons beside a short name. Calling is the most used action of a chat, so our call buttons stand in the row of the tabs. Wished: `main` stays as an icon.
+3. **A thing that is no file.** Wished: `icon` may be left out or be an avatar, and the words of the search do not say "in this file".

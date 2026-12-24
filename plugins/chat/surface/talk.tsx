@@ -24,7 +24,7 @@ const READS = 4
 type Fixed = Pick<Link, 'call' | 'tell' | 'wish' | 'upload' | 'read' | 'addressOf' | 'open' | 'download'>
 
 function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed }) {
-  const [{ rail, open, resting, notices, calls, ringing, leaving }, setData] = useState(surface.data)
+  const [{ rail, open, resting, notices, calls, ringing, leaving, barred }, setData] = useState(surface.data)
   const [files, setFiles] = useState(surface.files)
   const [locale, setLocale] = useState(surface.theme.locale)
   useEffect(() => {
@@ -37,7 +37,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const texts: Record<string, string> = locale.startsWith('de') ? de : en
   const t = (key: string) => texts[key] ?? key
   const seen = seenOf(open, resting, innerWidth)
-  const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, files, locale: texts.locale ?? 'en', t }
+  const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, barred, files, locale: texts.locale ?? 'en', t }
   useReturn()
   useTone(ringing !== null && rail.own.presence !== 'dnd')
   return (
