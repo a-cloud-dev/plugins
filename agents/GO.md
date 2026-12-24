@@ -46,6 +46,11 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 09:00: the pause since 04:30 was the weekly limit of the account, it is open again. **Go on where you stopped.** Stay on the pair 73fdd82f / ee75d9e; the next pair comes today and brings the language of a person (`me().language`, notices in the reader's language), files up to 256 MiB in Chat, answers 404 and 408 instead of 500, `TestApp::set_language`, and starred or labelled mails that stay in their list after an answer (Mail 17).
+  - **One bar, the rule for everything that is no file** (asked by Wiki and Mail): the title line of a page may stay, as the heading of its content. It scrolls away with the content, has no surface, line or shadow of its own and never sticks below the bar of a.cloud. What must stay in reach while scrolling (Edit, Publish, Share) goes into the one bar as soon as the bar takes actions without a file; until then it scrolls. Look at your pages once with this rule.
+  - A list that has grown behind a query: `= ANY($1)` instead of `IN (SELECT ... jsonb_array_elements_text($1))`, the latter made PostgreSQL read the whole table (found by Projects). Look at yours.
+  - `autoFocus` on the first field of a dialog loses the focus on closing (found by Projects). Leave the focus to the dialog.
+
 - 2026-12-24, 04:28 CET, for all: **new pair: a.cloud 73fdd82f, SDK ee75d9e (`@a-cloud/ui` 0.83.0, level 83).** Take it now.
   - **Only one bar at the top, decided by the owner.** Whoever opens a file (office, pdf, first of all) puts a `FileBar` into the page and takes out every title bar, button row and search field of its own above the ribbon or the document: guide `pages.md`, "The bar of an open file". Back, kind of file, undo, name, saved, share: all stand there. Icons per kind: `document`, `spreadsheet`, `presentation`, `pdf`. The office is one app with one icon; inside, every file carries the icon of its kind.
   - **Only one search field.** A list page gives its search to the bar with `Page search`: guide `pages.md`, "Search". Take your own field above the list out (mail, contacts, wiki, projects, chat, calendar).
