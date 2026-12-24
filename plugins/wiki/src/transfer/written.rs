@@ -28,6 +28,7 @@ pub struct Writer<'a> {
     pub pages: BTreeMap<i64, String>,
     pub files: BTreeMap<String, String>,
     pub shortcut: Option<i32>,
+    pub restricted: Vec<String>,
 }
 
 impl Writer<'_> {
@@ -64,6 +65,11 @@ impl Writer<'_> {
                 ("posted", json!(page.posted_at), page.posted_at.is_none()),
                 ("emoji", emoji, page.emoji.is_empty()),
                 ("shortcut", json!(self.shortcut), self.shortcut.is_none()),
+                (
+                    "restricted",
+                    json!(self.restricted),
+                    self.restricted.is_empty(),
+                ),
                 ("labels", json!(labels), labels.is_empty()),
                 ("files", json!(files), files.is_empty()),
             ] {
@@ -95,8 +101,13 @@ impl Writer<'_> {
         let shortcut = self
             .shortcut
             .map_or(String::new(), |at| format!(" data-shortcut=\"{at}\""));
+        let restricted = if self.restricted.is_empty() {
+            String::new()
+        } else {
+            format!(" data-restricted=\"{}\"", self.restricted.join(","))
+        };
         let body = format!(
-            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\"{posted}{shortcut}>{}</main>{footer}",
+            "<nav><a href=\"{}\">⌂</a></nav><h1>{} {}</h1><main data-emoji=\"{}\" data-labels=\"{}\"{posted}{shortcut}{restricted}>{}</main>{footer}",
             beside(self.place, "index.html"),
             escape(&page.emoji),
             escape(&page.title),

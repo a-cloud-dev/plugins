@@ -6,6 +6,7 @@ use acloud::serde_json::json;
 use quick_xml::Reader;
 use quick_xml::events::{BytesStart, Event};
 
+use super::locks::{self, Locks};
 use super::remarks::{Remark, Talk};
 use super::survey::Found;
 use crate::webpage::decode;
@@ -38,6 +39,8 @@ pub struct Facts {
     files: Vec<FileFact>,
     labels: BTreeMap<String, String>,
     tags: Vec<(String, String)>,
+    #[serde(default)]
+    locks: Locks,
     #[serde(default)]
     pub talk: Talk,
 }
@@ -136,6 +139,7 @@ impl Facts {
                 self.tags
                     .extend(content.map(|content| (content, object.get("label"))));
             }
+            "ContentPermissionSet" => locks::learn(&mut self.locks, object),
             _ => self.talk.learn(object),
         }
     }
@@ -268,6 +272,7 @@ impl Facts {
                     more: json!({
                         "labels": labels.get(id.as_str()),
                         "files": files.get(id.as_str()),
+                        "restricted": self.locks.get(&id),
                         "posted": self.pages[&id].posted,
                     }),
                     place: id,

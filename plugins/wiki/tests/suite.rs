@@ -16,6 +16,7 @@ mod fills;
 mod forms;
 mod heavy;
 mod kit;
+mod locks;
 mod pages;
 mod papers;
 mod publishing;

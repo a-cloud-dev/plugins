@@ -1,0 +1,91 @@
+use crate::archives::{bring, fetch, id_of, outline, zipped};
+use crate::kit::{Wiki, titles};
+use acloud::pages::Answer;
+use acloud::serde_json::{Value, json};
+
+fn page(id: u8, title: &str, parent: &str) -> String {
+    format!(
+        "<object class=\"Page\"><id name=\"id\">{id}</id><property name=\"title\">{title}</property><property name=\"parent\" class=\"Page\"><id name=\"id\">{parent}</id></property></object>
+         <object class=\"BodyContent\"><id name=\"id\">9{id}</id><property name=\"body\"><![CDATA[<p>words of {title}</p>]]></property><property name=\"content\" class=\"Page\"><id name=\"id\">{id}</id></property></object>"
+    )
+}
+
+fn lock(page: u8, kind: &str) -> String {
+    format!(
+        "<object class=\"ContentPermissionSet\"><id name=\"id\">7{page}</id><property name=\"type\"><![CDATA[{kind}]]></property>
+         <property name=\"owningContent\" class=\"Page\"><id name=\"id\">{page}</id></property>
+         <collection name=\"contentPermissions\"><element class=\"ContentPermission\"><id name=\"id\">8{page}</id></element></collection></object>"
+    )
+}
+
+fn told(shown: &Value) -> Vec<(String, String)> {
+    let word = |one: &Value, name: &str| one[name].as_str().unwrap_or_default().to_owned();
+    let all = shown["problems"].as_array().expect("a list").iter();
+    all.map(|one| (word(one, "kind"), word(one, "title")))
+        .collect()
+}
+
+fn locked(kinds: &[(&str, &str)]) -> Vec<(String, String)> {
+    let all = kinds.iter();
+    all.map(|(kind, title)| ((*kind).to_owned(), (*title).to_owned()))
+        .collect()
+}
+
+fn refused(wiki: &mut Wiki, path: &str) -> bool {
+    !matches!(wiki.get(path), Answer::Page(page) if page.name == "WikiPageView")
+}
+
+#[test]
+fn a_page_restricted_in_confluence_stays_closed_after_the_import() {
+    let mut wiki = Wiki::start();
+    wiki.space("team", json!({"default_role": "edit"}));
+    let parts = [
+        page(1, "Harbour", ""),
+        page(2, "Wages", "1"),
+        page(3, "Bonus", "2"),
+        page(4, "Rules", "1"),
+        lock(2, "View"),
+        lock(4, "Edit"),
+        lock(1, "Share"),
+    ];
+    let xml = format!("<hibernate-generic>{}</hibernate-generic>", parts.concat());
+    let bytes = zipped(&[("entities.xml", xml.as_bytes())]);
+    let (_, shown) = bring(wiki.ben(), "TEAM", "export.zip", &bytes);
+    assert_eq!(shown["state"], "done", "{shown}");
+    let expected = locked(&[("locked_edit", "Rules"), ("locked", "Wages")]);
+    assert_eq!(told(&shown), expected);
+    let bonus = id_of(&mut wiki, "Bonus");
+    let rules = id_of(&mut wiki, "Rules");
+    wiki.cleo();
+    assert_eq!(outline(&mut wiki, "TEAM"), ["Home", "Harbour"]);
+    assert!(refused(&mut wiki, &format!("/pages/{bonus}")));
+    let hits = wiki.props("/search?q=words")["hits"].clone();
+    assert_eq!(titles(&hits).len(), 2, "{hits}");
+    let role = wiki.props(&format!("/pages/{rules}"))["page"]["role"].clone();
+    assert_eq!(role, "comment");
+    wiki.ada().props(&format!("/pages/{bonus}"));
+    let wages = id_of(&mut wiki, "Wages");
+    let cleo = json!({"view": [{"kind": "user", "id": "3"}], "edit": []});
+    let path = format!("/pages/{wages}/restrictions");
+    assert_eq!(wiki.ben().put(&path, cleo), Answer::Done);
+    wiki.cleo().props(&format!("/pages/{bonus}"));
+}
+
+#[test]
+fn an_archive_of_a_space_says_which_pages_were_restricted() {
+    for form in ["markdown", "html"] {
+        let mut wiki = Wiki::start();
+        let space = wiki.space("team", json!({}));
+        let wages = wiki.page(space, None, "Wages", "x");
+        wiki.page(space, Some(wages), "Bonus", "y");
+        let only = json!({"view": [{"kind": "user", "id": "3"}], "edit": []});
+        wiki.put(&format!("/pages/{wages}/restrictions"), only);
+        let bytes = fetch(&mut wiki, "/spaces/TEAM/export", form);
+        wiki.space("copy", json!({"default_role": "view"}));
+        let (_, shown) = bring(&mut wiki, "COPY", "space.zip", &bytes);
+        assert_eq!(told(&shown), locked(&[("locked", "Wages")]), "{form}");
+        let seen = outline(wiki.ben(), "COPY");
+        assert!(!seen.contains(&"Wages".to_owned()), "{form} {seen:?}");
+        assert!(!seen.contains(&"Bonus".to_owned()), "{form} {seen:?}");
+    }
+}

@@ -10,15 +10,13 @@ use super::entities::body_text;
 use super::load::ONE_LOAD;
 use super::settle::{Asked, FileHint, Settled, settle};
 use super::unpack::blobs_of;
-use super::{Problem, reading, talking};
+use super::{Problem, front::read_text, locks, reading, talking};
 use crate::access::Access;
 use crate::blocks::{child_pages, document};
 use crate::pages::{self, Look, Place};
 use crate::tables::{Transfer, WikiPage};
 use crate::webpage::{self, Read as WebRead};
-use crate::{
-    blog, compose, document as doc, import, index, reader, shape, shortcuts, social, versions,
-};
+use crate::{blog, compose, document as doc, import, index, shape, shortcuts, social, versions};
 
 const MAKE_AT_ONCE: i64 = 60;
 const FILL_AT_ONCE: i64 = 10;
@@ -171,60 +169,6 @@ pub fn text_at(transfer: &Transfer, source: &str) -> Result<Option<String>> {
     Ok(Some(body_text(&String::from_utf8_lossy(&bytes))))
 }
 
-struct Front {
-    emoji: String,
-    posted: String,
-    shortcut: Option<i32>,
-    labels: Vec<String>,
-    files: Vec<String>,
-}
-
-fn front(text: &str) -> Front {
-    let head = text
-        .strip_prefix("---\n")
-        .and_then(|rest| rest.split_once("\n---"))
-        .map_or("", |(head, _)| head);
-    let get = |name: &str| {
-        let line = head.lines().find_map(|line| line.strip_prefix(name));
-        line.and_then(|raw| acloud::serde_json::from_str::<Value>(raw.trim()).ok())
-    };
-    let list = |name: &str| {
-        let found = get(name).and_then(|found| from_value(found).ok());
-        found.unwrap_or_default()
-    };
-    let word = |name: &str| {
-        let found = get(name).and_then(|found| found.as_str().map(str::to_owned));
-        found.unwrap_or_default()
-    };
-    Front {
-        emoji: word("emoji:"),
-        posted: word("posted:"),
-        shortcut: get("shortcut:").and_then(|found| from_value(found).ok()),
-        labels: list("labels:"),
-        files: list("files:"),
-    }
-}
-
-fn read_text(form: &str, text: &str) -> WebRead {
-    if form != "markdown" {
-        return webpage::read(text);
-    }
-    let front = front(text);
-    WebRead {
-        blocks: reader::read(text),
-        emoji: front.emoji,
-        posted: front.posted,
-        shortcut: front.shortcut,
-        labels: front.labels,
-        files: front
-            .files
-            .into_iter()
-            .map(|path| (path, String::new()))
-            .collect(),
-        ..WebRead::default()
-    }
-}
-
 fn settle_one(
     access: &Access,
     transfer: &mut Transfer,
@@ -306,6 +250,9 @@ fn fill_one(
         ..page
     }
     .update()?;
+    let locked: Vec<String> = from_value(item.more["restricted"].clone()).unwrap_or_default();
+    read.restricted.extend(locked);
+    locks::put_on(transfer, &page, (&title, &read.restricted))?;
     social::put_labels(page.id, &read.labels)?;
     if transfer.work.0.parent.is_none() {
         shortcuts::bring_in(access, &page, read.shortcut)?;

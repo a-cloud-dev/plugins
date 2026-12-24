@@ -6,6 +6,7 @@ use acloud::prelude::*;
 use acloud::serde_json::{Value, from_value, json};
 
 use super::large::{LARGE, Progress, fitting};
+use super::locks;
 use super::pack::{Pack, join};
 use super::paths::{encoded, free_name, name_for};
 use super::survey::Found;
@@ -218,6 +219,7 @@ fn pack_one(
     };
     let writer = Writer {
         shortcut,
+        restricted: locks::told_of(page.id, transfer.work.0.page == Some(page.id))?,
         form: &transfer.form,
         place: &item.place,
         pages: places_of(transfer.id, &doc)?,

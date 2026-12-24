@@ -151,13 +151,7 @@ pub fn list(access: &Access, page: Id) -> Result<Restrictions> {
     })
 }
 
-fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Result<()> {
-    if parties.len() > MOST_MEMBERS {
-        return Err(refuse(
-            "Name at most 100 people and groups",
-            "Nenne höchstens 100 Personen und Gruppen",
-        ));
-    }
+fn write(page: Id, kind: &str, parties: &BTreeSet<Party>) -> Result<Id> {
     let made = Restriction::insert(NewRestriction {
         page,
         kind: kind.to_owned(),
@@ -167,6 +161,17 @@ fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Resu
         grantee_kind: party.kind.clone(),
         grantee: party.id.clone(),
     }))?;
+    Ok(made.id)
+}
+
+fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Result<()> {
+    if parties.len() > MOST_MEMBERS {
+        return Err(refuse(
+            "Name at most 100 people and groups",
+            "Nenne höchstens 100 Personen und Gruppen",
+        ));
+    }
+    let made = write(page, kind, parties)?;
     let me = Grantee::User(access.me().to_owned());
     let mut shares = vec![(me.clone(), KEEPER)];
     for party in parties {
@@ -175,7 +180,7 @@ fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Resu
             shares.push((grantee, MEMBER));
         }
     }
-    Restriction::item(made.id).register_shared(&shares)
+    Restriction::item(made).register_shared(&shares)
 }
 
 pub fn holders(restriction: Id, people: &[String]) -> Result<Vec<String>> {
@@ -198,6 +203,20 @@ fn limited_to(parties: &[Party]) -> BTreeSet<Party> {
         return BTreeSet::new();
     }
     parties.iter().cloned().collect()
+}
+
+pub fn close(page: Id, person: &str, kinds: &[&str]) -> Result<()> {
+    let only = Party {
+        kind: "user".to_owned(),
+        id: person.to_owned(),
+    };
+    statement("DELETE FROM restriction WHERE page = $1")
+        .bind(page)
+        .execute()?;
+    for kind in kinds {
+        write(page, kind, &BTreeSet::from([only.clone()]))?;
+    }
+    guards::rebuild(page)
 }
 
 pub fn set(access: &Access, page: Id, input: &RestrictionInput) -> Result<()> {
