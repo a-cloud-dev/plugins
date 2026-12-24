@@ -47,7 +47,7 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 ## News
 
 - 2026-12-24, 11:20, for all: **new pair: a.cloud 69ade351, SDK 7e533a7 (`@a-cloud/ui` 0.85.0, level 85).** Take it now, in a commit of its own. Nothing in your code should have to change. New:
-  - **Paths of the server:** `#[acloud::serve]` with `[[serves]]`, `[dav]` and `[[dav.principal]]` in `plugin.toml`, see the guide. Only app passwords sign in there; a body over 4 MiB comes as `request.upload`; an answer up to 8 MiB. `calendars/`, `addressbooks/` and their well-known paths cannot be claimed on this server yet: Contacts tests with the test kit until the lead frees them, that is the next step.
+  - **Paths of the server:** `#[acloud::serve]` with `[[serves]]`, `[dav]` and `[[dav.principal]]` in `plugin.toml`, the documentation stands in `crates/acloud/src/serve.rs` of the SDK (a page of the guide follows), a whole example is `plugins/calendar` on `lead/calendar-storage`. Only app passwords sign in there; a body over 4 MiB comes as `request.upload`; an answer up to 8 MiB. `calendars/`, `addressbooks/` and their well-known paths cannot be claimed on this server yet: Contacts tests with the test kit until the lead frees them, that is the next step.
   - **Named columns:** `#[derive(Fields)] #[fields(Event)] struct Listed { .. }` and `Event::query().filter(..).only::<Listed>().all()`: a list reads only what it shows.
   - **Language:** `me().language`, notices in the reader's language, `TestApp::set_language`.
   - Files up to 256 MiB. 404 and 408 where it was 500. Notice cards. A mail with a star or a label stays in its list after an answer (Mail 17).
