@@ -271,6 +271,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 14 | Heads stood left over numbers that stand right in six templates, the line of the frozen column ran through the merged title, an average showed ten decimals | mended in both languages, pictures `icons-sheet-*`; `the line of what is frozen passes below a cell merged across it…` |
 | 15 | A key right after a click in a sheet could reach the cell chosen before, when the engine was busy | mended: `what is typed right after a click is entered behind the click, however long it takes` |
 | 16 | Word had no ruler on the left, margins could not be pulled, tab stops could not be set at all | mended: both rulers with margins to pull, tab stops by a click, moved, pulled off, and a window with alignment and leaders; `tests/browser/ruler.mjs`, pictures `icons-document-1440-*`, `tab-stops.webp` |
+| 17 | Nobody had tried two people filling cells at the same time at full speed | holds: 80 entries, 20 cells written by both, none lost, both see the same; `two who fill cells at the same time lose none…` |
 
 Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was typed there (4) in a column that was wide already. That walk showed that Export wrote a changed CSV another way than saving it; both write the same bytes now.
 

@@ -90,6 +90,44 @@ test('two people work in one workbook, and a row put in by one moves the cell of
   await Promise.all([ada, ben, late].map(({ page }) => page.close()))
 })
 
+const list = async (at, first, values, delay) => {
+  await at.frame.locator('.formula-bar input').first().fill(first)
+  await at.page.keyboard.press('Enter')
+  for (const value of values) {
+    await at.page.keyboard.type(String(value), { delay })
+    await at.page.keyboard.press('Enter')
+  }
+}
+
+test('two who fill cells at the same time lose none, and in the same cells both see the same in the end', async () => {
+  const [ada, ben] = [await opened('budget-de.xlsx', 'canvas', 'Ada'), await opened('budget-de.xlsx', 'canvas', 'Ben')]
+  await Promise.all([faces(ada, 1), faces(ben, 1)])
+  const values = Array.from({ length: 20 }, (_, at) => at + 101)
+  await Promise.all([list(ada, 'H1', values, 4), list(ben, 'I1', values, 7)])
+  await Promise.all([list(ada, 'J1', values, 6), list(ben, 'J1', values.map((value) => value + 1000), 5)])
+  await entered(ada, 'L1', '=SUM(H1:H20)')
+  await entered(ben, 'L2', '=SUM(I1:I20)')
+  await entered(ada, 'L3', '=COUNT(J1:J20)')
+  for (const at of [ada, ben]) for (const [cell, text] of [['L1', '2210'], ['L2', '2210'], ['L3', '20']]) await shows(at, cell, text)
+  await Promise.all([saved(ada), saved(ben)])
+  const seen = async (at) => {
+    const texts = []
+    for (const row of values.keys()) {
+      await at.frame.locator('.formula-bar input').first().fill(`J${row + 1}`)
+      await at.page.keyboard.press('Enter')
+      const spoken = at.frame.locator('.spoken', { hasText: new RegExp(`J${row + 1}\\b`) })
+      await spoken.waitFor({ state: 'attached' })
+      texts.push(await spoken.textContent())
+    }
+    return texts
+  }
+  const [one, other] = await Promise.all([seen(ada), seen(ben)])
+  assert.deepEqual(one, other)
+  one.forEach((text, row) => assert.match(text, new RegExp(`1?1${String(values[row]).slice(1)}`)))
+  assert.deepEqual([...ada.refused, ...ben.refused], [])
+  await Promise.all([ada, ben].map(({ page }) => page.close()))
+})
+
 test('two people work in one presentation, on one slide and in one title', async () => {
   const [ada, ben] = [await opened('pitch-de.pptx', '.stage', 'Ada'), await opened('pitch-de.pptx', '.stage', 'Ben')]
   await Promise.all([faces(ada, 1), faces(ben, 1)])
