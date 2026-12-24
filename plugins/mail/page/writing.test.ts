@@ -38,8 +38,17 @@ test('writing without a subject or a forgotten file asks first', async () => {
   expect(page.find('Dialog', 'Did you forget the attachment?')).toBeTruthy()
   await page.press(page.find('Button', 'Send anyway'))
   expect(found(page.visits, '/send')).toHaveLength(1)
-  expect(page.find('Button', 'Undo')).toBeTruthy()
+  expect(page.all('Toast').at(-1)?.props).toMatchObject({ action: 'Undo' })
+  expect(page.all('Button').some((one) => one.children.includes('Undo'))).toBe(false)
 })
+
+test('a long time to call back goes on above the list when the toast is over', async () => {
+  const page = await compose((visit) => (visit.path === '/send' ? { value: { ...gone.value, undo_seconds: 30 } } : {}))
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('Rope'))
+  await page.press(page.find('Button', 'Send'))
+  if (page.all('Dialog').length > 0) await page.press(page.find('Button', 'Send anyway'))
+  await vi.waitFor(() => expect(page.find('Button', 'Undo')).toBeTruthy(), 9500)
+}, 12000)
 
 const compose = (answer: (visit: Visit) => Reply) => mail({ compose: 'lena@example.com' }, answer)
 const gone = { value: { submission: '1', undo_seconds: 10, send_at: '2026-12-23T08:00:00Z', scheduled: false } }

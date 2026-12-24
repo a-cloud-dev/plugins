@@ -116,7 +116,7 @@ function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'bo
     <>
       {(place === 'spam' || place === 'trash') && rows.length > 0 ? <EmptyPlace view={view} teller={teller} box={box} /> : null}
       <Spacer />
-      <UndoLine teller={teller} />
+      {narrow ? null : <UndoLine teller={teller} />}
       {isChoosable && rows.length > 0 ? <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button> : null}
       {(isChoosable && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
     </>
@@ -132,6 +132,7 @@ export function ListBar({ view, box, teller, bar, narrow, forced, onFilter }: Pr
   return (
     <Stack gap={2}>
       {isActing ? <Chosen view={view} box={box} teller={teller} bar={bar} /> : <Row gap={1} wrap={kinds === null}>{kinds}<Tools view={view} box={box} teller={teller} narrow={narrow} onFilter={onFilter} /></Row>}
+      {narrow && !isActing && view.query === '' ? <UndoLine teller={teller} /> : null}
       {isBin && box.rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
     </Stack>
   )

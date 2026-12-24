@@ -123,6 +123,8 @@ Walked on f8849ccf: a picture of 3.3 MB and a table of 840 KB sent together, ope
 
 Also walked there: three chosen conversations archived and brought back with `z`, a forward that keeps its file, a message called back with its words, one planned for tomorrow.
 
+On a phone in the dark, with touch: open, answer, send, back to the list, nothing wider than 375 px; "Undo" stands once, in the toast, and above the list only when the time to call back lasts longer (`page: a long time to call back…`).
+
 An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
 
 ## With 10,000 messages
@@ -205,4 +207,5 @@ Compared with the public help of Gmail, not with a trial in an account.
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
 - Searching for a word with 10,000 messages takes about 220 ms on the server, once 499, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
 - Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
+- axe finds one thing of Mail's own: a row is read as "Unread, Mia Olsen, Lunch tomorrow?, Wed, December 23", without the first words of the mail and with the full date, so it is not the visible text word for word. That is meant: the words that count come first.
 - Screen reader: the tree a reader gets was read for list and conversation and corrected (drafts, stars, attachments and labels are said, senders are headings, `page: what signs show…`). No walk with a real reader, there is none here.

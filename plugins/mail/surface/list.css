@@ -41,7 +41,7 @@ mark { color: inherit; background: color-mix(in srgb, var(--signal-amber) 32%, t
 .when svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .unread .who, .unread .subject { font-weight: 650; }
 .unread .when { color: var(--foreground); font-weight: 600; }
-.label { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 500; padding: 0 6px; margin-right: 6px; border-radius: 5px; color: var(--tone); background: color-mix(in srgb, var(--tone) 14%, transparent); }
+.label { display: inline-block; font-size: 11px; line-height: 16px; font-weight: 500; padding: 0 6px; margin-right: 6px; border-radius: 5px; color: color-mix(in srgb, var(--tone) 55%, var(--foreground)); background: color-mix(in srgb, var(--tone) 14%, transparent); }
 .acts { display: none; position: absolute; right: 8px; top: 50%; transform: translateY(-50%); gap: 2px; background: var(--muted); padding-left: 8px; }
 .acts button { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: var(--muted-foreground); }
 .acts button:hover { background: var(--border); color: var(--foreground); }

@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { AppHeader, Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
@@ -86,10 +86,19 @@ function Notices({ frame, here, teller }: Pick<Props, 'frame' | 'here' | 'teller
   )
 }
 
+const BRIEF = 4
+
 export function UndoLine({ teller }: { teller: Teller }) {
   const t = useT()
   const { undo } = teller
-  if (!undo || undo.seconds <= TOAST_SECONDS) return null
+  const [over, setOver] = useState(0)
+  const isLong = undo !== null && undo.seconds > TOAST_SECONDS + BRIEF
+  useEffect(() => {
+    if (!undo || !isLong) return
+    const timer = setTimeout(() => setOver(undo.at), Math.max(0, undo.since + TOAST_SECONDS * 1000 - Date.now()))
+    return () => clearTimeout(timer)
+  }, [undo?.at])
+  if (!undo || !isLong || over !== undo.at) return null
   return (
     <Row gap={1}>
       <Text size="small">{undo.words}</Text>

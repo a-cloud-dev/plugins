@@ -3,7 +3,7 @@ import { fill } from './format.ts'
 
 type Method = Parameters<ReturnType<typeof useVisit>>[0]
 export type Undo = { words: string; run: () => Promise<boolean>; seconds: number; quiet?: boolean; until?: number }
-export type Offered = Undo & { at: number }
+export type Offered = Undo & { at: number; since: number }
 
 export type Teller = {
   message: string
@@ -39,7 +39,7 @@ function useUndo(say: (message: string) => void) {
   const offer: Teller['offer'] = (given) => {
     let at = 0
     setOffered((last) => (at = last + 1))
-    const next = { ...given, at }
+    const next = { ...given, at, since: Date.now() }
     own.current = [...own.current, at].slice(-KEPT)
     setKept((held) => [...held, next].slice(-KEPT))
     if (next.quiet) return
