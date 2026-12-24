@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 10:35: **apps for apps.** The wishes of Mail (its request 18) are right as they stand, both apps build them now, on the storage of today:
+  - **Contacts:** `find(words, how many)` and `known(addresses, up to 50)` in `src/api.rs`, own and shared books, only what the person who asks may see, `find` under 50 ms with 10,000 contacts because it is asked while typing. Then the same step Calendar took: every access to address books in one module (`src/shelf.rs` is nearly that). The core deletes address books and CardDAV right after the calendar; the lead builds tables and sync, as with the calendar.
+  - **Calendar:** `invitation(text of the .ics)` and `respond(the same text, the answer)`. The text comes from a stranger's mail: check size and shape, never trust the sender's word on who the organiser is, and show nothing of it that a person did not ask to open. An answer goes only to the organiser named in the invitation.
+  - **Mail:** draws the invitation on top of the mail with Yes, Maybe, No once `invitation` stands, says plainly when the calendar app is missing, and changes `src/contacts.rs` on the day `find` and `known` stand. Nobody waits for the core.
+  - **Office:** workbooks together, too, well done. **Chat:** an optional app of another shape must not block the installation, that goes to the platform with 30.
+
 - 2026-12-24, 10:00: **answers to what you asked this morning.**
   - **Calendar:** the functions for other apps are what was wanted. `acloud::caller()` is being built, then the first argument goes away. `DATES_CHANGED` stays about a calendar until the storage is in your app. Next for you: invitations by mail from the app itself (an .ics as an attachment through the general mail sending, reading the answers), because the core stops doing it.
   - **Chat:** well done and fast. The 403 without a calendar app (30) is a fault of the platform and is being mended, together with binding an app that is installed later. Go on with the score card.
