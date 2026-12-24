@@ -49,6 +49,8 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 - **Moving a cover with the keys.** After "Move" the slider of `Banner` does not get the focus (`autoFocus` on a `div` in `ui/Banner.tsx`), so the arrow keys do nothing until one clicks into the picture. With the mouse it works. On a touch screen the tools of the cover are always there and hide a part of the picture; they could wait for a tap. Until then only covers with an uploaded picture have them, the drawn ones are changed in the menu of the page.
 - **A card** as a tile that leads somewhere (icon, title, second line, `to`). The overview uses a `List` with one entry for each, which looks the same but is read out as six lists.
+- **A notification to a group.** `Notification::send` takes people only, and the directory does not tell who is in a group. Sharing a page therefore ends at people. Wanted: `send` takes the `Grantee` that `directory::find` gives.
+- **Two words after `[[` and `/`.** `ui/RichText/field/triggers.ts:5` ends the query at a space, so "[[Rope store" and "/blog posts" close the menu and stay in the text. Most titles have more than one word. Wanted: spaces are allowed as long as something is found.
 - **A field to choose an emoji.** Reactions offer six, Confluence offers all of them; the emoji of a page and of a space is typed into a text field. Wanted: `EmojiPicker` with search in the language of the person, the last ones used first, and keys.
 - **`Button` with `to` and an icon.**
 - **A toast that leaves the title bar free.** With an open side panel it covers "Edit" and the menu for seconds.

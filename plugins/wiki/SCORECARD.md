@@ -71,6 +71,7 @@ Yardstick: Confluence Cloud, the real product, as its public help describes it. 
 | 3 | Mention people | t | equal | run 5, `mentions_watchers_and_space_watchers_hear_of_a_change_once` |
 | 3 | Notifications of mentions, tasks and watched pages | j | equal | also for people who are in only because the space is open to everyone: `whoever_is_in_through_everyone_is_told_and_finds_pages_like_the_others`. A summary once a day for whoever switches it on: `whoever_wants_it_hears_once_a_day_what_others_changed`, `the_summary_names_nothing_from_closed_spaces_and_restricted_pages` |
 | 3 | Changes of others appear by themselves | a | equal | run "live": comment, version, title in the tree and label after 0.23 s; `others_with_the_page_open_hear_of_every_change`. Text appears when it is published, there while it is typed |
+| 2 | Share a page with a few words | – | **worse** | up to 20 people, picked by name, get a notification with the words and the link; whoever may not see the page is named before anybody is told: `a_page_is_shared_with_a_few_words`, `nobody_is_told_of_a_page_that_one_of_them_may_not_see`, run "share". There groups and mail addresses, too: CR 6 |
 | 2 | Watch a page or a space | j | equal | one key, `w`, as there |
 | 2 | Labels | l | equal | run 6. What is typed narrows the suggestions, those of the space first, then those of all the others: `known_labels_of_a_space_are_only_for_those_who_see_it`. Enter adds, a press adds or takes off, several in a row all arrive, run "labels in a row" |
 | 2 | Reactions | o | **worse** | there any emoji, here six, until the kit has a field to choose one: CR 6. They stand, on pages and on comments, for everyone who may read them: `whoever_reads_a_comment_can_react_to_it` |
@@ -276,7 +277,7 @@ The reviews of the lead session, what is open:
 
 ## 7. Verdict
 
-Not finished. Of the 56 functions above, counted without weight: 9 better, 39 equal, 4 worse, 4 missing. None with weight 3 is worse.
+Not finished. Of the 57 functions above, counted without weight: 9 better, 39 equal, 5 worse, 4 missing. None with weight 3 is worse.
 
 ## 8. Writing together
 

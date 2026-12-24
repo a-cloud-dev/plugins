@@ -4,7 +4,7 @@ import { fill } from '../shared/format.ts'
 import { headOf, Path } from '../shared/Path.tsx'
 import { reaches, type FrameData, type PageInfo } from '../shared/types.ts'
 
-export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | 'status' | 'day' | null
+export type Tool = 'move' | 'copy' | 'restrict' | 'template' | 'look' | 'attach' | 'status' | 'day' | 'share' | null
 type Props = { page: PageInfo; frame: FrameData; act: Act; wide: boolean; panel: boolean; comments: number; onWide: () => void; onTool: (tool: Tool) => void; onComments: () => void; onWrite: () => void }
 
 function entries(page: PageInfo, archived: boolean, isHome: boolean, isPost: boolean, wide: boolean, t: (key: string) => string) {
@@ -65,6 +65,7 @@ export function Header({ page, frame, act, wide, panel, comments, onWide, onTool
         <IconButton icon="comment" label={comments === 0 ? t('comments') : fill(t('comments.count'), { n: comments })} count={comments} onPress={onComments} />
       )}
       <IconButton icon="star" label={t(page.starred ? 'page.unstar' : 'page.star')} pressed={page.starred} onPress={() => mark('star')} />
+      {page.published && page.state === 'current' ? <IconButton icon="share" label={t('share.title')} onPress={() => onTool('share')} /> : null}
       {canEdit ? <Button onPress={edit}>{t('page.edit')}</Button> : null}
       <Menu label={t('page.more')} icon="more" items={entries(page, archived, frame.space?.home === page.id, frame.post, wide, t)} onChoose={choose} />
       {canEdit ? <Hotkey keys="e" label={t('page.edit')} onPress={edit} /> : null}

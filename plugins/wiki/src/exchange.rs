@@ -20,6 +20,7 @@ pub mod handlers {
     use crate::pages;
     use crate::rooms;
     use crate::search::{self, Filter};
+    use crate::sharing::{self, ShareInput};
     use crate::social::{self, Mark};
     use crate::status::{self, Status};
     use crate::ticks::{self, TickInput};
@@ -57,6 +58,12 @@ pub mod handlers {
     #[put("/pages/{id}/posted")]
     fn set_day(id: Id, input: Json<DayInput>) -> Result<Answer> {
         blog::set_day(&Access::load()?, id, input.at)?;
+        Ok(done())
+    }
+
+    #[post("/pages/{id}/share")]
+    fn share_page(id: Id, input: Json<ShareInput>) -> Result<Answer> {
+        sharing::share(&Access::load()?, id, input.0)?;
         Ok(done())
     }
 

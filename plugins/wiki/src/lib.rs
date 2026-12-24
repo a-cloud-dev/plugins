@@ -57,6 +57,7 @@ pub mod rooms;
 mod screens;
 mod search;
 mod shape;
+mod sharing;
 mod social;
 mod spaces;
 mod standing;

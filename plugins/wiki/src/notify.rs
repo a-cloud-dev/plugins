@@ -51,6 +51,16 @@ pub fn tell(
     title: &str,
     people: &BTreeSet<String>,
 ) -> Result<()> {
+    tell_more(from, (kind, &[]), page, title, people)
+}
+
+pub fn tell_more(
+    from: &str,
+    (kind, more): (&str, &[(&str, String)]),
+    page: &WikiPage,
+    title: &str,
+    people: &BTreeSet<String>,
+) -> Result<()> {
     let people: Vec<String> = people.iter().cloned().collect();
     if people.is_empty() {
         return Ok(());
@@ -70,6 +80,9 @@ pub fn tell(
     )
     .argument("person", from.to_owned())
     .argument("title", short);
+    for (name, value) in more {
+        note = note.argument(name, value.clone());
+    }
     for (guard,) in guards {
         note = note.about(Subject::new("restriction", guard));
     }

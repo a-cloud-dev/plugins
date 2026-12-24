@@ -26,6 +26,14 @@ de = "{person} möchte „{title}“ sehen"
 en = "{person} let you see {title}"
 de = "{person} hat dir „{title}“ geöffnet"
 
+[notifications.shared]
+en = "{person} shared {title} with you"
+de = "{person} hat „{title}“ mit dir geteilt"
+
+[notifications.note]
+en = "{person} shared {title} with you: {words}"
+de = "{person} hat „{title}“ mit dir geteilt: {words}"
+
 [notifications.daily]
 en = "Changed since yesterday: {titles}"
 de = "Seit gestern geändert: {titles}"
