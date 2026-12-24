@@ -23,7 +23,7 @@ pub fn forget(person: &str, messages: &[String]) -> Result<()> {
     }
     statement(
         "DELETE FROM binned WHERE person = $1
-         AND message IN (SELECT jsonb_array_elements_text($2::text::jsonb))",
+         AND message = ANY(ARRAY(SELECT jsonb_array_elements_text($2::text::jsonb)))",
     )
     .bind(person.to_owned())
     .bind(listed(messages)?)

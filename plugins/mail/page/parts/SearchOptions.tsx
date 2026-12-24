@@ -16,7 +16,7 @@ export function SearchOptions({ onClose, onFind, onFilter }: { onClose: () => vo
   return (
     <Dialog title={t('search.options')} open onClose={onClose}>
       <Form onSubmit={find}>
-        <TextField label={t('from')} value={asked.from} autoFocus onChange={(from) => change({ from })} />
+        <TextField label={t('from')} value={asked.from} onChange={(from) => change({ from })} />
         <TextField label={t('to')} value={asked.to} onChange={(to) => change({ to })} />
         <TextField label={t('subject')} value={asked.subject} onChange={(subject) => change({ subject })} />
         <TextField label={t('search.words')} value={asked.words} onChange={(words) => change({ words })} />

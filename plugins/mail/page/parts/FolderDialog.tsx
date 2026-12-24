@@ -16,7 +16,7 @@ export function FolderDialog({ folder, here, teller, onClose }: Props) {
   return (
     <Dialog title={folder ? t('folder.rename') : t('folder.new')} open onClose={onClose}>
       <Form onSubmit={() => void save()}>
-        <TextField label={t('name')} value={name} autoFocus maxLength={100} onChange={setName} />
+        <TextField label={t('name')} value={name} maxLength={100} onChange={setName} />
         <Row gap={2} align="end">
           <Button variant="text" onPress={onClose}>{t('cancel')}</Button>
           <Button variant="filled" type="submit" disabled={name.trim() === '' || teller.busy}>{t('save')}</Button>

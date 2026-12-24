@@ -30,7 +30,7 @@ export function LabelDialog({ label, labels, here, teller, onClose, onMade }: Pr
   return (
     <Dialog title={label ? t('label.edit') : t('label.new')} open onClose={onClose}>
       <Form onSubmit={() => void save()}>
-        <TextField label={t('name')} hint={t('label.hint')} value={name} error={taken ? t('label.taken') : undefined} autoFocus maxLength={60} onChange={setName} />
+        <TextField label={t('name')} hint={t('label.hint')} value={name} error={taken ? t('label.taken') : undefined} maxLength={60} onChange={setName} />
         <ColourField label={t('colour')} value={colour} options={COLOURS.map((value) => ({ value, label: t(`colour.${value}`) }))} onChange={(next) => setColour(next as Colour)} />
         {label ? <Checkbox label={t('label.hide')} checked={hidden} onChange={setHidden} /> : null}
         <Row gap={2} align="end">

@@ -32,7 +32,7 @@ function Terms({ conditions, onChange: change }: { conditions: Conditions; onCha
   const t = useT()
   return (
     <>
-      <TextField label={t('from')} value={conditions.from} autoFocus onChange={(from) => change({ from })} />
+      <TextField label={t('from')} value={conditions.from} onChange={(from) => change({ from })} />
       <TextField label={t('to')} value={conditions.to} onChange={(to) => change({ to })} />
       <TextField label={t('subject')} value={conditions.subject} onChange={(subject) => change({ subject })} />
       <TextField label={t('search.words')} value={conditions.words} onChange={(words) => change({ words })} />

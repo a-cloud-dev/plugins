@@ -1,4 +1,4 @@
-import { AppHeader, NavItem, NavSection, Page, Stack, Tabs, Toast, useT } from '@a-cloud/ui'
+import { NavItem, NavSection, Page, Stack, Tabs, Toast, useT } from '@a-cloud/ui'
 import { AbsenceTab } from '../settings/AbsenceTab.tsx'
 import { FiltersTab } from '../settings/FiltersTab.tsx'
 import { GeneralTab } from '../settings/GeneralTab.tsx'
@@ -21,9 +21,7 @@ export function SetupView(view: Setup) {
   const Shown = TABS[tab]
   return (
     <Page title={t('settings')} width="readable">
-      <AppHeader title={t('settings')}>
-        <Tabs label={t('settings')} active={tab} items={Object.keys(TABS).map((id) => ({ id, label: t(`tab.${id}`), to: setupPath(id) }))} />
-      </AppHeader>
+      <Tabs label={t('settings')} active={tab} items={Object.keys(TABS).map((id) => ({ id, label: t(`tab.${id}`), to: setupPath(id) }))} />
       <NavSection title={t('nav.mail')}>
         {SPOTS.slice(0, 6).map((spot) => (
           <NavItem key={spot.place} label={t(`place.${spot.place}`)} icon={spot.icon} to={placePath(spot.place)} />

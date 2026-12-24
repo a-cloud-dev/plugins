@@ -1,4 +1,4 @@
-import { AppHeader, Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
+import { Button, Callout, NavAction, NavItem, NavSection, Page, Row, Text, Toast, useEffect, useRemember, useState, useT, useVisit, type IconName } from '@a-cloud/ui'
 import { FolderDialog } from '../parts/FolderDialog.tsx'
 import { LabelDialog } from '../parts/LabelDialog.tsx'
 import { remove } from '../generated.ts'
@@ -114,7 +114,6 @@ export function Frame({ title, frame, place, here, teller, onCompose, search, ch
   const unread = frame.folders.find((folder) => folder.kind === 'inbox')?.unread ?? 0
   return (
     <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')} {...search}>
-      <AppHeader title={title} />
       {onCompose ? <NavAction label={t('compose')} icon="edit" onPress={onCompose} /> : null}
       <Spots frame={frame} place={place} />
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
