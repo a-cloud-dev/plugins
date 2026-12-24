@@ -1,7 +1,8 @@
+mod addressees;
 mod bin;
 mod category;
 mod compose;
-mod contacts;
+pub mod contacts;
 mod conversation;
 mod deeds;
 mod doc;

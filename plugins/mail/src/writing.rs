@@ -3,8 +3,8 @@ pub mod handlers {
     use acloud::pages::{Answer, data, done};
     use acloud::prelude::*;
 
+    use crate::addressees;
     use crate::compose::{self, Written};
-    use crate::contacts;
     use crate::inputs::*;
     use crate::mailbox::Folders;
     use crate::outbox;
@@ -46,7 +46,7 @@ pub mod handlers {
 
     #[get("/suggest", read_only)]
     fn suggest(query: Query<TextQuery>) -> Result<Answer> {
-        data(&contacts::suggest(&query.text)?)
+        data(&addressees::suggest(&query.text)?)
     }
 
     #[get("/templates", read_only)]

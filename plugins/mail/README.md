@@ -7,7 +7,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | Path | What |
 | --- | --- |
 | `src/mailbox` | the only place that calls `acloud::mail`; everything else uses its types |
-| `src/contacts.rs` | the only place that calls the address books |
+| `src/addressees.rs` | whom to suggest and who is known; the only place that calls the contacts app, whose functions `src/contacts.rs` holds (`acloud-plugin add --optional contacts`) |
 | `src/doc` | text and HTML of a message to and from the text of the editor |
 | `src/search`, `src/index.rs` | what a person types, and the full text index of their messages |
 | `src/sorting.rs`, `src/filters.rs` | filters, muted conversations, blocked senders |

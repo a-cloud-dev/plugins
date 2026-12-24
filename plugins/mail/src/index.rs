@@ -98,6 +98,7 @@ fn entry(about: &Subject, letter: &Letter) -> Entry {
 
 fn put(me: &Me, about: &Subject, sorter: &Sorter<'_>, talks: &[String]) -> Result<()> {
     let heads = mailbox::heads(talks)?;
+    sorter.meet(&heads)?;
     let written = heads.iter().filter(|head| !head.draft);
     let ids: Vec<String> = written.map(|head| head.id.clone()).collect();
     for some in ids.chunks(mailbox::LETTERS_AT_ONCE) {
@@ -117,6 +118,7 @@ pub fn step() -> Result<Progress> {
     let me = Me::load()?;
     let folders = Folders::load()?;
     bin::sweep(prefs::load(&me.id)?, &folders, Timestamp::now())?;
+    acloud::db::save()?;
     let sorter = Sorter::load(&me, &folders)?;
     let row = prefs::load(&me.id)?;
     let about = subject(row.id);

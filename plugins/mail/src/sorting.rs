@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use acloud::db;
 use acloud::prelude::*;
 
 use crate::category::Sorter;
@@ -27,10 +28,13 @@ fn mutes(person: &str) -> Result<HashSet<String>> {
     Ok(rows.into_iter().map(|row| row.thread).collect())
 }
 
-fn start(row: Preference) -> Result<Vec<Head>> {
-    let news = mailbox::news("", 1)?;
+fn latest() -> Result<Vec<Head>> {
     let page = mailbox::talks(&Narrow::default(), None, 50)?;
-    let heads = mailbox::heads(&page.talks)?;
+    mailbox::heads(&page.talks)
+}
+
+fn start(row: Preference, heads: &[Head]) -> Result<()> {
+    let news = mailbox::news("", 1)?;
     let newest = heads.iter().map(number).max();
     Preference {
         token: news.token,
@@ -38,13 +42,13 @@ fn start(row: Preference) -> Result<Vec<Head>> {
         ..row
     }
     .update()?;
-    Ok(heads)
+    Ok(())
 }
 
 pub fn arm(person: &str) -> Result<()> {
     let row = crate::prefs::load(person)?;
     if row.token.is_empty() {
-        start(row)?;
+        start(row, &latest()?)?;
     }
     Ok(())
 }
@@ -67,9 +71,15 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         }
         return Ok(false);
     }
+    db::save()?;
+    let sorter = Sorter::load(me, folders)?;
     if row.token.is_empty() {
-        let heads = start(row)?;
-        return Ok(has_tabs && categorize(me, folders, &heads, &newest(&heads))?);
+        let heads = latest()?;
+        if has_tabs {
+            sorter.meet(&heads)?;
+        }
+        start(row, &heads)?;
+        return Ok(has_tabs && categorize(&sorter, &heads, &newest(&heads))?);
     }
     let news = mailbox::news(&row.token, NEWS)?;
     if news.token == row.token {
@@ -81,6 +91,9 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
         .iter()
         .filter(|head| number(head) > row.swept && !head.draft && !head.is_in(sent))
         .collect();
+    if has_tabs || nose.is_some() {
+        sorter.meet(fresh.iter().copied())?;
+    }
     let swept = fresh.iter().map(|head| number(head)).max();
     Preference {
         token: news.token,
@@ -89,11 +102,11 @@ pub fn run(me: &Me, folders: &Folders, row: Preference) -> Result<bool> {
     }
     .update()?;
     let (bad, fresh) = match &nose {
-        Some(nose) => sniff(me, folders, nose, fresh)?,
+        Some(nose) => sniff(&sorter, folders, nose, fresh)?,
         None => (Vec::new(), fresh),
     };
     act(me, folders, &bad, "spam", "")?;
-    let sorted = has_tabs && categorize(me, folders, &heads, &fresh)?;
+    let sorted = has_tabs && categorize(&sorter, &heads, &fresh)?;
     let changed = sort(me, folders, &fresh, &wanted, &muted)? || sorted;
     Ok(changed || !bad.is_empty() || news.more)
 }
@@ -107,12 +120,16 @@ fn newest(heads: &[Head]) -> Vec<&Head> {
 
 type Split<'h> = (Vec<&'h Head>, Vec<&'h Head>);
 
-fn sniff<'h>(me: &Me, folders: &Folders, nose: &Nose, fresh: Vec<&'h Head>) -> Result<Split<'h>> {
+fn sniff<'h>(
+    sorter: &Sorter<'_>,
+    folders: &Folders,
+    nose: &Nose,
+    fresh: Vec<&'h Head>,
+) -> Result<Split<'h>> {
     let inbox = folders.of(Kind::Inbox)?;
-    let sorter = Sorter::load(me, folders)?;
     let (mut bad, mut kept) = (Vec::new(), Vec::new());
     for head in fresh {
-        match head.is_in(inbox) && nose.finds(head, &sorter)? {
+        match head.is_in(inbox) && nose.finds(head, sorter)? {
             true => bad.push(head),
             false => kept.push(head),
         }
@@ -120,12 +137,12 @@ fn sniff<'h>(me: &Me, folders: &Folders, nose: &Nose, fresh: Vec<&'h Head>) -> R
     Ok((bad, kept))
 }
 
-fn categorize(me: &Me, folders: &Folders, heads: &[Head], fresh: &[&Head]) -> Result<bool> {
+fn categorize(sorter: &Sorter<'_>, heads: &[Head], fresh: &[&Head]) -> Result<bool> {
     let ids: Vec<String> = fresh.iter().map(|head| head.id.clone()).collect();
     if ids.is_empty() {
         return Ok(false);
     }
-    Sorter::load(me, folders)?.sort(heads, &mailbox::letters(&ids)?)
+    sorter.sort(heads, &mailbox::letters(&ids)?)
 }
 
 fn sort(

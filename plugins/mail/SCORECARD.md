@@ -12,7 +12,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | HTML mail as it was sent, pictures after asking | = colours, lists, tables, line breaks, pictures after asking | `pictures/newsletter-1440-light.png`, `pictures/lines-1440-light.png`, walk |
 | 3 | Attachments as tiles, open large, download (7280128) | = pictures, texts and tables as plain text (first 20,000 bytes); ⬇ PDF and office files have no look inside, only download and saving to Files; that needs opening files with their app | `reading::attachments_are_handed_over_when_asked_for`, `page: an attachment opens large…`, `page: a text attachment shows what is inside`, `reading::a_text_attachment_can_be_looked_into`, `pictures/attachment-1440-light.png`, `pictures/conversation-1440-light.png` |
 | 2 | Save an attachment to Drive | = Files | `writing::an_attachment_goes_to_the_files` |
-| 2 | Answer an invitation in the mail: yes, maybe, no | – needs two functions of the calendar app, core request 18 | |
+| 2 | Answer an invitation in the mail: yes, maybe, no | – needs `invitation` and `respond` of the calendar app, core request 18 | |
 | 2 | Next and previous conversation | = | walk |
 | 2 | Reading pane beside or below the list (18522) | = every row of the narrow list has the same height, 26 of 26 measured at 1440, 1100, 375 and 320 px | walk, `pictures/beside-1440-light.png` |
 | 2 | Default, unread first, starred first (18522) | = | `inbox::unread_or_starred_mail_comes_first`, `inbox::unread_mail_beyond_the_first_section_is_not_lost`, walk |
@@ -53,7 +53,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | W | Gmail | Ours | Proof |
 | --- | --- | --- | --- |
 | 3 | Write, reply, reply to all, forward | = | `writing::a_message_is_sent_and_can_be_called_back`, `page: a reply stands below…`, `pictures/answer-1440-light.png`, walk |
-| 3 | Suggested recipients | = as chips, with arrow keys, Enter and comma | `writing::people_are_suggested_from_earlier_mail`, `pictures/writing-1440-light.png`, walk |
+| 3 | Suggested recipients | = as chips, with arrow keys, Enter and comma, from earlier mail and the contacts app | `writing::people_are_suggested_from_earlier_mail`, `peers::people_of_the_address_books_are_suggested_too`, `pictures/writing-1440-light.png`, walk |
 | 3 | Drafts save themselves | = one draft in two windows becomes two drafts with their files, and says so (`writing::a_draft_open_in_two_windows…`, `a_file_that_is_gone…`, `page: a draft written on in two windows…`, walk); 0.7 seconds after the last letter, at the latest every 2 seconds; a window asks before it is lost, an answer below its message cannot, core request 14 | `writing::a_draft_keeps_its_formatting_and_attachments`, `page: what is typed without a pause…`, `a half written recipient never keeps…`, `a draft with nothing but a hidden copy…`, walk: typed, then another app, reload, settings, back, minimise, close |
 | 3 | Bold, lists, links | = | `doc::formatting_becomes_plain_mail_html` |
 | 3 | Attach files | = 20 MiB, Gmail 25 MB | `writing::a_draft_keeps_its_formatting_and_attachments` |

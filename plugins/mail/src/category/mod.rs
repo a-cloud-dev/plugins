@@ -1,11 +1,11 @@
 mod rules;
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use acloud::prelude::*;
 
-use crate::contacts;
+use crate::addressees;
 use crate::mailbox::{self, Folders, Head, Kind, Letter, Marks, Narrow};
 use crate::people::Me;
 use crate::subscriptions;
@@ -96,6 +96,7 @@ pub struct Sorter<'a> {
     folders: &'a Folders,
     taught: HashMap<String, String>,
     known: RefCell<HashMap<String, bool>>,
+    books: RefCell<BTreeSet<String>>,
 }
 
 impl<'a> Sorter<'a> {
@@ -111,7 +112,22 @@ impl<'a> Sorter<'a> {
                 .map(|row| (row.address, row.category))
                 .collect(),
             known: RefCell::default(),
+            books: RefCell::default(),
         })
+    }
+
+    pub fn meet<'h>(&self, heads: impl IntoIterator<Item = &'h Head>) -> Result<()> {
+        let senders: BTreeSet<String> = heads
+            .into_iter()
+            .filter(|head| !head.draft && !self.me.is(&head.address))
+            .map(|head| head.address.to_lowercase())
+            .filter(|address| !self.taught.contains_key(address))
+            .collect();
+        let senders: Vec<String> = senders.into_iter().collect();
+        self.books
+            .borrow_mut()
+            .extend(addressees::in_books(&senders)?);
+        Ok(())
     }
 
     pub fn knows(&self, address: &str) -> Result<bool> {
@@ -124,7 +140,7 @@ impl<'a> Sorter<'a> {
             ..Narrow::default()
         };
         let written = !mailbox::talks(&narrow, None, 1)?.talks.is_empty();
-        let known = written || contacts::has(address)?;
+        let known = written || self.books.borrow().contains(address);
         self.known.borrow_mut().insert(address.to_owned(), known);
         Ok(known)
     }

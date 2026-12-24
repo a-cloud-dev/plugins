@@ -5,6 +5,8 @@ mod inbox;
 #[cfg(test)]
 mod kit;
 #[cfg(test)]
+mod peers;
+#[cfg(test)]
 mod reading;
 #[cfg(test)]
 mod search;

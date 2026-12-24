@@ -32,12 +32,9 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 
 The address books and the calendar leave the core. Mail asks the apps then, both declared as optional; without them it goes on with the people one has written with.
 
-**Contacts**, whose `src/api.rs` offers only `birthdays` today. Mail reads address books in one file, `src/contacts.rs`, for two things:
+**Contacts** offers `find` and `known` since 2db1eec5, and Mail uses them.
 
-| Function | Given | Answer | What a person notices without it |
-| --- | --- | --- | --- |
-| `find` | words, how many | name and mail address, one line for each address, best first, from own and shared books; under 50 ms, it is asked while typing | somebody in the address book one never wrote to is not suggested in "To" and in the search |
-| `known` | up to 50 addresses | those that stand in a book | mail of such a person lands in "Promotions" or counts as strange when spam is judged |
+**A missing app ends the whole request** with 403 on 73fdd82f, although the guide says the call answers that the plugin is not there; written down by Chat as its request 30. For Mail this is worse than for others: it asks while it sorts new mail, so without Contacts the inbox itself is refused as soon as a mail arrives. An app installed later is only found when Mail is installed again. Mail builds nothing around it.
 
 **Calendar**, which now writes invitations itself. Gmail shows them on top of the mail with the time, the place and "Yes", "Maybe", "No":
 
