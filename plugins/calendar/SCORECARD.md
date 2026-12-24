@@ -19,7 +19,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | World clock (37064) | 1 | equal | **B** up to ten cities in the side bar, with the day where it differs |
 | Clock changes | 2 | better | The day says that an hour is skipped or happens twice; the help of Google names nothing like it. `surface/app/engine/time.test.ts`, `src/ical/timezone_tests.rs` |
 | Several calendars shown and hidden, own colours (37095) | 3 | equal | `tests/people.rs::hidden_calendars_and_settings_belong_to_one_person`, `…a_shared_calendar_has_a_colour_of_its_own…` |
-| Search with fields for what, who, where, without, dates (37176) | 2 | worse | Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
+| Search with fields for what, who, where, without, dates (37176) | 2 | worse | In the one search field of a.cloud, hits while typing, by click and by key, in 1440 and 375 pixels: **B**. Only words of the title. `tests/events.rs::an_event_found_by_its_title` |
 | Print (41067) | 1 | equal | **B** `Ctrl` `P`: month as weeks, week as columns, day and schedule as a list, the year as months without events; a month printed to PDF was looked at. `surface/app/views/printing.test.ts` |
 | Events filled with the colour of their calendar, open, declined and past ones look different | 3 | equal | Text on every colour has at least 4.5:1 in both themes: `surface/ui/theme/entryFill.test.ts`, `surface/ui/schedule/chip.test.ts`; **B** |
 | 12 or 24 hours | 2 | equal | **B** As the language has it, or 12 or 24 hours by choice, everywhere at once and in reminders; `surface/ui/schedule/format.test.ts`, `tests/text.rs::settings_are_kept_and_wrong_ones_refused` |
@@ -34,7 +34,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | --- | --- | --- | --- |
 | Create by click or by dragging in the grid (72143) | 3 | equal | **B** |
 | Quick entry with more options (72143) | 3 | equal | **B** |
-| Day, time, place, people and repeating read from one sentence, English and German | 2 | better | The help page for creating events describes fields, not sentences. `surface/app/nlp/parse.test.ts`; **B** |
+| Day, time, place, people and repeating read from one sentence, English and German | 2 | better | The end of a series too, by day or by number of times: `surface/app/nlp/repeat-end.test.ts`. The help page for creating events describes fields, not sentences. `surface/app/nlp/parse.test.ts`; **B** |
 | Move and change the length by dragging (72143) | 3 | equal | **B**, taken back with `z` |
 | Move and change the length with the keyboard | 1 | equal | **B** `shift` and arrows by 15 minutes or a day, `alt` `shift` and arrows for the length |
 | Undo (37034) | 3 | better | Every change can be undone and redone, also of a series; an undo never overwrites what somebody else changed since. `tests/events.rs`, `surface/app/state/store.test.ts`; **B** |

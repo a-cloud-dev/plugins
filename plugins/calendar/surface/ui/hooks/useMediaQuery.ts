@@ -13,10 +13,15 @@ export function useMediaQuery(query: string): boolean {
 }
 
 export const PHONE_QUERY = '(max-width: 719px)'
+export const SMALL_QUERY = '(max-width: 767px)'
 export const TABLET_QUERY = '(max-width: 1023px)'
 
 export function useIsPhone(): boolean {
   return useMediaQuery(PHONE_QUERY)
+}
+
+export function useIsSmall(): boolean {
+  return useMediaQuery(SMALL_QUERY)
 }
 
 export function useIsTablet(): boolean {

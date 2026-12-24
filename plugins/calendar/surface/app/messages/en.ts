@@ -200,6 +200,7 @@ export const enCalendar = {
   'cal.load.retry': 'Try again',
   'cal.notNotified': '{names} was not notified. Invitations reach only people of this a.cloud.',
   'cal.search': 'Search events',
+  'cal.search.found': 'Events with “{text}”',
   'cal.search.none': 'Nothing found',
   'cal.color.gray': 'Grey',
   'cal.color.amber': 'Amber',

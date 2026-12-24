@@ -13,7 +13,7 @@ const ROWS: ReadonlyArray<readonly [string, CalendarMessageKey]> = [
   ['t', 'cal.shortcut.today'],
   ['g', 'cal.goto'],
   ['1 – 6  d w m x a y', 'cal.shortcut.views'],
-  ['/', 'cal.search'],
+  ['Ctrl+K', 'cal.search'],
   ['+', 'cal.manage.create'],
   ['r', 'cal.shortcut.reload'],
   ['Ctrl+P', 'cal.print'],

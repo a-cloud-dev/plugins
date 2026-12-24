@@ -9,7 +9,6 @@ import { Select } from '@/ui/kit/Select'
 import { useEnv } from '../state/env'
 import { VIEW_KEY, VIEW_ORDER, type ViewKind } from '../state/range'
 import { MiniMonth } from './MiniMonth'
-import { SearchBox, type Pick as Found } from './SearchBox'
 
 type Props = {
   title: string
@@ -26,7 +25,6 @@ type Props = {
   onPrint: () => void
   onSettings: () => void
   onMenu: () => void
-  onFound: Found
 }
 
 function ViewChoice({ view, onView }: ViewProps) {
@@ -97,7 +95,6 @@ export function Header(props: Props) {
         <TitleMonth title={props.title} anchorDay={props.anchorDay} today={props.today} onDay={props.onDay} />
       </h1>
       <div className="ml-auto flex shrink-0 items-center gap-1">
-        <SearchBox onPick={props.onFound} />
         {phone ? null : <IconButton small icon={Undo2Icon} label={`${t('cal.undo')} (Ctrl+Z)`} disabled={!props.canUndo} onClick={() => store.undo()} />}
         {compact ? null : <IconButton small icon={Redo2Icon} label={`${t('cal.redo')} (Ctrl+Shift+Z)`} disabled={!props.canRedo} onClick={() => store.redo()} />}
         <ViewChoice view={props.view} onView={props.onView} />

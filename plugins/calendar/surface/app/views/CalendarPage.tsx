@@ -2,10 +2,11 @@ import { useEffect, useReducer, useRef, useState } from 'react'
 import { PlusIcon } from 'lucide-react'
 import type { CalendarSettings } from '@/host/api'
 import { useLocale } from '@/host/i18n'
-import { hear, tell } from '@/host/link'
+import { tell } from '@/host/link'
 import { Button } from '@/ui/Button'
 import { notifyError } from '@/ui/hooks/snackbar'
-import { useIsPhone, useIsTablet } from '@/ui/hooks/useMediaQuery'
+import { useCovered } from '@/ui/hooks/useCovered'
+import { useIsPhone, useIsSmall, useIsTablet } from '@/ui/hooks/useMediaQuery'
 import { useMinuteClock } from '@/ui/hooks/useMinuteClock'
 import { clockLocale, makeFormatter } from '@/ui/schedule/format'
 import { calendarsApi } from '../data/calendars'
@@ -29,12 +30,14 @@ import { GoToDate } from '../ui/GoToDate'
 import { Header } from '../ui/Header'
 import { LoadNotice } from '../ui/LoadNotice'
 import { DEFAULT_COLOR, signalFor } from '../ui/palette'
+import { SearchResults } from '../ui/SearchResults'
 import { SettingsDialog } from '../ui/SettingsDialog'
 import { Sidebar } from '../ui/Sidebar'
 import { createActions, derivedInterval } from './pageActions'
 import { PageDialogs } from './PageDialogs'
 import { SideColumn } from './SideColumn'
 import { useCalendarModel } from './useCalendarModel'
+import { useCommands } from './useCommands'
 import { useDeepLink } from './useDeepLink'
 import { usePageKeys } from './usePageKeys'
 import { ViewArea } from './ViewArea'
@@ -73,6 +76,7 @@ export function CalendarPage(props: CalendarPageProps) {
   const { store, displayZone, onRange, onBusy } = props
   const { fmt, now, t } = env
   const phone = useIsPhone()
+  const small = useIsSmall()
   const compact = useIsTablet()
   const table = zoneTable(displayZone)
   const nowLocal = table.instantToLocal(now)
@@ -111,8 +115,17 @@ export function CalendarPage(props: CalendarPageProps) {
     const minute = day === model.today ? Math.round(table.instantToLocal(start) / MS_MINUTE) : day * 1440 + 9 * 60
     actions.openQuick({ start: minute, end: minute + usualMinutes(env.prefs), allDay: false }, centre(), [], title)
   }
-  useEffect(() => hear('create', () => create()))
-  useEffect(() => hear('settings', () => setSettingsOpen(true)), [])
+  useCommands({
+    create: () => create(),
+    today: () => dispatch({ type: 'goto', day: model.today }),
+    findTime: () => dispatch({ type: 'findTime', value: { open: true, picked: null } }),
+    calendar: () => setAdding(true),
+    settings: () => setSettingsOpen(true),
+    print: () => dispatch({ type: 'printing', value: true }),
+    shortcuts: () => dispatch({ type: 'shortcuts', value: true }),
+  })
+  const isWithoutCreate = useCovered() && small
+  useEffect(() => tell('covered', { isCovered: isWithoutCreate }), [isWithoutCreate])
   const reveal = (uid: string) => {
     const home = hiddenHomeOf(uid, model.state.events.values(), model.state.calendars)
     if (home) toggle(home, true)
@@ -157,7 +170,6 @@ export function CalendarPage(props: CalendarPageProps) {
           onPrint={() => dispatch({ type: 'printing', value: true })}
           onSettings={() => setSettingsOpen(true)}
           onMenu={() => setSideOpen(!sideOpen)}
-          onFound={find}
         />
         {isYear ? null : <LoadNotice state={props.loading} onRetry={props.onReload} />}
         {gotoOpen ? <GoToDate day={anchorDay} onGo={goto} onClose={() => setGotoOpen(false)} /> : null}
@@ -192,7 +204,8 @@ export function CalendarPage(props: CalendarPageProps) {
           </SideColumn>
           <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden outline-none" tabIndex={-1}>
             <ViewArea env={env} isLoaded={props.loading === 'ready'} view={view} dispatch={dispatch} model={model} actions={actions} draft={quickInterval} draftTitle={parsedQuick?.title || view.quick?.title || ''} draftColor={quickColor} />
-            {compact && !view.quick ? (
+            <SearchResults place={`${view.view}:${view.visit}`} onPick={find} />
+            {compact && !small && !view.quick ? (
               <div className="absolute right-4 bottom-4 z-10">
                 <Button variant="filled" large icon={PlusIcon} onClick={() => create()}>{t('cal.create')}</Button>
               </div>

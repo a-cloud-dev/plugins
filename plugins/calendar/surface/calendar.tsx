@@ -11,7 +11,9 @@ export default function draw(surface: SurfaceArea<never>): void {
   follow(surface.theme)
   surface.onTheme(follow)
   surface.onFocus(() => {
-    if (document.activeElement === document.body) document.querySelector('main')?.focus({ preventScroll: true })
+    if (document.activeElement !== document.body) return
+    const place = document.querySelector<HTMLElement>('[data-awaits-focus]') ?? document.querySelector('main')
+    place?.focus({ preventScroll: true })
   })
   const root = document.createElement('div')
   root.className = 'h-dvh'
