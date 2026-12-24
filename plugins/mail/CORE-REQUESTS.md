@@ -76,6 +76,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **What:** the platform finds words in sender and subject. The text of a message, attachment names and operators are not covered, there are no totals, and a list cannot leave out a label. The first tab of the inbox therefore reads further pages until it is full.
 - **What this costs:** the plugin keeps a second full text index of its own, filled page by page while a person uses it.
 - **Speed:** `search::find` first reads the rights of every entry the person has (`readable_entries.sql`, 73 to 98 ms with 10,000 entries) and then joins all of them (`find_entries.sql`, 46 to 53 ms), also when the subject is named and only one row can match. Looking for the words first, or checking the named subject once, would bring a search below 100 ms.
+- **With 50,000 messages** a list of a rare or empty label takes too long (`mail_threads_in_mailbox.sql`, 90 ms for a label nobody carries): it walks the whole mailbox and looks for the label at every conversation. Asked the other way round, `thread_id IN (SELECT t.thread_id FROM mail_mailbox_messages l JOIN mail_messages t ... WHERE l.mailbox_id = $2 AND l.keywords @> ARRAY[$7])`, the same rows came in 7 ms; with 800 labelled messages both take 12 to 14 ms. The names of all labels (`unnest(x.keywords)`) cost another 18 to 23 ms on every page.
 - **Wished:** the speed above, and text of an entry in the search of the platform, for every app. Operators and totals stay in the plugin.
 
 ## 9. Navigation

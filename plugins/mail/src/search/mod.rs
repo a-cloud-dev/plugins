@@ -130,7 +130,8 @@ pub fn run(sight: &Sight<'_>, person: &str, text: &str, after: Option<&str>) -> 
     let text: String = text.chars().take(LONGEST).collect();
     let expr = parse(&text);
     let terms = leading(&expr);
-    let judge = Judge::new(sight, person)?;
+    let mut judge = Judge::new(sight, person);
+    judge.learn_labels(&expr)?;
     let narrow = narrowed(&terms, &judge);
     let mut seen = HashSet::new();
     let mut rows = Vec::new();

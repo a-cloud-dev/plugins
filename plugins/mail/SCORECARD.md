@@ -100,6 +100,25 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 3 | Empty, nothing found, gone, failed, loading | = a failed action puts the row back and says so | `page: a refused action…`, `pictures/state-…` |
 | 2 | Two languages | = | `texts.test.ts` |
 
+## With 50,000 messages
+
+One mailbox with 50,021 invented messages, 800 of them promotions, server 5aec211c on the same computer, each address 9 times over HTTP. The goal of 100 ms is set for 10,000 messages; this is what comes after.
+
+| Page | Median ms | Worst ms |
+| --- | --- | --- |
+| Inbox, first tab | 98 | 113 |
+| Promotions | 109 | 117 |
+| Social, empty | 192 | 220 |
+| All mail | 76 | 79 |
+| Starred | 84 | 98 |
+| Unread only | 104 | 137 |
+| Conversation | 99 | 104 |
+| Settings, filters | 53 | 55 |
+| Search with an operator (`from:lena`) | 89 | 95 |
+| Search for a word | 241 | 387 |
+
+An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
+
 ## With 10,000 messages
 
 One mailbox with 10,003 invented messages, all of them in the index. Optimised server of 7d7c1397 (the browser: 9628b4f1) and PostgreSQL 17 on the same computer (4 cores). Each address was asked 9 times over HTTP, time until the last byte.

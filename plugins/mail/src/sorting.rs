@@ -145,10 +145,11 @@ fn sort(
         return Ok(!quiet.is_empty());
     }
     let sight = Sight::load(me, folders)?;
-    let judge = Judge::new(&sight, &me.id)?;
+    let mut judge = Judge::new(&sight, &me.id);
     let mut changed = !quiet.is_empty();
     for filter in wanted {
         let expr = parse(&filter.conditions.0.query());
+        judge.learn_labels(&expr)?;
         judge.learn_letters(&expr, fresh)?;
         let hits: Vec<&Head> = fresh
             .iter()

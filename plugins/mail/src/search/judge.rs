@@ -14,7 +14,7 @@ const MOST_LETTERS: usize = 40;
 pub struct Judge<'a> {
     pub sight: &'a Sight<'a>,
     person: String,
-    labels: Vec<LabelRow>,
+    labels: Option<Vec<LabelRow>>,
     now: i64,
     bodies: RefCell<HashMap<String, HashSet<String>>>,
     files: RefCell<HashMap<String, Vec<String>>>,
@@ -33,20 +33,31 @@ fn each<'e>(expr: &'e Expr, work: &mut impl FnMut(&'e Term)) {
 }
 
 impl<'a> Judge<'a> {
-    pub fn new(sight: &'a Sight<'a>, person: &str) -> Result<Self> {
-        Ok(Self {
+    pub fn new(sight: &'a Sight<'a>, person: &str) -> Self {
+        Self {
             sight,
             person: person.to_owned(),
-            labels: labels::all(person)?,
+            labels: None,
             now: Timestamp::now().unix_seconds(),
             bodies: RefCell::default(),
             files: RefCell::default(),
-        })
+        }
+    }
+
+    pub fn learn_labels(&mut self, expr: &Expr) -> Result<()> {
+        let mut is_asked = false;
+        each(expr, &mut |term| {
+            is_asked |= matches!(term, Term::Label(_) | Term::Labelled);
+        });
+        if is_asked && self.labels.is_none() {
+            self.labels = Some(labels::all(&self.person)?);
+        }
+        Ok(())
     }
 
     pub fn keyword(&self, name: &str) -> Option<String> {
         let wanted = name.replace('-', " ");
-        let mut all = self.labels.iter();
+        let mut all = self.labels.iter().flatten();
         let found = all.find(|label| {
             label.keyword == name || label.name.to_lowercase().replace('-', " ") == wanted
         });
@@ -209,7 +220,7 @@ impl<'a> Judge<'a> {
             Term::Snoozed => self.sight.snoozed.contains_key(&head.talk),
             Term::File => head.files,
             Term::Labelled => {
-                let mut all = self.labels.iter();
+                let mut all = self.labels.iter().flatten();
                 all.any(|label| head.labels.contains(&label.keyword))
             }
             Term::After(day) => at >= *day,
