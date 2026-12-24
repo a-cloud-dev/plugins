@@ -142,3 +142,25 @@ pub struct Expunged {
     pub uid: i64,
     pub seq: i64,
 }
+
+#[derive(Table)]
+pub struct Rule {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub look: String,
+    pub contains: String,
+    pub act: String,
+    #[references(Shelf, on_delete = cascade)]
+    pub target: Option<i64>,
+    pub enabled: bool,
+}
+
+#[derive(Table)]
+pub struct Loose {
+    pub id: Id,
+    #[unique]
+    pub blob: String,
+    #[index]
+    pub since: Timestamp,
+}

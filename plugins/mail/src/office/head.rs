@@ -1,0 +1,68 @@
+use crate::smtp::Reply;
+
+const LARGEST: usize = 250 * 1024;
+const MOST_FIELDS: usize = 1000;
+const MOST_STOPS: usize = 50;
+
+pub struct Head<'a> {
+    fields: Vec<&'a [u8]>,
+    pub size: usize,
+}
+
+fn name(field: &[u8]) -> String {
+    let end = field.iter().position(|byte| *byte == b':');
+    let name = &field[..end.unwrap_or(field.len())];
+    String::from_utf8_lossy(name).trim().to_ascii_lowercase()
+}
+
+fn is_ours(name: &str) -> bool {
+    let ours = [
+        "return-path",
+        "delivered-to",
+        "x-original-to",
+        "authentication-results",
+        "received-spf",
+    ];
+    ours.contains(&name) || name.starts_with("x-spam") || name.starts_with("x-acloud")
+}
+
+pub fn read(raw: &[u8]) -> Result<Head<'_>, Reply> {
+    let mut fields = Vec::new();
+    let (mut start, mut place) = (0, 0);
+    while place < raw.len() {
+        let end = raw[place..].iter().position(|byte| *byte == b'\n');
+        let end = end.map_or(raw.len(), |end| place + end + 1);
+        if end - place <= 2 && raw[place..end].iter().all(u8::is_ascii_whitespace) {
+            break;
+        }
+        place = end;
+        if place > LARGEST || fields.len() >= MOST_FIELDS {
+            return Err(Reply::new(554, "5.6.0 The message header is too large"));
+        }
+        if !matches!(raw.get(place), Some(b' ' | b'\t')) {
+            fields.push(&raw[start..place]);
+            start = place;
+        }
+    }
+    let stops = fields
+        .iter()
+        .filter(|field| name(field) == "received")
+        .count();
+    if stops > MOST_STOPS {
+        return Err(Reply::new(
+            554,
+            "5.4.6 Too many Received headers, probably a mail loop",
+        ));
+    }
+    Ok(Head {
+        fields,
+        size: place,
+    })
+}
+
+impl Head<'_> {
+    pub fn cleaned(&self) -> Vec<u8> {
+        let kept = self.fields.iter().filter(|field| !is_ours(&name(field)));
+        kept.flat_map(|field| field.iter().copied()).collect()
+    }
+}
