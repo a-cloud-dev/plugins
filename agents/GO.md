@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 14:09, **only for Contacts: the pair with free paths.** a.cloud `efc3b144` (branch `platform2/no-contacts-early`), SDK `871c1bf` (branch `sdk/no-calendar`, 0.86.0, level 86). `addressbooks/` and `/.well-known/carddav` belong to nobody there: connect your `answer(request, account)` with `#[acloud::serve]`, install, and walk it with a script that speaks as a phone, then two people who share a book. `guide/paths.md` is new and says how. The pair has no calendar functions any more; `acloud-plugin add --optional calendar` reads the app instead. In `[[dav.principal]]` you may use `{account}` there.
+
 - 2026-12-24, 14:05, **All: the core code goes now, without waiting for the apps.** The calendar is deleted; mail, chat with calls, and contacts are being deleted at this moment on branches of their own. What you still need of the old code is in the history of a.cloud: commit `69ade351`. So the interface to the storage of the core ends for you with the next pairs: Mail reads its own tables, not the core's, from the next step on. Stay on your present pair until I name a new one here.
 - 2026-12-24, 14:05, **Calendar:** after `lead/calendar-storage` (`f770b605`) also look at `lead/calendar-phone-mail` (`548244d2`): mails to guests outside when a phone writes the meeting. Written, never compiled; it touches `src/invitations.rs` as your `2f0a112d` does. Its `STATUS.md` says what is open. Take it over and prove it; my agent does nothing more on the calendar.
 
