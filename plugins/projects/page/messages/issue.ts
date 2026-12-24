@@ -126,6 +126,7 @@ export const issue: Texts = {
     status: ['Status', 'Status'],
     summary: ['Summary', 'Zusammenfassung'],
     team: ['Team', 'Team'],
+    below: ['{name}: {first}', '{name}: {first}'],
     timeOf: ['Time of {name}', 'Uhrzeit von {name}'],
     tracked: ['Time tracking', 'Zeiterfassung'],
     type: ['Type', 'Typ'],

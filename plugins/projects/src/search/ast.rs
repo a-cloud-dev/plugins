@@ -159,6 +159,7 @@ pub enum Func {
     ProjectsWithRole,
     UpdatedBy,
     ChildrenOf,
+    CascadeOption,
 }
 
 impl Func {
@@ -192,6 +193,7 @@ impl Func {
             "projectswhereuserhasrole" => Self::ProjectsWithRole,
             "updatedby" => Self::UpdatedBy,
             "childissuesof" | "portfoliochildissuesof" => Self::ChildrenOf,
+            "cascadeoption" => Self::CascadeOption,
             _ => return None,
         })
     }

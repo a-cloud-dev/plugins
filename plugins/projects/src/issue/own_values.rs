@@ -56,7 +56,7 @@ pub fn fits(field: &CustomField, value: &Value) -> Result<()> {
             .as_str()
             .is_some_and(|day| dates::parse_date(day).is_some()),
         "moment" => is_moment(value),
-        "select" => is_option(field, value),
+        "select" | "cascade" => is_option(field, value),
         "multiselect" => are(value, |one| is_option(field, one)),
         "people" => are(value, |one| is_text(one, LINE)),
         "url" => is_address(value),

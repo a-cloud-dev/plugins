@@ -159,3 +159,57 @@ fn a_project_with_the_same_settings_follows_a_renamed_option() {
     let config = w.config("TWO");
     assert_eq!(config["fields"][0]["options"], json!(["Flood", "Low"]));
 }
+
+#[test]
+fn a_second_choice_depends_on_the_first() {
+    let mut w = World::new();
+    w.project("DEP");
+    let [whole, pump, keel, bare] = ["Whole", "Pump", "Keel", "Bare"].map(|n| w.issue("DEP", n));
+    let given = json!(["Hull -> Keel", "Engine", "Engine → Pump", "Engine room"]);
+    let part = field(&mut w, "DEP", "Part", "cascade", given);
+    let options = json!([
+        "Hull",
+        "Hull → Keel",
+        "Engine",
+        "Engine → Pump",
+        "Engine room"
+    ]);
+    assert_eq!(w.config("DEP")["fields"][0]["options"], options);
+    assert_eq!(put(&mut w, whole, part, json!("Hull → Pump")), 422);
+    put(&mut w, whole, part, json!("Engine"));
+    put(&mut w, pump, part, json!("Engine → Pump"));
+    put(&mut w, keel, part, json!("Hull → Keel"));
+    put(&mut w, bare, part, json!("Engine room"));
+    for (query, wanted) in [
+        ("Part = engine", vec!["DEP-1", "DEP-2"]),
+        ("Part = \"Engine -> Pump\"", vec!["DEP-2"]),
+        ("Part in cascadeOption(Engine)", vec!["DEP-1", "DEP-2"]),
+        ("Part in cascadeOption(Engine, Pump)", vec!["DEP-2"]),
+        ("Part in cascadeOption(Engine, none)", vec!["DEP-1"]),
+        ("Part != Engine", vec!["DEP-3", "DEP-4"]),
+    ] {
+        let mut found = w.found(query);
+        found.sort();
+        assert_eq!(found, wanted, "{query}");
+    }
+    let edit = json!({"action": "editField", "id": part, "name": "Part", "options": [
+        {"name": "Motor", "was": "Engine"}, {"name": "Motor → Pump", "was": "Engine → Pump"},
+        {"name": "Hull", "was": "Hull"}]});
+    w.send("/DEP/config", edit);
+    assert_eq!(held(&mut w, whole, part), "Motor");
+    assert_eq!(held(&mut w, pump, part), "Motor → Pump");
+    assert_eq!(held(&mut w, keel, part), Value::Null);
+}
+
+#[test]
+fn an_import_brings_a_dependent_choice_as_jira_writes_it() {
+    let mut w = World::new();
+    w.project("CAS");
+    let given = json!(["Engine -> Pump", "Hull"]);
+    field(&mut w, "CAS", "Part", "cascade", given);
+    let file = "Summary,Custom field (Part)\nRope,Engine -> Pump\nMast,Hull\n";
+    let imported = w.send("/CAS/import", json!({"csv": file, "statuses": false}));
+    assert_eq!(imported["created"], 2, "{imported}");
+    assert_eq!(w.found("Part = \"Engine -> Pump\""), ["CAS-1"]);
+    assert_eq!(w.found("Part = Hull"), ["CAS-2"]);
+}

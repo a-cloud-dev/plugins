@@ -6,10 +6,10 @@ use acloud::serde_json::{Value, json};
 use super::people::People;
 use super::sheet::{self, Sheet};
 use super::{columns, past};
-use crate::dates;
 use crate::issue::own_values;
 use crate::project::boards;
 use crate::tables::{Component, CustomField, FixVersion, Sprint};
+use crate::{dates, pairs};
 
 const LONGEST_NAME: usize = 60;
 const LONGEST_VALUE: usize = 2000;
@@ -51,6 +51,7 @@ fn value(field: &CustomField, cell: &str, people: &mut People) -> Result<Option<
             .map(|number| json!(number)),
         "date" => sheet::date(cell).ok().map(|day| json!(day)),
         "select" => chosen(field, cell).map(|option| json!(option)),
+        "cascade" => chosen(field, &pairs::spelled(cell)).map(|option| json!(option)),
         "multiselect" => chosen(field, cell).map(|option| json!([option])),
         "people" => people.member(cell)?.map(|person| json!([person])),
         "moment" => dates::parse_moment(cell).map(|at| json!(dates::moment_text(at))),

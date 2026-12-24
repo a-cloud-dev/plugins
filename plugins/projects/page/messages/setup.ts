@@ -15,6 +15,7 @@ export const setup: Texts = {
     title: ['Working days', 'Arbeitstage'],
   },
   fieldKind: {
+    cascade: ['Dependent choice', 'Abhängige Auswahl'],
     date: ['Date', 'Datum'],
     moment: ['Date and time', 'Datum und Uhrzeit'],
     multiselect: ['Multiple choice', 'Mehrfachauswahl'],
@@ -141,6 +142,9 @@ export const setup: Texts = {
     fieldOptionAdd: ['Add option', 'Option hinzufügen'],
     fieldName: ['New field', 'Neues Feld'],
     fieldOptions: ['Options', 'Optionen'],
+    fieldPairsHint: ['Separated by commas, a second choice as “Engine > Pump”', 'Durch Kommas getrennt, eine zweite Auswahl als „Motor > Pumpe“'],
+    fieldSecond: ['Option {n}, below {name}', 'Option {n}, unter {name}'],
+    fieldUnder: ['Add below {name}', 'Unter {name} hinzufügen'],
     fieldOptionsHint: ['Separated by commas', 'Durch Kommas getrennt'],
     fields: ['Custom fields', 'Eigene Felder'],
     fieldsNone: ['No custom fields yet.', 'Noch keine eigenen Felder.'],

@@ -212,3 +212,24 @@ fn a_question_that_depends_on_an_answer_is_needed_only_then() {
     assert!(sent(&mut w, Method::Post, &path, &urgent));
     assert_eq!(w.found("due is not empty"), ["WEB-2"]);
 }
+
+#[test]
+fn a_question_follows_the_first_of_two_dependent_choices() {
+    let mut w = World::new();
+    w.project("WEB");
+    let add = json!({"action": "addField", "name": "Part", "kind": "cascade",
+        "options": ["Engine -> Pump", "Hull -> Keel"]});
+    w.send("/WEB/config", add);
+    let part = format!("own:{}", w.named("WEB", "fields", "Part"));
+    let questions = json!([
+        asked("summary", true),
+        asked(&part, true),
+        {"field": "dueDate", "needed": true, "when": {"field": part, "value": "Engine"}}
+    ]);
+    let body = form(&mut w, "WEB", &questions, false);
+    assert!(sent(&mut w, Method::Post, "/WEB/forms", &body));
+    let path = format!("/forms/{}", first_form(&mut w, "WEB"));
+    let told = |choice: &str| json!({"answers": {"summary": "Leak", part.clone(): choice}});
+    assert!(!sent(&mut w, Method::Post, &path, &told("Engine → Pump")));
+    assert!(sent(&mut w, Method::Post, &path, &told("Hull → Keel")));
+}

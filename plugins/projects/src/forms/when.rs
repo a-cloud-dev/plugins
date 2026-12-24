@@ -4,14 +4,15 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 
 use super::{Question, When, own_field};
-use crate::{fail, input};
+use crate::project::own_fields::has_options;
+use crate::{fail, input, pairs};
 
 fn is_choice(project: i64, field: &str) -> Result<bool> {
     if field == "priority" || field == "component" {
         return Ok(true);
     }
     let own = own_field(project, field)?;
-    Ok(own.is_some_and(|one| one.kind == "select" || one.kind == "multiselect"))
+    Ok(own.is_some_and(|one| has_options(&one.kind)))
 }
 
 pub fn checked(project: i64, question: &Question, before: &[Question]) -> Result<Option<When>> {
@@ -33,7 +34,7 @@ pub fn checked(project: i64, question: &Question, before: &[Question]) -> Result
 
 fn is_chosen(answer: Option<&Value>, wanted: &str) -> bool {
     match answer {
-        Some(Value::String(text)) => text == wanted,
+        Some(Value::String(text)) => text == wanted || pairs::first(text) == wanted,
         Some(Value::Number(number)) => number.to_string() == wanted,
         Some(Value::Array(all)) => all.iter().any(|one| one.as_str() == Some(wanted)),
         _ => false,

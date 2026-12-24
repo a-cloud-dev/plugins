@@ -21,6 +21,7 @@ mod names;
 mod offered;
 mod once;
 mod own;
+mod pairs;
 mod personal;
 mod planning;
 mod project;

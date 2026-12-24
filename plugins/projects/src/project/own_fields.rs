@@ -6,9 +6,9 @@ use super::change::{Renamed, owned, taken};
 use super::passing;
 use crate::rules;
 use crate::tables::{CustomField, Form, IssueType, NewCustomField};
-use crate::{fail, input};
+use crate::{fail, input, pairs};
 
-const KINDS: [&str; 10] = [
+const KINDS: [&str; 11] = [
     "text",
     "paragraph",
     "number",
@@ -16,11 +16,13 @@ const KINDS: [&str; 10] = [
     "moment",
     "select",
     "multiselect",
+    "cascade",
     "user",
     "people",
     "url",
 ];
 const MOST_OPTIONS: usize = 100;
+const MOST_PAIRS: usize = 300;
 const OPTION_LETTERS: usize = 200;
 
 const EMPTIED: &str = r#"DELETE FROM "issue_value"
@@ -40,22 +42,32 @@ const RELISTED: &str = r#"UPDATE "issue_value" SET "value" = (
     WHERE cast($2 AS jsonb) -> o."name" IS DISTINCT FROM 'null'::jsonb)
   WHERE "field_id" = $1 AND left(cast("value" AS text), 1) = '['"#;
 
-fn has_options(kind: &str) -> bool {
-    kind == "select" || kind == "multiselect"
+pub fn has_options(kind: &str) -> bool {
+    matches!(kind, "select" | "multiselect" | "cascade")
 }
 
 fn listed(kind: &str, options: &[String]) -> Result<Vec<String>> {
     let mut kept: Vec<String> = Vec::new();
     for option in options {
-        let option = input::name(option, OPTION_LETTERS)?;
+        let option = match kind {
+            "cascade" => input::name(&pairs::spelled(option), OPTION_LETTERS)?,
+            _ => input::name(option, OPTION_LETTERS)?,
+        };
         if !kept.contains(&option) {
             kept.push(option);
         }
     }
-    if has_options(kind) && kept.is_empty() || kept.len() > MOST_OPTIONS {
+    let most = match kind {
+        "cascade" => {
+            kept = pairs::grouped(kept);
+            MOST_PAIRS
+        }
+        _ => MOST_OPTIONS,
+    };
+    if has_options(kind) && kept.is_empty() || kept.len() > most {
         return Err(fail::invalid(
-            "A choice has 1 to 100 options.",
-            "Eine Auswahl hat 1 bis 100 Optionen.",
+            &format!("A choice has 1 to {most} options."),
+            &format!("Eine Auswahl hat 1 bis {most} Optionen."),
         ));
     }
     Ok(kept)
@@ -78,14 +90,17 @@ pub fn add(project: i64, name: &str, kind: &str, options: &[String]) -> Result<(
     Ok(())
 }
 
-fn became(before: &[String], options: &[Renamed]) -> Map<String, Value> {
+fn became(kind: &str, before: &[String], options: &[Renamed]) -> Map<String, Value> {
     let mut changed = Map::new();
     for old in before {
         let now = options
             .iter()
             .find(|option| option.was.as_ref() == Some(old));
-        let now = now.map(|option| option.name.trim());
-        if now != Some(old.as_str()) {
+        let now = now.map(|option| match kind {
+            "cascade" => pairs::spelled(&option.name),
+            _ => option.name.trim().to_owned(),
+        });
+        if now.as_ref() != Some(old) {
             changed.insert(old.clone(), json!(now));
         }
     }
@@ -167,7 +182,7 @@ pub fn edit(project: i64, id: i64, name: &str, options: &[Renamed]) -> Result<()
     if has_options(&field.kind) {
         let wanted: Vec<String> = options.iter().map(|option| option.name.clone()).collect();
         let wanted = listed(&field.kind, &wanted)?;
-        let changed = became(&field.options.0, options);
+        let changed = became(&field.kind, &field.options.0, options);
         if !changed.is_empty() {
             let mut holders = CustomField::query()
                 .filter(CustomField::ORIGIN_ID.eq(id))

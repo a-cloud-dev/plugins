@@ -5,6 +5,7 @@ import { PLAIN } from './form-editor.tsx'
 import { get, post } from './generated.ts'
 import { dateTime, PRIORITIES, useText } from './model.ts'
 import { OwnInput, type OwnValue } from './own-field.tsx'
+import { pairOf } from './pairs.ts'
 import { Shell } from './shell.tsx'
 import type { AskedForm, Frame, Question } from './types.ts'
 
@@ -14,7 +15,7 @@ const SIGNALS: Record<string, 'gray' | 'blue' | 'green'> = { todo: 'gray', progr
 
 const isAnswered = (value: OwnValue | undefined) => (typeof value === 'string' ? value.trim() !== '' : Array.isArray(value) ? value.length > 0 : value !== undefined && value !== null)
 
-const isChosen = (value: OwnValue | undefined, wanted: string) => (Array.isArray(value) ? value.includes(wanted) : value !== undefined && value !== null && String(value) === wanted)
+const isChosen = (value: OwnValue | undefined, wanted: string) => (Array.isArray(value) ? value.includes(wanted) : value !== undefined && value !== null && (String(value) === wanted || pairOf(String(value)).first === wanted))
 
 export function shownOf(questions: Question[], answers: Answers): Question[] {
   const shown: Question[] = []

@@ -5,11 +5,11 @@ use acloud::prelude::*;
 use acloud::serde_json::{Value as Data, json};
 
 use super::super::QueryError;
-use super::super::ast::{Op, Value};
+use super::super::ast::{Func, Op, Value};
 use super::super::values::{moment, number_of, people_of, text_of};
 use super::leaf::pattern;
 use super::scope::{Scope, set_of};
-use crate::dates;
+use crate::{dates, pairs};
 
 const FIELDS: &str = r#"SELECT "id", "kind" FROM "custom_field"
     WHERE "project_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))
@@ -23,6 +23,11 @@ const LISTED: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
     AND cast(lower(cast(CASE left(cast(v."value" AS text), 1) WHEN '[' THEN v."value"
       ELSE jsonb_build_array(v."value" #>> '{}') END AS text)) AS jsonb)
       ?| ARRAY(SELECT jsonb_array_elements_text($2))"#;
+
+const UNDER: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
+  FROM "issue_value" v JOIN jsonb_array_elements_text($2) AS w("name")
+    ON lower(v."value" #>> '{}') = w."name" OR left(lower(v."value" #>> '{}'), char_length(w."name") + 3) = w."name" || ' → '
+  WHERE v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[]))"#;
 
 const SPELLED: &str = r#"SELECT coalesce(jsonb_agg(DISTINCT v."issue_id"), '[]')
   FROM "issue_value" v WHERE v."field_id" = ANY(cast(replace(replace(cast($1 AS text), '[', '{'), ']', '}') AS bigint[])) AND lower(v."value" #>> '{}') LIKE $2"#;
@@ -93,6 +98,9 @@ impl Own {
             }
             return Ok(found);
         }
+        if self.kind == "cascade" {
+            return self.paired(values);
+        }
         let mut names = Vec::new();
         for value in values {
             match self.kind == "user" || self.kind == "people" {
@@ -100,12 +108,39 @@ impl Own {
                 false => names.push(text_of(value)?.to_owned()),
             }
         }
+        self.listed(&names)
+    }
+
+    fn listed(&self, names: &[String]) -> Result<BTreeSet<String>> {
         let names: Vec<String> = names.iter().map(|name| name.to_lowercase()).collect();
         set_of(
             acloud::db::statement(LISTED)
                 .bind(self.parameter())
                 .bind(Json(json!(names))),
         )
+    }
+
+    fn paired(&self, values: &[Value]) -> Result<BTreeSet<String>> {
+        let (mut alone, mut under) = (Vec::new(), Vec::new());
+        for value in values {
+            match value {
+                Value::Func(Func::CascadeOption, told) => match told.as_slice() {
+                    [first] => under.push(first.clone()),
+                    [first, none] if none.eq_ignore_ascii_case("none") => alone.push(first.clone()),
+                    [first, second] => alone.push(format!("{first} → {second}")),
+                    _ => return Err(unfit()),
+                },
+                value => under.push(pairs::spelled(text_of(value)?)),
+            }
+        }
+        let under: Vec<String> = under.iter().map(|name| name.to_lowercase()).collect();
+        let mut found = self.listed(&alone)?;
+        found.extend(set_of(
+            acloud::db::statement(UNDER)
+                .bind(self.parameter())
+                .bind(Json(json!(under))),
+        )?);
+        Ok(found)
     }
 
     pub fn contains(&self, value: &Value) -> Result<BTreeSet<String>> {

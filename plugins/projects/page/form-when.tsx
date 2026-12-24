@@ -1,4 +1,5 @@
 import { Row, Select } from '@a-cloud/ui'
+import { isChoice } from './field-editor.tsx'
 import { PRIORITIES, useText } from './model.ts'
 import type { Config, Question } from './types.ts'
 
@@ -9,7 +10,7 @@ export function choicesFor(field: string, config: Config, t: Text): Choice[] {
   if (field === 'priority') return PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) }))
   if (field === 'component') return config.components.map(({ id, name }) => ({ value: String(id), label: name }))
   const own = config.fields.find(({ id }) => field === `own:${id}`)
-  return own?.kind === 'select' || own?.kind === 'multiselect' ? own.options.map((option) => ({ value: option, label: option })) : []
+  return own && isChoice(own.kind) ? own.options.map((option) => ({ value: option, label: option })) : []
 }
 
 export function ordered(questions: Question[]): Question[] {

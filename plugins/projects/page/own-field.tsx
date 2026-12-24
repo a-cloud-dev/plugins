@@ -1,5 +1,6 @@
 import { Button, DateField, MultiSelectField, Row, Select, Stack, TextField, TimeField, type Mark } from '@a-cloud/ui'
 import { decimal, numberOf, useText } from './model.ts'
+import { firsts, joined, pairOf, seconds } from './pairs.ts'
 import type { OwnField, Person } from './types.ts'
 
 export type OwnValue = string | number | string[] | null
@@ -33,6 +34,19 @@ function MomentInput({ label, value, disabled, onChange }: { label: string; valu
   )
 }
 
+function PairInput({ field: { name: label, options }, value, disabled, onChange }: { field: OwnField; value: string; disabled: boolean; onChange: (value: OwnValue) => void }) {
+  const t = useText()
+  const { first, second } = pairOf(value)
+  const below = seconds(options, first)
+  const chosen = (names: string[], held: string) => [{ value: '', label: '—' }, ...(held === '' || names.includes(held) ? names : [...names, held]).map((name) => ({ value: name, label: name }))]
+  return (
+    <Stack gap={1}>
+      <Select label={label} disabled={disabled} search={firsts(options).length > MANY} value={first} options={chosen(firsts(options), first)} onChange={(next) => onChange(next === '' ? null : next)} />
+      {below.length > 0 || second !== '' ? <Select label={t('prj.field.below', { name: label, first })} disabled={disabled} search={below.length > MANY} value={second} options={chosen(below, second)} onChange={(next) => onChange(joined(first, next))} /> : null}
+    </Stack>
+  )
+}
+
 function choicesOf({ kind, options }: OwnField, people: Person[]): Choice[] {
   if (kind !== 'user' && kind !== 'people') return options.map((option) => ({ value: option, label: option }))
   return people.map((person) => ({ value: person.id, label: person.name, mark: { kind: 'avatar', name: person.name } as const }))
@@ -47,6 +61,7 @@ export function OwnInput({ field, value, people, disabled = false, onChange }: O
   const unknown = (held: string[]) => held.filter((one) => one !== '' && !choices.some((choice) => choice.value === one)).map((one) => ({ value: one, label: kind === 'user' || kind === 'people' ? t('prj.deletedUser') : one }))
   if (kind === 'date') return <DateField label={label} disabled={disabled} value={text} onChange={plain} />
   if (kind === 'moment') return <MomentInput label={label} disabled={disabled} value={text} onChange={onChange} />
+  if (kind === 'cascade') return <PairInput field={field} disabled={disabled} value={text} onChange={onChange} />
   if (kind === 'multiselect' || kind === 'people') {
     const values = Array.isArray(value) ? value.map(String) : []
     return <MultiSelectField label={label} disabled={disabled} values={values} options={[...choices, ...unknown(values)]} onChange={(next) => onChange(next.length === 0 ? null : next)} />
