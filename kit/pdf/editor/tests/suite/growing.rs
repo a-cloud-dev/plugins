@@ -159,3 +159,75 @@ fn a_page_without_room_keeps_the_row_as_it_is() {
 
     assert!((top(&mut desk, "Tore") - before).abs() < 0.01);
 }
+
+#[test]
+fn a_grown_row_grows_on_and_closes_up_again() {
+    let mut desk = desk(TIGHT.to_vec());
+    let plain = top(&mut desk, "Tore");
+    write(&mut desk, "Dach", LONG);
+    let grown = top(&mut desk, "Tore");
+    let more = "Dach und Rinnen neu decken und alle Balken streichen";
+
+    write(&mut desk, LONG, more);
+    let own = held(&mut desk, more);
+    let most = top(&mut desk, "Tore");
+    write(&mut desk, more, LONG);
+    let back = top(&mut desk, "Tore");
+    write(&mut desk, LONG, "Dach");
+
+    assert!(most > grown + 20.0 && side(&own, 1) + side(&own, 3) < most);
+    assert!((back - grown).abs() < 1.0);
+    assert!((top(&mut desk, "Tore") - plain).abs() < 2.0);
+}
+
+#[test]
+fn a_row_never_closes_over_its_other_cells() {
+    let mut desk = desk(TIGHT.to_vec());
+    let below = top(&mut desk, "Boden");
+
+    write(&mut desk, "Tore", "Tore und Riegel und Griffe richten");
+    let grown = top(&mut desk, "Boden");
+    write(&mut desk, "Tore und Riegel und Griffe richten", "Tore");
+
+    assert!(grown >= below);
+    assert!((top(&mut desk, "Boden") - below).abs() < 2.0);
+}
+
+fn starting(desk: &mut Desk, start: &str) -> Value {
+    let found = all(desk).into_iter();
+    let mut found = found.filter(|held| held["text"].as_str().unwrap().starts_with(start));
+    found.next().unwrap()
+}
+
+#[test]
+fn a_longer_paragraph_pushes_the_page_down() {
+    for (file, own, below) in [
+        (BROWSER, "das Dach", ["1. Was", "Summe", "Siehe"]),
+        (BROWSER, "In der linken", ["Siehe", "Siehe", "Siehe"]),
+        (
+            OFFICE,
+            "Mittig",
+            ["In der linken", "In der rechten", "Siehe"],
+        ),
+    ] {
+        let mut desk = desk(file.to_vec());
+        let text = starting(&mut desk, own)["text"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let tall = side(&starting(&mut desk, own), 3);
+        let before = below.map(|start| side(&starting(&mut desk, start), 1));
+        let more = " Und noch ein Satz, der den Absatz um mindestens eine ganze Zeile länger macht, als er es vorher gewesen ist.";
+
+        write(&mut desk, &text, &format!("{text}{more}"));
+
+        let by = side(&starting(&mut desk, own), 3) - tall;
+        assert!(by > 10.0);
+        for (start, then) in below.iter().zip(before) {
+            let gone = side(&starting(&mut desk, start), 1) - then;
+            assert!((gone - by).abs() < 1.5, "{start}: {gone} {by}");
+        }
+        desk.undo().unwrap();
+        assert!((side(&starting(&mut desk, below[2]), 1) - before[2]).abs() < 0.01);
+    }
+}

@@ -1,8 +1,7 @@
-use crate::carrier::Changes;
 use crate::cells::{AWAY, Cell, is_cell, right_bound};
 use crate::desk::Desk;
 use crate::flow::letters;
-use crate::rules::{Rule, rules};
+use crate::rules::Rule;
 use pdfcraft_engine::{Edit, TextBlock, TextLine};
 
 const CLOSE: f64 = 0.25;
@@ -24,7 +23,7 @@ pub(crate) struct Room {
     pub size: f64,
 }
 
-fn is_beside(cell: &Cell, low: f64, high: f64) -> bool {
+pub(crate) fn is_beside(cell: &Cell, low: f64, high: f64) -> bool {
     let middle = cell.level + cell.size * TALL;
     low < middle && high > middle
 }
@@ -50,7 +49,7 @@ fn left_of(cell: &Cell, others: &[[f64; 4]]) -> f64 {
     before.fold(f64::MIN, f64::max) + cell.size * CLOSE
 }
 
-fn floor_of(cell: &Cell, right: f64, others: &[[f64; 4]], bars: &[Rule]) -> f64 {
+pub(crate) fn floor_of(cell: &Cell, right: f64, others: &[[f64; 4]], bars: &[Rule]) -> f64 {
     let over = |from: f64, to: f64| from < right && to > cell.rect[0];
     let texts = others.iter().filter(|rect| over(rect[0], rect[2]));
     let texts = texts.map(|rect| rect[3]);
@@ -115,11 +114,7 @@ impl Desk {
         let Some((cell, others, is_free)) = self.single(*page, *block)? else {
             return Ok(None);
         };
-        let mut bars = Vec::new();
-        self.redrawing(*page, |ops| {
-            bars = rules(ops);
-            Changes::new()
-        })?;
+        let bars = self.bars(*page)?;
         let right = right_of(&cell, &others, &bars).min(cell.rect[0] + FAR);
         let is_near = right < cell.rect[0] + FAR;
         let is_known = cell.rect[2] <= right;
@@ -208,7 +203,7 @@ fn is_single(held: &TextBlock) -> bool {
     held.rows.len() == 1 && held.rotation.abs() < 0.5 && !held.invisible
 }
 
-fn whole_cell(id: usize, held: &TextBlock, line: &TextLine) -> Cell {
+pub(crate) fn whole_cell(id: usize, held: &TextBlock, line: &TextLine) -> Cell {
     Cell {
         id,
         text: String::new(),

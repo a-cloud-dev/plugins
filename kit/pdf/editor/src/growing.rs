@@ -1,7 +1,6 @@
 use crate::carrier::Changes;
 use crate::desk::Desk;
 use crate::figures::{Figure, figures};
-use crate::room::Room;
 use crate::shows::shows;
 use crate::spread::together;
 use pdfcraft_content::Op;
@@ -12,6 +11,13 @@ const LEAD: f64 = 1.25;
 const MARGIN: f64 = 20.0;
 const MORE: usize = 2;
 const MOST: usize = 12;
+
+pub(crate) struct Push {
+    pub page: usize,
+    pub from: f64,
+    pub by: f64,
+    pub size: f64,
+}
 
 struct Sink {
     from: f64,
@@ -85,13 +91,18 @@ impl Desk {
         Ok(pictures.chain(rects).collect())
     }
 
-    fn sinking(&mut self, room: &Room, by: f64) -> Result<Option<Edit>, String> {
-        let (page, from) = (room.page, room.floor);
+    pub(crate) fn sinking(&mut self, push: &Push) -> Result<Option<Edit>, String> {
+        let Push {
+            page,
+            from,
+            by,
+            size,
+        } = *push;
         let fixed = self.hindered(page)?;
         let is_free = |to: f64| {
             !fixed
                 .iter()
-                .any(|[low, high]| *low < from && *high > to - by)
+                .any(|[low, high]| *low < from && *high > to - by.max(0.0))
         };
         let document = self.document()?;
         let blocks = document.text_blocks(page);
@@ -105,7 +116,7 @@ impl Desk {
         let mut done = None;
         let edit = self.redrawing(page, |ops| {
             let forms = figures(ops);
-            done = end_of(&texts, &forms, from, by, room.size)
+            done = end_of(&texts, &forms, from, by.abs(), size)
                 .filter(|_| !ops.iter().any(|op| op.is("sh")))
                 .filter(|to| is_free(*to))
                 .map(|to| Sink { from, to, by })
@@ -132,14 +143,19 @@ impl Desk {
         Ok(Some(together(edits)))
     }
 
-    fn grown_by(&mut self, edit: &Edit, room: &Room, by: f64) -> Result<bool, String> {
-        let Some(sink) = self.sinking(room, by)? else {
+    pub(crate) fn grown_by(
+        &mut self,
+        edit: &Edit,
+        push: &Push,
+        fits: impl Fn(&Self) -> Result<bool, String>,
+    ) -> Result<bool, String> {
+        let Some(sink) = self.sinking(push)? else {
             return Ok(false);
         };
         self.apply(sink.clone())?;
         let done = self.written(edit.clone());
         let own = self.last.clone().filter(|_| done.is_ok());
-        let fits = own.is_some() && self.is_in(room, room.floor - by)?;
+        let fits = own.is_some() && fits(self)?;
         if own.is_some() {
             self.back()?;
         }
@@ -151,23 +167,40 @@ impl Desk {
     }
 
     pub(crate) fn stretched(&mut self, edit: Edit) -> Result<(), String> {
+        let stand = self.stand(&edit)?;
+        let grown = self.widened(edit.clone())?;
+        match (stand, grown) {
+            (Some(stand), Some(by)) => self.trimmed(&edit, &stand, by),
+            (Some(stand), None) => self.balanced(edit, &stand),
+            _ => Ok(()),
+        }
+    }
+
+    fn widened(&mut self, edit: Edit) -> Result<Option<f64>, String> {
         let room = self.room(&edit)?.filter(|room| room.wraps);
         self.written(edit.clone())?;
-        let Some(room) = room else { return Ok(()) };
+        let Some(room) = room else { return Ok(None) };
         let Some((wide, is_whole)) = self.too_wide(&room)? else {
-            return Ok(());
+            return Ok(None);
         };
         let rows = (wide / (room.right - room.left)).ceil() as usize;
         if rows > MOST {
-            return Ok(());
+            return Ok(None);
         }
         self.back()?;
         let first = if is_whole { rows.max(2) - 1 } else { 1 };
         for half in 2 * first..2 * (rows + MORE) {
-            if self.grown_by(&edit, &room, half as f64 * room.size * LEAD / 2.0)? {
-                return Ok(());
+            let by = half as f64 * room.size * LEAD / 2.0;
+            let push = Push {
+                page: room.page,
+                from: room.floor,
+                by,
+                size: room.size,
+            };
+            if self.grown_by(&edit, &push, |desk| desk.is_in(&room, room.floor - by))? {
+                return Ok(Some(by));
             }
         }
-        self.written(edit)
+        self.written(edit).map(|()| None)
     }
 }
