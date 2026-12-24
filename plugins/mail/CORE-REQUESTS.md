@@ -8,6 +8,26 @@ What the platform cannot do yet and this plugin needs, most costly first. Nothin
 - About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
 - Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
 
+## 17. First of all: a starred mail one has answered is gone from "Starred"
+
+- **What happens:** Ben stars a mail from Ada and answers it. "Starred" is empty then (walked on f8849ccf; the star itself is kept). The same holds for the list of a label and for `is:starred`, `is:unread` and `label:` in the search, whenever the newest message lies in another folder, above all in Sent.
+- **Why:** `mail_threads_everywhere.sql` keeps one folder of each conversation, the one with the newest message, and then asks only this folder for the star, for unread and for the label.
+- **Wished**, tried with 50,000 messages (starred 5 → 13 ms, label 13 → 17 ms, unread 1 → 6 ms, all mail unchanged):
+
+```sql
+    AND ($7 = '' OR EXISTS (SELECT 1 FROM mail_messages t
+        JOIN mail_mailbox_messages l ON l.message_id = t.id
+        WHERE t.thread_id = h.thread_id AND l.keywords @> ARRAY[$7]))
+    AND (NOT $8 OR EXISTS (SELECT 1 FROM mail_heads s WHERE s.thread_id = h.thread_id
+        AND s.messages > 0 AND s.unread > 0 AND s.mailbox_id NOT IN (SELECT b.id FROM mail_mailboxes b
+            WHERE b.user_id = $1 AND b.role IN ('junk', 'trash'))))
+    AND (NOT $9 OR EXISTS (SELECT 1 FROM mail_heads s WHERE s.thread_id = h.thread_id
+        AND s.messages > 0 AND s.is_starred AND s.mailbox_id NOT IN (SELECT b.id FROM mail_mailboxes b
+            WHERE b.user_id = $1 AND b.role IN ('junk', 'trash'))))
+```
+
+- **Until then** Mail does nothing about it. Reading folder by folder and merging would be a detour.
+
 ## 0. What mail needs of the four general pieces
 
 Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud today (`crates/mail`), which would have to become possible in a plugin.

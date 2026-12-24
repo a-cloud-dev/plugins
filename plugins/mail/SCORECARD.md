@@ -121,6 +121,8 @@ One mailbox with 50,021 invented messages, 800 of them promotions, server 5aec21
 
 Walked on f8849ccf: a picture of 3.3 MB and a table of 840 KB sent together, opened and downloaded whole; a star and "unread" reach every chosen conversation, a draft too (`acting::a_star_and_unread_reach…`, `acting::a_draft_can_be_starred`).
 
+Also walked there: three chosen conversations archived and brought back with `z`, a forward that keeps its file, a message called back with its words, one planned for tomorrow.
+
 An empty tab is the slowest list, because the core looks for its label at every conversation (request 7). A search reads the labels only when it names one; that took `from:lena` from 158 to 89 ms.
 
 ## With 10,000 messages
@@ -199,6 +201,7 @@ Compared with the public help of Gmail, not with a trial in an account.
 
 ## Not done
 
+- "Starred" and the lists of labels leave out a conversation whose newest message lies in another folder, for instance one's own answer. The core asks only the newest folder, request 17.
 - Seconds of Gmail: not measurable here, that needs an account there. Its clicks and keys below follow the public help, not a trial.
 - Searching for a word with 10,000 messages takes about 220 ms on the server, once 499, over the 100 ms allowed. About 150 ms of it are the core's own full text search, request 7.
 - Pages in the browser were walked with ready-made mail, not with a real mail program on the other side.
