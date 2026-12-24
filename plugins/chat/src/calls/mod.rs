@@ -149,9 +149,9 @@ fn touch(call: Id) -> Result<()> {
 }
 
 fn changed(room: &str, call: Id) -> Result<()> {
-    for seat in Seat::query().filter(Seat::CALL.eq(call)).all()? {
-        live::inbox_changed(&seat.person)?;
-    }
+    let seats = Seat::query().filter(Seat::CALL.eq(call)).all()?;
+    let people: Vec<String> = seats.into_iter().map(|seat| seat.person).collect();
+    live::inboxes_changed(&people)?;
     live::room_changed(room)
 }
 

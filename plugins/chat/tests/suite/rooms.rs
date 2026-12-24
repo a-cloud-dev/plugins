@@ -1,4 +1,5 @@
-use crate::kit::{Office, refused, texts, value};
+use crate::kit::{Office, go, refused, texts, value};
+use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
@@ -210,4 +211,26 @@ fn the_list_shows_how_the_other_one_is_and_who_is_in_a_group() {
         json!([{"name": "ben", "presence": "dnd"}, {"name": "cleo", "presence": "available"}])
     );
     assert_eq!(of("channel"), json!([]));
+}
+
+#[test]
+fn a_message_in_a_crowd_is_one_piece_of_news_and_not_one_for_each_person() {
+    let mut office = Office::start();
+    let names: Vec<String> = (0..260).map(|at| format!("sailor{at}")).collect();
+    for name in &names {
+        office.app.stand_ins().add_person(name, name);
+    }
+    let mut people = vec!["ada"];
+    people.extend(names.iter().map(String::as_str));
+    let wanted = json!({"name": "everyone", "topic": "", "people": people[1..], "listed": false, "key": office.key()});
+    let way = go(office.be("ada").post("/channels", wanted));
+    office.app.stand_ins().changes.clear();
+    office.heard_in(way.trim_start_matches("/c/"), "ada", "The harbour is open");
+    let told = office.app.stand_ins().changes.clone();
+    assert!(told.len() < 10, "{} pieces of news", told.len());
+    assert!(told.iter().any(|one| one.kind == "crowd"), "{told:?}");
+    let Answer::Page(shown) = office.app.visit(Method::Get, "/", &json!({})) else {
+        panic!("no page");
+    };
+    assert!(shown.watch.iter().any(|one| one.about.kind == "crowd"));
 }

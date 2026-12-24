@@ -6,6 +6,9 @@ const INBOX: &str = "inbox";
 const ROOM: &str = "room";
 const TYPING: &str = "typing";
 const DATES: &str = "dates";
+const CROWD: &str = "crowd";
+const ALL: &str = "all";
+const MOST_ALONE: usize = 200;
 
 pub fn inbox_changed(person: &str) -> Result<()> {
     live::changed(Subject::new(INBOX, person))
@@ -14,6 +17,9 @@ pub fn inbox_changed(person: &str) -> Result<()> {
 pub fn inboxes_changed(people: &[String]) -> Result<()> {
     if people.is_empty() {
         return Ok(());
+    }
+    if people.len() > MOST_ALONE {
+        return live::changed(Subject::new(CROWD, ALL));
     }
     let inboxes: Vec<Subject> = people
         .iter()
@@ -41,7 +47,9 @@ pub fn with_dates(answer: Answer, calendars: &[String]) -> Answer {
 }
 
 pub fn with_inbox(answer: Answer, person: &str) -> Answer {
-    answer.watch(Subject::new(INBOX, person), &[])
+    answer
+        .watch(Subject::new(INBOX, person), &[])
+        .watch(Subject::new(CROWD, ALL), &[])
 }
 
 pub fn with_room(answer: Answer, person: &str, room: &str) -> Answer {
