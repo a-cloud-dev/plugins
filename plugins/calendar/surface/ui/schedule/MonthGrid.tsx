@@ -37,7 +37,7 @@ type Props = {
 }
 
 const HEADER_PX = 30
-const LINE_PX = 20
+const LINE_PX = 24
 
 export function MonthGrid(props: Props) {
   const { fmt, labels, zone } = useScheduleText()
@@ -125,13 +125,12 @@ export function MonthGrid(props: Props) {
                       key={day}
                       role="gridcell"
                       aria-selected={props.chosenDay === null ? undefined : day === props.chosenDay}
-                      aria-label={fill(labels.cell, { day: fmt.dayLong(day), count: week.totals[column] ?? 0 })}
                       className={cn('border-l border-border pt-1 text-center', isoWeekday(day) >= 6 && 'bg-sidebar', day === props.chosenDay && 'bg-selected', ymd.month !== month && 'text-subtle')}
                     >
                       <RowButton
                         className={cn('inline-flex h-6 min-h-0! w-auto min-w-6 justify-center px-1.5 text-xs', ymd.month !== month && 'text-subtle', isToday && 'h-6 w-6 min-h-0! min-w-6 rounded-md bg-primary p-0 font-medium text-primary-foreground hover:bg-primary')}
                         onClick={() => props.onGotoDay(day)}
-                        aria-label={fmt.dayLong(day)}
+                        aria-label={fill(labels.cell, { day: ymd.day === 1 ? `${fmt.dayMonth(day)}, ${fmt.weekdayLong(day)}` : fmt.dayLong(day), count: week.totals[column] ?? 0 })}
                       >
                         {ymd.day === 1 ? fmt.dayMonth(day) : ymd.day}
                       </RowButton>
@@ -149,12 +148,12 @@ export function MonthGrid(props: Props) {
                               role="button"
                               tabIndex={tabbableId === key ? 0 : -1}
                               data-occ={key}
-                              className={cn(chipClass(bar.item, props.selectedId === key), 'h-4.5 truncate text-left text-xs leading-4.5 font-medium whitespace-nowrap', props.compact ? 'pointer-events-none h-1.5' : 'px-1.5', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
+                              className={cn(chipClass(bar.item, props.selectedId === key), 'h-4.5 text-left text-xs leading-4.5 font-medium', props.compact ? 'pointer-events-none h-1.5' : 'overflow-visible px-1.5 after:absolute after:inset-x-0 after:-inset-y-0.75', bar.continuesBefore && 'rounded-l-none', bar.continuesAfter && 'rounded-r-none')}
                               style={{ ...entryColor(entry.color), top: itemTop + bar.lane * lineHeight, left: `calc(${(posOf(column) / count) * 100}% + 2px)`, width: `calc(${(visibleSpan / count) * 100}% - 4px)` }}
                               title={title}
                               aria-label={`${title}, ${fmt.dateTimeRange(startMs, endMs, entry.allDay, startDay, endDay)}`}
                             >
-                              {props.compact ? null : title}
+                              {props.compact ? null : <span className="block truncate">{title}</span>}
                             </div>
                           )
                         })}
@@ -170,15 +169,15 @@ export function MonthGrid(props: Props) {
                               role="button"
                               tabIndex={tabbableId === key ? 0 : -1}
                               data-occ={key}
-                              className={cn('absolute box-border flex h-4.5 cursor-pointer items-center gap-1.5 overflow-hidden rounded-sm px-1 text-xs leading-4.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60', isPast && 'text-muted-foreground', entry.declined && 'text-muted-foreground line-through', props.selectedId === key && 'ring-2 ring-primary', props.compact && 'pointer-events-none h-2 justify-center px-0')}
+                              className={cn('absolute box-border flex h-4.5 cursor-pointer items-center gap-1.5 rounded-sm px-1 text-xs leading-4.5 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring/60', isPast && 'text-muted-foreground', entry.declined && 'text-muted-foreground line-through', props.selectedId === key && 'ring-2 ring-primary', props.compact ? 'pointer-events-none h-2 justify-center overflow-hidden px-0' : 'after:absolute after:inset-x-0 after:-inset-y-0.75')}
                               style={{ ...entryColor(entry.color), top: itemTop + line.lane * lineHeight, left: `calc(${(posOf(line.column) / count) * 100}% + 2px)`, width: `calc(${100 / count}% - 4px)` }}
                               title={`${title}\n${fmt.time(startMs)}`}
-                              aria-label={`${title}, ${fmt.time(startMs)}`}
+                              aria-label={`${fmt.timeTight(startMs)} ${title}`}
                             >
                               <span className={cn('size-2 flex-none rounded-full', entry.declined || entry.state !== 'firm' ? OUTLINE : SIGNAL_BG[entry.color], isPast && 'opacity-60', props.compact && 'size-1.5')} />
                               {props.compact ? null : (
                                 <>
-                                  <span className="flex-none text-subtle">{fmt.timeTight(startMs)}</span>
+                                  <span className="flex-none text-subtle">{fmt.timeTight(startMs)}</span>{' '}
                                   <span className="truncate font-medium">{title}</span>
                                 </>
                               )}
