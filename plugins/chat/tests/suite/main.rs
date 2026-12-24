@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod areas;
 #[cfg(test)]
+mod calendar;
+#[cfg(test)]
 mod commands;
 #[cfg(test)]
 mod keeping;

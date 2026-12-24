@@ -1,6 +1,7 @@
 mod actions;
 mod alarm;
 mod areas;
+pub mod calendar;
 mod calls;
 mod channels;
 mod commands;

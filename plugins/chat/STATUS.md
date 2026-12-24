@@ -12,4 +12,4 @@
 
 **Waits for** the service for picture and sound (CR 15), sending later (CR 7). I build nothing on `CallRoom`.
 
-**Questions:** none. The calendar for other apps: chat changes `src/datebook.rs` once Calendar says it stands. Please look at the two points at the end of CR 29 first: `between` must give back our key, and old meetings must keep it.
+**Questions:** none. **Chat no longer uses the calendar of the core** (CR 29, functions in `deps/calendar.wit`). Before merging: on 73fdd82f our page "Calendar" answers 403 until the calendar app offers them, a fault of the core with missing optional apps (CR 30).

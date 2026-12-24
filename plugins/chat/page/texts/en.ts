@@ -289,7 +289,7 @@ export const en = {
   'problem.time': 'The end has to be after the start.',
   'problem.lastOwner': 'A team needs an owner. Make somebody else owner first.',
   'problem.meetingCode': 'There is no meeting with this code',
-  'problem.noCalendar': 'You have no calendar yet. Open the calendar once, then plan again.',
+  'problem.noCalendar': 'The calendar cannot be reached, so nothing was planned. You can still meet now.',
   'seen.sent': 'Sent',
   'and': 'and',
 }

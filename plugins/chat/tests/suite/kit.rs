@@ -1,8 +1,8 @@
+use crate::calendar;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
 use acloud::testing::TestApp;
-use chat as _;
 
 pub struct Office {
     pub app: TestApp,
@@ -26,6 +26,12 @@ impl Office {
             harbour,
             keys: 0,
         }
+    }
+
+    pub fn with_calendar() -> Self {
+        let mut office = Self::start();
+        calendar::stand_in(&mut office.app.stand_ins());
+        office
     }
 
     pub fn be(&mut self, person: &str) -> &mut Self {

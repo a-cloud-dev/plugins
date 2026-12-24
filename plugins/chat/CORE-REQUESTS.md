@@ -38,24 +38,29 @@ Wished: `Page` draws its title and the buttons beside it in the part that scroll
 
 `Dialog` and `SidePane` use `useReturnFocus`, `CommandPalette` does not. After Escape in "Remind me" or in the switcher the focus is on `body`, so the next arrow or letter goes nowhere (walked on 73fdd82f). Wished: the same hook there. Our surface already puts the keyboard back on the message once it gets the focus.
 
-## 29. Meetings when the calendar leaves the core
+## 29. Meetings on the calendar app
 
-`agents/calendar-leaves-the-core.md` of 2026-12-24 takes `acloud::collections` for events away. Chat uses it in one module, `src/datebook.rs`, for "New meeting", cancelling, the list of meetings and the week. The calendar app offers nothing to other apps yet. What we need, as plain fields without iCalendar text, always for the person who asks:
+Done on 2026-12-24 as `agents/calendar-leaves-the-core.md` says: `src/datebook.rs` calls `calendar::between`, `plan` and `cancel`, the calendar is an optional app, `acloud::collections` is gone from chat. The functions we call stand in `deps/calendar.wit`. **For Calendar: please offer exactly these**, or tell us, then one `acloud-plugin add --optional calendar` and `datebook.rs` follow.
 
-| Function | Given | Answer |
-| --- | --- | --- |
-| `between` | from, to | uid, title, place, names of the guests, start, end, whole day; series as single dates; own and shared calendars |
-| `plan` | uid of ours, title, text, place, time zone, local start and end, repeat (`daily`, `workdays`, `weekly`, `monthly` or none), ids of the guests | nothing, or that there is no calendar; the same uid again changes the entry instead of doubling it |
-| `cancel` | uid | whether there was one; the guests are told |
+- `between(from, to)`: times in UTC as text (`2027-03-01T08:00:00Z`). Each `date` has `uid`, `key`, `title`, `place`, `guests` (with the one who planned, each `person` and `name`), `start`, `end`, `all_day`.
+- **`key` is the key of the app that asks**, also when a guest asks and not only the person who planned. Chat finds the chat, "Join" and the code by it. Entries of others have none.
+- `plan(planned)`: `key`, `title`, `text`, `place`, `zone`, `start` and `end` in local time (`20270301T090000`), `repeat` (`never`, `daily`, `workdays`, `weekly`, `monthly`), `guests` as ids of people.
+- `cancel(key)`: whether there was one.
+- An event of a plugin carries only the id of a row, not the person. For "the dates of a person have changed" chat needs to know whose; until it is said how, the week is drawn anew only when it is opened or when chat itself plans.
 
-Also: a word when dates change (to redraw the week), and a clear answer when the calendar app is not installed. Then chat hides the dates and keeps chats and calls. Please keep `acloud::collections` until such a way exists; the change here is that one module.
+Tried on 73fdd82f with a small calendar of our own beside chat: planned, seen by the guest with "Join", cancelled.
 
-Taken up by the lead on 2026-12-24 (`calendar-leaves-the-core.md`, "What the app offers to other apps"), thank you. Two things are missing in that table, please add them while it is built:
+## 30. A call to an optional app that is missing answers 403 for the whole page
 
-- **`between` has to say our key** for an entry that chat made, also when a guest asks and not only the person who planned. Chat finds the chat, "Join" and the code of a meeting by it. With a uid of the calendar alone, meetings would turn into plain dates.
-- **Meetings planned before the change** are in the calendar with the uid `<uuid>@chat`. When the data moves, that uid has to become the key of `chat`, or old meetings can neither be joined from the week nor be cancelled.
+The guide says: "The call then answers that the plugin is not there, and you can go on." On 73fdd82f the server ends the whole request instead: `route` in `crates/runtime/src/hop.rs` asks the authorizer first, that denies without an edge, and `Error::Denied` traps the guest. So "Calendar" in chat is "No access" (403) as long as no calendar offers the functions; everything else in chat works. A plugin cannot catch that. In the tests of the SDK the same call answers `Unavailable`, and our page for it is there.
 
-What changes in chat then: `src/datebook.rs`, the calendar as an optional app, `acloud::db::save()` before `plan` (a second try with the same key goes on where the first one ended), and pages without dates where the calendar is missing.
+Wished: an unbound optional import answers `failure.unavailable` to the caller.
+
+Also seen: the calendar installed **after** chat was not bound until chat was installed again. Wished: a new app binds the optional imports that wait for it.
+
+## 31. Names that an `export` module cannot use
+
+A `struct Guest` in `#[acloud::export]` clashes with the generated trait `Guest` (E0574, E0782, pointing at the attribute), and a type `Plan` beside a function `plan` clashes in the description. Calendar would step on both. Wished: other generated names, or an error that says which name is taken.
 
 ## 6. Rooms in the search of the cloud
 

@@ -234,16 +234,12 @@ fn planned(key: &str) -> Value {
 
 #[test]
 fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
-    let mut office = Office::start();
+    let mut office = Office::with_calendar();
     let path = go(office.post("/meetings", planned("plan")));
     assert_eq!(go(office.post("/meetings", planned("plan"))), path);
     let coming = "/meetings?from=2027-02-28T00:00:00Z";
     let line = office.props(coming)["meetings"].clone();
     assert_eq!(line.as_array().map(Vec::len), Some(1));
-    let past = "/meetings?from=2027-03-05T11:00:00Z";
-    assert_eq!(office.props(past)["meetings"], line);
-    let later = "/meetings?from=2027-03-20T11:00:00Z";
-    assert_eq!(office.props(later)["meetings"], json!([]));
     assert_eq!(line[0]["title"], "Crane, tides; and more");
     assert_eq!(line[0]["people"], json!(["ada", "ben"]));
     assert_eq!(
@@ -267,6 +263,7 @@ fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
     assert_eq!(office.props(&path)["head"]["wishes"][0]["person"], "cleo");
     let room = path.trim_start_matches("/c/").to_owned();
     office.be("ben");
+    assert_eq!(office.props(coming)["meetings"][0]["code"], line[0]["code"]);
     assert_ne!(
         refused(&office.post(&format!("/c/{room}/cancel"), json!({}))),
         200
@@ -281,7 +278,7 @@ fn a_planned_meeting_stands_in_the_calendar_and_has_a_conversation() {
 
 #[test]
 fn a_meeting_is_refused_with_a_wrong_time_or_place() {
-    let mut office = Office::start();
+    let mut office = Office::with_calendar();
     let before = office.props("/calls")["frame"]["rooms"].clone();
     for (name, wrong) in [
         ("ends_at", "2027-03-01T08:00:00Z"),
@@ -298,6 +295,29 @@ fn a_meeting_is_refused_with_a_wrong_time_or_place() {
         refused(&office.post("/join", json!({"code": "abc-defg-hjk"}))),
         422
     );
+}
+
+#[test]
+fn the_week_shows_the_meetings_around_its_day_and_no_others() {
+    let mut office = Office::with_calendar();
+    go(office.post("/meetings", planned("plan")));
+    for (from, count) in [("2027-03-05", 1), ("2027-03-20", 0)] {
+        let props = office.props(&format!("/meetings?from={from}T11:00:00Z"));
+        let shown = props["meetings"].as_array().map(Vec::len);
+        assert_eq!(shown, Some(count), "{from}");
+    }
+}
+
+#[test]
+fn without_a_calendar_nothing_is_planned_and_everything_else_goes_on() {
+    let mut office = Office::start();
+    let before = office.props("/meetings");
+    assert_eq!(before["meetings"], Value::Null);
+    assert_eq!(refused(&office.post("/meetings", planned("plan"))), 422);
+    let after = office.props("/meetings");
+    assert_eq!(after["frame"]["rooms"], before["frame"]["rooms"]);
+    let now = json!({"title": "Tides", "key": "now"});
+    assert!(go(office.post("/meetings/now", now)).starts_with("/call/"));
 }
 
 #[test]

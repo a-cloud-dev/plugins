@@ -25,7 +25,7 @@ struct Teams {
 struct Meetings {
     frame: Frame,
     from: Timestamp,
-    meetings: Vec<MeetingLine>,
+    meetings: Option<Vec<MeetingLine>>,
     live: Vec<String>,
 }
 

@@ -4,7 +4,7 @@ use crate::messenger::{self as chat, NewRoom};
 use acloud::prelude::*;
 
 use crate::context::Caller;
-use crate::datebook::{self, Planned};
+use crate::datebook::{self, Entry, Span};
 use crate::frame::RoomLine;
 use crate::live;
 use crate::shelves::named;
@@ -98,35 +98,31 @@ pub fn plan(caller: &Caller, mut wanted: WantedMeeting) -> Result<Meeting> {
     if wanted.people.len() > 100 {
         return Err(Error::invalid("problem.state"));
     }
-    datebook::checked(
-        &wanted.zone,
-        &wanted.local_start,
-        &wanted.local_end,
-        &wanted.repeat,
-    )?;
+    let span = Span {
+        zone: &wanted.zone,
+        start: &wanted.local_start,
+        end: &wanted.local_end,
+        repeat: &wanted.repeat,
+    };
+    datebook::checked(&span)?;
+    if datebook::between(wanted.starts_at, wanted.ends_at)?.is_none() {
+        return Err(Error::invalid("problem.noCalendar"));
+    }
     wanted.people.retain(|person| person.id != caller.id);
     let ids: Vec<String> = wanted.people.iter().map(|one| one.id.clone()).collect();
     let made = opened(caller, &title, ids.clone(), wanted.key)?;
     if made.starts_at.is_some() {
         return Ok(made);
     }
-    let guests: Vec<(String, String)> = wanted
-        .people
-        .into_iter()
-        .map(|one| (one.id, one.name))
-        .collect();
-    datebook::put(&Planned {
-        uid: &made.uid,
+    acloud::db::save()?;
+    let entry = Entry {
+        key: &made.uid,
         title: &title,
-        about: wanted.about.trim(),
-        address: &format!("Chat: {}", made.code),
-        zone: &wanted.zone,
-        start: &wanted.local_start,
-        end: &wanted.local_end,
-        repeat: &wanted.repeat,
-        organizer: &caller.name,
-        people: &guests,
-    })?;
+        text: wanted.about.trim(),
+        place: &format!("Chat: {}", made.code),
+        guests: ids.clone(),
+    };
+    datebook::plan(entry, &span)?;
     let made = Meeting {
         starts_at: Some(wanted.starts_at),
         ends_at: Some(wanted.ends_at),
@@ -191,20 +187,27 @@ pub fn enter(caller: &Caller, rooms: &[RoomLine], typed: &str) -> Result<Entranc
     Ok(Entrance::Asked(meeting.title))
 }
 
-pub fn coming(caller: &Caller, rooms: &[RoomLine], from: Timestamp) -> Result<Vec<MeetingLine>> {
+pub fn coming(
+    caller: &Caller,
+    rooms: &[RoomLine],
+    from: Timestamp,
+) -> Result<Option<Vec<MeetingLine>>> {
     let away = |days: i64| Timestamp::from_unix_seconds(from.unix_seconds() + days * DAY);
-    let dated = datebook::between(away(-DAYS_BEFORE), away(DAYS_AFTER))?;
-    let uids: Vec<String> = dated.iter().map(|one| one.uid.clone()).collect();
+    let Some(dated) = datebook::between(away(-DAYS_BEFORE), away(DAYS_AFTER))? else {
+        return Ok(None);
+    };
+    let uids: Vec<String> = dated.iter().filter_map(|one| one.key.clone()).collect();
     let mut known: HashMap<String, Meeting> = HashMap::new();
     if !uids.is_empty() {
         let found = Meeting::query().filter(Meeting::UID.is_in(uids)).all()?;
         known.extend(found.into_iter().map(|one| (one.uid.clone(), one)));
     }
-    Ok(dated
+    let lines = dated
         .into_iter()
         .map(|one| {
-            let meeting = known
-                .get(&one.uid)
+            let key = one.key.as_ref();
+            let meeting = key
+                .and_then(|key| known.get(key))
                 .filter(|meeting| rooms.iter().any(|room| room.id == meeting.room));
             MeetingLine {
                 room: meeting.map(|meeting| meeting.room.clone()),
@@ -223,5 +226,6 @@ pub fn coming(caller: &Caller, rooms: &[RoomLine], from: Timestamp) -> Result<Ve
                 all_day: one.all_day,
             }
         })
-        .collect())
+        .collect();
+    Ok(Some(lines))
 }

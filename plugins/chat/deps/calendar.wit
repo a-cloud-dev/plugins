@@ -1,0 +1,57 @@
+package plugin:calendar@1.0.0;
+
+interface api {
+  variant failure {
+    not-found,
+    denied,
+    invalid(string),
+    conflict(string),
+    limit(string),
+    unavailable,
+  }
+
+  record invited {
+    person: option<string>,
+    name: string,
+  }
+
+  record date {
+    uid: string,
+    key: option<string>,
+    title: string,
+    place: string,
+    guests: list<invited>,
+    start: string,
+    end: string,
+    all-day: bool,
+  }
+
+  enum repeat {
+    never,
+    daily,
+    workdays,
+    weekly,
+    monthly,
+  }
+
+  record planned {
+    key: string,
+    title: string,
+    text: string,
+    place: string,
+    zone: string,
+    start: string,
+    end: string,
+    repeat: repeat,
+    guests: list<string>,
+  }
+
+  between: func(%from: string, to: string) -> result<list<date>, failure>;
+
+  plan: func(wanted: planned) -> result<_, failure>;
+
+  cancel: func(key: string) -> result<bool, failure>;
+}
+world use-calendar {
+  import api;
+}

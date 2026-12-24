@@ -291,7 +291,7 @@ export const de: Record<keyof typeof en, string> = {
   'problem.time': 'Das Ende muss nach dem Beginn liegen.',
   'problem.lastOwner': 'Ein Team braucht einen Besitzer. Mache zuerst jemand anderen dazu.',
   'problem.meetingCode': 'Es gibt keine Besprechung mit diesem Code',
-  'problem.noCalendar': 'Du hast noch keinen Kalender. Öffne einmal den Kalender und plane dann erneut.',
+  'problem.noCalendar': 'Der Kalender ist nicht erreichbar, deshalb wurde nichts geplant. Du kannst dich trotzdem sofort treffen.',
   'seen.sent': 'Gesendet',
   'and': 'und',
 }

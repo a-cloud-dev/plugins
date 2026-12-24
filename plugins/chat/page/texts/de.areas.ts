@@ -69,6 +69,8 @@ export const areas = {
   'meeting.next': 'Nächste Besprechung',
   'meeting.more': 'Mehr',
   'meetings.empty': 'In den nächsten zwei Wochen ist nichts geplant',
+  'meetings.noCalendar': 'Der Kalender ist nicht erreichbar',
+  'meetings.noCalendarAbout': 'Vielleicht ist er nicht installiert. Du kannst dich trotzdem sofort treffen oder mit einem Link teilnehmen.',
   'meetings.about': 'Besprechungen und Einträge aus deinem Kalender stehen hier.',
   'team.new': 'Neues Team',
   'team.general': 'allgemein',

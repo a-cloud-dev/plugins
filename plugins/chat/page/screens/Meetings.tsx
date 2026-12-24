@@ -1,6 +1,6 @@
 import { Button, Dialog, Empty, Form, IconButton, Row, Select, Stack, Text, TextField, useNarrow, useRemember, useState, useT } from '@a-cloud/ui'
 import { NewMeeting, type Drawn } from '../dialogs/NewMeeting.tsx'
-import { post, type Meetings as Data } from '../generated.ts'
+import { post, type MeetingLine, type Meetings as Data } from '../generated.ts'
 import { Agenda, isSoon, nearest, Next } from '../meetings/Agenda.tsx'
 import { stepped, VIEWS, Week, type Shown } from '../meetings/Week.tsx'
 import { newKey, useAct, type Act, type Outcome } from '../shared/act.ts'
@@ -54,23 +54,48 @@ function Steps({ shown, day, onDay }: Omit<BarProps, 'onShow'>) {
   )
 }
 
-export function Meetings({ frame, meetings, live, from }: Data) {
+function useMeetNow(act: Act, name: string) {
+  const t = useT()
+  const [key] = useState(newKey)
+  return async () => {
+    const { ok, value, reason } = await act.ask<Outcome>(post('/meetings/now'), { title: t('meeting.of').replace('{name}', name), key })
+    if (!ok) act.say(reason)
+    else if (value?.go) act.go(value.go)
+  }
+}
+
+function NoDates({ frame }: { frame: Data['frame'] }) {
+  const t = useT()
+  const act = useAct()
+  const [joining, setJoining] = useState(false)
+  const now = useMeetNow(act, frame.name)
+  return (
+    <Frame title={t('nav.meetings')} frame={frame} at="meetings" act={act}>
+      <Empty icon="calendar" title={t('meetings.noCalendar')} body={t('meetings.noCalendarAbout')}>
+        <Button variant="filled" onPress={() => void now()}>{t('meeting.meetNow')}</Button>
+        <Button onPress={() => setJoining(true)}>{t('meeting.join')}</Button>
+      </Empty>
+      {joining ? <Joining act={act} onClose={() => setJoining(false)} /> : null}
+    </Frame>
+  )
+}
+
+export function Meetings(data: Data) {
+  return data.meetings === null ? <NoDates frame={data.frame} /> : <Dates {...data} meetings={data.meetings} />
+}
+
+function Dates({ frame, meetings, live, from }: Data & { meetings: MeetingLine[] }) {
   const t = useT()
   const act = useAct()
   const [opened, open] = useState<'plan' | 'join' | null>(null)
   const [drawn, setDrawn] = useState<Drawn | undefined>(undefined)
   const [remembered, show] = useRemember<string>('', 'meetings')
-  const [key] = useState(newKey)
+  const now = useMeetNow(act, frame.name)
   const isNarrow = useNarrow()
   const shown = VIEWS.find((one) => one === remembered) ?? (isNarrow ? 'day' : 'work')
   const day = dayKey(Date.parse(from))
   const isToday = day === dayKey(Date.now())
   const isLive = (room: string | null) => room !== null && live.includes(room)
-  const now = async () => {
-    const { ok, value, reason } = await act.ask<Outcome>(post('/meetings/now'), { title: t('meeting.of').replace('{name}', frame.name), key })
-    if (!ok) act.say(reason)
-    else if (value?.go) act.go(value.go)
-  }
   const plan = (span?: Drawn) => {
     setDrawn(span)
     open('plan')
