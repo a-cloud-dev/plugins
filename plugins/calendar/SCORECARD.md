@@ -46,7 +46,7 @@ State of 2026-12-23. The yardstick is Google Calendar in the browser, as its pub
 | Move to another calendar (72143) | 2 | equal | `tests/events.rs::an_event_moves_to_another_calendar` |
 | Other time zone for one event (37064) | 2 | equal | **B** 9:00 in Tokyo saved, shown with both clocks; a flight that starts in Tokyo and ends in Los Angeles, read again after a reload. `tests/zones.rs`, `surface/app/state/editorDraft.test.ts` |
 | Trash, restoring for 30 days (37113) | 2 | worse | Undo only. `tests/events.rs::a_deleted_event_comes_back_with_undo` |
-| Files at an event, video call, rooms (72143) | 2 | missing | A meeting whose address stands in the place, the links or the text gets a "Join" button in the card and in the reminder: **B** in the card; `surface/app/ui/meeting.test.ts`. Making a new call, files and rooms are missing |
+| Files at an event, video call, rooms (72143) | 2 | missing | A meeting whose address stands in the place, the links or the text gets a "Join" button in the card and in the reminder: **B** in both; `surface/app/ui/meeting.test.ts`. Making a new call, files and rooms are missing |
 | Tasks (9901136), focus time, out of office, working location (18616218) | 2 | missing | |
 | Appointment pages (10729749) | 1 | missing | |
 
@@ -189,7 +189,7 @@ Walked on 2026-12-24 on server `5aec211c`, every line tried in the browser:
 | Guests from outside get no invitation | needs the core |
 | No tasks beside the events | not planned |
 
-Found later on the same day and repaired: a calendar can be shown alone, and all of them again with one click (**B**); an event with the address of a call had only the bare address, now it has "Join" (**B**).
+Found later on the same day and repaired: a calendar can be shown alone, and all of them again with one click (**B**); an event with the address of a call had only the bare address, now it has "Join" (**B**). In the month a click on the number of a day or on "3 more" opened a new event, because the grid took every press for itself; now the number opens the day, and "3 more" lists the events of that day in place, from where each opens its card (**B**). `E` and `Delete` took the event selected before, not the one with the focus; now the focus goes first, also in the schedule (**B**).
 
 ## The largest gaps
 

@@ -11,6 +11,7 @@ import type { Cell, Emit, MachineState } from './machine'
 import { dayNumberOf, isoWeekNumber, isoWeekday, zoneTable, ymdOfDay } from './time'
 import { layoutMonthWeek } from './month'
 import { chipClass, OUTLINE } from './chip'
+import type { DayAsked } from './DayPopover'
 import { entryColor } from '../theme/entryFill'
 import { clamp } from './geometry'
 import { useGridInteraction, intervalOf } from './gridInteraction'
@@ -32,6 +33,7 @@ type Props = {
   canChange: boolean
   onEmit: (emit: Emit, at: ScheduleAnchor) => void
   onGotoDay: (day: number) => void
+  onMore: (asked: DayAsked) => void
   onItemKey: (item: Item, event: KeyboardEvent<HTMLElement>) => void
   register: FocusRegistry['register']
 }
@@ -184,9 +186,10 @@ export function MonthGrid(props: Props) {
                         })}
                       {!props.compact && (week.more[column] ?? 0) > 0 ? (
                         <RowButton
-                          className="absolute min-h-0 px-1.5 text-xs font-medium text-muted-foreground"
+                          className="absolute min-h-0 px-1.5 text-xs font-medium text-muted-foreground after:absolute after:inset-x-0 after:-inset-y-1"
                           style={{ top: itemTop + (capacity - 1) * lineHeight, left: `calc(${(posOf(column) / count) * 100}% + 2px)`, width: `calc(${100 / count}% - 4px)` }}
-                          onClick={() => props.onGotoDay(weekFirst + column)}
+                          aria-haspopup="dialog"
+                          onClick={(event) => props.onMore({ day: weekFirst + column, target: event.currentTarget })}
                         >
                           {fill(labels.more, { n: week.more[column] ?? 0 })}
                         </RowButton>

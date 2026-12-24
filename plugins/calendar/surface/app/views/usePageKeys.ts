@@ -19,11 +19,16 @@ type Params = {
   onSettings: () => void
 }
 
+function focusedEntry(): string | null {
+  const entry = document.activeElement?.closest('[data-occ], [data-listed]')
+  return entry?.getAttribute('data-occ') ?? entry?.getAttribute('data-listed') ?? null
+}
+
 export function usePageKeys({ env, view, dispatch, model, actions, onCreate, onAddCalendar, onGoto, onSettings }: Params) {
   const isBusy = view.quick !== null || view.editor !== null || view.scope !== null || view.deleting !== null || view.shortcuts
   const step = (direction: 1 | -1) => dispatch({ type: 'goto', day: stepAnchor(view.view, view.anchorDay, direction) })
   const selected = () => {
-    const occurrence = model.occurrenceMap.get(view.selectedId ?? view.popover?.occurrenceId ?? '')
+    const occurrence = model.occurrenceMap.get(focusedEntry() ?? view.selectedId ?? view.popover?.occurrenceId ?? '')
     return occurrence && model.editableCalendars.has(occurrence.calendarId) ? occurrence : null
   }
   const edit = () => {

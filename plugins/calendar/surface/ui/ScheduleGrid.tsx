@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { useFocusRegistry } from './hooks/useFocusRegistry'
 import { useIsPhone } from './hooks/useMediaQuery'
 import { useMinuteClock } from './hooks/useMinuteClock'
+import { DayPopover, type DayAsked } from './schedule/DayPopover'
 import { EntryList } from './schedule/EntryList'
 import { MonthGrid } from './schedule/MonthGrid'
 import { ScheduleTextContext } from './schedule/context'
@@ -28,6 +30,7 @@ export function ScheduleGrid(props: ScheduleGridProps) {
   const phone = useIsPhone()
   const now = useMinuteClock()
   const registry = useFocusRegistry()
+  const [asked, setAsked] = useState<DayAsked | null>(null)
   const { view, timeZone: zone, labels, weekStart = 1, hiddenWeekdays = NO_WEEKDAYS, selectedKey = null, newColor = 'blue', onCreate, onChange, onOpen } = props
   const anchor = dayOfIso(props.date)
   const today = dayNumberOf(zoneTable(zone).instantToLocal(now))
@@ -76,8 +79,10 @@ export function ScheduleGrid(props: ScheduleGridProps) {
               hiddenWeekdays={hidden}
               weekNumbers={props.weekNumbers ?? false}
               onGotoDay={phone ? showDay : openDay}
+              onMore={setAsked}
             />
           </div>
+          {asked ? <DayPopover key={asked.day} {...asked} items={items} onOpen={openItem} onGotoDay={openDay} onClose={() => setAsked(null)} /> : null}
           {phone ? (
             <div className="min-h-0 flex-1 border-t border-border">
               <EntryList days={[anchor]} today={today} items={items} emptyText={labels.emptyDay} onOpen={openItem} onAction={props.onAction} />
