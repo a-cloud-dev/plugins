@@ -1,4 +1,7 @@
 #[cfg(test)]
+#[path = "suite/access.rs"]
+mod access;
+#[cfg(test)]
 #[path = "suite/comments.rs"]
 mod comments;
 #[cfg(test)]

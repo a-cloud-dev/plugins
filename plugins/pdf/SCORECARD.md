@@ -53,7 +53,8 @@ Ordered by weight. `helpx.adobe.com` refuses automated reading, so the steps of 
 | Certificate signatures, checking them | yes | known gap: "not checked" is what it says. A signed file says so on opening and asks before the first change, with "Work on a copy"; a comment only adds to the signed bytes | missing | question tried; `fidelity.rs` |
 | Sharing, versions, review with others | yes | comes with the platform | missing | `CORE-REQUESTS.md` |
 | For screen readers and keyboard | not found | every panel and dialog, light, dark and phone: no fault found by axe-core | equal | tried; not with a real screen reader |
-| Accessibility check, preflight | yes | no | missing | |
+| Accessibility check | full check with 32 points, a report | the same 32 points in 0.3 s, 0.8 s for 500 pages; what can be mended is mended in the list: marking up, language, title, Tab order, fields, bookmarks, descriptions of pictures. No report as a file, no editing of single tags | equal | tried; `access.rs`, `rules.test.ts` |
+| Preflight for printers and archives (PDF/X, PDF/A) | yes | no | missing | |
 
 ## Ten things that disappoint someone who comes from Acrobat
 

@@ -1,4 +1,4 @@
-import { EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, PenLine, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
+import { Accessibility, EyeOff, Info, FileArchive, FileDiff, FileOutput, FilePlus2, Images, Lock, MessageSquareText, PenLine, Signature, TextCursorInput, type LucideIcon } from 'lucide-react'
 import { useWords, type Words } from '../../core/words.ts'
 import { openPanel, useHost, type Panel } from '../host.ts'
 import { PanelFrame } from './Panel.tsx'
@@ -15,6 +15,7 @@ const TOOLS: readonly { panel: Panel; words: Words; icon: LucideIcon; tone: stri
   { panel: 'protect', words: ['Protect', 'Schützen'], icon: Lock, tone: '#1855ee' },
   { panel: 'redact', words: ['Redact', 'Schwärzen'], icon: EyeOff, tone: '#b42364' },
   { panel: 'compare', words: ['Compare', 'Vergleichen'], icon: FileDiff, tone: '#c98200' },
+  { panel: 'access', words: ['Accessibility', 'Barrierefreiheit'], icon: Accessibility, tone: '#1f9d55' },
 ]
 
 export function AllTools() {

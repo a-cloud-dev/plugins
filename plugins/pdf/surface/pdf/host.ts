@@ -8,7 +8,7 @@ import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link
 import type { Session, State } from './session.ts'
 import type { OwnStamp } from './stamps.ts'
 
-export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare'
+export type Panel = 'all' | 'comment' | 'edit' | 'pages' | 'sign' | 'form' | 'combine' | 'export' | 'compress' | 'protect' | 'redact' | 'compare' | 'access'
 export type Rail = 'comments' | 'bookmarks' | 'pages' | 'attachments' | null
 export type Looks = Record<'highlight' | 'underline' | 'strike' | 'draw' | 'shape' | 'text' | 'type' | 'sign', Look>
 export type Searching = { open: boolean; words: string; exact: boolean; whole: boolean; hits: Hit[]; at: number; done: number; running: boolean }

@@ -171,3 +171,16 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .dialog .tick { display: flex; flex-direction: row; align-items: center; gap: 8px; }
 .popup [role=group]:not(:empty) + [role=group]:not(:empty) { border-top: 1px solid var(--border); margin-top: 4px; padding-top: 4px; }
 .popup kbd { margin-left: auto; padding-left: 16px; font: inherit; color: var(--muted-foreground); }
+.judged summary { padding: 6px 0; font-weight: 600; cursor: pointer; }
+.judged ul { display: grid; gap: 6px; }
+.judged li { display: flex; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; }
+.judged li > svg { flex: none; margin-top: 1px; color: var(--muted-foreground); }
+.judged .failed > svg { color: var(--destructive, #c22); }
+.judged .passed > svg { color: #1f9d55; }
+.judged li > div { flex: 1; min-width: 0; display: grid; gap: 6px; justify-items: start; }
+.judged li form { width: 100%; }
+.judged small, .places span { color: var(--muted-foreground); }
+.judged li > div > button, .judged footer button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
+.judged footer { display: flex; flex-wrap: wrap; gap: 8px; }
+.places { display: flex; flex-wrap: wrap; gap: 2px 10px; }
+.side .to-page { padding: 2px 0; min-height: 24px; border: 0; color: var(--tint); font-weight: 500; text-align: left; }

@@ -1,3 +1,4 @@
+use crate::access::AccessOrder;
 use crate::comments::CommentOrder;
 use crate::content::ContentOrder;
 use crate::desk::Desk;
@@ -31,6 +32,7 @@ pub enum Order {
     Content(ContentOrder),
     Mark(MarkOrder),
     File(FileOrder),
+    Access(AccessOrder),
 }
 
 impl Order {
@@ -42,6 +44,7 @@ impl Order {
         match self {
             Self::Comment(order) => order.reach(),
             Self::Content(order) => order.reach(),
+            Self::Access(_) => Reach::Pages(Vec::new()),
             _ => Reach::Every,
         }
     }
@@ -54,6 +57,7 @@ impl Order {
             Self::Content(order) => order.edit(desk, payload),
             Self::Mark(order) => order.edit(desk, payload),
             Self::File(order) => order.edit(payload),
+            Self::Access(order) => order.edit(desk),
         }
     }
 }
