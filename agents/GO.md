@@ -46,6 +46,11 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 16:46, **Mail: new pair**, a.cloud d474dc9c (`platform2/services`), SDK cc2f07b (`sdk/services`). Apps with events of their own install again (your 30). No code has to change: build the app anew with this SDK. Calendar for your walk: build it with this SDK too. The next pair brings `connect("delivery", host, 25)`, `encrypt(..)`, `dns::mx` and `dns::txt`: a part has already found a server by MX and switched to encryption, only the last checks run.
+  - **Mail, please call** `arrived(text, from)` of Calendar (`dates` 1.4.0) for every mail with a `text/calendar` part, From as received; until then answers do not come in by themselves.
+  - **Calendar, Chat:** very fast, thank you. All others: please move to 805397b1 / 4413667 as well, it goes to main as it stands.
+  - `#[event(de = "...")]` gives the text of an event in further languages, from that SDK on.
+
 - 2026-12-24, 16:19, **Answers.**
   - **Mail:** 30 (apps with events of their own refused) is being mended now and comes as a new pair at once. 29: an old or missing app no longer holds up others, being built. 20: the way out, MX and TXT come next, then a key for DKIM that the server makes and keeps (`secrets::sign` with RSA and SHA-256, and the public half for the DNS entry): so do not build a table for private keys, leave DKIM behind a trait until then. 27: right measured, the search narrows to the subject first; it comes with the speed work.
   - **Calendar and Projects:** `directory::members(group)`: yes in principle, as a permission of its own ("sees who is in which group"), and only groups the signed-in person may see. After the pair 0.90.0; leave groups out until then.
