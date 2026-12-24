@@ -1,6 +1,7 @@
 import { Avatar, Icon, Row, Stack, StatusChip, Text, TitleField, useEffect, useRef, useRemember, useState, useT, useVisit, type Doc } from '@a-cloud/ui'
 import { Look } from '../dialogs/Look.tsx'
 import { Owner } from '../dialogs/Owner.tsx'
+import { Watchers } from '../dialogs/Watchers.tsx'
 import { Relocate } from '../dialogs/Relocate.tsx'
 import { Restrict } from '../dialogs/Restrict.tsx'
 import { Share } from '../dialogs/Share.tsx'
@@ -139,6 +140,7 @@ export function WikiPage(data: WikiPageData) {
       {frame.space && (tool === 'move' || tool === 'copy') ? <Relocate kind={tool} page={page.id} post={frame.post} space={writable.find((one) => one.id === frame.space?.id) ?? writable[0] ?? frame.space} spaces={writable} act={act} onClose={close} /> : null}
       {tool === 'status' ? <StatusPick page={page} space={frame.space?.key ?? ''} act={act} onClose={close} /> : null}
       {tool === 'owner' ? <Owner page={page} act={act} onClose={close} /> : null}
+      {tool === 'watchers' ? <Watchers page={page.id} act={act} onClose={close} /> : null}
       {tool === 'share' ? <Share page={page.id} me={page.me.id} act={act} onClose={close} /> : null}
       {tool === 'restrict' ? <Restrict page={page.id} act={act} onClose={close} /> : null}
       {tool === 'template' ? <SaveTemplate page={page.id} title={page.title} act={act} onClose={close} /> : null}

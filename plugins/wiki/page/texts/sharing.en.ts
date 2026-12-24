@@ -166,4 +166,11 @@ export const sharing = {
   'trash.sure': "Delete “{title}” and everything below it for good?",
   'trash.sure.file': "Delete the file “{title}” for good?",
   'trash.trashed': "Trash (removed after 30 days)",
+  'watchers.add': "Add a person",
+  'watchers.body': "They hear of every change of this page. Whoever you add is told and can stop watching at any time.",
+  'watchers.more': "and {n} more",
+  'watchers.none': "Nobody watches this page yet",
+  'watchers.page': "Who watches this page",
+  'watchers.space': "Watches the whole space",
+  'watchers.title': "Manage watchers",
 }

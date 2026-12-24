@@ -6,7 +6,7 @@ use acloud::serde_json::to_string;
 use acloud::sharing::{Held, accessible};
 
 use crate::language::{Speaker, refuse};
-use crate::tables::{Restriction, Space, WikiPage};
+use crate::tables::{Space, WikiPage};
 
 #[data]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -155,7 +155,7 @@ impl Access {
         }
         let mut keys = Vec::new();
         for guard in guards {
-            let holders = Restriction::item(*guard).who_may("view", &person)?;
+            let holders = crate::restrictions::holders(*guard, &person)?;
             if !holders.is_empty() {
                 keys.push(guard.get());
             }

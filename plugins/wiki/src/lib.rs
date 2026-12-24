@@ -74,5 +74,6 @@ mod transfer;
 mod tree;
 mod versions;
 mod views;
+mod watching;
 mod webpage;
 mod word;

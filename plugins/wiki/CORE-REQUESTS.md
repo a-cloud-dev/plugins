@@ -87,6 +87,7 @@ Arrived in 49d1ecae and works well: a change shows after 0.23 s. Left:
 
 ## 12. Smaller things
 
+- **`who_may` for an app's own things.** It asks for a right of the caller on the thing. Whoever runs a space sees a page that somebody else restricted, but may not ask who else sees it. The wiki falls back to the people named one by one; members of a named group are then unknown and cannot be told of the page by that person. Wanted: an answer for a thing of the app's own kind, the app decides who learns it.
 - **`acloud-plugin dev`** says "this a.cloud offers wiki from another source" when the server answers "migration 1 differs from what was applied". The reason of the server would have shown the mistake at once.
 - **Jobs cannot unregister a shared thing.** `Item::can` and `Item::unregister` ask for a person, so the nightly job that empties the trash leaves the restrictions of erased pages registered. `TestApp` allows it.
 - **`#[table(index(a, b), index(a, c))]`** makes clippy warn about a "duplicated attribute" for every column named twice. The rules forbid `#[allow]`, so three warnings stay in the wiki. Wanted: a spelling clippy does not mistake for attributes.

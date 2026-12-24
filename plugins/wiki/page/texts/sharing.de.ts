@@ -166,4 +166,11 @@ export const sharing = {
   'trash.sure': "„{title}“ und alles darunter endgültig löschen?",
   'trash.sure.file': "Die Datei „{title}“ endgültig löschen?",
   'trash.trashed': "Papierkorb (wird nach 30 Tagen geleert)",
+  'watchers.add': "Person hinzufügen",
+  'watchers.body': "Sie erfahren von jeder Änderung dieser Seite. Wen du hinzufügst, der wird benachrichtigt und kann das Beobachten jederzeit beenden.",
+  'watchers.more': "und {n} weitere",
+  'watchers.none': "Noch beobachtet niemand diese Seite",
+  'watchers.page': "Wer diese Seite beobachtet",
+  'watchers.space': "Beobachtet den ganzen Bereich",
+  'watchers.title': "Beobachter verwalten",
 }

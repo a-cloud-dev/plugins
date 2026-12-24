@@ -34,6 +34,10 @@ de = "{person} hat „{title}“ mit dir geteilt"
 en = "{person} shared {title} with you: {words}"
 de = "{person} hat „{title}“ mit dir geteilt: {words}"
 
+[notifications.watching]
+en = "{person} added you to those who watch {title}"
+de = "{person} hat eingetragen, dass du „{title}“ beobachtest"
+
 [notifications.owner]
 en = "{person} made you the owner of {title}"
 de = "{person} hat dir „{title}“ übergeben"

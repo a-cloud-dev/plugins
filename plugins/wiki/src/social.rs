@@ -184,10 +184,14 @@ pub fn react(access: &Access, page: Id, emoji: &str, on: bool) -> Result<()> {
 
 pub fn mark_page(access: &Access, page: Id, mark: Mark, on: bool) -> Result<()> {
     access.page(page, Role::View)?;
+    mark_for(access.me(), page, mark, on)
+}
+
+pub fn mark_for(person: &str, page: Id, mark: Mark, on: bool) -> Result<()> {
     if !on {
         statement("DELETE FROM page_mark WHERE page = $1 AND person = $2 AND kind = $3")
             .bind(page)
-            .bind(access.me().to_owned())
+            .bind(person.to_owned())
             .bind(mark.name())
             .execute()?;
         return Ok(());
@@ -196,7 +200,7 @@ pub fn mark_page(access: &Access, page: Id, mark: Mark, on: bool) -> Result<()> 
         "INSERT INTO page_mark (page, person, kind, created_at) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING",
     )
     .bind(page)
-    .bind(access.me().to_owned())
+    .bind(person.to_owned())
     .bind(mark.name())
     .bind(Timestamp::now())
     .execute()?;

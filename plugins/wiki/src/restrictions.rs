@@ -1,5 +1,6 @@
 use std::collections::BTreeSet;
 
+use acloud::ErrorKind;
 use acloud::db::statement;
 use acloud::prelude::*;
 
@@ -175,6 +176,21 @@ fn add(access: &Access, page: Id, kind: &str, parties: &BTreeSet<Party>) -> Resu
         }
     }
     Restriction::item(made.id).register_shared(&shares)
+}
+
+pub fn holders(restriction: Id, people: &[String]) -> Result<Vec<String>> {
+    match Restriction::item(restriction).who_may("view", people) {
+        Err(error) if error.kind() == ErrorKind::Denied => {
+            let rows: Vec<(String,)> = statement(
+                "SELECT grantee FROM restriction_member WHERE restriction = $1 AND grantee_kind = 'user'",
+            )
+            .bind(restriction)
+            .rows()?;
+            let named = rows.into_iter().map(|(person,)| person);
+            Ok(named.filter(|person| people.contains(person)).collect())
+        }
+        answer => answer,
+    }
 }
 
 fn limited_to(parties: &[Party]) -> BTreeSet<Party> {

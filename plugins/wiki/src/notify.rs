@@ -29,6 +29,14 @@ pub fn space_watchers(space: Id) -> Result<BTreeSet<String>> {
     )
 }
 
+pub fn view_guards(page: Id) -> Result<Vec<Id>> {
+    let rows: Vec<(Id,)> =
+        statement("SELECT restriction FROM guard WHERE page = $1 AND kind = 'view'")
+            .bind(page)
+            .rows()?;
+    Ok(rows.into_iter().map(|(guard,)| guard).collect())
+}
+
 pub fn send(
     access: &Access,
     kind: &str,
@@ -75,10 +83,7 @@ pub fn tell_more(
     for (name, value) in more {
         note = note.argument(name, value.clone());
     }
-    let guards: Vec<(Id,)> =
-        statement("SELECT restriction FROM guard WHERE page = $1 AND kind = 'view'")
-            .bind(page.id)
-            .rows()?;
+    let guards = view_guards(page.id)?;
     let is_locked = !guards.is_empty();
     let (owner, others): (Vec<String>, Vec<String>) = people
         .iter()
@@ -90,7 +95,7 @@ pub fn tell_more(
     if guards.len() > MOST_SUBJECTS {
         return Ok(());
     }
-    for (guard,) in guards {
+    for guard in guards {
         note = note.about(Subject::new("restriction", guard));
     }
     for some in others.chunks(MOST_RECIPIENTS) {

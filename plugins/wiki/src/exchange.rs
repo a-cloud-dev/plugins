@@ -27,6 +27,7 @@ pub mod handlers {
     use crate::ticks::{self, TickInput};
     use crate::together;
     use crate::versions;
+    use crate::watching::{self, WatchInput};
 
     #[get("/spaces/{key}/labels", read_only)]
     fn known_labels(key: String) -> Result<Answer> {
@@ -59,6 +60,17 @@ pub mod handlers {
     #[put("/pages/{id}/posted")]
     fn set_day(id: Id, input: Json<DayInput>) -> Result<Answer> {
         blog::set_day(&Access::load()?, id, input.at)?;
+        Ok(done())
+    }
+
+    #[get("/pages/{id}/watchers", read_only)]
+    fn watchers(id: Id) -> Result<Answer> {
+        data(&watching::list(&Access::load()?, id)?)
+    }
+
+    #[put("/pages/{id}/watchers")]
+    fn change_watcher(id: Id, input: Json<WatchInput>) -> Result<Answer> {
+        watching::set(&Access::load()?, id, &input)?;
         Ok(done())
     }
 
