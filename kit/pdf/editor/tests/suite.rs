@@ -5,6 +5,9 @@ mod access;
 #[path = "suite/archive.rs"]
 mod archive;
 #[cfg(test)]
+#[path = "suite/cells.rs"]
+mod cells;
+#[cfg(test)]
 #[path = "suite/comments.rs"]
 mod comments;
 #[cfg(test)]
@@ -20,6 +23,9 @@ mod files;
 #[path = "suite/forms.rs"]
 mod forms;
 #[cfg(test)]
+#[path = "suite/links.rs"]
+mod links;
+#[cfg(test)]
 #[path = "suite/made.rs"]
 mod made;
 #[cfg(test)]
@@ -31,6 +37,9 @@ mod raised;
 #[cfg(test)]
 #[path = "suite/redaction.rs"]
 mod redaction;
+#[cfg(test)]
+#[path = "suite/scans.rs"]
+mod scans;
 #[cfg(test)]
 #[path = "suite/scripts.rs"]
 mod scripts;

@@ -1,15 +1,12 @@
 use crate::desk::Desk;
-use crate::flow::flowing;
-use crate::measures::{Area, Point, area, color, point, shown};
+use crate::measures::{Area, Point, area, color, point};
 use crate::orders::{Payload, Reach, needed};
-use pdf_pages::hex;
 use pdfcraft_engine::{
     AddedContent, AddedText, ArrangeOrder, BlockStyle, Edit, FontFamily, ImageEdit, LinkAction,
     LinkStyle, LinkZoom, TextAlign,
 };
 use pdfcraft_render::PageInfo;
 use serde::Deserialize;
-use serde_json::{Value, json};
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -348,42 +345,5 @@ impl From<Stack> for ArrangeOrder {
             Stack::Up => Self::BringForward,
             Stack::Down => Self::SendBackward,
         }
-    }
-}
-
-impl Desk {
-    pub(crate) fn content(&self, page: usize) -> Result<Value, String> {
-        let sheet = self.sheet(page)?;
-        let document = self.document()?;
-        let lines = document.text_lines(page);
-        let blocks: Vec<Value> = document
-            .text_blocks(page)
-            .iter()
-            .enumerate()
-            .map(|(at, block)| {
-                json!({
-                    "block": at,
-                    "text": flowing(block, &lines),
-                    "lines": block.editor_text,
-                    "box": shown(sheet, block.rect),
-                    "font": pdfcraft_engine::strip_subset_tag(&block.base_font),
-                    "size": block.size,
-                    "bold": block.bold,
-                    "italic": block.italic,
-                    "color": hex(block.color.map(|part| part as f32)),
-                    "turned": block.rotation,
-                    "fixed": block.clips,
-                })
-            })
-            .collect();
-        let pictures: Vec<Value> = document
-            .page_images(page)
-            .iter()
-            .enumerate()
-            .map(|(at, picture)| {
-                json!({ "index": at, "box": shown(sheet, picture.visible_rect.unwrap_or(picture.rect)), "group": picture.is_form })
-            })
-            .collect();
-        Ok(json!({ "blocks": blocks, "pictures": pictures }))
     }
 }

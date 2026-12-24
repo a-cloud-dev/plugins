@@ -1,0 +1,123 @@
+use crate::desk::Desk;
+use crate::measures::{Area, Point, point};
+use pdfcraft_engine::Edit;
+use pdfcraft_ocr::PlacedWord;
+use pdfcraft_render::PageInfo;
+use serde::Deserialize;
+use serde_json::{Value, json};
+
+const LARGE: f64 = 0.4;
+const FEW: usize = 40;
+const READER: &str = "tesseract";
+
+#[derive(Deserialize)]
+pub struct ReadWord {
+    text: String,
+    #[serde(rename = "box")]
+    area: Area,
+    sure: f32,
+}
+
+#[derive(Deserialize)]
+pub struct ReadPage {
+    page: usize,
+    #[serde(default)]
+    turn: i64,
+    words: Vec<ReadWord>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "do", rename_all = "camelCase")]
+pub enum ScanOrder {
+    Lay { pages: Vec<ReadPage> },
+}
+
+fn upright(sheet: &PageInfo, turn: i64, [x, y]: Point) -> Point {
+    let (width, height) = (f64::from(sheet.width), f64::from(sheet.height));
+    let held = match turn.rem_euclid(360) {
+        90 => [y, height - x],
+        180 => [width - x, height - y],
+        270 => [width - y, x],
+        _ => [x, y],
+    };
+    point(sheet, held)
+}
+
+fn placed(sheet: &PageInfo, turn: i64, word: ReadWord) -> PlacedWord {
+    let [x, y, width, height] = word.area;
+    let corner = |across: f64, down: f64| upright(sheet, turn, [x + across, y + down]);
+    let (origin, along, above) = (corner(0.0, height), corner(width, height), corner(0.0, 0.0));
+    PlacedWord {
+        text: word.text,
+        origin,
+        across: [along[0] - origin[0], along[1] - origin[1]],
+        up: [above[0] - origin[0], above[1] - origin[1]],
+        confidence: Some(word.sure),
+        source: READER.into(),
+    }
+}
+
+impl ScanOrder {
+    pub fn edit(self, desk: &Desk) -> Result<Edit, String> {
+        let Self::Lay { pages } = self;
+        let mut edits = Vec::new();
+        for ReadPage { page, turn, words } in pages {
+            if desk.letters(page, true)? > 0 {
+                continue;
+            }
+            let sheet = desk.sheet(page)?;
+            let words: Vec<PlacedWord> = words
+                .into_iter()
+                .filter(|word| !word.text.trim().is_empty())
+                .map(|word| placed(sheet, turn, word))
+                .collect();
+            if words.is_empty() {
+                continue;
+            }
+            edits.push(Edit::AddOcrText { page, words });
+            if turn.rem_euclid(360) != 0 {
+                let pages = vec![page];
+                edits.push(Edit::RotatePages {
+                    pages,
+                    degrees: turn,
+                });
+            }
+        }
+        Ok(Edit::Batch {
+            label: "text".into(),
+            edits,
+        })
+    }
+}
+
+fn area([left, low, right, high]: [f64; 4]) -> f64 {
+    (right - left).abs() * (high - low).abs()
+}
+
+impl Desk {
+    fn letters(&self, page: usize, hidden: bool) -> Result<usize, String> {
+        let blocks = self.document()?.text_blocks(page);
+        let own = blocks.iter().filter(|held| held.invisible == hidden);
+        Ok(own.map(|held| held.editor_text.chars().count()).sum())
+    }
+
+    pub(crate) fn scans(&self) -> Result<Value, String> {
+        let document = self.document()?;
+        let mut found = Vec::new();
+        for page in 0..document.info.pages.len() {
+            let sheet = self.sheet(page)?;
+            let whole = f64::from(sheet.width) * f64::from(sheet.height);
+            let pictures = document.page_images(page);
+            let boxes = pictures
+                .iter()
+                .map(|picture| area(picture.visible_rect.unwrap_or(picture.rect)));
+            if boxes.fold(0.0, f64::max) < whole * LARGE {
+                continue;
+            }
+            if self.letters(page, false)? < FEW {
+                found.push(json!({ "page": page, "read": self.letters(page, true)? > 0 }));
+            }
+        }
+        Ok(json!(found))
+    }
+}

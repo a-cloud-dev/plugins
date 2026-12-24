@@ -3,7 +3,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { openPanel, takeTool, useFrame, useSession, type Host, type Panel } from './host.ts'
 
-const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'form', 'combine', 'export', 'compress', 'protect', 'redact', 'compare', 'access'] satisfies Panel[]
+const PANELS: readonly string[] = ['all', 'comment', 'edit', 'pages', 'sign', 'form', 'combine', 'export', 'compress', 'protect', 'redact', 'compare', 'access', 'scan'] satisfies Panel[]
 
 const isPanel = (action: string): action is Panel => PANELS.includes(action)
 

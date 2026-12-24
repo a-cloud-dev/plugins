@@ -17,7 +17,7 @@ pub(crate) struct Aim {
 }
 
 impl Aim {
-    fn held<'all>(&self, blocks: &'all [TextBlock]) -> Option<(usize, &'all TextBlock)> {
+    pub(crate) fn held<'all>(&self, blocks: &'all [TextBlock]) -> Option<(usize, &'all TextBlock)> {
         let wanted = letters([self.text.as_str()].into_iter());
         blocks
             .iter()
@@ -128,7 +128,7 @@ impl Desk {
         Ok(paper.map_or_else(Vec::new, |paper| paper.free(aim.left + aim.width)))
     }
 
-    fn holds(&mut self, edit: &Edit, aim: &Aim) -> Result<bool, String> {
+    pub(crate) fn holds(&mut self, edit: &Edit, aim: &Aim) -> Result<bool, String> {
         if self.apply(edit.clone()).is_err() {
             return Ok(false);
         }

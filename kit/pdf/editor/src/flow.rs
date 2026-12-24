@@ -8,11 +8,11 @@ const CLOSE: f64 = 0.35;
 const NEARLY_FULL: f64 = 0.25;
 pub(crate) const EVEN: f64 = 1.0;
 const NEAR: f64 = 3.0;
+const SPARE: f64 = 0.2;
 const LOOSE: f64 = 1.15;
-const NUDGES: u8 = 24;
-const BULLETS: [char; 6] = ['-', '–', '—', '•', '▪', '*'];
+pub(crate) const BULLETS: [char; 6] = ['-', '–', '—', '•', '▪', '*'];
 
-fn begins_a_point(row: &str) -> bool {
+pub(crate) fn begins_a_point(row: &str) -> bool {
     let first = row.split_whitespace().next().unwrap_or_default();
     let bullet = first.chars().count() == 1 && first.starts_with(BULLETS);
     let counted = first.len() < 5
@@ -137,7 +137,7 @@ struct Frame {
 #[derive(Default)]
 pub(crate) struct Frames {
     known: RefCell<Vec<Frame>>,
-    evened: Cell<bool>,
+    pub(crate) evened: Cell<bool>,
 }
 
 impl Frames {
@@ -187,9 +187,14 @@ impl Desk {
             return Ok(style);
         };
         let lines = document.text_lines(page);
-        let Some(rows) = rows(block, &lines).filter(|rows| rows.len() > 1) else {
+        let Some(rows) = rows(block, &lines) else {
             return Ok(style);
         };
+        if rows.len() < 2 {
+            let [left, bottom, right, top] = block.rect;
+            self.frames.width(page, [left, bottom, right + SPARE, top]);
+            return Ok(style);
+        }
         let right = rows.iter().map(|row| row.right).fold(f64::MIN, f64::max);
         let [left, bottom, _, top] = block.rect;
         let flush = rows
@@ -208,60 +213,7 @@ impl Desk {
         Ok(style)
     }
 
-    pub(crate) fn written(&mut self, edit: Edit) -> Result<(), String> {
-        let Edit::EditTextBlock { page, block, .. } = &edit else {
-            return self.apply(edit);
-        };
-        let lowered = self.raise_first(*page, *block)?;
-        let done = match lowered {
-            true => self.set_whole(edit),
-            false => self.set(edit),
-        };
-        self.first = None;
-        done
-    }
-
-    fn set_whole(&mut self, edit: Edit) -> Result<(), String> {
-        let Edit::EditTextBlock {
-            page,
-            block,
-            text,
-            style,
-        } = &edit
-        else {
-            return self.apply(edit);
-        };
-        let evened = self.frames.evened.get();
-        let steps = if style.ranges.is_empty() { NUDGES } else { 1 };
-        let wanted = letters([text.as_str()].into_iter());
-        for step in 0..steps {
-            let ranges = match step {
-                0 => style.ranges.clone(),
-                _ => self.nudged(*page, *block, text, step)?,
-            };
-            let nudged = Edit::EditTextBlock {
-                page: *page,
-                block: *block,
-                text: text.clone(),
-                style: BlockStyle {
-                    ranges,
-                    ..style.clone()
-                },
-            };
-            self.frames.evened.set(evened);
-            self.set(nudged)?;
-            let blocks = self.document()?.text_blocks(*page);
-            let mut texts = blocks.iter().map(|held| held.editor_text.as_str());
-            if texts.any(|text| letters([text].into_iter()) == wanted) {
-                return Ok(());
-            }
-            self.back()?;
-        }
-        self.frames.evened.set(evened);
-        self.set(edit)
-    }
-
-    fn set(&mut self, edit: Edit) -> Result<(), String> {
+    pub(crate) fn set(&mut self, edit: Edit) -> Result<(), String> {
         let guessed = self.frames.evened.take();
         let Edit::EditTextBlock {
             page,
@@ -275,7 +227,7 @@ impl Desk {
         let aim = self.aim(*page, *block, text, style)?;
         if style.align != Some(TextAlign::Justify) {
             return match aim {
-                Some(aim) => self.laid(&edit, &aim).map(|_| ()),
+                Some(aim) => self.laid(&edit, &aim),
                 None => self.apply(edit),
             };
         }

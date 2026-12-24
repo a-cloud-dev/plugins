@@ -137,7 +137,7 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .toast { position: absolute; left: 50%; bottom: 44px; transform: translateX(-50%); max-width: calc(100% - 32px); padding: 8px 14px; border-radius: 8px; background: var(--foreground); color: var(--background); box-shadow: 0 8px 24px rgb(0 0 0 / 24%); z-index: 40; }
 .opening { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 24px; }
 .opening h1 { font-size: 16px; overflow-wrap: anywhere; }
-.opening progress { width: 180px; height: 4px; accent-color: var(--primary); }
+.opening progress { width: 180px; height: 4px; }
 .opening form, .opening [role=alert] { display: flex; flex-direction: column; gap: 12px; align-items: center; max-width: 360px; color: var(--foreground); }
 
 @media (max-width: 759px) {
@@ -186,3 +186,18 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .side .to-page { padding: 2px 0; min-height: 24px; border: 0; color: var(--tint); font-weight: 500; text-align: left; }
 .hindered { display: grid; gap: 4px; padding: 8px 10px; }
 .hindered ul { padding-left: 18px; list-style: disc; overflow-wrap: anywhere; }
+.running { display: grid; gap: 8px; justify-items: start; }
+.running progress { width: 100%; height: 4px; }
+.running button { min-height: 32px; padding: 0 12px; border: 1px solid var(--border); }
+.numbers { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.numbers button { min-width: 32px; min-height: 32px; padding: 0 8px; border: 1px solid var(--border); justify-content: center; }
+.search .line .filled { min-height: 32px; padding: 0 12px; flex: none; }
+progress { appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--border); }
+progress::-webkit-progress-bar { background: var(--border); }
+progress::-webkit-progress-value { background: var(--tint); }
+progress::-moz-progress-bar { background: var(--tint); }
+progress:indeterminate { background: linear-gradient(90deg, var(--border) 30%, var(--tint), var(--border) 70%) 0 / 200% 100%; animation: running 1.4s linear infinite; }
+progress:indeterminate::-webkit-progress-bar { background: transparent; }
+progress:indeterminate::-moz-progress-bar { background: transparent; }
+@keyframes running { from { background-position: 200% 0; } to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { progress:indeterminate { animation: none; } }

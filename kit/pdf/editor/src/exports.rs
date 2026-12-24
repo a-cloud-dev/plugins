@@ -70,6 +70,7 @@ impl Desk {
     pub fn ask(&mut self, asked: &str) -> Result<String, String> {
         let parsed = question(asked)?;
         let answer = match parsed["ask"].as_str().unwrap_or_default() {
+            "scans" => self.scans()?,
             "content" => self.content(page_of(&parsed))?,
             "pattern" => self.patterned(
                 page_of(&parsed),

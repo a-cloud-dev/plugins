@@ -2377,6 +2377,7 @@ dependencies = [
  "pdfcraft-engine",
  "pdfcraft-fonts",
  "pdfcraft-model",
+ "pdfcraft-ocr",
  "pdfcraft-render",
  "read-fonts 0.44.0",
  "serde",

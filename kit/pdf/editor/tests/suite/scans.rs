@@ -1,0 +1,120 @@
+use crate::made::{act, again, ask, desk, found, pages};
+use serde_json::{Value, json};
+
+const SCAN: &[u8] = include_bytes!("../../../docs/examples/scan.pdf");
+const OFFICE: &[u8] = include_bytes!("../../../docs/examples/report-office.pdf");
+
+fn laid(words: Value) -> Value {
+    json!({ "on": "scan", "do": "lay", "pages": [{ "page": 0, "words": words }] })
+}
+
+fn over(found: &Value, [left, top, width, height]: [f64; 4]) {
+    let side = |at: usize| found[at].as_f64().unwrap();
+    let across = (side(0) - left).abs() < 1.0 && (side(2) - width).abs() < 1.0;
+    let down = side(1) <= top && side(1) + side(3) >= top + height && side(3) < height * 1.5;
+    assert!(across && down, "{found} is not over the word");
+}
+
+#[test]
+fn a_page_that_is_only_a_picture_is_a_scan() {
+    let scans = ask(&mut desk(SCAN.to_vec()), json!({ "ask": "scans" }));
+
+    assert_eq!(scans, json!([{ "page": 0, "read": false }]));
+}
+
+#[test]
+fn pages_with_text_and_empty_pages_are_no_scans() {
+    for file in [OFFICE.to_vec(), pages(&["", "Written"])] {
+        assert_eq!(ask(&mut desk(file), json!({ "ask": "scans" })), json!([]));
+    }
+}
+
+#[test]
+fn read_words_are_found_where_they_stand_and_stay_in_the_file() {
+    let mut desk = desk(SCAN.to_vec());
+
+    act(
+        &mut desk,
+        laid(json!([
+            { "text": "Bootshaus", "box": [220, 44, 100, 15], "sure": 96 },
+            { "text": "Gerüst", "box": [260, 400, 40, 10], "sure": 91 },
+            { "text": " ", "box": [300, 400, 4, 10], "sure": 20 },
+        ])),
+    );
+
+    let mut later = again(&desk);
+    over(
+        &found(&mut later, 0, "Bootshaus")[0],
+        [220.0, 44.0, 100.0, 15.0],
+    );
+    assert_eq!(found(&mut later, 0, "Gerüst").len(), 1);
+    let scans = ask(&mut later, json!({ "ask": "scans" }));
+    assert_eq!(scans, json!([{ "page": 0, "read": true }]));
+}
+
+#[test]
+fn a_page_that_lies_on_its_side_gets_its_words_in_the_right_place() {
+    let mut desk = desk(SCAN.to_vec());
+    act(
+        &mut desk,
+        json!({ "on": "sheet", "do": "turn", "pages": [0], "by": 90 }),
+    );
+
+    act(
+        &mut desk,
+        laid(json!([{ "text": "Bootshaus", "box": [300, 200, 120, 14], "sure": 96 }])),
+    );
+
+    over(
+        &found(&mut desk, 0, "Bootshaus")[0],
+        [300.0, 200.0, 120.0, 14.0],
+    );
+}
+
+#[test]
+fn a_page_is_not_read_twice() {
+    let mut desk = desk(SCAN.to_vec());
+    for word in ["Bootshaus", "Bootshans"] {
+        act(
+            &mut desk,
+            laid(json!([{ "text": word, "box": [220, 44, 100, 15], "sure": 96 }])),
+        );
+    }
+
+    assert!(found(&mut desk, 0, "Bootshans").is_empty());
+    assert_eq!(found(&mut desk, 0, "Bootshaus").len(), 1);
+}
+
+#[test]
+fn one_step_back_takes_the_words_away_again() {
+    let mut desk = desk(SCAN.to_vec());
+    act(
+        &mut desk,
+        laid(json!([{ "text": "Bootshaus", "box": [220, 44, 100, 15], "sure": 96 }])),
+    );
+
+    desk.undo().unwrap();
+
+    assert!(found(&mut desk, 0, "Bootshaus").is_empty());
+}
+
+#[test]
+fn a_page_read_on_its_side_is_put_upright_with_its_words() {
+    for turn in [90, 180, 270] {
+        let mut desk = desk(SCAN.to_vec());
+        act(
+            &mut desk,
+            json!({ "on": "sheet", "do": "turn", "pages": [0], "by": -turn }),
+        );
+
+        let words = json!([{ "text": "Bootshaus", "box": [220, 44, 100, 15], "sure": 96 }]);
+        let order = json!({ "on": "scan", "do": "lay", "pages": [{ "page": 0, "turn": turn, "words": words }] });
+        let view = act(&mut desk, order)["view"].clone();
+
+        assert!(view["pages"][0]["width"].as_f64() < view["pages"][0]["height"].as_f64());
+        over(
+            &found(&mut desk, 0, "Bootshaus")[0],
+            [220.0, 44.0, 100.0, 15.0],
+        );
+    }
+}

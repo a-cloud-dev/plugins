@@ -21,12 +21,12 @@ const WORDS: [&str; 12] = [
     "Wie immer hilft",
 ];
 
-fn last(desk: &mut Desk) -> (usize, Value) {
+fn last(desk: &mut Desk) -> (u64, Value) {
     let content = ask(desk, json!({ "ask": "content", "page": 0 }));
     let blocks = content["blocks"].as_array().unwrap().clone();
     let held = |block: &Value| block["text"].as_str().unwrap().ends_with(LAST);
-    let at = blocks.iter().position(held).unwrap();
-    (at, blocks[at].clone())
+    let block = blocks.iter().find(|block| held(block)).unwrap();
+    (block["block"].as_u64().unwrap(), block.clone())
 }
 
 fn write(desk: &mut Desk, text: &str) {

@@ -61,6 +61,7 @@ def main():
             text = path.read_text(errors="replace").strip()
             groups.setdefault(hashlib.sha256(" ".join(text.split()).encode()).hexdigest(), (text, set()))[1].add(label)
     parts = ["\n".join(sorted(labels)) + "\n\n" + text for text, labels in sorted(groups.values(), key=lambda held: sorted(held[1]))]
+    parts += [path.read_text().strip() for path in sorted(pathlib.Path("licences", "reading").glob("*.txt"))]
     if missing:
         parts.append("Without a text of their own in their package:\n" + "\n".join(sorted(missing)))
     pathlib.Path(output).write_text(("\n\n" + "=" * 72 + "\n\n").join(parts) + "\n")

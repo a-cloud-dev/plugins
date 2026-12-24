@@ -22,6 +22,7 @@ pdfcraft-cos = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9ce
 pdfcraft-content = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
 pdfcraft-model = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
 pdfcraft-fonts = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }
+pdfcraft-ocr = { path = "recognition" }
 hayro-interpret = "0.7.0"
 read-fonts = { version = "0.44.0", features = ["agl"] }
 pdfcraft-forms = { git = "https://github.com/storytold/pdfcraft", rev = "9744bd9cede1912687605f296463d94954346440" }

@@ -1,9 +1,9 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useWords } from '../core/words.ts'
 import { IconButton } from '../ui/Button.tsx'
-import { useFrame, useHost, useSession, type Host, type Searching } from './host.ts'
-import type { Hit } from './model.ts'
+import { openPanel, useFrame, useHost, useSession, type Host, type Searching } from './host.ts'
+import type { Chosen, Hit } from './model.ts'
 
 const REST_MS = 50
 const LISTED = 400
@@ -73,6 +73,31 @@ function Results({ search }: { search: Searching }) {
   )
 }
 
+function Unread({ page }: { page: number }) {
+  const host = useHost()
+  const say = useWords()
+  const [empty, setEmpty] = useState(false)
+  useEffect(() => {
+    let gone = false
+    const spot = { page, x: 0, y: 0 }
+    void host.session.ask<Chosen>({ ask: 'select', from: spot, to: spot, unit: 'page' }).then((chosen) => gone || setEmpty(!chosen?.text.trim()))
+    return () => void (gone = true)
+  }, [host, page])
+  if (!empty) return null
+  const read = () => {
+    host.frame.set({ search: { ...host.frame.get().search, open: false } })
+    openPanel(host, 'scan')
+  }
+  return (
+    <div className="line">
+      <p>{say(['This page holds no text. Is it a scan?', 'Auf dieser Seite steht kein Text. Ist sie ein Scan?'])}</p>
+      <button type="button" className="filled" onClick={read}>
+        {say(['Recognise text', 'Text erkennen'])}
+      </button>
+    </div>
+  )
+}
+
 export function Search() {
   const host = useHost()
   const say = useWords()
@@ -83,6 +108,7 @@ export function Search() {
   useEffect(() => void (search.open && field.current?.select()), [search.open])
   const { hits, at, words, running, done } = search
   const pages = useSession((state) => state.view.pages.length)
+  const page = useFrame((frame) => frame.page)
   if (!search.open) return null
   const count = hits.length > 0 ? `${at + 1} / ${hits.length}` : words && !running ? say(['Nothing found', 'Nichts gefunden']) : ''
   return (
@@ -118,6 +144,7 @@ export function Search() {
           {say(['Whole words', 'Ganze Wörter'])}
         </label>
       </div>
+      {words.trim() !== '' && !running && hits.length === 0 ? <Unread page={page} /> : null}
       <Results search={search} />
     </section>
   )

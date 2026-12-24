@@ -5,6 +5,7 @@ use crate::desk::Desk;
 use crate::files::FileOrder;
 use crate::filling::FormOrder;
 use crate::marks::MarkOrder;
+use crate::scans::ScanOrder;
 use crate::sheets::SheetOrder;
 use pdfcraft_engine::Edit;
 use serde::Deserialize;
@@ -33,6 +34,7 @@ pub enum Order {
     Mark(MarkOrder),
     File(FileOrder),
     Access(AccessOrder),
+    Scan(ScanOrder),
 }
 
 impl Order {
@@ -58,6 +60,7 @@ impl Order {
             Self::Mark(order) => order.edit(desk, payload),
             Self::File(order) => order.edit(payload),
             Self::Access(order) => order.edit(desk),
+            Self::Scan(order) => order.edit(desk),
         }
     }
 }

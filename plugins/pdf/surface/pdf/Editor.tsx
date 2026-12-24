@@ -24,6 +24,7 @@ import { ProtectPanel } from './panels/ProtectPanel.tsx'
 import { BlackDialog, RedactPanel } from './panels/RedactPanel.tsx'
 import { MarkDialogs } from './MarkDialogs.tsx'
 import { Waiting } from './Where.tsx'
+import { ScanPanel } from './panels/ScanPanel.tsx'
 import { SignPanel } from './panels/SignPanel.tsx'
 import { PrintDialog } from './PrintDialog.tsx'
 import { ReadingBar } from './Reading.tsx'
@@ -38,7 +39,7 @@ import { LinkDialog } from './LinkDialog.tsx'
 
 type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving }
 
-const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel }
+const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, scan: ScanPanel }
 
 function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
   const host: Host = {

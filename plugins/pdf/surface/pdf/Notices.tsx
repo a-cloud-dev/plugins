@@ -12,7 +12,8 @@ const REFUSED: Record<string, Words> = {
   protection: ['The protection could not be set.', 'Der Schutz ließ sich nicht setzen.'],
   too_many: ['At most 30 files can be made at once. Choose larger parts.', 'Es lassen sich höchstens 30 Dateien auf einmal erzeugen. Wähle größere Teile.'],
   'too many files wait to be used': ['Too many files were sent within an hour. Try again in a few minutes.', 'In der letzten Stunde wurden zu viele Dateien gesendet. Versuche es in einigen Minuten noch einmal.'],
-  no_text: ['There is no text in this file. A scan holds only pictures.', 'In dieser Datei steht kein Text. Ein Scan enthält nur Bilder.'],
+  no_text: ['There is no text in this file. If it is a scan, let the text be recognised first.', 'In dieser Datei steht kein Text. Ist sie ein Scan, lass erst den Text erkennen.'],
+  reader: ['The text could not be recognised. Try again.', 'Der Text ließ sich nicht erkennen. Versuche es noch einmal.'],
   picture: ['This picture could not be read. PNG and JPEG work.', 'Dieses Bild ließ sich nicht lesen. PNG und JPEG gehen.'],
   signed: ['This file is signed. The change would make the signature invalid.', 'Diese Datei ist signiert. Die Änderung würde die Signatur ungültig machen.'],
   link_refused: ['This link leads out of the file in a way that is not opened here.', 'Dieser Verweis führt auf eine Weise aus der Datei, die hier nicht geöffnet wird.'],
@@ -44,7 +45,7 @@ export function Conflict() {
   )
 }
 
-const CHANGING = new Set<string>(['edit', 'comment', 'sign', 'form', 'pages', 'protect', 'redact'])
+const CHANGING = new Set<string>(['edit', 'comment', 'sign', 'form', 'pages', 'protect', 'redact', 'scan'])
 
 export function Reading() {
   const { file, saving, session } = useHost()

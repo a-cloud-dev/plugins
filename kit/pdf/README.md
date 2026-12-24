@@ -23,3 +23,9 @@ cargo test
 ```
 
 `build.sh` needs `wasm-bindgen` 0.2.130 and `wasm-opt`, takes about 17 minutes and writes to `plugins/pdf/surface/assets`, with the licence texts of everything inside.
+
+```bash
+./reader.sh
+```
+
+`reader.sh` puts the reader of scans there: Tesseract as wasm from `tesseract.js-core` 6.1.2 and the German and English models of `tessdata_fast` 4.1.0. The downloads are checked against `reader.sha256`; the licence texts lie in `licences/reading`.

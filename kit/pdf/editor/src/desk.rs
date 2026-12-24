@@ -1,4 +1,5 @@
 use crate::flow::Frames;
+use crate::links::marked;
 use crate::orders::{Order, Reach};
 use crate::spread::together;
 use crate::{answers, clock};
@@ -15,6 +16,9 @@ pub struct Desk {
     pub(crate) drawer: Drawer,
     pub(crate) frames: Frames,
     pub(crate) first: Option<Edit>,
+    pub(crate) under: Vec<bool>,
+    pub(crate) starts: Vec<(usize, Vec<(f64, f64)>)>,
+    pub(crate) last: Option<Edit>,
     saved: u64,
 }
 
@@ -41,6 +45,9 @@ impl Desk {
             drawer,
             frames: Frames::default(),
             first: None,
+            under: Vec::new(),
+            starts: Vec::new(),
+            last: None,
             saved: 0,
         };
         desk.saved = desk.document()?.edit_generation();
@@ -70,9 +77,10 @@ impl Desk {
 
     pub(crate) fn apply(&mut self, edit: Edit) -> Result<(), String> {
         let edit = match self.first.clone() {
-            Some(first) => together(vec![first, edit]),
+            Some(first) => together(vec![first, marked(edit, &self.under)]),
             None => edit,
         };
+        self.last = Some(edit.clone());
         self.session
             .apply(self.doc, edit)
             .map_err(|error| answers::trouble(&error))
@@ -83,6 +91,9 @@ impl Desk {
         let before = self.document()?.edit_generation();
         let reach = order.reach();
         let edit = order.edit(self, payload.map(Arc::new))?;
+        if let Edit::EditTextBlock { page, .. } = &edit {
+            self.remember_starts(*page)?;
+        }
         self.written(edit)?;
         self.settled(before, reach)
     }

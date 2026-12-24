@@ -18,6 +18,7 @@ pdfcraft-engine.workspace = true
 pdfcraft-render.workspace = true
 pdfcraft-cos.workspace = true
 pdfcraft-fonts.workspace = true
+pdfcraft-ocr.workspace = true
 pdfcraft-content.workspace = true
 pdfcraft-model.workspace = true
 hayro-interpret.workspace = true

@@ -1,9 +1,10 @@
+use crate::carrier::Changes;
 use crate::desk::Desk;
-use pdfcraft_content::{Op, Pieces};
-use pdfcraft_cos::{DecodeBudget, Dict, Document, Object, SaveOptions, Stream, write_full};
+use crate::letters::{Letter, carried, letters, over};
+use crate::rules::rules;
+use pdfcraft_content::Op;
 use pdfcraft_engine::{Edit, RangeStyle, TextBlock, TextLine};
 use std::ops::Range;
-use std::sync::Arc;
 
 const SMALLER: f64 = 0.9;
 const LEAST: f64 = 0.05;
@@ -80,66 +81,14 @@ fn added(ops: &[Op], raised: &Raised) -> Option<[(usize, String); 2]> {
     ])
 }
 
-fn drawn(document: &Document, page: &Dict) -> Option<Pieces> {
-    let held = page.get(b"Contents")?;
-    let parts = DecodeBudget::page().decode_contents(document, held);
-    let parts: Result<Vec<Vec<u8>>, _> = parts.into_iter().collect();
-    Some(Pieces::join(&parts.ok()?))
-}
-
-fn has_layers(document: &Document, page: &Dict) -> bool {
-    let held = page
-        .get(b"Resources")
-        .and_then(|held| document.dict(held))
-        .and_then(|held| document.dict(held.get(b"Properties")?));
-    held.is_some_and(|held| held.iter().next().is_some())
-}
-
-fn alone(display: Arc<Vec<u8>>, page: usize, raised: &[Raised]) -> Option<Vec<u8>> {
-    let mut document = Document::open(display).ok()?;
-    if document.security().is_some() {
-        return None;
-    }
-    let held = pdfcraft_model::pages(&document).into_iter().nth(page)?;
-    if has_layers(&document, &held.dict) {
-        return None;
-    }
-    let pieces = drawn(&document, &held.dict)?;
-    let ops = pieces.parse().ops;
-    let mut places: Vec<(usize, String)> = raised
-        .iter()
-        .filter_map(|raised| added(&ops, raised))
-        .flatten()
-        .collect();
-    if places.is_empty() {
-        return None;
-    }
-    places.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
-    let mut data = pieces.data().to_vec();
-    for (at, text) in places {
-        data.splice(at..at, text.into_bytes());
-    }
-    let content = document.add(Object::Stream(Stream::flate(Dict::new(), &data)));
-    let mut sheet = held.dict;
-    sheet.set("Contents", Object::Ref(content));
-    sheet.remove(b"Annots");
-    sheet.remove(b"StructParents");
-    let mut root = Dict::new();
-    root.set("Type", Object::name("Pages"));
-    root.set("Count", Object::Int(1));
-    root.set("Kids", Object::Array(vec![Object::Ref(held.obj)]));
-    let root = document.add(Object::Dict(root));
-    sheet.set("Parent", Object::Ref(root));
-    document.set(held.obj, Object::Dict(sheet));
-    let mut catalog = Dict::new();
-    catalog.set("Type", Object::name("Catalog"));
-    catalog.set("Pages", Object::Ref(root));
-    let catalog = document.add(Object::Dict(catalog));
-    document.trailer_mut().set("Root", Object::Ref(catalog));
-    write_full(&document, &SaveOptions::default()).ok()
-}
-
 fn spaced(range: Range<usize>, wide: f64) -> RangeStyle {
+    RangeStyle {
+        char_spacing: Some(wide),
+        ..plain(range)
+    }
+}
+
+pub(crate) fn plain(range: Range<usize>) -> RangeStyle {
     RangeStyle {
         range,
         family: None,
@@ -147,7 +96,7 @@ fn spaced(range: Range<usize>, wide: f64) -> RangeStyle {
         size: None,
         color: None,
         underline: None,
-        char_spacing: Some(wide),
+        char_spacing: None,
         scale: None,
     }
 }
@@ -176,15 +125,25 @@ fn texts(document: &pdfcraft_engine::Document, page: usize) -> Vec<String> {
 }
 
 impl Desk {
-    fn raising(&self, page: usize, raised: &[Raised]) -> Result<Option<Edit>, String> {
-        let document = self.document()?;
-        let sheet = alone(document.display.clone(), page, raised);
-        Ok(sheet.map(|bytes| Edit::ReplacePages {
-            pages: vec![page],
-            name: "page.pdf".into(),
-            bytes: Arc::new(bytes),
-            src_pages: vec![0],
-        }))
+    fn raising(
+        &self,
+        page: usize,
+        raised: &[Raised],
+        rows: &[Letter],
+    ) -> Result<Option<(Edit, Vec<bool>)>, String> {
+        let mut under = vec![false; rows.len()];
+        let edit = self.redrawing(page, |ops| {
+            let placed = raised.iter().filter_map(|raised| added(ops, raised));
+            let mut places: Changes = placed.flatten().map(|(at, text)| (at..at, text)).collect();
+            for rule in rules(ops) {
+                if let Some(own) = over(&rule, rows) {
+                    under.iter_mut().zip(own).for_each(|(all, own)| *all |= own);
+                    places.push((rule.bytes, "\n".into()));
+                }
+            }
+            places
+        })?;
+        Ok(edit.map(|edit| (edit, under)))
     }
 
     pub(crate) fn nudged(
@@ -231,24 +190,32 @@ impl Desk {
         Ok(out)
     }
 
-    pub(crate) fn raise_first(&mut self, page: usize, block: usize) -> Result<bool, String> {
+    pub(crate) fn raise_first(
+        &mut self,
+        page: usize,
+        block: usize,
+        text: &str,
+    ) -> Result<bool, String> {
         let document = self.document()?;
         let blocks = document.text_blocks(page);
         let held = blocks.get(block).filter(|held| held.rotation.abs() < 0.5);
         let mut raised = held.map_or_else(Vec::new, |held| found(held, &document.text_lines(page)));
         let lowered = raised.iter().any(|raised| raised.up < 0.0);
         raised.retain(|raised| !raised.kept);
-        if raised.is_empty() {
-            return Ok(lowered);
-        }
-        let Some(edit) = self.raising(page, &raised)? else {
+        let rows = held.and_then(|held| letters(held, &document.text_lines(page)));
+        let before = held.map_or_else(String::new, |held| held.editor_text.clone());
+        let rows = rows.unwrap_or_default();
+        let Some((edit, under)) = self.raising(page, &raised, &rows)? else {
             return Ok(lowered);
         };
-        let before = texts(self.document()?, page);
+        let texts_before = texts(self.document()?, page);
         if self.apply(edit.clone()).is_ok() {
-            let same = texts(self.document()?, page) == before;
+            let same = texts(self.document()?, page) == texts_before;
             self.back()?;
-            self.first = same.then_some(edit);
+            if same {
+                self.first = Some(edit);
+                self.under = carried(&before, text, &under);
+            }
         }
         Ok(lowered)
     }
