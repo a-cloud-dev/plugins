@@ -30,7 +30,7 @@ mod zones;
 use acloud::{Error, Result, Timestamp};
 use chrono::{DateTime, NaiveDateTime};
 
-pub use answer::{Answer, answers};
+pub use answer::{Answer, answers, is_answer};
 pub use checks::check_zone;
 pub use feed::{Entry, merge, split};
 pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
@@ -78,10 +78,6 @@ pub fn view(data: &str, calendar: &str) -> Result<EventView> {
 
 pub fn short(address: &str) -> String {
     address::plain(address)
-}
-
-pub fn has_method(text: &str) -> bool {
-    tree::parse(text).is_ok_and(|root| root.get("METHOD").is_some())
 }
 
 pub fn is_mail(address: &str) -> bool {

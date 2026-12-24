@@ -46,17 +46,6 @@ impl World {
         self.app.run(|| dates::respond(text.to_owned(), answer))
     }
 
-    fn arrives(&mut self, from: &str, text: &str) {
-        let subject = "Garden plan";
-        let mail = |w: &mut Self| w.app.stand_ins().mail.receive(ANNA.0, from, subject, "");
-        let id = mail(self);
-        let name = ("invite.ics", "text/calendar");
-        self.app
-            .stand_ins()
-            .add_mail_attachment(ANNA.0, &id, name.0, name.1, text.as_bytes());
-        self.call(Method::Post, "/answers", &json!({}));
-    }
-
     fn mine(&mut self) -> Value {
         let all = self.events(MARCH, APRIL);
         assert_eq!(all.len(), 1);
@@ -173,7 +162,6 @@ fn a_stranger_cannot_change_an_event_by_its_uid() {
 #[test]
 fn what_the_organizer_changes_reaches_an_event_one_has_answered() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let text = file(&FIRST);
     w.arrives(CARA, &text);
     assert!(w.events(MARCH, APRIL).is_empty());
@@ -234,7 +222,6 @@ fn what_the_organizer_changes_reaches_an_event_one_has_answered() {
 #[test]
 fn one_date_of_a_series_is_called_off_and_the_rest_stays() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     w.respond(
         &file(&Ask {
             more: "RRULE:FREQ=DAILY;COUNT=4\r\n",
@@ -292,7 +279,6 @@ fn whoever_deletes_an_invitation_declines_it() {
 #[test]
 fn a_forged_mail_in_ones_own_name_changes_nothing() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let own = w.own();
     let held = file(&FIRST).replace(CARA, "anna@example.org");
     let import = format!("/calendars/{own}/import");

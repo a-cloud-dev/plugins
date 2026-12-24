@@ -1,5 +1,3 @@
-use acloud::blobs;
-
 use acloud::serde_json::{Value, json};
 
 use super::{World, fields};
@@ -17,34 +15,30 @@ pub struct Sent {
 
 impl World {
     pub fn sent(&mut self) -> Vec<Sent> {
-        self.app.stand_ins().mail.send_waiting();
+        let mut stand_ins = self.app.stand_ins();
+        stand_ins.mail.send_waiting();
+        let all = stand_ins.mail.sent();
+        let new = all.iter().skip(self.read_mails).map(|draft| {
+            let (bytes, _) = stand_ins.blob(&draft.attachments[0].blob).unwrap();
+            Sent {
+                to: draft
+                    .recipients
+                    .iter()
+                    .map(|one| one.address.clone())
+                    .collect(),
+                subject: draft.subject.clone(),
+                text: draft.text.clone(),
+                file: String::from_utf8_lossy(bytes).replace("\r\n ", ""),
+            }
+        });
+        let new: Vec<Sent> = new.collect();
+        self.read_mails += new.len();
+        new
+    }
+
+    pub fn arrives(&mut self, from: &str, text: &str) -> bool {
         self.app
-            .run(|| {
-                use acloud::mail::{self, Purpose, Query, Selection};
-                let place = mail::mailbox(Purpose::Sent)?.id;
-                let page = mail::threads(&Query::in_mailbox(&place), None, 100)?;
-                let mut ids: Vec<String> = page.items.into_iter().map(|one| one.message).collect();
-                ids.sort_by_key(|id| id.parse::<u64>().unwrap());
-                let mut all = Vec::new();
-                for message in mail::messages(&ids)? {
-                    let file = mail::attachment(&message.header.id, 0)?;
-                    let text = String::from_utf8(blobs::get(&file.id)?.bytes()?).unwrap();
-                    all.push(Sent {
-                        to: message
-                            .recipients
-                            .into_iter()
-                            .map(|one| one.address)
-                            .collect(),
-                        subject: message.header.subject,
-                        text: message.text,
-                        file: text.replace("\r\n ", ""),
-                    });
-                }
-                for id in ids {
-                    mail::remove(&Selection::message(id))?;
-                }
-                Ok(all)
-            })
+            .run(|| calendar::api::dates::arrived(text.to_owned(), from.to_owned()))
             .unwrap()
     }
 }

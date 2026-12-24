@@ -1,6 +1,6 @@
 {
-  "migration": 5,
-  "floor": 0,
+  "migration": 6,
+  "floor": 6,
   "tables": [
     {
       "name": "calendar",
@@ -283,24 +283,46 @@
       ]
     },
     {
-      "name": "mailbox",
+      "name": "invited",
       "columns": [
         {
           "name": "person",
           "type": "text",
           "nullable": false,
-          "unique": true,
+          "unique": false,
           "index": false,
           "references": null
         },
         {
-          "name": "token",
+          "name": "address",
           "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,
           "references": null
+        },
+        {
+          "name": "name",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
         }
+      ],
+      "unique": [
+        [
+          "person",
+          "address"
+        ]
       ]
     },
     {

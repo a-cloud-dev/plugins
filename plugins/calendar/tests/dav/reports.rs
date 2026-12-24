@@ -85,6 +85,7 @@ fn two_writers_and_a_reader_in_between_lose_no_change() {
             let session = world.app.session();
             thread::spawn(move || {
                 let mut other = World {
+                    read_mails: 0,
                     app: session.open().expect("a second session"),
                 };
                 for at in 0..EACH {

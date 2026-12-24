@@ -6,7 +6,7 @@ use crate::ical::Word;
 use crate::ical::{self, Letter, Mine};
 use crate::tables::Signer;
 use crate::words::Words;
-use crate::{proof, provider, schedule, store};
+use crate::{guests, proof, provider, schedule, store};
 
 const CALLED_BACK_FOR: u32 = 30;
 const DECLINED: &str = "DECLINED";
@@ -120,6 +120,9 @@ fn told(before: Option<&str>, after: Option<&str>) -> Result<Told> {
         .map(|mut letter| {
             if let Some((signer, guest)) = signer.as_ref().zip(letter.to.first()) {
                 letter.proof = Some(signer.proof(&letter.uid(), guest)?);
+            }
+            if letter.is_new {
+                guests::remember(&letter.guests())?;
             }
             Ok(posted(&letter, from.as_ref()))
         })

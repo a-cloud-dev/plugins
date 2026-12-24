@@ -33,19 +33,6 @@ fn invitation(method: &str, sequence: u8, title: &str, proof: &str) -> String {
 }
 
 impl World {
-    fn gets(&mut self, from: &str, file: &str) {
-        let mail = |w: &mut Self| w.app.stand_ins().mail.receive(ANNA.0, from, "Plan", "");
-        let id = mail(self);
-        self.app.stand_ins().add_mail_attachment(
-            ANNA.0,
-            &id,
-            "invite.ics",
-            "text/calendar",
-            file.as_bytes(),
-        );
-        self.call(Method::Post, "/answers", &json!({}));
-    }
-
     fn only(&mut self) -> Value {
         self.events(MARCH, APRIL)[0].clone()
     }
@@ -94,7 +81,6 @@ fn every_guest_gets_a_secret_of_their_own_that_stays_and_is_shown_nowhere() {
 #[test]
 fn an_answer_from_the_address_of_a_server_counts_with_the_secret_of_that_guest() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let own = w.own();
     let wanted = with_guests(&mut w, "Planning", &[CARA, DAN]);
     let uid = w.create(&own, wanted, json!([]))["uid"].clone();
@@ -103,20 +89,19 @@ fn an_answer_from_the_address_of_a_server_counts_with_the_secret_of_that_guest()
     let said = |w: &mut World| w.only()["participants"][CARA]["participationStatus"].clone();
 
     for wrong in ["", "00", &of(DAN), &of(CARA)[1..]] {
-        w.gets(SERVER, &answer(&uid, CARA, "DECLINED", wrong));
+        w.arrives(SERVER, &answer(&uid, CARA, "DECLINED", wrong));
         assert_eq!(said(&mut w), "needs-action", "{wrong}");
     }
 
-    w.gets(SERVER, &answer(&uid, CARA, "ACCEPTED", &of(CARA)));
+    w.arrives(SERVER, &answer(&uid, CARA, "ACCEPTED", &of(CARA)));
     assert_eq!(said(&mut w), "accepted");
-    w.gets(CARA, &answer(&uid, CARA, "TENTATIVE", ""));
+    w.arrives(CARA, &answer(&uid, CARA, "TENTATIVE", ""));
     assert_eq!(said(&mut w), "tentative");
 }
 
 #[test]
 fn a_change_from_a_server_needs_the_first_secret_and_the_first_sender() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let first = invitation("REQUEST", 0, "Garden", "first-secret");
     let said = w
         .app
@@ -126,10 +111,10 @@ fn a_change_from_a_server_needs_the_first_secret_and_the_first_sender() {
     assert!(!w.exported().contains("first-secret"));
 
     let changed = |title: &str, proof: &str| invitation("REQUEST", 1, title, proof);
-    w.gets("eve@outside.example", &changed("Eve", "first-secret"));
-    w.gets(SERVER, &changed("Wrong", "other-secret"));
-    w.gets(SERVER, &changed("None", ""));
-    w.gets(
+    w.arrives("eve@outside.example", &changed("Eve", "first-secret"));
+    w.arrives(SERVER, &changed("Wrong", "other-secret"));
+    w.arrives(SERVER, &changed("None", ""));
+    w.arrives(
         "eve@outside.example",
         &invitation("CANCEL", 2, "Garden", "first-secret"),
     );
@@ -139,22 +124,21 @@ fn a_change_from_a_server_needs_the_first_secret_and_the_first_sender() {
         (&json!("Garden"), &json!("confirmed"))
     );
 
-    w.gets(SERVER, &changed("Shed", "first-secret"));
+    w.arrives(SERVER, &changed("Shed", "first-secret"));
     assert_eq!(w.only()["title"], "Shed");
-    w.gets(SERVER, &invitation("CANCEL", 2, "Shed", "first-secret"));
+    w.arrives(SERVER, &invitation("CANCEL", 2, "Shed", "first-secret"));
     assert_eq!(w.only()["status"], "cancelled");
 }
 
 #[test]
 fn an_answer_without_a_known_sender_trusts_no_server_later() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let first = invitation("REQUEST", 0, "Garden", "first-secret");
     w.app.run(|| dates::respond(first, Reply::Yes)).unwrap();
 
-    w.gets(SERVER, &invitation("CANCEL", 1, "Garden", "first-secret"));
+    w.arrives(SERVER, &invitation("CANCEL", 1, "Garden", "first-secret"));
     assert_eq!(w.only()["status"], "confirmed");
 
-    w.gets(CARA, &invitation("CANCEL", 2, "Garden", ""));
+    w.arrives(CARA, &invitation("CANCEL", 2, "Garden", ""));
     assert_eq!(w.only()["status"], "cancelled");
 }

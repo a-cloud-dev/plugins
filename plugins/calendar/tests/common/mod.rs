@@ -16,6 +16,7 @@ pub const MIA: (&str, &str) = ("mia", "Mia Lund");
 
 pub struct World {
     pub app: TestApp,
+    pub read_mails: usize,
 }
 
 pub fn fields(title: &str, start: &str) -> Value {
@@ -39,7 +40,7 @@ impl World {
             app.stand_ins().add_person(id, name);
         }
         app.sign_in(ANNA.0, ANNA.1);
-        Self { app }
+        Self { app, read_mails: 0 }
     }
 
     pub fn act(&mut self, who: (&str, &str)) {

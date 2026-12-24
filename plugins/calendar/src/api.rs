@@ -1,4 +1,4 @@
-#[acloud::export(version = "1.3.0")]
+#[acloud::export(version = "1.4.0")]
 pub mod dates {
     use acloud::prelude::*;
 
@@ -118,6 +118,10 @@ pub mod dates {
 
     pub fn respond(text: String, answer: Reply) -> Result<()> {
         dates::invited::respond(&text, None, &answer)
+    }
+
+    pub fn arrived(text: String, sender: String) -> Result<bool> {
+        crate::answers::arrived(&text, &sender)
     }
 
     pub fn respond_to(text: String, sender: String, answer: Reply) -> Result<()> {

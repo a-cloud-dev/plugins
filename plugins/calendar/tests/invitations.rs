@@ -1,6 +1,5 @@
 use crate::common::*;
 use acloud::Subject;
-use acloud::events::platform;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
@@ -17,20 +16,6 @@ fn meeting(w: &mut World, guests: &[&str], rules: Value) -> Value {
 }
 
 impl World {
-    fn replies(&mut self, from: &str, file: &str) {
-        let subject = "Accepted: Planning";
-        let mail = |w: &mut Self| w.app.stand_ins().mail.receive(ANNA.0, from, subject, "Yes");
-        let id = mail(self);
-        self.app.stand_ins().add_mail_attachment(
-            ANNA.0,
-            &id,
-            "invite.ics",
-            "text/calendar",
-            file.as_bytes(),
-        );
-        self.call(Method::Post, "/answers", &json!({}));
-    }
-
     fn status_of(&mut self, guest: &str) -> Value {
         self.events(MARCH, APRIL)[0]["participants"][guest]["participationStatus"].clone()
     }
@@ -159,11 +144,10 @@ fn an_answer_by_mail_is_entered_without_another_mail() {
     let mut w = World::new();
     let made = meeting(&mut w, &[CARA], json!([]));
     w.sent();
-    w.call(Method::Post, "/answers", &json!({}));
 
-    w.replies(CARA, &reply(&made, CARA, "ACCEPTED", START));
+    w.arrives(CARA, &reply(&made, CARA, "ACCEPTED", START));
     assert_eq!(w.status_of(CARA), "accepted");
-    w.replies(CARA, &reply(&made, CARA, "DECLINED", START));
+    w.arrives(CARA, &reply(&made, CARA, "DECLINED", START));
     assert_eq!(w.status_of(CARA), "declined");
     assert!(w.sent().is_empty());
 }
@@ -172,14 +156,13 @@ fn an_answer_by_mail_is_entered_without_another_mail() {
 fn an_answer_counts_only_from_the_guest_and_only_for_the_time_it_was_given_for() {
     let mut w = World::new();
     let made = meeting(&mut w, &[CARA], json!([]));
-    w.call(Method::Post, "/answers", &json!({}));
 
-    w.replies(DAN, &reply(&made, CARA, "ACCEPTED", START));
-    w.replies(DAN, &reply(&made, DAN, "ACCEPTED", START));
+    w.arrives(DAN, &reply(&made, CARA, "ACCEPTED", START));
+    w.arrives(DAN, &reply(&made, DAN, "ACCEPTED", START));
     let other = "DTSTART:20270302T100000Z\r\n";
-    w.replies(CARA, &reply(&made, CARA, "ACCEPTED", other));
+    w.arrives(CARA, &reply(&made, CARA, "ACCEPTED", other));
     let request = reply(&made, CARA, "ACCEPTED", START).replace("REPLY", "REQUEST");
-    w.replies(CARA, &request);
+    w.arrives(CARA, &request);
 
     assert_eq!(w.status_of(CARA), "needs-action");
     let people = w.events(MARCH, APRIL)[0]["participants"].clone();
@@ -190,12 +173,11 @@ fn an_answer_counts_only_from_the_guest_and_only_for_the_time_it_was_given_for()
 fn a_guest_answers_for_one_date_of_a_series() {
     let mut w = World::new();
     let made = meeting(&mut w, &[CARA], daily(3));
-    w.call(Method::Post, "/answers", &json!({}));
 
     let second = "RECURRENCE-ID:20270303T080000Z\r\nDTSTART:20270303T080000Z\r\n";
-    w.replies(CARA, &reply(&made, CARA, "DECLINED", second));
+    w.arrives(CARA, &reply(&made, CARA, "DECLINED", second));
     let never = "RECURRENCE-ID:20270320T080000Z\r\nDTSTART:20270320T080000Z\r\n";
-    w.replies(CARA, &reply(&made, CARA, "DECLINED", never));
+    w.arrives(CARA, &reply(&made, CARA, "DECLINED", never));
 
     let series = w.events(MARCH, APRIL)[0].clone();
     assert_eq!(
@@ -253,53 +235,91 @@ fn whoever_is_not_the_organizer_sends_nothing_and_is_told_so() {
 }
 
 #[test]
-fn guests_are_offered_from_here_from_mail_and_as_written() {
+fn an_open_page_hears_of_an_answer_by_mail() {
     let mut w = World::new();
-    meeting(&mut w, &[CARA], json!([]));
+    let own = w.own();
+    let made = meeting(&mut w, &[CARA], json!([]));
     w.sent();
+    w.app.stand_ins().changes.clear();
 
-    let here = w.read("/guests?q=ben");
-    assert_eq!(
-        (&here[0]["kind"], &here[0]["id"]),
-        (&json!("user"), &json!(BEN.0))
-    );
-    let written = w.read(&format!("/guests?q={DAN}"));
-    assert_eq!(
-        (&written[0]["kind"], &written[0]["address"]),
-        (&json!("mail"), &json!(DAN))
-    );
-    assert!(w.read("/guests?q=dan@").as_array().unwrap().is_empty());
-    assert_eq!(w.page("/")["me"]["mail"], "anna@example.org");
+    let is_entered = w.arrives(CARA, &reply(&made, CARA, "ACCEPTED", ""));
+
+    let about = Subject::new("calendar", own);
+    assert!(is_entered && w.app.stand_ins().changes.contains(&about));
+    assert!(!w.arrives(CARA, "BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n"));
+    assert!(!w.arrives(CARA, "no calendar at all"));
+}
+
+fn proposal(made: &Value, more: &str) -> String {
+    format!(
+        "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:COUNTER\r\nBEGIN:VEVENT\r\nUID:{}\r\nSEQUENCE:0\r\nDTSTART:20270304T150000Z\r\nDTEND:20270304T160000Z\r\nCOMMENT:Thursday?\r\nORGANIZER:mailto:anna@example.org\r\n{more}ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:{CARA}\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        made["uid"].as_str().unwrap()
+    )
 }
 
 #[test]
-fn an_open_page_hears_of_new_mail() {
+fn another_time_from_another_program_stands_at_whoever_sent_it() {
     let mut w = World::new();
-    let about = Subject::new("mailbox", ANNA.0);
-    let Answer::Page(screen) = w.visit(Method::Get, "/", &json!({})) else {
-        panic!("no page");
-    };
-    assert!(screen.watch.iter().any(|watch| watch.about == about));
+    let made = meeting(&mut w, &[CARA, DAN], json!([]));
+    w.sent();
+    let both = format!("ATTENDEE;PARTSTAT=ACCEPTED:mailto:{DAN}\r\n");
+    let guest = |w: &mut World, who: &str| w.events(MARCH, APRIL)[0]["participants"][who].clone();
 
-    w.app
-        .deliver(platform::MAIL_CHANGED, ANNA.0.to_owned())
-        .unwrap();
+    assert!(!w.arrives("eve@outside.example", &proposal(&made, &both)));
+    assert!(w.arrives(CARA, &proposal(&made, &both)));
 
-    assert_eq!(w.app.stand_ins().changes, [about]);
+    let cara = guest(&mut w, CARA);
+    assert_eq!(
+        (
+            &cara["participationStatus"],
+            &cara["note"],
+            &cara["proposed"]
+        ),
+        (
+            &json!("tentative"),
+            &json!("Thursday?"),
+            &json!({"start": 1_804_172_400, "end": 1_804_176_000})
+        )
+    );
+    assert_eq!(guest(&mut w, DAN)["participationStatus"], "needs-action");
+    assert_eq!(w.events(MARCH, APRIL)[0]["start"], "2027-03-02T09:00:00");
+}
+
+#[test]
+fn whoever_has_no_mail_app_enters_an_answer_by_its_file() {
+    let mut w = World::new();
+    let own = w.own();
+    let made = meeting(&mut w, &[CARA], json!([]));
+    w.sent();
+    let import = format!("/calendars/{own}/import");
+    let take = |w: &mut World, text: String| w.call(Method::Post, &import, &json!({"text": text}));
+
+    let done = take(&mut w, reply(&made, CARA, "ACCEPTED", ""));
+    assert_eq!((&done["added"], &done["updated"]), (&json!(0), &json!(1)));
+    let event = w.events(MARCH, APRIL)[0].clone();
+    assert_eq!(event["title"], "Planning");
+    assert_eq!(
+        event["participants"][CARA]["participationStatus"],
+        "accepted"
+    );
+
+    let other = json!({"uid": "unknown"});
+    let done = take(&mut w, reply(&other, CARA, "ACCEPTED", ""));
+    assert_eq!((&done["updated"], &done["skipped"]), (&json!(0), &json!(1)));
+    assert_eq!(w.events(MARCH, APRIL).len(), 1);
 }
 
 #[test]
 fn a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let made = meeting(&mut w, &[CARA, DAN], json!([]));
     w.sent();
     let note = |text: &str| reply(&made, CARA, "ACCEPTED", &format!("COMMENT:{text}\r\n"));
 
-    w.replies(CARA, &note("Ten minutes\\, late"));
+    w.arrives(CARA, &note("Ten minutes\\, late"));
     let seen = |w: &mut World| w.events(MARCH, APRIL)[0]["participants"][CARA]["note"].clone();
     assert_eq!(seen(&mut w), "Ten minutes, late");
-    w.replies(CARA, &note("On time"));
+    w.arrives(CARA, &note("On time"));
     assert_eq!(seen(&mut w), "On time");
 
     let event = w.events(MARCH, APRIL)[0].clone();
@@ -312,7 +332,6 @@ fn a_note_of_a_guest_is_seen_by_the_organizer_and_by_no_other_guest() {
 #[test]
 fn another_time_of_a_guest_outside_stands_at_the_guest() {
     let mut w = World::new();
-    w.call(Method::Post, "/answers", &json!({}));
     let made = meeting(&mut w, &[CARA, DAN], json!([]));
     w.sent();
     let said = reply(&made, CARA, "TENTATIVE", "").replace(
@@ -320,7 +339,7 @@ fn another_time_of_a_guest_outside_stands_at_the_guest() {
         "PARTSTAT=TENTATIVE;X-ACLOUD-PROPOSED=20270304T150000Z/20270304T160000Z",
     );
 
-    w.replies(CARA, &said);
+    w.arrives(CARA, &said);
 
     let guest = w.events(MARCH, APRIL)[0]["participants"][CARA].clone();
     assert_eq!(

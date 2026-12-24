@@ -3,13 +3,20 @@ use acloud::{Result, Timestamp};
 use super::address::{key_of, plain};
 use super::letter::PROOF;
 use super::model::{EventPatch, Participant, ParticipationStatus, Scope};
-use super::read::{events, exdate_keys, key_of as date_key, master, participants, start_of};
+use super::read::{
+    duration_seconds, events, exdate_keys, key_of as date_key, master, participants, start_of,
+};
 use super::scope::{self, Edit};
 use super::series::{matching_key, occurrences_before};
 use super::time::When;
 use super::tree::{Node, Prop, parse};
-use super::{clock, finish, note::Word};
+use super::{
+    clock, finish,
+    note::{Proposed, Word},
+};
 
+const LARGEST: usize = 256 * 1024;
+const MOST_ANSWERS: usize = 200;
 const ANSWERS: [(&str, ParticipationStatus); 3] = [
     ("ACCEPTED", ParticipationStatus::Accepted),
     ("TENTATIVE", ParticipationStatus::Tentative),
@@ -38,7 +45,7 @@ fn answer(node: &Node) -> Option<Answer> {
     let (_, status) = ANSWERS.into_iter().find(|(name, _)| *name == said)?;
     Some(Answer {
         uid: node.text("UID")?.trim().to_owned(),
-        guest: key_of(&guest.value).filter(|key| key.starts_with("mailto:"))?,
+        guest: mail_of(guest)?,
         date: when(node, "RECURRENCE-ID"),
         proof: node.text(PROOF),
         start: when(node, "DTSTART"),
@@ -48,17 +55,73 @@ fn answer(node: &Node) -> Option<Answer> {
     })
 }
 
-pub fn answers(text: &str) -> Vec<Answer> {
+fn mail_of(guest: &Prop) -> Option<String> {
+    key_of(&guest.value).filter(|key| key.starts_with("mailto:"))
+}
+
+fn counter(node: &Node, sender: Option<&str>) -> Option<Answer> {
+    let guests: Vec<&Prop> = node.all("ATTENDEE").collect();
+    let guest = match (sender, guests.as_slice()) {
+        (Some(sender), all) => all
+            .iter()
+            .find(|prop| plain(&prop.value).eq_ignore_ascii_case(sender.trim()))?,
+        (None, [only]) => only,
+        _ => return None,
+    };
+    let start = when(node, "DTSTART").filter(|start| !start.is_date())?;
+    let end = start.instant() + duration_seconds(node, &start);
+    let proposed = Proposed {
+        start: start.instant(),
+        end,
+    };
+    let is_off = guest.param("PARTSTAT") == Some("DECLINED");
+    let word = Word::new(&node.text("COMMENT").unwrap_or_default(), Some(proposed));
+    word.proposed?;
+    Some(Answer {
+        uid: node.text("UID")?.trim().to_owned(),
+        guest: mail_of(guest)?,
+        date: when(node, "RECURRENCE-ID"),
+        proof: None,
+        start: None,
+        sequence: scope::sequence(node),
+        status: if is_off {
+            ParticipationStatus::Declined
+        } else {
+            ParticipationStatus::Tentative
+        },
+        word,
+    })
+}
+
+fn is_of(root: &Node, method: &str) -> bool {
+    root.get("METHOD")
+        .is_some_and(|prop| prop.value.trim().eq_ignore_ascii_case(method))
+}
+
+pub fn is_answer(text: &str) -> bool {
+    parse(text).is_ok_and(|root| is_of(&root, "REPLY") || is_of(&root, "COUNTER"))
+}
+
+pub fn answers(text: &str, sender: Option<&str>) -> Vec<Answer> {
     let Ok(root) = parse(text) else {
         return Vec::new();
     };
-    let is_reply = root
-        .get("METHOD")
-        .is_some_and(|prop| prop.value.trim().eq_ignore_ascii_case("REPLY"));
-    if !is_reply {
+    if text.len() > LARGEST {
         return Vec::new();
     }
-    events(&root).filter_map(answer).collect()
+    if is_of(&root, "COUNTER") {
+        return events(&root)
+            .filter_map(|node| counter(node, sender))
+            .take(MOST_ANSWERS)
+            .collect();
+    }
+    if !is_of(&root, "REPLY") {
+        return Vec::new();
+    }
+    events(&root)
+        .filter_map(answer)
+        .take(MOST_ANSWERS)
+        .collect()
 }
 
 fn takes_place(head: &Node, date: &When) -> Result<bool> {

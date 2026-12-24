@@ -22,11 +22,13 @@ pub struct Undo {
 }
 
 #[derive(Table)]
-pub struct Mailbox {
+#[table(unique(person, address))]
+pub struct Invited {
     pub id: Id,
-    #[unique]
     pub person: String,
-    pub token: String,
+    pub address: String,
+    pub name: String,
+    pub at: i64,
 }
 
 #[derive(Table)]

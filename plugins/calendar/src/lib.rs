@@ -6,6 +6,7 @@ mod calendars;
 pub mod dates;
 mod dav;
 mod events;
+mod guests;
 mod ical;
 mod invitations;
 mod people;

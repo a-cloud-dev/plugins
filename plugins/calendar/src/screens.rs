@@ -15,7 +15,6 @@ pub struct Calendar {
     pub asked: Asked,
     pub exported: bool,
     pub seen: i64,
-    pub mailed: i64,
 }
 
 #[acloud::data]
@@ -59,7 +58,6 @@ fn calendar(asked: &Asked) -> Result<Calendar> {
         asked: asked.clone(),
         exported: false,
         seen: Timestamp::now().unix_micros(),
-        mailed: Timestamp::now().unix_micros(),
     })
 }
 
@@ -78,7 +76,6 @@ mod pages {
     use acloud::prelude::*;
 
     use super::{Asked, BusyAsked, Shown, UndoAsked, Words};
-    use crate::answers;
     use crate::calendars::{self, Wanted};
     use crate::events::days::{self, Asked as DaysAsked};
     use crate::events::edit::{self, Create, Delete, Reply, Update};
@@ -99,7 +96,6 @@ mod pages {
             .calendars
             .iter()
             .map(|found| Subject::new("calendar", &found.id));
-        let start = start.watch(answers::mailbox_of(&acloud::me()?.id), &["mailed"]);
         let lists = sharing::lists_of(&acloud::me()?.id);
         Ok(lists
             .into_iter()
@@ -225,12 +221,6 @@ mod pages {
     #[get("/guests", read_only)]
     fn find_guests(words: Query<Words>) -> Result<Answer> {
         data(&people::guests(&words.q)?)
-    }
-
-    #[post("/answers")]
-    fn read_answers() -> Result<Answer> {
-        answers::read()?;
-        Ok(done())
     }
 
     #[get("/busy", read_only)]

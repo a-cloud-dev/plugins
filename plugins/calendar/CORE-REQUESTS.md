@@ -1,6 +1,6 @@
 # What Calendar needs from the core
 
-Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 871c1bf and a.cloud 873c51e5, by reading the source unless a line says otherwise.
+Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK 4413667 and a.cloud 805397b1, by reading the source unless a line says otherwise.
 
 Calendars and scheduling live in this app since they left the core. What the storage still needs from the platform stands at the end of [MOVE.md](MOVE.md).
 
@@ -40,12 +40,11 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 
 ## Invitations, answers, reminders and shared calendars through the general parts
 
-The storage is part of the app now, so what stood here about it is ours to do. Read in SDK 871c1bf.
+The storage is part of the app now, so what stood here about it is ours to do. Read in SDK 4413667.
 
 | Part | There today | Missing |
 | --- | --- | --- |
 | Invitations | People of this a.cloud: a copy in the calendar of the guest can be written by the storage itself, with a notice. `mail::Draft` sends text and attachments. | Mail to guests from outside is built (`src/invitations.rs`) with an attachment `text/calendar; method=REQUEST`. Missing: a part of that kind beside the text (`multipart/alternative`), which is what other programs surely show with Yes and No; and the mail address of a person (`directory::Party` has none) |
-| Answers | People of this a.cloud: the storage writes the answer to the event of the organizer. | Answers by mail are read while the calendar is open (`src/answers.rs`). In the background nothing may read them, so an answer waits until the organizer opens the calendar |
 | Shared calendars | `sharing::Resource` with people, groups and everyone, `accessible`, `who_may` | "busy" as a right that shows only times is an action like any other, nothing is missing; `who_may` needs the caller to have a right, so a job cannot ask who sees a calendar |
 
 ## Data

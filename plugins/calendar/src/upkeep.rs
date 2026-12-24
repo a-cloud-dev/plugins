@@ -12,12 +12,8 @@ mod heard {
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
         crate::proof::forget(&person)?;
+        crate::guests::forget(&person)?;
         crate::store::forget_person(&person)
-    }
-
-    #[on(platform::MAIL_CHANGED)]
-    fn mail_changed(person: String) -> Result<()> {
-        crate::answers::arrived(&person)
     }
 }
 

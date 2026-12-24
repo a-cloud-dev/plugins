@@ -158,21 +158,21 @@ pub fn respond(text: &str, sender: Option<&str>, answer: &Reply) -> Result<()> {
     }
 }
 
-pub fn follow(text: &str, sender: &str) -> Result<()> {
+pub fn follow(text: &str, sender: &str) -> Result<bool> {
     let Some(wanted) = ical::incoming(text) else {
-        return Ok(());
+        return Ok(false);
     };
     let is_organizer = wanted.organizer.eq_ignore_ascii_case(sender.trim());
     if !is_organizer && !proof::is_trusted(&wanted.uid, wanted.proof.as_deref(), sender)? {
-        return Ok(());
+        return Ok(false);
     }
     let own = Own::load()?;
     let mine = own.mine();
     let Some(object) = own_copy(&wanted, held(&wanted)?, &mine)? else {
-        return Ok(());
+        return Ok(false);
     };
     if wanted.age(&object.data)? != Age::New {
-        return Ok(());
+        return Ok(false);
     }
     let next = match wanted.method {
         Method::Cancel => wanted.called_off(&object.data, Timestamp::now())?,
@@ -183,7 +183,8 @@ pub fn follow(text: &str, sender: &str) -> Result<()> {
         }
     };
     if next == object.data {
-        return Ok(());
+        return Ok(false);
     }
-    Batch::new().quietly().replace(&object, next).apply()
+    Batch::new().quietly().replace(&object, next).apply()?;
+    Ok(true)
 }

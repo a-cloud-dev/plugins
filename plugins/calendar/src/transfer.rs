@@ -4,6 +4,7 @@ use acloud::Timestamp;
 use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 
+use crate::answers;
 use crate::archive::{self, File};
 use crate::calendars;
 use crate::ical;
@@ -36,6 +37,14 @@ fn plus(sum: &Imported, done: &Imported) -> Imported {
 pub fn import(calendar: &str, text: &str) -> Result<Imported> {
     if !calendars::one(calendar)?.role.can_write() {
         return Err(Error::denied());
+    }
+    if ical::is_answer(text) {
+        let updated = answers::by_hand(text)?;
+        return Ok(Imported {
+            updated,
+            skipped: usize::from(updated == 0),
+            ..Imported::default()
+        });
     }
     let split = ical::split(text)?;
     let start = Imported {

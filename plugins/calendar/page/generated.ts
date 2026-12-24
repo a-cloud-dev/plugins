@@ -4,8 +4,8 @@ export type Event = { id: number; calendar: number; name: string; uid: string; k
 export type NewEvent = { calendar: number; name: string; uid: string; kind: string; class: string; title: string; starts: number; ends: number; repeats?: boolean; floats?: boolean; size: number; seq: number; changed: number; rings: number; data: string }
 export type Gone = { id: number; calendar: number; name: string; seq: number; at: number }
 export type NewGone = { calendar: number; name: string; seq: number; at: number }
-export type Mailbox = { id: number; person: string; token: string }
-export type NewMailbox = { person: string; token: string }
+export type Invited = { id: number; person: string; address: string; name: string; at: number }
+export type NewInvited = { person: string; address: string; name: string; at: number }
 export type Message = { id: number; person: string; name: string; method: string; uid: string; data: string; at: number }
 export type NewMessage = { person: string; name: string; method: string; uid: string; data: string; at: number }
 export type Preference = { id: number; person: string; settings: unknown; hidden: unknown }
@@ -18,7 +18,7 @@ export type Undo = { id: number; person: string; steps: unknown; mails: unknown 
 export type NewUndo = { person: string; steps: unknown; mails: unknown }
 
 export type GetPath = '/' | '/busy' | '/calendars' | `/calendars/${string}/export` | `/calendars/${string}/shares` | '/days' | '/events' | '/export' | '/guests' | '/people' | '/search'
-export type PostPath = '/answers' | '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/undo'
+export type PostPath = '/calendars' | `/calendars/${string}/import` | `/calendars/${string}/leave` | '/events' | '/events/answer' | '/events/delete' | '/events/undo'
 export type PutPath = `/calendars/${string}` | `/calendars/${string}/shares` | `/calendars/${string}/shown` | '/events' | '/settings'
 export type DeletePath = `/calendars/${string}` | `/calendars/${string}/shares/${string}`
 

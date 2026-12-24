@@ -270,6 +270,16 @@ impl Letter {
         self.to.iter().map(|key| plain(key)).collect()
     }
 
+    pub fn guests(&self) -> Vec<(String, String)> {
+        let named = |key: &String| {
+            let events = self.events.iter().flat_map(|event| event.all("ATTENDEE"));
+            let mut own = events.filter(|prop| key_of(&prop.value).as_ref() == Some(key));
+            let name = own.find_map(|prop| prop.param("CN"));
+            (plain(key), name.unwrap_or_default().to_owned())
+        };
+        self.to.iter().map(named).collect()
+    }
+
     pub fn uid(&self) -> String {
         let uid = self.events.first().and_then(|event| event.text("UID"));
         uid.unwrap_or_default()

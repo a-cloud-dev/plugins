@@ -1,8 +1,8 @@
 use acloud::Timestamp;
 use acloud::directory::{self, Party, PartyKind};
-use acloud::mail;
 use acloud::prelude::*;
 
+use crate::guests::invited_before;
 use crate::invitations;
 use crate::provider::{self, Taken};
 
@@ -107,11 +107,8 @@ pub fn guests(text: &str) -> Result<Vec<PartyView>> {
     found.retain(|party| party.kind == "user");
     let typed = text.trim();
     let written = crate::ical::is_mail(typed).then(|| by_mail(typed.to_owned(), String::new()));
-    let known = mail::recent_people(typed, FOUND).unwrap_or_default();
-    let known = known
-        .into_iter()
-        .filter(|one| crate::ical::is_mail(&one.address))
-        .map(|one| by_mail(one.address, one.name));
+    let known = invited_before(typed)?.into_iter();
+    let known = known.map(|(address, name)| by_mail(address, name));
     for one in known.chain(written) {
         if !found.iter().any(|other| other.id == one.id) {
             found.push(one);
