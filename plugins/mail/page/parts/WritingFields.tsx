@@ -10,11 +10,13 @@ function Files({ files, onDrop }: { files: Kept[]; onDrop: (file: Kept) => void 
   const t = useT()
   if (files.length === 0) return null
   return (
-    <List label={t('attachments')}>
-      {files.map((file) => (
-        <ListItem key={`${file.message}-${file.index}`} title={file.name} description={size(t, file.size)} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attachments') }]} actions={[{ id: 'drop', icon: 'close', label: t('file.drop') }]} onAction={() => onDrop(file)} />
-      ))}
-    </List>
+    <Stack>
+      <List label={t('attachments')}>
+        {files.map((file) => (
+          <ListItem key={`${file.message}-${file.index}`} title={file.name} description={size(t, file.size)} leading={[{ kind: 'icon', icon: 'paperclip', label: t('attachments') }]} actions={[{ id: 'drop', icon: 'close', label: t('file.drop') }]} onAction={() => onDrop(file)} />
+        ))}
+      </List>
+    </Stack>
   )
 }
 

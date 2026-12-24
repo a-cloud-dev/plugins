@@ -50,6 +50,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **The one search field:** `search` of a page, announced; Mail gives up its own field then.
 - **The text fills the window:** `RichText` in a `DockWindow` is 96 px high at least and never grows into the free room. Wished: `fill`, or by itself where it stands in a `DockWindow`.
 - **The foot of a window** takes `Button`s only. Send now stands in one line with later, files, more and the bin, so it scrolls with a long text. Wished: a `Row` at the end of a `DockWindow` stays at its foot, whatever is in it. Until then a long text pushes "Send" out of sight; `Ctrl+Enter` sends from anywhere.
+- **A `List` in a `DockWindow` is cut off** when the window is full: its children stand in a `contents` element, so `[&>*]:shrink-0` never reaches them and a list of one file shrank from 52 to 31 px. Mail puts a `Stack` around it.
 - **Writing on a phone:** `NavAction` becomes a plus sign in the bar, which nobody reads as "write a mail". Wished: a round button at the lower right with the icon of the `NavAction`, above the bottom bar.
 - **Somebody without an address:** Mail says so and where an administrator gives one. Wished: `me()` says whether the person administers this a.cloud, and a button may lead to `/admin/mail`; both are not possible today, so everybody reads the same words.
 - **The same mail twice:** `Header` has no `message_id`. Mail finds the sent and the received copy of a mail to oneself by sender, subject, first words and time. Wished: `message_id` in `Header`.
@@ -57,7 +58,7 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 ## 2. The text of a mail
 
 - **Lost on the way:** `Draft::document` drops the font, the size and `code`, which `RichText` offers. A person sees them while writing, the receiver does not.
-- **The line above a quote** is always `Name <address>, 2026-12-23 10:00 UTC:`. Wished: the language and the zone of the person ("On Tue, 23 Dec at 11:00, Lena Park wrote:").
+- **The line above a quote** is always `Name <address>, 2026-12-23 10:00 UTC:`. Wished: the language and the zone of the person ("On Tue, 23 Dec at 11:00, Lena Park wrote:"). `MailBody` folds the quote but leaves this line standing above "Show quoted text"; it belongs into the fold.
 
 ## 5. Rules of the mail server
 
