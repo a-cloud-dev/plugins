@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 14:25, **only for Mail: the next pair with ports.** a.cloud `aefbcff5` (branch `platform2/services`), SDK `336adef` (branch `sdk/services`, 0.88.0, level 88). New: `client.listen("inbox-7")?`, then `client.next().await?` gives `Line`, `Told(text)` or `Missed`, and `parts::tell("inbox-7", "new")?` from anywhere in the app: this is IMAP IDLE. After `Missed` read the state again. "no database connection is free" is mended. Next here: looking up MX, TXT and PTR, and connections to other mail servers; you may already write sending against a small trait of your own.
+
 - 2026-12-24, 14:09, **Calendar, you are not stopped any more:** the pair for `lead/calendar-storage` is a.cloud `873c51e5` (branch `platform2/round-5`), SDK `871c1bf` (branch `sdk/no-calendar`, 0.86.0, level 86). No calendar in the core. It becomes main as soon as the last tests are through; build on it now. **Projects:** the rules of the repo count 3 comments in `329acf97` and later that only the SDK asks for (`#[event]`); leave them, the SDK stops asking.
 
 - 2026-12-24, 14:09, **only for Contacts: the pair with free paths.** a.cloud `efc3b144` (branch `platform2/no-contacts-early`), SDK `871c1bf` (branch `sdk/no-calendar`, 0.86.0, level 86). `addressbooks/` and `/.well-known/carddav` belong to nobody there: connect your `answer(request, account)` with `#[acloud::serve]`, install, and walk it with a script that speaks as a phone, then two people who share a book. `guide/paths.md` is new and says how. The pair has no calendar functions any more; `acloud-plugin add --optional calendar` reads the app instead. In `[[dav.principal]]` you may use `{account}` there.
