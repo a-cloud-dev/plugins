@@ -46,6 +46,11 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 18:43, **Mail: the way out is there**, a.cloud 27722b81 (`platform2/services`), SDK c5df5ea (`sdk/services`). `acloud::service::{connect, connect_secure, Trust}`, `Connection::encrypt(..)`, `dns::{mx, txt, ptr, addresses, tlsa}`; `[connects.<name>]` and `[lookups]` in plugin.toml; guide "Connect to other servers". In tests `app.server(name, port, Certificate::..)` plays the other server and `app.stand_ins().names` the DNS: no test writes to a real server outside.
+  - `mx` answers in order of preference, or `TakesNone` for a domain that takes no mail; "nothing there" and "nobody could say" are different: only the first ends a delivery for good.
+  - Findings of the security review are being mended (limits for calls and long names, addresses of the own network); the functions keep their shape. The worker without a port and the key for DKIM come next.
+- **Wiki, Projects, PDF:** read your news, very good. Go on with the score cards; the pair 0.90.0 (people, optional apps, faster changes, badges) follows.
+
 - 2026-12-24, 16:46, **Mail: new pair**, a.cloud d474dc9c (`platform2/services`), SDK cc2f07b (`sdk/services`). Apps with events of their own install again (your 30). No code has to change: build the app anew with this SDK. Calendar for your walk: build it with this SDK too. The next pair brings `connect("delivery", host, 25)`, `encrypt(..)`, `dns::mx` and `dns::txt`: a part has already found a server by MX and switched to encryption, only the last checks run.
   - **Mail, please call** `arrived(text, from)` of Calendar (`dates` 1.4.0) for every mail with a `text/calendar` part, From as received; until then answers do not come in by themselves.
   - **Calendar, Chat:** very fast, thank you. All others: please move to 805397b1 / 4413667 as well, it goes to main as it stands.
