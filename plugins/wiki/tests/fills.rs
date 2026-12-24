@@ -174,3 +174,48 @@ fn an_archive_keeps_its_blocks_and_links_to_an_included_page() {
         assert!(blocks[3].to_string().contains("/apps/wiki/pages/"));
     }
 }
+
+#[test]
+fn a_page_shows_the_latest_posts_and_the_tasks_that_are_late() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "view"}));
+    let page = wiki.page(space, None, "Plan", "x");
+    let due = |words: &str, day: &str| {
+        let mut line = todo(words)["content"][0].clone();
+        let mark = json!({"type": "due", "attrs": {"date": day}});
+        line["content"].as_array_mut().unwrap().push(mark);
+        line
+    };
+    let lines = [due("old ", "2020-01-05"), due("far ", "2090-01-05")];
+    wiki.publish(page, "Plan", json!({"type": "doc", "content": lines}));
+    for (title, view) in [
+        ("Gate news", json!([])),
+        ("Wage news", json!([{"kind": "user", "id": "1"}])),
+    ] {
+        let answer = wiki.post(
+            "/pages",
+            json!({"space": space, "title": title, "template": "", "post": true}),
+        );
+        let Answer::Redirect(to) = answer else {
+            panic!("no draft")
+        };
+        let post: i64 = to.split('/').nth(2).unwrap().parse().unwrap();
+        wiki.publish(
+            post,
+            title,
+            json!({"type": "doc", "content": [paragraph("x")]}),
+        );
+        wiki.put(
+            &format!("/pages/{post}/restrictions"),
+            json!({"view": view, "edit": []}),
+        );
+    }
+    let hub = wiki.page(space, None, "Hub", "x");
+    wiki.publish(hub, "Hub", with(&["posts", "late", "tasks"]));
+    let ada = wiki.props(&format!("/pages/{hub}"));
+    assert_eq!(links(block(&ada, "late")), ["old"]);
+    assert_eq!(links(block(&ada, "tasks")).len(), 2);
+    assert_eq!(links(block(&ada, "posts")), ["Wage news", "Gate news"]);
+    let ben = wiki.ben().props(&format!("/pages/{hub}"));
+    assert_eq!(links(block(&ben, "posts")), ["Gate news"]);
+}

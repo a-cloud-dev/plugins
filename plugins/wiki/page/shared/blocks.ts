@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useT, type Doc } from '@a-cloud/ui'
 import { useAsk } from './act.ts'
 import type { Fill, Offer } from './types.ts'
 
-const FIXED = ['children', 'tasks', 'mine', 'recent']
+const FIXED = ['children', 'tasks', 'late', 'mine', 'recent', 'posts']
 const MOST = 50
 
 export type Block = { key: string; label: string; title?: string; links?: { title: string; to: string; note?: string }[]; doc?: Doc; empty?: string; offered?: boolean }

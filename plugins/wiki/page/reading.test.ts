@@ -18,7 +18,7 @@ test('a block shows what the server gave, one still loading its name, and the ot
   const all = blocksOf(t, ['include:4', 'label:crane'], [fill], [{ key: 'label:crane', name: 'crane' }, { key: 'label:pier', name: 'pier' }])
   expect(all[0]).toMatchObject({ title: 'Tides', links: [{ title: 'Tides', to: '/pages/4' }] })
   expect(all[1]).toEqual({ key: 'label:crane', label: 'block.label: crane', offered: false })
-  expect(all.filter((one) => one.offered !== false).map((one) => one.key)).toEqual(['include:4', 'children', 'tasks', 'mine', 'recent', 'label:pier'])
+  expect(all.filter((one) => one.offered !== false).map((one) => one.key)).toEqual(['include:4', 'children', 'tasks', 'late', 'mine', 'recent', 'posts', 'label:pier'])
   expect(blocksOf(t, [], [{ ...fill, is_there: false }])[0]).toMatchObject({ label: 'block.gone', offered: false })
 })
 
