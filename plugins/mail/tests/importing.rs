@@ -29,6 +29,10 @@ fn attach(post: &mut Post, name: &str, text: &str) {
         .attach(name, "application/mbox", text.as_bytes());
 }
 
+fn is_refused(answer: &Answer) -> bool {
+    !matches!(answer, Answer::Data(_) | Answer::Done | Answer::Page(_))
+}
+
 fn listed(post: &mut Post) -> Value {
     post.page("/settings?tab=import")["imports"].clone()
 }
@@ -40,9 +44,17 @@ fn carry(post: &mut Post, row: &Value) {
     }
 }
 
-fn import(post: &mut Post, name: &str, text: &str, wanted: Value) -> Value {
+fn begin(post: &mut Post, name: &str, text: &str, wanted: &Value) -> Value {
     attach(post, name, text);
-    post.post("/imports", wanted);
+    let mut input = json!({"name": name, "size": text.len(), "last": true});
+    for (key, value) in wanted.as_object().unwrap() {
+        input[key] = value.clone();
+    }
+    post.ask("/imports", input)
+}
+
+fn import(post: &mut Post, name: &str, text: &str, wanted: Value) -> Value {
+    begin(post, name, text, &wanted);
     let row = listed(post)[0].clone();
     assert_eq!(row["state"], "running");
     carry(post, &row);
@@ -104,8 +116,8 @@ fn what_is_no_mail_is_counted_and_nothing_is_left() {
 #[test]
 fn an_import_belongs_to_its_person_and_can_be_stopped() {
     let mut post = Post::start();
-    attach(&mut post, "All mail.mbox", &takeout(3));
-    post.post("/imports", json!({"inbox": false, "label": false}));
+    let wanted = json!({"inbox": false, "label": false});
+    begin(&mut post, "All mail.mbox", &takeout(3), &wanted);
     let row = listed(&mut post)[0].clone();
     let path = format!("/imports/{}", row["id"]);
 
@@ -123,8 +135,8 @@ fn an_import_belongs_to_its_person_and_can_be_stopped() {
 #[test]
 fn an_import_nobody_carries_on_says_so_and_goes_on_when_asked() {
     let mut post = Post::start();
-    attach(&mut post, "All mail.mbox", &takeout(3));
-    post.post("/imports", json!({"inbox": false, "label": false}));
+    let wanted = json!({"inbox": false, "label": false});
+    begin(&mut post, "All mail.mbox", &takeout(3), &wanted);
     post.app
         .run(|| statement("UPDATE import SET moved_at = now() - interval '1 hour'").execute())
         .unwrap();
@@ -135,4 +147,32 @@ fn an_import_nobody_carries_on_says_so_and_goes_on_when_asked() {
     post.post(&format!("/imports/{}/again", row["id"]), json!({}));
     carry(&mut post, &row);
     assert_eq!(listed(&mut post)[0]["state"], "done");
+}
+
+#[test]
+fn a_large_file_comes_in_pieces_and_none_is_taken_twice() {
+    let mut post = Post::start();
+    let (whole, first) = (takeout(6), takeout(4));
+    let wanted = json!({"inbox": false, "label": false, "size": whole.len(), "last": false});
+    let begun = begin(&mut post, "All mail.mbox", &first, &wanted);
+    let path = format!("/imports/{}/piece", begun["id"]);
+    let next = json!({"start": first.len(), "last": true});
+
+    attach(&mut post, "All mail.mbox", &whole[first.len()..]);
+    assert!(is_refused(&post.post(&path, next.clone())));
+    carry(&mut post, &begun);
+    let row = listed(&mut post)[0].clone();
+    assert_eq!(
+        (&row["state"], &row["added"]),
+        (&json!("wanting"), &json!(4))
+    );
+    assert_eq!(row["before"], first.len());
+    assert!(row["part"].as_i64().unwrap() < 100);
+
+    attach(&mut post, "All mail.mbox", &whole[first.len()..]);
+    post.post(&path, next.clone());
+    carry(&mut post, &begun);
+    let row = listed(&mut post)[0].clone();
+    assert_eq!((&row["state"], &row["added"]), (&json!("done"), &json!(6)));
+    assert!(is_refused(&post.post(&path, next)));
 }

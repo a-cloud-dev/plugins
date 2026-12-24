@@ -1,5 +1,5 @@
 {
-  "migration": 16,
+  "migration": 17,
   "floor": 15,
   "tables": [
     {
@@ -374,8 +374,24 @@
           "references": null
         },
         {
+          "name": "before",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "place",
           "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "last",
+          "type": "bool",
           "nullable": false,
           "unique": false,
           "index": false,

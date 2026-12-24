@@ -16,13 +16,28 @@ use crate::tables::{Import, NewImport};
 pub const RUNNING: &str = "running";
 pub const DONE: &str = "done";
 pub const STOPPED: &str = "stopped";
-const MOST_AT_ONCE: usize = 20;
+pub const FULL: &str = "full";
+pub const WANTING: &str = "wanting";
 const LONGEST_NAME: usize = 200;
 
 #[data]
 pub struct Start {
+    pub name: String,
+    pub size: i64,
+    pub last: bool,
     pub inbox: bool,
     pub label: bool,
+}
+
+#[data]
+pub struct Piece {
+    pub start: i64,
+    pub last: bool,
+}
+
+#[data]
+pub struct Started {
+    pub id: Id,
 }
 
 #[data]
@@ -30,11 +45,20 @@ pub struct ImportRow {
     pub id: Id,
     pub name: String,
     pub state: String,
+    pub size: i64,
+    pub before: i64,
     pub part: u8,
+    pub last: bool,
     pub added: i64,
     pub known: i64,
     pub broken: i64,
     pub made_at: Timestamp,
+}
+
+fn part(row: &Import) -> u8 {
+    let whole = row.size.max(1);
+    let done = row.before.saturating_add(row.place).clamp(0, whole);
+    u8::try_from(done.saturating_mul(100) / whole).unwrap_or(100)
 }
 
 pub fn all(person: &str) -> Result<Vec<ImportRow>> {
@@ -44,7 +68,10 @@ pub fn all(person: &str) -> Result<Vec<ImportRow>> {
         .all()?;
     let shown = rows.into_iter().take(50).map(|row| ImportRow {
         id: row.id,
-        part: u8::try_from(row.place * 100 / row.size.max(1)).unwrap_or(100),
+        part: part(&row),
+        size: row.size,
+        before: row.before,
+        last: row.last,
         name: row.name,
         state: row.state,
         added: row.added,
@@ -59,30 +86,54 @@ fn run(id: Id) -> Result<()> {
     work::CARRY.enqueue(&Carrying { import: id.into() })
 }
 
-pub fn start(person: &str, files: &[Blob], wanted: &Start) -> Result<()> {
-    if files.is_empty() || files.len() > MOST_AT_ONCE {
-        return Err(refuse("Choose 1 to 20 files.", "Wähle 1 bis 20 Dateien."));
+fn sent(files: &[Blob]) -> Result<&Blob> {
+    let file = files
+        .first()
+        .ok_or_else(|| refuse("Choose a file with mail.", "Wähle eine Datei mit Mails."))?;
+    file.keep()?;
+    Ok(file)
+}
+
+pub fn start(person: &str, files: &[Blob], wanted: &Start) -> Result<Started> {
+    let file = sent(files)?;
+    let now = Timestamp::now();
+    let made = Import::insert(NewImport {
+        person: person.to_owned(),
+        name: crate::mime::clean(&wanted.name, LONGEST_NAME),
+        blob: file.id.clone(),
+        size: wanted.size,
+        before: 0,
+        place: 0,
+        last: wanted.last,
+        inbox: wanted.inbox,
+        label: wanted.label,
+        state: RUNNING.to_owned(),
+        added: 0,
+        known: 0,
+        broken: 0,
+        made_at: now,
+        moved_at: now,
+    })?;
+    run(made.id)?;
+    Ok(Started { id: made.id })
+}
+
+pub fn go_on(person: &str, id: Id, files: &[Blob], piece: &Piece) -> Result<()> {
+    let row = held(person, id)?;
+    if row.state != WANTING || row.before != piece.start {
+        return Err(Error::conflict("another part of the file is wanted"));
     }
-    for file in files {
-        file.keep()?;
-        let made = Import::insert(NewImport {
-            person: person.to_owned(),
-            name: crate::mime::clean(&file.name, LONGEST_NAME),
-            blob: file.id.clone(),
-            size: i64::try_from(file.size).unwrap_or(i64::MAX),
-            place: 0,
-            inbox: wanted.inbox,
-            label: wanted.label,
-            state: RUNNING.to_owned(),
-            added: 0,
-            known: 0,
-            broken: 0,
-            made_at: Timestamp::now(),
-            moved_at: Timestamp::now(),
-        })?;
-        run(made.id)?;
+    let file = sent(files)?;
+    Import {
+        blob: file.id.clone(),
+        place: 0,
+        last: piece.last,
+        state: RUNNING.to_owned(),
+        moved_at: Timestamp::now(),
+        ..row
     }
-    Ok(())
+    .update()?;
+    run(id)
 }
 
 fn held(person: &str, id: Id) -> Result<Import> {
@@ -93,7 +144,7 @@ fn held(person: &str, id: Id) -> Result<Import> {
 
 pub fn again(person: &str, id: Id) -> Result<()> {
     let row = held(person, id)?;
-    if row.state != STOPPED {
+    if ![STOPPED, FULL].contains(&row.state.as_str()) {
         return Ok(());
     }
     Import {
@@ -107,7 +158,7 @@ pub fn again(person: &str, id: Id) -> Result<()> {
 
 pub fn drop(person: &str, id: Id) -> Result<()> {
     let row = held(person, id)?;
-    if row.state != DONE {
+    if ![DONE, WANTING].contains(&row.state.as_str()) {
         blobs::release(&row.blob)?;
     }
     Import::delete(row.id)?;

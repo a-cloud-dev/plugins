@@ -21,6 +21,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | `src/spam.rs` | what a person marked as spam or not, and what follows from it |
 | `src/bin.rs` | trash and spam older than 30 days |
 | `src/import/` | files with mail of other programs: `cut` takes a box apart, `hints` reads labels and marks, `carry` is the job, which goes on where it stopped |
+| `surface/bring/` | the browser cuts a file where a message begins and sends the next part when the last one is stored; a `FileField` takes 64 MB at most, mail of ten years has gigabytes |
 | `src/snooze.rs`, `src/jobs.rs` | conversations that come back, cleaning up |
 | `src/shown.rs` | attachments that are open on a page; released after two hours |
 | `src/screens.rs`, `src/writing.rs`, `src/upkeep.rs` | the routes |

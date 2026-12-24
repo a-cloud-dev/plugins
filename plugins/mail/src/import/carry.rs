@@ -3,6 +3,7 @@ use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io::{BufReader, Read};
 use std::time::Duration;
 
+use acloud::ErrorKind;
 use acloud::blobs::{self, Blob};
 use acloud::db::{self, statement};
 use acloud::jobs;
@@ -11,7 +12,7 @@ use acloud::prelude::*;
 
 use super::cut::{Cut, Cutter};
 use super::hints::{self, Hints};
-use super::{RUNNING, STOPPED};
+use super::{FULL, RUNNING, STOPPED};
 use crate::hooks::boxes;
 use crate::jobs::{Carrying, work};
 use crate::labels;
@@ -182,8 +183,9 @@ fn keep(row: &Import, round: &Round) -> Result<()> {
     let known = i64::try_from(round.ready.len()).unwrap_or_default() - added;
     let place = i64::try_from(round.end).unwrap_or(i64::MAX);
     let moved = statement(
-        "UPDATE import SET place = $3, added = added + $4, known = known + $5, broken = broken + $6, moved_at = now(),
-           state = CASE WHEN $7 THEN 'done' ELSE state END
+        "UPDATE import SET place = CASE WHEN $7 THEN 0 ELSE $3 END, added = added + $4, known = known + $5, broken = broken + $6, moved_at = now(),
+           state = CASE WHEN NOT $7 THEN state WHEN last THEN 'done' ELSE 'wanting' END,
+           before = CASE WHEN $7 THEN before + $3 ELSE before END
          WHERE id = $1 AND place = $2 AND state = 'running'",
     )
     .bind(row.id)
@@ -234,9 +236,13 @@ fn stop(id: Id, error: &Error) -> Result<()> {
     let Some(row) = Import::find(id)?.filter(|row| row.state == RUNNING) else {
         return Ok(());
     };
+    let state = match error.kind() {
+        ErrorKind::Limit => FULL,
+        _ => STOPPED,
+    };
     acloud::live::changed(boxes(&row.person))?;
     Import {
-        state: STOPPED.to_owned(),
+        state: state.to_owned(),
         ..row
     }
     .update()

@@ -57,7 +57,7 @@ Seen on 05876c23 while Mail and Contacts were installed side by side.
 
 ## 22. More room for mail
 
-- **What:** 1 GiB of data kept for each plugin. A mailbox of ten years has 5 to 20 GB; Gmail gives 15 GB to each person.
+- **What:** 1 GiB of data and 5 GiB of files kept for each plugin, all people together. A mailbox of ten years has 5 to 20 GB; Gmail gives 15 GB to each person.
 - **Wished:** a limit the administrator sets for each app, counted for each person.
 
 ## 23. Who is an administrator

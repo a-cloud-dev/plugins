@@ -71,7 +71,12 @@ pub mod handlers {
 
     #[post("/imports")]
     fn new_import(input: Json<import::Start>) -> Result<Answer> {
-        import::start(&me()?.id, &files(), &input)?;
+        data(&import::start(&me()?.id, &files(), &input)?)
+    }
+
+    #[post("/imports/{id}/piece")]
+    fn next_piece(id: Id, input: Json<import::Piece>) -> Result<Answer> {
+        import::go_on(&me()?.id, id, &files(), &input)?;
         Ok(done())
     }
 
