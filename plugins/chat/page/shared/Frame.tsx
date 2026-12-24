@@ -111,7 +111,7 @@ export function Frame({ title, tabTitle, frame, at, act, room, team, tools, acti
   }
   return (
     <Page title={title} tabTitle={unread > 0 ? `(${unread}) ${named}` : named} fill={bare || filled} nav="strip" search={toldSearch(frame, t, find)} onSearch={search} onSearchChange={find?.onType} onCommand={choose}>
-      {listed ? <Column frame={frame} act={act} /> : null}
+      {listed ? <Column frame={frame} act={act} area={at === 'teams' ? 'teams' : 'chat'} /> : null}
       {bare ? null : <AppHeader title={title} actions={actions}>{tools}</AppHeader>}
       {writing && isNarrow ? null : <NavAction label={main?.label ?? t('message.new')} icon={main ? 'calendar' : 'edit'} onPress={main?.onPress ?? (() => act.go('/people'))} />}
       <Areas frame={frame} at={at} />

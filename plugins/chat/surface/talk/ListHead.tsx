@@ -16,7 +16,7 @@ export function Own() {
     { id: 'status', label: t('status.set') },
     { id: 'later', label: due > 0 ? `${t('nav.later')} (${due})` : t('nav.later') },
     { id: 'shelf', label: t('shelf.new'), apart: true },
-    { id: 'shortcuts', label: t('keys.title') },
+    ...(matchMedia('(pointer: coarse)').matches ? [] : [{ id: 'shortcuts', label: t('keys.title') }]),
   ]
   return (
     <div ref={place}>

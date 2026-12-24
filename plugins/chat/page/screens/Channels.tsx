@@ -15,7 +15,7 @@ export function Channels({ frame, listed }: Data) {
   const own = matching(frame.rooms.filter(isChannel), typed.trim())
   const teamOf = (id: number | null) => frame.teams.find((team) => team.id === id)?.name ?? ''
   return (
-    <Frame title={t('nav.browse')} frame={frame} at="teams" act={act} find={{ placeholder: t('channels.find'), value: typed, onSearch: setTyped, onType: setTyped }} actions={<Button variant="filled" onPress={() => setCreating(true)}>{t('channel.new')}</Button>}>
+    <Frame title={t('nav.browse')} frame={frame} at="teams" act={act} listed find={{ placeholder: t('channels.find'), value: typed, onSearch: setTyped, onType: setTyped }} actions={<Button variant="filled" onPress={() => setCreating(true)}>{t('channel.new')}</Button>}>
       <Section title={t('channels.open')} hint={t('channels.openHint')}>
         <List label={t('channels.open')} empty={t('channels.noneOpen')}>
           {open.map((channel) => (

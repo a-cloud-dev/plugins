@@ -7,14 +7,14 @@ import { pathOf } from './rooms.ts'
 
 const MOST_ROWS = 60
 
-const SIGNS: Record<string, 'people' | 'calendar'> = { group: 'people', meeting: 'calendar' }
+const SIGNS: Record<string, 'people' | 'calendar' | 'comment'> = { group: 'people', meeting: 'calendar', channel: 'comment' }
 
-export function Column({ frame, act }: { frame: Frame; act: Act }) {
+export function Column({ frame, act, area }: { frame: Frame; act: Act; area: 'chat' | 'teams' }) {
   const t = useT()
-  const { groups } = railOf(frame, 'chat', t('you.said'))
+  const { groups } = railOf(frame, area, t('you.said'))
   const faceOf = (row: RailRow): Mark => {
     const icon = SIGNS[row.kind]
-    return icon ? { kind: 'icon', icon, label: t('search.chat') } : { kind: 'avatar', name: row.name, size: 'medium' }
+    return icon ? { kind: 'icon', icon, label: t(row.kind === 'channel' ? 'search.channel' : 'search.chat') } : { kind: 'avatar', name: row.name, size: 'medium' }
   }
   let left = MOST_ROWS
   const shown = groups.map((group) => {
@@ -23,7 +23,7 @@ export function Column({ frame, act }: { frame: Frame; act: Act }) {
     return { ...group, rows }
   })
   return (
-    <ListColumn label={t('nav.chat')} open onBack={() => act.go('/')}>
+    <ListColumn label={t(`nav.${area}`)} open onBack={() => act.go(area === 'teams' ? '/teams' : '/')}>
       {shown.filter((group) => group.rows.length > 0).map((group) => (
         <Section key={group.id} title={group.title || t(`rail.${group.id}`)}>
           <List label={group.title || t(`rail.${group.id}`)}>
