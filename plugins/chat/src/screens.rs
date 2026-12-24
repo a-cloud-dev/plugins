@@ -37,6 +37,7 @@ struct Talk {
     files: Option<Vec<MessageView>>,
     call: Option<CallView>,
     meeting: Option<String>,
+    cancellable: bool,
 }
 
 #[acloud::view]
@@ -122,6 +123,7 @@ pub fn opened(
     if let Some(files) = &mut files {
         media::mark_ready(files, &copies);
     }
+    let meeting = meetings::of_room(&room)?;
     let answer = show(&Talk {
         frame,
         room: line,
@@ -139,7 +141,10 @@ pub fn opened(
         seen: opened.seen,
         typing: opened.typing,
         call: calls::view(&room)?,
-        meeting: meetings::of_room(&room)?.map(|meeting| meeting.code),
+        cancellable: meeting
+            .as_ref()
+            .is_some_and(|meeting| meeting.is_dated_by(&caller.id)),
+        meeting: meeting.map(|meeting| meeting.code),
         answers,
         files,
     })?;
@@ -293,5 +298,6 @@ fn invitation(frame: Frame, room: RoomLine) -> Talk {
         files: None,
         call: None,
         meeting: None,
+        cancellable: false,
     }
 }

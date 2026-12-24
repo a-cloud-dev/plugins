@@ -131,3 +131,13 @@ pub fn texts(messages: &Value) -> Vec<&str> {
         .filter_map(|message| message["text"].as_str())
         .collect()
 }
+
+pub fn go(answer: Answer) -> String {
+    value(answer)["go"].as_str().expect("a path").to_owned()
+}
+
+pub fn room_named(props: &Value, name: &str) -> Value {
+    let rooms = props["frame"]["rooms"].as_array().expect("rooms");
+    let found = rooms.iter().find(|room| room["name"] == name);
+    found.cloned().unwrap_or(Value::Null)
+}

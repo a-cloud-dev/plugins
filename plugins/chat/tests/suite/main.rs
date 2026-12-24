@@ -9,6 +9,8 @@ mod keeping;
 #[cfg(test)]
 mod kit;
 #[cfg(test)]
+mod meetings;
+#[cfg(test)]
 mod rooms;
 #[cfg(test)]
 mod search;

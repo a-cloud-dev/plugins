@@ -1,4 +1,5 @@
 import { Button, Form, List, ListItem, Row, Section, SidePanel, Stack, Switch, Tabs, Text, TextField, useState, useT, type Mark } from '@a-cloud/ui'
+import { CancelMeeting } from '../dialogs/CancelMeeting.tsx'
 import { post, remove, type MemberView, type Talk } from '../generated.ts'
 import { newKey, type Act, type Outcome } from '../shared/act.ts'
 import { whenOf } from '../shared/clock.ts'
@@ -112,9 +113,10 @@ function Pins({ data: { room, head, pins }, act }: Props) {
   )
 }
 
-function About({ data: { room, head, meeting, call }, act }: Props) {
+function About({ data: { room, head, cancellable, call }, act }: Props) {
   const t = useT()
   const [leaving, setLeaving] = useState(false)
+  const [ending, setEnding] = useState(false)
   const at = `/c/${room.id}` as const
   const change = (input: object) => void act.run(post(`${at}/settings`), input, t('saved'))
   const leave = async () => {
@@ -135,9 +137,10 @@ function About({ data: { room, head, meeting, call }, act }: Props) {
       {room.team === null ? null : <Button onPress={() => act.go(`/teams/${room.team}`)}>{t('team.about')}</Button>}
       {call === null ? null : <Text>{`${t('call.running')}: ${call.seats.filter((seat) => seat.here).map((seat) => seat.name).join(', ')}`}</Text>}
       <Row gap={2} wrap>
-        {meeting !== null && head.can_manage ? <Button onPress={() => void act.run(post(`${at}/cancel`), {}, t('meeting.cancelled'))}>{t('meeting.cancel')}</Button> : null}
+        {cancellable ? <Button onPress={() => setEnding(true)}>{t('meeting.cancel')}</Button> : null}
         {leaving ? <Button variant="danger" onPress={() => void leave()}>{t('channel.leaveSure')}</Button> : <Button onPress={() => setLeaving(true)}>{t(room.kind === 'channel' ? 'channel.leave' : 'chat.leave')}</Button>}
       </Row>
+      {ending ? <CancelMeeting ending={{ room: room.id, title: titleOf(room, t('room.nameless')) }} act={act} onClose={() => setEnding(false)} /> : null}
     </Stack>
   )
 }

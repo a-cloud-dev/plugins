@@ -44,6 +44,8 @@ Done on 2026-12-24: `src/datebook.rs` calls `calendars`, `between`, `plan` and `
 
 Tried on 73fdd82f with the real calendar app beside chat and two people: a planned meeting stands with the guest after 0.5 s and is gone 1.7 s after it was called off, both without loading again.
 
+**For Calendar, next:** `planned(app, key)`, what the asking app planned under that key as it stands now (`Planned`, or nothing), only for the organiser. Then chat offers "Change the meeting": title, time, repeat, text and guests filled in, sent back through `plan`. From `between` alone chat does not know the text, the repeat, the first day of a series and the ids of the guests, and `plan` would wipe what it does not send.
+
 ## 30. A call to an optional app that is missing answers 403 for the whole page
 
 The guide says: "The call then answers that the plugin is not there, and you can go on." On 73fdd82f the server ends the whole request instead: `route` in `crates/runtime/src/hop.rs` asks the authorizer first, that denies without an edge, and `Error::Denied` traps the guest. So "Calendar" in chat is "No access" (403) as long as no calendar offers the functions; everything else in chat works. A plugin cannot catch that. In the tests of the SDK the same call answers `Unavailable`, and our page for it is there.

@@ -137,6 +137,12 @@ pub fn plan(caller: &Caller, mut wanted: WantedMeeting) -> Result<Meeting> {
     Ok(made)
 }
 
+impl Meeting {
+    pub fn is_dated_by(&self, person: &str) -> bool {
+        self.starts_at.is_some() && self.person == person
+    }
+}
+
 pub fn cancel(caller: &Caller, room: &str) -> Result<()> {
     let meeting = of_room(room)?.ok_or_else(Error::not_found)?;
     if meeting.person != caller.id {
