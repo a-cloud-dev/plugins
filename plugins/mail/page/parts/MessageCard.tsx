@@ -1,9 +1,10 @@
-import { MailBody, Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
+import { Menu, Row, Stack, Text, Button, WhenVisible, useState, useT } from '@a-cloud/ui'
 import type { ClosedLetter } from '../../surface/list/types.ts'
 import type { Teller } from '../shared/act.ts'
 import { full, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import { Attachments } from './Attachments.tsx'
+import { Content } from './Content.tsx'
 import { Invited } from './Invited.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Message } from '../shared/types.ts'
@@ -24,6 +25,7 @@ type Props = Omit<LettersEvents, 'on'> & {
   teller: Teller
   onAnswer: (answer: Answer) => void
   onAct: (act: CardAct) => void
+  onWrite: (address: string) => void
   onFold: () => void
   onSeen: () => void
 }
@@ -115,15 +117,15 @@ function Head({ message, own, last, ruled, allFirst, facts, onFacts, onAnswer, o
   )
 }
 
-function Opened({ allFirst, message, body, last, answering, withFiles, teller, onAnswer }: Props & { body: Body }) {
+function Opened({ allFirst, message, body, last, answering, withFiles, teller, onAnswer, onAct, onKey, onWrite }: Props & { body: Body }) {
   const t = useT()
   const several = message.to.length + message.cc.length > 1
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
   return (
     <>
       {body.invitation === null || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
-      <MailBody message={message.id} />
-      <Attachments message={message.id} files={body.files} withFiles={withFiles} teller={teller} />
+      <Content body={body} withFiles={withFiles} onKey={onKey} onWrite={onWrite} onOriginal={() => onAct('original')} />
+      <Attachments message={message.id} files={body.files.filter((file) => !file.inside)} withFiles={withFiles} teller={teller} />
       {body.unsubscribe ? <Row><Button variant="text" to={body.unsubscribe}>{t('unsubscribe')}</Button></Row> : null}
       {last && !answering ? (
         <Row gap={2} wrap>

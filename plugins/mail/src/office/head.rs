@@ -61,6 +61,20 @@ pub fn read(raw: &[u8]) -> Result<Head<'_>, Reply> {
 }
 
 impl Head<'_> {
+    pub fn without(&self, gone: &str) -> Option<Vec<u8>> {
+        let kept: Vec<&&[u8]> = self
+            .fields
+            .iter()
+            .filter(|field| name(field) != gone)
+            .collect();
+        let is_less = kept.len() < self.fields.len();
+        is_less.then(|| {
+            kept.into_iter()
+                .flat_map(|field| field.iter().copied())
+                .collect()
+        })
+    }
+
     pub fn cleaned(&self) -> Vec<u8> {
         let kept = self.fields.iter().filter(|field| !is_ours(&name(field)));
         kept.flat_map(|field| field.iter().copied()).collect()

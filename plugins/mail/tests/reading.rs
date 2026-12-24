@@ -29,7 +29,7 @@ fn a_forwarded_message_says_what_it_was_about() {
     let mut passed = letter("a", "tom@example.net", "Fwd: Plan", "Look.");
     passed["quote"] = acloud::serde_json::json!({"message": id, "forward": true});
     post.ask("/send", passed);
-    post.app.stand_ins().mail.send_waiting();
+    post.deliver_all();
 
     let sent = post.page("/?in=sent")["list"]["rows"][0].clone();
 
@@ -45,7 +45,7 @@ fn an_answer_joins_the_conversation() {
     let mut answer = letter("a", "lena@example.com", "Re: Plan", "We shall.");
     answer["quote"] = acloud::serde_json::json!({"message": id, "answers": id});
     post.ask("/send", answer);
-    post.app.stand_ins().mail.send_waiting();
+    post.deliver_all();
 
     let page = post.page(&format!("/?open={id}"));
 
@@ -62,10 +62,8 @@ fn an_answer_joins_the_conversation() {
 #[test]
 fn attachments_are_handed_over_when_asked_for() {
     let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Map", "See the picture.");
-    let mut held = post.app.stand_ins();
-    held.add_mail_attachment("1", &id, "map.png", "image/png", b"picture");
-    drop(held);
+    let map = [("map.png", "image/png", &b"picture"[..])];
+    let id = post.arrive_with("lena@example.com", "Map", "See the picture.", &map);
 
     let Answer::Page(screen) = post.get(&format!("/?open={id}&files=1")) else {
         panic!("a page");
@@ -87,10 +85,8 @@ fn held(post: &mut Post) -> i64 {
 #[test]
 fn an_attachment_is_held_once_and_let_go_after_two_hours() {
     let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Map", "See the picture.");
-    let mut stand_ins = post.app.stand_ins();
-    stand_ins.add_mail_attachment("1", &id, "map.png", "image/png", b"picture");
-    drop(stand_ins);
+    let map = [("map.png", "image/png", &b"picture"[..])];
+    let id = post.arrive_with("lena@example.com", "Map", "See the picture.", &map);
     let path = format!("/?open={id}&files=1");
     post.get(&path);
     post.get(&path);
@@ -111,26 +107,14 @@ fn an_attachment_is_held_once_and_let_go_after_two_hours() {
 #[test]
 fn a_text_attachment_can_be_looked_into() {
     let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Lists", "See the lists.");
-    let long = "ä".repeat(10_001);
-    let mut held = post.app.stand_ins();
-    held.add_mail_attachment("1", &id, "list.txt", "text/plain", "Rope, Käse".as_bytes());
-    held.add_mail_attachment(
-        "1",
-        &id,
-        "old.csv",
-        "application/octet-stream",
-        b"K\xe4se;2",
-    );
-    held.add_mail_attachment(
-        "1",
-        &id,
-        "long.txt",
-        "text/plain",
-        format!("a{long}").as_bytes(),
-    );
-    held.add_mail_attachment("1", &id, "map.pdf", "application/pdf", b"%PDF");
-    drop(held);
+    let long = format!("a{}", "ä".repeat(10_001));
+    let files = [
+        ("list.txt", "text/plain", "Rope, Käse".as_bytes()),
+        ("old.csv", "application/octet-stream", b"K\xe4se;2"),
+        ("long.txt", "text/plain", long.as_bytes()),
+        ("map.pdf", "application/pdf", b"%PDF"),
+    ];
+    let id = post.arrive_with("lena@example.com", "Lists", "See the lists.", &files);
     let part = |index: u32| json!({"message": id, "index": index});
 
     let short = post.ask("/peek", part(0));

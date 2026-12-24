@@ -5,7 +5,7 @@ use acloud::prelude::*;
 use acloud::serde_json::Value;
 use acloud::testing::TestApp;
 
-use super::{draw, text_of};
+use super::{ROOM, draw, text_of};
 use crate::mime::scan;
 
 fn mail(kind: &str, body: &str) -> Vec<u8> {
@@ -27,7 +27,7 @@ fn seen(raw: &[u8]) -> Seen {
     let work = || {
         let blob = blobs::store("message.eml", "message/rfc822", raw)?;
         let shape = scan(&mut &raw[..]).map_err(Error::internal)?;
-        let drawn = draw(&blob, &shape)?;
+        let drawn = draw(&blob, &shape, ROOM)?;
         text_of(&blob, &shape, 1000)?;
         Ok(Seen {
             blocks: Value::Array(drawn.blocks).to_string(),
@@ -93,7 +93,7 @@ fn huge_and_deep_mails_stay_small() {
     for huge in ["<p>abcdefghij</p>".repeat(600_000), "a".repeat(10 << 20)] {
         let started = Instant::now();
         let found = seen(&html(&huge));
-        assert!(found.is_cut && found.blocks.len() < 8 << 20);
+        assert!(found.is_cut && found.blocks.len() < ROOM * 2);
         assert!(started.elapsed().as_secs() < 30);
     }
 }

@@ -9,11 +9,9 @@ fn filled() -> Post {
         "Boat keys",
         &format!("{long} the shed behind the lighthouse"),
     );
-    let map = post.arrive("tom@example.com", "Trip map", "See the picture");
+    let map = [("island-map.pdf", "application/pdf", &[0; 100][..])];
+    post.arrive_with("tom@example.com", "Trip map", "See the picture", &map);
     post.arrive("tom@example.com", "Lunch", "Soup at noon");
-    let mut held = post.app.stand_ins();
-    held.add_mail_attachment("1", &map, "island-map.pdf", "application/pdf", &[0; 100]);
-    drop(held);
     post.page("/");
     post.learn();
     post
@@ -43,11 +41,9 @@ fn words_inside_a_message_are_found() {
 #[test]
 fn words_inside_a_text_attachment_are_found() {
     let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Seats", "See the list.");
+    let seats = [("seats.csv", "text/csv", &b"row;name\nA;Marigold"[..])];
+    post.arrive_with("lena@example.com", "Seats", "See the list.", &seats);
     post.arrive("tom@example.com", "Lunch", "At noon.");
-    let mut held = post.app.stand_ins();
-    held.add_mail_attachment("1", &id, "seats.csv", "text/csv", b"row;name\nA;Marigold");
-    drop(held);
     post.learn();
 
     assert_eq!(asked(&mut post, "marigold"), ["Seats"]);

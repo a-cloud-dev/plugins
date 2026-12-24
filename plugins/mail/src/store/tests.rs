@@ -1,4 +1,6 @@
+use std::sync::mpsc;
 use std::thread;
+use std::time::Duration;
 
 use acloud::blobs;
 use acloud::prelude::*;
@@ -331,6 +333,50 @@ fn a_phone_that_reads_while_two_write_misses_nothing() {
         })
         .unwrap();
     assert_eq!((total, uids), (50, 51));
+}
+
+#[test]
+fn fifty_people_get_mail_at_once_and_nobody_waits_for_a_held_mailbox() {
+    let mut app = app();
+    let session = app.session();
+    let (taken, is_taken) = mpsc::channel();
+    let (release, released) = mpsc::channel::<()>();
+    let slow = thread::spawn(move || {
+        let hold = || {
+            Turn::take("slow")?;
+            taken.send(()).map_err(Error::internal)?;
+            released
+                .recv_timeout(Duration::from_secs(60))
+                .map_err(Error::internal)
+        };
+        session.open().unwrap().run(hold).unwrap();
+    });
+    is_taken.recv().unwrap();
+    let writers: Vec<_> = (0..10)
+        .map(|writer| {
+            let session = app.session();
+            thread::spawn(move || {
+                let mut app = session.open().unwrap();
+                for number in 0..5 {
+                    let person = format!("p{}", writer * 5 + number);
+                    let raw = raw(&format!("{person}@x"), "Boat", "");
+                    let work = || put(&person, &raw, Placed::default()).map(|_| ());
+                    app.run(work).unwrap();
+                }
+            })
+        })
+        .collect();
+    for writer in writers {
+        writer.join().unwrap();
+    }
+    assert!(!slow.is_finished());
+    let seen = app.run(|| {
+        let all = (0..50).map(|number| talks(&format!("p{number}"), &Wish::default(), None, 5));
+        all.map(|page| Ok(page?.talks.len())).sum::<Result<usize>>()
+    });
+    assert_eq!(seen.unwrap(), 50);
+    release.send(()).unwrap();
+    slow.join().unwrap();
 }
 
 #[test]

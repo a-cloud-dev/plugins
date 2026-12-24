@@ -1,8 +1,12 @@
+use std::collections::BTreeMap;
+
 use acloud::pages::{Answer, Presentation};
 use acloud::prelude::*;
+use acloud::serde_json::Value;
 
 use crate::category;
 use crate::doc;
+use crate::drawn;
 use crate::filters;
 use crate::invitation;
 use crate::listing::Sight;
@@ -15,6 +19,8 @@ use crate::tables::Filter;
 use crate::twins::twins;
 
 const OPENED: usize = 6;
+const MOST_DRAWN: usize = 600_000;
+const LEAST_DRAWN: usize = 20_000;
 const MOST_FILES: usize = 20;
 const LARGEST_SHOWN: u64 = 20 * 1024 * 1024;
 
@@ -26,6 +32,7 @@ pub struct Attached {
     pub media_type: String,
     pub size: u64,
     pub picture: bool,
+    pub inside: bool,
     pub readable: bool,
     pub key: String,
 }
@@ -38,6 +45,9 @@ pub struct Body {
     pub unsubscribe: Option<String>,
     pub message_id: String,
     pub invitation: Option<u32>,
+    pub blocks: Vec<Value>,
+    pub hidden: u32,
+    pub cut: bool,
 }
 
 #[data]
@@ -76,33 +86,51 @@ pub struct Conversation {
     pub with_files: bool,
 }
 
-fn attached(message: &str, part: &Part) -> Attached {
+fn attached(message: &str, part: &Part, pictures: &[u32]) -> Attached {
     let shown = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+    let is_picture = shown.contains(&part.media_type.as_str());
+    let is_near = is_picture && part.size <= LARGEST_SHOWN;
     Attached {
+        inside: is_near && pictures.contains(&part.index),
         index: part.index,
         name: part.name.clone(),
         media_type: part.media_type.clone(),
         size: part.size,
-        picture: shown.contains(&part.media_type.as_str()),
+        picture: is_picture,
         readable: peek::is_text(&part.name, &part.media_type),
         key: format!("{message}-{}", part.index),
     }
 }
 
-fn body(letter: Letter) -> Result<Body> {
+fn body(letter: Letter, room: &mut usize) -> Result<Body> {
+    let drawn = mailbox::drawn(&letter.head.id, (*room).min(drawn::ROOM))?;
+    let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
+    *room = room.saturating_sub(size).max(LEAST_DRAWN);
     Ok(Body {
         files: letter
             .parts
             .iter()
             .filter(|part| !invitation::is_twin(part, &letter.parts))
-            .map(|part| attached(&letter.head.id, part))
+            .map(|part| attached(&letter.head.id, part, &drawn.pictures))
             .collect(),
         invitation: invitation::among(&letter.parts),
         unsubscribe: subscriptions::way_out(&letter)?,
         message_id: letter.message_id.unwrap_or_default(),
         reply_to: letter.reply_to,
         bcc: letter.bcc,
+        blocks: drawn.blocks,
+        hidden: drawn.hidden,
+        cut: drawn.is_cut,
     })
+}
+
+fn bodies(ids: &[String]) -> Result<BTreeMap<String, Body>> {
+    let mut room = MOST_DRAWN;
+    let mut found = BTreeMap::new();
+    for letter in mailbox::letters(ids)?.into_iter().rev() {
+        found.insert(letter.head.id.clone(), body(letter, &mut room)?);
+    }
+    Ok(found)
 }
 
 fn kind_of(sight: &Sight<'_>, head: &Head) -> Kind {
@@ -138,7 +166,7 @@ fn message(
     sight: &Sight<'_>,
     blocks: &[Filter],
     head: Head,
-    letter: Option<Letter>,
+    body: Option<Body>,
 ) -> Result<Message> {
     Ok(Message {
         from: Contact {
@@ -161,7 +189,7 @@ fn message(
         preview: doc::lead(&head.preview).to_owned(),
         labels: head.labels,
         twin: String::new(),
-        body: letter.map(body).transpose()?,
+        body,
         id: head.id,
     })
 }
@@ -175,7 +203,7 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
     let (mut heads, hidden) = visible(sight, heads);
     let double = twins(sight.me, sight.folders, &heads);
     heads.retain(|head| !double.iter().any(|twin| twin.sent == head.id));
-    let mut letters = mailbox::letters(&opened(sight, &heads, more))?;
+    let mut bodies = bodies(&opened(sight, &heads, more))?;
     let blocks = filters::own(&sight.me.id)?;
     let mut labels: Vec<String> = Vec::new();
     let inbox = sight.folders.of(Kind::Inbox)?;
@@ -199,9 +227,8 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
                 labels.push(label.clone());
             }
         }
-        let place = letters.iter().position(|letter| letter.head.id == head.id);
-        let letter = place.map(|place| letters.swap_remove(place));
-        messages.push(message(sight, &blocks, head, letter)?);
+        let body = bodies.remove(&head.id);
+        messages.push(message(sight, &blocks, head, body)?);
     }
     for twin in double {
         let shown = messages.iter_mut().find(|one| one.id == twin.received);
@@ -233,11 +260,11 @@ pub fn show_files(mut answer: Answer, person: &str, conversation: &Conversation)
                 .map(move |file| (message.id.as_str(), file)),
         )
     });
-    let files = bodies
-        .flatten()
-        .filter(|(_, file)| file.size <= LARGEST_SHOWN);
+    let near = bodies.flatten();
+    let near = near.filter(|(_, file)| file.size <= LARGEST_SHOWN);
+    let (inside, below): (Vec<_>, Vec<_>) = near.partition(|(_, file)| file.inside);
     let mut room = MOST_FILES;
-    for (message, file) in files {
+    for (message, file) in inside.into_iter().chain(below) {
         let needed = if file.picture { 2 } else { 1 };
         if room < needed {
             break;

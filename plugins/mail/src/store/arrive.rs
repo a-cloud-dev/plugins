@@ -92,12 +92,12 @@ fn line(people: &[Who]) -> String {
     mime::clean(&all.join(", "), LONGEST_LINE)
 }
 
-fn is_known(turn: &Turn, delivery: &str) -> Result<bool> {
-    let found = statement("SELECT 1 FROM letter WHERE person = $1 AND delivery = $2")
-        .bind(turn.person.clone())
+pub fn delivered(person: &str, delivery: &str) -> Result<Option<i64>> {
+    let found = statement("SELECT id FROM letter WHERE person = $1 AND delivery = $2")
+        .bind(person.to_owned())
         .bind(delivery.to_owned())
-        .one::<(i32,)>()?;
-    Ok(found.is_some())
+        .one::<(i64,)>()?;
+    Ok(found.map(|(id,)| id))
 }
 
 fn row(turn: &Turn, talk: i64, arrived: &Arrived, placed: &Placed) -> NewLetter {
@@ -142,7 +142,7 @@ pub fn uids(turn: &Turn, folder: i64, count: i64) -> Result<i64> {
 
 pub fn add(turn: &Turn, arrived: &Arrived, placed: &Placed) -> Result<Option<Added>> {
     if let Some(key) = &placed.delivery
-        && is_known(turn, key)?
+        && delivered(&turn.person, key)?.is_some()
     {
         return Ok(None);
     }

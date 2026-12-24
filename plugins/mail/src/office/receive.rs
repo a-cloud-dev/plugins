@@ -4,7 +4,7 @@ use acloud::blobs::{self, Blob};
 use acloud::prelude::*;
 use mail_parser::DateTime;
 
-use super::head;
+use super::{absence, head};
 use crate::smtp::{Handed, Reply};
 use crate::store::{self, Arrived, Placed, Turn};
 
@@ -58,14 +58,10 @@ fn whole(receiving: &Receiving) -> Result<Result<Blob, Reply>> {
     upload.finish().map(Ok)
 }
 
-fn deliver(person: &str, arrived: &Arrived) -> Result<()> {
-    let envelope = arrived
-        .shape
-        .envelope
-        .as_deref()
-        .cloned()
-        .unwrap_or_default();
-    let turn = Turn::take(person)?;
+pub fn deliver(turn: &Turn, arrived: &Arrived, sender: &str) -> Result<()> {
+    let person = turn.person.as_str();
+    let envelope = arrived.shape.envelope.as_deref();
+    let envelope = envelope.cloned().unwrap_or_default();
     let fate = store::fate(person, &envelope)?;
     let folder = match fate.folder {
         Some(folder) => folder,
@@ -77,8 +73,8 @@ fn deliver(person: &str, arrived: &Arrived) -> Result<()> {
         flagged: fate.flagged,
         ..Placed::default()
     };
-    store::add(&turn, arrived, &placed)?;
-    Ok(())
+    store::add(turn, arrived, &placed)?;
+    absence::ask(person, sender, &envelope)
 }
 
 pub fn receive(receiving: &Receiving) -> Result<Reply> {
@@ -97,13 +93,10 @@ pub fn receive(receiving: &Receiving) -> Result<Reply> {
     };
     let arrived = store::prepare(blob)?;
     for person in &people {
-        deliver(person, &arrived)?;
+        deliver(&Turn::take(person)?, &arrived, &receiving.mail.from)?;
     }
     for id in &receiving.mail.pieces {
         store::let_go(id)?;
-    }
-    for person in &people {
-        acloud::live::changed(crate::hooks::boxes(person))?;
     }
     Ok(Reply::new(250, "2.0.0 Message accepted"))
 }

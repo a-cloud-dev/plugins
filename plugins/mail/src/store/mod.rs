@@ -1,8 +1,12 @@
 mod arrive;
 mod change;
+mod clear;
 mod folders;
 mod lists;
 mod loose;
+mod manner;
+mod names;
+mod people;
 mod reach;
 mod read;
 mod rules;
@@ -12,13 +16,18 @@ pub mod tables;
 mod threads;
 mod turn;
 
-pub use arrive::{Added, Arrived, Placed, add, prepare};
+pub use arrive::{Added, Arrived, Placed, add, delivered, prepare};
 pub use change::{Chosen, Marks, Words, mark};
+pub use clear::clear;
 pub use folders::{
-    Box, INBOX, JUNK, TRASH, create, find, of_kind, remove as remove_folder, rename,
+    ARCHIVE, Box, DRAFTS, INBOX, JUNK, SENT, TRASH, create, find, of_kind, remove as remove_folder,
+    rename,
 };
 pub use lists::{News, Page, Wish, labels, news, talks};
 pub use loose::{keep as keep_piece, let_go, sweep};
+pub use manner::{absence, set_absence, set_signature, signature};
+pub use names::{addresses, domains, give};
+pub use people::recent;
 pub use reach::{Mark, owner, parse_address};
 pub use read::{Content, Found, contents, rows};
 pub use rules::{Fate, fate, rules, set_rules};

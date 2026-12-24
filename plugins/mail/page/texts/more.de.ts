@@ -204,4 +204,9 @@ export const settingsDe = {
   'invitation.yes': 'Ja',
   'invitation.maybe': 'Vielleicht',
   'invitation.no': 'Nein',
+  'mail.text': 'Text der Nachricht',
+  'quoted': 'Zitierten Text zeigen',
+  'pictures.one': '1 Bild aus dem Netz ist nicht geladen, damit der Absender nicht erfährt, dass du dies gelesen hast.',
+  'pictures.more': '{n} Bilder aus dem Netz sind nicht geladen, damit der Absender nicht erfährt, dass du dies gelesen hast.',
+  'mail.cut': 'Diese Nachricht ist sehr lang. Nur der Anfang ist zu sehen.',
 }

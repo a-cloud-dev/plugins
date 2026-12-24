@@ -15,6 +15,7 @@ impl Turn {
         .bind(person.to_owned())
         .one::<(i64,)>()?;
         let (seq,) = found.ok_or_else(Error::not_found)?;
+        acloud::live::changed(crate::hooks::boxes(person))?;
         Ok(Self {
             person: person.to_owned(),
             seq,

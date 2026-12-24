@@ -4,6 +4,8 @@ use crate::compose::{Kept, Written};
 use crate::mailbox::{self, Letter};
 use crate::tables::{NewWriting, Writing};
 
+const PADDING: u64 = 2;
+
 #[derive(Default)]
 pub struct Reached {
     pub split: bool,
@@ -71,7 +73,8 @@ fn found(letters: &[Letter], file: &Kept, taken: &[Kept]) -> Option<Kept> {
             size: part.size,
         })
     });
-    let mut same = parts.filter(|one| one.name == file.name && one.size == file.size);
+    let mut same =
+        parts.filter(|one| one.name == file.name && one.size.abs_diff(file.size) <= PADDING);
     same.find(is_free)
 }
 

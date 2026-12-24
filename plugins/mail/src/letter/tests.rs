@@ -34,6 +34,7 @@ fn letter() -> Letter {
         files: Vec::new(),
         message_id: "abc123@example.org".to_owned(),
         date: Timestamp::now(),
+        is_automatic: false,
     }
 }
 

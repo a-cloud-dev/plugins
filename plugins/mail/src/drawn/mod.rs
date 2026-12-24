@@ -1,9 +1,11 @@
 mod blocks;
 
+use std::cell::{Cell, RefCell};
+
 use acloud::blobs::Blob;
 use acloud::prelude::*;
 use acloud::serde_json::{Value, json};
-use mailcraft_html::{MAX_INPUT, parse, text_blocks};
+use mailcraft_html::{Block, MAX_INPUT, parse, text_blocks};
 
 pub use blocks::linked;
 use blocks::{Drawing, Picture};
@@ -11,6 +13,7 @@ use blocks::{Drawing, Picture};
 use crate::mime::{self, Part};
 
 const AT_ONCE: u32 = 256 * 1024;
+pub const ROOM: usize = 220_000;
 
 pub struct Drawn {
     pub blocks: Vec<Value>,
@@ -88,7 +91,7 @@ pub fn text_of(blob: &Blob, shape: &Part, room: usize) -> Result<(String, bool)>
     Ok((all, is_cut))
 }
 
-pub fn draw(blob: &Blob, shape: &Part) -> Result<Drawn> {
+pub fn draw(blob: &Blob, shape: &Part, most: usize) -> Result<Drawn> {
     let files = mime::bodies(shape).files;
     let (found, is_long) = match html_of(blob, shape)? {
         Some((html, is_long)) => (parse(&html), is_long),
@@ -97,33 +100,45 @@ pub fn draw(blob: &Blob, shape: &Part) -> Result<Drawn> {
             (text_blocks(&text), is_long)
         }
     };
-    let pictures = std::cell::RefCell::new(Vec::new());
-    let hidden = std::cell::Cell::new(0);
+    let mut room = most;
+    loop {
+        let mut drawn = drawn(&found, &files, room);
+        drawn.is_cut |= is_long;
+        let size: usize = drawn.blocks.iter().map(|one| one.to_string().len()).sum();
+        if size <= most {
+            return Ok(drawn);
+        }
+        room /= 2;
+    }
+}
+
+fn drawn(found: &[Block], files: &[&Part], room: usize) -> Drawn {
+    let pictures = RefCell::new(Vec::new());
+    let hidden = Cell::new(0);
     let address = |picture: Picture<'_>| match picture {
         Picture::Inline(id) => {
-            let index = files
-                .iter()
-                .position(|part| part.id.as_deref() == Some(id))?;
+            let mut all = files.iter();
+            let index = all.position(|part| part.id.as_deref() == Some(id))?;
             let mut pictures = pictures.borrow_mut();
             if !pictures.contains(&index) {
                 pictures.push(index);
             }
-            Some(json!(index))
+            Some(json!(index + 1))
         }
         Picture::Remote => {
             hidden.set(hidden.get() + 1);
             None
         }
     };
-    let mut drawing = Drawing::new(&address);
-    let blocks = drawing.blocks(&found);
-    let is_cut = is_long || drawing.cut;
-    Ok(Drawn {
+    let mut drawing = Drawing::new(&address, room);
+    let blocks = drawing.blocks(found);
+    let is_cut = drawing.cut;
+    Drawn {
         blocks,
         pictures: pictures.take(),
         hidden: hidden.get(),
         is_cut,
-    })
+    }
 }
 
 #[cfg(test)]

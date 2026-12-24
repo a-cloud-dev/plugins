@@ -80,7 +80,7 @@ fn people_i_wrote_to_stay_in_the_first_tab() {
     post.page("/");
     let letter = crate::kit::letter("k1", "service@example.net", "Question", "Hello");
     post.post("/send", letter);
-    post.app.stand_ins().mail.send_waiting();
+    post.deliver_all();
     post.arrive("service@example.net", "Our answer", "Gladly.");
 
     assert_eq!(post.subjects("/"), ["Our answer"]);
@@ -230,7 +230,7 @@ fn spam_teaches_by_words_but_never_hides_known_people() {
     }
     let letter = crate::kit::letter("k1", "lena@example.com", "Question", "Hello");
     post.post("/send", letter);
-    post.app.stand_ins().mail.send_waiting();
+    post.deliver_all();
 
     post.arrive("d@example.org", "Discount: cheap watches!", "Buy");
     post.arrive("lena@example.com", "Cheap watches: discount", "Look");
@@ -254,7 +254,7 @@ fn important_mail_comes_first_then_starred_then_the_rest() {
     post.page("/");
     let letter = crate::kit::letter("k1", "lena@example.com", "Question", "Hello");
     post.post("/send", letter);
-    post.app.stand_ins().mail.send_waiting();
+    post.deliver_all();
     let starred = post.arrive("tom@example.net", "Starred", "Text");
     post.arrive("LENA@example.com", "Important", "Text");
     post.arrive("stranger@example.org", "Stranger", "Text");

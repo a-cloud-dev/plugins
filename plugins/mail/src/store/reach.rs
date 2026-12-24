@@ -1,6 +1,8 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use super::names::domains;
+
 const LONGEST: usize = 254;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -47,11 +49,13 @@ pub fn parse_address(text: &str) -> Option<Mark> {
 }
 
 pub fn owner(mark: &Mark) -> Result<Option<String>> {
+    if !domains()?.contains(&mark.domain) {
+        return Ok(None);
+    }
     let bare = mark.local.split('+').next().unwrap_or_default();
     let found = statement(
-        "SELECT a.person FROM address a JOIN domain d ON d.id = a.domain
-         WHERE d.name = $1 AND d.enabled AND a.local IN ($2, $3, '*')
-         ORDER BY a.local = $2 DESC, a.local = $3 DESC LIMIT 1",
+        "SELECT person FROM address WHERE domain = $1 AND local IN ($2, $3, '*')
+         ORDER BY local = $2 DESC, local = $3 DESC LIMIT 1",
     )
     .bind(mark.domain.clone())
     .bind(mark.local.clone())

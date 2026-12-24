@@ -1,5 +1,9 @@
-use acloud::mail;
 use acloud::prelude::*;
+
+use crate::mime::{self, Who};
+use crate::office;
+use crate::store::tables::{Parcel, Reached, Shelf};
+use crate::store::{self, Content, Found};
 
 #[data]
 #[derive(Clone, Copy, PartialEq, Eq)]
@@ -14,15 +18,15 @@ pub enum Kind {
     Folder,
 }
 
-impl From<mail::Purpose> for Kind {
-    fn from(purpose: mail::Purpose) -> Self {
-        match purpose {
-            mail::Purpose::Inbox => Self::Inbox,
-            mail::Purpose::Drafts => Self::Drafts,
-            mail::Purpose::Sent => Self::Sent,
-            mail::Purpose::Archive => Self::Archive,
-            mail::Purpose::Junk => Self::Spam,
-            mail::Purpose::Trash => Self::Trash,
+impl From<&str> for Kind {
+    fn from(kind: &str) -> Self {
+        match kind {
+            store::INBOX => Self::Inbox,
+            store::DRAFTS => Self::Drafts,
+            store::SENT => Self::Sent,
+            store::ARCHIVE => Self::Archive,
+            store::JUNK => Self::Spam,
+            store::TRASH => Self::Trash,
             _ => Self::Folder,
         }
     }
@@ -38,14 +42,18 @@ pub struct Folder {
     pub unread: u64,
 }
 
-impl From<mail::Mailbox> for Folder {
-    fn from(found: mail::Mailbox) -> Self {
+fn amount(count: i64) -> u64 {
+    u64::try_from(count).unwrap_or(0)
+}
+
+impl From<Shelf> for Folder {
+    fn from(found: Shelf) -> Self {
         Self {
-            id: found.id,
+            id: found.id.to_string(),
+            kind: found.kind.as_str().into(),
             name: found.name,
-            kind: found.purpose.into(),
-            total: found.total,
-            unread: found.unread,
+            total: amount(found.total),
+            unread: amount(found.unread),
         }
     }
 }
@@ -58,18 +66,12 @@ pub struct Contact {
     pub address: String,
 }
 
-impl From<mail::Address> for Contact {
-    fn from(found: mail::Address) -> Self {
+impl From<Who> for Contact {
+    fn from(found: Who) -> Self {
         Self {
             name: found.name,
             address: found.address,
         }
-    }
-}
-
-impl From<Contact> for mail::Address {
-    fn from(person: Contact) -> Self {
-        Self::named(person.name, person.address)
     }
 }
 
@@ -98,25 +100,25 @@ pub struct Head {
     pub at: Timestamp,
 }
 
-impl From<mail::Header> for Head {
-    fn from(found: mail::Header) -> Self {
+impl From<Found> for Head {
+    fn from(found: Found) -> Self {
         Self {
-            id: found.id,
-            talk: found.thread,
-            folders: found.mailboxes,
+            id: found.id.to_string(),
+            talk: found.talk.to_string(),
+            folders: found.folders.iter().map(i64::to_string).collect(),
             subject: found.subject,
             sender: found.sender,
-            address: found.sender_address,
+            address: found.address,
             recipients: found.recipients,
             copies: found.copies,
-            labels: found.labels,
-            read: found.read,
-            starred: found.starred,
+            labels: found.keywords,
+            read: found.seen,
+            starred: found.flagged,
             draft: found.draft,
             preview: found.preview,
-            files: found.has_attachments,
-            size: found.size,
-            at: found.at,
+            files: found.files,
+            size: amount(found.size),
+            at: Timestamp::from_unix_micros(found.at),
         }
     }
 }
@@ -145,34 +147,40 @@ pub struct Letter {
     pub bcc: Vec<Contact>,
     pub text: String,
     pub parts: Vec<Part>,
+    pub way_out: Option<String>,
 }
 
-impl From<mail::Message> for Letter {
-    fn from(found: mail::Message) -> Self {
-        let head = Head::from(found.header);
-        let from = found.author.map_or_else(
-            || Contact {
-                name: head.sender.clone(),
-                address: head.address.clone(),
-            },
-            Contact::from,
-        );
-        let people = |all: Vec<mail::Address>| all.into_iter().map(Contact::from).collect();
-        let parts = found.parts.into_iter().map(|part| Part {
-            index: part.index,
-            name: part.name,
-            media_type: part.media_type,
-            size: part.size,
+fn decoded(part: &mime::Part) -> u64 {
+    let breaks = part.lines.saturating_sub(1) * 2;
+    match part.encoding.as_str() {
+        "base64" => part.size().saturating_sub(breaks) / 4 * 3,
+        _ => part.size(),
+    }
+}
+
+impl Letter {
+    pub fn of(head: Head, content: Content, text: String) -> Self {
+        let files = mime::bodies(&content.shape).files;
+        let parts = files.into_iter().enumerate().map(|(index, part)| Part {
+            index: u32::try_from(index).unwrap_or(u32::MAX),
+            name: mime::file_name(index, part),
+            media_type: part.kind.clone(),
+            size: decoded(part),
         });
+        let parts = parts.collect();
+        let envelope = content.shape.envelope.map(|found| *found);
+        let envelope = envelope.unwrap_or_default();
+        let people = |all: Vec<Who>| all.into_iter().map(Contact::from).collect();
         Self {
-            from,
-            message_id: found.message_id,
-            reply_to: people(found.reply_to),
-            to: people(found.recipients),
-            cc: people(found.copies),
-            bcc: people(found.blind_copies),
-            text: found.text,
-            parts: parts.collect(),
+            from: envelope.from.into_iter().next().unwrap_or_default().into(),
+            message_id: envelope.id,
+            reply_to: people(envelope.reply_to),
+            to: people(envelope.to),
+            cc: people(envelope.cc),
+            bcc: people(envelope.bcc),
+            way_out: envelope.way_out,
+            text,
+            parts,
             head,
         }
     }
@@ -211,32 +219,21 @@ pub struct Handed {
     pub draft: Option<String>,
 }
 
-pub struct Reached {
-    pub address: String,
-    pub status: String,
-    pub detail: String,
-}
-
-impl From<mail::Submission> for Handed {
-    fn from(found: mail::Submission) -> Self {
-        let people = found.recipients.into_iter().map(|one| Reached {
-            address: one.address,
-            status: one.status,
-            detail: one.detail,
-        });
+impl From<Parcel> for Handed {
+    fn from(found: Parcel) -> Self {
         Self {
-            id: found.id,
-            fate: match found.state {
-                mail::State::Waiting => Fate::Waiting,
-                mail::State::Sent => Fate::Sent,
-                mail::State::Failed => Fate::Failed,
+            id: found.id.to_string(),
+            fate: match found.state.as_str() {
+                office::WAITING => Fate::Waiting,
+                office::SENT => Fate::Sent,
+                office::FAILED => Fate::Failed,
                 _ => Fate::Leaving,
             },
             send_at: found.send_at,
             subject: found.subject,
-            people: people.collect(),
+            people: found.people.0,
             error: found.error,
-            draft: found.draft,
+            draft: Some(found.letter.to_string()),
         }
     }
 }

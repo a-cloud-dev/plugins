@@ -204,4 +204,9 @@ export const settingsEn = {
   'invitation.yes': 'Yes',
   'invitation.maybe': 'Maybe',
   'invitation.no': 'No',
+  'mail.text': 'Message text',
+  'quoted': 'Show quoted text',
+  'pictures.one': '1 picture from the web is not loaded, so the sender does not learn that you read this.',
+  'pictures.more': '{n} pictures from the web are not loaded, so the sender does not learn that you read this.',
+  'mail.cut': 'This message is very long. Only the beginning is shown.',
 }

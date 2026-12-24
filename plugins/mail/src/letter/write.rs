@@ -222,6 +222,10 @@ fn head(letter: &Letter) -> String {
         ids("Message-ID", std::slice::from_ref(&letter.message_id)),
         ids("In-Reply-To", letter.parent.as_slice()),
         ids("References", &letter.references),
+        match letter.is_automatic {
+            true => "Auto-Submitted: auto-replied\r\n".to_owned(),
+            false => String::new(),
+        },
         "MIME-Version: 1.0\r\n".to_owned(),
     ]
     .concat()

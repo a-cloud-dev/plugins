@@ -39,6 +39,14 @@ pub struct Letter {
     pub files: Vec<Enclosed>,
     pub message_id: String,
     pub date: Timestamp,
+    pub is_automatic: bool,
+}
+
+pub fn new_id(from: &str) -> String {
+    let domain = from
+        .rsplit_once('@')
+        .map_or("localhost", |(_, domain)| domain);
+    format!("{}@{domain}", Uuid::random())
 }
 
 #[cfg(test)]

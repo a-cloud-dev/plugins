@@ -1,32 +1,30 @@
 # Requests to the core
 
-What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK ee75d9e, a.cloud 73fdd82f. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
+What the platform cannot do yet and this plugin needs, most costly first. Nothing of it is worked around. State: SDK 7e533a7, a.cloud 69ade351. Numbers stay as they were; what the pair of 2026-12-23, evening, brought is gone from the list (Mod+Enter, mails as they were sent, compose windows, people, signs as keys, counts) and the correction release (line breaks of mails, counts of any size).
 
-**After the rule of 2026-12-23, 13:30** (only general pieces that a second app would use too):
+Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15 and 17.
 
-- General: 1, 6 (reminders of any app), 9, 10, 12, 13, and the speed in 7, which every app with search has.
-- About the mail server of a.cloud, not logic of this app, but without a second app today: 2, 5, the headers in 11. The lead session decides whether they stay.
-- Taken back, because only mail would use them: search operators and totals in the core (the plugin has its own), absence replies only to known people, a signature for each address in the core.
+## 20. A way out of the server for mail
 
-## 17. First of all: a starred mail one has answered is gone from "Starred"
+- **What:** a plugin can listen on ports, but it cannot open a connection. Mail to other servers needs one to port 25 of a server that is only known at run time, with encryption that starts later, and answers of the name server: MX, A, TXT (for DKIM, SPF and DMARC of what arrives) and PTR.
+- **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
+- **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
 
-- **What happens:** Ben stars a mail from Ada and answers it. "Starred" is empty then (walked on f8849ccf; the star itself is kept). The same holds for the list of a label and for `is:starred`, `is:unread` and `label:` in the search, whenever the newest message lies in another folder, above all in Sent.
-- **Why:** `mail_threads_everywhere.sql` keeps one folder of each conversation, the one with the newest message, and then asks only this folder for the star, for unread and for the label.
-- **Wished**, tried with 50,000 messages (starred 5 → 13 ms, label 13 → 17 ms, unread 1 → 6 ms, all mail unchanged):
+## 21. Pictures from the web
 
-```sql
-    AND ($7 = '' OR EXISTS (SELECT 1 FROM mail_messages t
-        JOIN mail_mailbox_messages l ON l.message_id = t.id
-        WHERE t.thread_id = h.thread_id AND l.keywords @> ARRAY[$7]))
-    AND (NOT $8 OR EXISTS (SELECT 1 FROM mail_heads s WHERE s.thread_id = h.thread_id
-        AND s.messages > 0 AND s.unread > 0 AND s.mailbox_id NOT IN (SELECT b.id FROM mail_mailboxes b
-            WHERE b.user_id = $1 AND b.role IN ('junk', 'trash'))))
-    AND (NOT $9 OR EXISTS (SELECT 1 FROM mail_heads s WHERE s.thread_id = h.thread_id
-        AND s.messages > 0 AND s.is_starred AND s.mailbox_id NOT IN (SELECT b.id FROM mail_mailboxes b
-            WHERE b.user_id = $1 AND b.role IN ('junk', 'trash'))))
-```
+- **What:** `acloud::fetch` reaches only hosts named in `plugin.toml`; a picture in a mail may lie anywhere. A frame has no network, and should not have.
+- **What a person notices:** newsletters without pictures; the page counts them and says why.
+- **Wished:** `fetch::picture(address)`: public addresses only, no cookies, kinds of pictures only, 10 MB at most, kept for a day. The sender then sees the server and not the person. Feeds and link previews need the same.
 
-- **Until then** Mail does nothing about it. Reading folder by folder and merging would be a detour.
+## 22. More room for mail
+
+- **What:** 1 GiB of data kept for each plugin. A mailbox of ten years has 5 to 20 GB; Gmail gives 15 GB to each person.
+- **Wished:** a limit the administrator sets for each app, counted for each person.
+
+## 23. Who is an administrator
+
+- **What:** `me()` does not say it, so the page for addresses and domains cannot be shown to the right person. Today the domains are a setting of the app, and nobody can give a second address.
+- **Wished:** `me()?.is_administrator`, or a page of the app inside the administration.
 
 ## 18. Functions of Contacts and Calendar for Mail
 
@@ -71,12 +69,6 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **What Mail does until then:** saves 0.7 seconds after the last letter and at the latest every 2 seconds, so at most the last words are lost.
 - **Wished:** `unsaved` on `Page`, with the same guard. General: every form.
 
-## 15. Files of a draft in the mail stand-in
-
-- **What:** `mail::messages` of the stand-in lists no `parts` for a message saved or sent with files, neither attached nor taken from another one; the server does. A test that opens a draft with a file has to add it by hand with `add_mail_attachment`.
-- **Wished:** the stand-in lists them as the server does.
-- **Also:** a mail to one's own address arrives in the conversation it was sent from, as on the server; in the stand-in it never arrives, so this is proven by unit tests and a walk only.
-
 ## 16. From the walk of 2026-12-24
 
 - **Taken from the pair ee75d9e, thank you:** the one search field with people suggested while typing, line fields for "To" and "Subject", the round button on a phone.
@@ -91,30 +83,11 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **The absence reply has no name:** it arrives as "ben", from the address alone, while every other mail of the same person says "Ben Cole" (walked on 73fdd82f). Wished: the name of the identity in its `From`.
 - **The same mail twice:** `Header` has no `message_id`. Mail finds the sent and the received copy of a mail to oneself by sender, subject, first words and time. Wished: `message_id` in `Header`.
 
-## 2. The text of a mail
+## 7. Search
 
-- **Lost on the way:** `Draft::document` drops the font, the size and `code`, which `RichText` offers. A person sees them while writing, the receiver does not.
-- **The line above a quote** is always `Name <address>, 2026-12-23 10:00 UTC:`. Wished: the language and the zone of the person ("On Tue, 23 Dec at 11:00, Lena Park wrote:"). `MailBody` folds the quote but leaves this line standing above "Show quoted text"; it belongs into the fold.
-
-## 5. Rules of the mail server
-
-- **What:** a rule has one condition and moves, marks or stars. No labels, no forwarding, no deleting, no several conditions, nothing for mail that is already there.
-- **What a person notices:** filters with labels or several conditions run when the plugin is opened, not when the mail arrives, so a mail program on a phone sees the unsorted inbox until then.
-- **Wished:** conditions with and, or, not; actions for keywords, junk, trash and forwarding; or an event with the message that lets a plugin act without the person.
-
-## 6. Acting when nobody is there
-
-- **What:** jobs have no person, so they cannot open a mailbox.
-- **What a person notices:** a snoozed conversation returns with the next visit, not at the minute. The notification comes in time.
-- **Wished:** a job that runs for a person who allowed it.
-
-## 7. Search in the mail server
-
-- **What:** the platform finds words in sender and subject. The text of a message, attachment names and operators are not covered, there are no totals, and a list cannot leave out a label. The first tab of the inbox therefore reads further pages until it is full.
-- **What this costs:** the plugin keeps a second full text index of its own, filled page by page while a person uses it.
+- **What:** the text of a message is not in the search of the platform; the plugin keeps a full text index of its own.
 - **Speed:** `search::find` first reads the rights of every entry the person has (`readable_entries.sql`, 73 to 98 ms with 10,000 entries) and then joins all of them (`find_entries.sql`, 46 to 53 ms), also when the subject is named and only one row can match. Looking for the words first, or checking the named subject once, would bring a search below 100 ms.
 - **It grows with the index:** with 20,000 entries of one person the reading of the rights alone takes 505 ms of the 650 ms of a word search (f8849ccf); the words themselves are found in 31 ms. This is the most costly line for a person with much mail.
-- **With 50,000 messages** a list of a rare or empty label takes too long (`mail_threads_in_mailbox.sql`, 90 ms for a label nobody carries): it walks the whole mailbox and looks for the label at every conversation. Asked the other way round, `thread_id IN (SELECT t.thread_id FROM mail_mailbox_messages l JOIN mail_messages t ... WHERE l.mailbox_id = $2 AND l.keywords @> ARRAY[$7])`, the same rows came in 7 ms; with 800 labelled messages both take 12 to 14 ms. The names of all labels (`unnest(x.keywords)`) cost another 18 to 23 ms on every page.
 - **Wished:** the speed above, and text of an entry in the search of the platform, for every app. Operators and totals stay in the plugin.
 
 ## 9. Navigation
@@ -155,12 +128,6 @@ Asked on 2026-12-23, 16:45. Numbers are those of the mail server of a.cloud toda
 - **`MailBody` on a phone:** at 375 px in German the line about hidden pictures is wider than the screen, its second button is cut off (`pictures/newsletter-375-light.png`). Wished: the buttons below the text.
 - **Bars above a filled surface:** `<Page fill>` gives the list its exact height, but what stands above it (`Tabs`, `Row`) loses its margin: tried, "Select all" stands at 0 px on a phone. Without it the page scrolls 19 px beside the list, 83 px on a phone. Wished: a margin for everything on a filled page that is not a surface. Mail waits with `fill` for it.
 - **`FileField` in a `Row`** stands 3 px lower than the buttons beside it.
-
-## 13. The test kit and attachments
-
-- **What:** in the test kit a blob from `mail::attachment` cannot be kept ("the content of a file or message is not yours to keep"). The server (`crates/core/src/capabilities/mail/content.rs`, `as_blob`) stores it as an own blob, which can be kept.
-- **What it costs:** mail copies each attachment into a blob of its own before showing it, so that both agree.
-- **Wished:** one answer for both, or a way to show an attachment on a page without keeping it.
 
 ## Things
 

@@ -1,6 +1,7 @@
 use acloud::prelude::*;
 use acloud::serde_json::Value;
 
+use crate::drawn;
 use crate::filters;
 use crate::mailbox::{self, Letter};
 use crate::people;
@@ -97,12 +98,15 @@ fn in_text(text: &str) -> Option<String> {
 }
 
 pub fn way_out(letter: &Letter) -> Result<Option<String>> {
+    if letter.way_out.is_some() {
+        return Ok(letter.way_out.clone());
+    }
     let found = in_text(&letter.text);
     if found.is_some() || !says_so(&letter.text) {
         return Ok(found);
     }
-    let drawn = mailbox::drawn(&letter.head.id)?;
-    Ok(in_drawn(&acloud::serde_json::from_str(&drawn)?))
+    let found = mailbox::drawn(&letter.head.id, drawn::ROOM)?;
+    Ok(found.blocks.iter().find_map(in_drawn))
 }
 
 pub fn note(person: &str, letter: &Letter) -> Result<()> {

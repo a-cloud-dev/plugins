@@ -159,7 +159,6 @@ fn nothing_of_a_removed_person_stays() {
 #[test]
 fn changed_mail_reloads_open_pages() {
     let mut post = Post::start();
-    let changed = acloud::events::platform::MAIL_CHANGED;
-    post.app.deliver(changed, "1").unwrap();
+    post.arrive("lena@example.com", "Boat", "Hi");
     assert_eq!(post.app.stand_ins().changes[0].kind, "box");
 }

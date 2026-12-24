@@ -1,21 +1,11 @@
-CREATE TABLE "domain" (
-    "tenant" text NOT NULL,
-    "id" bigint GENERATED ALWAYS AS IDENTITY,
-    "name" text NOT NULL,
-    "enabled" boolean NOT NULL,
-    PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "domain_name_key" UNIQUE ("tenant", "name")
-);
-
 CREATE TABLE "address" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
-    "domain" bigint NOT NULL,
+    "domain" text NOT NULL,
     "local" text NOT NULL,
     "person" text NOT NULL,
     "main" boolean NOT NULL,
     PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "address_domain_fkey" FOREIGN KEY ("tenant", "domain") REFERENCES "domain" ("tenant", "id") ON DELETE CASCADE,
     CONSTRAINT "address_domain_local_key" UNIQUE ("tenant", "domain", "local")
 );
 
@@ -46,6 +36,60 @@ CREATE TABLE "ledger" (
     CONSTRAINT "ledger_person_key" UNIQUE ("tenant", "person")
 );
 
+CREATE TABLE "loose" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "blob" text NOT NULL,
+    "since" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "loose_blob_key" UNIQUE ("tenant", "blob")
+);
+
+CREATE INDEX "loose_since_idx" ON "loose" ("tenant", "since");
+
+CREATE TABLE "manner" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "absence" jsonb NOT NULL,
+    "signature" text NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "manner_person_key" UNIQUE ("tenant", "person")
+);
+
+CREATE TABLE "parcel" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "key" text NOT NULL,
+    "letter" bigint NOT NULL,
+    "answers" bigint,
+    "sender" text NOT NULL,
+    "subject" text NOT NULL,
+    "people" jsonb NOT NULL,
+    "state" text NOT NULL,
+    "error" text NOT NULL,
+    "send_at" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "parcel_person_key_key" UNIQUE ("tenant", "person", "key")
+);
+
+CREATE INDEX "parcel_letter_idx" ON "parcel" ("tenant", "letter");
+
+CREATE INDEX "parcel_send_at_idx" ON "parcel" ("tenant", "send_at");
+
+CREATE TABLE "replied" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "address" text NOT NULL,
+    "at" timestamptz NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "replied_person_address_key" UNIQUE ("tenant", "person", "address")
+);
+
+CREATE INDEX "replied_at_idx" ON "replied" ("tenant", "at");
+
 CREATE TABLE "shelf" (
     "tenant" text NOT NULL,
     "id" bigint GENERATED ALWAYS AS IDENTITY,
@@ -72,6 +116,21 @@ CREATE TABLE "expunged" (
 );
 
 CREATE INDEX "expunged_folder_seq_idx" ON "expunged" ("tenant", "folder", "seq");
+
+CREATE TABLE "rule" (
+    "tenant" text NOT NULL,
+    "id" bigint GENERATED ALWAYS AS IDENTITY,
+    "person" text NOT NULL,
+    "look" text NOT NULL,
+    "contains" text NOT NULL,
+    "act" text NOT NULL,
+    "target" bigint,
+    "enabled" boolean NOT NULL,
+    PRIMARY KEY ("tenant", "id"),
+    CONSTRAINT "rule_target_fkey" FOREIGN KEY ("tenant", "target") REFERENCES "shelf" ("tenant", "id") ON DELETE CASCADE
+);
+
+CREATE INDEX "rule_person_idx" ON "rule" ("tenant", "person");
 
 CREATE TABLE "tag" (
     "tenant" text NOT NULL,

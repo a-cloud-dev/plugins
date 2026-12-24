@@ -2,9 +2,10 @@ use std::collections::HashSet;
 
 use acloud::prelude::*;
 
-use crate::language::refuse;
+use crate::language::{refuse, say};
 use crate::listing::{Listing, Row};
 use crate::mailbox::{self, Fate, Handed};
+use crate::office;
 use crate::people;
 use crate::tables::{NewOutgoing, Outgoing, Writing};
 
@@ -94,6 +95,17 @@ pub fn waiting_drafts(person: &str) -> Result<HashSet<String>> {
     Ok(rows.all()?.into_iter().map(|row| row.draft).collect())
 }
 
+fn explained(reason: &str) -> String {
+    let text = match reason {
+        office::OUTSIDE => say(
+            "This server does not reach other mail servers yet.",
+            "Dieser Server erreicht noch keine anderen Mailserver.",
+        ),
+        reason => reason,
+    };
+    text.to_owned()
+}
+
 pub fn settle(person: &str) -> Result<Vec<Trouble>> {
     let past = of(person).filter(Outgoing::SEND_AT.le(Timestamp::now()));
     let past = past.order_by_desc(Outgoing::SEND_AT).all()?;
@@ -115,7 +127,7 @@ pub fn settle(person: &str) -> Result<Vec<Trouble>> {
                     id: row.id,
                     subject: one.subject.clone(),
                     people: failed.map(|one| one.address.clone()).collect(),
-                    reason: reason.unwrap_or_default().to_owned(),
+                    reason: explained(reason.unwrap_or_default()),
                 });
             }
             Some(one) if one.fate != Fate::Sent => {}

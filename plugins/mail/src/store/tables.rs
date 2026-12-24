@@ -3,19 +3,10 @@ use acloud::prelude::*;
 use crate::mime::Part;
 
 #[derive(Table)]
-pub struct Domain {
-    pub id: Id,
-    #[unique]
-    pub name: String,
-    pub enabled: bool,
-}
-
-#[derive(Table)]
 #[table(unique(domain, local))]
 pub struct Address {
     pub id: Id,
-    #[references(Domain, on_delete = cascade)]
-    pub domain: i64,
+    pub domain: String,
     pub local: String,
     #[index]
     pub person: String,
@@ -163,4 +154,59 @@ pub struct Loose {
     pub blob: String,
     #[index]
     pub since: Timestamp,
+}
+
+#[derive(Table)]
+#[table(unique(person, key))]
+pub struct Parcel {
+    pub id: Id,
+    pub person: String,
+    pub key: String,
+    #[index]
+    pub letter: i64,
+    pub answers: Option<i64>,
+    pub sender: String,
+    pub subject: String,
+    pub people: Json<Vec<Reached>>,
+    pub state: String,
+    pub error: String,
+    #[index]
+    pub send_at: Timestamp,
+}
+
+#[data]
+#[derive(Clone)]
+pub struct Reached {
+    pub address: String,
+    pub status: String,
+    pub detail: String,
+}
+
+#[derive(Table)]
+pub struct Manner {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub absence: Json<Absence>,
+    pub signature: String,
+}
+
+#[data]
+#[derive(Clone, Default)]
+pub struct Absence {
+    pub enabled: bool,
+    pub subject: String,
+    pub text: String,
+    pub start: Option<Timestamp>,
+    pub end: Option<Timestamp>,
+}
+
+#[derive(Table)]
+#[table(unique(person, address))]
+pub struct Replied {
+    pub id: Id,
+    pub person: String,
+    pub address: String,
+    #[index]
+    pub at: Timestamp,
 }

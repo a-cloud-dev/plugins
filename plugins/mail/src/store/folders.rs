@@ -8,12 +8,15 @@ use super::turn::Turn;
 pub const INBOX: &str = "inbox";
 pub const JUNK: &str = "spam";
 pub const TRASH: &str = "trash";
+pub const ARCHIVE: &str = "archive";
+pub const DRAFTS: &str = "drafts";
+pub const SENT: &str = "sent";
 const OWN: &str = "folder";
 const FIRST: [(&str, &str); 6] = [
     ("INBOX", INBOX),
-    ("Drafts", "drafts"),
-    ("Sent", "sent"),
-    ("Archive", "archive"),
+    ("Drafts", DRAFTS),
+    ("Sent", SENT),
+    ("Archive", ARCHIVE),
     ("Junk", JUNK),
     ("Trash", TRASH),
 ];
@@ -95,7 +98,7 @@ fn checked(all: &[Shelf], id: i64, name: &str) -> Result<String> {
     }
     let is_taken = |one: &Shelf| i64::from(one.id) != id && one.name.eq_ignore_ascii_case(name);
     if all.iter().any(is_taken) {
-        return Err(Error::invalid("there is already a folder with this name"));
+        return Err(Error::conflict("there is already a folder with this name"));
     }
     Ok(name.to_owned())
 }

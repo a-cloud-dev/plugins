@@ -13,5 +13,9 @@ pub const MOST_DEPTH: usize = 20;
 pub const MOST_PARTS: usize = 300;
 pub const MOST_HEAD: usize = 256 * 1024;
 
+fn is_false(value: &bool) -> bool {
+    !value
+}
+
 #[cfg(test)]
 mod tests;

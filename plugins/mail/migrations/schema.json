@@ -1,5 +1,5 @@
 {
-  "migration": 11,
+  "migration": 10,
   "floor": 0,
   "tables": [
     {
@@ -7,12 +7,11 @@
       "columns": [
         {
           "name": "domain",
-          "type": "i64",
+          "type": "text",
           "nullable": false,
           "unique": false,
           "index": false,
-          "references": "domain",
-          "on_delete": "cascade"
+          "references": null
         },
         {
           "name": "local",
@@ -115,27 +114,6 @@
           "person",
           "clue"
         ]
-      ]
-    },
-    {
-      "name": "domain",
-      "columns": [
-        {
-          "name": "name",
-          "type": "text",
-          "nullable": false,
-          "unique": true,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "enabled",
-          "type": "bool",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        }
       ]
     },
     {
@@ -577,6 +555,35 @@
       ]
     },
     {
+      "name": "manner",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": true,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "absence",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "signature",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
       "name": "mute",
       "columns": [
         {
@@ -665,6 +672,97 @@
         [
           "person",
           "send_at"
+        ]
+      ]
+    },
+    {
+      "name": "parcel",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "key",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "letter",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "answers",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sender",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "subject",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "people",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "state",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "error",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "send_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "key"
         ]
       ]
     },
@@ -791,6 +889,41 @@
           "index": false,
           "references": null
         }
+      ]
+    },
+    {
+      "name": "replied",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "address",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "address"
+        ]
       ]
     },
     {

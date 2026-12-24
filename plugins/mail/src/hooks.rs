@@ -9,14 +9,10 @@ mod heard {
     use acloud::events::platform;
     use acloud::prelude::*;
 
-    #[on(platform::MAIL_CHANGED)]
-    fn mail_changed(person: String) -> Result<()> {
-        acloud::live::changed(super::boxes(&person))
-    }
-
     #[on(platform::PERSON_REMOVED)]
     fn person_removed(person: String) -> Result<()> {
-        crate::prefs::forget(&person)
+        crate::prefs::forget(&person)?;
+        crate::jobs::work::CLEAR.enqueue(&crate::jobs::Gone { person })
     }
 }
 

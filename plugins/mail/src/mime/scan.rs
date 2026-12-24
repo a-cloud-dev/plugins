@@ -9,10 +9,6 @@ use super::{MOST_DEPTH, MOST_HEAD, MOST_PARTS};
 const LONGEST_BOUNDARY: usize = 250;
 const MOST_WORDS: usize = 128 * 1024;
 
-fn is_false(value: &bool) -> bool {
-    !value
-}
-
 #[data]
 #[derive(Clone, Default, PartialEq, Eq)]
 #[serde(default)]
@@ -34,7 +30,7 @@ pub struct Part {
     pub body: u64,
     pub end: u64,
     pub lines: u64,
-    #[serde(skip_serializing_if = "is_false")]
+    #[serde(skip_serializing_if = "super::is_false")]
     pub is_cut: bool,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub parts: Vec<Part>,

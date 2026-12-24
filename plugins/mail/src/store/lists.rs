@@ -126,12 +126,11 @@ pub fn news(person: &str, token: &str, limit: u32) -> Result<News> {
         talks: Vec::new(),
         more: false,
     };
-    if token.is_empty() {
-        return Ok(nothing(format!("{now}.{}", i64::MAX)));
-    }
     let read = |(seq, talk): (&str, &str)| Some((seq.parse().ok()?, talk.parse().ok()?));
     let from: Option<(i64, i64)> = token.split_once('.').and_then(read);
-    let (seq, talk) = from.ok_or_else(Error::not_found)?;
+    let Some((seq, talk)) = from else {
+        return Ok(nothing(format!("{now}.{}", i64::MAX)));
+    };
     let found = statement(
         "SELECT t.id, t.seq FROM talk t WHERE t.person = $1 AND (t.seq, t.id) > ($2, $3)
          ORDER BY t.seq, t.id LIMIT $4",

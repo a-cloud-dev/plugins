@@ -22,7 +22,7 @@ fn a_message_is_sent_and_can_be_called_back() {
 fn it_is_too_late_once_it_left() {
     let mut post = Post::start();
     let sent = post.ask("/send", letter("a", "lena@example.com", "Boat", "Hello"));
-    post.app.stand_ins().mail.send_waiting();
+    post.deliver_all();
 
     let late = post.post("/cancel", json!({"submission": sent["submission"]}));
 
@@ -79,10 +79,6 @@ fn a_draft_open_in_two_windows_becomes_two_drafts_with_their_files() {
         written
     };
     let theirs = post.ask("/drafts", next("b", "Theirs"));
-    let id = theirs["draft"].as_str().unwrap();
-    post.app
-        .stand_ins()
-        .add_mail_attachment("1", id, "plan.pdf", "application/pdf", b"plan");
     let mine = post.ask("/drafts", next("c", "Mine"));
 
     assert_eq!(
@@ -197,9 +193,9 @@ fn one_signature_is_for_new_messages() {
 #[test]
 fn an_attachment_goes_to_the_files() {
     let mut post = Post::start();
-    let id = post.arrive("lena@example.com", "Map", "See");
+    let map = [("map.pdf", "application/pdf", &b"map"[..])];
+    let id = post.arrive_with("lena@example.com", "Map", "See", &map);
     let mut held = post.app.stand_ins();
-    held.add_mail_attachment("1", &id, "map.pdf", "application/pdf", b"map");
     let folder = held.add_folder(None, "Trips");
     held.give_file("1", &folder, true);
     drop(held);

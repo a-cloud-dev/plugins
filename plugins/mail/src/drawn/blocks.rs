@@ -1,8 +1,7 @@
 use acloud::serde_json::{Value, json};
 use mailcraft_html::{Align, Block, BlockKind, Length, Marker, Rgb, Span, Table, is_embedded};
 
-const MAX_PIECES: usize = 20_000;
-const MAX_CHARS: usize = 512 * 1024;
+const A_PIECE: usize = 48;
 const MAX_PADDING: u8 = 16;
 
 pub enum Picture<'a> {
@@ -10,10 +9,18 @@ pub enum Picture<'a> {
     Remote,
 }
 
+fn slim(mut value: Value) -> Value {
+    if let Value::Object(fields) = &mut value {
+        fields.retain(|_, field| {
+            !matches!(field, Value::Null | Value::Bool(false)) && *field != json!(0)
+        });
+    }
+    value
+}
+
 pub struct Drawing<'a> {
     address: &'a dyn Fn(Picture<'_>) -> Option<Value>,
-    pieces: usize,
-    chars: usize,
+    room: usize,
     pub cut: bool,
 }
 
@@ -47,23 +54,19 @@ fn marker(marker: &Marker) -> Option<String> {
 }
 
 impl<'a> Drawing<'a> {
-    pub fn new(address: &'a dyn Fn(Picture<'_>) -> Option<Value>) -> Self {
+    pub fn new(address: &'a dyn Fn(Picture<'_>) -> Option<Value>, room: usize) -> Self {
         Self {
             address,
-            pieces: MAX_PIECES,
-            chars: MAX_CHARS,
+            room,
             cut: false,
         }
     }
 
     fn take(&mut self, chars: usize) -> bool {
-        if self.pieces == 0 || chars > self.chars {
-            self.cut = true;
-            return false;
-        }
-        self.pieces -= 1;
-        self.chars -= chars;
-        true
+        let needed = chars + A_PIECE;
+        self.cut |= needed > self.room;
+        self.room = self.room.saturating_sub(needed);
+        !self.cut
     }
 
     fn span(&mut self, span: &Span) -> Option<Value> {
@@ -71,7 +74,7 @@ impl<'a> Drawing<'a> {
         if !self.take(span.text.len() + link.map_or(0, str::len)) {
             return None;
         }
-        Some(json!({
+        Some(slim(json!({
             "text": span.text,
             "bold": span.bold,
             "italic": span.italic,
@@ -81,7 +84,7 @@ impl<'a> Drawing<'a> {
             "link": link,
             "color": span.color.map(color),
             "background": span.background.map(color),
-        }))
+        })))
     }
 
     fn image(&mut self, block: &Block) -> Option<Value> {
@@ -106,13 +109,13 @@ impl<'a> Drawing<'a> {
         let link = link.as_deref().and_then(linked);
         self.take(alt.len() + link.map_or(0, str::len))
             .then_some(())?;
-        Some(json!({
+        Some(slim(json!({
             "local": (self.address)(picture),
             "alt": alt,
             "width": width,
             "height": height,
             "link": link,
-        }))
+        })))
     }
 
     fn table(&mut self, table: &Table) -> Value {
@@ -126,7 +129,7 @@ impl<'a> Drawing<'a> {
                 if !self.take(0) {
                     break;
                 }
-                cells.push(json!({
+                cells.push(slim(json!({
                     "blocks": self.blocks(&cell.blocks),
                     "header": cell.header,
                     "colspan": cell.colspan.max(1),
@@ -134,17 +137,17 @@ impl<'a> Drawing<'a> {
                     "background": cell.background.map(color),
                     "width": cell.width.map(length),
                     "padding": cell.padding.map(|p| p.top.min(MAX_PADDING)),
-                }));
+                })));
             }
             rows.push(Value::Array(cells));
         }
-        json!({
+        slim(json!({
             "rows": rows,
             "layout": table.layout,
             "border": table.border,
             "width": table.width.map(length),
             "background": table.background.map(color),
-        })
+        }))
     }
 
     fn block(&mut self, block: &Block) -> Option<Value> {
@@ -164,9 +167,9 @@ impl<'a> Drawing<'a> {
             return None;
         }
         let align = match block.align {
-            Align::Left => "left",
-            Align::Center => "center",
-            Align::Right => "right",
+            Align::Left => None,
+            Align::Center => Some("center"),
+            Align::Right => Some("right"),
         };
         let mut drawn =
             json!({ "kind": kind, "level": level, "quote": block.quote, "align": align });
@@ -179,7 +182,7 @@ impl<'a> Drawing<'a> {
                 drawn["marker"] = json!(marked);
             }
         }
-        Some(drawn)
+        Some(slim(drawn))
     }
 
     pub fn blocks(&mut self, found: &[Block]) -> Vec<Value> {

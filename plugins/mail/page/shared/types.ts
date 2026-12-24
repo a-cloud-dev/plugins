@@ -1,4 +1,5 @@
 import type { Doc } from '@a-cloud/ui'
+import type { Block } from '../../surface/mail/types.ts'
 import type * as made from '../generated.ts'
 
 type Swap<Whole, Part> = Omit<Whole, keyof Part> & Part
@@ -10,7 +11,7 @@ export type SignatureRow = Swap<made.SignatureRow, { body: Doc }>
 export type TemplateRow = Swap<made.TemplateRow, { body: Doc }>
 export type Frame = Swap<made.Frame, { folders: Folder[]; signatures: SignatureRow[] }>
 export type Attached = made.Attached
-export type Body = Swap<made.Body, { reply_to: Contact[]; bcc: Contact[] }>
+export type Body = Swap<made.Body, { reply_to: Contact[]; bcc: Contact[]; blocks: Block[] }>
 export type Message = Swap<made.Message, { from: Contact; to: Contact[]; cc: Contact[]; kind: Kind; body: Body | null }>
 export type Conversation = Swap<made.Conversation, { messages: Message[]; away: Kind | null }>
 export type Mail = Swap<made.Mail, { frame: Frame; open: Conversation | null }>

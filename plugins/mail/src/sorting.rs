@@ -174,6 +174,9 @@ fn sort(
             .copied()
             .collect();
         for (deed, value) in filter.actions.0.deeds() {
+            if deed == "move" && folders.get(&value).is_none() {
+                continue;
+            }
             act(me, folders, &hits, deed, &value)?;
         }
         changed |= !hits.is_empty();

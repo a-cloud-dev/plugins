@@ -1,3 +1,5 @@
+use acloud::blobs;
+use acloud::host::SettingValue;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
 
@@ -5,19 +7,16 @@ use super::*;
 use crate::smtp::{Handed, Reply};
 use crate::store::{
     self, Wish,
-    tables::{Address, Domain, NewAddress, NewDomain, NewRule},
+    tables::{Absence, Address, NewAddress, NewRule},
 };
 
 fn app() -> TestApp {
     let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR")).unwrap();
+    app.set_setting("domains", SettingValue::Text("example.org".to_owned()));
     app.run(|| {
-        let domain = Domain::insert(NewDomain {
-            name: "example.org".to_owned(),
-            enabled: true,
-        })?;
         for (local, person) in [("ada", "1"), ("a.berg", "1"), ("ben", "2")] {
             Address::insert(NewAddress {
-                domain: domain.id.into(),
+                domain: "example.org".to_owned(),
                 local: local.to_owned(),
                 person: person.to_owned(),
                 main: true,
@@ -153,4 +152,129 @@ fn a_loop_and_an_endless_head_are_refused() {
             Ok(())
         })
         .unwrap();
+}
+
+fn away(text: &str) -> Absence {
+    Absence {
+        enabled: true,
+        text: text.to_owned(),
+        ..Absence::default()
+    }
+}
+
+fn write_to_ada(app: &mut TestApp, from: &str, extra: &str) {
+    let raw = format!("{extra}From: <{from}>\r\nMessage-ID: <1@x>\r\nSubject: Boat\r\n\r\nHi\r\n");
+    let mut receiving = handed(&["ada@example.org"], &raw);
+    receiving.mail.from = from.to_owned();
+    app.run(|| receive(&receiving)).unwrap();
+    app.run_jobs().unwrap();
+}
+
+#[test]
+fn an_absence_answers_each_person_once_and_never_a_machine() {
+    let mut app = app();
+    app.run(|| store::set_absence("1", &away("Back on Monday.")))
+        .unwrap();
+    write_to_ada(
+        &mut app,
+        "ben@example.org",
+        "List-Id: <boats.example.org>\r\n",
+    );
+    write_to_ada(
+        &mut app,
+        "ben@example.org",
+        "Auto-Submitted: auto-replied\r\n",
+    );
+    write_to_ada(&mut app, "", "");
+    write_to_ada(&mut app, "noreply@example.org", "");
+    assert!(app.run(|| found("2")).unwrap().is_empty());
+
+    write_to_ada(&mut app, "ben@example.org", "");
+    write_to_ada(&mut app, "ben@example.org", "");
+
+    let answers = app.run(|| found("2")).unwrap();
+    assert_eq!(answers.len(), 1);
+    assert_eq!(answers[0].subject, "Re: Boat");
+    assert_eq!(answers[0].preview, "Back on Monday.");
+    let shape = app
+        .run(|| store::contents("2", &[answers[0].id]))
+        .unwrap()
+        .remove(0)
+        .shape;
+    let envelope = shape.envelope.unwrap();
+    assert!(envelope.is_automatic);
+    assert_eq!(envelope.answers.as_deref(), Some("1@x"));
+}
+
+#[test]
+fn an_absence_that_is_over_stays_silent() {
+    let mut app = app();
+    let over = Absence {
+        end: Some(Timestamp::from_unix_seconds(1)),
+        ..away("Gone")
+    };
+    app.run(|| store::set_absence("1", &over)).unwrap();
+    write_to_ada(&mut app, "ben@example.org", "");
+    assert!(app.run(|| found("2")).unwrap().is_empty());
+}
+
+fn order(key: &str) -> Order {
+    Order {
+        key: key.to_owned(),
+        answers: None,
+        replaces: None,
+        send_at: None,
+        undo_seconds: 0,
+    }
+}
+
+fn posted(key: &str) -> Result<i64> {
+    let raw = "From: <ada@example.org>\r\nTo: <ben@example.org>, <lena@example.com>\r\n\
+               Bcc: <ben+boats@example.org>\r\nSubject: Boat\r\n\r\nHi\r\n";
+    let blob = blobs::store("message.eml", "message/rfc822", raw.as_bytes())?;
+    Ok(send("1", "ada@example.org", blob, &order(key))?.id.into())
+}
+
+#[test]
+fn a_mail_goes_to_people_here_without_its_hidden_receivers() {
+    let mut app = app();
+    let id = app.run(|| posted("a")).unwrap();
+    assert_eq!(app.run(|| posted("a")).unwrap(), id);
+    app.run_jobs().unwrap();
+    app.run(|| leave(id)).unwrap();
+
+    let got = app.run(|| found("2")).unwrap();
+    assert_eq!(got.len(), 1);
+    let read = |app: &mut TestApp, person: &str, letter: i64| {
+        let work = || {
+            let content = store::contents(person, &[letter])?.remove(0);
+            blobs::get(&content.blob)?.read(0, 4000)
+        };
+        String::from_utf8(app.run(work).unwrap()).unwrap()
+    };
+    assert!(!read(&mut app, "2", got[0].id).contains("Bcc"));
+    let own = app.run(|| found("1")).unwrap();
+    assert!(read(&mut app, "1", own[0].id).contains("Bcc"));
+    let (parcel, sent) = app
+        .run(|| {
+            let sent = store::of_kind("1", store::SENT)?.id;
+            Ok((parcels("1", &[id])?.remove(0), sent))
+        })
+        .unwrap();
+    assert_eq!((own[0].draft, &own[0].folders), (false, &vec![sent.into()]));
+    let states: Vec<&str> = parcel
+        .people
+        .0
+        .iter()
+        .map(|one| one.status.as_str())
+        .collect();
+    assert_eq!(states, [SENT, SENT, FAILED]);
+    assert_eq!(
+        (parcel.state.as_str(), parcel.error.as_str()),
+        (FAILED, OUTSIDE)
+    );
+    let late = app.run(|| cancel("1", id)).unwrap_err();
+    assert_eq!(late.kind(), acloud::ErrorKind::Conflict);
+    let other = app.run(|| cancel("2", id)).unwrap_err();
+    assert_eq!(other.kind(), acloud::ErrorKind::NotFound);
 }

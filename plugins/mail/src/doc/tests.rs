@@ -9,6 +9,7 @@ fn letter(plain: &str) -> Letter {
         address: "lena@example.com".to_owned(),
     };
     Letter {
+        way_out: None,
         head: Head {
             id: "7".to_owned(),
             talk: "3".to_owned(),

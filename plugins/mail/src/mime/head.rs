@@ -4,6 +4,7 @@ use mail_parser::{AddressList, ContentType, Message, MessageParser};
 const LONGEST_ID: usize = 255;
 const MOST_REFERENCES: usize = 50;
 const MOST_IN_A_LIST: usize = 32 * 1024;
+const LONGEST_LINK: usize = 2000;
 const LONGEST_SUBJECT: usize = 1000;
 const LONGEST_NAME: usize = 320;
 const MOST_PARAMETERS: usize = 12;
@@ -33,6 +34,10 @@ pub struct Envelope {
     pub id: Option<String>,
     pub answers: Option<String>,
     pub references: Vec<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub way_out: Option<String>,
+    #[serde(skip_serializing_if = "super::is_false")]
+    pub is_automatic: bool,
 }
 
 #[data]
@@ -106,6 +111,29 @@ fn parsed(head: &[u8]) -> Option<Message<'_>> {
     MessageParser::default().parse_headers(head)
 }
 
+fn raw(message: &Message<'_>, name: &str) -> Option<String> {
+    let found = message.headers().get(name)?;
+    let text = String::from_utf8_lossy(found.raw_value()).to_lowercase();
+    Some(clean(&text, LONGEST_LINK))
+}
+
+fn way_out(message: &Message<'_>) -> Option<String> {
+    let found = message.headers().get("List-Unsubscribe")?;
+    let text = String::from_utf8_lossy(found.raw_value()).into_owned();
+    let mut links = text.split(['<', '>', ',']).map(str::trim);
+    let link = links.find(|link| link.starts_with("https://") && link.len() < LONGEST_LINK)?;
+    (!link.contains(|c: char| c.is_whitespace() || c.is_control())).then(|| link.to_owned())
+}
+
+fn is_automatic(message: &Message<'_>) -> bool {
+    let bulk = ["bulk", "junk", "list", "auto_reply"];
+    raw(message, "Auto-Submitted").is_some_and(|how| !how.starts_with("no"))
+        || raw(message, "Precedence").is_some_and(|how| bulk.contains(&how.as_str()))
+        || ["List-Id", "List-Unsubscribe", "X-Auto-Response-Suppress"]
+            .iter()
+            .any(|name| message.headers().get(*name).is_some())
+}
+
 pub fn envelope(head: &[u8]) -> Envelope {
     let Some(message) = parsed(head) else {
         return Envelope::default();
@@ -133,6 +161,8 @@ pub fn envelope(head: &[u8]) -> Envelope {
             .in_reply_to()
             .and_then(|list| list.iter().find_map(clean_id)),
         references: references.unwrap_or_default(),
+        way_out: way_out(&message),
+        is_automatic: is_automatic(&message),
     }
 }
 

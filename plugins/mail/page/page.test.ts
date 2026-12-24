@@ -222,9 +222,19 @@ test('changing everything tells why it stopped', async () => {
 
 test('an open message is drawn as it was sent, and signs work as keys', async () => {
   const page = await mail({ open }, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
-  expect(page.find('MailBody').props.message).toBe('m5')
+  expect(page.find('Surface', 'Message text').props.data).toMatchObject({ blocks: body.blocks, pictures: {} })
   await page.press(page.find('Hotkey', 'Report spam'))
   expect(found(page.visits, '/do')[0]).toMatchObject({ data: { act: 'spam', talks: ['5'] } })
+})
+
+test('pictures inside a message are shown in it and not below, hidden ones are counted', async () => {
+  const picture = { index: 0, name: 'map.png', media_type: 'image/png', size: 9, picture: true, inside: true, readable: false, key: 'm5-0' }
+  const page = await mail({ open: { ...open, with_files: true, messages: [{ ...message, body: { ...body, files: [picture], hidden: 2, cut: true } }] } })
+  expect(page.find('Surface', 'Message text').props).toMatchObject({ data: { pictures: { 1: 'm5-0-picture' } }, files: { 'm5-0-picture': 'm5-0-picture' } })
+  expect(page.all('Surface').some((one) => one.props.name === 'tiles')).toBe(false)
+  expect(page.all('Text').some((one) => one.children.join('').startsWith('2 pictures from the web'))).toBe(true)
+  await page.press(page.find('Button', 'Original message'))
+  expect(page.visits.at(-1)?.path).toBe('/original/m5')
 })
 
 test('marking an open conversation unread goes back to the list, beside the list it stays', async () => {

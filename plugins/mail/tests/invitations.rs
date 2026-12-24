@@ -29,12 +29,11 @@ fn invited(answer: Option<Reply>) -> Invited {
 }
 
 fn with_files(post: &mut Post, files: &[File]) -> String {
-    let id = post.arrive("lena@example.com", "Boat day", "Will you come?");
-    for (name, media_type) in files {
-        let mut held = post.app.stand_ins();
-        held.add_mail_attachment("1", &id, name, media_type, FILE);
-    }
-    id
+    let files: Vec<(&str, &str, &[u8])> = files
+        .iter()
+        .map(|(name, kind)| (*name, *kind, FILE))
+        .collect();
+    post.arrive_with("lena@example.com", "Boat day", "Will you come?", &files)
 }
 
 fn body(post: &mut Post, id: &str) -> Value {

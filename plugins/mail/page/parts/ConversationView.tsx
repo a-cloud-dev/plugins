@@ -20,6 +20,7 @@ type Props = Omit<LettersEvents, 'on'> & {
   written: { after: string; drafts: string[]; node: Children } | null
   onAnswer: (answer: Answer, message: Message) => void
   onFilter: (from: string) => void
+  onWrite: (address: string) => void
   onSeen: (message: string) => void
 }
 
@@ -96,7 +97,7 @@ function topOf(t: Texts, { frame, open, box }: Props): LettersTop {
 }
 
 export function ConversationView(props: Props) {
-  const { frame, open, box, teller, bar, narrow, written, onAnswer, onFilter, onSeen, onKey } = props
+  const { frame, open, box, teller, bar, narrow, written, onAnswer, onFilter, onWrite, onSeen, onKey } = props
   const t = useT()
   const { shut, setShut } = useOpened(open, box)
   const messages = open.messages.filter((message) => !written?.drafts.includes(message.id))
@@ -133,7 +134,7 @@ export function ConversationView(props: Props) {
         const answering = written !== null && after === first.id
         return (
           <Stack key={first.id} gap={4}>
-            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} teller={teller} onKey={onKey} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
+            <MessageCard allFirst={frame.prefs.reply_all} own={own} message={first} last={first.id === last} ruled={before !== undefined && isOpen(before)} narrow={narrow} answering={answering} withFiles={open.with_files} teller={teller} onKey={onKey} onWrite={onWrite} onAnswer={(answer) => onAnswer(answer, first)} onAct={(act) => acted(first, act)} onFold={() => setShut([...shut, first.id])} onSeen={() => onSeen(first.id)} />
             {answering ? <Inset narrow={narrow}>{written.node}</Inset> : null}
           </Stack>
         )

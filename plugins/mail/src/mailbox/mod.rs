@@ -1,14 +1,19 @@
 mod delivery;
+mod read;
 mod types;
 mod write;
 
-use acloud::blobs::Blob;
-use acloud::mail::{self, Query};
+use std::collections::BTreeMap;
+
 use acloud::prelude::*;
+
+use crate::people;
+use crate::store::{self, Wish};
 
 pub use delivery::{
     Absence, Act, Look, Rule, absence, rules, set_absence, set_rules, set_signature, signature,
 };
+pub use read::{Drawn, drawn, heads, letter, letters, part, source, still};
 pub use types::{
     Contact, Fate, Folder, Handed, Head, Identity, Kind, Letter, Part, Taken, TalkPage,
 };
@@ -29,10 +34,26 @@ pub struct Narrow {
 #[derive(Clone)]
 pub struct Folders(pub Vec<Folder>);
 
+fn person() -> Result<String> {
+    Ok(me()?.id)
+}
+
+fn number(id: &str) -> Result<i64> {
+    id.parse().map_err(|_| Error::not_found())
+}
+
+fn numbers(ids: &[String]) -> Vec<i64> {
+    ids.iter().filter_map(|id| id.parse().ok()).collect()
+}
+
+fn names(ids: &[i64]) -> Vec<String> {
+    ids.iter().map(i64::to_string).collect()
+}
+
 impl Folders {
     pub fn load() -> Result<Self> {
-        let found = mail::mailboxes()?;
-        Ok(Self(found.into_iter().map(Folder::from).collect()))
+        let found = store::Box::open(&person()?)?;
+        Ok(Self(found.0.into_iter().map(Folder::from).collect()))
     }
 
     pub fn of(&self, kind: Kind) -> Result<&str> {
@@ -49,87 +70,70 @@ impl Folders {
 }
 
 pub fn create_folder(name: &str) -> Result<Folder> {
-    mail::create_mailbox(name).map(Folder::from)
+    store::create(&person()?, name).map(Folder::from)
 }
 
 pub fn rename_folder(id: &str, name: &str) -> Result<()> {
-    mail::rename_mailbox(id, name)
+    store::rename(&person()?, number(id)?, name)
 }
 
 pub fn delete_folder(id: &str) -> Result<()> {
-    mail::delete_mailbox(id)
+    store::remove_folder(&person()?, number(id)?)
 }
 
 pub fn keywords() -> Result<Vec<String>> {
-    mail::labels()
+    store::labels(&person()?)
 }
 
 pub fn talks(narrow: &Narrow, after: Option<&str>, limit: u32) -> Result<TalkPage> {
-    let query = Query {
-        mailbox: narrow.folder.clone(),
+    let wish = Wish {
+        folder: narrow.folder.as_deref().map(number).transpose()?,
         text: narrow.text.clone(),
         label: narrow.label.clone(),
         unread: narrow.unread,
         starred: narrow.starred,
     };
-    let page = mail::threads(&query, after, limit)?;
+    let page = store::talks(&person()?, &wish, after, limit)?;
     Ok(TalkPage {
-        talks: page.items.into_iter().map(|talk| talk.id).collect(),
+        talks: names(&page.talks),
         next: page.next,
     })
 }
 
-pub fn heads(talks: &[String]) -> Result<Vec<Head>> {
-    let mut found = Vec::new();
-    for some in talks.chunks(TALKS_AT_ONCE) {
-        found.extend(mail::headers(some)?.into_iter().map(Head::from));
-    }
-    Ok(found)
-}
-
-pub fn letters(ids: &[String]) -> Result<Vec<Letter>> {
-    let mut found = Vec::new();
-    for some in ids.chunks(LETTERS_AT_ONCE) {
-        found.extend(mail::messages(some)?.into_iter().map(Letter::from));
-    }
-    Ok(found)
-}
-
-pub fn letter(id: &str) -> Result<Letter> {
-    let mut found = mail::messages(&[id.to_owned()])?;
-    found.pop().map(Letter::from).ok_or_else(Error::not_found)
-}
-
-pub fn still(id: &str) -> Result<Option<Letter>> {
-    match letter(id) {
-        Err(error) if error.kind() == acloud::ErrorKind::NotFound => Ok(None),
-        found => found.map(Some),
-    }
-}
-
-pub fn part(message: &str, index: u32) -> Result<Blob> {
-    mail::attachment(message, index)
-}
-
-pub fn drawn(message: &str) -> Result<String> {
-    Ok(mail::display(message)?.blocks)
-}
-
-pub fn source(message: &str) -> Result<Blob> {
-    mail::source(message)
-}
-
 pub fn recent(text: &str, limit: u32) -> Result<Vec<Contact>> {
-    let found = mail::recent_people(text, limit)?;
-    Ok(found.into_iter().map(Contact::from).collect())
+    let wanted = text.trim().to_lowercase();
+    let mut found: BTreeMap<String, (usize, Contact)> = BTreeMap::new();
+    for line in store::recent(&person()?, text)? {
+        for one in people::read(&line.text) {
+            let whole = format!("{} {}", one.name, one.address).to_lowercase();
+            if !one.address.contains('@') || !whole.contains(&wanted) {
+                continue;
+            }
+            let place = found.len();
+            let known = found.entry(one.address.to_lowercase());
+            let known = known.or_insert((place, one.clone()));
+            if known.1.name.is_empty() {
+                known.1.name = one.name;
+            }
+        }
+    }
+    let mut found: Vec<(usize, Contact)> = found.into_values().collect();
+    found.sort_by_key(|(place, _)| *place);
+    found.truncate(limit as usize);
+    Ok(found.into_iter().map(|(_, one)| one).collect())
 }
 
 pub fn identities() -> Result<Vec<Identity>> {
-    let found = mail::identities()?.into_iter().map(|one| Identity {
-        address: one.address,
-        name: one.name,
-        default: one.default,
-    });
+    let me = me()?;
+    let all = store::give(&me.id, &me.name)?;
+    let found = all
+        .into_iter()
+        .enumerate()
+        .map(|(index, address)| Identity {
+            address,
+            name: me.name.clone(),
+            default: index == 0,
+        });
     Ok(found.collect())
 }
 
@@ -140,17 +144,10 @@ pub struct News {
 }
 
 pub fn news(token: &str, limit: u32) -> Result<News> {
-    let token = (!token.is_empty()).then_some(token);
-    let found = mail::changes(token, limit)?;
-    let mut talks: Vec<String> = Vec::new();
-    for change in found.threads {
-        if !change.gone && !talks.contains(&change.thread) {
-            talks.push(change.thread);
-        }
-    }
+    let found = store::news(&person()?, token, limit)?;
     Ok(News {
         token: found.token,
-        talks,
+        talks: names(&found.talks),
         more: found.more,
     })
 }
