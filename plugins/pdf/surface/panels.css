@@ -122,6 +122,8 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
 .dialog details .entries { margin-top: 12px; }
 .facts { display: grid; gap: 4px; margin: 0; padding-top: 12px; border-top: 1px solid var(--border); }
 .facts > div { display: grid; grid-template-columns: 2fr 3fr; gap: 12px; }
+.signers { display: grid; gap: 12px; }
+.signers p { margin: 0; }
 .facts dt { color: var(--muted-foreground); }
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .dialog .whole, .dialog .pad, .dialog .segments { grid-column: 1 / -1; }
@@ -146,7 +148,8 @@ button.filled, button.filled:hover { background: var(--primary) !important; colo
   .all-tools { display: grid; grid-template-columns: 1fr 1fr; }
   .all-tools button { min-height: 48px; }
   .search { right: 8px; left: 8px; top: 8px; width: auto; }
-  .notice { flex-wrap: wrap; }
+  .notice { flex-wrap: wrap; justify-content: flex-end; }
+  .notice p { flex: 1 1 70%; }
   .organise .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 12px; }
 }
 .format { display: grid; gap: 8px; }

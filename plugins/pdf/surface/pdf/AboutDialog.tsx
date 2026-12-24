@@ -4,6 +4,7 @@ import { Dialog } from '../ui/Dialog.tsx'
 import { useHost, useMay, useSession } from './host.ts'
 import type { About } from './model.ts'
 import { sizeOf } from './rails/Attachments.tsx'
+import { Signers } from './Signers.tsx'
 
 const POINTS_PER_MM = 72 / 25.4
 
@@ -68,6 +69,7 @@ export function AboutDialog() {
           <input value={typed[key] ?? about[of] ?? ''} readOnly={!may} onChange={(event) => setTyped({ ...typed, [key]: event.currentTarget.value })} />
         </label>
       ))}
+      <Signers />
       <Facts about={about} />
     </Dialog>
   )

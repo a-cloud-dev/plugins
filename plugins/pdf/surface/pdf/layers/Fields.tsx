@@ -56,9 +56,13 @@ function Tick({ field, place, style }: Props) {
   return <input className="tick" type={field.kind === 'radio' ? 'radio' : 'checkbox'} name={field.name} aria-label={field.hint ?? `${field.name} ${place.on ?? ''}`} disabled={field.readOnly} style={style} checked={place.chosen} onChange={(event) => change(event.currentTarget.checked)} />
 }
 
-function SignField({ field, style }: Props) {
+const LEAST = 4
+
+function SignField({ field, place, style }: Props) {
   const host = useHost()
   const say = useWords()
+  if (Math.min(place.box[2], place.box[3]) < LEAST) return null
+  if (field.signed) return <button type="button" className="signed-here" style={style} aria-label={`${field.hint ?? field.name}: ${say(['signed, details', 'signiert, Einzelheiten'])}`} onClick={() => host.frame.set({ dialog: 'about' })} />
   return (
     <button type="button" className="sign-here" style={style} aria-label={field.hint ?? field.name} onClick={() => host.frame.set({ panel: 'sign', dialog: 'signature' })}>
       {say(['Sign here', 'Hier unterschreiben'])}

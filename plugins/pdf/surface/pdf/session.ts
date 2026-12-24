@@ -3,6 +3,7 @@ import { Engine } from '../core/engine.ts'
 import { Drafts } from '../core/drafts.ts'
 import { Store } from '../core/store.ts'
 import { isProtected, isSigned, isWhole } from '../core/facts.ts'
+import { signaturesOf, type Signed } from '../core/signatures.ts'
 import { Painter } from './painter.ts'
 import type { Acted, Bytes, Chosen, Comment, Compared, Hit, Notice, Order, Spot, Standing, View } from './model.ts'
 
@@ -32,6 +33,7 @@ export class Session {
   hasFields = false
   whole = true
   signed = false
+  signatures: Signed[] = []
   guarded = false
   mayBreak: () => Promise<boolean> = () => Promise.resolve(true)
 
@@ -50,6 +52,7 @@ export class Session {
     const session = new Session(engine, start, { ...file, password }, { ...view, fields: [], ...(guarded ? { state: CLOSED } : {}) })
     session.whole = whole
     session.signed = signed
+    session.signatures = signed ? signaturesOf(file.bytes, guarded) : []
     session.guarded = guarded
     session.hasFields = view.fields.length > 0
     return session
@@ -139,6 +142,7 @@ export class Session {
       const view = await (this.full ? this.together(bytes) : this.reopened(bytes))
       if (!view) return false
       this.signed = isSigned(bytes)
+      this.signatures = this.signed ? signaturesOf(bytes, this.guarded) : []
       this.painter.clear()
       this.store.set({ view, every: this.store.get().every + 1, chosen: null, notices: [] })
       this.onMerged()

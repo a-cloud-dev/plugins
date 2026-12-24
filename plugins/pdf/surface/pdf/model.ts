@@ -30,6 +30,7 @@ export type FieldPlace = { place: number; page: number; box: Box; on: string | n
 export type Field = {
   name: string
   kind: 'text' | 'check' | 'radio' | 'button' | 'choice' | 'list' | 'signature'
+  signed: boolean
   value: string | null
   hint: string | null
   places: FieldPlace[]

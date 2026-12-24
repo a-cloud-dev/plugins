@@ -110,9 +110,15 @@ fn one(document: &Document, field: &FormField) -> Value {
     let color = document
         .field_look(&field.name)
         .map(|look| hex(look.text.map(|part| part as f32)));
+    let is_signed = field.kind == FormFieldKind::Signature
+        && document
+            .signatures
+            .iter()
+            .any(|held| held.signed && held.field == field.name);
     json!({
         "name": field.name,
         "kind": kind(field.kind),
+        "signed": is_signed,
         "value": field.value,
         "hint": field.tooltip,
         "places": places,

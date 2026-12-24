@@ -147,7 +147,9 @@ fn signed() -> Vec<u8> {
 #[test]
 fn a_signed_file_says_so_and_a_comment_only_adds_to_its_bytes() {
     let mut desk = desk(signed());
-    let state = desk.view().unwrap()["state"].clone();
+    let view = desk.view().unwrap();
+    let state = view["state"].clone();
+    assert_eq!(view["fields"][0]["signed"], true);
     highlighted(&mut desk);
     let saved = desk.save().unwrap();
 
