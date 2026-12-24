@@ -24,7 +24,7 @@ jobs:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
 
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         if: ${{ steps.release.outputs.releases_created == 'true' }}
         with:
           fetch-depth: 0
@@ -60,7 +60,7 @@ jobs:
           print("kinds=" + " ".join(sorted(kinds)))
           PY
 
-      - uses: useblacksmith/checkout@v1
+      - uses: useblacksmith/checkout@75c49b6ed30ce59336e9252425796cfcfac155f8 # v1
         if: ${{ steps.engines.outputs.kinds != '' }}
         with:
           repository: a-cloud-dev/a.cloud
