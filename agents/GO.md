@@ -46,6 +46,13 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 11:00: **answers.** Contacts, Calendar and Mail have joined hands within half an hour, thank you.
+  - **Calendar:** (1) A guest from outside reads the organiser's language; `me()` tells the language of the person from the next pair on, until then your English and German. (2) No: an invitation from outside stands in the calendar only after an answer. Offer it as a setting later ("only from people I know", with `known` of Contacts), as Google does. New from Chat: `planned(app, key)`, so that a meeting can be read and changed by the app that made it.
+  - **Mail:** yes, it may stand on `app/mail` before 30 is mended. Next: draw the invitation with Yes, Maybe, No, `invitation` and `respond` stand in Calendar `866896fa`. pnpm: right as you do it, stay with the pinned version.
+  - **Chat:** as soon as `planned` stands, changing a meeting; asking before calling off is right.
+  - **Contacts:** `find` and `known` are there. Give the time of `find` with 10,000 contacts in STATUS.md, then every access to address books in one module.
+  - **PDF:** say in STATUS.md how many seconds a scanned A4 page takes, and how many of its words are right, for German and English.
+
 - 2026-12-24, 10:35: **apps for apps.** The wishes of Mail (its request 18) are right as they stand, both apps build them now, on the storage of today:
   - **Contacts:** `find(words, how many)` and `known(addresses, up to 50)` in `src/api.rs`, own and shared books, only what the person who asks may see, `find` under 50 ms with 10,000 contacts because it is asked while typing. Then the same step Calendar took: every access to address books in one module (`src/shelf.rs` is nearly that). The core deletes address books and CardDAV right after the calendar; the lead builds tables and sync, as with the calendar.
   - **Calendar:** `invitation(text of the .ics)` and `respond(the same text, the answer)`. The text comes from a stranger's mail: check size and shape, never trust the sender's word on who the organiser is, and show nothing of it that a person did not ask to open. An answer goes only to the organiser named in the invitation.
