@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, SquareArrowOutDownRight } from 'lucide-react'
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useWords } from '../core/words.ts'
 import { ControlView, useHost } from './Control.tsx'
+import { Ends } from './Ends.tsx'
 import { Popup } from './Popup.tsx'
 import type { Block, Group, Tab } from './ribbon.ts'
 import { NARROW } from './tabs.ts'
@@ -150,16 +151,19 @@ function Panel({ tab }: { tab: Tab }) {
   const say = useWords()
   const { area, steps } = useFolding(tab)
   return (
-    <div className="panel" ref={area} role="tabpanel" id="ribbon-panel" aria-label={say(tab.words)}>
-      {tab.groups.map((group) =>
-        steps.get(group.key) === 'folded' ? (
-          <Folded key={group.key} group={group} />
-        ) : (
-          <section key={group.key} className={steps.has(group.key) ? 'group tight' : 'group'} data-group={group.key} aria-label={say(group.words)}>
-            <GroupBody group={group} />
-          </section>
-        ),
-      )}
+    <div className="panel-area">
+      <div className="panel" ref={area} role="tabpanel" id="ribbon-panel" aria-label={say(tab.words)}>
+        {tab.groups.map((group) =>
+          steps.get(group.key) === 'folded' ? (
+            <Folded key={group.key} group={group} />
+          ) : (
+            <section key={group.key} className={steps.has(group.key) ? 'group tight' : 'group'} data-group={group.key} aria-label={say(group.words)}>
+              <GroupBody group={group} />
+            </section>
+          ),
+        )}
+      </div>
+      <Ends key={tab.key} area={area} watched={steps} />
     </div>
   )
 }

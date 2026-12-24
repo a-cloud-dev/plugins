@@ -5,7 +5,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
-import type { Exporting } from '../ui/Export.tsx'
+import type { Exporting, Format } from '../ui/Export.tsx'
 import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
 import { Head } from '../ui/Head.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
@@ -90,12 +90,14 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
     then?.()
   }
   const own = file.name.split('.').pop()?.toLowerCase() ?? ''
-  const written = (extension: string) => () => session.engine.call<Uint8Array<ArrayBuffer>>('save', extension === own ? file.name : `file.${extension}`)
+  const written = ({ extension, special }: Format, choice: string) => () =>
+    special ? session.engine.call<Uint8Array<ArrayBuffer>>(extension, JSON.stringify(special.params(choice))) : session.engine.call<Uint8Array<ArrayBuffer>>('save', extension === own ? file.name : `file.${extension}`)
+  const part = ({ special }: Format) => (special ? say(special.part) : undefined)
   const exporting: Exporting = {
     own: { extension: own, words: ['The file as it is now', 'Die Datei, wie sie jetzt ist'] },
     formats: app.formats,
-    onExport: (extension) => saving.export(extension, written(extension)),
-    onDevice: (extension) => saving.device(extension, written(extension)),
+    onExport: (format, choice) => saving.export(format.extension, written(format, choice), part(format)),
+    onDevice: (format, choice) => saving.device(format.extension, written(format, choice), part(format)),
   }
   return (
     <HostContext value={host}>

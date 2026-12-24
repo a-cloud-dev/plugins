@@ -158,7 +158,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Transitions and animations with a pane for their order | equal | run "slides a": both read back from the saved file |
 | 2 | Notes | equal | run "slides a", read back from the saved file |
 | 2 | Comments | equal | run "slides d"; `comments_carry_the_name_of_who_wrote_them` |
-| 2 | Export as PDF, print | equal for the PDF | run "slides a"; handouts with several slides on a page are built, not walked yet |
+| 2 | Export as PDF, print | equal for the PDF | run "slides a"; handouts with 1, 2, 3 (with lines), 4, 6 or 9 slides on a page and notes pages as a PDF from File, Export (pictures `handouts-*`, test `handouts and notes pages go to the device as a PDF of their own`). Until 2026-12-24 this line called handouts built, yet only the engine had them, no button. `Ctrl+P` prints whole slides only: handouts are printed from their PDF |
 | 2 | Video and sound in the show | equal | run "slides b": the video plays |
 | 2 | Spelling | **worse** | F7 or Review: every text of the slides and tables, one by one, checked by the browser, not by a dictionary of our own; `every_text_of_the_slides_is_named_and_one_word_of_it_mended`, `a presentation is checked text by text`. Speaker notes are not gone through; the marks are not proven here either |
 | 1 | Record a show, rehearse times | missing | |

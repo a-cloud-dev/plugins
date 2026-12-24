@@ -1,17 +1,19 @@
 import { useState } from 'react'
 import { useWords, type Words } from '../core/words.ts'
 
-export type Format = { extension: string; words: Words }
+export type Choices = { words: Words; start: string; options: readonly (readonly [string, Words])[] }
+export type Special = { part: Words; choices?: Choices; params: (choice: string) => object }
+export type Format = { extension: string; words: Words; special?: Special }
 export type Goal = 'cloud' | 'device'
 
 export type Exporting = {
   own: Format
   formats: readonly Format[]
-  onExport: (extension: string) => Promise<void>
-  onDevice: (extension: string) => Promise<(() => Promise<void>) | null>
+  onExport: (format: Format, choice: string) => Promise<void>
+  onDevice: (format: Format, choice: string) => Promise<(() => Promise<void>) | null>
 }
 
-type Waiting = { extension: string; give: () => Promise<void> }
+type Waiting = { key: string; give: () => Promise<void> }
 
 const GOALS: readonly (readonly [Goal, Words])[] = [
   ['cloud', ['My files', 'Meine Dateien']],
@@ -27,26 +29,56 @@ const BUSY: Words = ['Being written…', 'Wird geschrieben …']
 const READY: Words = ['The file is ready. Save it now', 'Die Datei ist fertig. Jetzt speichern']
 const FAILED: Words = ['The file could not be written.', 'Die Datei konnte nicht geschrieben werden.']
 
+const keyOf = ({ extension, special }: Format, choice: string): string => [extension, special?.part[0] ?? '', choice].join(':')
+
+function Row({ format, busy, words, onPress }: { format: Format; busy: boolean; words: (format: Format, choice: string) => Words; onPress: (format: Format, choice: string) => void }) {
+  const say = useWords()
+  const choices = format.special?.choices
+  const [choice, setChoice] = useState(choices?.start ?? '')
+  return (
+    <li>
+      <button type="button" disabled={busy} onClick={() => onPress(format, choice)}>
+        <b>{format.extension.toUpperCase()}</b>
+        <span>{say(words(format, choice))}</span>
+      </button>
+      {choices ? (
+        <select aria-label={say(choices.words)} value={choice} onChange={(event) => setChoice(event.currentTarget.value)}>
+          {choices.options.map(([value, name]) => (
+            <option key={value} value={value}>
+              {say(name)}
+            </option>
+          ))}
+        </select>
+      ) : null}
+    </li>
+  )
+}
+
 export function Export({ own, formats, onExport, onDevice }: Exporting) {
   const say = useWords()
   const [goal, setGoal] = useState<Goal>('cloud')
   const [busy, setBusy] = useState<string | null>(null)
   const [waiting, setWaiting] = useState<Waiting | null>(null)
   const [failed, setFailed] = useState(false)
-  const write = async (extension: string) => {
-    if (goal === 'cloud') return onExport(extension)
-    if (waiting?.extension === extension) return waiting.give().then(() => setWaiting(null))
-    const give = await onDevice(extension)
-    setWaiting(give ? { extension, give } : null)
+  const write = async (format: Format, choice: string) => {
+    if (goal === 'cloud') return onExport(format, choice)
+    const key = keyOf(format, choice)
+    if (waiting?.key === key) return waiting.give().then(() => setWaiting(null))
+    const give = await onDevice(format, choice)
+    setWaiting(give ? { key, give } : null)
   }
-  const press = (extension: string) => {
-    setBusy(extension)
+  const press = (format: Format, choice: string) => {
+    setBusy(keyOf(format, choice))
     setFailed(false)
-    void write(extension)
+    void write(format, choice)
       .catch(() => setFailed(true))
       .finally(() => setBusy(null))
   }
-  const told = ({ extension, words }: Format): Words => (busy === extension ? BUSY : goal === 'device' && waiting?.extension === extension ? READY : words)
+  const told = (format: Format, choice: string): Words => {
+    const key = keyOf(format, choice)
+    if (busy === key) return BUSY
+    return goal === 'device' && waiting?.key === key ? READY : format.words
+  }
   return (
     <section>
       <h2>{say(['Export', 'Exportieren'])}</h2>
@@ -61,12 +93,7 @@ export function Export({ own, formats, onExport, onDevice }: Exporting) {
       <p className="soft">{say(NOTES[goal])}</p>
       <ul className="formats">
         {(goal === 'device' ? [own, ...formats.filter(({ extension }) => extension !== own.extension)] : formats).map((format) => (
-          <li key={format.extension}>
-            <button type="button" disabled={busy !== null} onClick={() => press(format.extension)}>
-              <b>{format.extension.toUpperCase()}</b>
-              <span>{say(told(format))}</span>
-            </button>
-          </li>
+          <Row key={keyOf(format, '')} format={format} busy={busy !== null} words={told} onPress={press} />
         ))}
       </ul>
       <p role="alert">{failed ? say(FAILED) : ''}</p>

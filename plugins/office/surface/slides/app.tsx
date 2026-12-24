@@ -5,7 +5,7 @@ import { ownActions } from './actions.ts'
 import { cropSteps, cutBy, edgesOf, wholeOf } from './Crop.tsx'
 import { correcting } from './correcting.ts'
 import { DIALOGS } from './dialogs/index.ts'
-import { printed } from './files.ts'
+import { FORMATS, printed } from './files.ts'
 import { Masters } from './Masters.tsx'
 import type { Designs, Effect, FrameState, Lists, Model, Named, Thing } from './model.ts'
 import { Notes } from './Notes.tsx'
@@ -153,7 +153,7 @@ export const SLIDES: App<SlidesSession> = {
   correcting,
   session: SlidesSession,
   words: { back: ['Back to the presentation', 'Zurück zur Präsentation'] },
-  formats: [{ extension: 'pdf', words: ['A PDF with one page per slide', 'Ein PDF mit einer Seite je Folie'] }],
+  formats: FORMATS,
   reading: new Set(['find', 'comments', 'selection', 'accessibility', 'mode', 'zoom', 'fit', 'notes', 'toggle', 'show', 'showHere', 'presenter', 'playShow', 'preview', 'statistics', 'animations']),
   shortcuts: {},
   keys: [

@@ -54,3 +54,17 @@ test('the arrow keys walk through the colours as they stand', async () => {
   await keyboard.press('Escape')
   await at.page.close()
 })
+
+test('a group cut off at the end of the ribbon is reached by an arrow', async () => {
+  const at = await opened('report-de.docx', '.sheet')
+  await at.page.setViewportSize({ width: 768, height: 900 })
+  await at.tab('Überprüfen')
+  const last = at.frame.locator('.panel').getByRole('button', { name: 'Schützen' })
+  const right = () => last.evaluate((button) => innerWidth - button.getBoundingClientRect().right)
+  await at.frame.getByRole('button', { name: 'Menüband nach rechts schieben' }).click()
+  await at.frame.getByRole('button', { name: 'Menüband nach links schieben' }).waitFor()
+  assert.ok((await right()) >= 0)
+  await at.tab('Start')
+  assert.equal(await at.frame.locator('.end').count(), 0)
+  await at.page.close()
+})

@@ -73,15 +73,16 @@ export class Saving {
     this.surface.send('copy', { upload: await this.upload(name), extension })
   }
 
-  async export(extension: string, bytes: () => Promise<Bytes>): Promise<void> {
-    const name = `${this.stem()}.${extension}`
-    this.surface.send('export', { upload: await this.surface.upload(name, new Blob([await bytes()])), extension })
+  async export(extension: string, bytes: () => Promise<Bytes>, part?: string): Promise<void> {
+    const name = this.stem(part)
+    const upload = await this.surface.upload(`${name}.${extension}`, new Blob([await bytes()]))
+    this.surface.send('export', { upload, extension, ...(part ? { name } : {}) })
   }
 
-  async device(extension: string, bytes: () => Promise<Bytes>): Promise<(() => Promise<void>) | null> {
-    const untouched = !this.store.get().edited && this.work.name.endsWith(`.${extension}`)
+  async device(extension: string, bytes: () => Promise<Bytes>, part?: string): Promise<(() => Promise<void>) | null> {
+    const untouched = !part && !this.store.get().edited && this.work.name.endsWith(`.${extension}`)
     const blob = new Blob([untouched ? await this.surface.read('content') : await bytes()])
-    const give = () => this.surface.download(`${this.stem()}.${extension}`, blob)
+    const give = () => this.surface.download(`${this.stem(part)}.${extension}`, blob)
     return give().then(
       () => null,
       () => give,
@@ -89,15 +90,16 @@ export class Saving {
   }
 
   async made(part: string, extension: string, bytes: Bytes): Promise<void> {
-    const name = `${this.stem()} – ${part}`
+    const name = this.stem(part)
     const upload = await this.surface.upload(`${name}.${extension}`, new Blob([bytes]))
     await this.now()
     const opens = extension === 'docx' && ['saved', 'locked'].includes(this.store.get().state)
     this.surface.send(opens ? 'copy' : 'export', { upload, extension, name })
   }
 
-  private stem(): string {
-    return this.work.name.replace(/\.[^.]*$/, '')
+  private stem(part?: string): string {
+    const stem = this.work.name.replace(/\.[^.]*$/, '')
+    return part ? `${stem} – ${part}` : stem
   }
 
   private plan(wait: number): void {
