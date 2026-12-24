@@ -150,3 +150,15 @@ Kinds of things this app has, what a card of each shows, and what it opens. A ca
 | `chat.tab` | a chat or channel | tabs of the head | the whole content |
 | `chat.details` | a chat, a channel or a person | side panel "Details" | 320 px wide, up to 240 px high |
 | `chat.meeting.side` | a running meeting | beside the picture | 320 px wide, full height |
+
+## 37. Served paths for programs that bring their own way to sign in
+
+Needed for step 4 (Matrix programs). `#[acloud::serve]` in 69ade351 fits CalDAV, where every request carries `Basic` with an app password. Read in `served/mod.rs`, `served/rules.rs` and `crates/plugins/src/served.rs`; five things stand in the way, all in general words:
+
+1. **The root.** `_matrix` is in `CORE_ROOTS`, and so is the well-known word of Matrix if it stands in `CORE_WELL_KNOWN`. Both have to be free for a claim when the core gives them up.
+2. **Paths before the sign-in.** `[[serves]] path = "/x/login" open = true`: a program asks for the versions, the ways to sign in, and signs in, all without a header. The app gets such a request as nobody, with a limit for each address by the platform.
+3. **An app password in exchange for a token.** The app calls `acloud::programs::sign_in(name, password, device)` and gets a token of the platform; later requests come with `Authorization: Bearer` and arrive as this person, with the id of the device in the request. Sign-out ends the token, and it stands in the person's list of app passwords. The app never keeps a password or a token itself.
+4. **An answer that waits.** A program asks "what is new since X" and stays on the line for up to 30 seconds. The app would answer `Response::wait_for("topic", seconds)`: the platform holds the line without holding an instance or a transaction, and calls the app again when the topic is sent or the time is over. Without it a program asks again at once and forever.
+5. **Pages of other addresses.** A program in the browser at another address needs `Access-Control-Allow-Origin` and an answer to `OPTIONS`; `sec-fetch-site: cross-site` is refused today. `[[serves]] any_origin = true`, only sensible together with `Bearer`, never with cookies.
+
+**Until then:** the protocol is built and tested as plain code that knows no server.

@@ -8,6 +8,6 @@ Calls between two and in groups: the app decides who may enter, signs the pass f
 
 **Next:** the Matrix protocol as plain code with recorded dialogues, then its paths with `#[acloud::serve]`. Then the score card again.
 
-**Waits for:** CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface). Without a calendar app our page "Calendar" answers 403 until CR 30 is mended.
+**Waits for:** **CR 37 before step 4** (sign-in, waiting answers and `_matrix` at served paths), CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface). Without a calendar app our page "Calendar" answers 403 until CR 30 is mended.
 
 **Questions:** none.
