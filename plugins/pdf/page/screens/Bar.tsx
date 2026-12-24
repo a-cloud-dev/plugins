@@ -50,7 +50,7 @@ export function Bar({ file, name, told, surface }: Props) {
   return (
     <FileBar
       title={name}
-      icon="pdf"
+      icon={{ asset: 'logo.svg' }}
       node={file}
       back={{ label: t('all') }}
       {...(told ? { status: { text: t(`state.${told.state}`), ...STATES[told.state] } } : {})}

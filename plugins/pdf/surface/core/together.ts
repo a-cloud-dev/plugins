@@ -24,6 +24,7 @@ export class Together {
   private room: Room | null = null
   private entered = false
   private left = false
+  private company = false
   private timer: ReturnType<typeof setTimeout> | null = null
 
   constructor(
@@ -42,11 +43,12 @@ export class Together {
   }
 
   saved(version: string): void {
-    if (this.store.get().others.length > 0) void this.room?.signal({ saved: version }).catch(() => undefined)
+    if (this.company) void this.room?.signal({ saved: version }).catch(() => undefined)
   }
 
   leave(): void {
     this.left = true
+    this.company = false
     if (this.timer) clearTimeout(this.timer)
     this.store.set({ others: [] })
     void this.room?.leave().catch(() => undefined)
@@ -60,7 +62,7 @@ export class Together {
         this.entered = true
         void this.room?.presence({ me: this.me }).catch(() => undefined)
       },
-      onPresence: (members) => this.store.set({ others: this.othersOf(members) }),
+      onPresence: (members) => this.meet(members),
       onSignal: (_, data: Json) => {
         if (data !== null && typeof data === 'object' && 'saved' in data) this.soon()
       },
@@ -69,11 +71,13 @@ export class Together {
     }
   }
 
-  private othersOf(members: readonly LiveMember[]): Other[] {
-    return members.flatMap(({ name, state }) => {
-      const id = idOf(state)
-      return id && id !== this.me ? [{ id, name }] : []
-    })
+  private meet(members: readonly LiveMember[]): void {
+    const windows = members.filter(({ state }) => idOf(state) !== null)
+    const own = windows.find(({ state }) => idOf(state) === this.me)?.person
+    const elsewhere = windows.filter(({ state }) => idOf(state) !== this.me)
+    this.company = elsewhere.length > 0
+    const faces = new Map(elsewhere.filter(({ person }) => person !== own).map(({ person, name }) => [person, { id: person, name }]))
+    this.store.set({ others: [...faces.values()] })
   }
 
   private soon(): void {

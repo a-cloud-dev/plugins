@@ -15,7 +15,7 @@ function room() {
   return { joined, own, news, live }
 }
 
-const member = (name: string, me: string) => ({ member: `m-${me}`, person: name, name, state: JSON.stringify({ me }) })
+const member = (name: string, me: string) => ({ member: `m-${me}`, person: `p-${name}`, name, state: JSON.stringify({ me }) })
 const HERE = { version: 0, write: true, snapshot: null }
 
 test('the others are shown, oneself is not', async () => {
@@ -24,7 +24,20 @@ test('the others are shown, oneself is not', async () => {
   await vi.advanceTimersByTimeAsync(1)
   joined[0]?.onPresence?.([member('Pia Nord', 'me'), member('Ben Ost', 'ben'), { member: 'x', person: 'x', name: 'New', state: null }])
 
-  expect(live.store.get().others).toEqual([{ id: 'ben', name: 'Ben Ost' }])
+  expect(live.store.get().others).toEqual([{ id: 'p-Ben Ost', name: 'Ben Ost' }])
+})
+
+test('a person with several windows has one face, and the own windows have none but are told', async () => {
+  const { joined, own, live } = room()
+  void live.start()
+  await vi.advanceTimersByTimeAsync(1)
+  joined[0]?.onPresence?.([member('Ben Ost', 'ben'), member('Pia Nord', 'me'), member('Ben Ost', 'ben 2'), member('Pia Nord', 'my second')])
+  expect(live.store.get().others).toEqual([{ id: 'p-Ben Ost', name: 'Ben Ost' }])
+
+  joined[0]?.onPresence?.([member('Pia Nord', 'me'), member('Pia Nord', 'my second')])
+  live.saved('v2')
+  expect(live.store.get().others).toEqual([])
+  expect(own.signal).toHaveBeenCalledOnce()
 })
 
 test('a save is told only when somebody else is there', async () => {
