@@ -246,7 +246,7 @@ export const de: Record<keyof typeof en, string> = {
   'search.more.failed': "Weitere Treffer konnten nicht geladen werden. Bitte versuch es noch einmal.",
   'search.space.all': "Alle Bereiche",
   'search.start': "Durchsuche alle Seiten, die du sehen darfst",
-  'search.start.body': "Tippe oben im Suchfeld den Anfang eines Wortes oder wähle einen Filter.",
+  'search.start.body': "Tippe oben im Suchfeld den Anfang eines Wortes oder wähle einen Filter. \"Zwei Wörter\" in Anführungszeichen werden genau so gefunden, OR nimmt eines von beiden, und ein Minus vor einem Wort lässt es weg.",
   'search.titles': "Nur Titel",
   'search.today': "Letzte 24 Stunden",
   'search.under': "Unter „{title}“",

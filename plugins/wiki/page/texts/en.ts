@@ -244,7 +244,7 @@ export const en = {
   'search.more.failed': "More results could not be loaded. Please try again.",
   'search.space.all': "All spaces",
   'search.start': "Search all pages you can see",
-  'search.start.body': "Type the beginning of a word in the field at the top, or pick a filter.",
+  'search.start.body': "Type the beginning of a word in the field at the top, or pick a filter. \"Two words\" in quotes are found just like that, OR takes either word, and a minus before a word leaves it out.",
   'search.titles': "Titles only",
   'search.today': "Last 24 hours",
   'search.under': "Below “{title}”",

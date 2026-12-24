@@ -5,6 +5,7 @@ import { offered } from './page/Templates.tsx'
 import { kept, type Note } from './page/Write.tsx'
 import { withForms } from './screens/Search.tsx'
 import { boxes, minutes, paragraph, text } from './shared/doc.ts'
+import { wordsOf } from './shared/format.ts'
 import type { TemplateRow } from './shared/types.ts'
 
 test('starts', async () => {
@@ -51,4 +52,9 @@ test('an unsent note is kept once and the oldest give way', () => {
   expect(twice).toEqual([note('a', 'half a thought')])
   const many = Array.from({ length: 25 }, (_, n) => note(String(n), 'words')).reduce<Note[]>(kept, [])
   expect(many.map((one) => one.id)).toEqual(Array.from({ length: 20 }, (_, n) => String(n + 5)))
+})
+
+test('only the words that were asked for are marked', () => {
+  expect(wordsOf('„new crane“ OR pier -old NOT "in use" AND follow-up')).toEqual(['new', 'crane', 'pier', 'follow', 'up'])
+  expect(wordsOf('ORDER - Andrew')).toEqual(['ORDER', 'Andrew'])
 })

@@ -36,4 +36,6 @@ export const joined = (t: Texts, people: { name: string }[]): string => new Intl
 
 export const named = (emoji: string, title: string): string => (emoji === '' ? title : `${emoji} ${title}`)
 
-export const wordsOf = (query: string): string[] => (query.match(/[\p{L}\p{N}]{1,100}/gu) ?? []).slice(0, 20)
+const LEFT_OUT = /(^|\s)(-|NOT\s+)("[^"]*"|\S+)|(^|\s)(OR|AND)(?=\s|$)/g
+
+export const wordsOf = (query: string): string[] => (query.replace(/[„“”«»]/g, '"').replace(LEFT_OUT, ' ').match(/[\p{L}\p{N}]{1,100}/gu) ?? []).slice(0, 20)

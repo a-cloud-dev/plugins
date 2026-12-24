@@ -5,46 +5,19 @@ use acloud::prelude::*;
 use acloud::serde_json::json;
 
 use crate::access::{Access, Role};
-use crate::index;
 use crate::names::{Names, PersonRef};
 use crate::tables::Space;
 use crate::views::Backlink;
 
-macro_rules! below {
-    () => {
-        "below AS (
-             SELECT id FROM wiki_page WHERE parent = $5
-             UNION ALL SELECT p.id FROM wiki_page p JOIN below ON p.parent = below.id)"
-    };
-}
-
-macro_rules! on_page {
-    () => {
-        "p.state = 'current' AND p.published IS NOT NULL
-         AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
-         AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
-         AND ($7::jsonb IS NULL OR EXISTS (
-             SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = ANY(ARRAY(SELECT jsonb_array_elements_text($7::jsonb)))))
-         AND "
-    };
-}
-
-macro_rules! wanted {
-    () => {
-        concat!(
-            on_page!(),
-            "($8::jsonb IS NULL OR p.editor = ANY(ARRAY(SELECT jsonb_array_elements_text($8::jsonb))))
-             AND ($9::timestamptz IS NULL OR p.edited_at >= $9)
-             AND ($10::bool IS NULL OR p.is_post = $10) AND "
-        )
-    };
-}
-
+#[macro_use]
+mod parts;
 mod beside;
 pub mod pick;
+mod wording;
+
+use wording::Wording;
 
 const MOST_CHOSEN: usize = 20;
-const TERMS: usize = 6;
 const FEW: usize = 10;
 const OTHER_FORMS: u32 = 20;
 const MOST_HITS: i64 = 50;
@@ -113,14 +86,6 @@ type Row = (
     i32,
 );
 
-fn terms(query: &str) -> Vec<String> {
-    let short: String = query.chars().take(200).collect();
-    let mut found: Vec<String> = index::words(&short).into_iter().collect();
-    found.sort_by_key(|word| std::cmp::Reverse(word.chars().count()));
-    found.truncate(TERMS);
-    found
-}
-
 fn since(days: &str) -> Option<Timestamp> {
     let days: u64 = days.parse().ok().filter(|days| *days > 0)?;
     Some(Timestamp::now().minus(Duration::from_secs(days.min(36_500) * 86_400)))
@@ -132,7 +97,7 @@ fn present(text: &str) -> Option<String> {
 }
 
 pub fn search(access: &Access, filter: &Filter) -> Result<Results> {
-    let words = terms(&filter.q);
+    let words = Wording::of(&filter.q);
     let has_filter = [
         &filter.space,
         &filter.label,
@@ -192,7 +157,8 @@ fn cut<T>(rows: &mut Vec<T>) -> bool {
 }
 
 pub fn other_forms(access: &Access, filter: &Filter) -> Result<Vec<Hit>> {
-    if terms(&filter.q).is_empty() || beside::asked(&filter.kind).is_some() {
+    let words = Wording::of(&filter.q);
+    if words.is_empty() || !words.is_plain() || beside::asked(&filter.kind).is_some() {
         return Ok(Vec::new());
     }
     shown(by_forms(access, filter)?)
@@ -221,45 +187,52 @@ fn from_a_word(cut: String) -> String {
     }
 }
 
-fn by_words(access: &Access, filter: &Filter, words: &[String]) -> Result<Vec<Row>> {
+fn by_words(access: &Access, filter: &Filter, words: &Wording) -> Result<Vec<Row>> {
     let query = access.ask(crate::visible_with!(
         below!(),
-        ", term AS MATERIALIZED (SELECT value, left(value, 1) AS first FROM jsonb_array_elements_text($11::jsonb) LIMIT 6),
-         found AS MATERIALIZED (
+        ", ",
+        terms!("$11"),
+        ", found AS MATERIALIZED (
              SELECT one.page, bool_or(one.titled) AS titled FROM (
-                 SELECT w.page, w.titled, term.value
+                 SELECT w.page, w.titled, term.clause
                  FROM term CROSS JOIN LATERAL (
                      SELECT page, titled FROM page_words
                      WHERE letter = term.first AND strpos(words, ' ' || term.value) > 0
                        AND (titled OR NOT $12) OFFSET 0) w
                  UNION ALL
-                 SELECT a.page, FALSE, term.value
+                 SELECT a.page, FALSE, term.clause
                  FROM term JOIN attachment a ON a.newest IS NULL AND a.deleted_at IS NULL AND strpos(lower(a.name), term.value) > 0 WHERE NOT $12) one
-             GROUP BY one.page HAVING count(DISTINCT one.value) = jsonb_array_length($11::jsonb)),
+             GROUP BY one.page HAVING count(DISTINCT one.clause) = ($11::jsonb ->> 'clauses')::int),
          hit AS MATERIALIZED (
-             SELECT p.id, p.title, p.emoji, p.space, p.editor, p.edited_at,
-                 (CASE WHEN starts_with(lower(p.title), lower($13)) THEN 4 ELSE 0 END
-                  + CASE WHEN f.titled THEN 2 ELSE 0 END)::int AS rank
-             FROM found f CROSS JOIN LATERAL (SELECT * FROM wiki_page WHERE id = f.page OFFSET 0) p
-             WHERE ",
+             SELECT ranked.* FROM (
+                 SELECT p.id, p.title, p.emoji, p.space, p.editor, p.edited_at,
+                     (CASE WHEN starts_with(lower(p.title), lower($13)) THEN 4 ELSE 0 END
+                      + CASE WHEN f.titled THEN 2 ELSE 0 END)::int AS rank
+                 FROM found f CROSS JOIN LATERAL (SELECT * FROM wiki_page WHERE id = f.page OFFSET 0) p
+                 WHERE ",
         wanted!(),
         crate::may_see!(),
-        " ORDER BY rank DESC, p.edited_at DESC, p.id LIMIT $14 OFFSET $15)
+        " ORDER BY rank DESC, p.edited_at DESC, p.id
+                 LIMIT CASE WHEN ($11::jsonb ->> 'strict')::bool THEN NULL ELSE $14::bigint + $15::bigint END) ranked
+             WHERE ",
+        holds!("$11", "ranked.title || '\n' || CASE WHEN $12 THEN '' ELSE (SELECT t.body FROM page_text t WHERE t.page = ranked.id) END"),
+        " ORDER BY rank DESC, edited_at DESC, id LIMIT $14 OFFSET $15)
          SELECT h.id, h.title, h.emoji, s.name,
-             CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 0 OR h.rank > 0 THEN NULL
-                 ELSE (SELECT a.name FROM attachment a
-                       WHERE a.page = h.id AND a.newest IS NULL AND a.deleted_at IS NULL AND strpos(lower(a.name), $11::jsonb ->> 0) > 0 LIMIT 1) END,
-             CASE WHEN strpos(lower(t.body), $11::jsonb ->> 0) > 61 THEN '…' ELSE '' END ||
-                 substr(t.body, greatest(strpos(lower(t.body), $11::jsonb ->> 0) - 60, 1), 220),
+             CASE WHEN look.at IS NULL AND h.rank = 0 THEN (
+                 SELECT a.name FROM attachment a JOIN term ON strpos(lower(a.name), term.value) > 0
+                 WHERE a.page = h.id AND a.newest IS NULL AND a.deleted_at IS NULL LIMIT 1) END, ",
+        excerpt!("t.body"),
+        ",
              h.editor, h.edited_at, h.rank
-         FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id
-         ORDER BY h.rank DESC, h.edited_at DESC, h.id"
+         FROM hit h JOIN space s ON s.id = h.space JOIN page_text t ON t.page = h.id",
+        look!("$11", "t.body"),
+        "ORDER BY h.rank DESC, h.edited_at DESC, h.id"
     ));
     let part = part(filter);
     narrowed(query, access, filter)
-        .bind(Json(json!(words)))
+        .bind(Json(words.told()))
         .bind(!filter.titles.is_empty())
-        .bind(filter.q.trim().to_owned())
+        .bind(filter.q.replace('"', "").trim().to_owned())
         .bind(part.most)
         .bind(part.from)
         .rows()
