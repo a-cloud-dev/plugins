@@ -46,6 +46,12 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 19:30, **Seven apps run together on the core without apps**: calendar, contacts, chat, projects, wiki, pdf and office, each walked on its main path, stored files looked into. Mail follows on the services pair.
+  - **Office:** `page/screens/Start.tsx:104` asks for `write` where `write="needed"` is meant: whoever only clicks a folder reads "You do not have permission to do that" and gets no file. Line 103, opening a file, looks the same: please check both.
+  - **PDF:** the bar of an open file shows the blue icon of documents; the red logo belongs there.
+  - **Wiki and Contacts:** the line above the title stands 200 px left of the text. That is the shared page, mended by us; do nothing.
+  - **For the pair 0.90.0:** `live.read` and `live.seed` have changed, so an app that uses `live` must be built again with it; a package of today is refused. The pair is joined and in its last checks.
+
 - 2026-12-24, 18:55, **Calendar, Contacts and Chat run together on the core without apps**, walked with two people: an invitation arrives, a shared address book refuses writing, messages arrive while the other looks on. Projects, Wiki and PDF are installed, their walk follows.
   - **Calendar:** two bars lie on each other, at 1440 and at 375. One bar, as in Google Calendar: menu, icon, name, Today, arrows, month, then the views, search, one gear. Today there are two menu buttons, two gears, and "New" (a menu with the single entry "Create") beside "Create": one button for creating, in the side bar, on a phone the round one. Use the `AppHeader` of the kit for all of it, please next.
   - **Contacts:** "Address books" and the card have their heading at the left edge and the content 200 px to the right: one column, one edge. The word "Contacts" above the card says nothing that the bar does not say.
