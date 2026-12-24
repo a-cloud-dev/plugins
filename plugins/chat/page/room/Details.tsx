@@ -97,7 +97,7 @@ function Pins({ data: { room, head, pins }, act }: Props) {
       <Section title={t('bookmark.all')}>
         <List label={t('bookmark.all')} empty={t('bookmark.none')}>
           {head.bookmarks.map((mark) => (
-            <ListItem key={mark.id} title={mark.title} description={mark.address} leading={[{ kind: 'icon', icon: 'link', label: t('bookmark.one') }]} actions={head.can_send ? [{ id: 'drop', icon: 'trash', label: t('bookmark.remove') }] : undefined} onAction={() => void act.drop(remove(`${at}/bookmarks/${mark.id}`))} />
+            <ListItem key={mark.id} title={mark.title} description={mark.address} {...(mark.address.startsWith('https://') ? { to: mark.address } : { copy: mark.address })} leading={[{ kind: 'icon', icon: 'link', label: t('bookmark.one') }]} actions={head.can_send ? [{ id: 'drop', icon: 'trash', label: t('bookmark.remove') }] : undefined} onAction={() => void act.drop(remove(`${at}/bookmarks/${mark.id}`))} />
           ))}
         </List>
         {head.can_send ? (
