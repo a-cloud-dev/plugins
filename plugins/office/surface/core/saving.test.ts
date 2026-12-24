@@ -26,7 +26,7 @@ function started(outcome: string, settled: Promise<unknown> = Promise.resolve())
     },
     send: (type: string, data?: unknown) => {
       sent.push({ type, data })
-      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: outcome }))
+      if (type === 'save') setTimeout(() => answer({ type: 'saved', data: { outcome, version: null } }))
     },
   } as unknown as Surface
   const saving = new Saving(surface, { name: 'letter.docx', bytes: () => Promise.resolve(BYTES), losses: () => Promise.resolve([]), settled: () => settled }, true)

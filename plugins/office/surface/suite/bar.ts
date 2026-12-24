@@ -51,11 +51,14 @@ function useHeard(surface: Area, saving: Saving, run: (action: string) => void, 
     const heard: Readonly<Record<string, (data: string) => void>> = {
       run: (id) => latest.current.run(id),
       find: (text) => {
-        latest.current.run('find')
         sought.set({ text })
+        if (sought.get().text !== null) latest.current.run('find')
       },
       home: () => latest.current.onHome(),
-      changed: () => void (['saved', 'locked'].includes(saving.store.get().state) && surface.send('reload')),
+      changed: (version) => {
+        if (saving.live?.on) return saving.live.outside(version)
+        if (['saved', 'locked'].includes(saving.store.get().state)) surface.send('reload')
+      },
     }
     const away = () => {
       void saving.now()

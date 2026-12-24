@@ -6,6 +6,7 @@ import { useWords } from '../core/words.ts'
 import { Backstage } from '../ui/Backstage.tsx'
 import { HostContext } from '../ui/Control.tsx'
 import type { Exporting, Format } from '../ui/Export.tsx'
+import { Faces } from '../ui/Faces.tsx'
 import { FormDialog, type FormSpec } from '../ui/FormDialog.tsx'
 import { Search } from '../ui/Search.tsx'
 import { KeyTips } from '../ui/KeyTips.tsx'
@@ -103,7 +104,7 @@ function Loaded<S extends Session>({ app, surface, file, dark, opened, options, 
   return (
     <HostContext value={host}>
       <div className={`editor ${app.engine}`} onKeyDownCapture={press}>
-        <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} />
+        <Ribbon tabs={parts.tabs} {...ribbon} onFile={() => setBackstage(true)} end={<Faces session={session} />} />
         <Notices saving={saving} name={file.name} />
         {parts.body}
         {parts.below}

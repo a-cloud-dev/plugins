@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises'
 import { createServer } from 'node:http'
 import { fileURLToPath } from 'node:url'
+import { room } from './room.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const TYPES = { js: 'text/javascript', css: 'text/css', wasm: 'application/wasm', html: 'text/html' }
@@ -12,28 +13,11 @@ export const FRAME = 'allow-scripts allow-modals allow-forms'
 
 const outside = (query) => `<!doctype html><style>body{margin:0}iframe{border:0;width:100vw;height:100vh;display:block}</style><iframe sandbox="${FRAME}" src="/inside?${query}"></iframe>`
 
-const KEPT = JSON.stringify({ switches: {}, added: [{ from: 'mfg', to: 'Mit freundlichen Grüßen' }], removed: [] })
-
-const inside = (file) => `<!doctype html><html lang="de"><meta charset="utf-8"><style>${TOKENS}</style><body><script type="module">
-const listeners = []
-window.uploads = []
-window.given = []
-window.heard = {}
-window.tell = (type, data) => listeners.forEach((listener) => listener({ type, data }))
-const surface = {
-  data: { file: '1', name: ${JSON.stringify(file)}, kind: ${JSON.stringify(KINDS[file.split('.').pop()])}, size: 1, writable: true, person: 'Ada Muster', options: ${JSON.stringify(KEPT)} },
-  theme: { dark: false, locale: 'de', tokens: {} },
-  files: ['content'],
-  assets: location.protocol + '//' + location.host + '/assets/',
-  onData: () => () => {}, onTheme: () => () => {}, onFiles: () => () => {}, onFocus: () => () => {},
-  onMessage: (listener) => (listeners.push(listener), () => {}),
-  send: (type, data) => (heard[type] = data ?? true, type === 'save') && setTimeout(() => tell('saved', 'saved')),
-  read: async () => (await fetch('${folderOf(file)}${file}')).arrayBuffer(),
-  upload: async (name, blob) => String(uploads.push([...new Uint8Array(await blob.arrayBuffer())])),
-  open: async () => {}, download: async (name, blob) => void given.push({ name, bytes: [...new Uint8Array(await blob.arrayBuffer())] }), print: () => {},
+const inside = (query) => {
+  const file = query.get('file')
+  const opened = { file, name: query.get('name'), kind: KINDS[file.split('.').pop()], folder: folderOf(file) }
+  return `<!doctype html><html lang="de"><meta charset="utf-8"><style>${TOKENS}</style><body><script>window.opened = ${JSON.stringify(opened)}</script><script type="module" src="/tests/browser/inside.js"></script>`
 }
-;(await import(surface.assets + 'editor.js')).default(surface)
-</script>`
 
 let built = new Map()
 
@@ -61,7 +45,7 @@ async function keepBuilt() {
 
 async function answer({ pathname, searchParams }) {
   if (pathname === '/') return ['html', outside(searchParams)]
-  if (pathname === '/inside') return ['html', inside(searchParams.get('file'))]
+  if (pathname === '/inside') return ['html', inside(searchParams)]
   const place = pathname.startsWith('/assets/') ? 'surface' : '.'
   const found = built.get(pathname) ?? (await readFile(`${ROOT}${place}${pathname}`).catch(() => null))
   return found && [pathname.split('.').pop(), found]
@@ -69,9 +53,12 @@ async function answer({ pathname, searchParams }) {
 
 export async function serve() {
   await keepBuilt()
+  const shared = room((file) => readFile(`${ROOT}.${folderOf(file)}${file}`))
   const server = createServer(async (request, response) => {
-    const found = await answer(new URL(request.url, 'http://here'))
+    const address = new URL(request.url, 'http://here')
     response.setHeader('access-control-allow-origin', '*')
+    if (address.pathname.startsWith('/room/')) return shared(request, response, address)
+    const found = await answer(address)
     if (!found) return response.writeHead(404).end()
     response.setHeader('content-type', TYPES[found[0]] ?? 'application/octet-stream')
     response.end(found[1])

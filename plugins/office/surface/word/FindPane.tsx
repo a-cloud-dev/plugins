@@ -1,6 +1,7 @@
 import { ChevronDown, ChevronUp, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useSought } from '../core/sought.ts'
+import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import type { WordSession } from './session.ts'
 import { Form } from '../ui/Form.tsx'
@@ -12,13 +13,14 @@ function useFind(session: WordSession) {
   const [text, setText] = useState('')
   const [options, setOptions] = useState({ matchCase: false, wholeWord: false })
   const [count, setCount] = useState<number | null>(null)
+  const revision = useStore(session.store, (state) => state.view.revision)
   const query = { text, ...options }
   useSought(setText)
   useEffect(() => {
     if (!text) return setCount(null)
     const timer = setTimeout(() => void session.ask<Found>('edit.find', query).then((found) => setCount(found?.count ?? 0)), 150)
     return () => clearTimeout(timer)
-  }, [text, options, session])
+  }, [text, options, session, revision])
   const next = (back: boolean) => (text ? session.run(back ? 'edit.findPrevious' : 'edit.findNext', query) : undefined)
   return { text, setText, options, setOptions, count, setCount, query, next }
 }

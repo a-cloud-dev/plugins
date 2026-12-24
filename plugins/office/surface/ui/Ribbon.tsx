@@ -1,5 +1,5 @@
 import { ChevronDown, ChevronUp, SquareArrowOutDownRight } from 'lucide-react'
-import { useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useWords } from '../core/words.ts'
 import { ControlView, useHost } from './Control.tsx'
 import { Ends } from './Ends.tsx'
@@ -179,9 +179,9 @@ function stepTabs(event: KeyboardEvent<HTMLElement>): void {
   next?.click()
 }
 
-type Props = { tabs: readonly Tab[]; current: string; onChoose: (key: string) => void; open: boolean; onFold: (open: boolean) => void; onFile: () => void }
+type Props = { tabs: readonly Tab[]; current: string; onChoose: (key: string) => void; open: boolean; onFold: (open: boolean) => void; onFile: () => void; end?: ReactNode }
 
-export function Ribbon({ tabs, current, onChoose, open, onFold, onFile }: Props) {
+export function Ribbon({ tabs, current, onChoose, open, onFold, onFile, end }: Props) {
   const say = useWords()
   const tab = tabs.find(({ key }) => key === current) ?? tabs[0]
   if (!tab) return null
@@ -212,6 +212,7 @@ export function Ribbon({ tabs, current, onChoose, open, onFold, onFile }: Props)
             </button>
           ))}
         </div>
+        {end}
         <button type="button" className="fold" aria-expanded={open} title={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} aria-label={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} onClick={() => onFold(!open)}>
           {open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
         </button>

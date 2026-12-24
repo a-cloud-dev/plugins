@@ -5,11 +5,13 @@ mod editor;
 mod flow;
 mod lent;
 mod link;
+mod live;
 mod made;
 mod press;
 mod proof;
 mod quotes;
 mod styles;
+mod together;
 mod view;
 
 use office_bridge::{answer, parse};
@@ -75,6 +77,18 @@ impl Engine {
     pub fn made(&mut self, id: &str, params: &str, name: &str) -> Result<Vec<u8>, JsError> {
         parse(params)
             .and_then(|params| self.editor.made(id, &params, name))
+            .map_err(|error| JsError::new(&error))
+    }
+
+    pub fn agreed(&mut self, name: &str, sent: bool) -> Result<Vec<u8>, JsError> {
+        self.editor
+            .agreed(name, sent)
+            .map_err(|error| JsError::new(&error))
+    }
+
+    pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), JsError> {
+        self.editor
+            .renew(name, bytes, alone)
             .map_err(|error| JsError::new(&error))
     }
 

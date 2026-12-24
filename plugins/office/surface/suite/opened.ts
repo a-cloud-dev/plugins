@@ -6,9 +6,10 @@ import type { Loss } from '../core/keeping.ts'
 import { Saving } from '../core/saving.ts'
 import type { BaseView, Request, Session } from '../core/session.ts'
 import type { Step } from '../ui/Opening.tsx'
+import { joined, type Joined } from './joined.ts'
 
 export type Start<S extends Session> = { engine: string; session: new (engine: Engine, requested: (request: Request) => void) => S }
-export type Opened<S extends Session> = { session: S; saving: Saving; turn: number }
+export type Opened<S extends Session> = { session: S; saving: Saving; live: Joined | null; turn: number }
 
 type Held<S extends Session> = { step: Step; reason: string | null; opened: Opened<S> | null }
 
@@ -20,6 +21,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
   const [held, setHeld] = useState<Held<S>>({ step: 'loading', reason: null, opened: null })
   const bytes = useRef<ArrayBuffer | null>(null)
   const turn = useRef(0)
+  const joining = useRef<Joined | null>(null)
   const unreached = () => setHeld({ step: 'unreached', reason: null, opened: null })
   const kept = async (session: S, name: string) => {
     const content = await session.engine.call<Uint8Array<ArrayBuffer>>('save', name)
@@ -27,6 +29,7 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
     return content
   }
   const lost = (session: S) => session.engine.call<Loss[]>('losses', file.name).catch((cause: unknown) => (cause instanceof EngineError && cause.crashed ? [] : null))
+  const again = () => load()
   const begin = useCallback(() => {
     const running = { crashed: () => undefined as void }
     return { running, engine: Engine.start(start.engine, surface.assets, () => running.crashed()) }
@@ -46,22 +49,27 @@ export function useOpened<S extends Session>(start: Start<S>, surface: SurfaceAr
         return setHeld({ step: 'failed', reason, opened: null })
       }
       const saving = new Saving(surface, { name: file.name, bytes: (name) => kept(session, name), losses: () => lost(session), settled: () => session.settled() }, file.writable)
-      running.crashed = () => void open(password).catch(unreached)
       const editsOf = ({ edits, revision }: BaseView) => edits ?? revision
+      const live = await joined({ surface, session, saving, file })
+      joining.current = live
+      running.crashed = () => (live ? (live.live.stop(), again()) : void open(password).catch(unreached))
       let before = editsOf(session.store.get().view)
       session.onView((view) => {
         const now = editsOf(view)
         if (now === before) return
         before = now
         saving.changed()
+        live?.live.changed()
       })
+      live?.start()
       setTimeout(() => void saving.check(), CHECK_MS)
       turn.current += 1
-      setHeld({ step: 'reading', reason: null, opened: { session, saving, turn: turn.current } })
+      setHeld({ step: 'reading', reason: null, opened: { session, saving, live, turn: turn.current } })
     },
     [start, surface, file.name, file.writable, requests, begin, prepare],
   )
   const load = useCallback(() => {
+    joining.current?.live.stop()
     setHeld({ step: 'loading', reason: null, opened: null })
     const first = begin()
     first.engine.catch(() => undefined)

@@ -1,0 +1,23 @@
+.tone-0 { --tone: #4f56b8; }
+.tone-1 { --tone: #a8410f; }
+.tone-2 { --tone: #1a7350; }
+.tone-3 { --tone: #a02a63; }
+.tone-4 { --tone: #1b6a99; }
+.tone-5 { --tone: #7a5a00; }
+
+.faces { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 4px 0 12px; position: sticky; right: 38px; background: inherit; }
+.ribbon .tabs .faces + .fold { margin-left: 0; }
+.faces button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--tone); color: #fff; font-size: 10px; font-weight: 600; }
+.faces button:hover { filter: brightness(1.1); }
+.faces span { font-size: 12px; color: var(--muted-foreground); }
+
+.other { pointer-events: none; }
+.other .held { position: absolute; background: var(--tone); opacity: .22; }
+.other .stands { position: absolute; width: 0; border-left: 2px solid var(--tone); font-style: normal; }
+.other .stands span { position: absolute; left: -2px; bottom: 100%; max-width: 160px; padding: 1px 5px; border-radius: 4px 4px 4px 0; background: var(--tone); color: #fff; font: 500 11px/1.4 var(--font, system-ui); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; animation: named 4s forwards; }
+.other .stands::before { content: ''; position: absolute; left: -4px; top: -4px; width: 6px; height: 6px; border-radius: 2px; background: var(--tone); }
+@keyframes named { 90% { opacity: 1; } to { opacity: 0; } }
+
+@media (max-width: 700px) {
+  .faces { right: 0; }
+}

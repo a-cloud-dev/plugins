@@ -2,6 +2,7 @@ mod losses;
 mod package;
 mod quotes;
 mod theme;
+pub mod together;
 
 use serde_json::{Value, json};
 

@@ -6,7 +6,7 @@ const MOST_TIMES = 60
 
 type Now = { name: string; version: string }
 type Saved = { version: string | null; conflict: boolean }
-type Told = { onSaved: (outcome: string) => void; onChanged: () => void }
+type Told = { onSaved: (kept: { outcome: string; version: string | null }) => void; onChanged: (version: string) => void }
 
 export function useKept(file: string, name: string, version: string, { onSaved, onChanged }: Told) {
   const call = useCall()
@@ -18,14 +18,14 @@ export function useKept(file: string, name: string, version: string, { onSaved, 
     known.current = version
     setTitle(name)
   }, [version, name])
-  const save = async (upload: string) => {
+  const save = async (upload: string, held: string | null) => {
     saving.current += 1
-    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: known.current }, { files: [upload] })
+    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: held ?? known.current }, { files: [upload] })
     saving.current -= 1
     const saved = data as Saved | undefined
-    if (Object.keys(errors).length > 0 || !saved) return onSaved('failed')
+    if (Object.keys(errors).length > 0 || !saved) return onSaved({ outcome: 'failed', version: null })
     if (saved.version) known.current = saved.version
-    onSaved(saved.conflict ? 'conflict' : 'saved')
+    onSaved({ outcome: saved.conflict ? 'conflict' : 'saved', version: saved.version })
   }
   const look = async () => {
     const before = known.current
@@ -37,7 +37,7 @@ export function useKept(file: string, name: string, version: string, { onSaved, 
       setTitle(now.name)
       void call('post', post(`/edit/${file}/seen`))
     }
-    if (saving.current === 0 && known.current === before && now.version !== before) onChanged()
+    if (saving.current === 0 && known.current === before && now.version !== before) onChanged(now.version)
   }
   const latest = useRef(look)
   latest.current = look
@@ -51,10 +51,15 @@ export function useKept(file: string, name: string, version: string, { onSaved, 
     }, AGAIN_MS)
     return () => clearInterval(timer)
   }, [away])
+  const now = async () => {
+    const { data } = await call('get', get(`/edit/${file}/now`))
+    return (data as Now | undefined)?.version ?? known.current
+  }
+  const keep = (held: string) => (known.current = held)
   const leave = () => setAway(true)
   const come = () => {
     if (away) void look()
     setAway(false)
   }
-  return { title, save, leave, come }
+  return { title, save, now, keep, leave, come }
 }

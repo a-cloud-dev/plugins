@@ -5,6 +5,7 @@ import { Input } from './Input.tsx'
 import { ContextMenu, MiniBar } from './ContextMenu.tsx'
 import type { Model } from './model.ts'
 import { InkLayer } from './InkLayer.tsx'
+import { Others } from './Others.tsx'
 import { ObjectFrame } from './ObjectFrame.tsx'
 import { Ruler } from './Ruler.tsx'
 import { cssScale, Painter } from './painter.ts'
@@ -203,6 +204,7 @@ export function Pages({ model, zoom, dark, readOnly, field, onPage }: Props) {
                 return style ? <i key={index} className="marked" style={style} /> : null
               })}
           {view.object && framed ? <ObjectFrame session={session} object={view.object} at={framed} css={css} left={left} readOnly={readOnly} /> : null}
+          <Others session={session} area={area} placed={layout.placed} styled={(box) => boxStyle(box, layout.placed, css, left)} />
           {view.empty && caret && !readOnly ? <i key={`${view.revision}:${caret.left}:${caret.top}`} className="caret" style={{ left: caret.left, top: caret.top, height: caret.height }} /> : null}
           {model.frame.ink.tool && !readOnly ? <InkLayer session={session} ink={model.frame.ink} onInk={(ink) => model.setFrame({ ink })} placed={layout.placed} css={css} left={left} spot={spot} /> : null}
           {over ? (

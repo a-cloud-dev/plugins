@@ -3029,6 +3029,7 @@ name = "office-word"
 version = "0.1.0"
 dependencies = [
  "office-bridge",
+ "serde",
  "serde_json",
  "wasm-bindgen",
  "wordcraft-engine",

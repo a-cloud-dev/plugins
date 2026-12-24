@@ -1,8 +1,10 @@
 use std::sync::Arc;
 
+use office_bridge::together::Room;
 use office_bridge::{MAX_SIDE, Theme, fits, reserved};
 use serde_json::{Value, json};
 use wordcraft_engine::Session;
+use wordcraft_engine::doc::Document;
 use wordcraft_engine::io::{ExportOptions, Password, open_bytes_with, save_bytes_with};
 use wordcraft_engine::layout::DocLayout;
 use wordcraft_engine::render::{RenderOptions, render_area_to};
@@ -12,10 +14,12 @@ use crate::aloud::SENTENCES;
 use crate::changed::{Changed, changes};
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
+use crate::live::PLACES;
 use crate::press::PRESS;
 use crate::proof::{MEND, TEXTS};
 use crate::quotes::INSERT;
 use crate::styles::STYLES;
+use crate::together::Word;
 
 const ASKED: &[&str] = &["view.state"];
 const LOCAL: &[&str] = &["text.", "format.", "para.", "caret.", "select.", "list."];
@@ -33,7 +37,8 @@ pub struct Editor {
     pub(crate) shown: Arc<DocLayout>,
     pub(crate) repaint: bool,
     theme: Option<Theme>,
-    lock: Option<(String, Password)>,
+    pub(crate) lock: Option<(String, Password)>,
+    pub(crate) room: Option<Room<Word>>,
 }
 
 impl Editor {
@@ -47,10 +52,26 @@ impl Editor {
             repaint: true,
             theme: Theme::of(bytes),
             lock: password.map(|password| (ending(name), Password::new(password))),
+            room: None,
         })
     }
 
     pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        if let Some(answer) = self.shared(id, params) {
+            return answer.map(|value| json!({ "value": value }));
+        }
+        let before = self.session.rev();
+        let answer = self.run_alone(id, params);
+        if self.session.rev() != before {
+            self.wrote();
+        }
+        answer
+    }
+
+    fn run_alone(&mut self, id: &str, params: &Value) -> Result<Value, String> {
+        if id == PLACES {
+            return Ok(self.places(params));
+        }
         if id == PRESS {
             return self.press(params);
         }
@@ -190,10 +211,14 @@ impl Editor {
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, String> {
+        self.save_of(&self.session.doc, name)
+    }
+
+    pub(crate) fn save_of(&self, document: &Document, name: &str) -> Result<Vec<u8>, String> {
         let lock = self.lock.as_ref().filter(|(kind, _)| *kind == ending(name));
         let password = lock.map(|(_, password)| password.as_str());
         let options = ExportOptions::default();
-        let saved = save_bytes_with(name, &self.session.doc, password, &options)?;
+        let saved = save_bytes_with(name, document, password, &options)?;
         Ok(match &self.theme {
             Some(theme) => theme.back_in(saved),
             None => saved,

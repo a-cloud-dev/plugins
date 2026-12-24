@@ -1,0 +1,300 @@
+import type { Json } from '@a-cloud/ui/protocol'
+import { Bell, Queue } from './bell.ts'
+import { Courier } from './courier.ts'
+import { Log, type Entry } from './log.ts'
+import type { Bytes, Desk, Handlers, Joining, Shelf, Told } from './roles.ts'
+import { Roster, type Other } from './roster.ts'
+import { Store } from './store.ts'
+
+const SOON_MS = 300
+const WAIT_MS = 2500
+const BIG = 700_000
+const TRIES = 6
+
+export class Together {
+  readonly store = new Store<{ on: boolean; others: readonly Other[] }>({ on: false, others: [] })
+  private log = new Log()
+  private bell = new Bell()
+  private courier: Courier
+  private roster: Roster
+  private seq = -1
+  private lastStep = 0
+  private filed = 0
+  private sick = 0
+  private stopped = false
+  private line = new Queue()
+  private timer: ReturnType<typeof setTimeout> | null = null
+  readonly look = () => this.roster.now()
+
+  constructor(
+    private desk: Desk,
+    private shelf: Shelf,
+    private told: Told,
+    private version: string,
+    name: () => string,
+    hidden: () => boolean = () => document.hidden,
+  ) {
+    this.courier = new Courier(this.log, this.bell, name)
+    this.roster = new Roster(() => this.courier.room, hidden, name())
+  }
+
+  get on(): boolean {
+    return this.store.get().on
+  }
+
+  start(join: Joining): Promise<void> {
+    return this.courier.enter(join, this.handlers(), () => this.roster.again())
+  }
+
+  changed(): void {
+    if (!this.on || !this.roster.write) return
+    this.timer ??= setTimeout(() => {
+      this.timer = null
+      this.soon(() => this.flush())
+    }, SOON_MS)
+  }
+
+  stand(at: Json): void {
+    this.roster.stand(at)
+  }
+
+  async save(): Promise<string> {
+    for (let tries = 0; tries < TRIES && this.on; tries += 1) {
+      const held = await this.line.run(() => this.hold()).catch(() => this.stop())
+      if (!held) return this.stopped ? 'off' : 'saved'
+      const { outcome, version } = await this.shelf.store(held.bytes, this.version)
+      if (outcome === 'failed') return outcome
+      if (version) {
+        await this.line.run(() => this.file(version, held.upto)).catch(() => this.stop())
+        return 'saved'
+      }
+      await this.moved()
+    }
+    return this.on ? 'failed' : 'off'
+  }
+
+  outside(version: string): void {
+    void this.bell
+      .until(() => this.version === version, WAIT_MS)
+      .then((isKnown) => {
+        if (isKnown) return
+        if (this.roster.leads()) return this.moved()
+        if (!this.roster.isLed()) return this.told.onStale()
+        this.courier.signal('moved')
+      })
+  }
+
+  stop(): void {
+    if (this.stopped) return
+    this.stopped = true
+    this.store.set({ on: false, others: [] })
+    this.courier.leave()
+    this.bell.ring()
+    void this.desk.run('room.end').catch(() => undefined)
+    if (this.lastStep > this.filed) this.told.onWork()
+  }
+
+  private handlers(): Handlers {
+    return {
+      onSnapshot: ({ write, snapshot }) => {
+        if (snapshot) this.log.begin(snapshot.version, snapshot.data)
+        this.roster.write = write
+        this.soon(() => this.settle())
+      },
+      onOps: (ops) => {
+        this.log.take(ops)
+        this.bell.ring()
+        if (this.on) this.soon(() => this.settle())
+      },
+      onPresence: (members) => {
+        this.roster.take(members)
+        this.store.set({ others: this.roster.others() })
+        this.bell.ring()
+        this.roster.tell()
+        if (this.isDue()) this.told.onWork()
+        if (this.seq < 0 && !this.roster.write && this.roster.isLed()) this.soon(() => this.settle())
+      },
+      onSignal: (_, data) => this.heard(data),
+      onRights: () => this.told.onStale(),
+      onClosed: () => this.stop(),
+    }
+  }
+
+  private isDue(): boolean {
+    return this.on && this.lastStep > this.filed && this.roster.leads()
+  }
+
+  private soon(work: () => Promise<unknown>): void {
+    this.line.run(async () => this.stopped || (await work())).catch(() => this.stop())
+  }
+
+  private until(done: () => boolean): Promise<boolean> {
+    return this.bell.until(() => this.stopped || done(), WAIT_MS)
+  }
+
+  private async settle(): Promise<void> {
+    if (this.seq >= 0 && !this.log.broken) return this.apply()
+    if (this.seq >= 0) await this.renew(false)
+    this.roster.ready = false
+    await this.until(() => this.roster.sees())
+    if (!this.roster.write && !this.roster.isLed() && !this.log.marked(this.version)) return
+    for (let tries = 0; tries < TRIES && !this.stopped; tries += 1) {
+      const mark = this.log.marked(this.version)
+      if (mark) return this.sit(mark.upto)
+      if (this.roster.begins()) {
+        if (await this.claim()) return this.sit(this.log.end)
+        continue
+      }
+      if (tries > 1) this.courier.signal('whole')
+      await this.until(() => this.log.marked(this.version) !== null || this.roster.begins())
+      if (!this.log.marked(this.version) && !this.roster.begins()) await this.renew(false)
+    }
+    this.stop()
+  }
+
+  private async sit(seq: number): Promise<void> {
+    this.seq = this.filed = this.lastStep = seq
+    this.log.broken = false
+    this.roster.ready = true
+    this.store.set({ on: true })
+    await this.apply()
+    this.roster.now()
+    this.changed()
+  }
+
+  private async claim(): Promise<boolean> {
+    if ((await this.shelf.now()) !== this.version) await this.renew(false)
+    return this.courier.mark({ v: this.version, upto: this.log.end, whole: true })
+  }
+
+  private async apply(): Promise<void> {
+    for (const entry of this.log.after(this.seq)) {
+      if (this.stopped || !(await this.follow(entry))) return
+      this.seq = entry.seq
+    }
+    this.seq = Math.max(this.seq, this.log.end)
+    this.sick = 0
+    if (this.isDue()) this.told.onWork()
+  }
+
+  private async follow(entry: Entry): Promise<boolean> {
+    if ('step' in entry) return this.take(entry.step, entry.seq)
+    const { v, upto, whole } = entry.mark
+    if (v === this.version) return true
+    if (whole) return this.lost()
+    await this.keep(v, upto)
+    return true
+  }
+
+  private async take(step: string, seq: number): Promise<boolean> {
+    try {
+      await this.desk.run('room.take', JSON.parse(step) as Record<string, unknown>)
+      this.lastStep = seq
+      return true
+    } catch (cause) {
+      if (!(cause instanceof Error && cause.message.startsWith('clash'))) return this.lost()
+      this.stop()
+      this.told.onClash()
+      return false
+    }
+  }
+
+  private async keep(version: string, upto: number): Promise<void> {
+    this.version = version
+    this.filed = upto
+    this.shelf.known(version)
+    await this.desk.run('room.stored')
+  }
+
+  private async lost(): Promise<boolean> {
+    this.sick += 1
+    if (this.sick > TRIES) this.stop()
+    if (this.sick > 1) {
+      this.courier.signal('whole')
+      await this.until(() => false)
+    }
+    if (this.stopped) return false
+    this.log.broken = true
+    this.soon(() => this.settle())
+    return false
+  }
+
+  private async renew(alone: boolean): Promise<void> {
+    const { version, bytes } = await this.shelf.fresh()
+    await this.desk.renew(bytes, alone)
+    this.version = version
+  }
+
+  private async flush(): Promise<boolean> {
+    for (let tries = 0; tries < TRIES && this.on; tries += 1) {
+      await this.apply()
+      if (this.log.broken) return false
+      const mine = await this.desk.run('room.mine')
+      if (!mine) return true
+      const text = JSON.stringify(mine)
+      if (text.length > BIG) return this.whole()
+      const seq = await this.courier.step(text, this.seq)
+      if (seq === null) continue
+      await this.desk.run('room.take', { own: true })
+      this.seq = this.lastStep = seq
+      return true
+    }
+    return false
+  }
+
+  private async hold(): Promise<{ bytes: Bytes; upto: number } | null> {
+    if (!(await this.flush()) && this.on) this.changed()
+    if (!this.isDue()) return null
+    return { upto: this.seq, bytes: await this.desk.agreed(false) }
+  }
+
+  private async file(version: string, upto: number): Promise<void> {
+    await this.keep(version, upto)
+    while (this.on && !(await this.courier.mark({ v: version, upto }))) continue
+    await this.apply()
+    await this.courier.trim({ v: this.version, upto: this.filed })
+  }
+
+  private async moved(): Promise<void> {
+    const before = this.version
+    const isNew = () => this.version !== before || (this.log.newest() ?? before) !== before
+    if (await this.until(isNew)) return void (await this.line.run(() => this.apply()))
+    await this.line.run(async () => {
+      if (!this.on || isNew() || !this.roster.leads()) return
+      await this.renew(true)
+      if (this.version !== before && !(await this.wholeMark())) this.log.broken = true
+      this.told.onWork()
+    }).catch(() => this.stop())
+  }
+
+  private async wholeMark(): Promise<boolean> {
+    if (!(await this.courier.mark({ v: this.version, upto: this.seq, whole: true }, this.seq))) return false
+    this.shelf.known(this.version)
+    this.seq = this.filed = this.lastStep = this.log.end
+    return true
+  }
+
+  private async whole(): Promise<boolean> {
+    for (let tries = 0; tries < TRIES && this.on; tries += 1) {
+      await this.apply()
+      if (this.log.broken) return false
+      const isMore = Boolean(await this.desk.run('room.mine'))
+      const bytes = await this.desk.agreed(true)
+      const { version } = await this.shelf.store(bytes, this.version)
+      if (!version) {
+        await this.until(() => (this.log.newest() ?? this.version) !== this.version)
+        continue
+      }
+      this.version = version
+      if (!(await this.wholeMark())) continue
+      if (isMore) await this.desk.run('room.take', { own: true })
+      await this.desk.renew(bytes, false)
+      return true
+    }
+    return false
+  }
+
+  private heard(data: Json): void {
+    if (this.roster.leads()) this.soon(() => (data === 'whole' ? this.whole() : Promise.resolve(void this.moved())))
+  }
+}

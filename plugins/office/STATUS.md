@@ -1,10 +1,10 @@
 # Status
 
-**Now:** server `73fdd82f`, SDK `ee75d9e`. **The one bar is in**: `FileBar` holds back, kind, undo, redo, name, state, comments, share and the menu; our own head and its search field are gone, the start page searches in the bar too. Pictures of an open file: `pictures/bar-1440-light.webp`, `pictures/bar-375-light.webp` (also 1024 and dark). Walked in a real a.cloud: typing, undo, a command, find in the file, share, rename, bring back a version, back. Since the review before: German text was called free of mistakes though no dictionary had read it, now the browser checks it text by text, in PowerPoint too (F7); handouts and notes pages as a PDF; arrows at the ends of the ribbon at 768 px; titles of charts written where they stand; months in PivotTables in the order of the year; axe finds nothing but four cell styles (score card 4).
+**Now:** server `73fdd82f`, SDK `ee75d9e`. **Several people write in one document**: letters, marks and names of the others appear while they write, undo takes back only one's own, one window saves for all, a window that crashed loses at most the last third of a second. Pictures: `pictures/together-1440-light.webp`, `pictures/together-375-light.webp` (also 1024 and dark). Walked with two windows in a real a.cloud, bringing back a version meanwhile too. Also mended: a second search from the bar closed the search. The merging and the protocol know nothing of documents, sheets and slides get the same.
 
-**Next:** the rest of my own review; of the first ten things that disappoint (score card 5c) eight are mended, the other two wait for the platform.
+**Next:** the same for workbooks, then presentations; then the rest of my own review.
 
-**Waits for:** a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (CORE-REQUESTS 13, 14, 16); the folder of a recent file (11).
+**Waits for:** a face that goes with its window, a join that says when it failed (CORE-REQUESTS 17, 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 
 **Questions:**
 

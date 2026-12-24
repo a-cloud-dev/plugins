@@ -10,10 +10,13 @@ export type BaseState<View extends BaseView = BaseView> = { view: View; disabled
 
 type Acted<View> = { value: unknown; requests: readonly Request[]; view: View }
 
+export type Near = { id: string; name: string; place: unknown }
+
 const REST_MS = 60
 
 export abstract class Session<State extends BaseState = BaseState> {
   readonly store: Store<State>
+  readonly near = new Store<{ others: readonly Near[]; toward: string | null }>({ others: [], toward: null })
   commands: ReadonlyMap<string, Command> = new Map()
   keys = new Keymap([])
   author = ''
@@ -67,6 +70,16 @@ export abstract class Session<State extends BaseState = BaseState> {
     const { refused } = this.store.get()
     this.set({ refused: null })
     return { value, refused }
+  }
+
+  async exact(id: string, params: Params = {}): Promise<unknown> {
+    const { value, view } = await this.engine.call<Acted<State['view']>>('act', id, JSON.stringify(params))
+    this.show(view)
+    return value
+  }
+
+  async fresh(): Promise<void> {
+    this.show(await this.engine.call<State['view']>('view'))
   }
 
   sign(name: string): void {

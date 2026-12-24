@@ -1,12 +1,12 @@
 import type { Json } from '@a-cloud/ui/protocol'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { copiedAs, type Loss } from './keeping.ts'
+import type { Bytes, Kept } from './roles.ts'
 import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked' | 'held'
-type Kept = { state: SaveState; edited: boolean; losses: readonly Loss[] | null }
+type Shown = { state: SaveState; edited: boolean; losses: readonly Loss[] | null }
 
-type Bytes = Uint8Array<ArrayBuffer>
 type Work = { name: string; bytes: (name: string) => Promise<Bytes>; losses: () => Promise<readonly Loss[] | null>; settled: () => Promise<unknown> }
 
 const REST_MS = 1500
@@ -14,13 +14,14 @@ const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
 
 export class Saving {
-  readonly store: Store<Kept>
+  readonly store: Store<Shown>
+  live: { readonly on: boolean; save: () => Promise<string>; outside: (version: string) => void } | null = null
   private changedAt = 0
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
   private checked: Promise<void> | null = null
-  private answer: ((outcome: string) => void) | null = null
+  private answer: ((kept: Kept) => void) | null = null
 
   constructor(
     private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage' | 'read' | 'download'>,
@@ -29,7 +30,7 @@ export class Saving {
   ) {
     this.store = new Store({ state: writable ? 'saved' : 'locked', edited: false, losses: [] })
     surface.onMessage(({ type, data }) => {
-      if (type === 'saved') this.answer?.(String(data))
+      if (type === 'saved') this.answer?.(data as Kept)
     })
   }
 
@@ -65,6 +66,22 @@ export class Saving {
 
   async upload(name = this.work.name): Promise<string> {
     return this.surface.upload(name, new Blob([await this.work.bytes(name)]))
+  }
+
+  clash(): void {
+    this.store.set({ state: 'conflict' })
+  }
+
+  async put(bytes: Bytes, version: string | null = null): Promise<Kept> {
+    try {
+      const upload = await this.surface.upload(this.work.name, new Blob([bytes]))
+      return await new Promise<Kept>((resolve) => {
+        this.answer = resolve
+        this.surface.send('save', { upload, version } satisfies Json)
+      })
+    } catch {
+      return { outcome: 'failed', version: null }
+    }
   }
 
   async copy(): Promise<void> {
@@ -129,14 +146,11 @@ export class Saving {
   }
 
   private async send(): Promise<string> {
-    try {
-      const upload = await this.upload()
-      return await new Promise<string>((resolve) => {
-        this.answer = resolve
-        this.surface.send('save', { upload } satisfies Json)
-      })
-    } catch {
-      return 'failed'
+    if (this.live?.on) {
+      const outcome = await this.live.save()
+      if (outcome !== 'off') return outcome
     }
+    if (this.store.get().state === 'conflict') return 'conflict'
+    return (await this.put(await this.work.bytes(this.work.name))).outcome
   }
 }
