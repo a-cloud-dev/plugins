@@ -76,6 +76,22 @@ pub(crate) fn error_at(rest: &str, way: Way) -> Option<(usize, &'static str)> {
     })
 }
 
+fn between(one: &str, other: &str) -> usize {
+    let other: Vec<char> = other.chars().collect();
+    let mut line: Vec<usize> = (0..=other.len()).collect();
+    for (row, sign) in one.chars().enumerate() {
+        let mut before = std::mem::replace(&mut line[0], row + 1);
+        for (col, held) in other.iter().enumerate() {
+            let changed = before + usize::from(sign != *held);
+            before = line[col + 1];
+            line[col + 1] = changed.min(line[col] + 1).min(before + 1);
+        }
+    }
+    line[other.len()]
+}
+
+const FARTHEST: usize = 2;
+
 impl Language {
     pub fn from_tag(tag: &str) -> Self {
         if tag.starts_with("de") {
@@ -90,6 +106,20 @@ impl Language {
             Self::English => english,
             Self::German => name(english, Way::Out).unwrap_or(english),
         }
+    }
+
+    pub fn closest(self, wrong: &str) -> Option<&'static str> {
+        let known = match self {
+            Self::English => &names().german,
+            Self::German => &names().english,
+        };
+        let most = (wrong.chars().count() / 3).min(FARTHEST);
+        known
+            .keys()
+            .map(|name| (between(wrong, name), *name))
+            .filter(|(far, _)| *far <= most)
+            .min()
+            .map(|(_, name)| name)
     }
 
     pub fn formula_in(self, text: &str) -> String {

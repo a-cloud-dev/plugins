@@ -4,6 +4,7 @@ import { useStore } from '../core/store.ts'
 import { useWords } from '../core/words.ts'
 import { Dialog } from '../ui/Dialog.tsx'
 import { Popup } from '../ui/Popup.tsx'
+import { Card } from './Card.tsx'
 import type { Editing } from './editing.ts'
 import type { Model } from './model.ts'
 import { openLink } from './names.ts'
@@ -46,12 +47,10 @@ export function ListButton({ model, stage, open, onOpen }: { model: Model; stage
 
 export function CellCard({ model, stage }: { model: Model; stage: Stage }) {
   const say = useWords()
-  useStageMoves(stage)
   const { cell } = model.state.view
-  const at = stage.framed(cell.frame)
-  if (!at || (!cell.link && !cell.comment)) return null
+  if (!cell.link && !cell.comment) return null
   return (
-    <div className="cell-card" style={cell.link && !cell.comment ? { left: at.left, top: at.top + at.height + 4 } : { left: at.left + at.width + 8, top: at.top }}>
+    <Card stage={stage} frame={cell.frame} under={cell.link !== null && !cell.comment} name="cell-card">
       {cell.link ? (
         <button type="button" className="link" onClick={() => cell.link && model.run(openLink(cell.link))}>
           <ExternalLink size={13} aria-hidden /> {cell.link.replace(/^mailto:/, '')}
@@ -63,7 +62,7 @@ export function CellCard({ model, stage }: { model: Model; stage: Stage }) {
           <p>{cell.comment.text}</p>
         </button>
       ) : null}
-    </div>
+    </Card>
   )
 }
 

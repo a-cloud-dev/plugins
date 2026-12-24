@@ -5,6 +5,7 @@ import { ChartTexts } from './ChartTexts.tsx'
 import { CellInput } from './CellInput.tsx'
 import { loadFonts } from './draw/fonts.ts'
 import type { Ringed } from './draw/painter.ts'
+import { ErrorCard } from './ErrorCard.tsx'
 import { FilterMenu } from './FilterMenu.tsx'
 import { references } from './formula.ts'
 import { Grips } from './Grips.tsx'
@@ -151,6 +152,7 @@ export function Grid(props: Props) {
       <Others stage={stage} model={model} />
       <Grips stage={stage} model={model} />
       {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}
+      {state.view.cell.error && !editing.now && !chosen && !frame.menu ? <ErrorCard key={`${state.view.sheet} ${state.view.cell.name}`} model={model} stage={stage} onLeave={() => field.current?.focus({ preventScroll: true })} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}
       <CellInput model={model} stage={stage} dark={dark} field={field} suggestions={suggestions} onKey={onKey} />
       {frame.filter && filter ? (

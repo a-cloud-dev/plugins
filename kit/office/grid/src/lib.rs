@@ -14,6 +14,7 @@ mod objects;
 mod paper;
 mod plain;
 mod print;
+mod reason;
 mod steps;
 mod together;
 mod view;

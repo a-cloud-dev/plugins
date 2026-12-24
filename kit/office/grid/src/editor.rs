@@ -16,6 +16,7 @@ use crate::live::PLACES;
 use crate::objects;
 use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
+use crate::reason::WHY;
 use crate::steps::{Row, STEP};
 use crate::together::Grid;
 use crate::window::Place;
@@ -172,6 +173,9 @@ impl Editor {
         }
         if id == BREAK {
             return self.pull_break(params);
+        }
+        if id == WHY {
+            return Ok(json!({ "value": self.why()?, "requests": [] }));
         }
         if reserved(id) {
             return Err(format!("{id} is not available here"));

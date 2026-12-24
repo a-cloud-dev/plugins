@@ -117,6 +117,7 @@ export type ActiveCell = {
   text: string
   shown: string
   formula: boolean
+  error: boolean
   list: boolean
   link: string | null
   comment: { author: string; text: string } | null

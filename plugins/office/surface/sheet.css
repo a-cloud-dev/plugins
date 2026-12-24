@@ -36,9 +36,12 @@ html.dark:has(.editor.grid) { --tint: #6fd19e; --cell-ring: #6fd19e; }
 .grip { display: none; position: absolute; width: 14px; height: 14px; margin: -7px; border: 2px solid var(--background); border-radius: 50%; background: var(--cell-ring); touch-action: none; z-index: 2; }
 .grip::after { content: ''; position: absolute; inset: -14px; }
 .list-button { position: absolute; width: 20px; height: 20px; display: grid; place-items: center; border: 1px solid var(--border); border-radius: 4px; background: var(--background); z-index: 2; }
-.cell-card { position: absolute; max-width: 280px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); box-shadow: 0 6px 18px rgb(0 0 0 / 14%); z-index: 3; }
+.cell-card { position: absolute; width: max-content; max-width: 280px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); box-shadow: 0 6px 18px rgb(0 0 0 / 14%); z-index: 3; }
 .cell-card .link { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .cell-card .remark { display: flex; flex-direction: column; gap: 4px; text-align: left; white-space: pre-wrap; padding: 0; }
+.error-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+.error-card p { margin: 0; overflow-wrap: anywhere; }
+.error-card button { pointer-events: auto; padding: 0; color: var(--primary); text-align: left; }
 .chart-text { position: absolute; z-index: 3; box-sizing: border-box; margin: 0; padding: 0; border: 1px solid transparent; border-radius: 2px; background: none; text-align: center; cursor: text; }
 button.chart-text:hover, button.chart-text:focus-visible { border-color: var(--border); outline: none; }
 input.chart-text { border-color: var(--cell-ring); outline: none; background: var(--background); color: var(--foreground); }
@@ -105,6 +108,7 @@ input.chart-text { border-color: var(--cell-ring); outline: none; background: va
   .formula-bar .combo { width: 74px; }
   .formula-bar .deciding:not(:has(.control:not(:disabled))) .control:not(.fx) { display: none; }
   .cell-card { max-width: 220px; }
+  .error-card button { min-height: 44px; }
 }
 .equation-shown canvas { width: 420px; max-width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; color: var(--foreground); }
 .equation-shown p { margin: 4px 0 0; min-height: 1.4em; color: var(--muted-foreground); }

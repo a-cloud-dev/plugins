@@ -16,7 +16,7 @@ export type SheetState = {
 const PLAIN: Style = { font: 'Calibri', size: 11, bold: false, italic: false, underline: 'None', strike: false, vert: 'Baseline', color: null, fill: null, borders: null, h: 'General', v: 'Bottom', wrap: false, shrink: false, indent: 0, rotation: 0, format: 'General' }
 
 const FIRST: SheetState = {
-  view: { revision: 0, sheets: [], sheet: 0, active: [0, 0], ranges: [], cell: { name: 'A1', frame: [0, 0, 64, 20], text: '', shown: '', formula: false, list: false, link: null, comment: null }, edge: null, undo: null, redo: null, dirty: false, copying: false, window: null },
+  view: { revision: 0, sheets: [], sheet: 0, active: [0, 0], ranges: [], cell: { name: 'A1', frame: [0, 0, 64, 20], text: '', shown: '', formula: false, error: false, list: false, link: null, comment: null }, edge: null, undo: null, redo: null, dirty: false, copying: false, window: null },
   window: null,
   status: {
     stats: { count: 0, numeric: 0, average: null, sum: null, least: null, most: null },

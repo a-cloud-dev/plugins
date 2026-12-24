@@ -246,8 +246,9 @@ Ours counted in the browser from an open document with the Home tab in front, ru
 2. Letters, labels and envelopes are at once a saved file beside the document, with a name that says what they are.
 3. A new file from a template takes the name of the template instead of a number.
 4. A CSV file can be edited without harm: what nobody touched is written back as it was. In Excel one saved change costs leading zeros, phone numbers and the end of long numbers.
+5. A cell with an error says in one sentence which cell is to blame and why, and leads there: the text among the numbers, the empty divisor, the looked up number that stands in the list as text, the function that was meant. An error that came from elsewhere names the cell where it began. Excel names the kind of error and draws arrows. `kit/office/grid/tests/reason.rs`, `tests/browser/errors.mjs`, pictures `errors-*`.
 
-The first three are small, the fourth is large.
+The first three are small, the fourth and fifth are large.
 
 ## 5c. What disappoints someone from the original
 
@@ -282,7 +283,7 @@ Walked on 2026-12-24 with the first things such a person does in a new file.
 | 25 | A second window of one's own showed one's own face, and two faces to the others | mended: `shows one face per person, the window that is in front, and never oneself`, `a second window of one person shows no face of its own, and one face to the others` |
 | 26 | Cropping in a document: a window with numbers that always began at 0, and the rest of the picture was stretched | mended: edges, scale and place stay, `a_cropped_picture_says_what_is_cut_away_and_keeps_its_scale` |
 | 27 | A picture just inserted was not selected, its tab had to be found | mended: selected at once, as in Word |
-| 28 | On a phone a wide picture reaches past the screen in the flowing view | open: one has to scroll sideways; while cropping the page shrinks until all of it can be seen |
+| 28 | On a phone a wide picture reaches past the screen in the flowing view | open: one has to scroll sideways, the layout of the engine knows no smaller picture for the screen alone; while cropping the page shrinks until all of it can be seen |
 
 Known and left: when even the text between two people is made of the very letters they type, nobody can tell which of them is new, and their lines can mix.
 
