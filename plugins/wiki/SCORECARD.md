@@ -303,3 +303,20 @@ Creating a page and opening its editor takes 50 ms, the middle of 15, the slowes
 - A version names everybody who was in the editor while the text changed, also someone who only watched. The platform does not say who typed (CR 9).
 - Whoever leaves the editor by a link within two seconds after the last letter leaves these words in the room, not in the draft. The page says "There are unpublished changes", the words are there when the editor opens again, but publishing asks for one more letter (CR 9). A plan made before does not contain them.
 - Below more than nine restricted pages a guard has no room for more lists. There everybody keeps a draft of their own, and the second to publish is shown the changes first: `two_people_publishing_at_once_do_not_overwrite_each_other`. A save there names the state it started from; if another window saved since, the person chooses which text stays: `an_older_window_never_replaces_a_newer_draft_silently`, run "nine".
+
+## The first ten things that disappointed
+
+A walk as a person who comes from the original, on server 5aec211c, in the browser at 1440 and 390 pixels.
+
+| # | What disappointed | Now |
+| --- | --- | --- |
+| 1 | One click on a file deleted it for good, without a question | it waits 30 days in the trash |
+| 2 | A file of the same name lay beside the old one, without person or day | it is a new version, the older ones stay |
+| 3 | A second quick click was lost and said "busy" | actions wait in a line |
+| 4 | Half a label was saved when a suggestion was pressed, and suggestions ignored what was typed | typing narrows them, a press adds the whole one |
+| 5 | Moving offered posts of the blog and pages one may not write to | only places the page may go to, with the page above |
+| 6 | A question before deleting stood at the top of a long list, out of sight | it stands at its row |
+| 7 | A picture in the text kept the old version of its file | it follows the newest |
+| 8 | Publishing takes about a second, once in four runs three | waits on the core, section 9 of `CORE-REQUESTS.md`; the server needs 50 ms of it |
+| 9 | No PDF in one step | waits on `render`, section 8 |
+| 10 | No comment on a picture | waits on the editor, section 3 |
