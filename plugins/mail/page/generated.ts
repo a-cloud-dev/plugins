@@ -53,11 +53,11 @@ export type Message = { id: string; from: Contact; to: Array<Contact>; cc: Array
 export type Kind = "inbox" | "drafts" | "sent" | "archive" | "spam" | "trash" | "folder"
 export type Conditions = { from: string; to: string; subject: string; words: string; without: string; files: boolean; larger: number | null }
 export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: Array<string>; folder: string }
-export type Body = { files: Array<Attached>; reply_to: Array<Contact>; bcc: Array<Contact>; unsubscribe: string | null; message_id: string }
+export type Body = { files: Array<Attached>; reply_to: Array<Contact>; bcc: Array<Contact>; unsubscribe: string | null; message_id: string; invitation: number | null }
 export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; readable: boolean; key: string }
 
-export type GetPath = '/' | `/drafts/${string}` | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
-export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/keep' | '/labels' | '/peek' | '/searched' | '/send' | '/signatures' | '/templates' | '/undo'
+export type GetPath = '/' | `/drafts/${string}` | '/invitation' | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
+export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/invitation' | '/keep' | '/labels' | '/peek' | '/searched' | '/send' | '/signatures' | '/templates' | '/undo'
 export type PutPath = '/absence' | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/prefs' | `/signatures/${string}` | `/templates/${string}`
 export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/searched' | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
 

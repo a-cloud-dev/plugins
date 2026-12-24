@@ -22,6 +22,7 @@ const FAMILIES: Record<string, string[]> = {
   'empty.': [...places, 'label', 'folder'].flatMap((place) => [place, `${place}.body`]),
   'empty.now.': ['spam', 'trash'],
   'filter.': ['read', 'star', 'never_spam'],
+  'invitation.': ['yes', 'maybe', 'no'],
   'place.': places,
   'category.': ['primary', 'promotions', 'social', 'updates', 'forums'],
   'pref.after.': ['list', 'next'],

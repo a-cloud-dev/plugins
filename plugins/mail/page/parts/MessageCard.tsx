@@ -4,6 +4,7 @@ import type { Teller } from '../shared/act.ts'
 import { full, short, type Texts } from '../shared/format.ts'
 import { nameOf, written } from '../shared/people.ts'
 import { Attachments } from './Attachments.tsx'
+import { Invited } from './Invited.tsx'
 import { Letters, type LettersEvents } from './Letters.tsx'
 import type { Body, Contact, Message } from '../shared/types.ts'
 
@@ -120,6 +121,7 @@ function Opened({ allFirst, message, body, last, answering, withFiles, teller, o
   const answers = several ? (allFirst ? (['all', 'reply'] as const) : (['reply', 'all'] as const)) : (['reply'] as const)
   return (
     <>
+      {body.invitation === null || message.mine || message.kind === 'spam' ? null : <Invited message={message} index={body.invitation} teller={teller} />}
       <MailBody message={message.id} />
       <Attachments message={message.id} files={body.files} withFiles={withFiles} teller={teller} />
       {body.unsubscribe ? <Row><Button variant="text" to={body.unsubscribe}>{t('unsubscribe')}</Button></Row> : null}

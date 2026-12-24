@@ -1,5 +1,6 @@
 mod addressees;
 mod bin;
+pub mod calendar;
 mod category;
 mod compose;
 pub mod contacts;
@@ -13,6 +14,7 @@ mod held;
 mod hooks;
 mod index;
 mod inputs;
+mod invitation;
 mod jobs;
 mod labels;
 mod language;

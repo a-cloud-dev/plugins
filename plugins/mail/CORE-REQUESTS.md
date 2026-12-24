@@ -36,14 +36,7 @@ The address books and the calendar leave the core. Mail asks the apps then, both
 
 **A missing app ends the whole request** with 403 on 73fdd82f, although the guide says the call answers that the plugin is not there; written down by Chat as its request 30. For Mail this is worse than for others: it asks while it sorts new mail, so without Contacts the inbox itself is refused as soon as a mail arrives. An app installed later is only found when Mail is installed again. Mail builds nothing around it.
 
-**Calendar**, which now writes invitations itself. Gmail shows them on top of the mail with the time, the place and "Yes", "Maybe", "No":
-
-| Function | Given | Answer |
-| --- | --- | --- |
-| `invitation` | the text of the `.ics` of a mail | title, start, end, whole day, place, who invites, my answer so far, whether it was called off or is out of date; nothing when it is none |
-| `respond` | the same text, the answer | nothing; the event stands in the calendar and the one who invites is told |
-
-Mail hands over the text of the attachment and knows nothing of iCalendar. That text is the part `text/calendar`, or else a file `application/ics` or `*.ics`.
+**Calendar** offers `invitation` and `respond` since 866896fa, and Mail uses them. Mail hands over the text of the part `text/calendar`, or else of a file `application/ics` or `*.ics`, up to 128 KiB, and knows nothing of iCalendar.
 
 **The core** names such a part without a name `attachment-1.calendar`, which no program opens. Wished: `invitation.ics`, and in general the usual ending of the kind instead of its second half.
 

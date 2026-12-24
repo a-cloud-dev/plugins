@@ -11,6 +11,7 @@ mod handlers {
     use crate::hooks::boxes;
     use crate::index;
     use crate::inputs::*;
+    use crate::invitation;
     use crate::listing::{self, Listing, Sight};
     use crate::mailbox::{self, Folders, Kind};
     use crate::peek;
@@ -153,6 +154,20 @@ mod handlers {
     #[post("/peek")]
     fn look_inside(input: Json<PeekInput>) -> Result<Answer> {
         data(&peek::read(&mailbox::part(&input.message, input.index)?)?)
+    }
+
+    #[get("/invitation", read_only)]
+    fn invited(query: Query<PeekInput>) -> Result<Answer> {
+        data(&invitation::read(&query.message, query.index)?)
+    }
+
+    #[post("/invitation")]
+    fn respond(input: Json<RespondInput>) -> Result<Answer> {
+        data(&invitation::respond(
+            &input.message,
+            input.index,
+            &input.answer,
+        )?)
     }
 
     #[post("/keep")]

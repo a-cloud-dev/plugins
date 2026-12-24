@@ -4,6 +4,7 @@ use acloud::prelude::*;
 use crate::category;
 use crate::doc;
 use crate::filters;
+use crate::invitation;
 use crate::listing::Sight;
 use crate::mailbox::{self, Contact, Head, Kind, Letter, Part};
 use crate::peek;
@@ -36,6 +37,7 @@ pub struct Body {
     pub bcc: Vec<Contact>,
     pub unsubscribe: Option<String>,
     pub message_id: String,
+    pub invitation: Option<u32>,
 }
 
 #[data]
@@ -92,8 +94,10 @@ fn body(letter: Letter) -> Result<Body> {
         files: letter
             .parts
             .iter()
+            .filter(|part| !invitation::is_twin(part, &letter.parts))
             .map(|part| attached(&letter.head.id, part))
             .collect(),
+        invitation: invitation::among(&letter.parts),
         unsubscribe: subscriptions::way_out(&letter)?,
         message_id: letter.message_id.unwrap_or_default(),
         reply_to: letter.reply_to,

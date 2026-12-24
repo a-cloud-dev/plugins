@@ -28,7 +28,7 @@ pub fn is_text(name: &str, media_type: &str) -> bool {
     kind.starts_with("text/") || TYPES.contains(&kind)
 }
 
-fn decoded(bytes: &[u8]) -> String {
+pub fn decoded(bytes: &[u8]) -> String {
     let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(bytes);
     match std::str::from_utf8(bytes) {
         Ok(text) => text.to_owned(),

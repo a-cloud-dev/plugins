@@ -1,0 +1,120 @@
+use acloud::ErrorKind;
+use acloud::prelude::*;
+
+use crate::calendar::{self, Invited, Reply};
+use crate::mailbox::{self, Part};
+use crate::peek;
+
+const LARGEST: u64 = 128 * 1024;
+const CALENDAR: &str = "text/calendar";
+
+#[data]
+pub struct Event {
+    pub title: String,
+    pub start: Timestamp,
+    pub end: Timestamp,
+    pub whole_day: bool,
+    pub repeats: bool,
+    pub place: String,
+    pub organizer: String,
+    pub address: String,
+    pub is_guest: bool,
+    pub answer: String,
+    pub called_off: bool,
+    pub outdated: bool,
+}
+
+#[data]
+pub struct Invitation {
+    pub missing: bool,
+    pub event: Option<Event>,
+}
+
+fn kind(part: &Part) -> String {
+    let kind = part.media_type.split(';').next().unwrap_or_default();
+    kind.trim().to_lowercase()
+}
+
+fn is_calendar_file(part: &Part) -> bool {
+    kind(part) == "application/ics" || part.name.to_lowercase().ends_with(".ics")
+}
+
+pub fn among(parts: &[Part]) -> Option<u32> {
+    let mut small = parts.iter().filter(|part| part.size <= LARGEST);
+    let shown = small.clone().find(|part| kind(part) == CALENDAR);
+    shown
+        .or_else(|| small.find(|part| is_calendar_file(part)))
+        .map(|part| part.index)
+}
+
+pub fn is_twin(part: &Part, parts: &[Part]) -> bool {
+    let is_unnamed = kind(part) == CALENDAR && !is_calendar_file(part);
+    is_unnamed && parts.iter().any(is_calendar_file)
+}
+
+fn text(message: &str, index: u32) -> Result<String> {
+    let blob = mailbox::part(message, index)?;
+    let part = Part {
+        index,
+        name: blob.name.clone(),
+        media_type: blob.media_type.clone(),
+        size: blob.size,
+    };
+    if among(&[part]).is_none() {
+        return Err(Error::not_found());
+    }
+    Ok(peek::decoded(&blob.read(0, LARGEST as u32)?))
+}
+
+fn event(found: Invited) -> Event {
+    let answer = match found.answer {
+        Some(Reply::Yes) => "yes",
+        Some(Reply::Maybe) => "maybe",
+        Some(Reply::No) => "no",
+        None => "",
+    };
+    Event {
+        title: found.title,
+        start: Timestamp::from_unix_seconds(found.start),
+        end: Timestamp::from_unix_seconds(found.end),
+        whole_day: found.whole_day,
+        repeats: found.repeats,
+        place: found.place,
+        organizer: found.organizer,
+        address: found.address,
+        is_guest: found.is_guest,
+        answer: answer.to_owned(),
+        called_off: found.called_off,
+        outdated: found.outdated,
+    }
+}
+
+fn asked(text: &str) -> Result<Invitation> {
+    match calendar::invitation(text) {
+        Ok(found) => Ok(Invitation {
+            missing: false,
+            event: found.map(event),
+        }),
+        Err(error) if error.kind() == ErrorKind::Unavailable => Ok(Invitation {
+            missing: true,
+            event: None,
+        }),
+        Err(error) => Err(error),
+    }
+}
+
+pub fn read(message: &str, index: u32) -> Result<Invitation> {
+    asked(&text(message, index)?)
+}
+
+pub fn respond(message: &str, index: u32, answer: &str) -> Result<Invitation> {
+    let reply = match answer {
+        "yes" => Reply::Yes,
+        "maybe" => Reply::Maybe,
+        "no" => Reply::No,
+        _ => return Err(Error::invalid("the answer is yes, maybe or no")),
+    };
+    let text = text(message, index)?;
+    calendar::respond(&text, reply)?;
+    asked(&text)
+}

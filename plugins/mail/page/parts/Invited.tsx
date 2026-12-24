@@ -1,0 +1,77 @@
+import { Button, Callout, Row, Stack, Text, ToggleChip, useCall, useEffect, useRef, useState, useT } from '@a-cloud/ui'
+import type { GetPath } from '../generated.ts'
+import { post } from '../generated.ts'
+import type { Teller } from '../shared/act.ts'
+import { fill, span } from '../shared/format.ts'
+import { nameOf, written } from '../shared/people.ts'
+import type { Invitation, Meeting, Message, Reply } from '../shared/types.ts'
+
+type Props = { message: Message; index: number; teller: Teller }
+const REPLIES: Reply[] = ['yes', 'maybe', 'no']
+
+function Answers({ event, onAnswer }: { event: Meeting; onAnswer: (answer: Reply) => void }) {
+  const t = useT()
+  if (event.called_off) return <Text>{t('invitation.off')}</Text>
+  if (event.outdated) return <Text>{t('invitation.old')}</Text>
+  if (!event.is_guest) return <Text>{t('invitation.stranger')}</Text>
+  return (
+    <Row gap={2} wrap>
+      <Text>{t('invitation.question')}</Text>
+      {REPLIES.map((reply) => (
+        <ToggleChip key={reply} label={t(`invitation.${reply}`)} pressed={event.answer === reply} onChange={() => onAnswer(reply)} />
+      ))}
+    </Row>
+  )
+}
+
+export function Invited({ message, index, teller }: Props) {
+  const t = useT()
+  const call = useCall()
+  const [found, setFound] = useState<Invitation | 'loading' | 'silent'>('loading')
+  const running = useRef(false)
+  const load = async () => {
+    setFound('loading')
+    const { data, errors } = await call('get', `/invitation?message=${encodeURIComponent(message.id)}&index=${index}` as GetPath)
+    setFound(Object.keys(errors).length > 0 || !data ? 'silent' : (data as unknown as Invitation))
+  }
+  useEffect(() => void load(), [message.id, index])
+
+  if (found === 'loading') return <Text tone="muted">{t('invitation.loading')}</Text>
+  if (found === 'silent') {
+    return (
+      <Callout title={t('invitation')}>
+        <Text>{t('invitation.silent')}</Text>
+        <Row><Button variant="outlined" onPress={() => void load()}>{t('invitation.again')}</Button></Row>
+      </Callout>
+    )
+  }
+  if (found.missing) return <Callout title={t('invitation')}><Text>{t('invitation.missing')}</Text></Callout>
+  const { event } = found
+  if (!event) return null
+
+  const host = { name: event.organizer, address: event.address }
+  const answer = async (reply: Reply) => {
+    if (running.current || reply === event.answer) return
+    running.current = true
+    setFound({ ...found, event: { ...event, answer: reply } })
+    const told = await teller.ask<Invitation>('post', post('/invitation'), { message: message.id, index, answer: reply })
+    running.current = false
+    setFound(told ?? found)
+    if (told) teller.say(fill(t('invitation.told'), { who: nameOf(host) }))
+  }
+  const isOther = message.from.address.toLowerCase() !== event.address.toLowerCase()
+  const when = span(t, event.start, event.end, event.whole_day)
+  return (
+    <Callout tone={event.called_off || event.outdated ? 'warning' : 'info'} title={(event.title || t('invitation.untitled')).slice(0, 200)}>
+      <Stack gap={2}>
+        <Stack gap={0}>
+          <Text>{event.repeats ? `${when} (${t('invitation.repeats')})` : when}</Text>
+          {event.place ? <Text>{event.place.slice(0, 500)}</Text> : null}
+          <Text tone="muted">{fill(t('invitation.from'), { who: written(host) })}</Text>
+          {isOther ? <Text tone="muted">{fill(t('invitation.other'), { who: written(message.from) })}</Text> : null}
+        </Stack>
+        <Answers event={event} onAnswer={(reply) => void answer(reply)} />
+      </Stack>
+    </Callout>
+  )
+}

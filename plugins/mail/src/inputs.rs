@@ -91,6 +91,13 @@ pub struct PeekInput {
 }
 
 #[data]
+pub struct RespondInput {
+    pub message: String,
+    pub index: u32,
+    pub answer: String,
+}
+
+#[data]
 pub struct KeepInput {
     pub message: String,
     pub index: u32,
