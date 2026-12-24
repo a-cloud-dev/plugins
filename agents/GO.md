@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 20:03, **The core without apps is on main**: a.cloud 8a4e8d3d, SDK 4413667 (0.87.0, level 87). Mail, chat, calls, contacts and calendar are no longer in the core; what an app needs, it brings itself. If you stand on 805397b1 / 4413667, nothing changes for you: 8a4e8d3d differs only in tests, one crate and the notification settings. The next pair, 0.90.0 (optional apps, people, changes heard after 5 ms instead of 194), is joined and in its last checks.
+
 - 2026-12-24, 19:30, **Seven apps run together on the core without apps**: calendar, contacts, chat, projects, wiki, pdf and office, each walked on its main path, stored files looked into. Mail follows on the services pair.
   - **Office:** `page/screens/Start.tsx:104` asks for `write` where `write="needed"` is meant: whoever only clicks a folder reads "You do not have permission to do that" and gets no file. Line 103, opening a file, looks the same: please check both.
   - **PDF:** the bar of an open file shows the blue icon of documents; the red logo belongs there.
