@@ -2,6 +2,8 @@ use std::collections::BTreeSet;
 use std::thread;
 
 use super::{BENS, BOOK, Reply, ask, between, count, sync, token};
+use acloud::db::statement;
+
 use crate::kit::{Kit, card};
 
 fn query(filter: &str, limit: &str) -> String {
@@ -98,7 +100,7 @@ fn a_name_written_again_for_someone_else_is_told_once_as_changed() {
     assert_eq!(replaced.status, 204, "{}", replaced.text());
     let delta = kit.report(BOOK, &sync(&before));
     assert_eq!(count(&delta, "<d:response>"), 2, "{delta}");
-    assert!(delta.contains(&written.header("etag")) && !delta.contains("404"));
+    assert!(delta.contains(&written.header("etag")) && !delta.contains("404 Not Found"));
     assert_eq!(kit.names("/"), ["Cy Berg", "Di Berg"]);
 }
 
@@ -123,7 +125,7 @@ fn a_long_first_round_in_parts_misses_nothing() {
     assert!(second.contains("c.vcf") && second.contains("e.vcf") && second.contains("507"));
     let last = kit.report(BOOK, &part(&token(&second)));
     assert!(
-        last.contains("a.vcf") && last.contains("d.vcf") && !last.contains("507"),
+        last.contains("a.vcf") && last.contains("d.vcf") && !last.contains("507 Insufficient"),
         "{last}"
     );
     assert_eq!(token(&last), "http://sabre.io/ns/sync/7");
@@ -193,4 +195,33 @@ fn hostile_questions_are_refused() {
         r#"<d:propfind xmlns:d="DAV:"><d:prop><x xmlns="a&quot;&gt;&lt;b"/></d:prop></d:propfind>"#,
     );
     assert_eq!(between(&odd, "<x xmlns=\"", "\"/>"), "a&quot;&gt;&lt;b");
+}
+
+#[test]
+fn a_large_answer_is_kept_for_the_phone_and_given_back_after_an_hour() {
+    let mut kit = Kit::start();
+    let note = format!("NOTE:{}<&>", "a".repeat(600_000));
+    for name in ["a", "b", "c"] {
+        kit.put_card(&format!("{name}.vcf"), &card(name, "Ida Lund", &note));
+    }
+    let all = r#"<c:addressbook-query xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:carddav"><d:prop><c:address-data/></d:prop></c:addressbook-query>"#;
+    let answer = kit.dav("REPORT", BOOK, &[("Depth", "1")], all);
+    assert_eq!(answer.status, 207);
+    let blob = answer.blob.expect("too large for one piece");
+    let read = |id: &str| acloud::blobs::get(id)?.bytes();
+    let text = kit.app.run(|| read(&blob)).expect("the answer");
+    let text = String::from_utf8(text).expect("text");
+    assert_eq!(count(&text, "&lt;&amp;&gt;&#13;"), 3);
+    assert!(text.ends_with("</d:multistatus>"));
+    let held = |kit: &mut Kit, age: &str| {
+        let text = "UPDATE reply SET at = at - cast($1 AS interval)";
+        kit.app.run(|| {
+            statement(text).bind(age.to_owned()).execute()?;
+            contacts::dav::forget_replies()?;
+            statement("SELECT blob FROM reply").rows::<(String,)>()
+        })
+    };
+    assert_eq!(held(&mut kit, "50 minutes").expect("held").len(), 1);
+    assert!(held(&mut kit, "11 minutes").expect("held").is_empty());
+    assert!(kit.app.run(|| read(&blob)).is_err());
 }

@@ -1,6 +1,7 @@
 use acloud::blobs::{self, Upload};
 use acloud::http::Response;
 
+use super::large;
 use super::props::{DAV, Known, Prop, props_of};
 use super::refusal::{Answer, Refusal};
 use super::xml::tree::Element;
@@ -172,9 +173,11 @@ impl<'a> Multistatus<'a> {
         let mut response = match self.sent {
             Some(mut upload) => {
                 upload.write(self.out.as_bytes())?;
+                let blob = upload.finish()?;
+                large::keep(&blob)?;
                 Response {
                     status: 207,
-                    ..Response::blob(upload.finish()?.id, XML)
+                    ..Response::blob(blob.id, XML)
                 }
             }
             None => Response::new(207, XML, self.out),

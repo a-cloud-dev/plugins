@@ -97,6 +97,30 @@ const ROWS: &str = "WITH chosen AS (
         birthday, birth_year, photo, total
     FROM chosen JOIN card c ON c.id = chosen.id ORDER BY place";
 
+macro_rules! ordered {
+    ($key:literal) => {
+        concat!(
+            "WITH chosen AS (
+              SELECT found.id, row_number() OVER (
+                ORDER BY found.starred DESC, found.place COLLATE \"C\", found.id) AS place
+              FROM tally t, LATERAL (SELECT id, starred, ",
+            $key,
+            " AS place FROM card
+                WHERE scope = t.scope AND starred = (t.kind = 'starred')
+                  AND id NOT IN (SELECT card FROM hidden WHERE person = $3)
+                ORDER BY ",
+            $key,
+            " COLLATE \"C\", id LIMIT $4 + $5) found
+              WHERE t.scope = ANY(cast(cast($1 AS text) AS bigint[]))
+                AND t.kind IN ('starred', CASE WHEN $2 THEN '' ELSE 'all' END)
+              ORDER BY place LIMIT $4 OFFSET $5)
+            SELECT c.id, scope, c.name, company, job, email, phone, city, labels, starred,
+                birthday, birth_year, photo, $6::bigint
+            FROM chosen JOIN card c ON c.id = chosen.id ORDER BY place"
+        )
+    };
+}
+
 fn shown_day(day: Option<i32>, year: Option<i32>) -> String {
     match (day, year) {
         (Some(day), Some(year)) => format!("{year:04}-{:02}-{:02}", day / 100, day % 100),
@@ -179,10 +203,53 @@ fn raw(books: &Books, query: &ListQuery, by_last: bool, limit: i64) -> Result<Ve
         .rows()
 }
 
+fn counted(scopes: &[i64], only_starred: bool) -> Result<i64> {
+    let kinds = if only_starred {
+        &["starred"][..]
+    } else {
+        &["all", "starred"]
+    };
+    let hidden = hidden::counted(&me()?.id, scopes, false)?.into_iter();
+    let hidden = hidden.filter(|one| !only_starred || one.kind == "starred");
+    let hidden: i64 = hidden.map(|one| one.count).sum();
+    Ok(tally::total(&tally::of(scopes, kinds)?) - hidden)
+}
+
+fn in_order(books: &Books, query: &mut ListQuery, by_last: bool) -> Result<Vec<Raw>> {
+    let scopes = books.within(Some(&query.book))?;
+    let only_starred = query.view == "starred";
+    let total = counted(&scopes, only_starred)?;
+    if query.page.max(0) * AT_ONCE >= total {
+        query.page = 0;
+    }
+    let text = if by_last {
+        statement(ordered!("last"))
+    } else {
+        statement(ordered!("first"))
+    };
+    text.bind(id_list(&scopes))
+        .bind(only_starred)
+        .bind(me()?.id)
+        .bind(AT_ONCE)
+        .bind(query.page.max(0) * AT_ONCE)
+        .bind(total)
+        .rows()
+}
+
+fn is_whole(query: &ListQuery) -> bool {
+    query.q.trim().is_empty()
+        && query.label.is_empty()
+        && matches!(query.view.as_str(), "" | "starred")
+}
+
 pub fn find(books: &Books, prefs: &Prefs, query: &ListQuery) -> Result<Found> {
     let by_last = prefs.sort == "last";
     let mut query = query.clone();
-    let mut found = raw(books, &query, by_last, AT_ONCE)?;
+    let mut found = if is_whole(&query) {
+        in_order(books, &mut query, by_last)?
+    } else {
+        raw(books, &query, by_last, AT_ONCE)?
+    };
     if found.is_empty() && query.page > 0 {
         query.page = 0;
         found = raw(books, &query, by_last, AT_ONCE)?;

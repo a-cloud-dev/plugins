@@ -1,30 +1,37 @@
 use std::fmt::Write;
 
-fn is_invalid(character: char) -> bool {
-    (character < ' ' && !matches!(character, '\t' | '\n' | '\r'))
-        || matches!(character, '\u{fffe}' | '\u{ffff}')
-}
-
-fn needs_escape(byte: u8) -> bool {
-    matches!(byte, b'&' | b'<' | b'>' | b'"')
-        || (byte < b' ' && !matches!(byte, b'\t' | b'\n' | b'\r'))
+fn entity(byte: u8) -> Option<&'static str> {
+    Some(match byte {
+        b'&' => "&amp;",
+        b'<' => "&lt;",
+        b'>' => "&gt;",
+        b'"' => "&quot;",
+        b' '..=0xff | b'\t' | b'\n' => return None,
+        b'\r' => "&#13;",
+        _ => "\u{fffd}",
+    })
 }
 
 pub fn escape_into(out: &mut String, text: &str) {
-    if !text.bytes().any(needs_escape) && !text.contains(['\u{fffe}', '\u{ffff}']) {
-        out.push_str(text);
-        return;
-    }
-    for character in text.chars() {
-        match character {
-            '&' => out.push_str("&amp;"),
-            '<' => out.push_str("&lt;"),
-            '>' => out.push_str("&gt;"),
-            '"' => out.push_str("&quot;"),
-            other if is_invalid(other) => out.push('\u{fffd}'),
-            other => out.push(other),
+    let mut from = 0;
+    for (at, byte) in text.bytes().enumerate() {
+        if byte > b'>' && byte != 0xef {
+            continue;
         }
+        let is_no_character = byte == 0xef
+            && text
+                .get(at..at + 3)
+                .is_some_and(|one| matches!(one, "\u{fffe}" | "\u{ffff}"));
+        let (width, instead) = match entity(byte) {
+            Some(instead) => (1, instead),
+            None if is_no_character => (3, "\u{fffd}"),
+            None => continue,
+        };
+        out.push_str(&text[from..at]);
+        out.push_str(instead);
+        from = at + width;
     }
+    out.push_str(&text[from..]);
 }
 
 pub fn open(out: &mut String, tag: &str) {
@@ -55,4 +62,26 @@ pub fn raw_element(out: &mut String, tag: &str, markup: &str) {
     open(out, tag);
     out.push_str(markup);
     close(out, tag);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::escape_into;
+
+    #[test]
+    fn text_is_written_so_that_it_reads_back_the_same() {
+        let told = |text: &str| {
+            let mut out = String::new();
+            escape_into(&mut out, text);
+            out
+        };
+        assert_eq!(
+            told("a<b>&\"c\"\r\n\tü€"),
+            "a&lt;b&gt;&amp;&quot;c&quot;&#13;\n\tü€"
+        );
+        assert_eq!(
+            told("ﬁ\u{ffff}x\u{0}\u{fffe}"),
+            "ﬁ\u{fffd}x\u{fffd}\u{fffd}"
+        );
+    }
 }

@@ -32,7 +32,7 @@ fn an_iphone_finds_its_book_writes_a_group_and_syncs() {
     let home = home.text();
     assert!(home.contains(&format!("<d:href>{BOOK}</d:href>")), "{home}");
     assert!(home.contains("<d:resourcetype><d:collection/><card:addressbook/></d:resourcetype>"));
-    assert!(home.contains("<card:max-resource-size>1000000<") && !home.contains("404"));
+    assert!(home.contains("<card:max-resource-size>1000000<") && !home.contains("404 Not Found"));
     let ask = |token: &str| {
         format!(
             r#"<?xml version="1.0" encoding="UTF-8"?>
@@ -87,7 +87,7 @@ fn an_android_sync_app_makes_a_book_and_reads_it_in_parts() {
     );
     let sync = r#"<?xml version='1.0' encoding='UTF-8' ?><sync-collection xmlns="DAV:"><sync-token /><sync-level>1</sync-level><limit><nresults>5000</nresults></limit><prop><getetag /></prop></sync-collection>"#;
     let told = kit.report(TEAM, sync);
-    assert!(count(&told, "<d:response>") == 1 && !told.contains("507"));
+    assert!(count(&told, "<d:response>") == 1 && !told.contains("507 Insufficient"));
     let get = format!(
         r#"<?xml version='1.0' encoding='UTF-8' ?><CARD:addressbook-multiget xmlns="DAV:" xmlns:CARD="urn:ietf:params:xml:ns:carddav"><prop><getcontenttype /><getetag /><CARD:address-data content-type="text/vcard" version="4.0" /></prop><href>{path}</href></CARD:addressbook-multiget>"#
     );

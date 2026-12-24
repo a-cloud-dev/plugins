@@ -27,7 +27,7 @@ fn a_book_is_made_changed_and_removed() {
     let changed = kit.dav("PROPPATCH", &team, &[], CHANGE);
     assert!(changed.status == 207 && changed.text().contains("200 OK"));
     let look = kit.propfind(&team, "0", LOOK);
-    assert!(look.contains("<d:displayname>Crew</d:displayname>") && look.contains("404"));
+    assert!(look.contains("<d:displayname>Crew</d:displayname>") && look.contains("404 Not Found"));
     assert_eq!(kit.shelves().len(), 2);
     assert_eq!(kit.dav("DELETE", &team, &[], "").status, 204);
     assert_eq!(kit.dav("DELETE", BOOK, &[], "").status, 403);

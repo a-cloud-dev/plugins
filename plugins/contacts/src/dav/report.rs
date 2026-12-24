@@ -13,7 +13,8 @@ use super::rows::{CardRow, place_of, sync_token};
 use crate::shelf::{self, Head};
 
 const AT_ONCE: u32 = 900;
-const WITH_TEXT: u32 = 300;
+const WITH_TEXT: u32 = 900;
+const TOGETHER: i64 = 400 * 1024;
 const DEFAULTS: [Known; 5] = [
     Known::ResourceType,
     Known::ETag,
@@ -74,17 +75,22 @@ impl Listing<'_> {
             }
             return multistatus.flush();
         }
-        let mut heads = heads.into_iter();
-        loop {
-            let some: Vec<Head> = heads.by_ref().take(20).collect();
-            if some.is_empty() {
-                return Ok(());
+        let mut heads = heads.into_iter().peekable();
+        while heads.peek().is_some() {
+            let mut size = 0;
+            let mut some = Vec::new();
+            while let Some(head) =
+                heads.next_if(|head| some.is_empty() || size + head.size <= TOGETHER)
+            {
+                size += head.size;
+                some.push(head);
             }
             for (head, data) in &shelf::read(some)? {
                 self.push(multistatus, head, Some(data));
                 multistatus.flush()?;
             }
         }
+        Ok(())
     }
 
     fn at_once(&self) -> u32 {

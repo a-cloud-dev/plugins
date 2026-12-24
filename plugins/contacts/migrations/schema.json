@@ -1,5 +1,5 @@
 {
-  "migration": 5,
+  "migration": 6,
   "floor": 5,
   "tables": [
     {
@@ -916,6 +916,27 @@
           "nullable": false,
           "unique": false,
           "index": false,
+          "references": null
+        }
+      ]
+    },
+    {
+      "name": "reply",
+      "columns": [
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
           "references": null
         }
       ]

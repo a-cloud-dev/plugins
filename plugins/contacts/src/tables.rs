@@ -218,3 +218,11 @@ pub struct Gone {
     #[index]
     pub at: Timestamp,
 }
+
+#[derive(Table)]
+pub struct Reply {
+    pub id: Id,
+    pub blob: String,
+    #[index]
+    pub at: Timestamp,
+}

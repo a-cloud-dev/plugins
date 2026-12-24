@@ -199,23 +199,12 @@ impl Row for CardRow<'_> {
                     return false;
                 };
                 out.push_str("<card:address-data>");
-                push_lines(out, data);
+                escape_into(out, data);
                 out.push_str("</card:address-data>");
             }
             _ => return false,
         }
         true
-    }
-}
-
-fn push_lines(out: &mut String, data: &str) {
-    let mut lines = data.split('\r');
-    if let Some(first) = lines.next() {
-        escape_into(out, first);
-    }
-    for line in lines {
-        out.push_str("&#13;");
-        escape_into(out, line);
     }
 }
 
