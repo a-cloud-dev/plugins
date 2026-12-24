@@ -1,39 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { after, before, test as limited } from 'node:test'
-import { serve } from './serve.mjs'
+import { browser, opened, server, test } from './opened.mjs'
 import { part } from './zip.mjs'
-
-const { chromium } = createRequire(import.meta.url)('playwright')
-
-const test = (name, run) => limited(name, { timeout: 30_000 }, run)
-
-let server
-let browser
-
-before(async () => {
-  server = await serve()
-  browser = await chromium.launch()
-})
-after(async () => {
-  await browser.close()
-  server.stop()
-})
-
-async function opened(file, drawn) {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })
-  page.setDefaultTimeout(8000)
-  const refused = []
-  page.on('console', (message) => message.type() === 'error' && refused.push(message.text()))
-  await page.goto(`${server.address}/?file=${file}`)
-  const frame = page.frameLocator('iframe')
-  await frame.locator(drawn).first().waitFor()
-  const tab = (name) => frame.getByRole('tab', { name, exact: true }).click()
-  const press = (name) => frame.locator('.panel').getByRole('button', { name, exact: true }).first().click()
-  const gone = () => frame.locator('.dialog').waitFor({ state: 'detached' })
-  return { page, frame, tab, press, gone, refused }
-}
 
 const CONFIRM = {
   click: ({ frame }) => frame.locator('.dialog .filled').click(),
@@ -48,7 +16,7 @@ for (const [way, confirm] of Object.entries(CONFIRM)) {
     const at = await opened('blank-de.docx', '.sheet')
     await at.tab('Einfügen')
     await at.press('Tabelle')
-    await at.frame.getByRole('menuitem', { name: 'Tabelle einfügen …' }).click()
+    await at.frame.getByRole('button', { name: 'Tabelle einfügen …' }).click()
     await confirm(at)
     await at.gone()
     await at.frame.getByRole('tab', { name: 'Tabellenentwurf' }).waitFor()
@@ -60,7 +28,7 @@ for (const [way, confirm] of Object.entries(CONFIRM)) {
     const at = await opened('pitch-de.pptx', '.overlay')
     await at.tab('Einfügen')
     await at.press('Tabelle')
-    await at.frame.getByRole('menuitem', { name: 'Tabelle einfügen …' }).click()
+    await at.frame.getByRole('button', { name: 'Tabelle einfügen …' }).click()
     await confirm(at)
     await at.gone()
     await at.frame.getByRole('tab', { name: 'Tabellenentwurf' }).waitFor()
@@ -143,7 +111,7 @@ test('a style takes a colour chosen inside its window', async () => {
   await frame.getByRole('button', { name: 'Mehr zu Überschrift 1' }).click()
   await frame.getByRole('menuitem', { name: 'Ändern …' }).click()
   await frame.locator('.dialog .swatch').click()
-  await frame.getByRole('menuitemradio', { name: 'Grün', exact: true }).click()
+  await frame.getByRole('button', { name: 'Grün', exact: true }).click()
   await frame.locator('.dialog .filled').click()
   await at.gone()
   await frame.locator('.styles .entry span[style*="rgb(0, 176, 80)"]', { hasText: 'Überschrift 1' }).waitFor()

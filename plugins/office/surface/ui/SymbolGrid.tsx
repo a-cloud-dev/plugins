@@ -14,10 +14,10 @@ export function SymbolGrid({ onChoose }: { onChoose: (char: string) => void }) {
     <div className="symbols">
       {SETS.map(([words, chars]) => (
         <section key={words[0]} aria-label={say(words)}>
-          <h4>{say(words)}</h4>
+          <h2>{say(words)}</h2>
           <div>
             {chars.split(' ').map((char) => (
-              <button key={char} type="button" role="menuitem" aria-label={char} onClick={() => onChoose(char)}>
+              <button key={char} type="button" aria-label={char} onClick={() => onChoose(char)}>
                 {char}
               </button>
             ))}

@@ -35,23 +35,23 @@ type Props = { onChoose: (colour: string | null) => void; none?: Words; value: s
 export function Palette({ onChoose, none, value, themed }: Props) {
   const say = useWords()
   const [recent, setRecent] = useState<string>(value && value !== 'auto' ? value : '5E6AD2')
-  const chip = (colour: string, label: string, sent = colour) => <button key={label + sent} type="button" role="menuitemradio" aria-checked={value === sent} className="chip" style={{ background: `#${colour}` }} title={label} aria-label={label} onClick={() => onChoose(sent)} />
+  const chip = (colour: string, label: string, sent = colour) => <button key={label + sent} type="button" aria-pressed={value === sent} className="chip" style={{ background: `#${colour}` }} title={label} aria-label={label} onClick={() => onChoose(sent)} />
   return (
     <div className="palette">
       {none ? (
-        <button type="button" className="entry" role="menuitem" onClick={() => onChoose(null)}>
+        <button type="button" className="entry" onClick={() => onChoose(null)}>
           <i>
             <Ban size={16} aria-hidden />
           </i>
           <span>{say(none)}</span>
         </button>
       ) : null}
-      <h4>{say(['Theme colours', 'Designfarben'])}</h4>
+      <h2>{say(['Theme colours', 'Designfarben'])}</h2>
       {themed ? null : <div>{THEME.map((colour) => chip(colour, `#${colour}`))}</div>}
       {themed
         ? themed.map((row, index) => <div key={index}>{row.map(([sent, hex, words]) => chip(hex, say(words), sent))}</div>)
         : SHADES.map((by) => <div key={by}>{THEME.map((colour) => chip(shaded(colour, by), `#${shaded(colour, by)}`))}</div>)}
-      <h4>{say(['Standard colours', 'Standardfarben'])}</h4>
+      <h2>{say(['Standard colours', 'Standardfarben'])}</h2>
       <div>{STANDARD.map(([colour, words]) => chip(colour, say(words)))}</div>
       <Form
         onSend={() => {
@@ -71,11 +71,11 @@ export function ColourButton({ words, value, none, onChange }: { words: Words; v
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button ref={anchor} type="button" className="swatch" aria-haspopup="menu" aria-expanded={open} aria-label={say(words)} onClick={() => setOpen(!open)}>
+      <button ref={anchor} type="button" className="swatch" aria-haspopup="dialog" aria-expanded={open} aria-label={say(words)} onClick={() => setOpen(!open)}>
         <i style={{ background: value ? `#${value}` : 'transparent' }} />
       </button>
       {open ? (
-        <Popup anchor={anchor} label={say(words)} onClose={() => setOpen(false)}>
+        <Popup anchor={anchor} label={say(words)} role="dialog" onClose={() => setOpen(false)}>
           <Palette
             value={value}
             none={none}

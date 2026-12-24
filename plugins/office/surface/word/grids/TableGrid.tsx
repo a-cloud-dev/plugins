@@ -23,7 +23,7 @@ export function TableGrid({ onChoose }: { onChoose: (rows: number, cols: number)
   const label = say([`Table ${cols} × ${rows}`, `Tabelle ${cols} × ${rows}`])
   return (
     <div className="table-grid">
-      <h4 aria-live="polite">{label}</h4>
+      <p aria-live="polite">{label}</p>
       <button type="button" aria-label={label} onKeyDown={step} onClick={(event) => pick(event, rows, cols, onChoose)} style={{ gridTemplateColumns: `repeat(${COLS}, 18px)` }}>
         {Array.from({ length: ROWS * COLS }, (_, index) => {
           const row = Math.floor(index / COLS) + 1

@@ -173,7 +173,7 @@ function number(model: Model): Group {
           [
             menu('home.accounting', ['Currency', 'Währung'], Banknote, SYMBOLS.map(([, words, format]) => ({ id: 'home.numberFormat', params: { format }, words }))),
             button('home.percent', ['Percent style', 'Prozentformat'], Percent),
-            button('home.comma', ['Thousands separator', 'Tausendertrennzeichen'], Sigma, { picture: <b className="glyph">000</b> }),
+            button('home.comma', ['Thousands separator', 'Tausendertrennzeichen'], Sigma, { picture: <b className="glyph" data-glyph="000" aria-hidden /> }),
             button('home.increaseDecimal', ['More decimals', 'Dezimalstelle hinzufügen'], DecimalsArrowRight),
             button('home.decreaseDecimal', ['Fewer decimals', 'Dezimalstelle löschen'], DecimalsArrowLeft),
           ],

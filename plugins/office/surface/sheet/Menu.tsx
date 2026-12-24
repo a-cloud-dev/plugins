@@ -1,7 +1,7 @@
 import { Bold, ClipboardPaste, Copy, Eraser, Filter, Italic, Link2, MessageSquarePlus, PaintBucket, Percent, RefreshCw, Scissors, Trash2, Type } from 'lucide-react'
 import { useRef } from 'react'
 import { useWords } from '../core/words.ts'
-import { ControlView, Entries } from '../ui/Control.tsx'
+import { ControlView, MenuList } from '../ui/Control.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import { button, type Entry } from '../ui/ribbon.ts'
 import type { Model } from './model.ts'
@@ -135,14 +135,14 @@ export function Menu({ model, at, onClose }: { model: Model; at: { x: number; y:
   return (
     <>
       <i ref={anchor} style={{ position: 'fixed', left: at.x, top: at.y, width: 0, height: 0 }} />
-      <Popup anchor={anchor} label={say(['Menu', 'Menü'])} onClose={onClose}>
+      <Popup anchor={anchor} label={say(['Menu', 'Menü'])} role="dialog" onClose={onClose}>
         {chosen || model.readOnly ? null : (
           <>
             <MiniBar model={model} />
             <hr />
           </>
         )}
-        <Entries items={own} close={onClose} />
+        <MenuList items={own} close={onClose} label={say(['Commands', 'Befehle'])} />
       </Popup>
     </>
   )

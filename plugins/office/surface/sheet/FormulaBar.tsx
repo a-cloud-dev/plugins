@@ -42,7 +42,7 @@ export function FormulaBar({ model, onKey }: { model: Model; onKey: (event: Keyb
         {small(['Cancel', 'Abbrechen'], X, () => void editing.cancel(), !now)}
         {small(['Enter', 'Eingeben'], Check, () => void editing.commit('stay'), !now)}
         <button type="button" className="control small fx" title={say(['Insert function (Shift+F3)', 'Funktion einfügen (Umschalt+F3)'])} aria-label={say(['Insert function', 'Funktion einfügen'])} disabled={readOnly} onPointerDown={(event) => event.preventDefault()} onClick={() => model.run({ id: 'ui.functions', words: ['Insert function', 'Funktion einfügen'] })}>
-          fx
+          <span className="glyph" data-glyph="fx" aria-hidden />
         </button>
       </span>
       <Typed editing={editing} now={now} place="bar" field={field} shown={state.view.cell.text} label={say(['Formula bar', 'Bearbeitungsleiste'])} dark={dark} readOnly={readOnly} onKey={onKey} onFocus={() => (editing.now ? editing.place('bar') : editing.begin(null, 'edit', 'bar'))} />

@@ -66,9 +66,9 @@ function Folded({ group }: { group: Group }) {
       </button>
       {open ? (
         <Popup anchor={anchor} label={say(group.words)} role="dialog" onClose={() => setOpen(false)}>
-          <div className="group">
+          <section className="group">
             <GroupBody group={group} />
-          </div>
+          </section>
         </Popup>
       ) : null}
     </section>
@@ -182,35 +182,37 @@ export function Ribbon({ tabs, current, onChoose, open, onFold, onFile }: Props)
   const tab = tabs.find(({ key }) => key === current) ?? tabs[0]
   if (!tab) return null
   return (
-    <div className="ribbon">
-      <nav role="tablist" aria-label={say(['Ribbon', 'Menüband'])} onKeyDown={stepTabs}>
+    <section className="ribbon" aria-label={say(['Ribbon', 'Menüband'])}>
+      <div className="tabs">
         <button type="button" className="file" onClick={onFile}>
           {say(['File', 'Datei'])}
         </button>
-        {tabs.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            className={item.context ? 'context' : undefined}
-            aria-selected={item === tab}
-            aria-controls="ribbon-panel"
-            tabIndex={item === tab ? 0 : -1}
-            onClick={() => {
-              onChoose(item.key)
-              if (innerWidth <= NARROW) onFold(!open || item !== tab)
-              else if (!open) onFold(true)
-            }}
-            onDoubleClick={() => onFold(!open)}
-          >
-            {say(item.words)}
-          </button>
-        ))}
+        <div role="tablist" aria-label={say(['Tabs of the ribbon', 'Registerkarten des Menübands'])} onKeyDown={stepTabs}>
+          {tabs.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              className={item.context ? 'context' : undefined}
+              aria-selected={item === tab}
+              aria-controls={open && item === tab ? 'ribbon-panel' : undefined}
+              tabIndex={item === tab ? 0 : -1}
+              onClick={() => {
+                onChoose(item.key)
+                if (innerWidth <= NARROW) onFold(!open || item !== tab)
+                else if (!open) onFold(true)
+              }}
+              onDoubleClick={() => onFold(!open)}
+            >
+              {say(item.words)}
+            </button>
+          ))}
+        </div>
         <button type="button" className="fold" aria-expanded={open} title={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} aria-label={say(['Show or hide the ribbon', 'Menüband ein- oder ausblenden'])} onClick={() => onFold(!open)}>
           {open ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
         </button>
-      </nav>
+      </div>
       {open ? <Panel key={tab.key} tab={tab} /> : null}
-    </div>
+    </section>
   )
 }

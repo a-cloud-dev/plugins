@@ -41,3 +41,13 @@ export const controlsOf = (block: Block): readonly Control[] => {
   if ('wide' in block) return [block.wide]
   return 'stack' in block ? block.stack : block.rows.flat()
 }
+
+export function parted(items: readonly Entry[]): { heading?: Words; items: Entry[] }[] {
+  const parts: { heading?: Words; items: Entry[] }[] = [{ items: [] }]
+  for (const item of items) {
+    if ('heading' in item) parts.push({ heading: item.heading, items: [] })
+    else if ('line' in item && parts.at(-1)?.heading) parts.push({ items: [item] })
+    else parts.at(-1)?.items.push(item)
+  }
+  return parts.filter(({ items: held }) => held.length > 0)
+}

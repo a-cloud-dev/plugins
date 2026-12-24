@@ -54,7 +54,7 @@ export function ShapeSheet({ session, onChoose, drawing = true }: Props) {
     <div className="shape-sheet">
       {kinds.map(([kind, list]) => (
         <section key={kind}>
-          <h4>{say(SHAPE_KINDS[kind] ?? [kind, kind])}</h4>
+          <h2>{say(SHAPE_KINDS[kind] ?? [kind, kind])}</h2>
           <div>
             {list.map((shape) => {
               const words = shapeWords(shape.name, shape.label)

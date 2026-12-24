@@ -3,7 +3,7 @@ import { tips } from './found.ts'
 
 type Tip = { code: string; target: HTMLElement; left: number; top: number }
 
-const TABS = '.ribbon nav .file, .ribbon [role=tab]'
+const TABS = '.ribbon .file, .ribbon [role=tab]'
 const PANEL = '.ribbon .panel button:not(:disabled), .ribbon .panel input:not(:disabled), .ribbon .panel select:not(:disabled)'
 
 function collect(selector: string): Tip[] {

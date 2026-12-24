@@ -23,6 +23,7 @@ Here with SDK 0.77.0 and in use: the page for one surface, the keyboard at the s
 | 9 | A template of `[[creates]]` per language | The first sheet of a new workbook is called Sheet1 for a German reader too | `template = { en = "blank.xlsx", de = "blank-de.xlsx" }` |
 | 11 | Where a file lies | The start page shall show the folder of a recent file; `files::Entry` does not say it, and what we keep ourselves is wrong after the first move | `Entry.folder: Option<{ id, name }>`, empty when the person may not see the folder |
 | 8 | Labels of a surface in the language of the person without passing them | The language comes with our data today | `surface.language` |
+| 12 | A heading for a page that is one surface | axe names it: the heading stands inside the frame, the page around it has none | `Page fill` or the coming `FileBar` gives its `title` as `h1`, seen or not |
 
 ## Things
 

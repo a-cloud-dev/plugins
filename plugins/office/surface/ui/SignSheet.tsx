@@ -33,7 +33,7 @@ export function SignSheet({ onChoose }: { onChoose: (sign: ChosenSign) => void }
       <input type="search" value={query} placeholder={say(['Search icons', 'Piktogramme durchsuchen'])} aria-label={say(['Search icons', 'Piktogramme durchsuchen'])} onChange={(event) => setQuery(event.currentTarget.value)} />
       {found.map(([kind, list]) => (
         <section key={kind[0]}>
-          <h4>{say(kind)}</h4>
+          <h2>{say(kind)}</h2>
           <div>
             {list.map(([name, Icon, words]) => (
               <button

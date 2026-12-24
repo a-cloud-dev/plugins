@@ -1,10 +1,25 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { createContext, use, useEffect, useLayoutEffect, useRef, useState, type AriaAttributes, type AriaRole, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 
 type Props = { anchor: RefObject<HTMLElement | null>; onClose: () => void; children: ReactNode; label: string; role?: 'menu' | 'dialog' | 'listbox'; focus?: boolean; side?: boolean }
 
 const EDGE = 8
 const CHOICES = '[role^=menuitem]:not(:disabled), [role=option]:not(:disabled), button:not(:disabled), input:not(:disabled), select:not(:disabled)'
+
+const DOWNWARDS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 }
+const SIDEWARDS: Readonly<Record<string, number>> = { ArrowRight: 1, ArrowLeft: -1 }
+
+export const MenuContext = createContext(false)
+
+export function useChoice(): (on?: boolean, one?: boolean) => AriaAttributes & { role?: AriaRole } {
+  const inMenu = use(MenuContext)
+  return (on, one = false) => {
+    if (!inMenu) return { 'aria-pressed': on }
+    return { role: on === undefined ? 'menuitem' : one ? 'menuitemradio' : 'menuitemcheckbox', 'aria-checked': on }
+  }
+}
+
+const ENTRY = ':is(:scope, :scope > [role]) > .entry:not(:disabled)'
 
 export const choicesIn = (element: HTMLElement): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(CHOICES)]
 
@@ -18,13 +33,35 @@ function placed(anchor: DOMRect, box: DOMRect, side: boolean): { left: number; t
   return { left, top: side ? innerHeight - EDGE - box.height : above, maxHeight: box.height }
 }
 
+function beside(choices: readonly HTMLElement[], from: Element, way: number): HTMLElement | undefined {
+  const here = from.getBoundingClientRect()
+  const next = choices[choices.indexOf(from as HTMLElement) + way]
+  const room = next?.getBoundingClientRect()
+  return room && room.top < here.bottom && room.bottom > here.top ? next : undefined
+}
+
+function upright(choices: readonly HTMLElement[], from: Element, way: number): HTMLElement | undefined {
+  const here = from.getBoundingClientRect()
+  const far = choices
+    .map((choice) => ({ choice, room: choice.getBoundingClientRect() }))
+    .map(({ choice, room }) => ({ choice, away: way > 0 ? room.top - here.bottom : here.top - room.bottom, aside: Math.abs(room.left - here.left) }))
+    .filter(({ away }) => away > -2)
+  const nearest = Math.min(...far.map(({ away }) => away))
+  return far.filter(({ away }) => away < nearest + 4).sort((one, other) => one.aside - other.aside)[0]?.choice
+}
+
 function step(event: KeyboardEvent<HTMLElement>): void {
   const choices = choicesIn(event.currentTarget)
-  const at = choices.indexOf(document.activeElement as HTMLElement)
-  const to = { ArrowDown: at + 1, ArrowUp: at - 1, Home: 0, End: choices.length - 1 }[event.key]
-  if (to === undefined || document.activeElement instanceof HTMLInputElement) return
+  const from = document.activeElement
+  if (from instanceof HTMLInputElement) return
+  const [down, right] = [DOWNWARDS[event.key], SIDEWARDS[event.key]]
+  let next: HTMLElement | undefined
+  if (event.key === 'Home' || down) next = down === -1 ? choices.at(-1) : choices[0]
+  if (event.key === 'End') next = choices.at(-1)
+  if (from && (down || right)) next = (down ? upright(choices, from, down) : beside(choices, from, right ?? 1)) ?? next
+  if (!next) return
   event.preventDefault()
-  choices[(to + choices.length) % choices.length]?.focus()
+  next.focus()
 }
 
 export function Popup({ anchor, onClose, children, label, role = 'menu', focus = true, side = false }: Props) {
@@ -38,7 +75,7 @@ export function Popup({ anchor, onClose, children, label, role = 'menu', focus =
   }, [anchor, side])
   const ready = spot !== null
   useEffect(() => {
-    if (ready && focus && box.current) (box.current.querySelector<HTMLElement>(':scope > [role^=menuitem]:not(:disabled)') ?? choicesIn(box.current)[0])?.focus({ preventScroll: true })
+    if (ready && focus && box.current) (box.current.querySelector<HTMLElement>(ENTRY) ?? choicesIn(box.current)[0])?.focus({ preventScroll: true })
   }, [ready, focus])
   useEffect(() => {
     const outside = ({ target }: Event) => {
@@ -71,7 +108,7 @@ export function Popup({ anchor, onClose, children, label, role = 'menu', focus =
         } else step(event)
       }}
     >
-      {children}
+      <MenuContext value={role === 'menu'}>{children}</MenuContext>
     </div>,
     anchor.current?.closest('dialog') ?? document.body,
   )

@@ -2,7 +2,7 @@ import { AlignCenter, AlignLeft, Bold, ClipboardPaste, Copy, Italic, Layers, Lin
 import { useRef, type ReactNode } from 'react'
 import { useWords } from '../core/words.ts'
 import { Combo } from '../ui/Combo.tsx'
-import { ControlView, Entries } from '../ui/Control.tsx'
+import { ControlView, MenuList } from '../ui/Control.tsx'
 import { SIZES } from '../ui/look.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import { button, menu, type Entry } from '../ui/ribbon.ts'
@@ -26,7 +26,7 @@ function At({ at, label, onClose, children }: { at: Spot; label: string; onClose
   return (
     <>
       <i ref={anchor} style={{ position: 'fixed', left: at.x, top: at.y, width: 0, height: 0 }} />
-      <Popup anchor={anchor} label={label} onClose={onClose}>
+      <Popup anchor={anchor} label={label} role="dialog" onClose={onClose}>
         {children}
       </Popup>
     </>
@@ -122,7 +122,7 @@ export function Menu({ model, at, onClose }: { model: Model; at: Spot; onClose: 
           <hr />
         </>
       ) : null}
-      <Entries items={[...(view.shapes.length ? CLIPBOARD : CLIPBOARD.slice(2)), LINE, ...own]} close={onClose} />
+      <MenuList items={[...(view.shapes.length ? CLIPBOARD : CLIPBOARD.slice(2)), LINE, ...own]} close={onClose} label={say(['Commands', 'Befehle'])} />
     </At>
   )
 }
@@ -156,7 +156,7 @@ export function SlideMenu({ model, at, section, onClose }: { model: Model; at: S
   ]
   return (
     <At at={at} label={say(['Menu', 'Menü'])} onClose={onClose}>
-      <Entries items={section === null ? entries : SECTION(section)} close={onClose} />
+      <MenuList items={section === null ? entries : SECTION(section)} close={onClose} label={say(['Commands', 'Befehle'])} />
     </At>
   )
 }

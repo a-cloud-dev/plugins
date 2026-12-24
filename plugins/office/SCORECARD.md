@@ -208,6 +208,15 @@ Spreadsheet of 20,000 rows and five columns with a sum over all of them, same ma
 | Scrolling | 60 a second | median 16.7 ms a frame |
 | Open | | 1.0 to 1.2 s |
 
+### Screen reader and keyboard
+
+axe-core 4.14.1, 2026-12-24, German, light and dark: every tab, all 143 menus of the ribbon, six or seven panes and windows of each app at 1440 px, the start of each app at 375 px, in the real cloud the start page and an open document. Before: tabs of the ribbon, galleries and menus were announced wrongly. Now nothing is left but
+
+- four cell styles (Calculation, Accent 2, 4 and 6) shown with the colours the file gets, 2.3 to 3.1 to 1; darker ones would show something else than the cell;
+- the page around an open file has no heading of its own (CORE-REQUESTS 12).
+
+Kept so by `tests/browser/menus.mjs`: every menu holds only what a menu may hold, every button has a name; the arrow keys walk through colours and galleries as they stand. Not yet: a walk by ear with a real screen reader.
+
 ## 5. Clicks and keys
 
 Ours counted in the browser from an open document with the Home tab in front, run "count"; each result was read back, sorting only counted. The column of the original is counted from the public help, not tried.

@@ -1,7 +1,7 @@
 import { Bold, ClipboardPaste, Copy, Highlighter, Italic, Link2, MessageSquarePlus, Pilcrow, Scissors, Subtitles, Table, Trash2, Type, Underline } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useWords } from '../core/words.ts'
-import { ControlView, Entries } from '../ui/Control.tsx'
+import { ControlView, MenuList } from '../ui/Control.tsx'
 import { Popup } from '../ui/Popup.tsx'
 import { button, type Entry } from '../ui/ribbon.ts'
 import { looks, type Model } from './model.ts'
@@ -68,10 +68,10 @@ export function ContextMenu({ model, at, onClose }: { model: Model; at: { x: num
     <>
       <i ref={anchor} style={{ position: 'fixed', left: at.x, top: at.y, width: 0, height: 0 }} />
       {issue === undefined ? null : (
-        <Popup anchor={anchor} label={say(['Menu', 'Menü'])} onClose={onClose}>
+        <Popup anchor={anchor} label={say(['Menu', 'Menü'])} role="dialog" onClose={onClose}>
           <MiniBar model={model} />
           <hr />
-          <Entries items={entriesOf(model, issue)} close={onClose} />
+          <MenuList items={entriesOf(model, issue)} close={onClose} label={say(['Commands', 'Befehle'])} />
         </Popup>
       )}
     </>

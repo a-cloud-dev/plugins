@@ -44,16 +44,14 @@ export function Tried({ model, id, params, area = WHOLE, width }: { model: Model
   return <canvas ref={canvas} aria-hidden style={{ width, height }} />
 }
 
-function Card({ model, choice, width, onDone, menu }: { model: Model; choice: Choice; width: number; onDone?: () => void; menu: boolean }) {
+function Card({ model, choice, width, onDone }: { model: Model; choice: Choice; width: number; onDone?: () => void }) {
   const say = useWords()
   const host = useHost()
   return (
     <button
       type="button"
       className="look"
-      role={menu ? 'menuitemradio' : undefined}
-      aria-checked={menu ? choice.on === true : undefined}
-      aria-pressed={menu ? undefined : choice.on === true}
+      aria-pressed={choice.on === true}
       title={say(choice.words)}
       aria-label={say(choice.words)}
       disabled={host.off(choice.id)}
@@ -81,10 +79,10 @@ export function LookSheet({ model, choices, width, columns, onDone, rest }: Shee
     <div className="look-sheet">
       {parts.map(({ heading, choices: held }, index) => (
         <section key={index}>
-          {heading ? <h4>{say(heading)}</h4> : null}
+          {heading ? <h2>{say(heading)}</h2> : null}
           <div style={{ gridTemplateColumns: `repeat(${columns}, max-content)` }}>
             {held.map((choice) => (
-              <Card key={choice.key} model={model} choice={choice} width={width} onDone={onDone} menu />
+              <Card key={choice.key} model={model} choice={choice} width={width} onDone={onDone} />
             ))}
           </div>
         </section>
@@ -106,14 +104,14 @@ export function LookStrip({ words, quick, ...sheet }: Strip) {
     <div className="gallery strip" ref={anchor}>
       <div>
         {(quick ?? sheet.choices).slice(0, 16).map((choice) => (
-          <Card key={choice.key} model={sheet.model} choice={choice} width={sheet.width} menu={false} />
+          <Card key={choice.key} model={sheet.model} choice={choice} width={sheet.width} />
         ))}
       </div>
-      <button type="button" className="opener" aria-haspopup="menu" aria-expanded={open} aria-label={say([`All: ${words[0]}`, `Alle: ${words[1]}`])} onClick={() => setOpen(!open)}>
+      <button type="button" className="opener" aria-haspopup="dialog" aria-expanded={open} aria-label={say([`All: ${words[0]}`, `Alle: ${words[1]}`])} onClick={() => setOpen(!open)}>
         <ChevronDown size={12} aria-hidden />
       </button>
       {open ? (
-        <Popup anchor={anchor} label={say(words)} onClose={() => setOpen(false)}>
+        <Popup anchor={anchor} label={say(words)} role="dialog" onClose={() => setOpen(false)}>
           <LookSheet {...sheet} onDone={() => setOpen(false)} />
         </Popup>
       ) : null}

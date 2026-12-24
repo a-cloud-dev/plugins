@@ -37,7 +37,7 @@ export const BarGrid = ({ onChoose }: { onChoose: Choose }) => {
   return (
     <div className="rule-grid">
       {BARS.map(([color, words]) => (
-        <button key={color} type="button" role="menuitem" title={say(words)} aria-label={say([`${words[0]} data bar`, `Datenbalken ${words[1]}`])} onClick={() => onChoose({ type: 'dataBar', color })}>
+        <button key={color} type="button" title={say(words)} aria-label={say([`${words[0]} data bar`, `Datenbalken ${words[1]}`])} onClick={() => onChoose({ type: 'dataBar', color })}>
           {[80, 45, 62].map((width) => (
             <i key={width} style={{ width: `${width}%`, background: `linear-gradient(90deg, ${color}, color-mix(in srgb, ${color} 35%, transparent))` }} />
           ))}
@@ -52,7 +52,7 @@ export const ScaleGrid = ({ onChoose }: { onChoose: Choose }) => {
   return (
     <div className="rule-grid">
       {SCALES.map((colors, at) => (
-        <button key={at} type="button" role="menuitem" aria-label={say([`Colour scale ${at + 1}`, `Farbskala ${at + 1}`])} onClick={() => onChoose({ type: 'colorScale', colors })}>
+        <button key={at} type="button" aria-label={say([`Colour scale ${at + 1}`, `Farbskala ${at + 1}`])} onClick={() => onChoose({ type: 'colorScale', colors })}>
           {colors.map((color) => (
             <i key={color} style={{ background: color }} />
           ))}
@@ -75,7 +75,7 @@ export const IconSets = ({ onChoose }: { onChoose: Choose }) => {
   return (
     <div className="rule-grid icons">
       {ICONS.map(([set, count, words]) => (
-        <button key={set} type="button" role="menuitem" title={say(words)} aria-label={say(words)} onClick={() => onChoose({ type: 'iconSet', set })}>
+        <button key={set} type="button" title={say(words)} aria-label={say(words)} onClick={() => onChoose({ type: 'iconSet', set })}>
           <canvas ref={iconsOf(set, count)} width={180} height={32} style={{ width: 90, height: 16 }} />
         </button>
       ))}

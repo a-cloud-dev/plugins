@@ -75,11 +75,11 @@ export function DeckSwatch({ model, words, none, shown, onChoose }: { model: Mod
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button ref={anchor} type="button" className="swatch" aria-haspopup="menu" aria-expanded={open} aria-label={say(words)} disabled={model.readOnly} onClick={() => setOpen(!open)}>
+      <button ref={anchor} type="button" className="swatch" aria-haspopup="dialog" aria-expanded={open} aria-label={say(words)} disabled={model.readOnly} onClick={() => setOpen(!open)}>
         <i style={{ background: shown ?? 'transparent' }} />
       </button>
       {open ? (
-        <Popup anchor={anchor} label={say(words)} onClose={() => setOpen(false)}>
+        <Popup anchor={anchor} label={say(words)} role="dialog" onClose={() => setOpen(false)}>
           <DeckPalette
             model={model}
             none={none}

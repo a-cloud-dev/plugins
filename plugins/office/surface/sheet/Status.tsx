@@ -44,7 +44,7 @@ export function Status({ model, selected }: { model: Model; selected: string }) 
       <span role={error ? 'alert' : 'status'}>{state}</span>
       {guarded ? <span className="wide-only">{say(['Sheet is protected', 'Blatt ist geschützt'])}</span> : null}
       {filter ? <span className="wide-only">{say(['Filter on', 'Filter aktiv'])}</span> : null}
-      <span className="stats" aria-label={say([`Selection ${selected}`, `Auswahl ${selected}`])}>
+      <span className="stats" role="group" aria-label={say([`Selection ${selected}`, `Auswahl ${selected}`])}>
         {size ? <span className="wide-only">{size}</span> : null}
         {numbers ? <span className="wide-only">{say([`Average: ${stats.average}`, `Mittelwert: ${stats.average}`])}</span> : null}
         {stats.count > 1 ? <span className="wide-only">{say([`Count: ${stats.count}`, `Anzahl: ${stats.count}`])}</span> : null}

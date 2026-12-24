@@ -133,7 +133,7 @@ export const animations = (model: Model): Tab => {
         words: ['Advanced animation', 'Erweiterte Animation'],
         icon: Plus,
         blocks: [
-          { big: menu('', ['Add animation', 'Animation hinzufügen'], Plus, [looks({ model, choices: effectChoices(model, 'animation.add', undefined), width: 56, columns: 7 }, 'add')]) },
+          { big: menu('animation.add', ['Add animation', 'Animation hinzufügen'], Plus, [looks({ model, choices: effectChoices(model, 'animation.add', undefined), width: 56, columns: 7 }, 'add')]) },
           { stack: [button('ui.animations', ['Animation pane', 'Animationsbereich'], ListOrdered, { on: () => frame.pane === 'animations' }), button('animation.painter', ['Animation painter', 'Animation übertragen'], Paintbrush, { on: () => state.view.drawing.animationPainter }), menu('', ['Trigger', 'Auslöser'], Clock, triggers(model, now))] },
         ],
       },

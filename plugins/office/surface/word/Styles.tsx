@@ -1,7 +1,7 @@
 import { ChevronDown } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useWords } from '../core/words.ts'
-import { Popup } from '../ui/Popup.tsx'
+import { Popup, useChoice } from '../ui/Popup.tsx'
 import { lookOf } from './looks.ts'
 import type { Model, Style } from './model.ts'
 import { styleWords } from './styleNames.ts'
@@ -17,15 +17,14 @@ export function sorted(styles: readonly Style[]): Style[] {
 
 function Card({ style, model, dark, onDone }: { style: Style; model: Model; dark: boolean; onDone?: () => void }) {
   const say = useWords()
+  const choice = useChoice()
   const words = styleWords(style.name)
   const on = model.state.look.styleName === style.name
   return (
     <button
       type="button"
       className="card"
-      role={onDone ? 'menuitemradio' : undefined}
-      aria-checked={onDone ? on : undefined}
-      aria-pressed={onDone ? undefined : on}
+      {...choice(on, true)}
       title={say(words)}
       onClick={() => {
         onDone?.()

@@ -24,13 +24,13 @@ export function TableLooks({ prefix, value, onChoose }: Props) {
     <div className="looks">
       {GROUPS.map(([group, count, words]) => (
         <section key={group} aria-label={say(words)}>
-          <h4>{say(words)}</h4>
+          <h2>{say(words)}</h2>
           <div>
             {Array.from({ length: prefix === 'Pivot' && group !== 'Dark' ? 28 : count }, (_, index) => {
               const name = `${prefix}Style${group}${index + 1}`
               const { head, band, paper, ink } = tileOf(group, index + 1)
               return (
-                <button key={name} type="button" role="menuitemradio" aria-checked={value === name} title={`${say(words)} ${index + 1}`} aria-label={`${say(words)} ${index + 1}`} style={{ background: paper, borderColor: ink }} onClick={() => onChoose(name)}>
+                <button key={name} type="button" aria-pressed={value === name} title={`${say(words)} ${index + 1}`} aria-label={`${say(words)} ${index + 1}`} style={{ background: paper, borderColor: ink }} onClick={() => onChoose(name)}>
                   <i style={{ background: head, borderBottom: `1px solid ${ink}` }} />
                   <i style={{ background: band }} />
                   <i />
@@ -87,10 +87,10 @@ export function CellLooks({ onChoose }: { onChoose: (name: string) => void }) {
     <div className="cell-looks">
       {CELL_LOOKS.map(([words, looks]) => (
         <section key={words[0]} aria-label={say(words)}>
-          <h4>{say(words)}</h4>
+          <h2>{say(words)}</h2>
           <div>
             {looks.map(([name, label, color, background, bold]) => (
-              <button key={name} type="button" role="menuitem" style={{ color, background, fontWeight: bold ? 700 : 400 }} onClick={() => onChoose(name)}>
+              <button key={name} type="button" style={{ color, background, fontWeight: bold ? 700 : 400 }} onClick={() => onChoose(name)}>
                 {say(label)}
               </button>
             ))}

@@ -1,4 +1,4 @@
-:root:has(.editor.deck) { --tint: #c4512d; }
+:root:has(.editor.deck) { --tint: #bb4b29; }
 html.dark:has(.editor.deck) { --tint: #ff9d78; }
 .stage { flex: 1; min-height: 0; min-width: 0; position: relative; background: var(--desk); }
 .stage .view { position: absolute; inset: 0; overflow: hidden; }
