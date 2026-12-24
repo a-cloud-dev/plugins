@@ -20,7 +20,7 @@ export type Conditions = { from: string; to: string; subject: string; words: str
 export type Actions = { archive: boolean; read: boolean; star: boolean; trash: boolean; spam: boolean; never_spam: boolean; labels: string[]; folder: string }
 export type FilterRow = Swap<made.FilterRow, { conditions: Conditions; actions: Actions }>
 export type Setup = Swap<made.Setup, { frame: Frame; filters: FilterRow[]; templates: TemplateRow[] }>
-export type { Absence, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
+export type { Absence, ImportRow, LabelRow, Listing, Prefs, Row, SubscriptionRow, Tab, Trouble } from '../generated.ts'
 
 export type Act =
   | 'archive' | 'trash' | 'delete' | 'spam' | 'inbox' | 'read' | 'unread' | 'star' | 'unstar'

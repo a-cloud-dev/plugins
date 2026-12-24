@@ -1,3 +1,5 @@
+use std::collections::{BTreeSet, HashMap};
+
 use acloud::prelude::*;
 
 use crate::language::refuse;
@@ -154,6 +156,37 @@ pub fn create(person: &str, input: &LabelInput) -> Result<LabelRow> {
         colour: made.colour,
         hidden: made.hidden,
     })
+}
+
+pub fn keywords_for(person: &str, names: &BTreeSet<String>) -> Result<HashMap<String, String>> {
+    if names.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let mut rows = all(person)?;
+    let mut found = HashMap::new();
+    for name in names {
+        let same = |row: &&LabelRow| row.name.to_lowercase() == name.to_lowercase();
+        let known = rows.iter().find(same).map(|row| row.keyword.clone());
+        let keyword = match known {
+            Some(keyword) => keyword,
+            None if rows.len() >= MOST => continue,
+            None => {
+                let made = create(
+                    person,
+                    &LabelInput {
+                        name: name.clone(),
+                        colour: COLOURS[rows.len() % COLOURS.len()].to_owned(),
+                        hidden: false,
+                    },
+                )?;
+                let keyword = made.keyword.clone();
+                rows.push(made);
+                keyword
+            }
+        };
+        found.insert(name.clone(), keyword);
+    }
+    Ok(found)
 }
 
 fn held(person: &str, keyword: &str) -> Result<Option<Label>> {

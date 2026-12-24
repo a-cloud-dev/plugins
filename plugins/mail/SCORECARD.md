@@ -21,6 +21,7 @@ Yardstick: Gmail on the web, from its public help (support.google.com/mail/answe
 | 2 | Categories as tabs, with the number of unread mail (3094499) | = Rules by sender, words and way out; people one wrote to stay in the first tab | `inbox::new_mail_is_sorted_into_tabs`, `inbox::people_i_wrote_to_stay_in_the_first_tab`, `pictures/promotions-1440-light.png` |
 | 2 | Correct a category by moving, for later mail too | = Gmail asks a second time, here the undo takes it back | `inbox::moving_a_message_teaches_its_sender_and_is_undone` |
 | 1 | Original message, download | = | `reading::the_original_shows_what_arrived` |
+| 1 | Bring mail along from elsewhere | ⬇ files of Google Takeout, Thunderbird, Apple Mail and single messages, 64 MB each; Gmail fetches from an account by itself. Places, labels, stars and unread marks of Gmail come along; 5,000 invented messages (58 MB) in 2 min 35 s on the test server, none lost; label names of Gmail known in English and German, not tried with a real export | `importing::*`, `import::tests::*`, `page/import.test.ts`, `pictures/import-1440-light.png`, `pictures/import-375-dark.png` |
 | 1 | Print (8255) | – core request 11 | |
 | 1 | Density of the list, three steps | = | walk |
 | 1 | Translate, summaries | – | |

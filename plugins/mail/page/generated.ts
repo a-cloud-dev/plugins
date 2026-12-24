@@ -10,6 +10,8 @@ export type Filter = { id: number; person: string; conditions: unknown; actions:
 export type NewFilter = { person: string; conditions: unknown; actions: unknown; enabled?: boolean; made_at: string }
 export type Head = { id: number; person: string; folder: number; talk: number; latest_at: string; letters: number; unread: number; starred: boolean }
 export type NewHead = { person: string; folder: number; talk: number; latest_at: string; letters: number; unread: number; starred?: boolean }
+export type Import = { id: number; person: string; name: string; blob: string; size: number; place: number; inbox: boolean; label: boolean; state: string; added: number; known: number; broken: number; made_at: string; moved_at: string }
+export type NewImport = { person: string; name: string; blob: string; size: number; place: number; inbox?: boolean; label?: boolean; state: string; added: number; known: number; broken: number; made_at: string; moved_at: string }
 export type Label = { id: number; person: string; keyword: string; name: string; colour: string; hidden: boolean }
 export type NewLabel = { person: string; keyword: string; name: string; colour: string; hidden?: boolean }
 export type Ledger = { id: number; person: string; seq: number }
@@ -64,7 +66,7 @@ export type Writing = { id: number; person: string; message: string; body: unkno
 export type NewWriting = { person: string; message: string; body: unknown; quote: unknown; gone_at?: string | null; line: string }
 export type Mail = { frame: Frame; place: string; query: string; searched: Array<string>; marked: Array<string>; unread: boolean; tabs: Array<Tab>; list: Listing; open: Conversation | null; gone: boolean; compose: string }
 export type Original = { id: string; talk: string; subject: string; message_id: string; from: Contact; at: string; text: string; cut: boolean }
-export type Setup = { frame: Frame; tab: string; filters: Array<FilterRow>; absence: Absence; templates: Array<TemplateRow>; subscriptions: Array<SubscriptionRow> }
+export type Setup = { frame: Frame; tab: string; filters: Array<FilterRow>; absence: Absence; templates: Array<TemplateRow>; imports: Array<ImportRow>; subscriptions: Array<SubscriptionRow> }
 export type Frame = { person: string; folders: Array<Folder>; labels: Array<LabelRow>; identities: Array<Identity>; signatures: Array<SignatureRow>; prefs: Prefs; scheduled: number; snoozed: number; away: boolean; troubles: Array<Trouble> }
 export type Tab = { name: string; unread: number }
 export type Listing = { rows: Array<Row>; next: string | null }
@@ -73,6 +75,7 @@ export type Contact = { name: string; address: string }
 export type FilterRow = { id: number; conditions: Conditions; actions: Actions; enabled: boolean; query: string; at_once: boolean }
 export type Absence = { enabled: boolean; subject: string; text: string; start: string | null; end: string | null }
 export type TemplateRow = { id: number; name: string; subject: string; body: unknown }
+export type ImportRow = { id: number; name: string; state: string; part: number; added: number; known: number; broken: number; made_at: string }
 export type SubscriptionRow = { address: string; name: string; link: string; last_at: string; blocked: boolean; count: number }
 export type Folder = { id: string; name: string; kind: Kind; total: number; unread: number }
 export type LabelRow = { id: number | null; keyword: string; name: string; colour: string; hidden: boolean }
@@ -89,9 +92,9 @@ export type Body = { files: Array<Attached>; reply_to: Array<Contact>; bcc: Arra
 export type Attached = { index: number; name: string; media_type: string; size: number; picture: boolean; inside: boolean; readable: boolean; key: string }
 
 export type GetPath = '/' | `/drafts/${string}` | '/invitation' | '/more' | `/original/${string}` | '/settings' | '/suggest' | '/templates'
-export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/index' | '/invitation' | '/keep' | '/labels' | '/peek' | '/searched' | '/send' | '/signatures' | '/templates' | '/undo'
+export type PostPath = '/block' | '/cancel' | '/do' | '/drafts' | '/empty' | '/everything' | '/filters' | `/filters/${string}/apply` | '/folders' | '/imports' | `/imports/${string}/again` | '/index' | '/invitation' | '/keep' | '/labels' | '/peek' | '/searched' | '/send' | '/signatures' | '/templates' | '/undo'
 export type PutPath = '/absence' | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/prefs' | `/signatures/${string}` | `/templates/${string}`
-export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/labels/${string}` | '/searched' | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
+export type DeletePath = `/drafts/${string}` | `/filters/${string}` | `/folders/${string}` | `/imports/${string}` | `/labels/${string}` | '/searched' | `/signatures/${string}` | `/templates/${string}` | `/troubles/${string}`
 
 export const get = (path: GetPath): GetPath => path
 export const post = (path: PostPath): PostPath => path

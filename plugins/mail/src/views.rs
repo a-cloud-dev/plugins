@@ -48,6 +48,7 @@ pub struct Setup {
     pub filters: Vec<FilterRow>,
     pub absence: Absence,
     pub templates: Vec<TemplateRow>,
+    pub imports: Vec<crate::import::ImportRow>,
     pub subscriptions: Vec<SubscriptionRow>,
 }
 

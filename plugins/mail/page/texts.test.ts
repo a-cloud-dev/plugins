@@ -22,6 +22,7 @@ const FAMILIES: Record<string, string[]> = {
   'empty.': [...places, 'label', 'folder'].flatMap((place) => [place, `${place}.body`]),
   'empty.now.': ['spam', 'trash'],
   'filter.': ['read', 'star', 'never_spam'],
+  'import.to.': ['archive', 'inbox'],
   'invitation.': ['yes', 'maybe', 'no'],
   'place.': places,
   'category.': ['primary', 'promotions', 'social', 'updates', 'forums'],
@@ -31,10 +32,10 @@ const FAMILIES: Record<string, string[]> = {
   'pref.layout.': ['tabs', 'priority', 'unread', 'starred'],
   'pref.pane.': ['none', 'right', 'below'],
   'search.time.': ['7d', '1m', '6m', '1y'],
-  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions'],
+  'tab.': ['general', 'labels', 'filters', 'signatures', 'templates', 'absence', 'subscriptions', 'import'],
 }
 
-const COUNTED = ['chosen', 'everything.done', 'filter.applied', 'hidden', 'messages', 'pictures', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
+const COUNTED = ['chosen', 'everything.done', 'filter.applied', 'hidden', 'import.added', 'import.known', 'import.broken', 'messages', 'pictures', 'subs.count'].flatMap((key) => [`${key}.one`, `${key}.more`])
 const KEYS = ['keys.go', 'keys.list', 'keys.act', 'keys.move', 'keys.open', 'keys.all', 'keys.some', 'keys.answer', 'keys.read']
 
 const sources = import.meta.glob(['./**/*.{ts,tsx}', '!./texts/**', '!./**/*.test.ts', '!./generated.ts'], { query: '?raw', import: 'default', eager: true })

@@ -20,6 +20,7 @@ The mail of a person in a.cloud: inbox, conversations, writing, labels, folders,
 | `src/subscriptions.rs` | senders with a link to unsubscribe |
 | `src/spam.rs` | what a person marked as spam or not, and what follows from it |
 | `src/bin.rs` | trash and spam older than 30 days |
+| `src/import/` | files with mail of other programs: `cut` takes a box apart, `hints` reads labels and marks, `carry` is the job, which goes on where it stopped |
 | `src/snooze.rs`, `src/jobs.rs` | conversations that come back, cleaning up |
 | `src/shown.rs` | attachments that are open on a page; released after two hours |
 | `src/screens.rs`, `src/writing.rs`, `src/upkeep.rs` | the routes |

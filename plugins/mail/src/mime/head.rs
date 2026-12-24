@@ -1,5 +1,5 @@
 use acloud::prelude::*;
-use mail_parser::{AddressList, ContentType, Message, MessageParser};
+use mail_parser::{AddressList, ContentType, DateTime, HeaderForm, Message, MessageParser};
 
 const LONGEST_ID: usize = 255;
 const MOST_REFERENCES: usize = 50;
@@ -115,6 +115,17 @@ fn raw(message: &Message<'_>, name: &str) -> Option<String> {
     let found = message.headers().get(name)?;
     let text = String::from_utf8_lossy(found.raw_value()).to_lowercase();
     Some(clean(&text, LONGEST_LINK))
+}
+
+pub fn text_field(head: &[u8], name: &str) -> Option<String> {
+    let message = parsed(head)?;
+    let found = message.headers().get(name)?.parse_as(HeaderForm::Text);
+    found.value().as_text().map(str::to_owned)
+}
+
+pub fn moment(date: &str) -> Option<i64> {
+    let found = DateTime::parse_rfc822(date)?;
+    found.is_valid().then(|| found.to_timestamp())
 }
 
 fn way_out(message: &Message<'_>) -> Option<String> {

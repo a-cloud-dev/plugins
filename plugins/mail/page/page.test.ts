@@ -132,7 +132,7 @@ test('an empty inbox says so, in German too', async () => {
 })
 
 test('a filter needs a condition and an action', async () => {
-  const setup = { frame, tab: 'filters', filters: [], templates: [], subscriptions: [], absence: { enabled: false, subject: '', text: '', start: null, end: null } }
+  const setup = { frame, tab: 'filters', filters: [], templates: [], imports: [], subscriptions: [], absence: { enabled: false, subject: '', text: '', start: null, end: null } }
   const page = await openPage({ view: 'Setup', data: JSON.parse(JSON.stringify(setup)), locale: 'en' })
   await page.press(page.find('Button', 'New filter'))
   expect(page.find('Button', 'Save').props.disabled).toBe(true)

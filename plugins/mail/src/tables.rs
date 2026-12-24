@@ -173,3 +173,22 @@ pub struct Searched {
     pub person: String,
     pub words: String,
 }
+
+#[derive(Table)]
+pub struct Import {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub name: String,
+    pub blob: String,
+    pub size: i64,
+    pub place: i64,
+    pub inbox: bool,
+    pub label: bool,
+    pub state: String,
+    pub added: i64,
+    pub known: i64,
+    pub broken: i64,
+    pub made_at: Timestamp,
+    pub moved_at: Timestamp,
+}

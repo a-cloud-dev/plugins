@@ -20,6 +20,11 @@ pub struct Reply {
 }
 
 #[data]
+pub struct Carrying {
+    pub import: i64,
+}
+
+#[data]
 pub struct Gone {
     pub person: String,
 }
@@ -29,7 +34,7 @@ pub mod work {
     use acloud::db::statement;
     use acloud::prelude::*;
 
-    use super::{Gone, Leaving, Reply, Waking};
+    use super::{Carrying, Gone, Leaving, Reply, Waking};
     use crate::office::{self, errands::BEYOND};
     use crate::store;
 
@@ -49,6 +54,11 @@ pub mod work {
     }
 
     #[job]
+    fn carry(carrying: Carrying) -> Result<()> {
+        crate::import::carry(&carrying)
+    }
+
+    #[job]
     fn clear(gone: Gone) -> Result<()> {
         match store::clear(&gone.person)? {
             true => CLEAR.enqueue(&gone),
@@ -61,6 +71,7 @@ pub mod work {
         office::resume()?;
         store::sweep()?;
         crate::bin::empty(Timestamp::now())?;
+        crate::import::sweep()?;
         crate::shown::sweep()
     }
 

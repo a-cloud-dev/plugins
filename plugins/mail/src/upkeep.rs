@@ -1,10 +1,12 @@
 #[acloud::pages(part)]
 pub mod handlers {
-    use acloud::pages::{Answer, data, done, show};
+    use acloud::pages::{Answer, data, done, files, show};
     use acloud::prelude::*;
 
     use crate::filters::{self, FilterInput};
     use crate::frame;
+    use crate::hooks::boxes;
+    use crate::import;
     use crate::inputs::*;
     use crate::labels::{self, LabelInput};
     use crate::language::refuse;
@@ -23,7 +25,7 @@ pub mod handlers {
         let folders = Folders::load()?;
         let shown = Prefs::from(&prefs::load(&me.id)?);
         let sight = Sight::load(&me, &folders)?;
-        show(&Setup {
+        let page = show(&Setup {
             frame: frame::load(&me, &folders, &sight, shown, &mailbox::keywords()?)?,
             tab: query.tab.clone(),
             filters: filters::all(&me.id, &folders)?,
@@ -33,7 +35,12 @@ pub mod handlers {
                 "subscriptions" => subscriptions::all(&me.id)?,
                 _ => Vec::new(),
             },
-        })
+            imports: match query.tab.as_str() {
+                "import" => import::all(&me.id)?,
+                _ => Vec::new(),
+            },
+        })?;
+        Ok(page.watch(boxes(&me.id), &["frame", "imports"]))
     }
 
     #[put("/prefs")]
@@ -59,6 +66,24 @@ pub mod handlers {
             ));
         }
         mailbox::set_absence(&input)?;
+        Ok(done())
+    }
+
+    #[post("/imports")]
+    fn new_import(input: Json<import::Start>) -> Result<Answer> {
+        import::start(&me()?.id, &files(), &input)?;
+        Ok(done())
+    }
+
+    #[post("/imports/{id}/again")]
+    fn go_on(id: Id) -> Result<Answer> {
+        import::again(&me()?.id, id)?;
+        Ok(done())
+    }
+
+    #[delete("/imports/{id}")]
+    fn drop_import(id: Id) -> Result<Answer> {
+        import::drop(&me()?.id, id)?;
         Ok(done())
     }
 

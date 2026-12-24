@@ -3,6 +3,8 @@ mod acting;
 #[cfg(test)]
 mod arriving;
 #[cfg(test)]
+mod importing;
+#[cfg(test)]
 mod inbox;
 #[cfg(test)]
 mod invitations;

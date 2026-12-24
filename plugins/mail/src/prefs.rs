@@ -139,6 +139,7 @@ pub fn keep_indexed(id: Id, token: &str, place: &str, complete: bool) -> Result<
 }
 
 pub fn forget(person: &str) -> Result<()> {
+    crate::import::forget(person)?;
     for text in [
         "DELETE FROM preference WHERE person = $1",
         "DELETE FROM label WHERE person = $1",
