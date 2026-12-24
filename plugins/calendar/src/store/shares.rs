@@ -57,6 +57,12 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
     if role == Role::Owner {
         return Err(Fault::Denied("A calendar has one owner"));
     }
+    let is_everyone = *grantee == Grantee::Everyone;
+    if is_everyone && role == Role::Manage {
+        return Err(Fault::Denied(
+            "Only people and groups can manage a calendar",
+        ));
+    }
     may_change(access, role)?;
     if let Some(current) = held.iter().find(|share| share.grantee == *grantee) {
         may_change(access, current.role)?;
@@ -65,7 +71,7 @@ pub fn grant(access: &Access, grantee: &Grantee, role: Role) -> Outcome<()> {
         let reason = "the owner already has access";
         return Err(Fault::Invalid(reason.to_owned()));
     }
-    if names(std::slice::from_ref(grantee))?.is_empty() {
+    if !is_everyone && names(std::slice::from_ref(grantee))?.is_empty() {
         return Err(Fault::Invalid("nobody has this name".to_owned()));
     }
     let resource = access.calendar.resource();

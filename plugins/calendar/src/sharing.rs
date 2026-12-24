@@ -78,7 +78,8 @@ pub fn grant(calendar: &str, wanted: &Wanted) -> Result<Vec<ShareView>> {
     let grantee = match wanted.kind.as_str() {
         "user" => Grantee::User(wanted.id.clone()),
         "group" => Grantee::Group(wanted.id.clone()),
-        _ => return Err(Error::invalid("share with a person or a group")),
+        "everyone" if wanted.id.is_empty() => Grantee::Everyone,
+        _ => return Err(Error::invalid("share with a person, a group or everyone")),
     };
     provider::grant(calendar, &grantee, role)?;
     let shares = list(calendar)?;

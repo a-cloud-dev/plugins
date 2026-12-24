@@ -206,3 +206,45 @@ fn one_answer_holds_all_calendars_each_with_its_own_rights() {
     assert!(seen.contains("Bens secret"), "{seen}");
     assert!(!seen.contains("Annas secret"), "{seen}");
 }
+
+#[test]
+fn a_calendar_is_shared_with_everyone_and_taken_back() {
+    let mut w = World::new();
+    let own = w.own();
+    w.create(&own, fields("Surprise", "2027-03-02T09:00:00"), json!([]));
+    let path = format!("/calendars/{own}/shares");
+    let has = |w: &mut World| {
+        let all = w.read("/calendars");
+        all.as_array().unwrap().iter().any(|one| one["id"] == *own)
+    };
+    let ask = |role: &str| json!({"id": "", "kind": "everyone", "role": role});
+    let refused = w.visit(Method::Put, &path, &ask("manage"));
+    assert!(!matches!(refused, Answer::Data(_)), "{refused:?}");
+
+    let shares = w.call(Method::Put, &path, &ask("busy"));
+    assert_eq!(
+        (&shares[0]["kind"], &shares[0]["role"]),
+        (&json!("everyone"), &json!("busy"))
+    );
+    w.act(MIA);
+    let seen = Value::from(w.events(MARCH, APRIL)).to_string();
+    assert!(!seen.contains("Surprise"), "{seen}");
+    assert!(has(&mut w));
+
+    w.act(ANNA);
+    let shares = w.call(Method::Put, &path, &ask("view"));
+    assert_eq!(shares.as_array().unwrap().len(), 1);
+    w.act(BEN);
+    assert!(
+        Value::from(w.events(MARCH, APRIL))
+            .to_string()
+            .contains("Surprise")
+    );
+
+    w.act(ANNA);
+    let share = shares[0]["id"].as_str().unwrap();
+    w.call(Method::Delete, &format!("{path}/{share}"), &json!({}));
+    w.act(BEN);
+    assert!(w.events(MARCH, APRIL).is_empty());
+    assert!(!has(&mut w));
+}

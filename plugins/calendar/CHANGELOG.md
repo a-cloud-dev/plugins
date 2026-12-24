@@ -2,6 +2,7 @@
 
 ## 3.0.0
 
+- A calendar can be shared with everybody who can sign in, with one switch.
 - Answers and changes between two a.clouds count even when their mails come from the address of the server: a secret in each invitation proves them.
 - A guest can propose another time, and the organizer takes it with one click.
 - Every mail about an event says in its first sentence who writes and why.

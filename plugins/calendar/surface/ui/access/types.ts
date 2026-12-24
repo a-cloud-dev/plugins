@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import type { DateLocale } from '../kit/dateText'
 
 export type AccessPicture = 'person' | 'group' | 'none'
 
 export type AccessTarget = { key: string; name: string; note?: string; picture: AccessPicture }
 
-export type AccessEntry = AccessTarget & { role: string }
+export type AccessEntry = AccessTarget & { role: string; roles?: readonly AccessRole[] }
 
 export type AccessRole = { value: string; label: string; description?: string }
 
@@ -40,6 +41,7 @@ export type AccessDialogProps = {
   matches: readonly AccessTarget[] | null
   newRole?: string
   groups?: readonly AccessTarget[]
+  children?: ReactNode
   onQuery: (query: string) => void
   onNewRole?: (role: string) => void
   onAdd: (key: string) => void

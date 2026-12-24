@@ -6,7 +6,7 @@ import { cn } from '../cn'
 import { fill } from '../fill'
 import { Select } from '../kit/Select'
 import { GroupBadge } from './GroupBadge'
-import type { AccessDialogProps, AccessTarget } from './types'
+import type { AccessDialogProps, AccessRole, AccessTarget } from './types'
 
 const REMOVE = '/remove'
 
@@ -24,7 +24,7 @@ function Who({ target }: { target: AccessTarget }) {
 
 export function AccessEntries({ labels, roles, entries, owner, onRole, onRemove }: AccessDialogProps) {
   const title = useId()
-  const options = [...roles.map((role) => ({ ...role, text: role.label })), { value: REMOVE, label: labels.remove, text: labels.remove }]
+  const optionsOf = (own: readonly AccessRole[]) => [...own.map((role) => ({ ...role, text: role.label })), { value: REMOVE, label: labels.remove, text: labels.remove }]
   const list = (
     <ul className={cn('p-0', !labels.people && 'mt-2')}>
       {owner ? (
@@ -36,7 +36,7 @@ export function AccessEntries({ labels, roles, entries, owner, onRole, onRemove 
       {entries.map((entry) => (
         <li key={entry.key} className="flex h-12 items-center gap-3">
           <Who target={entry} />
-          <Select label={fill(labels.roleOf, { name: entry.name })} value={entry.role} options={options} onChange={(next) => (next === REMOVE ? onRemove(entry.key) : onRole(entry.key, next))} />
+          <Select label={fill(labels.roleOf, { name: entry.name })} value={entry.role} options={optionsOf(entry.roles ?? roles)} onChange={(next) => (next === REMOVE ? onRemove(entry.key) : onRole(entry.key, next))} />
         </li>
       ))}
     </ul>

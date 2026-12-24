@@ -30,6 +30,7 @@ function Content(props: AccessDialogProps) {
     <div className={labels.people ? 'flex flex-col gap-4' : undefined}>
       <AddAccess {...props} />
       {loading ? <p className="py-4 text-sm text-muted-foreground">{labels.loading}</p> : <AccessEntries {...props} />}
+      {props.children}
     </div>
   )
 }

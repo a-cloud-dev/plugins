@@ -52,6 +52,7 @@ The storage is part of the app now, so what stood here about it is ours to do. R
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
+| Who is in a group | Inviting "Sales" as Google does: `directory::find` gives groups, nothing gives their people, so nobody could be invited or told, and nobody's free times be shown. | `directory::members(group, limit) -> Vec<Party>`, only for groups the asking person may see |
 | The mail address of a guest | "Email guests" cannot write to anybody of the same a.cloud: an event names them `principal:principals/users/ben`, and `directory::Party` has no address. | An optional `email` in `directory::Party`, for people who show theirs, or a way to open a new mail to these people by their ids |
 | Birthdays | Another app may not read the birthdays of the address book as a calendar. | a calendar `birthdays` the core fills, like the holidays of a region |
 
