@@ -10,6 +10,7 @@ import { LinkContext } from './talk/context.ts'
 import { readyToType } from './talk/ready.ts'
 import { callsOf, NOTHING, type DeskData, type Link } from './talk/link.ts'
 import { CallsArea } from './talk/CallsArea.tsx'
+import { useReturn } from './talk/useReturn.ts'
 import { useTone } from './talk/useTone.ts'
 import { RailList } from './talk/Rail.tsx'
 import { Room } from './talk/Room.tsx'
@@ -37,6 +38,7 @@ function Desk({ surface, fixed }: { surface: SurfaceArea<DeskData>; fixed: Fixed
   const t = (key: string) => texts[key] ?? key
   const seen = seenOf(open, resting, innerWidth)
   const link: Link = { ...fixed, data: seen ?? NOTHING, rail, ringing, leaving, files, locale: texts.locale ?? 'en', t }
+  useReturn()
   useTone(ringing !== null && rail.own.presence !== 'dnd')
   return (
     <LinkContext value={link}>

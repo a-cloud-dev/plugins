@@ -32,7 +32,11 @@ It took over our three fields well. Two things are missing:
 
 The rule of 2026-12-24, 09:00 wants the title as the heading of the content, without a line and never stuck below the bar. `AppHeader` is `sticky` with a line, and a page without it gets the same head from `Page`, above the part that scrolls. So it stands on our pages Later, Channels, People, Team and Call. Mail has found the same.
 
-Wished: `Page` draws its title and the buttons beside it in the part that scrolls, without a line. We leave our `AppHeader` until then. The calendar is different: its head holds the steps from week to week and the views, which must stay in reach, so it waits for the actions in the one bar.
+Wished: `Page` draws its title and the buttons beside it in the part that scrolls, without a line. The lead does it with kit 0.84; we leave our `AppHeader` until then. The calendar is different: its head holds the steps from week to week and the views, which must stay in reach, so it waits for the actions in the one bar.
+
+## 28. A closed CommandPicker leaves the keyboard nowhere
+
+`Dialog` and `SidePane` use `useReturnFocus`, `CommandPalette` does not. After Escape in "Remind me" or in the switcher the focus is on `body`, so the next arrow or letter goes nowhere (walked on 73fdd82f). Wished: the same hook there. Our surface already puts the keyboard back on the message once it gets the focus.
 
 ## 6. Rooms in the search of the cloud
 

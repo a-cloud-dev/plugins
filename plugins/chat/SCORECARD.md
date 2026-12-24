@@ -193,4 +193,6 @@ The offers of the search field cost nothing one could measure: 467 channels, cha
 
 The three points of 24 December, 09:00: after closing a dialog the keyboard was nowhere, now it is back on the button that opened it (four dialogs tried in the browser). Four queries now ask with `= ANY(...)`; none of them read a whole table before, on 300,000 rows both forms used the index (0.25 against 0.09 ms, 8.6 against 8.1 ms). The title that scrolls away waits for the core (CR 27).
 
+Fifth walk, dialogs with the keyboard only: after "Forward" or "Set a status" the keyboard was on the empty page of the chat; now it is back on the message or the button (tried in the browser, changing chats by mouse still works). "Set a status" begins with the words, the presence stands last. "Remind me" and the switcher wait for the core (CR 28).
+
 Most costly first: picture and sound (wait for the service, CR 15), sending later (CR 7), the calling card in the calendar (CR 23), files over 20 MB (CR 24).
