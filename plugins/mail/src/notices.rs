@@ -4,10 +4,10 @@ use acloud::prelude::*;
 use crate::category;
 use crate::mailbox::{self, Folders, Head, Kind};
 use crate::people::{self, Me};
+use crate::prefs;
 use crate::tables::Preference;
 
 pub const CHOICES: [&str; 3] = ["main", "all", "none"];
-const MOST: usize = 5;
 
 fn is_worth(row: &Preference, head: &Head) -> bool {
     match row.notices.as_str() {
@@ -20,24 +20,17 @@ fn is_worth(row: &Preference, head: &Head) -> bool {
     }
 }
 
-pub fn send(me: &Me, folders: &Folders, row: &Preference, messages: &[String]) -> Result<()> {
-    if messages.is_empty() || row.notices == "none" {
+pub fn send(me: &Me, folders: &Folders, message: &str) -> Result<()> {
+    let Some(row) = prefs::find(&me.id)? else {
         return Ok(());
-    }
+    };
     let inbox = folders.of(Kind::Inbox)?;
-    let mut talks = Vec::new();
-    for letter in mailbox::lines(messages)? {
-        let is_new = !letter.read && letter.is_in(inbox) && !me.is(&letter.address);
-        if !is_new || !is_worth(row, &letter) || talks.contains(&letter.talk) {
-            continue;
-        }
-        tell("arrived", row, &letter)?;
-        talks.push(letter.talk);
-        if talks.len() == MOST {
-            break;
-        }
+    let found = mailbox::lines(&[message.to_owned()])?;
+    let is_new = |head: &&Head| !head.read && head.is_in(inbox) && !me.is(&head.address);
+    match found.iter().find(is_new) {
+        Some(head) if is_worth(&row, head) => tell("arrived", &row, head),
+        _ => Ok(()),
     }
-    Ok(())
 }
 
 pub fn tell(kind: &str, row: &Preference, head: &Head) -> Result<()> {

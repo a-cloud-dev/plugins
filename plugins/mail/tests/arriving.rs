@@ -2,6 +2,8 @@ use crate::kit::Post;
 use acloud::db::statement;
 use acloud::notifications::Notification;
 use acloud::serde_json::{Value, json};
+use mail::office;
+use mail::store::Marks;
 
 fn argument(notice: &Notification, name: &str) -> String {
     let mut all = notice.arguments.iter();
@@ -47,7 +49,6 @@ fn a_filter_for_words_works_while_nobody_looks() {
 
     post.arrive("tom@example.com", "Fee", "Please pay the harbour fee");
     post.arrive("lena@example.com", "Boat", "At noon");
-    post.app.run_jobs().unwrap();
 
     let named = |subject: &str, kind: &str| (subject.to_owned(), kind.to_owned());
     assert_eq!(
@@ -62,7 +63,6 @@ fn mail_for_a_person_who_never_came_waits_for_them() {
     let mut post = Post::start();
     post.ben();
     post.arrive("lena@example.com", "Boat", "At noon");
-    post.app.run_jobs().unwrap();
 
     assert!(told(&mut post).is_empty());
     assert_eq!(post.ada().subjects("/"), ["Boat"]);
@@ -72,8 +72,6 @@ fn mail_for_a_person_who_never_came_waits_for_them() {
 fn new_mail_is_told_once_to_its_owner() {
     let mut post = started();
     post.arrive("lena@example.com", "Boat", "At noon");
-    post.app.run_jobs().unwrap();
-    post.app.run_job("sort", r#"{"person": "1"}"#).unwrap();
     post.ada().page("/");
 
     let stand_ins = post.app.stand_ins();
@@ -91,7 +89,25 @@ fn a_person_chooses_what_is_told() {
     for (notices, heard) in [("main", 0), ("all", 1), ("none", 1)] {
         set(&mut post, notices);
         post.arrive("newsletter@example.net", "20% off tents", offer);
-        post.app.run_jobs().unwrap();
         assert_eq!(told(&mut post).len(), heard, "{notices}");
     }
+}
+
+#[test]
+fn old_mail_a_program_uploads_is_neither_told_nor_filtered() {
+    let mut post = Post::start();
+    post.page("/");
+    let filter = json!({"conditions": {"words": "harbour"}, "actions": {"trash": true}});
+    post.ask("/filters", filter);
+    let raw = b"From: <tom@example.com>\r\nSubject: Fee\r\n\r\nharbour\r\n";
+
+    let inbox = "SELECT id FROM shelf WHERE person = '1' AND kind = 'inbox'";
+    let added = post.app.run(|| {
+        let (inbox,) = statement(inbox).one::<(i64,)>()?.expect("an inbox");
+        office::append("1", (inbox, None), Marks::default(), (&[], raw))
+    });
+
+    assert_eq!(added.unwrap(), 1);
+    assert_eq!(places(&mut post), [("Fee".to_owned(), "inbox".to_owned())]);
+    assert!(told(&mut post).is_empty());
 }

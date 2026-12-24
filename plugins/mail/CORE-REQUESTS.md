@@ -10,6 +10,12 @@ Mail reads and writes its own storage now. Gone with the core's: 2, 5, 6, 13, 15
 - **What a person notices:** mail to other servers stands under "Sent" and is named as not delivered.
 - **Wished:** in a service `connect(host, port, secure_later)` with the same `Connection`, allowed by the administrator with the port ("may reach any server on port 25"), and `lookup(name, kind)`. Private addresses refused by the server.
 
+## 28. Ask another app for a person who is not there
+
+- **What:** a step or a job may call an app the person has allowed (`contacts::known`) on behalf of that person, as `Notification::send` already names its receivers.
+- **Why:** mail is sorted while it is delivered, and nobody is signed in then. Gmail keeps mail of people in your contacts in the first tab. Mail finds that out only when the person opens the page next, so a notice for such a mail is missing.
+- **Mine meanwhile:** the page puts it right with the first look.
+
 ## 27. `search::find` reads every entry of the app before it looks for the words
 
 - **Measured** on `8a917b54` with 29,000 entries of mail: one `search::find(words, Some(&subject), 50)` takes 780 to 1080 ms, for a person with six mails as well. All of it is `WITH held AS … wanted AS …` (`readable_of` in `capabilities/finding.rs`): it takes apart `about` of every entry of the app, of all people. It grows with the mail of everybody.

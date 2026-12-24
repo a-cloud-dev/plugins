@@ -68,10 +68,10 @@ pub fn load(person: &str) -> Result<Preference> {
     }
     let made = statement(
         "INSERT INTO preference (person, undo_seconds, pane, after, reply_all, previews, layout,
-           categories, density, binned_at, token, swept, index_token, index_place, indexed_all,
+           categories, density, binned_at, index_token, index_place, indexed_all,
            notices)
          VALUES ($1, 10, 'none', 'list', false, true, 'tabs',
-           'promotions,social,updates', 'normal', 0, '', 0, '', '', false, 'main') ON CONFLICT DO NOTHING",
+           'promotions,social,updates', 'normal', 0, '', '', false, 'main') ON CONFLICT DO NOTHING",
     )
     .bind(person.to_owned())
     .execute()?;
@@ -116,19 +116,6 @@ pub fn save(person: &str, prefs: Prefs) -> Result<()> {
     .bind(prefs.notices)
     .execute()?;
     Ok(())
-}
-
-pub fn keep_sorted(row: &Preference, token: &str, swept: i64) -> Result<bool> {
-    let changed = statement(
-        "UPDATE preference SET token = $2, swept = greatest(swept, $3)
-         WHERE id = $1 AND token = $4",
-    )
-    .bind(row.id)
-    .bind(token.to_owned())
-    .bind(swept)
-    .bind(row.token.clone())
-    .execute()?;
-    Ok(changed == 1)
 }
 
 pub fn keep_indexed(id: Id, token: &str, place: &str, complete: bool) -> Result<()> {

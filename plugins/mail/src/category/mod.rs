@@ -14,6 +14,7 @@ use crate::tables::{NewSender, Sender};
 pub const ALL: [&str; 4] = ["promotions", "social", "updates", "forums"];
 const PRIMARY: &str = "primary";
 const SIGN: &str = "$cat-";
+const FOR_STRANGERS: [&str; 2] = ["promotions", "updates"];
 const MOST_COUNTED: u32 = 100;
 
 #[data]
@@ -130,6 +131,24 @@ impl<'a> Sorter<'a> {
         Ok(())
     }
 
+    pub fn spare_known(&self, heads: &[Head]) -> Result<bool> {
+        let mut is_changed = false;
+        for name in FOR_STRANGERS {
+            let books = self.books.borrow();
+            let known = heads.iter().filter(|head| {
+                of(head) == Some(name) && books.contains(&head.address.to_lowercase())
+            });
+            let known: Vec<String> = known.map(|head| head.id.clone()).collect();
+            let marks = Marks {
+                remove: vec![keyword(name)],
+                ..Marks::default()
+            };
+            mailbox::mark(&known, &marks)?;
+            is_changed |= !known.is_empty();
+        }
+        Ok(is_changed)
+    }
+
     pub fn knows(&self, address: &str) -> Result<bool> {
         if let Some(known) = self.known.borrow().get(address) {
             return Ok(*known);
@@ -154,7 +173,7 @@ impl<'a> Sorter<'a> {
         let Some(found) = rules::guess(letter, way_out) else {
             return Ok(None);
         };
-        let is_person = ["promotions", "updates"].contains(&found) && self.knows(&address)?;
+        let is_person = FOR_STRANGERS.contains(&found) && self.knows(&address)?;
         Ok((!is_person).then(|| found.to_owned()))
     }
 

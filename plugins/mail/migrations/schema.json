@@ -1,6 +1,6 @@
 {
-  "migration": 11,
-  "floor": 11,
+  "migration": 12,
+  "floor": 12,
   "tables": [
     {
       "name": "address",
@@ -851,22 +851,6 @@
         },
         {
           "name": "binned_at",
-          "type": "i64",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "token",
-          "type": "text",
-          "nullable": false,
-          "unique": false,
-          "index": false,
-          "references": null
-        },
-        {
-          "name": "swept",
           "type": "i64",
           "nullable": false,
           "unique": false,

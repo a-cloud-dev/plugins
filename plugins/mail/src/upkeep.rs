@@ -122,7 +122,6 @@ pub mod handlers {
     fn new_filter(input: Json<FilterInput>) -> Result<Answer> {
         let me = me()?;
         let id = filters::create(&me.id, &Folders::load()?, input.0)?;
-        sorting::arm(&me.id)?;
         data(&id)
     }
 
@@ -130,7 +129,6 @@ pub mod handlers {
     fn change_filter(id: Id, input: Json<FilterInput>) -> Result<Answer> {
         let me = me()?;
         filters::change(&me.id, &Folders::load()?, id, input.0)?;
-        sorting::arm(&me.id)?;
         Ok(done())
     }
 

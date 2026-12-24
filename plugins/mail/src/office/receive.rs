@@ -6,8 +6,8 @@ use mail_parser::DateTime;
 
 use super::head::Head;
 use super::{absence, head};
-use crate::jobs::{Arriving, work};
 use crate::smtp::{Handed, Reply};
+use crate::sorting;
 use crate::store::{self, Arrived, Marks, Placed, Turn};
 
 const AT_ONCE: u32 = 256 * 1024;
@@ -118,11 +118,9 @@ pub fn deliver(turn: &Turn, arrived: &Arrived, sender: &str) -> Result<()> {
         flagged: fate.flagged,
         ..Placed::default()
     };
-    store::add(turn, arrived, &placed)?;
-    let arriving = Arriving {
-        person: person.to_owned(),
-    };
-    work::SORT.key(person).enqueue(&arriving)?;
+    if let Some(added) = store::add(turn, arrived, &placed)? {
+        sorting::arrived(person, &added)?;
+    }
     absence::ask(person, sender, &envelope)
 }
 

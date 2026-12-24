@@ -19,8 +19,6 @@ pub struct Preference {
     pub density: String,
     pub notices: String,
     pub binned_at: i64,
-    pub token: String,
-    pub swept: i64,
     pub index_token: String,
     pub index_place: String,
     pub indexed_all: bool,

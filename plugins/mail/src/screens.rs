@@ -22,7 +22,6 @@ mod handlers {
     use crate::searched;
     use crate::shown;
     use crate::snooze;
-    use crate::sorting;
     use crate::undo::{self, Undo};
     use crate::views::{Mail, Original};
 
@@ -48,10 +47,9 @@ mod handlers {
         let row = prefs::load(&me.id)?;
         let shown = prefs::Prefs::from(&row);
         let woken = snooze::wake(&me.id, &folders)?;
-        if sorting::run(&me, &folders, &row)? || woken {
+        if woken {
             folders = Folders::load()?;
         }
-        acloud::db::save()?;
         let place = known(Place::read(&query.r#in), &folders);
         let keywords = mailbox::keywords()?;
         let tabs = match (&place, query.q.is_empty()) {

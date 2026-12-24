@@ -87,9 +87,6 @@ impl<'a> Doer<'a> {
         let heads = heads.into_iter().filter(|head| !self.me.is(&head.address));
         let learned = heads.map(|head| spam::learn(&self.me.id, head, spam));
         self.undo.learned = learned.collect::<Result<_>>()?;
-        if spam {
-            crate::sorting::arm(&self.me.id)?;
-        }
         Ok(())
     }
 
@@ -291,7 +288,6 @@ impl<'a> Doer<'a> {
         }
         if on {
             self.undo.muted = talks.to_vec();
-            crate::sorting::arm(&self.me.id)?;
             self.archive()?;
         }
         Ok(())

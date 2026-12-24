@@ -50,6 +50,7 @@ fn mail_of_somebody_in_an_address_book_stays_in_the_first_tab() {
     post.app.stand_ins().peer("contacts::known", known);
     post.arrive("newsletter@example.net", "Tents", LEAVE);
     post.arrive("offers@example.com", "Boots", LEAVE);
+    post.ask("/index", json!({}));
 
     assert_eq!(post.subjects("/"), ["Tents"]);
     assert_eq!(post.subjects("/?in=category:promotions"), ["Boots"]);
