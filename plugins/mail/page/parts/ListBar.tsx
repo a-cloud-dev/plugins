@@ -1,4 +1,4 @@
-import { Button, Checkbox, Dialog, Menu, Row, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
+import { Button, Dialog, IconButton, Menu, Row, Spacer, Stack, Tabs, Text, ToggleChip, useState, useT, useVisit } from '@a-cloud/ui'
 import { post } from '../generated.ts'
 import type { Teller } from '../shared/act.ts'
 import { UndoLine } from '../shared/Frame.tsx'
@@ -8,10 +8,11 @@ import type { Act, Mail } from '../shared/types.ts'
 import { QuickSearch } from './QuickSearch.tsx'
 import type { Mailbox } from '../state/useMailbox.ts'
 
-type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; forced: boolean; onFilter: () => void }
+type Props = { view: Mail; box: Mailbox; teller: Teller; bar: Parameters<typeof Row>[0]['children']; narrow: boolean; forced: boolean; onFilter: () => void }
 
 const STEPS = 60
 const COUNTED = 100
+const canAct = (place: string) => !['drafts', 'scheduled'].includes(place)
 
 function Everything({ view, box, teller }: Pick<Props, 'view' | 'box' | 'teller'>) {
   const t = useT()
@@ -77,34 +78,61 @@ function Kinds({ view }: Pick<Props, 'view'>) {
   return <Tabs label={t('categories')} active={view.place} items={items} />
 }
 
-export function ListBar({ view, box, teller, bar, forced, onFilter }: Props) {
+function Chosen({ view, box, teller, bar }: Pick<Props, 'view' | 'box' | 'teller' | 'bar'>) {
   const t = useT()
-  const visit = useVisit()
   const { rows, chosen } = box
-  const { place } = view
-  const acts = !['drafts', 'scheduled'].includes(place)
-  const all = rows.length > 0 && chosen.length === rows.length
-  const kinds = view.query === '' && view.tabs.length > 0 ? <Kinds view={view} /> : null
-  if (rows.length === 0 && !view.unread && view.query === '') return <Stack gap={2}>{kinds}<UndoLine teller={teller} /></Stack>
+  const all = chosen.length === rows.length
   return (
-    <Stack gap={2}>
-    {kinds}
     <Row gap={1} wrap>
-      {acts && rows.length > 0 ? <Checkbox label={chosen.length > 0 ? many(t, 'chosen', chosen.length) : t('choose.all')} checked={all} onChange={(on) => box.choose(on ? rows.map((row) => row.id) : [])} /> : null}
-      {acts && (forced || chosen.length > 0) ? bar : null}
+      {chosen.length > 0 ? <IconButton icon="close" label={t('choose.none')} onPress={() => box.choose([])} /> : null}
+      {chosen.length > 0 ? <Text>{many(t, 'chosen', chosen.length)}</Text> : null}
+      {bar}
+      {all ? null : <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button>}
       {all && box.more ? <Everything view={view} box={box} teller={teller} /> : null}
-      {chosen.length > 0 ? null : (
-        <>
-          {acts && view.query === '' ? <ToggleChip label={t('unread')} pressed={view.unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
-          {view.query === '' ? null : <QuickSearch query={view.query} rows={rows} />}
-          {view.query === '' ? null : <Button variant="text" onPress={onFilter}>{t('filter.new')}</Button>}
-          {(place === 'spam' || place === 'trash') && rows.length > 0 ? <EmptyPlace view={view} teller={teller} box={box} /> : null}
-        </>
-      )}
       <Spacer />
       <UndoLine teller={teller} />
     </Row>
-    {place === 'spam' || place === 'trash' ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
+  )
+}
+
+function Tools({ view, box, teller, narrow, onFilter }: Pick<Props, 'view' | 'box' | 'teller' | 'narrow' | 'onFilter'>) {
+  const t = useT()
+  const visit = useVisit()
+  const { rows } = box
+  const { place, query, unread } = view
+  const isChoosable = canAct(place) && !narrow
+  if (query !== '') {
+    return (
+      <>
+        <QuickSearch query={query} rows={rows} />
+        <Button variant="text" onPress={onFilter}>{t('filter.new')}</Button>
+        <Spacer />
+        <UndoLine teller={teller} />
+        {isChoosable && rows.length > 0 ? <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button> : null}
+      </>
+    )
+  }
+  return (
+    <>
+      {(place === 'spam' || place === 'trash') && rows.length > 0 ? <EmptyPlace view={view} teller={teller} box={box} /> : null}
+      <Spacer />
+      <UndoLine teller={teller} />
+      {isChoosable && rows.length > 0 ? <Button variant="text" onPress={() => box.choose(rows.map((row) => row.id))}>{t('choose.all')}</Button> : null}
+      {(isChoosable && rows.length > 0) || unread ? <ToggleChip label={t('unread')} pressed={unread} onChange={(on) => void visit('get', mailPath({ place, query: '', unread: on }))} /> : null}
+    </>
+  )
+}
+
+export function ListBar({ view, box, teller, bar, narrow, forced, onFilter }: Props) {
+  const t = useT()
+  const { place } = view
+  const isActing = canAct(place) && (forced || box.chosen.length > 0)
+  const kinds = view.query === '' && view.tabs.length > 0 ? <Kinds view={view} /> : null
+  const isBin = place === 'spam' || place === 'trash'
+  return (
+    <Stack gap={2}>
+      {isActing ? <Chosen view={view} box={box} teller={teller} bar={bar} /> : <Row gap={1} wrap={kinds === null}>{kinds}<Tools view={view} box={box} teller={teller} narrow={narrow} onFilter={onFilter} /></Row>}
+      {isBin && box.rows.length > 0 ? <Text tone="muted" size="small">{t('bin.note')}</Text> : null}
     </Stack>
   )
 }

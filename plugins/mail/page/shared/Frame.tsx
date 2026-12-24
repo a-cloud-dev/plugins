@@ -10,7 +10,7 @@ import { placeName, SPOTS } from './places.ts'
 import type { Frame as FrameData, LabelRow } from './types.ts'
 
 export type Children = Parameters<typeof Page>[0]['children']
-type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose: () => void; tools?: Children; children?: Children }
+type Props = { title: string; frame: FrameData; place: string; here: string; teller: Teller; onCompose?: () => void; tools?: Children; children?: Children }
 
 const SIGNS: Record<string, string> = { gray: '#6b7280', blue: '#427bfa', teal: '#0f9f93', green: '#2f9e44', amber: '#c98a04', orange: '#e8710a', red: '#d9363e', pink: '#d6408f', violet: '#7c5cdb', indigo: '#4f5bd5' }
 
@@ -105,7 +105,7 @@ export function Frame({ title, frame, place, here, teller, onCompose, tools, chi
   return (
     <Page title={title} tabTitle={place === 'inbox' && unread > 0 ? `${title} (${count(t, unread)})` : title} settings={setupPath('general')}>
       <AppHeader title={title}>{tools}</AppHeader>
-      <NavAction label={t('compose')} icon="edit" onPress={onCompose} />
+      {onCompose ? <NavAction label={t('compose')} icon="edit" onPress={onCompose} /> : null}
       <Spots frame={frame} place={place} />
       <Labels frame={frame} place={place} onNew={() => setAsked('label')} />
       <Folders frame={frame} place={place} onNew={() => setAsked('folder')} />

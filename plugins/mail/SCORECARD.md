@@ -152,6 +152,8 @@ Without a mouse, walked on 7d7c1397: write (`c`), choose a person, subject, text
 
 All eight forms (label, folder, search, snooze, filter, signature, template, absence) answer a click on their button and Enter, walked on a2f98fe7.
 
+Review of 2026-12-24, walked on 5aec211c at 1440 and 375: somebody without an address is told so and nothing is offered that cannot work (`page: without an address…`); a refused draft is tried again after 4, 8, 16 seconds, at most every minute (`page: a draft that is refused…`); above the list stands one line (`page: a phone shows only the tabs…`); a mail to oneself stands once (`twins::a_mail_to_oneself…`, `page: changing one message of a mail to oneself…`).
+
 ## Clearly better
 
 Compared with the public help of Gmail, not with a trial in an account.

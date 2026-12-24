@@ -54,7 +54,7 @@ function useActs({ open, box, teller, onFilter }: Pick<Props, 'open' | 'box' | '
   const t = useT()
   const visit = useVisit()
   const one = async (message: Message, act: Act) => {
-    await box.act({ act, talks: [open.id], messages: [message.id] })
+    await box.act({ act, talks: [open.id], messages: [message.id, message.twin].filter(Boolean) })
   }
   return (message: Message, act: CardAct) => {
     const { address } = message.from

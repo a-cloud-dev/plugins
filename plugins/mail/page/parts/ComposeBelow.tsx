@@ -34,13 +34,13 @@ export function ComposeBelow({ frame, compose, teller, onLeave }: Props) {
       <Row gap={2}>
         <SendButton sending={sending} />
         <Later sending={sending} />
+        <Attach compose={compose} />
         <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
         <Spacer />
         <IconButton icon="trash" label={t('draft.discard')} onPress={() => void discard()} />
       </Row>
       <SendKey sending={sending} teller={teller} />
       <Questions sending={sending} />
-      <Attach compose={compose} />
     </Stack>
   )
 }

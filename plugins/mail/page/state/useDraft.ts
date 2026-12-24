@@ -9,6 +9,8 @@ import type { Writing } from './writing.ts'
 
 const PAUSE = 700
 const LONGEST = 2000
+const AGAIN = 4000
+const RAREST = 60000
 
 type Stored = { draft: string; line: string; files: Kept[]; split: boolean; lost: string[] }
 export type SaveState = 'clean' | 'dirty' | 'saving' | 'saved'
@@ -72,6 +74,8 @@ function useHeld(begun: Begun | null) {
 function useSaving(held: Held, teller: Teller) {
   const t = useT()
   const running = useRef<Promise<boolean> | null>(null)
+  const failed = useRef({ times: 0, until: 0 })
+  const [failures, setFailures] = useState(0)
   const { latest, files, drive, changed, dropped, stored, put, setState, setUploads } = held
   const merged = (typed: Writing, answer: Stored): Writing => ({ ...typed, draft: answer.draft, line: answer.line, kept: answer.files.filter((file) => !dropped.current.includes(file.name)) })
 
@@ -83,9 +87,13 @@ function useSaving(held: Held, teller: Teller) {
     stored.current = null
     const answer = await teller.ask<Stored>('post', post('/drafts'), written(latest.current, taken), { files: own })
     if (answer === null) {
+      const times = failed.current.times + 1
+      failed.current = { times, until: Date.now() + Math.min(RAREST, AGAIN * 2 ** (times - 1)) }
+      setFailures((count) => count + 1)
       setState('dirty')
       return false
     }
+    failed.current = { times: 0, until: 0 }
     files.current = files.current.filter((id) => !own.includes(id))
     drive.current = drive.current.filter((id) => !taken.includes(id))
     if (own.length > 0) setUploads((count) => count + 1)
@@ -103,7 +111,7 @@ function useSaving(held: Held, teller: Teller) {
     running.current = null
     return done
   }
-  return { running, merged, save }
+  return { running, merged, save, failed, failures }
 }
 
 export function useDraft(teller: Teller, begun: Begun | null) {
@@ -117,9 +125,9 @@ export function useDraft(teller: Teller, begun: Begun | null) {
     }
     since.current ||= Date.now()
     const left = since.current + LONGEST - Date.now()
-    const timer = setTimeout(() => void saving.save(), Math.max(0, Math.min(PAUSE, left)))
+    const timer = setTimeout(() => void saving.save(), Math.max(0, Math.min(PAUSE, left), saving.failed.current.until - Date.now()))
     return () => clearTimeout(timer)
-  }, [held.writing, held.state])
+  }, [held.writing, held.state, saving.failures])
   return { ...held, ...saving, written }
 }
 

@@ -177,9 +177,37 @@ test('an undo that failed can be tried again', async () => {
   expect(page.find('Toast').props.message).toContain('Undone')
 })
 
+test('without an address nothing is offered that cannot work', async () => {
+  const nobody = { ...frame, identities: [] }
+  const page = await mail({ frame: nobody, list: { rows: [], next: null }, compose: 'lena@example.com' })
+  expect(page.find('Empty').props.title).toBe('You have no mail address yet.')
+  expect([page.all('NavAction'), page.all('DockWindow'), page.all('SearchField')].map((some) => some.length)).toEqual([0, 0, 0])
+  const old = await mail({ frame: nobody, open })
+  await old.fire(old.find('Surface', 'Lena Park'), 'message', { type: 'answer', data: '' })
+  expect(old.all('RichText')).toHaveLength(0)
+  expect(old.find('Callout').props.title).toContain('You have no mail address yet.')
+})
+
+test('a phone shows only the tabs above the list until something is ticked', async () => {
+  const page = await mail({ tabs: [{ name: 'promotions', unread: 2 }] })
+  expect(page.all('ToggleChip')).toHaveLength(1)
+  await page.resize(true)
+  expect([page.all('Tabs').length, page.all('ToggleChip').length, page.all('Button').filter((one) => one.children.includes('Select all')).length]).toEqual([1, 0, 0])
+  await page.fire(page.find('Surface', 'Messages'), 'message', { type: 'choose', data: { id: '5' } })
+  expect(page.all('Tabs')).toHaveLength(0)
+  await page.press(page.find('IconButton', 'Clear the selection'))
+  expect(page.all('Tabs')).toHaveLength(1)
+})
+
+test('changing one message of a mail to oneself changes both copies', async () => {
+  const page = await mail({ open: { ...open, messages: [{ ...message, twin: 'm9' }] } }, (visit) => (visit.path === '/do' ? { value: { marks: [] } } : {}))
+  await page.fire(page.find('Surface', 'Lena Park'), 'message', { type: 'star', data: '' })
+  expect(found(page.visits, '/do').at(-1)).toMatchObject({ data: { messages: ['m5', 'm9'] } })
+})
+
 test('changing everything tells why it stopped', async () => {
   const page = await mail({ list: { ...list, next: 'more' } }, (visit) => (visit.path === '/everything' ? { errors: { call: 'Too many requests' } } : {}))
-  await page.fire(page.find('Checkbox', 'Select all'), 'change', true)
+  await page.press(page.find('Button', 'Select all'))
   const menu = page.all('Menu').find((one) => (one.props.items as { id: string }[]).map(({ id }) => id).join() === 'read,archive,trash')
   if (!menu) throw new Error('no menu')
   await page.fire(menu, 'choose', 'read')

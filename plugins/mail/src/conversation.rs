@@ -11,6 +11,7 @@ use crate::people;
 use crate::shown;
 use crate::subscriptions;
 use crate::tables::Filter;
+use crate::twins::twins;
 
 const OPENED: usize = 6;
 const MOST_FILES: usize = 20;
@@ -54,6 +55,7 @@ pub struct Message {
     pub files: bool,
     pub labels: Vec<String>,
     pub blocked: bool,
+    pub twin: String,
     pub body: Option<Body>,
 }
 
@@ -154,6 +156,7 @@ fn message(
             .any(|one| filters::is_blocked(one, &head.address)),
         preview: doc::lead(&head.preview).to_owned(),
         labels: head.labels,
+        twin: String::new(),
         body: letter.map(body).transpose()?,
         id: head.id,
     })
@@ -165,7 +168,9 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         return Ok(None);
     }
     heads.sort_by_key(|head| (head.at, head.id.parse::<i64>().unwrap_or(0)));
-    let (heads, hidden) = visible(sight, heads);
+    let (mut heads, hidden) = visible(sight, heads);
+    let double = twins(sight, &heads);
+    heads.retain(|head| !double.iter().any(|twin| twin.sent == head.id));
     let mut letters = mailbox::letters(&opened(sight, &heads, more))?;
     let blocks = filters::own(&sight.me.id)?;
     let mut labels: Vec<String> = Vec::new();
@@ -193,6 +198,12 @@ pub fn load(sight: &Sight<'_>, talk: &str, more: &[String]) -> Result<Option<Con
         let place = letters.iter().position(|letter| letter.head.id == head.id);
         let letter = place.map(|place| letters.swap_remove(place));
         messages.push(message(sight, &blocks, head, letter)?);
+    }
+    for twin in double {
+        let shown = messages.iter_mut().find(|one| one.id == twin.received);
+        if let Some(shown) = shown {
+            shown.twin = twin.sent;
+        }
     }
     Ok(Some(Conversation {
         id: talk.to_owned(),

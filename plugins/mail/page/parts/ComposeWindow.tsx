@@ -1,4 +1,4 @@
-import { DockWindow, IconButton, Row, Text, Toast, useEffect, useT } from '@a-cloud/ui'
+import { DockWindow, IconButton, Row, Spacer, Text, Toast, useEffect, useT } from '@a-cloud/ui'
 import { useTeller, type Teller } from '../shared/act.ts'
 import { fill, soon } from '../shared/format.ts'
 import { useCompose } from '../state/useCompose.ts'
@@ -43,15 +43,16 @@ function ComposeWindow({ item, teller, windows }: { item: Item; teller: Teller; 
       <Heads frame={frame} compose={compose} writing={writing} isRefused={sending.isRefused} />
       <Words compose={compose} writing={writing} />
       <Row gap={2}>
-        <Attach compose={compose} />
+        <SendButton sending={sending} />
         <Later sending={sending} />
+        <Attach compose={compose} />
         <Extras frame={frame} compose={compose} teller={teller} writing={writing} />
+        <Spacer />
         <IconButton icon="trash" label={t('draft.discard')} onPress={() => void compose.discard().then((gone) => (gone ? done() : undefined))} />
       </Row>
       <Text tone="muted" size="small">{state === 'clean' ? '' : t(`draft.${state}`)}</Text>
       {size === 'small' ? null : <SendKey sending={sending} teller={teller} />}
       <Questions sending={sending} />
-      <SendButton sending={sending} />
     </DockWindow>
   )
 }

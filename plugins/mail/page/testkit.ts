@@ -21,7 +21,7 @@ export const lena = { name: 'Lena Park', address: 'lena@example.com' }
 export const ada = { name: 'Ada Berg', address: 'ada@example.org' }
 export const tom = { name: 'Tom Fischer', address: 'tom@example.net' }
 export const body = { files: [], reply_to: [], bcc: [], unsubscribe: null, message_id: '<a@example.com>' }
-export const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: false, at: '2026-12-23T08:00:00Z', read: true, starred: false, draft: false, leaving: false, kind: 'inbox', preview: 'In the shed.', files: false, labels: [], blocked: false, body }
+export const message = { id: 'm5', from: lena, to: [ada, tom], cc: [], mine: false, at: '2026-12-23T08:00:00Z', read: true, starred: false, draft: false, leaving: false, kind: 'inbox', preview: 'In the shed.', files: false, labels: [], blocked: false, twin: '', body }
 export const open = { id: '5', subject: 'Boat keys', labels: [], category: 'primary', messages: [message], hidden: 0, muted: false, until: null, inbox: true, away: null, with_files: false }
 
 export const mail = (changes: object = {}, answer?: (visit: Visit) => Reply, locale = 'en') =>

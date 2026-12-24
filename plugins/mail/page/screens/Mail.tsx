@@ -5,6 +5,7 @@ import { DeedBar, type Asked } from '../parts/DeedBar.tsx'
 import { FilterDialog } from '../parts/FilterDialog.tsx'
 import { KeysDialog } from '../parts/KeysDialog.tsx'
 import { ListBar } from '../parts/ListBar.tsx'
+import { NoAddress } from '../parts/NoAddress.tsx'
 import { MessageList } from '../parts/MessageList.tsx'
 import { SearchBar } from '../parts/SearchBar.tsx'
 import type { Answer } from '../parts/MessageCard.tsx'
@@ -19,7 +20,7 @@ import { useKeys } from '../state/useKeys.ts'
 import { useCompose, type Compose } from '../state/useCompose.ts'
 import { useInline } from '../state/useInline.ts'
 import { useLearning } from '../state/useLearning.ts'
-import { useOpener, type Opener } from '../state/useOpener.ts'
+import { hasAddress, useOpener, type Opener } from '../state/useOpener.ts'
 import { useWindows } from '../state/windows.ts'
 import { useMailbox, type Mailbox } from '../state/useMailbox.ts'
 
@@ -58,6 +59,7 @@ function useOpening(view: View, box: Mailbox, compose: Compose, opener: Opener, 
   const answer = (kind: Answer, message?: Message) => {
     const to = message ?? open?.messages.findLast((one) => !one.draft && !one.leaving && one.body !== null)
     if (!open) return
+    if (!hasAddress(frame)) return teller.say(t('address.none'))
     if (!to || to.leaving) return teller.say(t('leaving.answer'))
     if (kind === 'edit') void opener.resume(frame, to.id)
     else compose.answer(open, to, kind, seen.current.has(to.id))
@@ -98,24 +100,26 @@ export function Mail(view: View) {
   const keys = useKeys({ view, box, onCompose: () => opener.begin(frame), teller, listed, starred, muted, run, ask, answer, openRow, onHelp: () => setHelp(true), onSearch: () => setFocus(focus + 1) })
 
   const here = mailPath(box.where, { open: open?.id ?? '' })
-  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow && open !== null} />
+  const bar = <DeedBar frame={frame} place={open?.away ?? (view.query === '' ? place : 'all')} labels={open ? open.labels : (touched[0]?.labels ?? [])} unread={unread} muted={muted} asked={asked} ask={ask} run={run} teller={teller} here={here} narrow={narrow} />
   useEffect(() => windows.setHere(here), [here])
   const title = view.query === '' ? placeName(t, frame, place) : t('search.results')
   const list = (
     <Stack gap={2}>
-      <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
+      <ListBar view={view} box={box} teller={teller} bar={open ? null : bar} narrow={narrow} forced={asked !== ''} onFilter={() => setFilter({ ...NOTHING, words: view.query })} />
       {box.rows.length === 0 ? <Nothing view={view} /> : <MessageList height={isBelow ? BELOW : undefined} frame={frame} box={box} marked={view.marked} open={open?.id ?? ''} onOpen={openRow} onAct={(act, id) => (act === 'snooze' ? (box.choose([id]), box.setCurrent(id), ask('snooze')) : void box.act({ act, talks: [id] }))} onKey={(key) => hear(keys, key)} />}
     </Stack>
   )
   const { writing } = compose
+  const isBare = !hasAddress(frame) && open === null && box.rows.length === 0
   const isBeside = !narrow && open !== null && writing !== null && writing.below.talk === open.id && open.messages.some((message) => !message.draft)
   const toWindow = useInline({ frame, compose, windows, isBeside, open: open?.id ?? '', refresh: box.refresh })
   const written = isBeside ? { after: writing.below.message, drafts: [writing.draft, writing.below.draft], node: <ComposeBelow frame={frame} compose={compose} teller={teller} onLeave={toWindow} /> } : null
   const conversation = open ? <ConversationView narrow={narrow} written={written} onKey={(key) => hear(keys, key)} onSeen={onSeen} frame={frame} open={open} box={box} teller={teller} bar={bar} onAnswer={answer} onFilter={(from) => setFilter({ ...NOTHING, from })} /> : null
 
   return (
-    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={() => opener.begin(frame)} tools={narrow && open && !isSplit ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />}>
-      {isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
+    <Frame title={title} frame={frame} place={view.query === '' ? place : ''} here={here} teller={teller} onCompose={hasAddress(frame) ? () => opener.begin(frame) : undefined} tools={(narrow && open && !isSplit) || isBare ? null : <SearchBar where={box.where} focus={focus} onFilter={setFilter} />}>
+      {hasAddress(frame) ? null : <NoAddress hasMail={!isBare} />}
+      {isBare ? null : isSplit && open ? <Stack columns={isBelow ? undefined : 2} gap={4}>{list}{conversation}</Stack> : (conversation ?? list)}
       {filter ? <FilterDialog frame={frame} start={filter} teller={teller} onClose={() => setFilter(null)} onDone={() => (setFilter(null), void box.refresh())} /> : null}
       {help ? <KeysDialog onClose={() => setHelp(false)} /> : null}
       {(windows.isWriting ? [] : forPage(keys)).map((key) => (

@@ -10,6 +10,7 @@ use crate::places::Place;
 use crate::prefs::Prefs;
 use crate::sections;
 use crate::tables::{Mute, Snooze};
+use crate::twins::twins;
 
 pub const PAGE: u32 = 50;
 const PAGES_AT_ONCE: usize = 8;
@@ -110,6 +111,12 @@ impl<'a> Sight<'a> {
         here.copied().collect()
     }
 
+    fn once<'h>(&self, heads: Vec<&'h Head>) -> Vec<&'h Head> {
+        let double = twins(self, heads.iter().copied());
+        let is_shown = |head: &&Head| !double.iter().any(|twin| twin.sent == head.id);
+        heads.into_iter().filter(is_shown).collect()
+    }
+
     pub fn row(&self, heads: &[&Head], place: &Place) -> Option<Row> {
         let folder = place.folder(self.folders).ok().flatten();
         let within: Vec<&Head> = heads
@@ -127,8 +134,8 @@ impl<'a> Sight<'a> {
             .find(|head| !self.is_draft(head) || *place == Place::Drafts)
             .or_else(|| within.last())?;
         let kept: Vec<&Head> = match place {
-            Place::Trash | Place::Spam => within.clone(),
-            _ => self.present(heads),
+            Place::Trash | Place::Spam => self.once(within.clone()),
+            _ => self.once(self.present(heads)),
         };
         let to = matches!(place, Place::Sent | Place::Drafts);
         let inbox = self.folders.of(Kind::Inbox).unwrap_or_default();

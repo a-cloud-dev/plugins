@@ -236,3 +236,17 @@ test('a draft written on in two windows is told to be two drafts now', async () 
   await page.fire(page.find('RichText', 'Message'), 'change', doc('At seven.'))
   await vi.waitFor(() => expect(found(page.visits, '/drafts').at(-1)).toMatchObject({ data: { draft: '3', line: 'l' } }), 3000)
 })
+
+test('a draft that is refused is not sent again every second', async () => {
+  let tries = 0
+  const page = await compose((visit) => {
+    if (visit.path !== '/drafts') return {}
+    tries += 1
+    return { errors: { call: 'No' } }
+  })
+  await page.fire(page.find('RichText', 'Message'), 'change', doc('Rope'))
+  await vi.waitFor(() => expect(tries).toBe(1), 2000)
+  await new Promise((done) => setTimeout(done, 2500))
+  expect(tries).toBe(1)
+  await vi.waitFor(() => expect(tries).toBe(2), 4000)
+}, 10000)
