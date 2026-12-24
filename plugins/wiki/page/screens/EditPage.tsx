@@ -12,7 +12,7 @@ import type { EditData, Writing } from '../shared/editing.ts'
 import { fill, moment, when } from '../shared/format.ts'
 import { Frame } from '../shared/Frame.tsx'
 import { useOwn } from '../shared/own.ts'
-import { headOf, Path } from '../shared/Path.tsx'
+import { Path } from '../shared/Path.tsx'
 import { useTogether } from '../shared/together.ts'
 
 function Conflict({ busy, onPublish, onLook }: { busy: boolean; onPublish: () => void; onLook: () => void }) {
@@ -137,8 +137,8 @@ function Editor({ data, text, act, onAgain }: { data: EditData; text: Writing; a
   }
   return (
     <Frame title={fill(t('edit.heading'), { title: text.title || t('untitled') })} frame={frame} at="page" act={act} typed={{ id, title: text.title }} readable>
-      <AppHeader title={headOf(frame)}>
-        <Path frame={frame} />
+      <Path frame={frame} />
+      <AppHeader title={text.title || t('untitled')}>
         <Spacer />
         <Saving text={text} />
         <IconButton icon="close" label={t('close')} onPress={() => void close()} />

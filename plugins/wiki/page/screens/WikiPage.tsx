@@ -21,6 +21,7 @@ import { minutes } from '../shared/doc.ts'
 import { fill, joined, when } from '../shared/format.ts'
 import { marked, within } from '../shared/passage.ts'
 import { Frame } from '../shared/Frame.tsx'
+import { Path } from '../shared/Path.tsx'
 import { reaches, type AskRow, type Attachment, type Fill, type FrameData, type Node, type PageInfo, type Passage, type Picture, type Reaction, type Remark, type SpaceHome } from '../shared/types.ts'
 
 export type WikiPageData = {
@@ -118,6 +119,7 @@ export function WikiPage(data: WikiPageData) {
   const writable = frame.spaces.filter((space) => reaches(space.role, 'edit'))
   return (
     <Frame title={page.title || t('untitled')} frame={frame} at="page" act={act} readable={!wide && data.home === null}>
+      <Path frame={frame} />
       <Header page={page} frame={frame} act={act} wide={wide} panel={panel} comments={open} onWide={() => setWide(!wide)} onTool={setTool} onComments={() => toggle(false)} onWrite={() => toggle(true)} />
       <Gone page={page} act={act} />
       <Asks asks={data.asks} act={act} />
