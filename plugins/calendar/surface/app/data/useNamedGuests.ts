@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
-import { namedAmong, NOBODY, type Named } from '../state/named'
+import { isMailAddress, namedAmong, NOBODY, type Named } from '../state/named'
 import { findParties } from './people'
 
 const PAUSE_MS = 150
 
 async function lookUp(names: readonly string[]): Promise<Named> {
-  const firsts = [...new Set(names.map((name) => name.split(/\s+/)[0] ?? ''))].filter(Boolean)
+  const firsts = [...new Set(names.filter((name) => !isMailAddress(name)).map((name) => name.split(/\s+/)[0] ?? ''))].filter(Boolean)
   const parties = (await Promise.all(firsts.map(findParties))).flat()
   const people = new Map(parties.filter((party) => party.kind === 'user').map((party) => [party.id, { id: party.id, name: party.name, email: party.address }]))
   return namedAmong(names, [...people.values()])

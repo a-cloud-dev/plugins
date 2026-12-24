@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { PersonMatch } from '@/ui/PersonPicker'
-import { findParties } from './people'
+import { findGuests } from './people'
 
 const PAUSE_MS = 200
 
@@ -9,10 +9,10 @@ export function useTargetPeople(query: string): readonly PersonMatch[] {
   useEffect(() => {
     let isLatest = true
     const timer = setTimeout(() => {
-      findParties(query).then(
+      findGuests(query).then(
         (parties) => {
           if (!isLatest) return
-          setFound(parties.filter((party) => party.kind === 'user').map((party) => ({ id: party.id, address: party.address, name: party.name })))
+          setFound(parties.map((party) => ({ id: party.id, address: party.address, name: party.name })))
         },
         () => isLatest && setFound([]),
       )

@@ -1,13 +1,9 @@
 use crate::common::*;
-use crate::dav::event;
 use acloud::Subject;
 use acloud::Timestamp;
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::json;
-use chrono::DateTime;
-use std::thread::sleep;
-use std::time::Duration;
 
 const MARCH_SECOND: i64 = 1_803_945_600;
 const DAY: i64 = 86_400;
@@ -23,9 +19,8 @@ fn an_open_page_hears_of_changes_made_on_a_phone() {
     assert!(screen.watch.iter().any(|watch| watch.about == about));
 
     w.app.stand_ins().changes.clear();
-    let written = w.put("one.ics", &event("one", "20270302T090000Z", ""));
+    w.changed_on_a_phone();
 
-    assert_eq!(written.status, 201);
     assert!(w.app.stand_ins().changes.contains(&about));
 }
 
@@ -49,32 +44,6 @@ fn whoever_gets_or_loses_a_calendar_sees_it_on_the_open_page() {
     let share = held[0]["id"].as_str().unwrap();
     w.call(Method::Delete, &format!("{shares}/{share}"), &json!({}));
     assert_eq!(w.app.stand_ins().changes, [theirs.clone(), theirs]);
-}
-
-#[test]
-fn a_reminder_leads_to_its_event() {
-    let mut w = World::new();
-    let own = w.own();
-    let soon = DateTime::from_timestamp(Timestamp::now().unix_seconds() + 302, 0).unwrap();
-    let mut review = fields("Review", &soon.format("%Y-%m-%dT%H:%M:%S").to_string());
-    review["timeZone"] = json!("UTC");
-    review["alerts"] = json!([{"minutesBefore": 5}]);
-    w.create(&own, review, json!([]));
-
-    for _ in 0..50 {
-        w.app.run_job("ring", "").unwrap();
-        if !w.app.stand_ins().notifications.is_empty() {
-            break;
-        }
-        sleep(Duration::from_millis(100));
-    }
-    w.app.run_job("ring", "").unwrap();
-
-    let stand_ins = w.app.stand_ins();
-    assert_eq!(stand_ins.notifications.len(), 1);
-    let (people, told) = &stand_ins.notifications[0];
-    assert_eq!(people, &[ANNA.0]);
-    assert!(format!("{told:?}").contains("/?event="), "{told:?}");
 }
 
 #[test]

@@ -6,12 +6,18 @@ import { PersonPicker } from '@/ui/PersonPicker'
 import { useTargetPeople } from '../data/useTargetPeople'
 import type { GuestTimes } from '../data/useGuestTimes'
 import type { Guest } from '../state/editorDraft'
+import { isMailAddress } from '../state/named'
 import { useEnv } from '../state/env'
 import type { GuestTime } from '../state/guestTimes'
 
 type Props = { guests: readonly Guest[]; times: GuestTimes; onChange: (guests: Guest[]) => void }
 
 const TIME = { free: 'cal.guests.free', maybe: 'cal.guests.maybe', busy: 'cal.guests.busy', unknown: 'cal.people.unknown' } as const
+
+function ByMail() {
+  const { t, myMail } = useEnv()
+  return <span className={cn('block truncate text-xs', myMail === null ? 'font-medium text-destructive' : 'text-muted-foreground')}>{t(myMail === null ? 'cal.guests.noMail' : 'cal.guests.byMail')}</span>
+}
 
 function TimeOf({ time }: { time: GuestTime }) {
   const { t } = useEnv()
@@ -32,6 +38,7 @@ export function GuestFields({ guests, times, onChange }: Props) {
             <Avatar name={guest.name} size={24} />
             <span className="min-w-0 flex-1 text-sm">
               <span className="block truncate">{guest.name}</span>
+              {isMailAddress(guest.email) ? <ByMail /> : null}
               {times.has(guest.email) ? <TimeOf time={times.get(guest.email) ?? 'unknown'} /> : null}
             </span>
             {guest.optional ? <span className="text-xs text-muted-foreground">{t('cal.guests.optional')}</span> : null}

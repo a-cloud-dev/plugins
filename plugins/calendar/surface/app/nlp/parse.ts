@@ -20,7 +20,10 @@ export type QuickParse = {
 
 const DAYPART_ONLY = /^(?:mittag|mittags|morgens|abends|nachmittags|vormittags|nachts|noon|morning|evening|afternoon|night|tonight)$/i
 const LOCATION = /\s+(?:im|in der|in dem|in|bei|at|@)\s+(\p{L}[^\n]*)$/iu
-const PARTICIPANTS = /\b(?:mit|with)\s+(\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)*(?:\s*(?:,|und|and|&)\s*\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)*)*)/u
+const WHO = String.raw`(?:[\w.+-]+@[\w-]+(?:\.[\w-]+)+|\p{Lu}[\p{L}'-]*(?:\s+\p{Lu}[\p{L}'-]*)*)`
+const BETWEEN = String.raw`(?:\s*[,&]\s*|\s+(?:und|and)\s+)`
+const PARTICIPANTS = new RegExp(String.raw`\b(?:mit|with)\s+(${WHO}(?:${BETWEEN}${WHO})*)`, 'u')
+const SEPARATOR = new RegExp(BETWEEN, 'u')
 const CONNECTORS = /^(?:um|am|at|on|von|ab|from|für|for|,|-)\s+|\s+(?:um|am|at|on|von|ab|from|für|for|,|-)$/i
 const DEFAULT_HOUR = 9
 const ALL_DAY_WORDS = /\b(?:ganztägig|ganztags|all[- ]day)\b/i
@@ -76,7 +79,7 @@ export function parseQuick(input: string, nowLocal: number, preferred: 'de' | 'e
     text = text.slice(0, location.index)
   }
   const names = PARTICIPANTS.exec(text)
-  const participants = names ? (names[1] ?? '').split(/\s*(?:,|und|and|&)\s*/).filter(Boolean) : []
+  const participants = names ? (names[1] ?? '').split(SEPARATOR).filter(Boolean) : []
   const today = dayNumberOf(nowLocal)
   if (recurrence && startLocal === null) {
     const day = recurrence.anchor ? nextWeekday(today, recurrence.anchor) : today

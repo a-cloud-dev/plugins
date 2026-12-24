@@ -41,6 +41,12 @@ fn triggers(data: &str) -> Vec<Trigger> {
     let Some(head) = root.nodes().find(is_head) else {
         return Vec::new();
     };
+    if head
+        .get("STATUS")
+        .is_some_and(|prop| prop.value.eq_ignore_ascii_case("CANCELLED"))
+    {
+        return Vec::new();
+    }
     head.nodes()
         .filter(|child| child.name == "VALARM")
         .filter_map(trigger)

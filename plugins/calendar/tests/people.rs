@@ -1,20 +1,10 @@
 use crate::common::*;
-
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 const MARCH: i64 = 1_803_859_200;
 const APRIL: i64 = 1_806_537_600;
-
-fn share(w: &mut World, calendar: &str, role: &str) -> Value {
-    let wanted = json!({"id": BEN.0, "kind": "user", "role": role});
-    w.call(
-        Method::Put,
-        &format!("/calendars/{calendar}/shares"),
-        &wanted,
-    )
-}
 
 fn rename(w: &mut World, event: &Value) -> Answer {
     let input = json!({
@@ -56,13 +46,13 @@ fn a_shared_calendar_is_changed_only_with_the_right_and_only_while_shared() {
     let mut w = World::new();
     let own = w.own();
     let made = w.create(&own, fields("Plan", "2027-03-02T09:00:00"), json!([]));
-    share(&mut w, &own, "view");
+    w.share(&own, "view");
     w.act(BEN);
     assert_eq!(w.events(MARCH, APRIL)[0]["title"], "Plan");
     assert!(!matches!(rename(&mut w, &made), Answer::Data(_)));
 
     w.act(ANNA);
-    let shares = share(&mut w, &own, "edit");
+    let shares = w.share(&own, "edit");
     w.act(BEN);
     assert!(matches!(rename(&mut w, &made), Answer::Data(_)));
 
@@ -82,7 +72,7 @@ fn whoever_sees_only_free_and_busy_learns_no_titles() {
     let mut w = World::new();
     let own = w.own();
     w.create(&own, fields("Surprise", "2027-03-02T09:00:00"), json!([]));
-    share(&mut w, &own, "busy");
+    w.share(&own, "busy");
     w.act(BEN);
 
     let seen = Value::from(w.events(MARCH, APRIL)).to_string();
@@ -165,7 +155,7 @@ fn hidden_calendars_and_settings_belong_to_one_person() {
 fn a_shared_calendar_has_a_colour_of_its_own_that_never_reaches_the_owner() {
     let mut w = World::new();
     let own = w.own();
-    share(&mut w, &own, "manage");
+    w.share(&own, "manage");
     let before = w.read("/calendars")[0].clone();
     w.act(BEN);
 

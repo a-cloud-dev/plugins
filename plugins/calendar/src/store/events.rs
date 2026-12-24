@@ -157,6 +157,15 @@ pub fn one(access: &Access, name: &str) -> Outcome<Object> {
     found.into_iter().next().ok_or(Fault::NotFound)
 }
 
+pub fn to_change(access: &Access, name: &str) -> Outcome<Option<Object>> {
+    let wanted = Event::NAME.eq(name.to_owned());
+    let heads = of(access.calendar.id).filter(wanted).all()?;
+    for head in &heads {
+        access.require_full(&head.class)?;
+    }
+    Ok(texts(access, heads)?.into_iter().next())
+}
+
 pub(super) fn raw_text(id: Id) -> Result<String> {
     long_text(id)
 }

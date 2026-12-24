@@ -71,6 +71,7 @@ export function CalendarApp({ start }: { start: Start }) {
         store={store}
         displayZone={zone}
         myAddresses={me.addresses}
+        myMail={me.mail}
         people={[mine, ...shared.directory]}
         busy={shared.busy}
         onSearchPeople={search}

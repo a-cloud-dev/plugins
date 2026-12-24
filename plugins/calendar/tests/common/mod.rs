@@ -1,3 +1,9 @@
+mod core;
+mod mail;
+
+pub use core::{local, stamp};
+pub use mail::{person, with_guests};
+
 use acloud::http::Method;
 use acloud::pages::Answer;
 use acloud::serde_json::{Value, from_str, json};
@@ -61,6 +67,24 @@ impl World {
             Answer::Page(screen) => from_str(&screen.props).unwrap(),
             other => panic!("not a page: {other:?} {:?}", self.app.log()),
         }
+    }
+
+    pub fn refused(&mut self, method: Method, address: &str, input: &Value) -> bool {
+        let answer = self.visit(method, address, input);
+        matches!(
+            answer,
+            Answer::NotFound | Answer::Denied | Answer::Invalid(_)
+        )
+    }
+
+    pub fn share(&mut self, calendar: &str, role: &str) -> Value {
+        self.share_with(BEN.0, calendar, role)
+    }
+
+    pub fn share_with(&mut self, person: &str, calendar: &str, role: &str) -> Value {
+        let wanted = json!({"id": person, "kind": "user", "role": role});
+        let address = format!("/calendars/{calendar}/shares");
+        self.call(Method::Put, &address, &wanted)
     }
 
     pub fn own(&mut self) -> String {

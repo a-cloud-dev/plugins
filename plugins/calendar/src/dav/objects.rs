@@ -90,11 +90,6 @@ pub fn put(call: &Call) -> Answer<Response> {
         return Err(Refusal::forbidden(reason));
     }
     let access = open(calendar)?;
-    access.require_write()?;
-    let old = store::named(&access, &[(*event).to_owned()])?;
-    if let Some(old) = old.first() {
-        access.require_full(&old.class)?;
-    }
     let written = schedule::put(&access, event, data, &condition(call))?;
     store::tell(&access.calendar)?;
     Ok(kept(&written.kept))
@@ -116,10 +111,6 @@ pub fn delete(call: &Call) -> Answer<Response> {
         [name, letter] if let Some(kind) = Kind::of(name) => boxes::delete(kind, letter),
         [calendar, event] => {
             let access = open(calendar)?;
-            access.require_write()?;
-            let old = store::named(&access, &[(*event).to_owned()])?;
-            let old = old.first().ok_or_else(Refusal::not_found)?;
-            access.require_full(&old.class)?;
             let condition = match call.header("if-match").map(unquote) {
                 Some(tag) if tag != "*" => Condition::Etag(tag.to_owned()),
                 _ => Condition::None,

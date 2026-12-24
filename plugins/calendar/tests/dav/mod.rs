@@ -2,6 +2,8 @@ mod calendars;
 mod client;
 mod objects;
 mod reports;
+mod scheduling;
+mod sharing;
 
 use acloud::http::Response;
 use acloud::serve::Served;

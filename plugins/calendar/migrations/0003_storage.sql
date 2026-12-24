@@ -69,15 +69,3 @@ CREATE TABLE "message" (
     PRIMARY KEY ("tenant", "id"),
     CONSTRAINT "message_person_name_key" UNIQUE ("tenant", "person", "name")
 );
-
-CREATE TABLE "plan" (
-    "tenant" text NOT NULL,
-    "id" bigint GENERATED ALWAYS AS IDENTITY,
-    "person" text NOT NULL,
-    "app" text NOT NULL,
-    "key" text NOT NULL,
-    "event" bigint NOT NULL,
-    PRIMARY KEY ("tenant", "id"),
-    CONSTRAINT "plan_event_fkey" FOREIGN KEY ("tenant", "event") REFERENCES "event" ("tenant", "id") ON DELETE CASCADE,
-    CONSTRAINT "plan_person_app_key_key" UNIQUE ("tenant", "person", "app", "key")
-);

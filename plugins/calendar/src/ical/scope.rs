@@ -45,18 +45,31 @@ fn master_mut(root: &mut Node) -> Result<&mut Node> {
         .ok_or_else(|| bad("the object has no series"))
 }
 
+const CANCELLED_AND_BACK: i64 = 2;
+
 pub fn stamp(node: &mut Node, now: NaiveDateTime) {
     let value = format!("{}Z", now.format("%Y%m%dT%H%M%S"));
     node.replace(Prop::new("DTSTAMP", &[], &value));
     node.replace(Prop::new("LAST-MODIFIED", &[], &value));
 }
 
+pub fn sequence(node: &Node) -> i64 {
+    node.get("SEQUENCE")
+        .and_then(|prop| prop.value.trim().parse().ok())
+        .unwrap_or(0)
+}
+
 fn bump_sequence(node: &mut Node) {
-    let current: i64 = node
-        .get("SEQUENCE")
-        .and_then(|prop| prop.value.parse().ok())
-        .unwrap_or(0);
-    node.replace(Prop::new("SEQUENCE", &[], &(current + 1).to_string()));
+    let next = sequence(node) + 1;
+    node.replace(Prop::new("SEQUENCE", &[], &next.to_string()));
+}
+
+pub fn outrun(root: &mut Node, last: Option<&Node>) -> Result<()> {
+    let head = master_mut(root)?;
+    let highest = sequence(head).max(last.map_or(0, sequence));
+    let next = highest + CANCELLED_AND_BACK;
+    head.replace(Prop::new("SEQUENCE", &[], &next.to_string()));
+    Ok(())
 }
 
 pub fn is_recurring(node: &Node) -> bool {

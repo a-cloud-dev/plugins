@@ -13,6 +13,11 @@ mod heard {
     fn person_removed(person: String) -> Result<()> {
         crate::store::forget_person(&person)
     }
+
+    #[on(platform::MAIL_CHANGED)]
+    fn mail_changed(person: String) -> Result<()> {
+        crate::answers::arrived(&person)
+    }
 }
 
 pub fn ring() -> Result<()> {

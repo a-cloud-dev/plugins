@@ -18,4 +18,13 @@ pub struct Undo {
     pub id: Id,
     pub person: String,
     pub steps: Json<Vec<Step>>,
+    pub mails: Json<Vec<String>>,
+}
+
+#[derive(Table)]
+pub struct Mailbox {
+    pub id: Id,
+    #[unique]
+    pub person: String,
+    pub token: String,
 }

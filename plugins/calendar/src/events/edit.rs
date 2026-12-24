@@ -2,9 +2,10 @@ use acloud::prelude::*;
 use acloud::{Timestamp, Uuid};
 use serde::Deserialize;
 
-use super::commit::{Write, commit, settle, unless_stale};
+use super::commit::{Write, answered, commit, unless_stale};
 use super::{Changes, one, shown};
 use crate::ical::{self, EventFields, EventPatch, RecurrenceRule, Scope};
+use crate::invitations::{self, Told};
 use crate::provider::{self, Reply as Answer, Stored};
 
 #[derive(Deserialize)]
@@ -134,7 +135,11 @@ pub fn answer(wanted: &Reply) -> Result<Changes> {
         _ => return Err(Error::invalid("answer accepted, tentative or declined")),
     };
     let object = one(&wanted.calendar_id, &wanted.uid)?;
-    let not_notified = provider::respond(&object.key, reply)?;
-    let data = object.data.clone();
-    settle(&[Write::Replace { object, data }], not_notified)
+    let unreached = provider::respond(&object.key, reply)?;
+    let told = if unreached.is_empty() {
+        Told::default()
+    } else {
+        invitations::reply(&object.data, &wanted.status.to_ascii_uppercase())
+    };
+    answered(object, told)
 }

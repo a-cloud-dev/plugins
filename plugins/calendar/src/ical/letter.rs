@@ -1,0 +1,314 @@
+use acloud::Timestamp;
+
+use super::address::{key_of, plain};
+use super::feed::calendar_node;
+use super::finish::finish;
+use super::incoming::origin_sequence;
+use super::read::{RICH_PROP, events, exdate_keys, fields, key_of as date_key, start_of};
+use super::time::{When, local_of};
+use super::tree::{Item, Node, Prop};
+use super::{clock, scope};
+
+const SCHEDULED_HERE: &str = "1.2";
+const TOLD: [&str; 18] = [
+    "UID",
+    "SEQUENCE",
+    "SUMMARY",
+    "DESCRIPTION",
+    RICH_PROP,
+    "LOCATION",
+    "GEO",
+    "URL",
+    "DTSTART",
+    "DTEND",
+    "DURATION",
+    "RRULE",
+    "RDATE",
+    "EXDATE",
+    "RECURRENCE-ID",
+    "STATUS",
+    "CLASS",
+    "ATTENDEE",
+];
+const NO_NEWS: [&str; 2] = ["SEQUENCE", "ATTENDEE"];
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Method {
+    Request,
+    Cancel,
+    Reply,
+}
+
+impl Method {
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Request => "REQUEST",
+            Self::Cancel => "CANCEL",
+            Self::Reply => "REPLY",
+        }
+    }
+}
+
+pub struct Letter {
+    pub method: Method,
+    pub is_new: bool,
+    pub to: Vec<String>,
+    events: Vec<Node>,
+}
+
+pub struct Summary {
+    pub title: String,
+    pub time: String,
+    pub place: String,
+    pub text: String,
+    pub guests: Vec<String>,
+    pub repeats: bool,
+}
+
+fn is_mailed(prop: &Prop) -> bool {
+    key_of(&prop.value).is_some_and(|key| key.starts_with("mailto:"))
+        && prop.param("SCHEDULE-STATUS") != Some(SCHEDULED_HERE)
+        && prop
+            .param("SCHEDULE-AGENT")
+            .is_none_or(|agent| agent.eq_ignore_ascii_case("SERVER"))
+}
+
+fn guests(node: &Node) -> impl Iterator<Item = String> + '_ {
+    node.all("ATTENDEE")
+        .filter(|prop| is_mailed(prop))
+        .filter_map(|prop| key_of(&prop.value))
+}
+
+fn is_guest(node: &Node, guest: &str) -> bool {
+    guests(node).any(|key| key == guest)
+}
+
+fn told(node: &Node) -> Node {
+    let mut told = Node::new("VEVENT");
+    let shown = |prop: &&Prop| {
+        TOLD.contains(&prop.name.as_str()) && (prop.name != "ATTENDEE" || is_mailed(prop))
+    };
+    for prop in node.props().filter(shown) {
+        told.push(
+            prop.clone()
+                .without_param("SCHEDULE-STATUS")
+                .without_param("SCHEDULE-AGENT")
+                .without_param("X-ACLOUD-NOT-NOTIFIED"),
+        );
+    }
+    told
+}
+
+fn left_out(head: &mut Node, other: &Node) {
+    let zone = start_of(head).ok().and_then(|start| start.zone_name());
+    let when = other
+        .get("RECURRENCE-ID")
+        .and_then(|prop| When::parse(prop).ok());
+    if let Some(when) = when
+        && !exdate_keys(head, zone.as_deref()).contains(&date_key(&when, zone.as_deref()))
+    {
+        head.push(when.prop("EXDATE"));
+    }
+}
+
+fn seen_by(root: &Node, guest: &str) -> Vec<Node> {
+    let (with, without): (Vec<&Node>, Vec<&Node>) =
+        events(root).partition(|node| is_guest(node, guest));
+    let mut seen: Vec<Node> = with.into_iter().map(told).collect();
+    if let Some(head) = seen
+        .iter_mut()
+        .find(|node| node.get("RECURRENCE-ID").is_none())
+    {
+        for other in without {
+            left_out(head, other);
+        }
+    }
+    seen
+}
+
+fn all_guests(root: Option<&Node>) -> Vec<String> {
+    let mut found: Vec<String> = Vec::new();
+    for guest in root.into_iter().flat_map(events).flat_map(guests) {
+        if !found.contains(&guest) {
+            found.push(guest);
+        }
+    }
+    found
+}
+
+fn news(events: &[Node]) -> String {
+    let without = events.iter().map(|node| {
+        let mut node = node.clone();
+        node.retain_props(|prop| !NO_NEWS.contains(&prop.name.as_str()));
+        node.render()
+    });
+    without.collect()
+}
+
+fn letter_to(guest: &str, before: Option<&Node>, after: Option<&Node>) -> Option<Letter> {
+    let seen = |root: Option<&Node>| root.map_or_else(Vec::new, |root| seen_by(root, guest));
+    let (old, new) = (seen(before), seen(after));
+    let (method, events) = match (old.is_empty(), new.is_empty()) {
+        (true, true) => return None,
+        (false, true) => (Method::Cancel, old.clone()),
+        (_, false) if news(&old) == news(&new) => return None,
+        (_, false) => (Method::Request, new),
+    };
+    Some(Letter {
+        method,
+        is_new: old.is_empty(),
+        to: vec![guest.to_owned()],
+        events,
+    })
+}
+
+pub fn letters(before: Option<&Node>, after: Option<&Node>) -> Vec<Letter> {
+    let mut everyone = all_guests(after);
+    everyone.extend(all_guests(before));
+    everyone.sort_unstable();
+    everyone.dedup();
+    let mut all: Vec<Letter> = Vec::new();
+    let found = everyone
+        .iter()
+        .filter_map(|guest| letter_to(guest, before, after));
+    for mut letter in found {
+        let same = all.iter_mut().find(|other| {
+            (other.method, other.is_new) == (letter.method, letter.is_new)
+                && other.events == letter.events
+        });
+        match same {
+            Some(other) => other.to.append(&mut letter.to),
+            None => all.push(letter),
+        }
+    }
+    all
+}
+
+pub fn reply(root: &Node, mine: &[String], from: &str, status: &str) -> Letter {
+    let answered = |node: &Node| {
+        let own = node
+            .all("ATTENDEE")
+            .find(|prop| key_of(&prop.value).is_some_and(|key| mine.contains(&key)))?;
+        let mut own = own.clone().with_param("PARTSTAT", status);
+        own = own.without_param("EMAIL");
+        own.value = format!("mailto:{from}");
+        let mut answer = told(node);
+        if let Some(sequence) = origin_sequence(node) {
+            answer.replace(Prop::new("SEQUENCE", &[], &sequence.to_string()));
+        }
+        answer.remove("ATTENDEE");
+        answer.push(own.without_param("RSVP").without_param("SCHEDULE-STATUS"));
+        answer.push(
+            node.get("ORGANIZER")?
+                .clone()
+                .without_param("SCHEDULE-STATUS"),
+        );
+        Some(answer)
+    };
+    let events: Vec<Node> = events(root).filter_map(answered).collect();
+    let to = events
+        .iter()
+        .find_map(|event| event.get("ORGANIZER"))
+        .and_then(|prop| key_of(&prop.value))
+        .filter(|key| key.starts_with("mailto:"));
+    Letter {
+        method: Method::Reply,
+        is_new: false,
+        to: to.into_iter().collect(),
+        events,
+    }
+}
+
+fn span_text(node: &Node) -> String {
+    let Ok(start) = start_of(node) else {
+        return String::new();
+    };
+    let seconds = super::read::duration_seconds(node, &start);
+    let from = start.local();
+    if start.is_date() {
+        let last = from + chrono::Duration::seconds((seconds - 86_400).max(0));
+        let (first, last) = (from.format("%Y-%m-%d"), last.format("%Y-%m-%d"));
+        return if from.date().to_string() == last.to_string() {
+            first.to_string()
+        } else {
+            format!("{first} – {last}")
+        };
+    }
+    let zone = start.zone_name();
+    let to = match zone.as_deref() {
+        Some(name) => local_of(Some(name), start.instant() + seconds),
+        None => from + chrono::Duration::seconds(seconds),
+    };
+    let end = if to.date() == from.date() {
+        to.format("%H:%M")
+    } else {
+        to.format("%Y-%m-%d %H:%M")
+    };
+    let zone = zone.map_or_else(String::new, |name| format!(" ({name})"));
+    format!("{} – {end}{zone}", from.format("%Y-%m-%d %H:%M"))
+}
+
+impl Letter {
+    pub fn addresses(&self) -> Vec<String> {
+        self.to.iter().map(|key| plain(key)).collect()
+    }
+
+    pub fn summary(&self) -> Option<Summary> {
+        let first = self.events.first()?;
+        let fields = fields(first).ok()?;
+        let named = |person: &super::model::Participant| match person.name.as_str() {
+            "" => person.email.clone(),
+            name => name.to_owned(),
+        };
+        Some(Summary {
+            title: fields.title,
+            time: span_text(first),
+            place: fields.location,
+            text: fields.description,
+            guests: fields.participants.values().map(named).collect(),
+            repeats: scope::is_recurring(first),
+        })
+    }
+
+    fn event(&self, node: &Node, from: (&str, &str), now: Timestamp) -> Node {
+        let mut event = node.clone();
+        scope::stamp(&mut event, clock(now));
+        if self.method == Method::Reply {
+            return event;
+        }
+        event.remove("ORGANIZER");
+        event.push(
+            Prop::new("ORGANIZER", &[], &format!("mailto:{}", from.1))
+                .with_param("CN", &super::write::quote(from.0)),
+        );
+        if self.method == Method::Request {
+            event.map_props(|prop| {
+                let is_open = prop
+                    .param("PARTSTAT")
+                    .is_none_or(|said| said == "NEEDS-ACTION");
+                (prop.name == "ATTENDEE" && is_open)
+                    .then(|| prop.clone().with_param("RSVP", "TRUE"))
+            });
+        }
+        if self.method == Method::Cancel {
+            event.retain_props(|prop| {
+                prop.name != "ATTENDEE"
+                    || key_of(&prop.value).is_some_and(|key| self.to.contains(&key))
+            });
+            event.replace(Prop::new("STATUS", &[], "CANCELLED"));
+            let next = scope::sequence(node) + 1;
+            event.replace(Prop::new("SEQUENCE", &[], &next.to_string()));
+        }
+        event
+    }
+
+    pub fn file(&self, from: (&str, &str), now: Timestamp) -> String {
+        let mut root = calendar_node();
+        root.push(Prop::new("CALSCALE", &[], "GREGORIAN"));
+        root.push(Prop::new("METHOD", &[], self.method.name()));
+        let events = self.events.iter();
+        root.items
+            .extend(events.map(|node| Item::Node(self.event(node, from, now))));
+        finish(root)
+    }
+}

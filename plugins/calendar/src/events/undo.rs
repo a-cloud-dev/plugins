@@ -1,7 +1,8 @@
 use acloud::prelude::*;
 
-use super::commit::{Write, commit, unless_stale};
+use super::commit::{Write, commit_after, unless_stale};
 use super::{Changes, found};
+use crate::ical;
 use crate::provider::Stored;
 use crate::tables::{NewUndo, Undo};
 
@@ -29,11 +30,12 @@ pub struct Step {
     pub after: Option<Held>,
 }
 
-pub fn record(steps: Vec<Step>) -> Result<String> {
+pub fn record(steps: Vec<Step>) -> Result<Id> {
     let person = me()?.id;
     let made = Undo::insert(NewUndo {
         person: person.clone(),
         steps: Json(steps),
+        mails: Json(Vec::new()),
     })?;
     acloud::db::statement(
         r#"DELETE FROM "undo" WHERE "person" = $1 AND "id" NOT IN
@@ -42,7 +44,15 @@ pub fn record(steps: Vec<Step>) -> Result<String> {
     .bind(person)
     .bind(REMEMBERED)
     .execute()?;
-    Ok(made.id.to_string())
+    Ok(made.id)
+}
+
+pub fn remember(id: Id, mails: Vec<String>) -> Result<()> {
+    acloud::db::statement(r#"UPDATE "undo" SET "mails" = $2 WHERE "id" = $1"#)
+        .bind(id)
+        .bind(Json(mails))
+        .execute()
+        .map(drop)
 }
 
 fn unchanged(step: &Step) -> Result<Option<Stored>> {
@@ -57,26 +67,25 @@ fn unchanged(step: &Step) -> Result<Option<Stored>> {
 }
 
 fn backwards(step: Step) -> Result<Option<Write>> {
-    Ok(match (step.before.as_ref(), unchanged(&step)?) {
-        (None, None) => None,
-        (None, Some(object)) => Some(Write::Remove { object }),
-        (Some(kept), None) => Some(Write::Add {
-            calendar: kept.calendar.clone(),
-            uid: step.uid.clone(),
-            data: kept.data.clone(),
-        }),
-        (Some(kept), Some(object)) if object.key.calendar == kept.calendar => {
-            Some(Write::Replace {
-                object,
-                data: kept.data.clone(),
-            })
-        }
-        (Some(kept), Some(object)) => Some(Write::Relocate {
+    let current = unchanged(&step)?;
+    let Some(kept) = step.before else {
+        return Ok(current.map(|object| Write::Remove { object }));
+    };
+    let last = current.as_ref().map(|object| object.data.as_str());
+    let data = ical::renewed(&kept.data, last)?;
+    Ok(Some(match current {
+        None => Write::Add {
+            calendar: kept.calendar,
+            uid: step.uid,
+            data,
+        },
+        Some(object) if object.key.calendar == kept.calendar => Write::Replace { object, data },
+        Some(object) => Write::Relocate {
             object,
-            calendar: kept.calendar.clone(),
-            data: kept.data.clone(),
-        }),
-    })
+            calendar: kept.calendar,
+            data,
+        },
+    }))
 }
 
 fn reverse(id: Id) -> Result<Changes> {
@@ -91,7 +100,8 @@ fn reverse(id: Id) -> Result<Changes> {
         .into_iter()
         .map(backwards)
         .collect::<Result<Vec<_>>>()?;
-    commit(&writes.into_iter().flatten().collect::<Vec<_>>())
+    let writes: Vec<Write> = writes.into_iter().flatten().collect();
+    commit_after(&writes, &recorded.mails.0)
 }
 
 pub fn undo(id: Id) -> Result<Changes> {

@@ -65,14 +65,3 @@ pub struct Message {
     pub data: String,
     pub at: i64,
 }
-
-#[derive(Table)]
-#[table(unique(person, app, key))]
-pub struct Plan {
-    pub id: Id,
-    pub person: String,
-    pub app: String,
-    pub key: String,
-    #[references(Event, on_delete = cascade)]
-    pub event: Id,
-}

@@ -4,6 +4,7 @@ export type Named = { guests: readonly Guest[]; unclear: readonly string[] }
 
 export const NOBODY: Named = { guests: [], unclear: [] }
 
+export const isMailAddress = (text: string) => /^[^\s/:@]+@[^\s/:@]+$/.test(text)
 const wordsOf = (name: string) => name.toLocaleLowerCase().split(/\s+/).filter(Boolean)
 
 export function peopleCalled(name: string, people: readonly Guest[]): Guest[] {
@@ -20,7 +21,7 @@ export function peopleCalled(name: string, people: readonly Guest[]): Guest[] {
 }
 
 export function namedAmong(names: readonly string[], people: readonly Guest[]): Named {
-  const found = names.map((name) => ({ name, people: peopleCalled(name, people) }))
+  const found = names.map((name) => ({ name, people: isMailAddress(name) ? [{ id: name.toLowerCase(), name, email: name }] : peopleCalled(name, people) }))
   const guests = new Map(found.flatMap((entry) => (entry.people.length === 1 ? entry.people : [])).map((guest) => [guest.id, guest]))
   return { guests: [...guests.values()], unclear: found.filter((entry) => entry.people.length > 1).map((entry) => entry.name) }
 }

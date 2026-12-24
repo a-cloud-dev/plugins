@@ -17,11 +17,9 @@ pub struct Written {
 }
 
 fn earlier(access: &Access, name: &str) -> Outcome<Option<String>> {
-    match store::one(access, name) {
-        Ok(object) => Ok(Some(object.data)),
-        Err(store::Fault::NotFound) => Ok(None),
-        Err(fault) => Err(fault),
-    }
+    access.require_write()?;
+    let found = store::to_change(access, name)?;
+    Ok(found.map(|object| object.data))
 }
 
 pub fn put(access: &Access, name: &str, data: &str, condition: &Condition) -> Outcome<Written> {

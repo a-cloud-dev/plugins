@@ -23,6 +23,11 @@ test('a word after the name does not hide the person, and part of a name finds n
   expect(peopleCalled('Be', [BEN])).toEqual([])
 })
 
+test('a mail address invites whoever it belongs to', () => {
+  const cara = 'Cara@outside.example'
+  expect(namedAmong([cara, 'Mia'], [MIA]).guests).toEqual([{ id: cara.toLowerCase(), name: cara, email: cara }, MIA])
+})
+
 test('the same person written twice comes once', () => {
   expect(namedAmong(['Ben', 'Ben Sample'], [BEN]).guests).toEqual([BEN])
 })

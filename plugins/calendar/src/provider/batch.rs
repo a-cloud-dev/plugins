@@ -79,7 +79,7 @@ impl Batch {
         })
     }
 
-    pub fn move_to(self, object: &Stored, calendar: &str) -> Self {
+    pub(super) fn move_to(self, object: &Stored, calendar: &str) -> Self {
         self.with(Step::Move {
             key: object.key.clone(),
             etag: object.etag.clone(),
@@ -87,7 +87,11 @@ impl Batch {
         })
     }
 
-    pub fn apply(self) -> Result<Vec<String>> {
+    pub fn apply(self) -> Result<()> {
+        self.apply_and_tell().map(drop)
+    }
+
+    pub(super) fn apply_and_tell(self) -> Result<Vec<String>> {
         if self.steps.len() > AT_ONCE {
             return Err(Error::new(ErrorKind::Limit, "at most 200 changes at once"));
         }

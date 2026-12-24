@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import type { EditorDraft, Guest } from '../state/editorDraft'
+import { isMailAddress } from '../state/named'
 import { useEnv } from '../state/env'
 import { guestTime, slotOf, type GuestTime } from '../state/guestTimes'
 import { findParties, loadBusy } from './people'
@@ -13,6 +14,7 @@ const NOTHING: GuestTimes = new Map()
 const isSame = (one: string, other: string) => one.toLowerCase() === other.toLowerCase()
 
 async function personOf({ name, email }: Guest): Promise<string | null> {
+  if (isMailAddress(email)) return null
   return (await findParties(name)).find((party) => party.kind === 'user' && isSame(party.address, email))?.id ?? null
 }
 
@@ -36,7 +38,7 @@ export function useGuestTimes(draft: EditorDraft, base: EditorDraft | null): Gue
     return new Map(guests.flatMap((guest, index): Array<[string, GuestTime]> => {
       const id = ids[index]
       const isInvited = base?.guests.some(({ email }) => isSame(email, guest.email)) ?? false
-      const time = id ? guestTime(busy.get(id), at, isInvited ? own : null) : null
+      const time = isMailAddress(guest.email) ? null : id ? guestTime(busy.get(id), at, isInvited ? own : null) : null
       return time ? [[guest.email, time]] : []
     }))
   }

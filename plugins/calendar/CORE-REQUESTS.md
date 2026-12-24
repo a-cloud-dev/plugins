@@ -2,7 +2,7 @@
 
 Each entry says what is missing, why, and what it could look like. Until an entry arrives, Calendar does without it; nothing here is built around the platform. Checked with SDK ee75d9e and a.cloud 73fdd82f, by reading the source unless a line says otherwise.
 
-Calendars and scheduling will leave the core and become a provider of their own. Calendar calls them only in `src/provider`, so nothing else has to change then; the entries under Data are for that provider, not for the platform.
+Calendars and scheduling live in this app since they left the core. What the storage still needs from the platform stands at the end of [MOVE.md](MOVE.md).
 
 ## First of all
 
@@ -30,6 +30,27 @@ The page draws its grid in a `Surface`, from the same code as the host's own gri
 | A notice of a plugin in the language of its reader | `text_of` in `crates/core/src/capabilities/notices.rs` always takes `en`; seen in a German account: "Soon: Dentist" between German notices. The German text is in `plugin.toml`. Every app with notices has this. | keep the kind and the arguments, choose the text when the feed is read |
 | `/` inside a surface leads into the search | The guide says `/` leads into the field, but a surface passes on only `mod` keys. In the calendar the keyboard is nearly always in the surface, so `/` does nothing there and only `Ctrl` `K` works. | pass on `/` like the `mod` keys while nobody types, or `surface.search()` |
 | A new notice shows itself on an open page | A reminder only puts a dot on the bell, up to a minute late, and up to ten minutes late in a tab in the background. Every app has this gap. | `features/shell/Overlays.tsx` already asks for `notifications` every minute. It remembers the ids it has seen, takes the first answer as known, and calls `notify` of `ui/hooks/snackbar.ts` with the text, "Open" and the id of the notice for each new unread one. Apps a person has silenced are not in the answer. `showNotification` of `ui/hooks/browserNotifications.ts` exists and is used nowhere: it can do the same for a tab in the background, once the person has allowed it, if the poll keeps running there |
+
+## Between apps
+
+| Missing | Why | Could look like |
+| --- | --- | --- |
+| Which app calls | A key of `plan` belongs to the app that calls, but a function of `#[acloud::export]` cannot learn who that is, so each app says its own name. An app that gave a false name could change the meetings of another one. Every app that keeps things for others has this. | `acloud::caller()` with the name of the plugin; the first argument of three functions then goes away |
+| A struct called `Guest` in an export | `cargo test` passes, the build for the server fails with "expected a type, found a trait": the name is taken by the generated code. | refuse it by name, as `Failure` is |
+| An event about a person | `Event` is about a table of the plugin. `DATES_CHANGED` tells the calendar, so an app has to watch each calendar instead of the person. | with the storage in this app: publish it for everybody who sees the calendar |
+| The test kit with free and busy | On the server a calendar shared as free and busy shows its events as "Busy" with `masked`; the stand-in shows none. | the same in the stand-in |
+
+## Invitations, answers, reminders and shared calendars through the general parts
+
+What Calendar needs once the core no longer does it. Read in SDK ee75d9e.
+
+| Part | There today | Missing |
+| --- | --- | --- |
+| Invitations | People of this a.cloud: a copy in the calendar of the guest can be written by the storage itself, with a notice. `mail::Draft` sends text and attachments. | Mail to guests from outside is built (`src/invitations.rs`) with an attachment `text/calendar; method=REQUEST`. Missing: a part of that kind beside the text (`multipart/alternative`), which is what other programs surely show with Yes and No; and the mail address of a person (`directory::Party` has none) |
+| Answers | People of this a.cloud: the storage writes the answer to the event of the organizer. | Answers by mail are read while the calendar is open (`src/answers.rs`). In the background nothing may read them, so an answer waits until the organizer opens the calendar |
+| Who is reached | The storage marks a guest it has told itself with `SCHEDULE-STATUS=1.2`; all other guests with a mail address get an email. | the new storage has to keep that mark; a change made on a phone sends no email, because no person's request of this app is behind it |
+| Reminders | `jobs` at a time and with a key that replaces the older run; a notice to one person | the notice in the language of its reader and on an open page within seconds, both announced; for a series only the next reminder should wait, the job then sets the one after it |
+| Shared calendars | `sharing::Resource` with people, groups and everyone, `accessible`, `who_may` | "busy" as a right that shows only times is an action like any other, nothing is missing; `who_may` needs the caller to have a right, so a job cannot ask who sees a calendar |
 
 ## Data
 

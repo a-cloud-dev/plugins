@@ -43,7 +43,8 @@ pub fn forget_person(person: &str) -> Result<()> {
     for statement in [
         r#"DELETE FROM "calendar" WHERE "owner" = $1"#,
         r#"DELETE FROM "message" WHERE "person" = $1"#,
-        r#"DELETE FROM "plan" WHERE "person" = $1"#,
+        r#"DELETE FROM "mailbox" WHERE "person" = $1"#,
+        r#"DELETE FROM "undo" WHERE "person" = $1"#,
     ] {
         db::statement(statement).bind(person.to_owned()).execute()?;
     }

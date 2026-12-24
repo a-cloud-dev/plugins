@@ -134,7 +134,9 @@ fn reply(letter: &Letter, from: &str, said: &str) -> Outcome<Option<Calendar>> {
     };
     let mut root = read(&object.data)?;
     let people = People::named_in(&[Some(&root)])?;
-    if !boss(&root).is_some_and(|key| people.is(&letter.to, &key)) {
+    let organizer = boss(&root);
+    let organizer = organizer.and_then(|key| people.find(&key));
+    if organizer.is_none_or(|party| party.id != letter.to) {
         return Err(FOREIGN);
     }
     if !answer(&mut root, &people, from, said) {

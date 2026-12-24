@@ -130,6 +130,28 @@ pub fn get(keys: &[Key]) -> Result<Vec<Stored>> {
     Ok(found)
 }
 
+pub fn one(key: Key) -> Result<Option<Stored>> {
+    Ok(get(&[key])?.into_iter().next())
+}
+
+pub fn relocate(object: &Stored, calendar: &str) -> Result<()> {
+    let held = calendars()?;
+    let owner_of = |id: &str| {
+        held.iter()
+            .find(|found| found.id == id)
+            .map(|one| &one.owner)
+    };
+    let batch = if owner_of(&object.key.calendar) == owner_of(calendar) {
+        Batch::new().move_to(object, calendar)
+    } else {
+        Batch::new()
+            .quietly()
+            .remove(object)
+            .add(calendar, &object.key.uid, object.data.clone())
+    };
+    batch.apply()
+}
+
 pub fn events_of(calendar: &str) -> Result<Vec<Stored>> {
     let access = store::by_id(calendar)?;
     let mut heads = store::all(&access)?;
@@ -222,7 +244,7 @@ pub fn respond(key: &Key, reply: Reply) -> Result<Vec<String>> {
     if !schedule::answer(&mut root, &people, &access.calendar.owner, reply.word()) {
         return Err(Error::invalid("you are not invited"));
     }
-    Batch::new().replace(held, root.render()).apply()
+    Batch::new().replace(held, root.render()).apply_and_tell()
 }
 
 pub fn my_addresses() -> Result<Vec<String>> {
