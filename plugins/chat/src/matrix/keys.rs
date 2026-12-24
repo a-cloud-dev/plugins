@@ -3,7 +3,7 @@ use std::collections::BTreeMap;
 use acloud::serde_json::{Map, Value, json};
 
 use super::house::{House, OneTime, Posted, Ring, Session, Signature};
-use super::marks::Marks;
+use super::marks::{Marks, remembered};
 use super::names;
 use super::wire::{Answered, Ask, Refusal, Reply, text};
 
@@ -137,9 +137,8 @@ pub fn claim(house: &dyn House, ask: &Ask) -> Answered<Value> {
 pub fn changes(house: &dyn House, ask: &Ask) -> Answered<Value> {
     let asked = ask.asked();
     let from = asked.get("from").ok_or_else(|| Refusal::absent("from"))?;
-    let known = house.recall(from)?;
-    let before =
-        Marks::from_value(&known.ok_or_else(|| Refusal::invalid("Unknown sync position"))?);
+    let known: Option<Marks> = remembered(house, "", from)?;
+    let before = known.ok_or_else(|| Refusal::invalid("Unknown sync position"))?;
     Ok(moved(&before.people, &house.near()?, &house.server()))
 }
 
@@ -265,41 +264,30 @@ pub fn post(house: &dyn House, kind: &str, ask: &Ask) -> Answered<Value> {
     Ok(json!({}))
 }
 
-pub struct Private {
-    pub post: Vec<Value>,
+pub struct Locks {
     pub lists: Value,
     pub spare: Vec<String>,
-    pub is_quiet: bool,
 }
 
-pub fn private(house: &dyn House, since: Option<&Marks>, marks: &mut Marks) -> Answered<Private> {
-    if let Some(before) = since.filter(|before| before.post > 0) {
-        house.taken(before.post)?;
-    }
-    let server = house.server();
-    let waiting = house.waiting()?;
-    marks.post = waiting
-        .last()
-        .map(|one| one.number)
-        .or(since.map(|before| before.post))
-        .unwrap_or_default();
+pub fn locks(house: &dyn House, since: Option<&Marks>, marks: &mut Marks) -> Answered<Locks> {
     marks.people = house.near()?;
     let (counts, spare) = house.key_counts()?;
     marks.keys = counts;
     let lists = since.map_or_else(
         || json!({ "changed": [], "left": [] }),
-        |before| moved(&before.people, &marks.people, &server),
+        |before| moved(&before.people, &marks.people, &house.server()),
     );
-    let is_same =
-        since.is_some_and(|before| before.people == marks.people && before.keys == marks.keys);
-    let post: Vec<Value> = waiting
-        .into_iter()
-        .map(|one| json!({ "type": one.kind, "sender": names::user(&one.sender, &server), "content": one.content }))
-        .collect();
-    Ok(Private {
-        is_quiet: is_same && post.is_empty(),
-        post,
-        lists,
-        spare,
-    })
+    Ok(Locks { lists, spare })
+}
+
+pub fn mail(house: &dyn House, taken: i64) -> Answered<(Vec<Value>, i64)> {
+    if taken > 0 {
+        house.taken(taken)?;
+    }
+    let (server, waiting) = (house.server(), house.waiting()?);
+    let last = waiting.last().map_or(taken, |one| one.number);
+    let told = waiting.into_iter().map(|one| {
+        json!({ "type": one.kind, "sender": names::user(&one.sender, &server), "content": one.content })
+    });
+    Ok((told.collect(), last))
 }

@@ -113,6 +113,7 @@ pub fn summary(id: &str, hall: &Hall, me: &str) -> Option<Room> {
         made_at: hall.made_at,
         standing: seat.standing?,
         last,
+        heard: hall.said.last().map_or(hall.made_at, |said| said.at),
         read: hall.seats.values().map(|seat| seat.read).sum(),
         unread: count(hall.said.iter().filter(unread).count()),
         mentions: count(
@@ -274,13 +275,13 @@ impl Keeping for Desk<'_> {
         Ok((last, fresh))
     }
 
-    fn recall(&self, mark: &str) -> Answered<Option<Value>> {
+    fn recall(&self, _lane: &str, mark: &str) -> Answered<Option<Value>> {
         let number = mark.strip_prefix('n').and_then(|text| text.parse().ok());
         let city = self.city.borrow();
         Ok(number.and_then(|number: usize| city.notes.get(number).cloned()))
     }
 
-    fn note(&self, marks: &Value) -> Answered<String> {
+    fn note(&self, _lane: &str, marks: &Value) -> Answered<String> {
         let notes = &mut self.city.borrow_mut().notes;
         notes.push(marks.clone());
         Ok(format!("n{}", notes.len() - 1))

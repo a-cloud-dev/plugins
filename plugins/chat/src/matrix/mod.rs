@@ -7,6 +7,7 @@ mod names;
 mod rooms;
 mod rules;
 mod saying;
+mod short;
 mod sync;
 mod vault;
 pub mod wire;
@@ -52,6 +53,9 @@ fn routed(house: &dyn House, ask: &Ask, parts: &[&str]) -> Answered {
         ["_matrix", "client", "v1", "rooms", room, rest @ ..] => {
             let server = house.server();
             read(house, names::room_of(room, &server)?, rest, ask)
+        }
+        ["_matrix", "client", "unstable", short::NAME, "sync"] if ask.method == "POST" => {
+            short::sync(house, &me, ask)
         }
         ["_matrix", "client", version, rest @ ..] if CLIENT.contains(version) => {
             client(house, &me, rest, ask)

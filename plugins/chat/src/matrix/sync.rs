@@ -6,18 +6,18 @@ use super::account;
 use super::events::{self, Place};
 use super::house::{House, Kept, Member, Receipt, Room, Said, Session, Span, Standing};
 use super::keys;
-use super::marks::{Marks, Seen, boundary, is_changed, marked};
+use super::marks::{Marks, Seen, boundary, is_changed, marked, noted, remembered, unknown};
 use super::names;
 use super::wire::{Answered, Ask, Refusal, Reply};
 
 const USUAL: u32 = 20;
-const MOST: u32 = 100;
-const LONGEST_WAIT_MS: u64 = 30_000;
-const HEROES: usize = 5;
+pub const MOST: u32 = 100;
+pub const LONGEST_WAIT_MS: u64 = 30_000;
+pub const HEROES: usize = 5;
 
-struct Filter {
-    limit: u32,
-    lazy: bool,
+pub struct Filter {
+    pub limit: u32,
+    pub lazy: bool,
 }
 
 impl Filter {
@@ -40,16 +40,16 @@ impl Filter {
     }
 }
 
-struct Round<'a> {
-    house: &'a dyn House,
-    server: &'a str,
-    me: &'a Session,
-    filter: Filter,
+pub struct Round<'a> {
+    pub house: &'a dyn House,
+    pub server: &'a str,
+    pub me: &'a Session,
+    pub filter: Filter,
 }
 
-struct Slice {
-    said: Vec<Said>,
-    limited: bool,
+pub struct Slice {
+    pub said: Vec<Said>,
+    pub limited: bool,
 }
 
 pub fn receipts(server: &str, found: &[Receipt]) -> Value {
@@ -65,7 +65,7 @@ pub fn receipts(server: &str, found: &[Receipt]) -> Value {
 }
 
 impl Round<'_> {
-    fn slice(&self, room: &Room, seen: Option<&Seen>) -> Answered<Slice> {
+    pub fn slice(&self, room: &Room, seen: Option<&Seen>) -> Answered<Slice> {
         let limit = self.filter.limit;
         if let Some(seen) = seen {
             if room.last <= seen.last {
@@ -197,7 +197,7 @@ impl Round<'_> {
         Ok(told)
     }
 
-    fn invited(&self, room: &Room) -> Answered<Value> {
+    pub fn invited(&self, room: &Room) -> Answered<Value> {
         let members = self.house.members(&room.id)?;
         let place = Place {
             server: self.server,
@@ -221,17 +221,19 @@ impl Round<'_> {
         Ok(json!({ "invite_state": { "events": bare } }))
     }
 
+    pub fn parting(&self, room: &str) -> Answered<Option<Value>> {
+        let gone = Room::left(room);
+        let place = Place {
+            server: self.server,
+            room: &gone,
+            members: &[],
+        };
+        let said = self.house.parting(room)?;
+        Ok(said.map(|said| events::event(&place, &said)))
+    }
+
     fn left(&self, room: &str) -> Answered<Value> {
-        let mut told = Vec::new();
-        if let Some(said) = self.house.parting(room)? {
-            let gone = Room::left(room);
-            let place = Place {
-                server: self.server,
-                room: &gone,
-                members: &[],
-            };
-            told.push(events::event(&place, &said));
-        }
+        let told: Vec<Value> = self.parting(room)?.into_iter().collect();
         Ok(
             json!({ "timeline": { "events": told, "limited": false }, "state": { "events": [] }, "account_data": { "events": [] } }),
         )
@@ -250,6 +252,7 @@ impl Room {
             made_at: 0,
             standing: Standing::Invited,
             last: 0,
+            heard: 0,
             read: 0,
             unread: 0,
             mentions: 0,
@@ -295,7 +298,7 @@ fn is_bare(value: &Value) -> bool {
         .all(|part| value[part].as_object().is_none_or(Map::is_empty))
 }
 
-fn sorted(found: Vec<Kept>) -> (BTreeMap<String, Vec<Value>>, Vec<Value>) {
+pub fn sorted(found: Vec<Kept>) -> (BTreeMap<String, Vec<Value>>, Vec<Value>) {
     let mut of_rooms: BTreeMap<String, Vec<Value>> = BTreeMap::new();
     let mut general = Vec::new();
     for one in found {
@@ -314,12 +317,8 @@ fn sorted(found: Vec<Kept>) -> (BTreeMap<String, Vec<Value>>, Vec<Value>) {
 pub fn sync(house: &dyn House, me: &Session, ask: &Ask) -> Answered {
     let asked = ask.asked();
     let token = asked.get("since");
-    let since = match token {
-        Some(token) => {
-            let known = house.recall(token)?;
-            let unknown = || Refusal::new(400, "M_UNKNOWN_POS", "Unknown sync position");
-            Some(Marks::from_value(&known.ok_or_else(unknown)?))
-        }
+    let since: Option<Marks> = match token {
+        Some(token) => Some(remembered(house, "", token)?.ok_or_else(unknown)?),
         None => None,
     };
     let is_full = asked.get("full_state").is_some_and(|text| text == "true");
@@ -335,28 +334,36 @@ pub fn sync(house: &dyn House, me: &Session, ask: &Ask) -> Answered {
     let (revision, found) = house.kept_since(base.map_or(0, |marks| marks.kept))?;
     let (mut kept, mut general) = sorted(found);
     let mut marks = marked(&rooms, revision);
-    let private = keys::private(house, since.as_ref(), &mut marks)?;
+    let locks = keys::locks(house, since.as_ref(), &mut marks)?;
+    let taken = since.as_ref().map_or(0, |before| before.post);
+    let (post, last) = keys::mail(house, taken)?;
+    marks.post = last;
     let told = told(&round, &rooms, base, &mut kept)?;
     let is_quiet;
     if base.is_none_or(|before| before.levels() != marks.levels()) {
         is_quiet = false;
         general.extend(account::shown(&rooms, house, &server)?);
     } else {
-        is_quiet = is_bare(&told) && general.is_empty() && private.is_quiet;
+        is_quiet = is_bare(&told)
+            && general.is_empty()
+            && post.is_empty()
+            && since
+                .as_ref()
+                .is_some_and(|before| before.has_same_keys(&marks));
     }
     let next = match token {
         Some(token) if since.as_ref() == Some(&marks) => token.clone(),
-        _ => house.note(&marks.to_value())?,
+        _ => noted(house, "", &marks)?,
     };
     let mut reply = Reply::from(json!({
         "next_batch": next,
         "rooms": told,
         "account_data": { "events": general },
         "presence": { "events": [] },
-        "to_device": { "events": private.post },
-        "device_lists": private.lists,
+        "to_device": { "events": post },
+        "device_lists": locks.lists,
         "device_one_time_keys_count": marks.keys,
-        "device_unused_fallback_key_types": private.spare,
+        "device_unused_fallback_key_types": locks.spare,
     }));
     let wait = asked.get("timeout").and_then(|text| text.parse().ok());
     reply.wait = wait

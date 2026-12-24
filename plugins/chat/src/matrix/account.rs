@@ -14,7 +14,7 @@ const FOUND: u32 = 50;
 pub fn versions() -> Value {
     json!({
         "versions": ["r0.6.1", "v1.1", "v1.2", "v1.3", "v1.4", "v1.5", "v1.6"],
-        "unstable_features": {},
+        "unstable_features": { (super::short::NAME): true },
     })
 }
 

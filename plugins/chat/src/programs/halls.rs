@@ -28,6 +28,7 @@ fn shown(hall: Hall) -> Room {
         made_at: hall.made_at,
         standing: standing(&hall.state),
         last: hall.last,
+        heard: hall.heard,
         read: hall.read,
         unread: hall.unread.max(hall.mentions),
         mentions: hall.mentions,

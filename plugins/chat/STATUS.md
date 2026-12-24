@@ -1,4 +1,4 @@
-**leaves the core: step 3 stands, with our own tables behind it** (rooms, sync, threads, files, read marks, encrypted rooms, keys, backup; matrix-nio and matrix-js-sdk walk through it against PostgreSQL). Step 2 stands for rooms, messages and calls. Step 4 waits for **CR 37**.
+**leaves the core: step 3 stands, with our own tables behind it** (rooms, both kinds of sync, threads, files, read marks, encrypted rooms, keys, backup; matrix-nio and matrix-js-sdk walk through it against PostgreSQL). Step 2 stands for rooms, messages and calls. Step 4 waits for **CR 37**.
 
 # Status of chat
 
@@ -6,7 +6,7 @@
 Measured on the release server: a room with 100,000 messages opens in 75 ms, sending takes 60 ms, a search 130 ms. Others see a message after 360 ms; 200 of them are the fixed gathering of the server, **CR 32**.
 Calls between two and in groups: the app decides who may enter, signs the pass for the media server, silences, removes and ends. Picture and sound wait for CR 15.
 
-**Next:** the short sync of new programs and notices to phones. Then `#[acloud::serve]`, then the score card.
+**Next:** notices to phones (pushers). Then `#[acloud::serve]`, then the score card.
 
 **Waits for:** **CR 37 before step 4** (sign-in, waiting answers and `_matrix` at served paths), CR 32 (delivery under 100 ms), CR 15 (camera, microphone and an entered server in a surface). Without a calendar app our page "Calendar" answers 403 until CR 30 is mended.
 

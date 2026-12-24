@@ -16,6 +16,13 @@ fn later() -> Refusal {
 }
 
 impl Desk {
+    fn lane(&self, lane: &str) -> String {
+        match lane {
+            "" => self.device.clone(),
+            lane => format!("{}/{lane}", self.device),
+        }
+    }
+
     pub fn seated(&self, room: &str) -> Answered<()> {
         crate::messenger::seated(&self.caller, room)
             .map_err(|_| Refusal::forbidden("You are not in this room"))
@@ -139,16 +146,16 @@ impl Keeping for Desk {
         Ok((last, kept.collect()))
     }
 
-    fn recall(&self, mark: &str) -> Answered<Option<Value>> {
+    fn recall(&self, lane: &str, mark: &str) -> Answered<Option<Value>> {
         let number = mark.strip_prefix('n').and_then(|text| text.parse().ok());
         let Some(number) = number else {
             return Ok(None);
         };
-        keeping::recall(&self.caller.id, &self.device, number).told()
+        keeping::recall(&self.caller.id, &self.lane(lane), number).told()
     }
 
-    fn note(&self, marks: &Value) -> Answered<String> {
-        let number = keeping::note(&self.caller.id, &self.device, marks).told()?;
+    fn note(&self, lane: &str, marks: &Value) -> Answered<String> {
+        let number = keeping::note(&self.caller.id, &self.lane(lane), marks).told()?;
         Ok(format!("n{number}"))
     }
 

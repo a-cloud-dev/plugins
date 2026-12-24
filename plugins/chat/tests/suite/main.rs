@@ -26,7 +26,10 @@ mod sealed;
 #[cfg(test)]
 mod search;
 #[cfg(test)]
+mod short;
+#[cfg(test)]
 mod storage;
+#[cfg(test)]
 mod talking;
 #[cfg(test)]
 mod talks;

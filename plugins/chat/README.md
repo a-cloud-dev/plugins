@@ -47,4 +47,6 @@ python tests/matrix/programs/python.py --finish
 
 `sealed.mjs` walks through rooms with encryption: signatures, a backup of the keys, a second device that reads the old messages again. It needs our real tables.
 
+`short.mjs` walks through the short sync of new programs (`org.matrix.simplified_msc3575`): a list of rooms, opening one, typing, receipts, an encrypted room. It needs our real tables, too.
+
 To let the same programs talk to our real tables, start `cargo test --test suite programs::serve -- --ignored` in place of the recorder.

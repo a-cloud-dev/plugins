@@ -45,6 +45,7 @@ pub struct Hall {
     pub state: String,
     pub notify: String,
     pub last: i64,
+    pub heard: i64,
     pub read: i64,
     pub unread: u32,
     pub mentions: u32,
@@ -124,6 +125,7 @@ const HALLS: &str = r#"SELECT jsonb_build_object('room', t."room", 'name', t."na
     'kind', t."kind", 'sealed', t."encrypted", 'past', t."past", 'maker', t."person",
     'made_at', floor(extract(epoch FROM t."made_at") * 1000)::bigint,
     'state', m."state", 'notify', m."notify", 'last', t."last",
+    'heard', floor(extract(epoch FROM t."heard") * 1000)::bigint,
     'read', (SELECT coalesce(sum(o."read"), 0) FROM "membership" o WHERE o."room" = t."room"),
     'unread', CASE WHEN m."state" = 'join' AND m."notify" = 'everything' THEN
         (SELECT count(*) FROM (SELECT 1 FROM "said" s WHERE s."room" = t."room"

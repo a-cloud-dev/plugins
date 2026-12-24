@@ -52,6 +52,7 @@ pub struct Room {
     pub made_at: i64,
     pub standing: Standing,
     pub last: i64,
+    pub heard: i64,
     pub read: i64,
     pub unread: u32,
     pub mentions: u32,
@@ -297,8 +298,8 @@ pub trait Keeping {
     fn kept(&self, room: Option<&str>, kind: &str) -> Answered<Option<Value>>;
     fn keep(&self, room: Option<&str>, kind: &str, value: &Value) -> Answered<()>;
     fn kept_since(&self, revision: i64) -> Answered<(i64, Vec<Kept>)>;
-    fn recall(&self, mark: &str) -> Answered<Option<Value>>;
-    fn note(&self, marks: &Value) -> Answered<String>;
+    fn recall(&self, lane: &str, mark: &str) -> Answered<Option<Value>>;
+    fn note(&self, lane: &str, marks: &Value) -> Answered<String>;
     fn store(&self, name: &str, media_type: &str, body: &Carried) -> Answered<String>;
     fn file(&self, id: &str) -> Answered<(File, Carried)>;
     fn largest(&self) -> u64;
