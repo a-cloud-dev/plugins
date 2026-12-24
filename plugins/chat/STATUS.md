@@ -1,6 +1,6 @@
 # Status of chat
 
-2026-12-23, **on the pair of 24 December**: SDK caa4e90 (kit 0.76.0), a.cloud 5aec211c. Taken without a change. The speed below was measured on earlier pairs.
+2026-12-23, **on the second pair of 24 December**: SDK b8509db (kit 0.77.0), a.cloud f8849ccf. Taken without a change. The speed below was measured on earlier pairs.
 
 **Now:** what the pair brought is taken up: a call rings with the card of the kit on every page; a running call stays as a small window in the chat and in other apps; the head of the calendar is the kit's own and fits on phone and tablet; found words are set off; people look as on other pages; the areas stand on a tablet. Our list stays in the surface (reason in CORE-REQUESTS). Walked as somebody who comes from Teams (ten things, score card at the end): search now offers people and chats and has filters in words, a new message is one form, a chat of two no longer offers to leave. The list of chats stays beside search, saved and new messages. **Next:** what you find.
 
