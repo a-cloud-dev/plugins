@@ -160,9 +160,9 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Comments | equal | run "slides d"; `comments_carry_the_name_of_who_wrote_them` |
 | 2 | Export as PDF, print | equal for the PDF | run "slides a"; handouts with 1, 2, 3 (with lines), 4, 6 or 9 slides on a page and notes pages as a PDF from File, Export (pictures `handouts-*`, test `handouts and notes pages go to the device as a PDF of their own`). Until 2026-12-24 this line called handouts built, yet only the engine had them, no button. `Ctrl+P` prints whole slides only: handouts are printed from their PDF |
 | 2 | Video and sound in the show | equal | run "slides b": the video plays |
-| 2 | Spelling | **worse** | F7 or Review: every text of the slides and tables, one by one, checked by the browser, not by a dictionary of our own; `every_text_of_the_slides_is_named_and_one_word_of_it_mended`, `a presentation is checked text by text`. Speaker notes are not gone through; the marks are not proven here either |
+| 2 | Spelling | **worse** | F7 or Review: every text of the slides and tables, one by one, checked by the browser, not by a dictionary of our own; `every_text_of_the_slides_is_named_and_one_word_of_it_mended`, `a presentation is checked text by text`. Speaker notes are gone through with them and keep their look: `speaker_notes_are_named_too_and_keep_their_look_when_a_word_is_mended`, `speaker notes are checked too and mended beside the slide`. The marks are not proven here either |
 | 1 | Record a show, rehearse times | missing | |
-| 1 | Change upper and lower case without a selection | **worse** | PowerPoint takes the word at the caret |
+| 1 | Change upper and lower case without a selection | equal | the word at the caret is taken: `the_word_at_the_caret_changes_its_case_without_a_selection` |
 
 ## 3. Fidelity
 

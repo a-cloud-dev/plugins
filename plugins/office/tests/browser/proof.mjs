@@ -44,6 +44,24 @@ test('a presentation is checked text by text, a word is mended in its place', as
   await at.page.close()
 })
 
+test('speaker notes are checked too and mended beside the slide', async () => {
+  const at = await opened('pitch-de.pptx', '.stage')
+  const notes = at.frame.locator('.notes textarea')
+  await notes.fill('Erst gruessen, dann zeigen')
+  await at.tab('Überprüfen')
+  await at.press('Rechtschreibung')
+  const pane = at.frame.locator('.pane')
+  const field = pane.getByRole('textbox', { name: 'Text zum Prüfen' })
+  for (let tries = 0; tries < 60 && !(await field.inputValue()).startsWith('Erst'); tries += 1) await pane.getByRole('button', { name: 'Weiter' }).click()
+  await field.fill('Erst grüßen, dann zeigen')
+  await field.press('Tab')
+  for (let tries = 0; tries < 40 && (await notes.inputValue()) !== 'Erst grüßen, dann zeigen'; tries += 1) await at.page.waitForTimeout(50)
+  assert.equal(await notes.inputValue(), 'Erst grüßen, dann zeigen')
+  const file = await savedFrom(at)
+  assert.match(part(file, 'ppt/notesSlides/notesSlide1.xml').replace(/<[^>]+>/g, ''), /Erst grüßen, dann zeigen/)
+  await at.page.close()
+})
+
 test('Enter and closing the pane both keep what was typed', async () => {
   const at = await opened('pitch-de.pptx', '.stage')
   const { keyboard } = at.page

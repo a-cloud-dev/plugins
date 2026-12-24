@@ -44,6 +44,13 @@ impl Editor {
                     }
                 }
             });
+            let notes = held.notes.paragraphs.iter().enumerate();
+            list.extend(notes.filter_map(|(para, paragraph)| {
+                entry(
+                    paragraph,
+                    json!({ "slide": slide, "shape": null, "para": para }),
+                )
+            }));
         }
         Value::Array(list)
     }

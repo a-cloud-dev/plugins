@@ -34,3 +34,52 @@ fn every_text_of_the_slides_is_named_and_one_word_of_it_mended() -> Result<(), S
     assert!(list.iter().all(|entry| entry["text"] != "Umsatzz"));
     Ok(())
 }
+
+#[test]
+fn speaker_notes_are_named_too_and_keep_their_look_when_a_word_is_mended() -> Result<(), String> {
+    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let body = json!({ "paragraphs": [
+        { "runs": [{ "text": "Erst " }, { "text": "gruessen", "props": { "bold": true } }] },
+        { "runs": [{ "text": "Dann zeigen" }] },
+    ] });
+    editor.run("slide.notes", &json!({ "index": 1, "body": body }))?;
+    let list = texts(&mut editor)?;
+    let note = list
+        .iter()
+        .find(|entry| entry["text"] == "Erst gruessen")
+        .ok_or("the note is missing")?;
+    assert_eq!((&note["slide"], &note["shape"]), (&json!(1), &Value::Null));
+    let mut place = note.clone();
+    place["start"] = json!(5);
+    let change = json!({ "text": "gruessen", "with": "grüßen", "matchCase": true, "at": place });
+    editor.run("text.replace", &change)?;
+    let bytes = editor.save("pitch.pptx")?;
+    let mut again = Editor::open("pitch.pptx", &bytes)?;
+    assert!(
+        texts(&mut again)?
+            .iter()
+            .any(|entry| entry["text"] == "Erst grüßen")
+    );
+    again.run("slide.go", &json!({ "index": 1 }))?;
+    let notes = again.run("slide.inspect", &json!({}))?;
+    assert!(notes.to_string().contains("Dann zeigen"), "{notes}");
+    Ok(())
+}
+
+#[test]
+fn the_word_at_the_caret_changes_its_case_without_a_selection() -> Result<(), String> {
+    let mut editor = Editor::open("pitch.pptx", PITCH)?;
+    let made = editor.run("insert.textBox", &json!({ "text": "ein kleines wort" }))?;
+    let id = &made["value"]["id"];
+    for at in [4, 7] {
+        editor.run("text.edit", &json!({ "id": id, "at": [0, at] }))?;
+        editor.run("format.case", &json!({ "mode": "upper" }))?;
+        assert!(
+            texts(&mut editor)?
+                .iter()
+                .any(|entry| entry["text"] == "ein KLEINES wort")
+        );
+        editor.run("edit.undo", &json!({}))?;
+    }
+    Ok(())
+}

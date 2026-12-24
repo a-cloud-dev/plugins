@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { mended } from './mending.ts'
+import { mended, reachable } from './mending.ts'
 
 describe('what a person changed in a text', () => {
   it('names only the letters that are others', () => {
@@ -15,4 +15,11 @@ describe('what a person changed in a text', () => {
     expect(mended('😀 Hllo', '😀 Hallo')).toEqual({ start: 2, old: 'H', new: 'Ha' })
     expect(mended('\uFFFCut', '\uFFFCgut')).toEqual({ start: 1, old: 'u', new: 'gu' })
   })
+})
+
+it('a change is widened until a search from the left arrives at it', () => {
+  const widened = (text: string, start: number, old: string) => reachable(text, { start, old, new: 'x' })
+  expect(widened('ein Fluss', 7, 'ss')).toEqual({ start: 7, old: 'ss', new: 'x' })
+  expect(widened('sss', 1, 'ss')).toEqual({ start: 0, old: 'sss', new: 'sx' })
+  expect(widened('a ssss', 3, 'ss')).toEqual({ start: 2, old: 'sss', new: 'sx' })
 })
