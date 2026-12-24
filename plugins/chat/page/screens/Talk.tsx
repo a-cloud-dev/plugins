@@ -6,6 +6,7 @@ import { Details } from '../room/Details.tsx'
 import { Wishes, type Wished } from '../room/Wishes.tsx'
 import { useAct, type Act } from '../shared/act.ts'
 import { Frame, type Pressed } from '../shared/Frame.tsx'
+import { searchPath } from '../shared/finding.ts'
 import { areaOf, type Rail } from '../shared/rail.ts'
 import { pathOf, titleOf } from '../shared/rooms.ts'
 
@@ -65,10 +66,11 @@ export function Desk({ frame, area, data, notices = null, calls = null }: { fram
   if (data?.room.invited) return <Frame title={title} tabTitle={named} frame={frame} at={area} room={data.room.id} act={act}><Invited data={data} act={act} /></Frame>
   const close = () => (data ? void visit('get', pathOf(data.room.id, { at: data.at, thread: data.thread?.root, list: data.list }), undefined, { background: true }) : undefined)
   const onKey = (does: string, value?: string) => press({ does, value, count: (pressed?.count ?? 0) + 1 })
+  const here = (words: string) => (data ? act.go(searchPath(`in:"${data.room.name}" ${words}`)) : undefined)
   const barred = isNarrow && data !== null && !data.resting
   return (
-    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={data !== null && !data.resting} bare>
-      {barred ? <Bar data={data} frame={frame} act={act} onKey={onKey} /> : null}
+    <Frame title={title} tabTitle={named} frame={frame} at={place} room={data?.room.id} act={act} pressed={pressed} writing={data !== null && !data.resting} find={barred ? { placeholder: t('keys.searchHere'), value: '', onSearch: here } : undefined} bare>
+      {barred ? <Bar data={data} frame={frame} act={act} onHere={here} /> : null}
       {data ? <Asked head={data.head} act={act} /> : null}
       <Area frame={frame} area={area} data={data} notices={notices} calls={calls} act={act} onWish={wish} onKey={onKey} barred={barred} />
       {data?.panel && PANELS.has(data.panel) ? <Details data={data} me={frame.me} panel={data.panel} act={act} onClose={close} /> : null}

@@ -64,8 +64,11 @@ function Tabs() {
 }
 
 function Slim() {
+  const { data, rail } = useLink()
+  const presence = rail.groups.flatMap((group) => group.rows).find((row) => row.id === data.room)?.presence
   return (
     <header className="head-bar slim">
+      {presence === undefined ? null : <RoomFace name={data.title} kind={data.kind} presence={presence} />}
       <Tabs />
       <div className="doing"><Calling /></div>
     </header>
