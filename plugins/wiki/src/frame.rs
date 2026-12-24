@@ -98,7 +98,7 @@ pub fn spaces(access: &Access, query: &str, archived: bool) -> Result<Vec<SpaceV
     let rows: Vec<Row> = acloud::db::statement(concat!(
         space_row!("left(s.description, 200)"),
         "
-         WHERE s.id IN (SELECT value::bigint FROM jsonb_array_elements_text($2::jsonb))
+         WHERE s.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2::jsonb)))
            AND (s.archived_at IS NOT NULL) = $3
            AND (strpos(lower(s.name), $4) > 0 OR strpos(lower(s.key), $4) > 0 OR strpos(lower(s.description), $4) > 0)
          ORDER BY starred DESC, (s.kind = 'personal') DESC, lower(s.name), s.id LIMIT $5"

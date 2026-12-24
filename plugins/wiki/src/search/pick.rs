@@ -56,7 +56,7 @@ pub fn places(access: &Access, asked: &PlaceQuery) -> Result<Vec<Found>> {
              FROM wiki_page p JOIN space s ON s.id = p.space LEFT JOIN wiki_page q ON q.id = p.parent
              WHERE p.state = 'current' AND s.archived_at IS NULL AND p.published IS NOT NULL AND NOT p.is_post
                AND strpos(lower(p.title), $5) > 0
-               AND p.space IN (SELECT value::bigint FROM jsonb_array_elements_text($8))
+               AND p.space = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($8)))
                AND p.id NOT IN (SELECT id FROM down WHERE id IS NOT NULL)
                AND (p.owner = $1 OR p.space IN (SELECT id FROM my_admin) OR NOT EXISTS (
                    SELECT 1 FROM guard g WHERE g.page = p.id AND g.kind = 'edit'

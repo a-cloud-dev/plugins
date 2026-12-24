@@ -275,7 +275,7 @@ pub fn copy_all(from: Id, to: Id, cover: &str) -> Result<String> {
 
 pub fn release_if_unused(mut blobs: Vec<String>) -> Result<()> {
     let used: Vec<(String,)> = statement(
-        "SELECT DISTINCT blob FROM attachment WHERE blob IN (SELECT jsonb_array_elements_text($1))",
+        "SELECT DISTINCT blob FROM attachment WHERE blob = ANY(ARRAY(SELECT jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(blobs)))
     .rows()?;
@@ -300,7 +300,7 @@ pub fn release_of(pages: &[Id]) -> Result<()> {
         let rows: Vec<(String,)> = statement(
             "DELETE FROM attachment WHERE id IN (
                  SELECT a.id FROM attachment a
-                 WHERE a.page IN (SELECT value::bigint FROM jsonb_array_elements_text($1)) LIMIT 4000)
+                 WHERE a.page = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1))) LIMIT 4000)
              RETURNING blob",
         )
         .bind(Json(json!(pages)))

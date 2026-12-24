@@ -24,7 +24,7 @@ export function PublishNote({ busy, onPublish, onPlan, onClose }: Props) {
     <Dialog title={t('publish.note')} open onClose={onClose}>
       <Form onSubmit={send}>
         <Stack gap={4}>
-          <TextField label={t('publish.summary')} hint={t('publish.summary.help')} maxLength={250} autoFocus value={summary} onChange={setSummary} />
+          <TextField label={t('publish.summary')} hint={t('publish.summary.help')} maxLength={250} value={summary} onChange={setSummary} />
           <Switch label={t('publish.notify')} checked={notify} onChange={setNotify} />
           <Switch label={t('plan.later')} checked={later} onChange={setLater} />
           {later ? (

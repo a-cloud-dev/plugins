@@ -139,7 +139,7 @@ pub fn drawn(template: Id, doc: Value) -> Result<Value> {
 
 pub fn in_use(blobs: &[String]) -> Result<Vec<String>> {
     let rows: Vec<(String,)> = statement(
-        "SELECT DISTINCT blob FROM template_file WHERE blob IN (SELECT jsonb_array_elements_text($1))",
+        "SELECT DISTINCT blob FROM template_file WHERE blob = ANY(ARRAY(SELECT jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(blobs)))
     .rows()?;

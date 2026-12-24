@@ -152,7 +152,7 @@ fn places_of(transfer: Id, doc: &Value) -> Result<BTreeMap<i64, String>> {
     }
     let rows: Vec<(Id, String)> = statement(
         "SELECT page, place FROM transfer_item WHERE transfer = $1
-         AND page IN (SELECT value::bigint FROM jsonb_array_elements_text($2)) LIMIT 5000",
+         AND page = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($2))) LIMIT 5000",
     )
     .bind(transfer)
     .bind(Json(json!(links)))
@@ -262,7 +262,7 @@ fn pack(access: &Access, transfer: &mut Transfer) -> Result<()> {
             break;
         }
     }
-    statement("UPDATE transfer_item SET is_done = true WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))")
+    statement("UPDATE transfer_item SET is_done = true WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))")
         .bind(Json(json!(done)))
         .execute()?;
     transfer.done += i32::try_from(done.len())?;

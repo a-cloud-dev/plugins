@@ -148,7 +148,7 @@ pub fn unregister(room: Id) -> Result<()> {
 
 pub fn align(pages: &[Id]) -> Result<()> {
     let rows: Vec<(Id, Id, String)> = statement(
-        "SELECT id, page, locks FROM room WHERE page IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+        "SELECT id, page, locks FROM room WHERE page = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(pages)))
     .rows()?;

@@ -109,7 +109,7 @@ fn entries(ids: &[Id]) -> Result<Vec<Entry>> {
         "SELECT p.id, p.space, p.title, left(t.body, $2), coalesce(p.edited_at, p.created_at),
                 (SELECT jsonb_agg(g.restriction) FROM guard g WHERE g.page = p.id AND g.kind = 'view')
          FROM wiki_page p JOIN page_text t ON t.page = p.id JOIN space s ON s.id = p.space
-         WHERE p.id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+         WHERE p.id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
            AND p.state = 'current' AND s.archived_at IS NULL",
     )
     .bind(Json(json!(ids)))

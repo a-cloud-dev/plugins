@@ -24,7 +24,7 @@ macro_rules! on_page {
          AND ($5::bigint IS NULL OR p.id IN (SELECT id FROM below))
          AND p.space IN (SELECT id FROM space WHERE archived_at IS NULL AND ($6::text IS NULL OR key = $6))
          AND ($7::jsonb IS NULL OR EXISTS (
-             SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label IN (SELECT jsonb_array_elements_text($7::jsonb))))
+             SELECT 1 FROM page_label l WHERE l.page = p.id AND l.label = ANY(ARRAY(SELECT jsonb_array_elements_text($7::jsonb)))))
          AND "
     };
 }
@@ -33,7 +33,7 @@ macro_rules! wanted {
     () => {
         concat!(
             on_page!(),
-            "($8::jsonb IS NULL OR p.editor IN (SELECT jsonb_array_elements_text($8::jsonb)))
+            "($8::jsonb IS NULL OR p.editor = ANY(ARRAY(SELECT jsonb_array_elements_text($8::jsonb))))
              AND ($9::timestamptz IS NULL OR p.edited_at >= $9)
              AND ($10::bool IS NULL OR p.is_post = $10) AND "
         )

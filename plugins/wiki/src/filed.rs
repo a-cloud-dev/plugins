@@ -160,8 +160,8 @@ pub fn read_missing(after: i64) -> Result<Option<i64>> {
 
 pub fn forget(files: &[String]) -> Result<()> {
     for delete in [
-        "DELETE FROM file_words WHERE blob IN (SELECT jsonb_array_elements_text($1))",
-        "DELETE FROM file_text WHERE blob IN (SELECT jsonb_array_elements_text($1))",
+        "DELETE FROM file_words WHERE blob = ANY(ARRAY(SELECT jsonb_array_elements_text($1)))",
+        "DELETE FROM file_text WHERE blob = ANY(ARRAY(SELECT jsonb_array_elements_text($1)))",
     ] {
         statement(delete).bind(Json(json!(files))).execute()?;
     }

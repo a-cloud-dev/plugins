@@ -44,7 +44,7 @@ fn is_inside(candidate: Id, ancestor: Id) -> Result<bool> {
 fn hold(page: &WikiPage, to: Id) -> Result<()> {
     let spaces = json!([page.space, to]);
     let _held: Vec<(Id,)> = statement(
-        "SELECT id FROM space WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))
+        "SELECT id FROM space WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))
          ORDER BY id FOR UPDATE",
     )
     .bind(Json(spaces))

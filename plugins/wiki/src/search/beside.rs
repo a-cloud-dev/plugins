@@ -35,7 +35,7 @@ const COMMENTS: &str = crate::visible_with!(
      WHERE NOT EXISTS (SELECT 1 FROM jsonb_array_elements_text($10::jsonb) term
                  WHERE strpos(o.words, ' ' || term.value) = 0)
        AND o.said IS NOT NULL
-       AND ($8::jsonb IS NULL OR (o.origin IS NULL AND o.author IN (SELECT jsonb_array_elements_text($8::jsonb))))
+       AND ($8::jsonb IS NULL OR (o.origin IS NULL AND o.author = ANY(ARRAY(SELECT jsonb_array_elements_text($8::jsonb)))))
        AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
     on_page!(),
     crate::may_see!(),
@@ -59,7 +59,7 @@ const FILES: &str = crate::visible_with!(
           SELECT o.id, p.id AS page, p.title, p.emoji, s.name AS space, o.name, o.blob, o.owner, o.created_at
           FROM attachment o JOIN wiki_page p ON p.id = o.page JOIN space s ON s.id = p.space
           WHERE ($10::jsonb = '[]'::jsonb OR o.id IN (SELECT id FROM matched WHERE inside OR NOT $13))
-            AND ($8::jsonb IS NULL OR o.owner IN (SELECT jsonb_array_elements_text($8::jsonb)))
+            AND ($8::jsonb IS NULL OR o.owner = ANY(ARRAY(SELECT jsonb_array_elements_text($8::jsonb))))
             AND ($9::timestamptz IS NULL OR o.created_at >= $9) AND ",
     on_page!(),
     crate::may_see!(),

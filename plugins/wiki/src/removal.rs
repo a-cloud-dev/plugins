@@ -168,17 +168,17 @@ pub fn erase(pages: &[Id]) -> Result<()> {
     }
     attachments::release_of(pages)?;
     let restrictions: Vec<(Id,)> = statement(
-        "SELECT id FROM restriction WHERE page IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+        "SELECT id FROM restriction WHERE page = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(pages)))
     .rows()?;
     let rooms: Vec<(Id,)> = statement(
-        "SELECT id FROM room WHERE page IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+        "SELECT id FROM room WHERE page = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(pages)))
     .rows()?;
     statement(
-        "DELETE FROM wiki_page WHERE id IN (SELECT value::bigint FROM jsonb_array_elements_text($1))",
+        "DELETE FROM wiki_page WHERE id = ANY(ARRAY(SELECT value::bigint FROM jsonb_array_elements_text($1)))",
     )
     .bind(Json(json!(pages)))
     .execute()?;

@@ -12,7 +12,7 @@ export function SaveTemplate({ page, title, act, onClose }: { page: number; titl
     <Dialog title={t('template.save')} description={t('template.save.body')} open onClose={onClose}>
       <Form onSubmit={() => void save()}>
         <Stack gap={3}>
-          <TextField label={t('page.title')} required autoFocus maxLength={250} value={name} onChange={setName} />
+          <TextField label={t('page.title')} required maxLength={250} value={name} onChange={setName} />
           <TextField label={t('space.description')} maxLength={500} value={description} onChange={setDescription} />
           <Row align="end" gap={2}>
             <Button onPress={onClose}>{t('cancel')}</Button>

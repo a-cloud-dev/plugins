@@ -47,7 +47,7 @@ fn pages_of(transfer: Id, some: &[Remark]) -> Result<BTreeMap<String, Id>> {
     wanted.dedup();
     let rows: Vec<(String, Id)> = statement(
         "SELECT place, page FROM transfer_item WHERE transfer = $1 AND page IS NOT NULL
-         AND place IN (SELECT jsonb_array_elements_text($2)) LIMIT 5000",
+         AND place = ANY(ARRAY(SELECT jsonb_array_elements_text($2))) LIMIT 5000",
     )
     .bind(transfer)
     .bind(json_list(&wanted))
