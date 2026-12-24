@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 
 const BROWSER: &[u8] = include_bytes!("../../../docs/examples/report-browser.pdf");
 const OFFICE: &[u8] = include_bytes!("../../../docs/examples/report-office.pdf");
+const TIGHT: &[u8] = include_bytes!("../../../docs/examples/table-tight.pdf");
 const NOTE: &str = "ohne Gerüst, das der Verein selbst stellt";
 
 fn all(desk: &mut Desk) -> Vec<Value> {
@@ -205,5 +206,82 @@ fn a_heading_that_fills_its_column_stays_a_field_of_its_own() {
         held(&mut desk, "Betrag");
         write(&mut desk, "Arbeit neu", "Arbeit");
         held(&mut desk, "Arbeit");
+    }
+}
+
+#[test]
+fn a_cell_wraps_where_its_row_has_room() {
+    let mut desk = desk(TIGHT.to_vec());
+    let around = ["3.150 €", "Boden", "Dach", "nur prüfen"];
+    let before = around.map(|text| held(&mut desk, text));
+    let plain = held(&mut desk, "Tore");
+
+    write(&mut desk, "Tore", "Tore links und rechts");
+
+    let wrapped = held(&mut desk, "Tore links und rechts");
+    assert!(side(&wrapped, 0) + side(&wrapped, 2) < side(&before[0], 0));
+    assert!(side(&wrapped, 3) > side(&plain, 3) * 1.5);
+    assert!((side(&wrapped, 1) - side(&plain, 1)).abs() < 1.0);
+    assert_eq!(around.map(|text| held(&mut desk, text)), before);
+    write(
+        &mut desk,
+        "Tore links und rechts",
+        "Tore links und rechts am Steg",
+    );
+    let more = held(&mut desk, "Tore links und rechts am Steg");
+    assert!(side(&more, 0) + side(&more, 2) < side(&before[0], 0));
+    write(&mut desk, "Tore links und rechts am Steg", "Tore");
+    let back = held(&mut desk, "Tore");
+    assert!((side(&back, 1) - side(&plain, 1)).abs() < 1.0);
+    assert!((side(&back, 3) - side(&plain, 3)).abs() < 1.0);
+}
+
+#[test]
+fn a_cell_without_room_below_stays_in_one_row() {
+    let mut desk = desk(TIGHT.to_vec());
+    let below = held(&mut desk, "Tore");
+    let tall = side(&held(&mut desk, "Dach"), 3);
+
+    write(&mut desk, "Dach", "Dach und Rinnen decken");
+
+    assert!((side(&held(&mut desk, "Dach und Rinnen decken"), 3) - tall).abs() < 1.0);
+    assert_eq!(held(&mut desk, "Tore"), below);
+}
+
+#[test]
+fn a_number_is_never_broken_into_rows() {
+    let mut desk = desk(TIGHT.to_vec());
+    let tall = side(&held(&mut desk, "3.150 €"), 3);
+
+    write(&mut desk, "3.150 €", "1 123 456 783.150 €");
+
+    assert!((side(&held(&mut desk, "1 123 456 783.150 €"), 3) - tall).abs() < 1.0);
+}
+
+#[test]
+fn a_heading_in_the_middle_never_grows_into_its_neighbour() {
+    for file in [BROWSER, OFFICE] {
+        let mut desk = desk(file.to_vec());
+        let before = held(&mut desk, "Arbeit");
+
+        write(&mut desk, "Betrag", "Betrag neu");
+
+        held(&mut desk, "Betrag neu");
+        assert_eq!(held(&mut desk, "Arbeit")["box"], before["box"]);
+    }
+}
+
+#[test]
+fn a_text_never_grows_to_the_left_over_its_neighbour() {
+    for first in ["Tore", "Tore links"] {
+        let mut desk = desk(OFFICE.to_vec());
+        write(&mut desk, "Tore", first);
+        let before = held(&mut desk, "zwei Stück");
+
+        write(&mut desk, "zwei Stück", "zwei Stück neu");
+
+        let after = held(&mut again(&desk), "zwei Stück neu");
+        assert!((side(&after, 0) - side(&before, 0)).abs() < 1.0);
+        held(&mut desk, "3.150,00 €");
     }
 }

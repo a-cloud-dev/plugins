@@ -4,11 +4,14 @@ import { Store } from './store.ts'
 
 export type SaveState = 'saved' | 'changed' | 'saving' | 'conflict' | 'failed' | 'locked'
 
-type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; kept: () => void }
+type Work = { name: string; settled: () => Promise<unknown>; bytes: () => Promise<Uint8Array<ArrayBuffer>>; version: () => string; kept: (version: string) => void; newer: () => Promise<boolean> }
+type Answer = { outcome: string; version: string | null }
 
 const REST_MS = 1500
 const LONGEST_MS = 10_000
 const AGAIN_MS = 15_000
+const TRIES = 5
+const FAILED: Answer = { outcome: 'failed', version: null }
 type Told = (cause: unknown) => void
 type Made = { name: string; bytes: Uint8Array<ArrayBuffer> }
 
@@ -21,7 +24,7 @@ export class Saving {
   private timer: ReturnType<typeof setTimeout> | null = null
   private again = false
   private running: Promise<void> | null = null
-  private answer: ((outcome: string) => void) | null = null
+  private answer: ((answer: Answer) => void) | null = null
 
   constructor(
     private surface: Pick<SurfaceArea, 'send' | 'upload' | 'onMessage' | 'download'>,
@@ -30,7 +33,7 @@ export class Saving {
   ) {
     this.store = new Store({ state: writable ? 'saved' : 'locked' })
     surface.onMessage(({ type, data }) => {
-      if (type === 'saved') this.answer?.(String(data))
+      if (type === 'saved') this.answer?.(data as Answer)
     })
   }
 
@@ -48,6 +51,11 @@ export class Saving {
     if (this.running) await this.running
     if (['changed', 'failed'].includes(this.store.get().state)) await this.save()
     return ['saved', 'locked'].includes(this.store.get().state)
+  }
+
+  pull(): void {
+    if (this.running || !['saved', 'locked'].includes(this.store.get().state)) return
+    this.line(async () => void (await this.work.newer()))
   }
 
   async upload(): Promise<string> {
@@ -98,17 +106,31 @@ export class Saving {
   }
 
   private save(): Promise<void> {
-    this.running ??= this.run().finally(() => (this.running = null))
-    return this.running
+    return this.line(() => this.run())
+  }
+
+  private line(work: () => Promise<void>): Promise<void> {
+    const next = (this.running ?? Promise.resolve()).then(work).finally(() => {
+      if (this.running === next) this.running = null
+    })
+    this.running = next
+    return next
+  }
+
+  private async together(): Promise<Answer> {
+    for (let tries = 1; ; tries += 1) {
+      const answer = await this.send()
+      if (answer.outcome !== 'conflict' || tries === TRIES || !(await this.work.newer())) return answer
+    }
   }
 
   private async run(): Promise<void> {
     if (this.timer) clearTimeout(this.timer)
     this.again = false
     this.store.set({ state: 'saving' })
-    const outcome = await this.send()
+    const { outcome, version } = await this.together()
     if (outcome === 'saved') {
-      this.work.kept()
+      this.work.kept(version ?? this.work.version())
       this.store.set({ state: 'saved' })
       if (this.again) this.changed()
       return
@@ -117,15 +139,15 @@ export class Saving {
     if (outcome !== 'conflict') this.plan(AGAIN_MS)
   }
 
-  private async send(): Promise<string> {
+  private async send(): Promise<Answer> {
     try {
       const upload = await this.upload()
-      return await new Promise<string>((resolve) => {
+      return await new Promise<Answer>((resolve) => {
         this.answer = resolve
-        this.surface.send('save', { uploads: [upload] } satisfies Json)
+        this.surface.send('save', { uploads: [upload], version: this.work.version() } satisfies Json)
       })
     } catch {
-      return 'failed'
+      return FAILED
     }
   }
 }

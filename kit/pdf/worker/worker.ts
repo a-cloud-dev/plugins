@@ -15,6 +15,7 @@ type Engine = {
   export?(asked: string): Bytes
   split?(asked: string): Bytes[]
   compare?(name: string, bytes: Bytes): string
+  merge?(bytes: Bytes): string
 }
 type Joiner = { add(name: string, bytes: Bytes, password?: string): number; join(): Bytes; free(): void }
 type Glue = ((source: { module_or_path: Promise<Response> }) => Promise<unknown>) & {
@@ -83,7 +84,7 @@ function joined(files: { name: string; bytes: Bytes }[]): Bytes {
   }
 }
 
-const PLAIN = new Set(['undo', 'redo', 'prepare', 'unlock', 'compare', 'overview'])
+const PLAIN = new Set(['undo', 'redo', 'prepare', 'unlock', 'compare', 'overview', 'merge'])
 
 function handle(id: number, method: string, args: unknown[]): unknown {
   wasm_bindgen.tick?.(Math.floor(Date.now() / 1000), -new Date().getTimezoneOffset() * 60)

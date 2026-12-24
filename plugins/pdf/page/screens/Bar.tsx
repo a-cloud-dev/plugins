@@ -30,6 +30,7 @@ const TOOLS = [
   { id: 'form', icon: 'text-box' },
   { id: 'combine', icon: 'copy' },
   { id: 'export', icon: 'forward' },
+  { id: 'scan', icon: 'search' },
   { id: 'compress', icon: 'archive' },
   { id: 'protect', icon: 'protect' },
   { id: 'redact', icon: 'eye' },

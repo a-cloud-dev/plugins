@@ -34,6 +34,7 @@ export const en = {
   'tool.form': 'Prepare a form',
   'tool.combine': 'Combine files',
   'tool.export': 'Export',
+  'tool.scan': 'Recognise text',
   'tool.compress': 'Make smaller',
   'tool.protect': 'Protect',
   'tool.redact': 'Redact',

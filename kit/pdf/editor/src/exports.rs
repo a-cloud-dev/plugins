@@ -2,6 +2,7 @@ use crate::answers::trouble;
 use crate::clock;
 use crate::desk::Desk;
 use crate::measures::shown;
+use crate::steps::What;
 use pdf_pages::{page_of, question};
 use pdfcraft_engine::compare::OfficeFormat;
 use pdfcraft_engine::optimize::Preset;
@@ -253,6 +254,7 @@ impl Desk {
         self.session
             .auto_detect_fields(self.doc, &[])
             .map_err(|error| trouble(&error))?;
+        self.noted(What::Prepare, None, before)?;
         self.settled(before, crate::orders::Reach::Every)
     }
 
@@ -260,6 +262,7 @@ impl Desk {
         self.session
             .unlock(self.doc, password)
             .map_err(|error| trouble(&error))?;
+        self.password = Some(password.into());
         self.view()
     }
 

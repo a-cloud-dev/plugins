@@ -13,6 +13,7 @@ const REFUSED: Record<string, Words> = {
   too_many: ['At most 30 files can be made at once. Choose larger parts.', 'Es lassen sich höchstens 30 Dateien auf einmal erzeugen. Wähle größere Teile.'],
   'too many files wait to be used': ['Too many files were sent within an hour. Try again in a few minutes.', 'In der letzten Stunde wurden zu viele Dateien gesendet. Versuche es in einigen Minuten noch einmal.'],
   no_text: ['There is no text in this file. If it is a scan, let the text be recognised first.', 'In dieser Datei steht kein Text. Ist sie ein Scan, lass erst den Text erkennen.'],
+  meanwhile: ['Someone else changed the file at this moment. Please do that again.', 'Jemand anderes hat die Datei gerade geändert. Mach das bitte noch einmal.'],
   reader: ['The text could not be recognised. Try again.', 'Der Text ließ sich nicht erkennen. Versuche es noch einmal.'],
   picture: ['This picture could not be read. PNG and JPEG work.', 'Dieses Bild ließ sich nicht lesen. PNG und JPEG gehen.'],
   signed: ['This file is signed. The change would make the signature invalid.', 'Diese Datei ist signiert. Die Änderung würde die Signatur ungültig machen.'],

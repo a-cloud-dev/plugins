@@ -2,6 +2,7 @@ import { createContext, use } from 'react'
 import type { SurfaceArea } from '@a-cloud/ui/surface'
 import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
+import type { Together } from '../core/together.ts'
 import { Store, useStore } from '../core/store.ts'
 import { turned, type Fit, type Side } from './layout.ts'
 import type { Allows, Box, Change, FieldKind, Goal, Hit, Look, Piece, Tool, Link } from './model.ts'
@@ -93,6 +94,7 @@ export type Host = {
   file: OpenFile
   session: Session
   saving: Saving
+  live: Together
   frame: Store<Frame>
   go: (to: { page: number; y?: number; box?: readonly number[] }) => void
   follow: (to: Goal | null) => void

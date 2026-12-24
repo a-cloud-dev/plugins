@@ -58,8 +58,12 @@ impl Engine {
         Ok(self.desk.unlock(password)?.to_string())
     }
 
-    pub fn save(&self) -> Result<Vec<u8>, String> {
-        self.desk.save()
+    pub fn merge(&mut self, bytes: Vec<u8>) -> Result<String, String> {
+        Ok(self.desk.merge(bytes)?.to_string())
+    }
+
+    pub fn save(&mut self) -> Result<Vec<u8>, String> {
+        self.desk.send()
     }
 
     pub fn stamp(&self) -> Result<f64, String> {

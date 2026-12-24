@@ -11,6 +11,7 @@ What costs people most comes first. Nothing here is worked around in the plugin.
 | 7 | More files from Files for the open page | It works through a second visit of the page, one file at a time | `<Surface>` with `surface.choose({ accept, several })`, answering with files the page handed over |
 | 9 | `acloud-plugin dev` does not see files that were renamed or that replace a file by a move | The old version keeps running until the command is started again | watch the folder, not the single files |
 | 10 | Two built files with one name | `surface/editor.tsx` and `surface/assets/editor.js` clash in the package. The message is clear; `check` and `build` could say it before `dev` does | assets in a folder of their own |
+| 11 | Whoever closes the window stays in a live room (`server/src/http/handlers/plugin_watch.rs:154`): Laravel drops the producer of an `EventStream::channel` at its current `.await` when the client leaves, so `rooms.end(&cloud)` never runs. The row in `plugin_live_members` goes only when somebody joins more than 30 s later | The face of a person who left long ago still stands over the page | the producer moved into `laravel::task::background`, as its documentation says, so that `Sender::closed()` is seen; and the sweep drops and announces members not seen for 30 s, for a server that was killed |
 
 ## Things
 

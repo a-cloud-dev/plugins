@@ -3,13 +3,16 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { Engine } from '../core/engine.ts'
 import type { OpenFile } from '../core/file.ts'
 import { Saving } from '../core/saving.ts'
+import { Together } from '../core/together.ts'
 import type { Step } from '../ui/Opening.tsx'
 import { Session } from './session.ts'
+import { Shelf } from './shelf.ts'
 
-export type Opened = { session: Session; saving: Saving }
+export type Opened = { session: Session; saving: Saving; live: Together }
 
-function savingOf(surface: SurfaceArea<OpenFile>, session: Session): Saving {
+function workOf(surface: SurfaceArea<OpenFile>, session: Session): Pick<Opened, 'saving' | 'live'> {
   let stamp = 0
+  const shelf = new Shelf(surface, session, surface.data.version)
   const work = {
     name: surface.data.name,
     settled: () => session.settled(),
@@ -18,11 +21,19 @@ function savingOf(surface: SurfaceArea<OpenFile>, session: Session): Saving {
       stamp = saved.stamp
       return saved.bytes
     },
-    kept: () => session.kept(stamp),
+    version: () => shelf.version,
+    newer: () => shelf.newer(),
+    kept: (version: string) => {
+      shelf.version = version
+      session.kept(stamp)
+      live.saved(version)
+    },
   }
   const saving = new Saving(surface, work, surface.data.writable)
+  const live = new Together((handlers) => surface.live.join('file', surface.data.file, handlers), () => saving.pull(), crypto.randomUUID())
   session.onChange = () => saving.changed()
-  return saving
+  void live.start().catch(() => live.leave())
+  return { saving, live }
 }
 
 export function useOpened(surface: SurfaceArea<OpenFile>) {
@@ -46,7 +57,7 @@ export function useOpened(surface: SurfaceArea<OpenFile>) {
       const start = (name: 'view' | 'editor', crashed: () => void) => Engine.start(name, surface.assets, crashed)
       const file = { name: surface.data.name, person: surface.data.person, bytes: new Uint8Array(held.bytes) }
       const session = await Session.open(start, held.engine, file, password)
-      setOpened({ session, saving: savingOf(surface, session) })
+      setOpened({ session, ...workOf(surface, session) })
     },
     [surface],
   )

@@ -201,3 +201,5 @@ progress:indeterminate::-webkit-progress-bar { background: transparent; }
 progress:indeterminate::-moz-progress-bar { background: transparent; }
 @keyframes running { from { background-position: 200% 0; } to { background-position: 0 0; } }
 @media (prefers-reduced-motion: reduce) { progress:indeterminate { animation: none; } }
+.faces { position: absolute; top: 12px; right: 20px; z-index: 5; display: flex; gap: 4px; padding: 4px; border-radius: 8px; background: var(--background); box-shadow: 0 1px 4px rgb(0 0 0 / 20%); }
+.faces li { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; background: #4a5060; color: #fff; font-size: 10px; font-weight: 600; }

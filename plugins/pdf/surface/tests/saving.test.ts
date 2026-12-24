@@ -3,21 +3,23 @@ import { Saving } from '../core/saving.ts'
 
 type Heard = { type: string; data: unknown }
 
-function started(answer: string, download: () => Promise<void> = async () => undefined) {
+function started(answers: string | string[], download: () => Promise<void> = async () => undefined) {
   const sent: Heard[] = []
+  const waiting = [answers].flat()
   let hear: (message: Heard) => void = () => undefined
   const surface = {
     send: (type: string, data: unknown = null) => {
       sent.push({ type, data })
-      if (type === 'save') setTimeout(() => hear({ type: 'saved', data: answer }), 1)
+      if (type === 'save') setTimeout(() => hear({ type: 'saved', data: { outcome: waiting.length > 1 ? waiting.shift() : waiting[0], version: 'v2' } }), 1)
     },
     download,
     upload: async (name: string) => `up-${name}`,
     onMessage: (listener: typeof hear) => ((hear = listener), () => undefined),
   }
   const kept = vi.fn()
-  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, bytes: async () => new Uint8Array([1]), kept }, true)
-  return { sent, saving, kept }
+  const newer = vi.fn(async () => Array.isArray(answers))
+  const saving = new Saving(surface as never, { name: 'Trip.pdf', settled: async () => undefined, bytes: async () => new Uint8Array([1]), version: () => 'v1', kept, newer }, true)
+  return { sent, saving, kept, newer }
 }
 
 beforeEach(() => void vi.useFakeTimers())
@@ -30,8 +32,8 @@ test('a change is saved by itself after a rest', async () => {
 
   await vi.advanceTimersByTimeAsync(1600)
 
-  expect(sent).toEqual([{ type: 'save', data: { uploads: ['up-Trip.pdf'] } }])
-  expect([saving.store.get().state, kept.mock.calls.length]).toEqual(['saved', 1])
+  expect(sent).toEqual([{ type: 'save', data: { uploads: ['up-Trip.pdf'], version: 'v1' } }])
+  expect([saving.store.get().state, kept.mock.calls]).toEqual(['saved', [['v2']]])
 })
 
 test('after a conflict nothing is written any more, but a copy can be kept', async () => {
@@ -93,4 +95,27 @@ test('an export can go to the computer, and waits for a click when the browser w
   expect(saving.made.get()).toMatchObject({ waiting: null, given: 'Trip.docx' })
   await saving.export([file, file], vi.fn())
   expect(sent.map(({ type }) => type)).toEqual(['export'])
+})
+
+test('what somebody else saved is taken in and one\'s own is saved on top', async () => {
+  const { sent, saving, kept, newer } = started(['conflict', 'conflict', 'saved'])
+  saving.changed()
+  await vi.advanceTimersByTimeAsync(1700)
+
+  expect(saving.store.get().state).toBe('saved')
+  expect([sent.length, newer.mock.calls.length, kept.mock.calls.length]).toEqual([3, 2, 1])
+})
+
+test('news are taken in at rest, and a change made meanwhile is still saved', async () => {
+  const { sent, saving, newer } = started(['saved'])
+  newer.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(true), 3000)))
+  saving.pull()
+  saving.changed()
+  saving.pull()
+  await vi.advanceTimersByTimeAsync(1600)
+  expect(sent).toEqual([])
+
+  await vi.advanceTimersByTimeAsync(2000)
+
+  expect([sent.length, newer.mock.calls.length, saving.store.get().state]).toEqual([1, 1, 'saved'])
 })

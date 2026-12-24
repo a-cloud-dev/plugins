@@ -2,6 +2,8 @@ import type { SurfaceArea } from '@a-cloud/ui/surface'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { OpenFile } from '../core/file.ts'
 import type { Saving } from '../core/saving.ts'
+import type { Together } from '../core/together.ts'
+import { Faces } from '../ui/Faces.tsx'
 import { AboutDialog } from './AboutDialog.tsx'
 import { useBar } from './bar.ts'
 import { Controls } from './Controls.tsx'
@@ -37,15 +39,16 @@ import { stampOf } from './stamps.ts'
 import { SignatureDialog } from './SignatureDialog.tsx'
 import { LinkDialog } from './LinkDialog.tsx'
 
-type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving }
+type Props = { surface: SurfaceArea<OpenFile>; session: Session; saving: Saving; live: Together }
 
 const PANELS: Partial<Record<Panel, () => ReactNode>> = { all: AllTools, comment: CommentPanel, sign: SignPanel, export: ExportPanel, compress: CompressPanel, protect: ProtectPanel, combine: CombinePanel, edit: EditPanel, form: FormPanel, redact: RedactPanel, compare: ComparePanel, access: AccessPanel, scan: ScanPanel }
 
-function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
+function hostOf({ surface, session, saving, live }: Props, goer: Goer): Host {
   const host: Host = {
     surface,
     session,
     saving,
+    live,
     file: surface.data,
     frame: newFrame(drawnOf(surface.data.signature), surface.data.stamps.map(stampOf), surface.data.habits),
     go: (to) => goer.current(to),
@@ -61,6 +64,7 @@ function hostOf({ surface, session, saving }: Props, goer: Goer): Host {
 
 function Middle({ goer }: { goer: Goer }) {
   const panel = useFrame((frame) => frame.panel)
+  const { live } = useHost()
   if (panel === 'pages') return <Organise />
   const Shown = panel ? PANELS[panel] : undefined
   return (
@@ -69,6 +73,7 @@ function Middle({ goer }: { goer: Goer }) {
       <div className="work">
         <Pages goer={goer} />
         <Quick />
+        <Faces live={live} />
         <Search />
         <ReadingBar />
       </div>
@@ -114,7 +119,8 @@ function Frame({ goer }: { goer: Goer }) {
   }, [host])
   useEffect(() => host.surface.onFocus(() => document.querySelector<HTMLElement>('.pages, .organise button')?.focus(QUIETLY)), [host])
   useEffect(() => {
-    const { session } = host
+    const { session, frame } = host
+    session.onMerged = () => frame.set({ piece: null, writer: null, comment: null, field: null, sheets: new Set() })
     const { start } = session.store.get().view
     if (reached(start)) host.go(start)
     if (session.guarded || (host.file.writable && session.hasFields)) void session.ready()
@@ -145,9 +151,9 @@ function Frame({ goer }: { goer: Goer }) {
 }
 
 export function Editor(props: Props) {
-  const { surface, session, saving } = props
+  const { surface, session, saving, live } = props
   const [goer] = useState<Goer>(() => ({ current: () => undefined }))
-  const host = useMemo(() => hostOf({ surface, session, saving }, goer), [surface, session, saving, goer])
+  const host = useMemo(() => hostOf({ surface, session, saving, live }, goer), [surface, session, saving, live, goer])
   return (
     <HostContext value={host}>
       <Frame goer={goer} />

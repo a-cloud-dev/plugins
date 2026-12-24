@@ -55,6 +55,17 @@ export class Drafts {
     if (open !== this.store.get().open) this.store.set({ open })
   }
 
+  quiet(): Promise<void> {
+    if (!this.store.get().open) return Promise.resolve()
+    return new Promise((resolve) => {
+      const leave = this.store.subscribe(() => {
+        if (this.store.get().open) return
+        leave()
+        resolve()
+      })
+    })
+  }
+
   keep(): void {
     for (const draft of [...this.held]) draft.finish()
   }

@@ -1,4 +1,4 @@
-import { FilePicker, Page, Surface, Toast, useCall, useEffect, useRef, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
+import { FilePicker, Page, Surface, Toast, useCall, useEffect, useState, useSurface, useT, useVisit } from '@a-cloud/ui'
 import { Bar, type BarState } from './Bar.tsx'
 import { get, post, type Editor as Props, type OwnStamp } from '../generated.ts'
 
@@ -7,16 +7,23 @@ type Kept = { uploads: string[]; names: string[] }
 
 const keptOf = (data: unknown): Kept => ({ uploads: [], names: [], ...(data as Partial<Kept> | null) })
 
-function useSaving(file: string, start: string, tell: (outcome: string) => void) {
+type Outcome = { outcome: string; version: string | null }
+
+function useSaving(file: string, tell: (answer: Outcome) => void) {
   const call = useCall()
-  const version = useRef(start)
-  return async (uploads: string[]) => {
-    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version: version.current }, { files: uploads })
+  return async (uploads: string[], version: string) => {
+    const { data, errors } = await call('post', post(`/edit/${file}/save`), { version }, { files: uploads })
     const saved = data as { version: string | null; conflict: boolean } | undefined
-    if (Object.keys(errors).length > 0 || !saved) return tell('failed')
-    if (saved.version) version.current = saved.version
-    tell(saved.conflict ? 'conflict' : 'saved')
+    if (Object.keys(errors).length > 0 || !saved) return tell({ outcome: 'failed', version: null })
+    tell({ outcome: saved.conflict ? 'conflict' : 'saved', version: saved.version })
   }
+}
+
+function useFresh(file: string, version: string, tell: (version: string) => void) {
+  const visit = useVisit()
+  const [asked, setAsked] = useState(0)
+  useEffect(() => void (asked > 0 && tell(version)), [asked])
+  return () => void visit('get', get(`/edit/${file}`)).then(() => setAsked((held) => held + 1))
 }
 
 const ADDED = 'added'
@@ -57,7 +64,8 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   const [turn, setTurn] = useState(0)
   const [asked, setAsked] = useState(0)
   const [told, setTold] = useState<string | null>(null)
-  const save = useSaving(file, version, (outcome) => surface.send('saved', outcome))
+  const save = useSaving(file, (answer) => surface.send('saved', answer))
+  const renew = useFresh(file, version, (newest) => surface.send('fresh', newest))
   const adding = useAdding(file, added, surface)
   useEffect(() => void call('post', post(`/edit/${file}/seen`)), [file])
   const again = (kept: Kept, folder: string | null) => {
@@ -85,7 +93,8 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
     if (type === 'state') setBar(data as BarState)
     if (type === 'home') void visit('get', get('/'))
     if (type === 'again') void visit('get', get(`/edit/${file}`)).then(() => (setBar(null), setTurn((held) => held + 1)))
-    if (type === 'save') void save(keptOf(data).uploads)
+    if (type === 'save') void save(keptOf(data).uploads, String((data as { version?: string }).version))
+    if (type === 'fresh') renew()
     if (type === 'pick') adding.ask(data)
     if (type === 'signature') void call('post', post('/signature'), { drawing: typeof data === 'string' ? data : null })
     if (type === 'stamp') void keepStamp(data)
@@ -95,7 +104,7 @@ export function Editor({ file = '', name = '', version = '', size = 0, writable 
   return (
     <Page title={name} fill nav="none">
       <Bar file={file} name={name} told={bar} surface={surface} />
-      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, size, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
+      <Surface key={`${file}.${turn}`} name="pdf" height="fill" autoFocus label={`${name}, ${t('editor')}`} surface={surface} data={{ file, name, version, size, writable, person, signature, stamps, habits }} files={{ content: 'content', ...(added ? { [`${ADDED} ${added.file}`]: ADDED } : {}) }} onMessage={hear} />
       <FilePicker
         key={asked}
         label={t('folder')}

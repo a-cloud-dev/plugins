@@ -26,7 +26,9 @@ export class Session {
   readonly drafts = new Drafts()
   private pending = new Set<Promise<unknown>>()
   private full: Promise<boolean> | null = null
+  private merging = false
   onChange: () => void = () => undefined
+  onMerged: () => void = () => undefined
   hasFields = false
   whole = true
   signed = false
@@ -79,6 +81,7 @@ export class Session {
   }
 
   act(order: Order, payload?: Bytes): Promise<Acted | null> {
+    if (this.merging && ('index' in order || 'block' in order)) return Promise.resolve((this.refuse('meanwhile'), null))
     const run = async () => ((await this.ready()) ? this.change(() => this.engine.call<Acted>('act', order, payload)) : null)
     const acting = run().finally(() => this.pending.delete(acting))
     this.pending.add(acting)
@@ -128,6 +131,35 @@ export class Session {
       this.refuse(cause)
       return null
     }
+  }
+
+  async merge(bytes: Bytes): Promise<boolean> {
+    await this.drafts.quiet()
+    try {
+      const view = await (this.full ? this.together(bytes) : this.reopened(bytes))
+      if (!view) return false
+      this.signed = isSigned(bytes)
+      this.painter.clear()
+      this.store.set({ view, every: this.store.get().every + 1, chosen: null, notices: [] })
+      this.onMerged()
+      return true
+    } catch {
+      return false
+    }
+  }
+
+  private async together(bytes: Bytes): Promise<View | null> {
+    if (!(await this.full)) return null
+    while (this.pending.size > 0) await Promise.all(this.pending)
+    this.merging = true
+    const acted = await this.engine.call<Acted>('merge', bytes).finally(() => (this.merging = false))
+    return acted.view
+  }
+
+  private async reopened(bytes: Bytes): Promise<View> {
+    const view = await this.engine.call<View>('open', bytes, this.file.password)
+    this.file = { ...this.file, bytes }
+    return { ...view, fields: [], ...(this.guarded ? { state: CLOSED } : {}) }
   }
 
   stampOf = (page: number): number => {

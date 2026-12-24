@@ -29,6 +29,9 @@ mod links;
 #[path = "suite/made.rs"]
 mod made;
 #[cfg(test)]
+#[path = "suite/merge.rs"]
+mod merge;
+#[cfg(test)]
 #[path = "suite/paragraphs.rs"]
 mod paragraphs;
 #[cfg(test)]

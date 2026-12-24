@@ -36,10 +36,11 @@ impl Desk {
         let place = (*page, *block, text.clone());
         let links = self.linked(&place)?;
         let lowered = self.raise_first(*page, *block, text)?;
-        let done = match lowered {
-            true => self.set_whole(edit),
-            false => self.set(edit),
-        };
+        let room = self.room(&edit)?;
+        let done = self.wrapping(edit, room, |desk, edit| match lowered {
+            true => desk.set_whole(edit),
+            false => desk.set(edit),
+        });
         self.first = None;
         self.under.clear();
         done?;

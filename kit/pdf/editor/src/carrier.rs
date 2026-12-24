@@ -5,7 +5,7 @@ use pdfcraft_engine::Edit;
 use std::ops::Range;
 use std::sync::Arc;
 
-fn drawn(document: &Document, page: &Dict) -> Option<Pieces> {
+pub(crate) fn drawn(document: &Document, page: &Dict) -> Option<Pieces> {
     let held = page.get(b"Contents")?;
     let parts = DecodeBudget::page().decode_contents(document, held);
     let parts: Result<Vec<Vec<u8>>, _> = parts.into_iter().collect();

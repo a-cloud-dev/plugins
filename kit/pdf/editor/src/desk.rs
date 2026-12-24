@@ -2,6 +2,7 @@ use crate::flow::Frames;
 use crate::links::marked;
 use crate::orders::{Order, Reach};
 use crate::spread::together;
+use crate::steps::{Steps, What};
 use crate::{answers, clock};
 use pdf_pages::Drawer;
 use pdfcraft_engine::{DocId, Document, Edit, Session};
@@ -19,6 +20,10 @@ pub struct Desk {
     pub(crate) under: Vec<bool>,
     pub(crate) starts: Vec<(usize, Vec<(f64, f64)>)>,
     pub(crate) last: Option<Edit>,
+    pub(crate) name: String,
+    pub(crate) password: Option<String>,
+    pub(crate) origin: Vec<u8>,
+    pub(crate) steps: Steps,
     saved: u64,
 }
 
@@ -48,11 +53,25 @@ impl Desk {
             under: Vec::new(),
             starts: Vec::new(),
             last: None,
+            name: name.into(),
+            password: password.map(Into::into),
+            origin: Vec::new(),
+            steps: Steps::default(),
             saved: 0,
         };
         desk.saved = desk.document()?.edit_generation();
         desk.redrawn()?;
+        desk.begun()?;
         Ok(desk)
+    }
+
+    fn begun(&mut self) -> Result<(), String> {
+        let document = self.document()?;
+        let end = document.revision_ends().first().copied();
+        let origin = document.bytes.get(..end.unwrap_or(usize::MAX));
+        self.origin = origin.unwrap_or(&document.bytes).to_vec();
+        self.steps.base = self.base_now()?;
+        Ok(())
     }
 
     pub(crate) fn document(&self) -> Result<&Document, String> {
@@ -87,14 +106,18 @@ impl Desk {
     }
 
     pub fn act(&mut self, order: &str, payload: Option<Vec<u8>>) -> Result<Value, String> {
+        let told: Value = serde_json::from_str(order).map_err(|error| error.to_string())?;
         let order = Order::read(order)?;
         let before = self.document()?.edit_generation();
         let reach = order.reach();
-        let edit = order.edit(self, payload.map(Arc::new))?;
+        let payload = payload.map(Arc::new);
+        let aim = self.aim_of(&told)?;
+        let edit = order.edit(self, payload.clone())?;
         if let Edit::EditTextBlock { page, .. } = &edit {
             self.remember_starts(*page)?;
         }
         self.written(edit)?;
+        self.noted(What::Order(told, payload), aim, before)?;
         self.settled(before, reach)
     }
 
@@ -103,6 +126,8 @@ impl Desk {
         self.session
             .undo(self.doc)
             .map_err(|error| answers::trouble(&error))?;
+        let now = self.stamp()?;
+        self.steps.back(now);
         self.settled(before, Reach::Every)
     }
 
@@ -111,7 +136,22 @@ impl Desk {
         self.session
             .redo(self.doc)
             .map_err(|error| answers::trouble(&error))?;
+        let now = self.stamp()?;
+        self.steps.forth(now);
         self.settled(before, Reach::Every)
+    }
+
+    pub(crate) fn noted(
+        &mut self,
+        what: What,
+        aim: Option<Value>,
+        before: u64,
+    ) -> Result<(), String> {
+        let now = self.stamp()?;
+        if now != before {
+            self.steps.note(what, aim, now);
+        }
+        Ok(())
     }
 
     pub(crate) fn settled(&mut self, before: u64, reach: Reach) -> Result<Value, String> {
@@ -137,6 +177,12 @@ impl Desk {
         Ok(view)
     }
 
+    pub fn send(&mut self) -> Result<Vec<u8>, String> {
+        let base = self.base_now()?;
+        self.steps.sent(self.stamp()?, base);
+        self.save()
+    }
+
     pub fn save(&self) -> Result<Vec<u8>, String> {
         let bytes = self
             .session
@@ -151,6 +197,7 @@ impl Desk {
 
     pub fn kept(&mut self, stamp: u64) {
         self.saved = stamp;
+        self.steps.kept(stamp);
     }
 
     pub fn picture(&mut self, asked: &str) -> Result<Vec<u8>, String> {

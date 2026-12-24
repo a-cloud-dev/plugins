@@ -36,6 +36,7 @@ export const de: Record<keyof typeof en, string> = {
   'tool.form': 'Formular vorbereiten',
   'tool.combine': 'Dateien zusammenführen',
   'tool.export': 'Exportieren',
+  'tool.scan': 'Text erkennen',
   'tool.compress': 'Verkleinern',
   'tool.protect': 'Schützen',
   'tool.redact': 'Schwärzen',

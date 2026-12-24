@@ -19,7 +19,7 @@ const NEAR: f64 = 6.0;
 const OVER: f64 = 0.15;
 const FREE: f64 = 3.0;
 const TOUCHING: f64 = 0.12;
-const AWAY: f64 = 7000.0;
+pub(crate) const AWAY: f64 = 7000.0;
 
 #[derive(Clone)]
 pub(crate) struct Cell {
@@ -244,7 +244,7 @@ fn restored(ops: &[Op]) -> Changes {
     out
 }
 
-fn right_bound(cell: &Cell, all: &[Vec<Cell>]) -> bool {
+pub(crate) fn right_bound(cell: &Cell, all: &[Vec<Cell>]) -> bool {
     let others = || {
         all.iter().flatten().filter(|other| {
             let far = (other.level - cell.level).abs();
