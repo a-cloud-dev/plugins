@@ -364,7 +364,15 @@ mod handlers {
 
     #[get("/find/people", read_only)]
     fn find_people(asked: Query<Asked>) -> Result<Answer> {
-        let found = acloud::directory::find(&asked.q, 20)?;
+        let mut found = acloud::directory::find(&asked.q, 20)?;
+        if asked.q.contains('@') {
+            let named = acloud::directory::by_address(&[asked.q.trim()])?;
+            for party in named.into_iter().flatten() {
+                if !found.contains(&party) {
+                    found.insert(0, party);
+                }
+            }
+        }
         let hits = found.into_iter().map(|party| PartyHit {
             kind: match party.kind {
                 PartyKind::Group => "group",

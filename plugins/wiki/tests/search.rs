@@ -162,6 +162,12 @@ fn page_and_people_pickers_answer_by_name() {
     );
     let people = wiki.data("/find/people?q=ben");
     assert_eq!(people[0]["name"], "Ben Cole");
+    wiki.app
+        .stand_ins()
+        .confirm_address("3", "cleo@example.org");
+    let written = wiki.data("/find/people?q=Cleo@example.org");
+    assert_eq!(&written[0]["id"], "3");
+    assert_eq!(wiki.data("/find/people?q=nobody@example.org"), json!([]));
     assert!(matches!(wiki.get("/nowhere"), Answer::NotFound));
 }
 
