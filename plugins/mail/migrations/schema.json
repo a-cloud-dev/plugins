@@ -1,5 +1,5 @@
 {
-  "migration": 13,
+  "migration": 14,
   "floor": 12,
   "tables": [
     {
@@ -114,6 +114,107 @@
           "person",
           "clue"
         ]
+      ]
+    },
+    {
+      "name": "errand",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "parcel",
+          "type": "i64",
+          "nullable": true,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "sender",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "domain",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "people",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "blob",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "size",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "attempts",
+          "type": "i32",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "next_at",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": true,
+          "references": null
+        },
+        {
+          "name": "until",
+          "type": "timestamp",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "said",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "german",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
       ]
     },
     {
@@ -751,6 +852,14 @@
           "references": null
         },
         {
+          "name": "german",
+          "type": "bool",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
           "name": "send_at",
           "type": "timestamp",
           "nullable": false,
@@ -763,6 +872,41 @@
         [
           "person",
           "key"
+        ]
+      ]
+    },
+    {
+      "name": "posted",
+      "columns": [
+        {
+          "name": "person",
+          "type": "text",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "day",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "count",
+          "type": "i64",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        }
+      ],
+      "unique": [
+        [
+          "person",
+          "day"
         ]
       ]
     },

@@ -170,8 +170,37 @@ pub struct Parcel {
     pub people: Json<Vec<Reached>>,
     pub state: String,
     pub error: String,
+    pub german: bool,
     #[index]
     pub send_at: Timestamp,
+}
+
+#[derive(Table)]
+pub struct Errand {
+    pub id: Id,
+    #[index]
+    pub person: String,
+    pub parcel: Option<i64>,
+    pub sender: String,
+    pub domain: String,
+    pub people: Json<Vec<String>>,
+    pub blob: String,
+    pub size: i64,
+    pub attempts: i32,
+    #[index]
+    pub next_at: Timestamp,
+    pub until: Timestamp,
+    pub said: String,
+    pub german: bool,
+}
+
+#[derive(Table)]
+#[table(unique(person, day))]
+pub struct Posted {
+    pub id: Id,
+    pub person: String,
+    pub day: i64,
+    pub count: i64,
 }
 
 #[data]

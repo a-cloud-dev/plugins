@@ -7,7 +7,7 @@ use acloud::ErrorKind;
 use acloud::prelude::*;
 use acloud::service::{Connection, Heard, SignedIn};
 
-use super::{More, Wire};
+use super::{More, Way, Wire};
 
 const MOST_AT_ONCE: usize = 64 * 1024;
 
@@ -31,17 +31,7 @@ impl Port {
     }
 }
 
-impl Wire for Port {
-    type Person = SignedIn;
-
-    fn peer(&self) -> &str {
-        self.client.peer()
-    }
-
-    fn is_secure(&self) -> bool {
-        self.is_secure
-    }
-
+impl Way for Port {
     async fn more(&mut self, wait: Duration) -> Result<More> {
         let mut found = match self.client.bytes(1).within(wait).await {
             Ok(Some(first)) => first,
@@ -59,6 +49,22 @@ impl Wire for Port {
         Ok(More::Data(found))
     }
 
+    async fn send(&mut self, data: &[u8]) -> Result<()> {
+        self.client.send(data).await
+    }
+}
+
+impl Wire for Port {
+    type Person = SignedIn;
+
+    fn peer(&self) -> &str {
+        self.client.peer()
+    }
+
+    fn is_secure(&self) -> bool {
+        self.is_secure
+    }
+
     fn listen(&mut self, person: &SignedIn) -> Result<()> {
         self.client.listen(&crate::gate::name_of(person.id()))
     }
@@ -71,10 +77,6 @@ impl Wire for Port {
             Err(error) if error.kind() == ErrorKind::Limit => Ok(More::Late),
             Err(error) => Err(error),
         }
-    }
-
-    async fn send(&mut self, data: &[u8]) -> Result<()> {
-        self.client.send(data).await
     }
 
     async fn secure(&mut self, last: &[u8]) -> Result<()> {

@@ -3,6 +3,7 @@ use acloud::host::SettingValue;
 use acloud::prelude::*;
 use acloud::testing::TestApp;
 
+use super::errands::Beyond;
 use super::*;
 use crate::smtp::{Handed, Reply};
 use crate::store::{
@@ -10,7 +11,7 @@ use crate::store::{
     tables::{Absence, Address, NewAddress, NewRule},
 };
 
-fn app() -> TestApp {
+pub fn app() -> TestApp {
     let mut app = TestApp::start(env!("CARGO_MANIFEST_DIR")).unwrap();
     app.set_setting("domains", SettingValue::Text("example.org".to_owned()));
     app.run(|| {
@@ -241,7 +242,7 @@ fn a_mail_goes_to_people_here_without_its_hidden_receivers() {
     let id = app.run(|| posted("a")).unwrap();
     assert_eq!(app.run(|| posted("a")).unwrap(), id);
     app.run_jobs().unwrap();
-    app.run(|| leave(id)).unwrap();
+    app.run(|| leave(id, Beyond::Closed)).unwrap();
 
     let got = app.run(|| found("2")).unwrap();
     assert_eq!(got.len(), 1);

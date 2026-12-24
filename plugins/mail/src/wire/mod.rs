@@ -10,15 +10,18 @@ pub enum More {
     Gone,
 }
 
-pub trait Wire {
+pub trait Way {
+    fn more(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
+    fn send(&mut self, data: &[u8]) -> impl Future<Output = Result<()>>;
+}
+
+pub trait Wire: Way {
     type Person: Clone;
 
     fn peer(&self) -> &str;
     fn is_secure(&self) -> bool;
-    fn more(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
     fn listen(&mut self, person: &Self::Person) -> Result<()>;
     fn news(&mut self, wait: Duration) -> impl Future<Output = Result<More>>;
-    fn send(&mut self, data: &[u8]) -> impl Future<Output = Result<()>>;
     fn secure(&mut self, last: &[u8]) -> impl Future<Output = Result<()>>;
     fn sign_in(&mut self, name: &str, password: &str)
     -> impl Future<Output = Result<Self::Person>>;
@@ -53,7 +56,7 @@ pub struct Stream<W> {
     patience: u32,
 }
 
-impl<W: Wire> Stream<W> {
+impl<W: Way> Stream<W> {
     pub fn new(wire: W) -> Self {
         Self {
             wire,
@@ -90,13 +93,6 @@ impl<W: Wire> Stream<W> {
             self.held.clear();
             self.start = 0;
         }
-    }
-
-    pub async fn secure(&mut self, last: &[u8]) -> Result<()> {
-        self.flush().await?;
-        self.held.clear();
-        self.start = 0;
-        self.wire.secure(last).await
     }
 
     pub async fn fill(&mut self, wait: Duration) -> Result<Next<()>> {
@@ -142,6 +138,23 @@ impl<W: Wire> Stream<W> {
         }
     }
 
+    pub fn forget(&mut self) {
+        self.held.clear();
+        self.start = 0;
+    }
+
+    pub fn calm(&mut self) {
+        self.patience = PATIENCE;
+    }
+}
+
+impl<W: Wire> Stream<W> {
+    pub async fn secure(&mut self, last: &[u8]) -> Result<()> {
+        self.flush().await?;
+        self.forget();
+        self.wire.secure(last).await
+    }
+
     pub async fn line_or_news(
         &mut self,
         most: usize,
@@ -162,10 +175,6 @@ impl<W: Wire> Stream<W> {
             Next::Late => Next::Late,
             Next::Gone => Next::Gone,
         })
-    }
-
-    pub fn calm(&mut self) {
-        self.patience = PATIENCE;
     }
 }
 

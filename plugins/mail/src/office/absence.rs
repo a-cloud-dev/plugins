@@ -1,6 +1,7 @@
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use super::errands::{Beyond, Outgoing, dispatch};
 use crate::jobs::{Reply, work};
 use crate::letter::{self, Letter, new_id};
 use crate::mailbox::Contact;
@@ -56,16 +57,17 @@ pub fn ask(person: &str, sender: &str, envelope: &Envelope) -> Result<()> {
     })
 }
 
-pub fn reply(reply: &Reply) -> Result<()> {
+pub fn reply(reply: &Reply, beyond: Beyond) -> Result<()> {
     let absence = store::absence(&reply.person)?;
     let Some(from) = store::addresses(&reply.person)?.into_iter().next() else {
         return Ok(());
     };
     let owner = store::parse_address(&reply.to);
     let owner = owner.as_ref().map(store::owner).transpose()?.flatten();
-    let (true, Some(owner)) = (is_active(&absence), owner) else {
+    let is_reached = owner.is_some() || beyond == Beyond::Open;
+    if !is_active(&absence) || !is_reached {
         return Ok(());
-    };
+    }
     let who = |address: &str| Contact {
         name: String::new(),
         address: address.to_owned(),
@@ -88,6 +90,16 @@ pub fn reply(reply: &Reply) -> Result<()> {
         date: Timestamp::now(),
         is_automatic: true,
     })?;
+    let Some(owner) = owner else {
+        let outgoing = Outgoing {
+            person: &reply.person,
+            parcel: None,
+            sender: "",
+            blob: &blob,
+            is_german: false,
+        };
+        return dispatch(&outgoing, std::slice::from_ref(&reply.to));
+    };
     let arrived = store::prepare(blob)?;
     let placed = Placed {
         folder: store::of_kind(&owner, store::INBOX)?.id.into(),

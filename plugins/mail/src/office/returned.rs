@@ -1,0 +1,159 @@
+use acloud::blobs;
+use acloud::log;
+use acloud::prelude::*;
+
+use crate::letter::{self, Letter, new_id};
+use crate::mailbox::{self, Contact, Folders};
+use crate::mime;
+use crate::notices;
+use crate::people::Me;
+use crate::store::{self, Placed, Turn};
+
+const HEAD: u32 = 64 * 1024;
+
+pub struct Returned {
+    pub address: String,
+    pub reason: String,
+}
+
+pub struct Undelivered<'a> {
+    pub person: &'a str,
+    pub sender: &'a str,
+    pub blob: &'a str,
+    pub is_german: bool,
+}
+
+type Words = (&'static str, &'static str);
+
+const NOBODY: Words = (
+    "This address does not exist, or it no longer takes mail.",
+    "Diese Adresse gibt es nicht, oder sie nimmt keine Mails mehr an.",
+);
+const FULL: Words = ("The mailbox is full.", "Das Postfach ist voll.");
+const LARGE: Words = (
+    "The message is larger than the other mail server takes.",
+    "Die Nachricht ist größer, als der andere Mailserver annimmt.",
+);
+const UNWANTED: Words = (
+    "The other mail server refused the message.",
+    "Der andere Mailserver hat die Nachricht abgelehnt.",
+);
+const NO_MAIL: Words = (
+    "The domain does not take mail. Is the address spelled right?",
+    "Diese Domain nimmt keine Mails an. Ist die Adresse richtig geschrieben?",
+);
+const NO_ANSWER: Words = (
+    "The other mail server could not be reached for five days.",
+    "Der andere Mailserver war fünf Tage lang nicht zu erreichen.",
+);
+
+fn explained(reason: &str) -> Words {
+    let has = |codes: &[&str]| {
+        let mut words = reason.split_whitespace().take(3);
+        words.any(|word| codes.contains(&word))
+    };
+    if has(&["5.1.1", "5.1.0", "5.1.3", "5.1.6", "5.2.1"]) {
+        return NOBODY;
+    }
+    if has(&["5.2.2", "4.2.2", "552"]) && !has(&["5.3.4", "5.2.3"]) {
+        return FULL;
+    }
+    if has(&["5.3.4", "5.2.3"]) || reason.contains("larger than") {
+        return LARGE;
+    }
+    if reason.contains("does not accept mail") {
+        return NO_MAIL;
+    }
+    match reason.as_bytes().first() {
+        Some(b'5') => UNWANTED,
+        _ => NO_ANSWER,
+    }
+}
+
+fn text(refused: &[Returned], is_german: bool) -> String {
+    let say = |words: Words| if is_german { words.1 } else { words.0 };
+    let mut text = say((
+        "Your message did not reach these people:",
+        "Deine Nachricht ist bei diesen Personen nicht angekommen:",
+    ))
+    .to_owned();
+    for one in refused {
+        let answer = say(("The answer was:", "Die Antwort lautete:"));
+        let known = say(explained(&one.reason));
+        let (address, reason) = (&one.address, &one.reason);
+        text.push_str(&format!("\n\n{address}\n{known}\n{answer} {reason}"));
+    }
+    text.push('\n');
+    text
+}
+
+fn is_told(person: &str, letter: i64) {
+    let told = acloud::db::attempt(|| {
+        mailbox::on_behalf_of(person, || {
+            notices::send(&Me::load()?, &Folders::load()?, &letter.to_string())
+        })
+    });
+    if let Err(error) = told {
+        log::error!("nobody was told of a returned mail: {error}");
+    }
+}
+
+pub fn give_back(from: &Undelivered<'_>, refused: &[Returned]) -> Result<()> {
+    let head = blobs::get(from.blob)?.read(0, HEAD)?;
+    let envelope = mime::envelope(&head);
+    let host = store::host()?;
+    let title = match from.is_german {
+        true => "Nicht zugestellt: ",
+        false => "Not delivered: ",
+    };
+    let who = |name: &str, address: String| Contact {
+        name: name.to_owned(),
+        address,
+    };
+    let daemon = format!("mailer-daemon@{host}");
+    let blob = letter::write(&Letter {
+        message_id: new_id(&daemon),
+        from: who("Mail", daemon),
+        to: vec![who("", from.sender.to_owned())],
+        cc: Vec::new(),
+        bcc: Vec::new(),
+        subject: format!("{title}{}", envelope.subject),
+        text: text(refused, from.is_german),
+        html: None,
+        references: envelope.id.iter().cloned().collect(),
+        parent: envelope.id,
+        files: Vec::new(),
+        date: Timestamp::now(),
+        is_automatic: true,
+    })?;
+    let placed = Placed {
+        folder: store::of_kind(from.person, store::INBOX)?.id.into(),
+        ..Placed::default()
+    };
+    let turn = Turn::take(from.person)?;
+    if let Some(added) = store::add(&turn, &store::prepare(blob)?, &placed)? {
+        is_told(from.person, added.letter);
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FULL, LARGE, NO_ANSWER, NO_MAIL, NOBODY, UNWANTED, explained};
+
+    #[test]
+    fn a_reason_is_said_in_plain_words() {
+        for (reason, wanted) in [
+            ("550 5.1.1 The email account does not exist", NOBODY),
+            ("552 5.2.2 over quota", FULL),
+            ("552 5.3.4 too big", LARGE),
+            ("the message is larger than the other server takes", LARGE),
+            ("the domain does not accept mail", NO_MAIL),
+            ("554 5.7.1 looks like spam", UNWANTED),
+            ("451 4.7.1 later", NO_ANSWER),
+            ("the connection broke off", NO_ANSWER),
+        ] {
+            assert_eq!(explained(reason), wanted, "{reason}");
+        }
+    }
+}

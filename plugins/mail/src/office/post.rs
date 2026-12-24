@@ -4,8 +4,10 @@ use acloud::blobs::{self, Blob};
 use acloud::db::statement;
 use acloud::prelude::*;
 
+use super::errands::{Beyond, Outgoing, dispatch, may_post};
 use super::{head, receive};
 use crate::jobs::{Leaving, work};
+use crate::language::german;
 use crate::store::tables::{NewParcel, Parcel, Reached};
 use crate::store::{self, Arrived, Marks, Placed, Turn};
 
@@ -13,6 +15,8 @@ pub const WAITING: &str = "waiting";
 pub const SENT: &str = "sent";
 pub const FAILED: &str = "failed";
 pub const OUTSIDE: &str = "outside";
+pub const TOO_MANY: &str = "too many";
+pub const UNKNOWN: &str = "unknown";
 const MOST_WAITING: i64 = 100;
 const FARTHEST: i64 = 366 * 86_400;
 const LONGEST_UNDO: u32 = 120;
@@ -108,6 +112,7 @@ pub fn send(person: &str, sender: &str, blob: Blob, order: &Order) -> Result<Par
         people: Json(everyone(&arrived)),
         state: WAITING.to_owned(),
         error: String::new(),
+        german: german(),
         send_at,
     })?;
     let id = i64::from(parcel.id);
@@ -171,18 +176,60 @@ fn due(id: i64) -> Result<Option<Parcel>> {
     }
 }
 
-pub fn leave(id: i64) -> Result<()> {
-    let Some(mut parcel) = due(id)? else {
-        return Ok(());
-    };
-    let mut turns = BTreeMap::from([(parcel.person.clone(), None)]);
-    let mut owners = Vec::new();
+struct Sorted {
+    owners: Vec<String>,
+    outside: Vec<String>,
+    error: &'static str,
+}
+
+fn sorted(parcel: &mut Parcel, beyond: Beyond) -> Result<Sorted> {
+    let (mut owners, mut outside) = (Vec::new(), Vec::new());
+    let mut is_unknown = false;
     for one in &mut parcel.people.0 {
         let mark = store::parse_address(&one.address);
         let owner = mark.as_ref().map(store::owner).transpose()?.flatten();
         one.status = if owner.is_some() { SENT } else { FAILED }.to_owned();
+        let is_here = mark.is_none_or(|mark| {
+            owner.is_none() && store::domains().is_ok_and(|all| all.contains(&mark.domain))
+        });
+        if owner.is_none() && !is_here {
+            outside.push(one.address.clone());
+        }
+        is_unknown |= owner.is_none() && is_here;
         owners.extend(owner);
     }
+    owners.sort_unstable();
+    owners.dedup();
+    let error = match beyond {
+        _ if outside.is_empty() && is_unknown => UNKNOWN,
+        _ if outside.is_empty() => "",
+        Beyond::Closed => OUTSIDE,
+        Beyond::Open if !may_post(&parcel.person, outside.len())? => TOO_MANY,
+        Beyond::Open if is_unknown => UNKNOWN,
+        Beyond::Open => "",
+    };
+    if [OUTSIDE, TOO_MANY].contains(&error) {
+        outside.clear();
+    }
+    for one in &mut parcel.people.0 {
+        if outside.contains(&one.address) {
+            one.status = WAITING.to_owned();
+        }
+    }
+    Ok(Sorted {
+        owners,
+        outside,
+        error,
+    })
+}
+
+pub fn leave(id: i64, beyond: Beyond) -> Result<()> {
+    let Some(mut parcel) = due(id)? else {
+        return Ok(());
+    };
+    let sorted = sorted(&mut parcel, beyond)?;
+    let owners = &sorted.owners;
+    let mut turns = BTreeMap::from([(parcel.person.clone(), None)]);
     turns.extend(owners.iter().map(|person| (person.clone(), None)));
     for (person, turn) in &mut turns {
         *turn = Some(Turn::take(person)?);
@@ -190,8 +237,6 @@ pub fn leave(id: i64) -> Result<()> {
     let held = store::contents(&parcel.person, &[parcel.letter])?;
     let held = held.first().ok_or_else(Error::not_found)?;
     let arrived = store::prepare(shared(blobs::get(&held.blob)?)?)?;
-    owners.sort_unstable();
-    owners.dedup();
     let turn_of = |person: &str| {
         turns
             .get(person)
@@ -200,15 +245,22 @@ pub fn leave(id: i64) -> Result<()> {
     };
     let own = turn_of(&parcel.person)?;
     settled(own, &parcel)?;
-    for owner in &owners {
+    for owner in owners {
         receive::deliver(turn_of(owner)?, &arrived, &parcel.sender)?;
     }
+    let outgoing = Outgoing {
+        person: &parcel.person,
+        parcel: Some(id),
+        sender: &parcel.sender,
+        blob: &arrived.blob,
+        is_german: parcel.german,
+    };
+    dispatch(&outgoing, &sorted.outside)?;
     let failed = parcel.people.0.iter().any(|one| one.status == FAILED);
-    let error = if failed { OUTSIDE } else { "" };
     let state = if failed { FAILED } else { SENT };
     Parcel {
         state: state.to_owned(),
-        error: error.to_owned(),
+        error: sorted.error.to_owned(),
         ..parcel
     }
     .update()?;

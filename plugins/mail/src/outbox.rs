@@ -102,6 +102,14 @@ fn explained(reason: &str) -> String {
             "This server does not reach other mail servers yet.",
             "Dieser Server erreicht noch keine anderen Mailserver.",
         ),
+        office::TOO_MANY => say(
+            "You can write to 2,000 people outside in one day. Send this message tomorrow.",
+            "Nach außen kannst du an einem Tag 2.000 Leuten schreiben. Schick diese Nachricht morgen.",
+        ),
+        office::UNKNOWN => say(
+            "Nobody here has this address.",
+            "Diese Adresse hat hier niemand.",
+        ),
         reason => reason,
     };
     text.to_owned()

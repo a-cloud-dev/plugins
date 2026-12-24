@@ -1,0 +1,210 @@
+use std::collections::BTreeMap;
+
+use acloud::blobs::{self, Blob};
+use acloud::db::statement;
+use acloud::prelude::*;
+
+use super::post::{FAILED, SENT, WAITING};
+use super::returned::{Returned, Undelivered, give_back};
+use crate::abroad::{Fate, Load};
+use crate::store;
+use crate::store::tables::{Errand, NewErrand, Parcel};
+
+const LEASE: i64 = 3600;
+const LIFETIME: i64 = 5 * 86_400;
+const MOST_A_DAY: i64 = 2000;
+const AT_ONCE: usize = 100;
+const PAUSES: [i64; 8] = [300, 900, 1800, 3600, 7200, 14_400, 28_800, 43_200];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Beyond {
+    Closed,
+    Open,
+}
+
+pub struct Outgoing<'a> {
+    pub person: &'a str,
+    pub parcel: Option<i64>,
+    pub sender: &'a str,
+    pub blob: &'a Blob,
+    pub is_german: bool,
+}
+
+pub const BEYOND: Beyond = Beyond::Closed;
+
+fn soon(seconds: i64) -> Timestamp {
+    Timestamp::from_unix_seconds(Timestamp::now().unix_seconds() + seconds)
+}
+
+pub fn may_post(person: &str, count: usize) -> Result<bool> {
+    let day = Timestamp::now().unix_seconds() / 86_400;
+    let (all,) = statement(
+        "INSERT INTO posted (person, day, count) VALUES ($1, $2, $3)
+         ON CONFLICT (person, day) DO UPDATE SET count = posted.count + excluded.count
+         RETURNING count",
+    )
+    .bind(person.to_owned())
+    .bind(day)
+    .bind(i64::try_from(count)?)
+    .one::<(i64,)>()?
+    .ok_or_else(Error::not_found)?;
+    Ok(all <= MOST_A_DAY)
+}
+
+pub fn dispatch(outgoing: &Outgoing<'_>, addresses: &[String]) -> Result<()> {
+    let mut domains: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for address in addresses {
+        let mark = store::parse_address(address).ok_or_else(|| Error::invalid(address.clone()))?;
+        let (local, _) = address.rsplit_once('@').unwrap_or_default();
+        let whole = format!("{local}@{}", mark.domain);
+        domains.entry(mark.domain).or_default().push(whole);
+    }
+    for (domain, people) in domains {
+        for some in people.chunks(AT_ONCE) {
+            outgoing.blob.keep()?;
+            Errand::insert(NewErrand {
+                person: outgoing.person.to_owned(),
+                parcel: outgoing.parcel,
+                sender: outgoing.sender.to_owned(),
+                domain: domain.clone(),
+                people: Json(some.to_vec()),
+                blob: outgoing.blob.id.clone(),
+                size: i64::try_from(outgoing.blob.size)?,
+                attempts: 0,
+                next_at: Timestamp::now(),
+                until: soon(LIFETIME),
+                said: String::new(),
+                german: outgoing.is_german,
+            })?;
+        }
+    }
+    Ok(())
+}
+
+pub fn next() -> Result<Option<Load>> {
+    let claimed = statement(
+        "UPDATE errand SET attempts = attempts + 1, next_at = $1 WHERE id =
+           (SELECT id FROM errand WHERE next_at <= now() ORDER BY next_at LIMIT 1
+            FOR UPDATE SKIP LOCKED) RETURNING id",
+    )
+    .bind(soon(LEASE))
+    .one::<(i64,)>()?;
+    let Some((id,)) = claimed else {
+        return Ok(None);
+    };
+    let found = Errand::query().filter(Errand::ID.eq(id)).first()?;
+    Ok(found.map(|found| Load {
+        errand: id,
+        sender: found.sender,
+        domain: found.domain,
+        to: found.people.0,
+        size: u64::try_from(found.size).unwrap_or(0),
+    }))
+}
+
+pub fn piece(errand: i64, start: u64, size: u32) -> Result<Vec<u8>> {
+    let found = Errand::query().filter(Errand::ID.eq(errand)).first()?;
+    let found = found.ok_or_else(Error::not_found)?;
+    blobs::get(&found.blob)?.read(start, size)
+}
+
+fn note(parcel: Option<i64>, fates: &[(&String, &Fate)]) -> Result<()> {
+    let Some(parcel) = parcel else {
+        return Ok(());
+    };
+    statement("SELECT id FROM parcel WHERE id = $1 FOR UPDATE")
+        .bind(parcel)
+        .execute()?;
+    let found = Parcel::query().filter(Parcel::ID.eq(parcel)).first()?;
+    let Some(mut found) = found else {
+        return Ok(());
+    };
+    for one in &mut found.people.0 {
+        let fate = fates
+            .iter()
+            .find(|(address, _)| address.eq_ignore_ascii_case(&one.address));
+        let Some((_, fate)) = fate else { continue };
+        let (status, detail) = match fate {
+            Fate::Taken => (SENT, ""),
+            Fate::Later(reason) => (WAITING, reason.as_str()),
+            Fate::Never(reason) => (FAILED, reason.as_str()),
+        };
+        one.status = status.to_owned();
+        one.detail = detail.to_owned();
+    }
+    found.update()?;
+    Ok(())
+}
+
+pub fn settle(id: i64, fates: &[Fate]) -> Result<()> {
+    let found = Errand::query().filter(Errand::ID.eq(id)).first()?;
+    let Some(errand) = found else {
+        return Ok(());
+    };
+    if fates.len() != errand.people.0.len() {
+        return Err(Error::invalid("every receiver has one answer"));
+    }
+    let is_over = Timestamp::now() >= errand.until;
+    let fates: Vec<Fate> = fates
+        .iter()
+        .map(|fate| match fate {
+            Fate::Later(reason) if is_over => Fate::Never(reason.clone()),
+            fate => fate.clone(),
+        })
+        .collect();
+    let told: Vec<(&String, &Fate)> = errand.people.0.iter().zip(&fates).collect();
+    note(errand.parcel, &told)?;
+    let refused: Vec<Returned> = told
+        .iter()
+        .filter_map(|(address, fate)| match fate {
+            Fate::Never(reason) => Some(Returned {
+                address: (*address).clone(),
+                reason: reason.clone(),
+            }),
+            _ => None,
+        })
+        .collect();
+    if !refused.is_empty() && !errand.sender.is_empty() {
+        let undelivered = Undelivered {
+            person: &errand.person,
+            sender: &errand.sender,
+            blob: &errand.blob,
+            is_german: errand.german,
+        };
+        give_back(&undelivered, &refused)?;
+    }
+    let later: Vec<(String, String)> = told
+        .iter()
+        .filter_map(|(address, fate)| match fate {
+            Fate::Later(reason) => Some(((*address).clone(), reason.clone())),
+            _ => None,
+        })
+        .collect();
+    let Some((_, said)) = later.first().cloned() else {
+        blobs::release(&errand.blob)?;
+        return Errand::delete(errand.id);
+    };
+    let turn = usize::try_from(errand.attempts.max(1) - 1)?;
+    let pause = PAUSES[turn.min(PAUSES.len() - 1)];
+    Errand {
+        people: Json(later.into_iter().map(|(address, _)| address).collect()),
+        next_at: soon(pause),
+        said,
+        ..errand
+    }
+    .update()?;
+    Ok(())
+}
+
+pub fn forget(person: &str) -> Result<()> {
+    let gone = statement("DELETE FROM errand WHERE person = $1 RETURNING blob")
+        .bind(person.to_owned())
+        .rows::<(String,)>()?;
+    for (blob,) in gone {
+        blobs::release(&blob)?;
+    }
+    statement("DELETE FROM posted WHERE person = $1")
+        .bind(person.to_owned())
+        .execute()?;
+    Ok(())
+}

@@ -1,3 +1,4 @@
+pub mod abroad;
 mod acquaintance;
 mod addressees;
 mod bin;

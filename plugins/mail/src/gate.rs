@@ -3,6 +3,7 @@ use std::cell::Cell;
 use acloud::prelude::*;
 use acloud::service::SignedIn;
 
+use crate::office::errands::{BEYOND, Beyond};
 use crate::smtp::{Desk, Handed, Reach, Reply, Role};
 
 thread_local! {
@@ -61,7 +62,7 @@ impl Desk<SignedIn> for Counter {
     async fn reach(&self, address: &str) -> Result<Reach> {
         let found = ports::reach(address.to_owned()).await?;
         Ok(match (found, self.0) {
-            (Reach::Elsewhere, Role::Sending) => Reach::Closed,
+            (Reach::Elsewhere, Role::Sending) if BEYOND == Beyond::Closed => Reach::Closed,
             (found, _) => found,
         })
     }

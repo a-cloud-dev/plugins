@@ -8,13 +8,14 @@ use std::time::Duration;
 
 use acloud::prelude::*;
 
-use super::{More, Wire};
+use super::{More, Way, Wire};
 
 #[derive(Default)]
 struct Held {
     input: VecDeque<Vec<u8>>,
     output: Vec<u8>,
     is_secure: bool,
+    is_jammed: bool,
 }
 
 #[derive(Clone)]
@@ -26,11 +27,38 @@ impl Script {
             input: input.iter().map(|one| one.to_vec()).collect(),
             output: Vec::new(),
             is_secure,
+            is_jammed: false,
         })))
+    }
+
+    pub fn jam(&self) {
+        self.0.borrow_mut().is_jammed = true;
+    }
+
+    pub fn lock(&self) -> Result<()> {
+        let mut held = self.0.borrow_mut();
+        held.output.extend_from_slice(b"[locked]");
+        held.is_secure = true;
+        match held.is_jammed {
+            true => Err(Error::denied()),
+            false => Ok(()),
+        }
     }
 
     pub fn said(&self) -> String {
         String::from_utf8_lossy(&self.0.borrow().output).into_owned()
+    }
+}
+
+impl Way for Script {
+    async fn more(&mut self, _: Duration) -> Result<More> {
+        let next = self.0.borrow_mut().input.pop_front();
+        Ok(next.map_or(More::Gone, More::Data))
+    }
+
+    async fn send(&mut self, data: &[u8]) -> Result<()> {
+        self.0.borrow_mut().output.extend_from_slice(data);
+        Ok(())
     }
 }
 
@@ -54,22 +82,12 @@ impl Wire for Script {
         self.0.borrow().is_secure
     }
 
-    async fn more(&mut self, _: Duration) -> Result<More> {
-        let next = self.0.borrow_mut().input.pop_front();
-        Ok(next.map_or(More::Gone, More::Data))
-    }
-
     fn listen(&mut self, _: &String) -> Result<()> {
         Ok(())
     }
 
     async fn news(&mut self, wait: Duration) -> Result<More> {
         self.more(wait).await
-    }
-
-    async fn send(&mut self, data: &[u8]) -> Result<()> {
-        self.0.borrow_mut().output.extend_from_slice(data);
-        Ok(())
     }
 
     async fn secure(&mut self, last: &[u8]) -> Result<()> {

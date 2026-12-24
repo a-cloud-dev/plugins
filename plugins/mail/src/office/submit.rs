@@ -1,8 +1,10 @@
 use acloud::prelude::*;
 use mail_parser::DateTime;
 
+use super::errands::{Outgoing, dispatch, may_post};
 use super::head::Head;
 use super::receive::{hand_out, owners, whole};
+use crate::language::german;
 use crate::letter::new_id;
 use crate::mime::envelope;
 use crate::smtp::{Handed, Reach, Reply};
@@ -54,13 +56,37 @@ fn completed(person: &str, head: &Head<'_>) -> Result<Result<Vec<u8>, Reply>> {
     Ok(Ok(written))
 }
 
+fn beyond_us(addresses: &[String]) -> Result<Vec<String>> {
+    let mut outside = Vec::new();
+    for address in addresses {
+        if reach(address)? == Reach::Elsewhere {
+            outside.push(address.clone());
+        }
+    }
+    Ok(outside)
+}
+
 pub fn submit(person: &str, mail: &Handed) -> Result<Reply> {
     let people = owners(&mail.to)?;
-    if people.is_empty() {
+    let outside = beyond_us(&mail.to)?;
+    if !outside.is_empty() && !may_post(person, outside.len())? {
+        return Ok(Reply::new(550, "5.7.1 Too many messages today"));
+    }
+    if people.is_empty() && outside.is_empty() {
         return Ok(Reply::new(550, "5.1.1 Mailbox unavailable"));
     }
     match whole(mail, |head| completed(person, head))? {
-        Ok(blob) => hand_out(mail, &people, blob),
+        Ok(blob) => {
+            let outgoing = Outgoing {
+                person,
+                parcel: None,
+                sender: &mail.from,
+                blob: &blob,
+                is_german: german(),
+            };
+            dispatch(&outgoing, &outside)?;
+            hand_out(mail, &people, blob)
+        }
         Err(reply) => Ok(reply),
     }
 }

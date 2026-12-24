@@ -30,7 +30,7 @@ pub mod work {
     use acloud::prelude::*;
 
     use super::{Gone, Leaving, Reply, Waking};
-    use crate::office;
+    use crate::office::{self, errands::BEYOND};
     use crate::store;
 
     #[job]
@@ -40,19 +40,19 @@ pub mod work {
 
     #[job]
     fn leave(leaving: Leaving) -> Result<()> {
-        office::leave(leaving.parcel)
+        office::leave(leaving.parcel, BEYOND)
     }
 
     #[job]
     fn reply(reply: Reply) -> Result<()> {
-        office::reply(&reply)
+        office::reply(&reply, BEYOND)
     }
 
     #[job]
     fn clear(gone: Gone) -> Result<()> {
         match store::clear(&gone.person)? {
             true => CLEAR.enqueue(&gone),
-            false => Ok(()),
+            false => office::errands::forget(&gone.person),
         }
     }
 
@@ -71,6 +71,9 @@ pub mod work {
             "DELETE FROM parcel WHERE state <> 'waiting' AND send_at < now() - interval '30 days'",
         )
         .execute()?;
+        statement("DELETE FROM posted WHERE day < $1")
+            .bind(Timestamp::now().unix_seconds() / 86_400 - 1)
+            .execute()?;
         Ok(())
     }
 }
