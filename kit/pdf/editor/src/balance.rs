@@ -89,7 +89,10 @@ impl Desk {
         let others: Vec<[f64; 4]> = others.map(|(_, line)| line.rect).collect();
         let cell = whole_cell(*block, own, last);
         let bars = self.bars(*page)?;
-        let floor = floor_of(&cell, own.rect[2], &others, &bars);
+        let solid = self.solid(*page)?.into_iter();
+        let mut below: Vec<[f64; 4]> = solid.filter(|rect| rect[3] < own.rect[1] + EVEN).collect();
+        below.extend(&others);
+        let floor = floor_of(&cell, own.rect[2], &below, &bars);
         let floor = level_of(floor, own.rect[1], &others);
         let beside = others.iter().filter(|rect| {
             let middle = f64::midpoint(rect[1], rect[3]);
@@ -143,7 +146,8 @@ impl Desk {
         let bars = self.bars(stand.page)?;
         Ok(
             texts.any(|(at, line)| !own.contains(&at) && is_floor(line.rect[3]))
-                || bars.iter().any(|bar| is_floor(bar.high)),
+                || bars.iter().any(|bar| is_floor(bar.high))
+                || self.solid(stand.page)?.iter().any(|rect| is_floor(rect[3])),
         )
     }
 

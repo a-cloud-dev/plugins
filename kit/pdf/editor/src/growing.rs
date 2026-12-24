@@ -1,10 +1,11 @@
 use crate::carrier::Changes;
 use crate::desk::Desk;
 use crate::figures::{Figure, figures};
+use crate::riders::{Drawing, Rider, drawings};
 use crate::shows::shows;
 use crate::spread::together;
 use pdfcraft_content::Op;
-use pdfcraft_engine::{Edit, TextBlock};
+use pdfcraft_engine::{Edit, PageImage, TextBlock};
 
 const EVEN: f64 = 1.0;
 const LEAD: f64 = 1.25;
@@ -29,26 +30,68 @@ impl Sink {
     fn takes(&self, level: f64) -> bool {
         level < self.from + EVEN && level > self.to - EVEN
     }
+
+    fn bears(&self, [low, high]: [f64; 2]) -> bool {
+        self.takes(low.midpoint(high))
+    }
+
+    fn carries(&self, [low, high]: [f64; 2]) -> bool {
+        self.takes(low) && high <= self.from + EVEN
+    }
 }
 
-fn end_of(texts: &[[f64; 4]], forms: &[Figure], from: f64, by: f64, size: f64) -> Option<f64> {
-    let texts = texts.iter().map(|rect| [rect[1], rect[3]]);
-    let forms = forms.iter().filter(|form| !form.clips);
+fn end_of(held: impl Iterator<Item = [f64; 2]>, push: &Push) -> Option<f64> {
+    let (from, by) = (push.from, push.by.abs());
     let is_ground = |[low, high]: &[f64; 2]| *low < MARGIN && *high > from + EVEN;
-    let forms = forms.map(Figure::levels).filter(|held| !is_ground(held));
-    let mut below: Vec<[f64; 2]> = texts
-        .chain(forms)
-        .filter(|[low, _]| *low < from + EVEN)
-        .collect();
+    let is_below = |[low, _]: &[f64; 2]| *low < from + EVEN;
+    let below = held.filter(|held| is_below(held) && !is_ground(held));
+    let mut below: Vec<[f64; 2]> = below.collect();
     below.sort_by(|a, b| b[1].total_cmp(&a[1]));
     let mut end = from;
     for [low, high] in below {
-        if end - high > by + size {
+        if end - high > by + push.size {
             return Some(end);
         }
         end = end.min(low);
     }
     (end - by > MARGIN).then_some(end)
+}
+
+fn found(
+    ops: &[Op],
+    images: &[PageImage],
+    texts: &[[f64; 4]],
+    riders: &[Rider],
+    push: &Push,
+) -> Option<(Changes, Sink)> {
+    if ops.iter().any(|op| op.is("sh")) {
+        return None;
+    }
+    let (forms, drawings) = (figures(ops), drawings(ops, images)?);
+    let is_low = |[low, high]: &[f64; 2]| low.midpoint(*high) <= push.from;
+    let riding = riders.iter().map(|held| held.levels).filter(is_low);
+    let riding = riding.map(|[low, high]| [low, high.min(push.from)]);
+    let drawn = drawings.iter().map(|held| held.levels);
+    let lines = texts.iter().map(|rect| [rect[1], rect[3]]);
+    let forms_there = forms.iter().filter(|form| !form.clips).map(Figure::levels);
+    let to = end_of(lines.chain(forms_there).chain(drawn).chain(riding), push)?;
+    let sink = Sink {
+        from: push.from,
+        to,
+        by: push.by,
+    };
+    let is_stuck = |held: &Rider| held.locked && sink.bears(held.levels);
+    let is_torn = |held: &Drawing| sink.takes(held.levels[0]) && !sink.carries(held.levels);
+    if riders.iter().any(is_stuck) || drawings.iter().any(is_torn) {
+        return None;
+    }
+    let mut changes = sunk(ops, &forms, &sink)?;
+    for held in drawings.iter().filter(|held| sink.carries(held.levels)) {
+        let (start, end) = (held.bytes.start, held.bytes.end);
+        changes.push((start..start, held.sunk(push.by)?));
+        changes.push((end..end, "\nQ\n".to_owned()));
+    }
+    Some((changes, sink))
 }
 
 fn sunk(ops: &[Op], forms: &[Figure], sink: &Sink) -> Option<Changes> {
@@ -76,34 +119,9 @@ fn sunk(ops: &[Op], forms: &[Figure], sink: &Sink) -> Option<Changes> {
 }
 
 impl Desk {
-    fn hindered(&self, page: usize) -> Result<Vec<[f64; 2]>, String> {
-        let document = self.document()?;
-        let pictures = document.page_images(page);
-        let pictures = pictures.iter().map(|held| [held.rect[1], held.rect[3]]);
-        let widgets = document.form.iter().flat_map(|field| &field.widgets);
-        let widgets = widgets.filter(|held| held.page == Some(page));
-        let notes = document.info.annotations.iter();
-        let notes = notes
-            .filter(|held| held.page == page)
-            .map(|held| held.rect.map(f64::from));
-        let rects = widgets.map(|held| held.rect).chain(notes);
-        let rects = rects.map(|rect| [rect[1], rect[3]]);
-        Ok(pictures.chain(rects).collect())
-    }
-
     pub(crate) fn sinking(&mut self, push: &Push) -> Result<Option<Edit>, String> {
-        let Push {
-            page,
-            from,
-            by,
-            size,
-        } = *push;
-        let fixed = self.hindered(page)?;
-        let is_free = |to: f64| {
-            !fixed
-                .iter()
-                .any(|[low, high]| *low < from && *high > to - by.max(0.0))
-        };
+        let Push { page, from, by, .. } = *push;
+        let riders = self.riders(page)?;
         let document = self.document()?;
         let blocks = document.text_blocks(page);
         let lines = document.text_lines(page);
@@ -113,34 +131,19 @@ impl Desk {
         if texts.iter().any(is_split) || blocks.iter().any(is_shut) {
             return Ok(None);
         }
+        let images = document.page_images(page);
         let mut done = None;
         let edit = self.redrawing(page, |ops| {
-            let forms = figures(ops);
-            done = end_of(&texts, &forms, from, by.abs(), size)
-                .filter(|_| !ops.iter().any(|op| op.is("sh")))
-                .filter(|to| is_free(*to))
-                .map(|to| Sink { from, to, by })
-                .and_then(|sink| Some((sunk(ops, &forms, &sink)?, sink)));
+            done = found(ops, &images, &texts, &riders, push);
             done.as_ref()
                 .map_or_else(Vec::new, |(held, _)| held.clone())
         })?;
-        let Some((edit, (_, sink))) = edit.zip(done) else {
+        let Some((_, sink)) = done else {
             return Ok(None);
         };
-        let links = document.links().iter();
-        let links = links.filter(|link| link.page == page && sink.takes(link.rect[1]));
-        let mut edits = vec![edit];
-        edits.extend(links.map(|link| {
-            let [left, low, right, high] = link.rect;
-            Edit::SetLink {
-                page,
-                index: link.index,
-                rect: Some([left, low - by, right, high - by]),
-                action: None,
-                style: None,
-            }
-        }));
-        Ok(Some(together(edits)))
+        let riders = riders.iter().filter(|held| sink.bears(held.levels));
+        let riders = riders.map(|held| held.sunk(page, by));
+        Ok(Some(together(edit.into_iter().chain(riders).collect())))
     }
 
     pub(crate) fn grown_by(
@@ -152,7 +155,9 @@ impl Desk {
         let Some(sink) = self.sinking(push)? else {
             return Ok(false);
         };
-        self.apply(sink.clone())?;
+        if self.apply(sink.clone()).is_err() {
+            return Ok(false);
+        }
         let done = self.written(edit.clone());
         let own = self.last.clone().filter(|_| done.is_ok());
         let fits = own.is_some() && fits(self)?;

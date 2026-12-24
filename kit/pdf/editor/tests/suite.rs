@@ -44,6 +44,9 @@ mod raised;
 #[path = "suite/redaction.rs"]
 mod redaction;
 #[cfg(test)]
+#[path = "suite/riding.rs"]
+mod riding;
+#[cfg(test)]
 #[path = "suite/scans.rs"]
 mod scans;
 #[cfg(test)]

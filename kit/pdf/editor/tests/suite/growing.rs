@@ -12,7 +12,7 @@ fn all(desk: &mut Desk) -> Vec<Value> {
     content["blocks"].as_array().unwrap().clone()
 }
 
-fn side(block: &Value, at: usize) -> f64 {
+pub fn side(block: &Value, at: usize) -> f64 {
     block["box"][at].as_f64().unwrap()
 }
 
@@ -21,7 +21,7 @@ fn held(desk: &mut Desk, text: &str) -> Value {
     found.unwrap_or_else(|| panic!("{text} is gone"))
 }
 
-fn write(desk: &mut Desk, from: &str, to: &str) {
+pub fn write(desk: &mut Desk, from: &str, to: &str) {
     let block = held(desk, from)["block"].clone();
     act(
         desk,
@@ -120,25 +120,6 @@ fn the_text_after_the_table_moves_as_a_whole() {
     }
 }
 
-fn blocked(order: Value) {
-    let mut desk = desk(TIGHT.to_vec());
-    act(&mut desk, order);
-    let before = top(&mut desk, "Tore");
-    let tall = side(&held(&mut desk, "Dach"), 3);
-
-    write(&mut desk, "Dach", LONG);
-
-    assert!((top(&mut desk, "Tore") - before).abs() < 0.01);
-    assert!((side(&held(&mut desk, LONG), 3) - tall).abs() < 1.0);
-}
-
-#[test]
-fn a_field_below_keeps_the_row_as_it_is() {
-    blocked(
-        json!({ "on": "form", "do": "add", "page": 0, "area": [20, 160, 80, 14], "kind": { "as": "text" }, "name": "Name" }),
-    );
-}
-
 #[test]
 fn a_page_without_room_keeps_the_row_as_it_is() {
     let area = json!([20, 785, 200, 20]);
@@ -193,7 +174,7 @@ fn a_row_never_closes_over_its_other_cells() {
     assert!((top(&mut desk, "Boden") - below).abs() < 2.0);
 }
 
-fn starting(desk: &mut Desk, start: &str) -> Value {
+pub fn starting(desk: &mut Desk, start: &str) -> Value {
     let found = all(desk).into_iter();
     let mut found = found.filter(|held| held["text"].as_str().unwrap().starts_with(start));
     found.next().unwrap()

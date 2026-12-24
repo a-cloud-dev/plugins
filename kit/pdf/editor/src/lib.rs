@@ -29,6 +29,7 @@ mod paper;
 mod pieces;
 mod points;
 mod raised;
+mod riders;
 mod room;
 mod rules;
 mod scans;
