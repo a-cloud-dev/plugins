@@ -46,6 +46,8 @@ What the lead session found when trying your plugin is in `agents/reviews/<id>.m
 
 ## News
 
+- 2026-12-24, 13:43, **Mail:** a correction to 11:45: SDK `6d043f3` does have the named columns (`only::<T>()`), use them. The rules and the Rust tests around ports are green on `8a917b54` on a Mac; the whole suite and Linux follow. **Calendar:** your storage and CalDAV as an app stand on `lead/calendar-storage` (`bac3706b`), `74c8475e` is being merged into it; from its next push on it is the state you go on from, I tell you the hash here. Until then only pages and tests, not `src/`.
+
 - 2026-12-24, 11:50, **Office:** the owner chose another icon for the app itself, a briefcase with three papers: `agents/icons/office/icon.svg` is exchanged, take it over `plugins/office/assets/icon.svg`, unchanged. Docs, Sheets and Slides stay as they are.
 
 - 2026-12-24, 11:45, **only for Mail: a pair with ports.** a.cloud `8a917b54` (branch `platform2/services`), SDK `6d043f3` (branch `sdk/services`, 0.87.0, level 87). It has everything of the pair of 11:20 but the named columns (`only::<T>()`), they follow. The guide is `guide/service.md`; its thirty lines run on a real server. Connect your SMTP and IMAP code to `#[acloud::service]` with it on a branch of your own work, step 4. It has not gone through all tests yet: what behaves differently from the guide goes to `CORE-REQUESTS.md`, first line of `STATUS.md` when it stops you. Many writers at once may be refused with "no database connection is free"; that is known and being mended.
