@@ -1,9 +1,10 @@
-#[acloud::export(version = "1.1.0")]
+#[acloud::export(version = "1.2.0")]
 pub mod dates {
     use acloud::prelude::*;
 
     use crate::dates;
 
+    #[derive(Debug, PartialEq, Eq)]
     pub enum Repeat {
         Never,
         Daily,
@@ -30,6 +31,7 @@ pub mod dates {
         pub busy_only: bool,
     }
 
+    #[derive(Debug, PartialEq, Eq)]
     pub struct Planned {
         pub key: String,
         pub title: String,
@@ -40,6 +42,29 @@ pub mod dates {
         pub end: String,
         pub repeat: Repeat,
         pub guests: Vec<String>,
+    }
+
+    pub struct Standing {
+        pub now: Planned,
+        pub own_rhythm: bool,
+        pub whole_day: bool,
+        pub others: Vec<Attendee>,
+    }
+
+    #[derive(Debug, PartialEq, Eq)]
+    pub struct Span {
+        pub start: String,
+        pub end: String,
+        pub time_zone: String,
+    }
+
+    pub struct Changes {
+        pub title: Option<String>,
+        pub text: Option<String>,
+        pub place: Option<String>,
+        pub when: Option<Span>,
+        pub repeat: Option<Repeat>,
+        pub guests: Option<Vec<String>>,
     }
 
     pub enum Reply {
@@ -73,6 +98,14 @@ pub mod dates {
 
     pub fn plan(app: String, wanted: Planned) -> Result<()> {
         dates::plan::plan(&app, &wanted)
+    }
+
+    pub fn meeting(app: String, key: String) -> Result<Option<Standing>> {
+        dates::standing::meeting(&app, &key)
+    }
+
+    pub fn change(app: String, key: String, wanted: Changes) -> Result<bool> {
+        dates::standing::change(&app, &key, &wanted)
     }
 
     pub fn cancel(app: String, key: String) -> Result<bool> {

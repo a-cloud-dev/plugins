@@ -34,7 +34,7 @@ pub use feed::{Entry, merge, split};
 pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
 pub use letter::{Letter, Method, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
-pub use occasion::{at, duration};
+pub use occasion::{at, duration, end};
 use scope::Edit;
 use time::When;
 use tree::{Item, Node, Prop};
