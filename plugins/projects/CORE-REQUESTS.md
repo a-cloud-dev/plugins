@@ -49,7 +49,7 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 | --- | --- | --- |
 | Taking back what was told about one issue | A notice or an entry of the search is about the project, since an issue is no resource. When an issue is hidden or deleted, its notices stay. | a `topic` beside `about`, and `withdraw(topic)` |
 | One question for all rights on a resource | "May I read, write, manage" are three calls; each host call costs about three statements. | `resource.my_actions()`, kept for the request |
-| Cheaper host calls | A page with 25 calls spends about half of its time on the platform's own statements. | keep caller, grants and plugin for one request |
+| Cheaper host calls | A page with 25 calls spends about half of its time on the platform's own statements. Counted for the plan on server 52ea6e80: 369 statements, 26 of them ours; `SELECT now() = statement_timestamp()` 110 times (5 ms), the question for grants 51 times (4 ms), and each is also a way to the database and back. | keep caller, grants and plugin for one request |
 | Savepoints | A bulk change stops at the first refused statement. | `acloud::db::savepoint(|| …)` |
 | Limits of one call | An import of 2,500 rows ends in "budget exhausted: calls to the platform", 500 rows already in "too much at once", though the test kit lets both pass. Ours goes in pieces of 200 now. Wanted: the limits written down in the guide, the same limits in the test kit, `publish_all` for events. |
 | Mail in | Issues from mail. | event `mail.received` with an address per project |
