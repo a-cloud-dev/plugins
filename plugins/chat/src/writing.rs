@@ -40,10 +40,14 @@ pub struct Outcome {
     pub note: Option<String>,
 }
 
-pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
-    let everybody = ["@channel", "@here", "@everyone", "@team"]
+pub fn calls_everybody(text: &str) -> bool {
+    ["@channel", "@here", "@everyone", "@team"]
         .iter()
-        .any(|word| holds_name(text, word));
+        .any(|word| holds_name(text, word))
+}
+
+pub fn mentioned<'m>(text: &str, members: &'m [Member]) -> Vec<&'m Member> {
+    let everybody = calls_everybody(text);
     members
         .iter()
         .filter(|member| member.is_inside())

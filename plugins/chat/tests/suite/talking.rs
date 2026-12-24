@@ -250,3 +250,23 @@ fn an_urgent_message_in_a_channel_rings_nobody_again() {
         .expect("nothing to do");
     assert!(office.app.stand_ins().notifications.is_empty());
 }
+
+#[test]
+fn who_calls_the_whole_team_makes_nobody_follow_the_conversation() {
+    let mut office = Office::start();
+    for (words, follows) in [
+        ("@team the tide turns", false),
+        ("@ben the tide turns", true),
+    ] {
+        let said = office.say(words);
+        let root = said["event"].as_str().expect("an event").to_owned();
+        let path = format!("/c/{}?thread={root}", office.harbour);
+        office.be("ben");
+        assert_eq!(
+            office.props(&path)["thread"]["following"],
+            follows,
+            "{words}"
+        );
+        office.be("ada");
+    }
+}

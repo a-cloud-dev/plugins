@@ -4,7 +4,7 @@ use acloud::prelude::*;
 use crate::context::Caller;
 use crate::live;
 use crate::tables::Follow;
-use crate::writing::mentioned;
+use crate::writing::{calls_everybody, mentioned};
 
 fn follow(person: &str, room: &str, event: &str) -> Result<()> {
     acloud::db::statement(
@@ -20,10 +20,7 @@ fn follow(person: &str, room: &str, event: &str) -> Result<()> {
 }
 
 pub fn begun(room: &str, event: &str, text: &str, members: &[Member]) -> Result<()> {
-    if ["@channel", "@here", "@everyone"]
-        .iter()
-        .any(|word| text.contains(word))
-    {
+    if calls_everybody(text) {
         return Ok(());
     }
     for member in mentioned(text, members) {
