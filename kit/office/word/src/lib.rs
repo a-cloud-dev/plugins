@@ -4,6 +4,7 @@ mod dark;
 mod edges;
 mod editor;
 mod flow;
+mod frames;
 mod lent;
 mod link;
 mod live;

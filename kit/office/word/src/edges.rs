@@ -3,6 +3,10 @@ use std::sync::Arc;
 use wordcraft_engine::doc::section::{HeaderSet, SectionProps};
 use wordcraft_engine::doc::{Block, CharProps, Document, InlineObject, Paragraph};
 
+use crate::frames::framed;
+
+type Write<'a> = dyn Fn(&Document) -> Result<Vec<u8>, String> + 'a;
+
 const MARK: &str = "officeedge7f3a";
 const FIELD: &str = "officefield7f3a";
 const COUNTED: &[&str] = &["PAGE", "NUMPAGES", "SECTIONPAGES"];
@@ -15,8 +19,8 @@ struct Edge {
     word: &'static str,
 }
 
-pub(crate) struct Edges {
-    pub(crate) document: Document,
+struct Edges {
+    document: Document,
     edges: Vec<Edge>,
     facing: bool,
 }
@@ -58,15 +62,15 @@ fn counting(block: &Arc<Block>) -> Arc<Block> {
     block
 }
 
-fn mark(index: usize) -> Arc<Block> {
-    let text = format!("{MARK}{index}.");
+pub(crate) fn mark(name: &str, index: usize) -> Arc<Block> {
+    let text = format!("{name}{index}.");
     Arc::new(Block::Para(Paragraph::with_text(
         &text,
         CharProps::default(),
     )))
 }
 
-pub(crate) fn beside(document: &Document) -> Option<Edges> {
+fn beside(document: &Document) -> Option<Edges> {
     let facing = document.settings.even_odd_headers;
     let mut out = document.clone();
     let mut edges = Vec::new();
@@ -79,12 +83,12 @@ pub(crate) fn beside(document: &Document) -> Option<Edges> {
             let Some(part) = document.parts.get(&part) else {
                 continue;
             };
-            out.body.push(mark(edges.len()));
+            out.body.push(mark(MARK, edges.len()));
             out.body.extend(part.blocks.iter().map(counting));
             edges.push(Edge { section, word });
         }
     }
-    out.body.push(mark(edges.len()));
+    out.body.push(mark(MARK, edges.len()));
     (!edges.is_empty()).then_some(Edges {
         document: out,
         edges,
@@ -92,17 +96,17 @@ pub(crate) fn beside(document: &Document) -> Option<Edges> {
     })
 }
 
-fn cut(text: &str, index: usize) -> Option<(usize, usize)> {
-    let at = text.find(&format!("{MARK}{index}."))?;
+pub(crate) fn cut(text: &str, name: &str, index: usize) -> Option<(usize, usize)> {
+    let at = text.find(&format!("{name}{index}."))?;
     let from = text.get(..at)?.rfind(START)?;
     let to = at + text.get(at..)?.find(END)? + END.len();
     Some((from, to))
 }
 
 impl Edges {
-    pub(crate) fn placed(&self, text: &str) -> Option<String> {
+    fn placed(&self, text: &str) -> Option<String> {
         let cuts: Vec<_> = (0..=self.edges.len())
-            .map(|index| cut(text, index))
+            .map(|index| cut(text, MARK, index))
             .collect::<Option<_>>()?;
         let (body, rest) = (text.get(..cuts.first()?.0)?, text.get(cuts.last()?.1..)?);
         let mut starts: Vec<_> = body.match_indices(SECTION).map(|(at, _)| at).collect();
@@ -132,4 +136,23 @@ impl Edges {
         }
         Some(out)
     }
+}
+
+pub(crate) fn whole(document: &Document, write: &Write<'_>) -> Result<Option<String>, String> {
+    let frames = framed(document);
+    let document = frames.as_ref().map_or(document, |frames| &frames.document);
+    let edges = beside(document);
+    if frames.is_none() && edges.is_none() {
+        return Ok(None);
+    }
+    let document = edges.as_ref().map_or(document, |edges| &edges.document);
+    let written = write(document)?;
+    let mut text = Some(String::from_utf8_lossy(&written).into_owned());
+    if let Some(edges) = &edges {
+        text = text.and_then(|text| edges.placed(&text));
+    }
+    if let Some(frames) = &frames {
+        text = text.and_then(|text| frames.set_in(&text));
+    }
+    Ok(text)
 }

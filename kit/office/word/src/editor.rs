@@ -12,7 +12,7 @@ use wordcraft_geom::Rect;
 
 use crate::aloud::SENTENCES;
 use crate::changed::{Changed, changes};
-use crate::edges::beside;
+use crate::edges::whole;
 use crate::flow::FLOW;
 use crate::link::FOLLOW;
 use crate::live::PLACES;
@@ -226,12 +226,11 @@ impl Editor {
         let password = lock.map(|(_, password)| password.as_str());
         let options = ExportOptions::default();
         if ending(name) == "rtf"
-            && let Some(edges) = beside(document)
+            && let Some(text) = whole(document, &|one| {
+                save_bytes_with(name, one, password, &options)
+            })?
         {
-            let written = save_bytes_with(name, &edges.document, password, &options)?;
-            if let Some(whole) = edges.placed(&String::from_utf8_lossy(&written)) {
-                return Ok(whole.into_bytes());
-            }
+            return Ok(text.into_bytes());
         }
         let saved = save_bytes_with(name, document, password, &options)?;
         match &self.theme {

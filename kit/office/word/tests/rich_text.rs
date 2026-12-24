@@ -49,3 +49,24 @@ fn every_header_and_footer_comes_back_in_its_section() -> Outcome {
     assert_eq!(count(&text), count(&again));
     Ok(())
 }
+
+#[test]
+fn text_boxes_and_shapes_go_into_the_rich_text_with_their_words() -> Outcome {
+    let mut editor = Editor::open("a.docx", REPORT, None)?;
+    let star = json!({ "kind": "star", "fill": "FF8800" });
+    editor.run("insert.shape", &star)?;
+    editor.run("caret.docEnd", &json!({}))?;
+    let words = json!({ "text": "Ein Kasten mit Text", "width": 200, "height": 60 });
+    editor.run("insert.textBox", &words)?;
+    let text = rich(&editor)?;
+    assert!(!text.contains("7f3a"));
+    assert_eq!(deep(&text), 0);
+    assert_eq!(text.matches("\\shpinst").count(), 2);
+    assert_eq!(text.matches("Ein Kasten mit Text").count(), 1);
+    let (_, inside) = text.split_once("{\\shptxt ").ok_or("no words")?;
+    assert!(inside.starts_with("\\pard"), "{inside}");
+    assert!(text.contains("{\\sn shapeType}{\\sv 12}"));
+    assert!(text.contains(&format!("{{\\sn fillColor}}{{\\sv {}}}", 0x00_88_FF)));
+    assert!(text.contains("{\\footer"));
+    Ok(())
+}
