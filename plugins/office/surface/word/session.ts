@@ -88,6 +88,12 @@ const FIRST: WordState = {
   shown: { mode: 'print', tableGridlines: false },
 }
 
+const KNOWN: readonly (readonly [string, Words])[] = [
+  ['no comment here', ['Click into a text with a comment first.', 'Klicke zuerst in einen Text mit einem Kommentar.']],
+  ['select the text that stays editable', ['Select the text that everybody may edit first.', 'Markiere zuerst den Text, den jeder bearbeiten darf.']],
+  ['no such object', ['There are no objects in this document.', 'In diesem Dokument gibt es keine Objekte.']],
+]
+
 export class WordSession extends Session<WordState> {
   private typed = ''
   private counting: ReturnType<typeof setTimeout> | null = null
@@ -109,7 +115,7 @@ export class WordSession extends Session<WordState> {
 
   protected override reason(text: string): Words {
     if (/protected|only comments are allowed/i.test(text)) return ['This document is protected. You can stop that under Review, Restrict editing.', 'Dieses Dokument ist geschützt. Aufheben kannst du das unter Überprüfen, Bearbeitung einschränken.']
-    return super.reason(text)
+    return KNOWN.find(([part]) => text.includes(part))?.[1] ?? super.reason(text)
   }
 
   type(text: string): void {

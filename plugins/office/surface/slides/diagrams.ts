@@ -88,10 +88,3 @@ export const CHARTS: readonly (readonly [heading: Words, kinds: readonly (readon
 ]
 
 export const chartWords = (kind: string): Words => CHARTS.flatMap(([, kinds]) => kinds).find(([name]) => name === kind)?.[1] ?? ['Chart', 'Diagramm']
-
-export const chartStart = (kind: string, german: boolean) => {
-  const single = ['pie', 'doughnut', 'funnel', 'waterfall', 'treemap', 'sunburst', 'histogram', 'pareto'].includes(kind)
-  const quarter = german ? ['1. Quartal', '2. Quartal', '3. Quartal', '4. Quartal'] : ['Quarter 1', 'Quarter 2', 'Quarter 3', 'Quarter 4']
-  const row = (at: number, values: readonly number[]) => ({ name: german ? `Datenreihe ${at}` : `Series ${at}`, values })
-  return { title: german ? 'Diagrammtitel' : 'Chart title', categories: quarter, series: single ? [row(1, [8.2, 3.2, 1.4, 1.2])] : [row(1, [4.3, 2.5, 3.5, 4.5]), row(2, [2.4, 4.4, 1.8, 2.8]), row(3, [2, 2, 3, 5])] }
-}

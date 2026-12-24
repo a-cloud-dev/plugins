@@ -1,3 +1,4 @@
+import { chartStart, diagramStart, german, yourText } from '../../core/samples.ts'
 import { BookImage, Bookmark, Calendar, Captions, File, FileMinus2, Hash, Heading, Image, Link2, List, MessageSquarePlus, Minus, Omega, PanelBottom, PanelTop, Shapes, Sigma, SeparatorHorizontal, Smile, Square, Table, Type, Unlink, Workflow, ChartColumn, WholeWord } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { button, menu, type Entry, type Group, type Tab } from '../../ui/ribbon.ts'
@@ -77,6 +78,11 @@ const CHARTS: readonly (readonly [string, Words])[] = [
   ['scatter', ['Scatter', 'Punkt']],
 ]
 
+const started = (type: string) => {
+  const { title, ...data } = chartStart(type, german())
+  return { title, data: type === 'scatter' ? { ...data, categories: ['1', '2', '3', '4'] } : data }
+}
+
 const illustrations = (model: Model): Group => ({
   key: 'illustrations',
   words: ['Illustrations', 'Illustrationen'],
@@ -87,8 +93,8 @@ const illustrations = (model: Model): Group => ({
     {
       stack: [
         menu('insert.icon', ['Icons', 'Piktogramme'], Smile, [{ key: 'icons', draw: (close) => <SignSheet onChoose={(sign) => (close(), void insertSign(model.session, sign))} /> }]),
-        menu('insert.smartArt', ['Diagram', 'Schaubild'], Workflow, DIAGRAMS.map(([layout, words]) => ({ id: 'insert.smartArt', params: { layout }, words }))),
-        menu('insert.chart', ['Chart', 'Diagramm'], ChartColumn, CHARTS.map(([type, words]) => ({ id: 'insert.chart', params: { type }, words }))),
+        menu('insert.smartArt', ['Diagram', 'Schaubild'], Workflow, DIAGRAMS.map(([layout, words]) => ({ id: 'insert.smartArt', params: { layout, ...diagramStart(layout, german()) }, words }))),
+        menu('insert.chart', ['Chart', 'Diagramm'], ChartColumn, CHARTS.map(([type, words]) => ({ id: 'insert.chart', params: { type, ...started(type) }, words }))),
       ],
     },
   ],
@@ -168,7 +174,7 @@ function shownDate(format: string): string {
   return format.replace(/yyyy|dddd|MMMM|MM|dd|M|d/g, (key) => parts[key] ?? key)
 }
 
-const text: Group = {
+const text = (): Group => ({
   key: 'text',
   words: ['Text', 'Text'],
   icon: Type,
@@ -181,18 +187,18 @@ const text: Group = {
           { id: 'insert.dropCap', params: { position: 'dropped' }, words: ['In the text', 'Im Text'] },
           { id: 'insert.dropCap', params: { position: 'margin' }, words: ['In the margin', 'Im Rand'] },
         ]),
-        menu('', ['Date and time', 'Datum und Uhrzeit'], Calendar, DATES.map((format) => ({ id: 'insert.dateTime', params: { format, language: format.includes('.') ? 'de-DE' : 'en-US' }, words: [shownDate(format), shownDate(format)] as const }))),
+        menu('', ['Date and time', 'Datum und Uhrzeit'], Calendar, DATES.map((format) => ({ id: 'text.insert', params: { text: shownDate(format) }, words: [shownDate(format), shownDate(format)] as const }))),
         button('insert.horizontalLine', ['Horizontal line', 'Horizontale Linie'], Minus),
       ],
     },
     {
       stack: [
-        button('insert.wordArt', ['Decorative text', 'Schmucktext'], WholeWord),
+        button('insert.wordArt', ['Decorative text', 'Schmucktext'], WholeWord, { params: { text: yourText(german()) } }),
         button('insert.signatureLine', ['Signature line', 'Signaturzeile'], FileMinus2),
       ],
     },
   ],
-}
+})
 
 const symbols = (model: Model): Group => ({
   key: 'symbols',
@@ -211,5 +217,5 @@ const symbols = (model: Model): Group => ({
 export const insert = (model: Model): Tab => ({
   key: 'insert',
   words: ['Insert', 'Einfügen'],
-  groups: [pages, tables(model), illustrations(model), links, comments, headerAndFooter, text, symbols(model)],
+  groups: [pages, tables(model), illustrations(model), links, comments, headerAndFooter, text(), symbols(model)],
 })

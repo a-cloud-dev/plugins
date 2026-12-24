@@ -15,6 +15,7 @@ mod numbers;
 mod press;
 mod proof;
 mod quotes;
+mod samples;
 mod styles;
 mod together;
 mod view;

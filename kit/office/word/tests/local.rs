@@ -137,3 +137,23 @@ fn a_footer_of_ones_own_keeps_its_words_and_gets_the_number_as_asked() -> Outcom
     assert_eq!(written(&editor, "a.rtf")?, before);
     Ok(())
 }
+
+#[test]
+fn the_ready_made_tables_are_german_in_a_german_document() -> Outcome {
+    for (kind, words) in [
+        ("calendar", "M\tD\tM\tD\tF\tS\tS"),
+        ("tabular", "Artikel\tBedarf\nBücher\t1\nZeitschriften\t3"),
+        ("matrix", "\tSpalte A\tSpalte B\tSpalte C\nZeile 1\t1\t2\t3"),
+    ] {
+        let mut editor = Editor::open("a.docx", GERMAN, None)?;
+        editor.run("table.quick", &json!({ "kind": kind }))?;
+        let text = written(&editor, "a.txt")?.replace('\r', "");
+        assert!(text.contains(words), "{text}");
+        editor.run("edit.undo", &json!({}))?;
+        assert_eq!(written(&editor, "a.txt")?.trim(), "");
+        let mut editor = Editor::open("a.docx", ENGLISH, None)?;
+        editor.run("table.quick", &json!({ "kind": kind }))?;
+        assert!(!written(&editor, "a.txt")?.contains(words));
+    }
+    Ok(())
+}

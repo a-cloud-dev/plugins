@@ -1,3 +1,4 @@
+import { thingWords } from '../names/things.ts'
 import { ArrowDown, ArrowUp, Clock, Eye, ListOrdered, Paintbrush, Play, Plus, Sparkles, Star, Volume2 } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { Amount } from '../../ui/Amount.tsx'
@@ -153,5 +154,5 @@ export const animations = (model: Model): Tab => {
 const triggers = ({ items }: Model, now: Effect | undefined): readonly Entry[] => [
   { id: 'animation.timing', params: { index: now?.index, trigger: null }, words: ['In sequence', 'In der Reihenfolge'] },
   { heading: ['On click of', 'Beim Klicken auf'] },
-  ...items.map(({ id, name }): Entry => ({ id: 'animation.timing', params: { index: now?.index, trigger: id }, words: [name, name] })),
+  ...items.map((item): Entry => ({ id: 'animation.timing', params: { index: now?.index, trigger: item.id }, words: thingWords(item) })),
 ]

@@ -10,6 +10,7 @@ const PAGE_NUMBER: &str = "insert.pageNumber";
 const COVER: &str = "insert.coverPage";
 const FIGURES: &str = "references.tableOfFigures";
 const REFERENCE: &str = "insert.crossReference";
+const QUICK: &str = "table.quick";
 const BREAK: char = '\u{000C}';
 const ENGLISH: [&str; 2] = ["Page ", " of "];
 const GERMAN: [&str; 2] = ["Seite ", " von "];
@@ -174,6 +175,9 @@ impl Editor {
                 ENGLISH
             };
             self.number_as_asked(answer, params, words, mark);
+        }
+        if id == QUICK && answer.is_some() && self.writes_german() {
+            self.german_table(params);
         }
         if id == COVER && self.writes_german() {
             date_of_cover(&mut self.session.doc);

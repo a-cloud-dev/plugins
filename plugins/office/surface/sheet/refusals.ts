@@ -3,7 +3,11 @@ import type { Words } from '../core/words.ts'
 const PROTECTED: Words = ['The sheet is protected. Unprotect it on the Review tab first.', 'Das Blatt ist geschützt. Hebe den Schutz zuerst unter „Überprüfen“ auf.']
 const EDGE: Words = ['There is no room: filled cells would be pushed off the sheet.', 'Dafür ist kein Platz: Gefüllte Zellen würden aus dem Blatt geschoben.']
 
+const LARGE: Words = ['That is too many cells at once. Select only the cells you need.', 'Das sind zu viele Zellen auf einmal. Markiere nur die Zellen, die du brauchst.']
+
 const REASONS: readonly (readonly [start: string, words: Words])[] = [
+  ['selection too large', LARGE],
+  ['range too large', LARGE],
   ['The workbook is protected', ['The workbook is protected. Remove the protection on the Review tab first.', 'Die Arbeitsmappe ist geschützt. Hebe den Schutz zuerst unter „Überprüfen“ auf.']],
   ['The cell or chart you', PROTECTED],
   ["The cell you're trying", PROTECTED],

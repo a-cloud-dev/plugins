@@ -1,15 +1,14 @@
+import { chartStart, german, yourText } from '../../core/samples.ts'
 import { AppWindow, AudioLines, CalendarDays, ChartColumn, Film, Hash, Image, Images, Link2, MessageSquarePlus, MousePointerClick, Network, Omega, PanelBottom, Shapes, SquarePlus, Star, Table, Type, WholeWord } from 'lucide-react'
 import type { Words } from '../../core/words.ts'
 import { SignSheet } from '../../ui/SignSheet.tsx'
 import { SymbolGrid } from '../../ui/SymbolGrid.tsx'
 import { button, menu, type Tab } from '../../ui/ribbon.ts'
-import { CHARTS, chartStart, DIAGRAM_GROUPS, DIAGRAMS } from '../diagrams.ts'
+import { CHARTS, DIAGRAM_GROUPS, DIAGRAMS } from '../diagrams.ts'
 import { around, looks, type Choice } from '../Gallery.tsx'
 import { TableGrid } from '../../word/grids/TableGrid.tsx'
 import type { Model } from '../model.ts'
 import { shapesMenu, slidesGroup } from './home.tsx'
-
-const german = (): boolean => document.documentElement.lang.startsWith('de')
 
 export function chartChoices(model: Model, id: 'insert.chart' | 'chart.type'): readonly Choice[] {
   const now = model.state.status.shape?.data.kind.kind
@@ -25,7 +24,7 @@ const diagramChoices = (model: Model): readonly Choice[] => {
 }
 
 const wordArts = (model: Model): readonly Choice[] => {
-  const text = german() ? 'Dein Text' : 'Your text'
+  const text = yourText(german())
   const [width, height] = model.state.view.size
   return Array.from({ length: 8 }, (_, style) => ({ key: String(style), id: 'insert.wordArt', params: { text, style }, words: [`Style ${style + 1}`, `Stil ${style + 1}`] as Words, area: [width * 0.2, height * 0.36, width * 0.6, height * 0.24] as const }))
 }

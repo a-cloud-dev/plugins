@@ -51,7 +51,10 @@ export function useActions<S extends Session>({ app, session, readOnly, latest, 
         field.current?.focus({ preventScroll: true })
         return void open(name, action.params)
       }
-      void session.run(action.id, action.params).then(() => field.current?.focus({ preventScroll: true }))
+      const focus = () => field.current?.focus({ preventScroll: true })
+      const done = session.run(action.id, action.params)
+      focus()
+      void done.then(() => document.activeElement === document.body && focus())
     },
     [session, open, field],
   )
