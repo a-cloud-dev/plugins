@@ -205,6 +205,38 @@ fn limited_to(parties: &[Party]) -> BTreeSet<Party> {
     parties.iter().cloned().collect()
 }
 
+fn parties_of(restriction: Id) -> Result<Vec<Party>> {
+    let rows: Vec<(String, String)> = statement(
+        "SELECT grantee_kind, grantee FROM restriction_member WHERE restriction = $1 ORDER BY id",
+    )
+    .bind(restriction)
+    .rows()?;
+    let parties = rows.into_iter().map(|(kind, id)| Party { kind, id });
+    Ok(parties.collect())
+}
+
+pub fn carry(access: &Access, from: Id, to: Id, is_top: bool) -> Result<()> {
+    let held: Vec<(Id,)> = statement(
+        "SELECT r.id FROM guard g JOIN restriction r ON r.id = g.restriction
+         WHERE g.page = $1 AND g.kind = 'view' AND (r.page = $1 OR $3)
+           AND r.id NOT IN (SELECT restriction FROM guard WHERE page = $2)",
+    )
+    .bind(from)
+    .bind(to)
+    .bind(is_top)
+    .rows()?;
+    let view = match held.as_slice() {
+        [] => return Ok(()),
+        [(only,)] => parties_of(*only)?,
+        _ => vec![Party {
+            kind: "user".to_owned(),
+            id: access.me().to_owned(),
+        }],
+    };
+    let edit = Vec::new();
+    set(access, to, &RestrictionInput { view, edit })
+}
+
 pub fn close(page: Id, person: &str, kinds: &[&str]) -> Result<()> {
     let only = Party {
         kind: "user".to_owned(),

@@ -9,7 +9,7 @@ use crate::document::{PAGE_PREFIX, link_of};
 use crate::language::{pick, refuse};
 use crate::pages::{Look, Place, blank_if_missing, clean_title, insert, require_place};
 use crate::tables::{NewPageLabel, PageLabel, WikiPage};
-use crate::{attachments, blog, content, excerpts, index, versions};
+use crate::{attachments, blog, content, excerpts, index, restrictions, versions};
 
 const MOST_COPIED: usize = 200;
 
@@ -123,6 +123,7 @@ pub fn copy(access: &Access, id: Id, input: &CopyInput) -> Result<Id> {
     let all = lay_out(access, input, (source, place, title))?;
     let twins = Twins::of(&all);
     for one in &all {
+        restrictions::carry(access, one.source.id, one.made.id, one.source.id == id)?;
         fill(access, one, &twins)?;
     }
     let made: Vec<Id> = all.iter().map(|one| one.made.id).collect();

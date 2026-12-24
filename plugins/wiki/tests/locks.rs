@@ -89,3 +89,33 @@ fn an_archive_of_a_space_says_which_pages_were_restricted() {
         assert!(!seen.contains(&"Bonus".to_owned()), "{form} {seen:?}");
     }
 }
+
+#[test]
+fn a_copy_is_read_by_no_more_people_than_its_source() {
+    let mut wiki = Wiki::start();
+    let space = wiki.space("team", json!({"default_role": "edit"}));
+    let office = wiki.page(space, None, "Office", "x");
+    let wages = wiki.page(space, Some(office), "Wages", "y");
+    wiki.page(space, Some(wages), "Bonus", "z");
+    let lock = |wiki: &mut Wiki, page: i64, person: &str| {
+        let only = json!({"view": [{"kind": "user", "id": person}], "edit": []});
+        wiki.put(&format!("/pages/{page}/restrictions"), only);
+    };
+    let copy = |wiki: &mut Wiki, page: i64| {
+        let input = json!({"space": space, "children": true});
+        let answer = wiki.post(&format!("/pages/{page}/copy"), input);
+        crate::archives::moved_to(&answer)
+    };
+    lock(&mut wiki, office, "2");
+    let to = copy(wiki.ben(), wages);
+    let below = wiki.props(&to)["children"][0]["id"].clone();
+    assert!(refused(wiki.cleo(), &to));
+    assert!(refused(&mut wiki, &format!("/pages/{below}")));
+    lock(wiki.ada(), wages, "2");
+    let to = copy(wiki.ada(), wages);
+    assert!(refused(wiki.ben(), &to));
+    lock(wiki.ada(), office, "2");
+    let to = copy(wiki.ada(), office);
+    assert!(!refused(wiki.ben(), &to));
+    assert!(refused(wiki.cleo(), &to));
+}
