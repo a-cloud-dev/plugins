@@ -56,7 +56,7 @@ export function formulas(model: Model): Tab {
         blocks: [
           { stack: [button('ui.trace', ['Trace precedents', 'Spur zum Vorgänger'], ArrowUpRight, { params: { kind: 'precedents' } }), button('ui.trace', ['Trace dependents', 'Spur zum Nachfolger'], ArrowDownRight, { params: { kind: 'dependents' } }), button('ui.clearArrows', ['Remove arrows', 'Pfeile entfernen'], Eraser)] },
           { stack: [button('formulas.showFormulas', ['Show formulas', 'Formeln anzeigen'], FunctionSquare, { on: () => state.status.formulas }), menu('', ['Error checking', 'Fehlerüberprüfung'], AlertTriangle, [{ id: 'ui.errors', words: ['Next cell with an error', 'Nächste Zelle mit Fehler'] }, { id: 'ui.trace', params: { kind: 'error' }, words: ['Trace error', 'Spur zum Fehler'] }]), button('ui.evaluate', ['Evaluate formula', 'Formel auswerten'], Calculator)] },
-          { big: button('ui.watched', ['Watch window', 'Überwachungs- fenster'], Eye, { on: () => model.frame.pane === 'watched' }) },
+          { big: button('ui.watched', ['Watch window', 'Überwachungs\u00ADfenster'], Eye, { on: () => model.frame.pane === 'watched' }) },
         ],
       },
       {
@@ -64,7 +64,7 @@ export function formulas(model: Model): Tab {
         words: ['Calculation', 'Berechnung'],
         icon: Calculator,
         blocks: [
-          { big: button('ui.calculation', ['Calculation options', 'Berechnungs- optionen'], Calculator) },
+          { big: button('ui.calculation', ['Calculation options', 'Berechnungs\u00ADoptionen'], Calculator) },
           { stack: [button('formulas.calculateNow', ['Calculate now', 'Neu berechnen'], Calculator), button('formulas.calculateSheet', ['Calculate sheet', 'Blatt berechnen'], Calculator)] },
         ],
       },

@@ -67,7 +67,7 @@ export function layout(model: Model): Tab {
         icon: FileText,
         dialog: { id: 'ui.pageSetup', words: ['Page setup', 'Seite einrichten'] },
         blocks: [
-          { big: menu('pageLayout.margins', ['Margins', 'Seiten- ränder'], FileText, [...MARGINS.map(([preset, words]) => ({ id: 'pageLayout.margins', params: { preset }, words })), { line: true }, { id: 'ui.pageSetup', words: ['Custom margins…', 'Benutzerdefinierte Seitenränder …'] }]) },
+          { big: menu('pageLayout.margins', ['Margins', 'Seiten\u00ADränder'], FileText, [...MARGINS.map(([preset, words]) => ({ id: 'pageLayout.margins', params: { preset }, words })), { line: true }, { id: 'ui.pageSetup', words: ['Custom margins…', 'Benutzerdefinierte Seitenränder …'] }]) },
           {
             big: menu('pageLayout.orientation', ['Orientation', 'Ausrichtung'], Smartphone, [
               { id: 'pageLayout.orientation', params: { orientation: 'portrait' }, words: ['Portrait', 'Hochformat'], on: () => setup?.orientation.toLowerCase() === 'portrait' },

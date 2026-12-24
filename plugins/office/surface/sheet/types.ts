@@ -99,10 +99,12 @@ export type EdgeText = { text: string; bold: boolean; italic: boolean; size: num
 export type Leaf = { frame: Frame; body: Frame; number: number | null; header: readonly EdgeText[]; footer: readonly EdgeText[] }
 export type Paper = { leaves: readonly Leaf[]; dot: number; width: number; margins: Margins; end: readonly [height: number, width: number] }
 
+export type Page = readonly [x: number, y: number, width: number, height: number, above: number, beside: number]
+
 export type Window = Part & {
   place: Frame
   frozen: readonly [height: number, width: number]
-  pages: readonly Frame[]
+  pages: readonly Page[]
   paper: Paper | null
   outline: { rows: Side; cols: Side } | null
 }

@@ -5,12 +5,12 @@ use gridcraft_engine::cmd::print::{
     HfContext, PrintOptions, SheetLayout, expand_header_footer, hf_date_time, layouts, render_pdf,
 };
 use gridcraft_engine::core::{CellRef, Value};
-use gridcraft_engine::model::{NumFmt, PrintSettings, SheetViewMode, Workbook};
+use gridcraft_engine::model::{NumFmt, PrintSettings, Workbook};
 use serde_json::{Value as Json, json};
 
 use crate::editor::Editor;
 use crate::language::Language;
-use crate::window::{indexes, sheet_part};
+use crate::window::sheet_part;
 
 const SHEET_OF_PAPER: &str = "A4";
 
@@ -93,37 +93,6 @@ impl Editor {
             }
         }
         Json::from(pages)
-    }
-
-    pub(crate) fn breaks(&self) -> Json {
-        let Some(sheet) = self
-            .sheet()
-            .filter(|sheet| sheet.view == SheetViewMode::PageBreakPreview)
-        else {
-            return json!([]);
-        };
-        let Ok(document) = self.document() else {
-            return json!([]);
-        };
-        let wb = on_paper(&document.wb, self.language);
-        let (rows, cols) = indexes(sheet);
-        let found = layouts(&wb, &PrintOptions::default());
-        let frames: Vec<Json> = found
-            .iter()
-            .flat_map(|layout| layout.pages.iter().map(move |page| (layout, page)))
-            .filter_map(|(layout, (row, col))| {
-                let (top, bottom) = layout.row_bands.get(*row)?;
-                let (left, right) = layout.col_bands.get(*col)?;
-                let (x, y) = (cols.start(*left), rows.start(*top));
-                Some(json!([
-                    x,
-                    y,
-                    cols.start(right + 1) - x,
-                    rows.start(bottom + 1) - y
-                ]))
-            })
-            .collect();
-        Json::from(frames)
     }
 
     pub(crate) fn context(

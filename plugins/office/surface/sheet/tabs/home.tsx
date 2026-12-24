@@ -190,7 +190,7 @@ const styles = (model: Model): Group => ({
   blocks: [
     { big: menu('home.conditionalFormat', ['Conditional formatting', 'Bedingte Formatierung'], TableProperties, ruleEntries(model)) },
     { big: menu('home.formatAsTable', ['Format as table', 'Als Tabelle formatieren'], Table, [{ key: 'looks', draw: (close) => <TableLooks prefix="Table" value={model.state.status.table?.style ?? null} onChoose={(style) => (close(), model.run({ id: 'home.formatAsTable', params: { style }, words: ['Format as table', 'Als Tabelle formatieren'] }))} /> }]) },
-    { big: menu('home.cellStyle', ['Cell styles', 'Zellenformat- vorlagen'], Paintbrush, [{ key: 'looks', draw: (close) => <CellLooks onChoose={(name) => (close(), model.run({ id: 'home.cellStyle', params: { name }, words: ['Cell styles', 'Zellenformatvorlagen'] }))} /> }]) },
+    { big: menu('home.cellStyle', ['Cell styles', 'Zellenformat\u00ADvorlagen'], Paintbrush, [{ key: 'looks', draw: (close) => <CellLooks onChoose={(name) => (close(), model.run({ id: 'home.cellStyle', params: { name }, words: ['Cell styles', 'Zellenformatvorlagen'] }))} /> }]) },
   ],
 })
 

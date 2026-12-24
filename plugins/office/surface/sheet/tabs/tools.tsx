@@ -35,7 +35,7 @@ export const tableTools = (model: Model, table: Held): Tab => ({
         { stack: [tick(model, 'table.firstColumn', ['First column', 'Erste Spalte'], table.firstColumn), tick(model, 'table.lastColumn', ['Last column', 'Letzte Spalte'], table.lastColumn), tick(model, 'table.bandedColumns', ['Banded columns', 'Gebänderte Spalten'], table.bandedColumns)] },
       ],
     },
-    { key: 'styles', words: ['Table styles', 'Tabellenformate'], icon: Palette, blocks: [{ big: menu('table.style', ['Styles', 'Schnellformat- vorlagen'], Palette, [{ key: 'looks', draw: (close) => <TableLooks prefix="Table" value={table.style} onChoose={(style) => (close(), model.run({ id: 'table.style', params: { style }, words: ['Styles', 'Formate'] }))} /> }]) }] },
+    { key: 'styles', words: ['Table styles', 'Tabellenformate'], icon: Palette, blocks: [{ big: menu('table.style', ['Styles', 'Schnellformat\u00ADvorlagen'], Palette, [{ key: 'looks', draw: (close) => <TableLooks prefix="Table" value={table.style} onChoose={(style) => (close(), model.run({ id: 'table.style', params: { style }, words: ['Styles', 'Formate'] }))} /> }]) }] },
   ],
 })
 

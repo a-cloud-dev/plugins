@@ -50,14 +50,14 @@ export const data = ({ state }: Model): Tab => ({
       icon: TrendingUp,
       blocks: [
         {
-          big: menu('', ['What-if analysis', 'Was-wäre- wenn-Analyse'], FlaskConical, [
+          big: menu('', ['What-if analysis', 'Was-wäre-wenn-Analyse'], FlaskConical, [
             { id: 'ui.scenarios', words: ['Scenario manager…', 'Szenario-Manager …'] },
             { id: 'ui.goalSeek', words: ['Goal seek…', 'Zielwertsuche …'] },
             { id: 'ui.dataTable', words: ['Data table…', 'Datentabelle …'] },
             { id: 'ui.solver', words: ['Solver…', 'Solver …'] },
           ]),
         },
-        { big: button('ui.forecast', ['Forecast sheet', 'Prognose- blatt'], TrendingUp) },
+        { big: button('ui.forecast', ['Forecast sheet', 'Prognose\u00ADblatt'], TrendingUp) },
       ],
     },
     {

@@ -235,7 +235,7 @@ input:not([type=checkbox], [type=range], [type=color]), select, textarea:not(.ty
   .wide-only { display: none; }
   .pane.left { inset: auto 0 0 0; width: auto; border-right: 0; }
 }
-.control.big > span { max-width: 108px; overflow-wrap: normal; }
+.control.big > span { max-width: 118px; overflow-wrap: normal; }
 .control.big { width: max-content; flex-shrink: 0; }
 .rows:has(> :nth-child(3)) { gap: 0; }
 .rows:has(> :nth-child(3)) .control.small { height: 24px; }

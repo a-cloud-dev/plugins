@@ -1,4 +1,5 @@
-import type { Area, Frame, Thing } from '../types.ts'
+import type { Area, Frame, Page, Thing } from '../types.ts'
+import { drawBreaks } from './breaks.ts'
 import { drawCells, type Sight } from './cells.ts'
 import type { Theme } from './colours.ts'
 import { drawHeads } from './heads.ts'
@@ -30,7 +31,7 @@ const EDGES = {
   en: (header: boolean) => (header ? 'Add header' : 'Add footer'),
 }
 
-const placed = ({ offset, zoom }: Sight, [x, y, width, height]: Frame): Frame => {
+const placed = ({ offset, zoom }: Sight, [x, y, width, height]: Frame | Page): Frame => {
   const left = Math.round(offset[0] + x * zoom)
   const top = Math.round(offset[1] + y * zoom)
   return [left, top, Math.round(offset[0] + (x + width) * zoom) - left, Math.round(offset[1] + (y + height) * zoom) - top]
@@ -83,11 +84,11 @@ function sheets(pen: Pen, { lens, theme }: Scene, sight: Sight): void {
   pen.textAlign = 'center'
   pages.forEach((page, at) => {
     const [x, y, width, height] = placed(sight, page)
-    ring(pen, [x, y, width, height], '#2f62c9', 2, false)
     pen.fillStyle = theme.dark ? 'rgb(255 255 255 / 16%)' : 'rgb(20 20 30 / 13%)'
     pen.font = `600 ${Math.max(18, Math.min(64, width / 9))}px Inter, sans-serif`
     pen.fillText(`${document.documentElement.lang.startsWith('de') ? 'Seite' : 'Page'} ${at + 1}`, x + width / 2, y + height / 2)
   })
+  drawBreaks(pen, pages, (page) => placed(sight, page))
   pen.restore()
 }
 

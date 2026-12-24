@@ -9,6 +9,7 @@ use office_bridge::together::Room;
 use office_bridge::{Theme, fits, reserved};
 use serde_json::{Value as Json, json};
 
+use crate::breaks::BREAK;
 use crate::kept::{Source, fitted, written};
 use crate::language::{Language, lists};
 use crate::live::PLACES;
@@ -168,6 +169,9 @@ impl Editor {
     fn run_alone(&mut self, id: &str, params: &Json) -> Result<Json, String> {
         if id == PLACES {
             return self.places(params);
+        }
+        if id == BREAK {
+            return self.pull_break(params);
         }
         if reserved(id) {
             return Err(format!("{id} is not available here"));

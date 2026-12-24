@@ -1,4 +1,5 @@
 import { filterRoom } from './draw/marks.ts'
+import { breakAt, type Break } from './draw/breaks.ts'
 import { knobs, levelButtons, type Knob } from './draw/heads.ts'
 import { leafAt } from './draw/leaves.ts'
 import { frameOf, hitAt, shownX, shownY, type Hit, type Lens } from './draw/lens.ts'
@@ -9,6 +10,7 @@ import { thingAt } from './stage.ts'
 export type Zone =
   | { kind: 'cell' | 'rim' | 'margin' | 'desk' | 'head' | 'filter' | 'box' | 'handle' | 'border'; hit: Hit }
   | { kind: 'edge'; hit: Hit; line: Line; rows: boolean }
+  | { kind: 'break'; hit: Hit; held: Break }
   | { kind: 'thing'; hit: Hit; thing: Thing }
   | { kind: 'knob'; hit: Hit; knob: Knob }
   | { kind: 'level'; hit: Hit; level: number; rows: boolean }
@@ -67,13 +69,17 @@ export function zoneAt(lens: Lens, view: View, left: number, top: number, readOn
   if (place !== 'body' && !(selectionAt(lens, view, left, top) === 'handle' && !readOnly)) return { kind: place, hit }
   const thing = thingAt(lens.window, hit.x, hit.y)
   if (thing) return { kind: 'thing', hit, thing }
-  const mark = readOnly ? null : (selectionAt(lens, view, left, top) ?? markAt(lens, hit))
+  const chosen = readOnly ? null : selectionAt(lens, view, left, top)
+  const held = readOnly || chosen === 'handle' ? null : breakAt(lens, left, top, hit)
+  if (held) return { kind: 'break', hit, held }
+  const mark = readOnly ? null : (chosen ?? markAt(lens, hit))
   return { kind: mark ?? 'cell', hit }
 }
 
 const CURSORS: Partial<Record<Zone['kind'], string>> = { cell: 'cell', handle: 'crosshair', border: 'move', filter: 'pointer', box: 'pointer', thing: 'move', knob: 'pointer', level: 'pointer', rim: 'pointer', margin: 'default', desk: 'default' }
 
 export function cursorOf(zone: Zone): string {
+  if (zone.kind === 'break') return zone.held.rows ? 'ns-resize' : 'ew-resize'
   if (zone.kind === 'edge') return zone.rows ? 'row-resize' : 'col-resize'
   if (zone.kind === 'head') return zone.hit.head === 'row' ? 'e-resize' : zone.hit.head === 'col' ? 's-resize' : 'cell'
   return CURSORS[zone.kind] ?? 'cell'

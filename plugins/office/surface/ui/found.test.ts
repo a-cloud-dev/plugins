@@ -42,3 +42,9 @@ test('key tips never repeat and never begin another one', () => {
   expect(new Set(many).size).toBe(60)
   expect(many.every((tip) => tip.length === 2)).toBe(true)
 })
+
+test('a word that may be parted on its button is whole where it is searched', () => {
+  const parted = button('page.margins', ['Margins', 'Seiten\u00ADränder'], Table)
+  const [margins] = commandsOf([{ key: 'page', words: ['Page', 'Seite'], groups: [{ key: 'page', words: ['Page', 'Seite'], icon: Table, blocks: [{ big: parted }] }] }])
+  expect(margins?.action.words[1]).toBe('Seitenränder')
+})

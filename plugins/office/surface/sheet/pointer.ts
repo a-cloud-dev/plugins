@@ -3,7 +3,7 @@ import { coalesced } from '../core/coalesced.ts'
 import type { Params } from '../core/session.ts'
 import type { Hit } from './draw/lens.ts'
 import { tileFrames } from './draw/objects.ts'
-import { filling, fillDown, linesOf, moving, resizing, type Drag } from './drags.ts'
+import { breaking, filling, fillDown, linesOf, moving, resizing, type Drag } from './drags.ts'
 import type { Editing } from './editing.ts'
 import { areaName, cellName, holds, LAST_COL, LAST_ROW, spanned } from './names.ts'
 import type { SheetSession } from './session.ts'
@@ -99,6 +99,7 @@ export class Pointer {
     this.drag = null
     this.rest()
     this.stage.dragging = false
+    this.stage.guide = null
     this.stage.ring([])
   }
 
@@ -164,6 +165,7 @@ export class Pointer {
     if (zone.kind === 'level') return void this.session.run('data.showLevels', zone.rows ? { rows: zone.level } : { cols: zone.level })
     if (zone.kind === 'thing') return this.thing(zone, event)
     if (zone.kind === 'edge') this.drag = resizing(this, zone)
+    else if (zone.kind === 'break') this.drag = breaking(this, zone.held)
     else if (zone.kind === 'handle') this.drag = filling(this)
     else if (zone.kind === 'border') this.drag = moving(this, hit, this.asked.replace)
     else if (zone.kind === 'filter') {

@@ -4,12 +4,13 @@ import { controlsOf, type Action, type Tab } from './ribbon.ts'
 export type Command = { action: Action; place: Words; among: number }
 
 const plain = (text: string): string => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+const whole = ([english, german]: Words): Words => [english, german.replaceAll('\u00AD', '')]
 const sameAs = (action: Action): string => `${action.id}:${JSON.stringify(action.params ?? null)}`
 
 export function commandsOf(tabs: readonly Tab[]): Command[] {
   const held = new Map<string, Command>()
   const add = (action: Action, place: Words, among = 0) => {
-    if (action.id && !held.has(sameAs(action))) held.set(sameAs(action), { action, place, among })
+    if (action.id && !held.has(sameAs(action))) held.set(sameAs(action), { action: { ...action, words: whole(action.words) }, place, among })
   }
   for (const tab of tabs) {
     for (const group of tab.groups) {

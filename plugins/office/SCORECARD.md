@@ -134,7 +134,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 2 | Conditional formatting | equal | run "lists"; `equal_cells_share_a_style_and_rules_get_their_own` |
 | 2 | Data validation with list and refusal | equal | run "protect"; `a_checked_entry_is_held_back_until_it_fits` |
 | 2 | PivotTable | equal | run "lists"; months and weekdays stand in the order of the calendar in German and English, up, down or as in the data, grouped dates name their months in German: five tests in `grid/tests/pivot.rs`; own menu on the right button; pictures `pivot-*` |
-| 2 | Freeze, group, page breaks | equal | `grouped_rows_are_drawn_with_their_level`; page breaks are shown, not yet dragged |
+| 2 | Freeze, group, page breaks | equal | `grouped_rows_are_drawn_with_their_level`; page breaks are pulled in their preview, set ones drawn through and flowing ones dashed, a page pulled larger is printed smaller, a break pulled out is gone, the outer edge sets what is printed (`kit/office/grid/tests/breaks.rs`, `tests/browser/breaks.mjs`, pictures `breaks-*`); on a phone by the menu Breaks only |
 | 2 | Protect a sheet, comments, trace formulas, next error | equal | runs "protect", "lists" |
 | 2 | Text in a shape | equal | written in the shape, as in Excel |
 | 1 | Export as CSV | equal | semicolons, decimal commas and dates as the reader writes them, with the mark by which Excel knows the signs: `an_export_is_read_by_the_program_of_the_reader` |

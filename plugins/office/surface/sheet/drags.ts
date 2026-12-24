@@ -1,5 +1,6 @@
 import type { PointerEvent } from 'react'
 import type { Params } from '../core/session.ts'
+import { lineNear, placeOf, type Break } from './draw/breaks.ts'
 import type { Hit } from './draw/lens.ts'
 import { areaName, cellName, LAST_COL, LAST_ROW } from './names.ts'
 import type { SheetSession } from './session.ts'
@@ -41,6 +42,32 @@ export function resizing({ stage, session }: Hands, zone: Edge): Drag {
       const params = linesOf(zone, session.store.get().view.ranges)
       if (size < 2) void session.run(rows ? 'home.hideRows' : 'home.hideColumns', params)
       else void session.run(rows ? 'home.rowHeight' : 'home.columnWidth', { ...params, [rows ? 'height' : 'width']: Math.round(size) })
+    },
+  }
+}
+
+export function breaking({ stage, session }: Hands, held: Break): Drag {
+  const { rows, line } = held
+  let to = line
+  const shown = (at: number) => {
+    const frame = stage.framed(rows ? [0, at, 0, 0] : [at, 0, 0, 0])
+    stage.guide = frame && (rows ? { x: null, y: frame.top, text: '' } : { x: frame.left, y: null, text: '' })
+    stage.paint()
+  }
+  shown(held.at)
+  return {
+    move: (hit) => {
+      const lens = stage.lens()
+      if (!lens) return
+      const lines = rows ? lens.window.rows : lens.window.cols
+      to = lineNear(lines, rows ? hit.y : hit.x)
+      const place = placeOf(lines, to)
+      if (place !== null) shown(place)
+    },
+    up: () => {
+      stage.guide = null
+      stage.paint()
+      if (to !== line) void session.run('surface.break', { rows, from: line, to })
     },
   }
 }
