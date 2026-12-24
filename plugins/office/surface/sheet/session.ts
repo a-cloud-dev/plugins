@@ -39,10 +39,13 @@ const FIRST: SheetState = {
   chosen: null,
 }
 
+export const placeKey = ({ sheet, active, ranges }: View): string => `${sheet}:${active.join()}:${ranges.join(';')}`
+
 export class SheetSession extends Session<SheetState> {
   private place: Frame = [0, 0, 1600, 1000]
   private wanted: Frame | null = null
   private looking = false
+  carried = ''
 
   constructor(engine: Engine, requested: (request: Request) => void) {
     super(engine, requested, FIRST)
@@ -63,6 +66,12 @@ export class SheetSession extends Session<SheetState> {
   override async ask<T>(id: string, params: Params = {}): Promise<T | null> {
     const answer = await this.engine.call<{ ok?: { value: T } }>('ask', id, JSON.stringify(params)).catch(() => null)
     return answer?.ok?.value ?? null
+  }
+
+  override async exact(id: string, params: Params = {}): Promise<unknown> {
+    const value = await super.exact(id, params)
+    if (id === 'room.take') this.carried = placeKey(this.store.get().view)
+    return value
   }
 
   choose(chosen: Chosen | null): void {

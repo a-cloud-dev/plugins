@@ -40,3 +40,37 @@ test('who may only read sees what the others write', async () => {
   await faces(ada, 0)
   await ada.page.close()
 })
+
+const entered = async (at, cell, text) => {
+  await at.frame.locator('.formula-bar input').first().fill(cell)
+  await at.page.keyboard.press('Enter')
+  await at.page.keyboard.type(text)
+  await at.page.keyboard.press('Enter')
+}
+const shows = async (at, cell, text) => {
+  await at.frame.locator('.formula-bar input').first().fill(cell)
+  await at.page.keyboard.press('Enter')
+  await at.frame.locator('.spoken', { hasText: `${cell} ${text}` }).waitFor({ state: 'attached' })
+}
+
+test('two people work in one workbook, and a row put in by one moves the cell of the other', async () => {
+  const [ada, ben] = [await opened('budget-de.xlsx', 'canvas', 'Ada'), await opened('budget-de.xlsx', 'canvas', 'Ben')]
+  await Promise.all([faces(ada, 1), faces(ben, 1)])
+  await entered(ada, 'F20', '20')
+  await entered(ben, 'F21', '22')
+  await shows(ben, 'F20', '20')
+  await entered(ben, 'F22', '=F20+F21')
+  await shows(ada, 'F22', '42')
+  await ben.frame.locator('.other .stands span', { hasText: 'Ada' }).waitFor()
+  await ada.frame.locator('.cells-scroll').click({ button: 'right', position: { x: 12, y: 60 } })
+  await ada.frame.getByRole('menuitem', { name: 'Zellen einfügen' }).click()
+  await ben.frame.locator('.spoken', { hasText: 'F24' }).waitFor({ state: 'attached' })
+  await shows(ben, 'F23', '42')
+  await Promise.all([saved(ada), saved(ben)])
+  const late = await opened('budget-de.xlsx', 'canvas', 'Cem')
+  await faces(late, 2)
+  await shows(late, 'F23', '42')
+  assert.equal(await ada.frame.locator('.notice').count(), 0)
+  assert.deepEqual([...ada.refused, ...ben.refused, ...late.refused], [])
+  await Promise.all([ada, ben, late].map(({ page }) => page.close()))
+})

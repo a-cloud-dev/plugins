@@ -11,10 +11,12 @@ import { Grips } from './Grips.tsx'
 import { Menu } from './Menu.tsx'
 import type { Model } from './model.ts'
 import { areaName } from './names.ts'
+import { Others, ringsOfOthers } from './Others.tsx'
 import { Asking, CellCard, ListButton } from './Overlays.tsx'
 import type { Pointer } from './pointer.ts'
 import { ShapeText } from './ShapeText.tsx'
 import type { Stage } from './stage.ts'
+import { placeKey } from './session.ts'
 import type { Suggestions } from './Suggest.tsx'
 import { ThingFrame } from './ThingFrame.tsx'
 import { coloursOf, ringColour } from './Typed.tsx'
@@ -38,7 +40,8 @@ function useScene({ model, stage }: Props, dark: boolean): void {
   const { state, editing, frame, readOnly, zoom } = model
   const now = useStore(editing.store, (held) => held.now)
   const { sheet, sheets } = state.view
-  const rings = useMemo(() => [...frame.rings, ...(now ? ringsOf(now, sheets, sheet, dark) : [])], [now?.text, sheets, sheet, dark, frame.rings])
+  const others = useStore(model.session.near, (near) => near.others)
+  const rings = useMemo(() => [...ringsOfOthers(others, sheet), ...frame.rings, ...(now ? ringsOf(now, sheets, sheet, dark) : [])], [now?.text, sheets, sheet, dark, frame.rings, others])
   const left = useStore(editing.store, (held) => held.left)
   const closed = now ?? left
   const hidden = closed && closed.sheet === sheet ? closed.cell : null
@@ -46,11 +49,13 @@ function useScene({ model, stage }: Props, dark: boolean): void {
 }
 
 function useReveal({ model, stage }: Props): void {
+  const { session } = model
   const { view } = model.state
-  const { edge, sheet, active, ranges } = view
-  const key = `${sheet}:${active.join()}:${ranges.map(areaName).join()}`
+  const { edge } = view
+  const key = placeKey(view)
   const first = useRef(key)
   useEffect(() => {
+    if (session.carried === key) first.current = key
     if (first.current === key || stage.dragging || !edge) return
     first.current = key
     stage.reveal(edge)
@@ -143,6 +148,7 @@ export function Grid(props: Props) {
       {chosen ? <ThingFrame stage={stage} pointer={pointer} thing={chosen} readOnly={readOnly} /> : null}
       {chosen?.chart && !readOnly ? <ChartTexts key={chosen.id} model={model} stage={stage} thing={chosen} /> : null}
       {writing && written ? <ShapeText key={writing.id} model={model} stage={stage} thing={written} typed={writing.typed} dark={dark} /> : null}
+      <Others stage={stage} model={model} />
       <Grips stage={stage} model={model} />
       {!editing.now && !chosen ? <CellCard model={model} stage={stage} /> : null}
       {state.view.cell.list && !readOnly ? <ListButton model={model} stage={stage} open={frame.list} onOpen={(list) => change({ list })} /> : null}

@@ -1,6 +1,6 @@
 import { useEffect, type RefObject } from 'react'
 import { useStore } from '../core/store.ts'
-import { toneOf } from '../ui/Faces.tsx'
+import { toned } from '../ui/tones.ts'
 import type { Placed } from './places.ts'
 import type { Box, View, WordSession } from './session.ts'
 
@@ -11,7 +11,7 @@ const caretBox = ([page, x, top, height]: NonNullable<View['caret']>): Box => [p
 
 export function Others({ session, area, styled, placed }: Props) {
   const { others, toward } = useStore(session.near, (near) => near)
-  const places = others.flatMap(({ id, name, place }) => (place ? [{ id, name, place: place as Place }] : []))
+  const places = others.flatMap(({ id, name, tone, place }) => (place ? [{ id, name, tone, place: place as Place }] : []))
   useEffect(() => {
     if (!toward) return
     const caret = places.find(({ id }) => id === toward)?.place.caret
@@ -19,10 +19,10 @@ export function Others({ session, area, styled, placed }: Props) {
     if (at && area.current) area.current.scrollTop = at.top - area.current.clientHeight / 3
     session.near.set({ toward: null })
   }, [toward, placed])
-  return places.map(({ id, name, place }) => {
+  return places.map(({ id, name, tone, place }) => {
     const caret = place.caret && styled(caretBox(place.caret))
     return (
-      <div key={id} className={`other ${toneOf(id)}`}>
+      <div key={id} className="other" style={toned(tone)}>
         {place.marked.map((box, index) => {
           const style = styled(box)
           return style ? <i key={index} className="held" style={style} /> : null

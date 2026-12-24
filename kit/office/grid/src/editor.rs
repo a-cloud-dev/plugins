@@ -3,17 +3,20 @@ use std::mem::take;
 use gridcraft_engine::cf::CfCache;
 use gridcraft_engine::core::Value;
 use gridcraft_engine::io::{open_bytes_with_password, save_bytes};
-use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind};
+use gridcraft_engine::model::{CalcMode, Sheet, ValidationKind, Workbook};
 use gridcraft_engine::{DocState, Session, Trust, UiRequest, command_specs};
+use office_bridge::together::Room;
 use office_bridge::{Theme, fits, reserved};
 use serde_json::{Value as Json, json};
 
 use crate::kept::{Source, fitted, written};
 use crate::language::{Language, lists};
+use crate::live::PLACES;
 use crate::objects;
 use crate::paper::Paper;
 use crate::plain::{Plain, is_plain};
 use crate::steps::{Row, STEP};
+use crate::together::Grid;
 use crate::window::Place;
 
 pub const ENTER: &str = "surface.enter";
@@ -68,12 +71,15 @@ pub struct Editor {
     pub(crate) place: Place,
     pub(crate) sent: Option<Sent>,
     pub(crate) rules: CfCache,
-    copied: Option<(String, String)>,
+    pub(crate) copied: Option<(String, String)>,
     warnings: Vec<String>,
     pub(crate) row: Option<Row>,
     theme: Option<Theme>,
     pub(crate) paper: Option<Paper>,
     source: Option<Source>,
+    pub(crate) room: Option<Room<Grid>>,
+    pub(crate) trimmed: u64,
+    pub(crate) password: Option<String>,
 }
 
 impl Editor {
@@ -108,6 +114,9 @@ impl Editor {
             theme: Theme::of(bytes),
             paper: None,
             source,
+            room: None,
+            trimmed: 0,
+            password: password.map(String::from),
         })
     }
 
@@ -147,6 +156,19 @@ impl Editor {
     }
 
     pub fn run(&mut self, id: &str, params: &Json) -> Result<Json, String> {
+        if let Some(done) = self.shared(id, params) {
+            return done;
+        }
+        let before = self.written();
+        let done = self.run_alone(id, params);
+        self.wrote(before);
+        done
+    }
+
+    fn run_alone(&mut self, id: &str, params: &Json) -> Result<Json, String> {
+        if id == PLACES {
+            return self.places(params);
+        }
         if reserved(id) {
             return Err(format!("{id} is not available here"));
         }
@@ -169,7 +191,7 @@ impl Editor {
         let document = self.session.doc_mut().map_err(|error| error.to_string())?;
         let (book, revision) = (document.wb.clone(), document.revision);
         let (undo, redo) = (take(&mut document.undo), take(&mut document.redo));
-        let answer = self.run(id, params);
+        let answer = self.run_alone(id, params);
         let document = self.session.doc_mut().map_err(|error| error.to_string())?;
         (document.wb, document.revision) = (book, revision);
         (document.undo, document.redo) = (undo, redo);
@@ -251,43 +273,6 @@ impl Editor {
         Ok(())
     }
 
-    pub fn copied(&mut self, cut: bool) -> Json {
-        let id = if cut { "edit.cut" } else { "edit.copy" };
-        let Ok(copied) = self.session.run(id, json!({ "html": true })) else {
-            return Json::Null;
-        };
-        let original = copied["text"].as_str().unwrap_or_default().to_string();
-        let shown = fields(&original, |field| self.language.edited(field));
-        self.copied = Some((shown.clone(), original));
-        json!({ "text": shown, "html": copied["html"] })
-    }
-
-    pub fn prepared(&mut self) -> Json {
-        let held = self.session.clipboard.clone();
-        let copied = self.copied(false);
-        self.session.clipboard = held;
-        copied
-    }
-
-    fn paste(&mut self, mut params: Json) -> Result<Json, String> {
-        let text = params["text"]
-            .as_str()
-            .map(|text| text.replace("\r\n", "\n"));
-        if let Some(text) = text {
-            let trimmed = text.trim_end_matches('\n');
-            let own = self
-                .copied
-                .as_ref()
-                .filter(|(shown, _)| shown.trim_end_matches('\n') == trimmed);
-            let text = match own {
-                Some((_, original)) => original.clone(),
-                None => fields(&text, |field| self.language.typed(field)),
-            };
-            params["text"] = Json::from(text);
-        }
-        self.session.run("edit.paste", params)
-    }
-
     pub fn commands(&self) -> Json {
         command_specs()
             .iter()
@@ -359,17 +344,14 @@ impl Editor {
             let workbook = &self.document()?.wb;
             return written(name, workbook, self.source.as_ref(), self.language);
         }
-        let saved = save_bytes(&self.document()?.wb, name).map_err(|error| error.to_string())?;
+        self.save_of(&self.document()?.wb, name)
+    }
+
+    pub(crate) fn save_of(&self, book: &Workbook, name: &str) -> Result<Vec<u8>, String> {
+        let saved = save_bytes(book, name).map_err(|error| error.to_string())?;
         Ok(match &self.theme {
             Some(theme) => theme.back_in(saved),
             None => saved,
         })
     }
-}
-
-fn fields(text: &str, change: impl Fn(&str) -> String) -> String {
-    text.split('\n')
-        .map(|line| line.split('\t').map(&change).collect::<Vec<_>>().join("\t"))
-        .collect::<Vec<_>>()
-        .join("\n")
 }

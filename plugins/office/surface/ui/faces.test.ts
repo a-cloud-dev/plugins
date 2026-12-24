@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest'
-import { initialsOf, toneOf } from './Faces.tsx'
+import { initialsOf } from './Faces.tsx'
+import { tonesOf } from './tones.ts'
 
 test('a face shows the first letters of the first and the last name', () => {
   expect(initialsOf('Ada Maria Muster')).toBe('AM')
@@ -7,7 +8,9 @@ test('a face shows the first letters of the first and the last name', () => {
   expect(initialsOf('')).toBe('?')
 })
 
-test('a person keeps one colour', () => {
-  expect(toneOf('abc')).toBe(toneOf('abc'))
-  expect(new Set(['a', 'b', 'c', 'd', 'e', 'f'].map(toneOf)).size).toBe(6)
+test('people who are here together have different colours', () => {
+  const ids = ['a', 'g', 'm', 's', 'b', 'c']
+  expect(new Set(tonesOf(ids).values()).size).toBe(6)
+  expect(tonesOf(['a', 'x']).get('a')).toBe(tonesOf(['a']).get('a'))
+  expect(tonesOf([...ids, 'd']).get('d')).toBeTruthy()
 })

@@ -1,8 +1,8 @@
 # Status
 
-**Now:** server `73fdd82f`, SDK `ee75d9e`. **Several people write in one document**: letters, marks and names of the others appear while they write, undo takes back only one's own, one window saves for all, a window that crashed loses at most the last third of a second. Pictures: `pictures/together-1440-light.webp`, `pictures/together-375-light.webp` (also 1024 and dark). Walked with two windows in a real a.cloud, bringing back a version meanwhile too. Also mended: a second search from the bar closed the search. The merging and the protocol know nothing of documents, sheets and slides get the same.
+**Now:** server `73fdd82f`, SDK `ee75d9e`. **Several people work in one workbook**, as in a document: cells, frames and names of the others appear, a row put in by one moves what the other writes below, undo takes back only one's own. Checked with 24 random runs of three people, two browser windows, five windows in a real a.cloud. Pictures: `pictures/together-sheet-1440-light.webp`, `pictures/together-sheet-375-dark.webp` (also 1024). Everybody present has a colour of their own now, none is the green of one's own selection.
 
-**Next:** the same for workbooks, then presentations; then the rest of my own review.
+**Next:** your question: a slow line, and a window closed in the middle of a word; then presentations; then the rest of my own review.
 
 **Waits for:** a face that goes with its window, a join that says when it failed (CORE-REQUESTS 17, 18); a word from the bar when rename or versions is done, opening the search from a surface, undo in one tap on a phone (13, 14, 16); the folder of a recent file (11).
 

@@ -10,7 +10,7 @@ export type BaseState<View extends BaseView = BaseView> = { view: View; disabled
 
 type Acted<View> = { value: unknown; requests: readonly Request[]; view: View }
 
-export type Near = { id: string; name: string; place: unknown }
+export type Near = { id: string; name: string; tone: string; place: unknown }
 
 const REST_MS = 60
 

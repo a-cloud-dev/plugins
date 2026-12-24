@@ -98,7 +98,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Pictures: insert, resize, wrap | equal | run "picture": insert, drag a corner, exact size, wrap, move, style, turn, alt text, crop, delete, undo; cropping is a window with numbers, Word also lets the edges be dragged |
 | 3 | Comments, answer, resolve | equal | run "text": write, answer, resolve, delete, read back from the saved file |
 | 3 | Print | equal | runs "cloud" and "print": `Ctrl+P` and File, Print open the print window of the browser with the pages as drawn. The text on them is a picture, exporting a PDF keeps it as text |
-| 3 | Work in one document at the same time | equal | letters of others appear while they write, with their mark and name; undo takes back only one's own: `whatever_three_people_do_at_once_ends_in_one_document`, `undo_takes_back_only_what_i_did`, `comments_notes_and_lists_made_at_once_stay_two`, browser test `two people write in one document…`; walked with two windows in a real a.cloud, bringing back a version too. Only `.docx`; other formats keep a copy as before. The version list names who saved, not who wrote; a face stays up to 34 s after a window is closed (CORE-REQUESTS 17) |
+| 3 | Work in one document at the same time | equal | letters of others appear while they write, with their mark and name; undo takes back only one's own: `whatever_three_people_do_at_once_ends_in_one_document`, `undo_takes_back_only_what_i_did`, `comments_notes_and_lists_made_at_once_stay_two`, browser test `two people write in one document…`; walked with two windows in a real a.cloud, bringing back a version too. Only `.docx`; `.rtf`, `.odt` and the like keep a copy as before. When the plugin is updated, windows of the old version leave the room and need a reload. The version list names who saved, not who wrote; a face stays up to 34 s after a window is closed (CORE-REQUESTS 17) |
 | 3 | Lines break as in Word with Calibri and Cambria | **worse** | other fonts are taken, CORE-REQUESTS 5 |
 | 2 | Track changes, accept, reject | equal | run "use" |
 | 2 | Spelling | equal in English, **worse** in German and others | until now the pane said "no more mistakes" for German text that nobody had checked. Now it says that there is no dictionary and goes through these paragraphs with the checker of the browser; a word mended keeps its look: `text_without_a_dictionary_is_named_and_mended_with_its_looks`. No red lines on the page itself. Not proven here: the marks of the browser, the one for the tests brings no dictionary; headers and notes are not gone through |
@@ -130,7 +130,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Charts | equal | run "lists": insert and choose, read back from the saved file; columns, bars, lines, pie, ring, points, bubbles and net seen in a workbook made with Excel; titles of chart and axes are written where they stand, the type is changed from the ribbon and the right button: browser test `a chart takes its title where it stands and its type from the menu`, pictures `chart-*` |
 | 3 | Saves itself, sums right after opening again | equal | `a_changed_number_reaches_every_sum_and_the_saved_file` |
 | 3 | Print and PDF | equal | run "export"; `pages_are_printed_and_kept_as_pdf` |
-| 3 | Work in one workbook at the same time | **worse** | not there yet, a second writer keeps a copy: `a_file_changed_by_someone_else_is_never_overwritten` |
+| 3 | Work in one workbook at the same time | equal | cells of others appear when they are entered, their selection with a frame and name; a row put in by one moves what the other writes below; undo takes back only one's own: `whatever_three_people_do_at_once_ends_in_one_workbook` (24 random runs, every cell of the saved files compared), `a_row_put_in_by_one_moves_what_the_other_writes_below`, `sheets_charts_and_tables_made_at_once_stay_two`, browser test `two people work in one workbook…`; walked with five windows in a real a.cloud. 20,000 rows: a cell of another is taken in 8 ms, a row put in by another in 0.7 s (native build). Two rows put in at the same place at the same moment count once; a formula being typed does not follow a row put in meanwhile; sorting while another edits can lose his change |
 | 2 | Conditional formatting | equal | run "lists"; `equal_cells_share_a_style_and_rules_get_their_own` |
 | 2 | Data validation with list and refusal | equal | run "protect"; `a_checked_entry_is_held_back_until_it_fits` |
 | 2 | PivotTable | equal | run "lists"; months and weekdays stand in the order of the calendar in German and English, up, down or as in the data, grouped dates name their months in German: five tests in `grid/tests/pivot.rs`; own menu on the right button; pictures `pivot-*` |
@@ -153,7 +153,7 @@ Pictures of the three sizes, light and dark, empty selection, table, picture and
 | 3 | Show with F5, presenter view, all slides, pen, pointer, black | equal | run "show": a stroke of the pen is kept on its slide or thrown away; `the_show_runs_through_every_slide_to_its_end` |
 | 3 | Undo, redo | equal | runs; `several_commands_are_one_step_back` |
 | 3 | Saves itself | equal | runs; clicking alone is no change: `choosing_a_shape_is_no_change_of_the_file` |
-| 3 | Work in one presentation at the same time | **worse** | not there yet, as with workbooks |
+| 3 | Work in one presentation at the same time | **worse** | not there yet, a second writer keeps a copy: `a_file_changed_by_someone_else_is_never_overwritten` |
 | 2 | Themes, background, slide size, slide master | equal | runs "slides d" and "views" |
 | 2 | Transitions and animations with a pane for their order | equal | run "slides a": both read back from the saved file |
 | 2 | Notes | equal | run "slides a", read back from the saved file |
@@ -246,7 +246,7 @@ Ours counted in the browser from an open document with the Home tab in front, ru
 3. A new file from a template takes the name of the template instead of a number.
 4. A CSV file can be edited without harm: what nobody touched is written back as it was. In Excel one saved change costs leading zeros, phone numbers and the end of long numbers.
 
-The first three are small. Nothing here outweighs that two people cannot work in one workbook or presentation yet.
+The first three are small. Nothing here outweighs that two people cannot work in one presentation yet.
 
 ## 5c. What disappoints someone from the original
 
@@ -269,7 +269,7 @@ Points 1, 3, 6, 7 and 10 were also walked in a real a.cloud, and a date was type
 
 ## 6. Worst lines, next
 
-Two people at once in a workbook and a presentation; a German dictionary; grouped pictures and foreign PivotTables, which are only announced, not kept.
+Two people at once in a presentation; a German dictionary; grouped pictures and foreign PivotTables, which are only announced, not kept.
 
 ## Rights
 

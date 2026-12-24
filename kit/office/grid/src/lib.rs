@@ -1,10 +1,12 @@
 mod axis;
 mod calendar;
+mod clip;
 mod editor;
 pub mod equation;
 mod kept;
 pub mod language;
 mod lists;
+mod live;
 mod look;
 mod naming;
 mod objects;
@@ -12,6 +14,7 @@ mod paper;
 mod plain;
 mod print;
 mod steps;
+mod together;
 mod view;
 mod widen;
 mod window;
@@ -117,6 +120,18 @@ impl Engine {
     pub fn losses(&self, name: &str, before: &[u8]) -> Result<String, JsError> {
         let after = self.save(name)?;
         Ok(office_bridge::losses(before, &after).to_string())
+    }
+
+    pub fn agreed(&mut self, name: &str, sent: bool) -> Result<Vec<u8>, JsError> {
+        self.editor
+            .agreed(name, sent)
+            .map_err(|error| JsError::new(&error))
+    }
+
+    pub fn renew(&mut self, name: &str, bytes: &[u8], alone: bool) -> Result<(), JsError> {
+        self.editor
+            .renew(name, bytes, alone)
+            .map_err(|error| JsError::new(&error))
     }
 
     pub fn save(&self, name: &str) -> Result<Vec<u8>, JsError> {

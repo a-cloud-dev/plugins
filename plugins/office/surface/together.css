@@ -1,10 +1,3 @@
-.tone-0 { --tone: #4f56b8; }
-.tone-1 { --tone: #a8410f; }
-.tone-2 { --tone: #1a7350; }
-.tone-3 { --tone: #a02a63; }
-.tone-4 { --tone: #1b6a99; }
-.tone-5 { --tone: #7a5a00; }
-
 .faces { display: flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 4px 0 12px; position: sticky; right: 38px; background: inherit; }
 .ribbon .tabs .faces + .fold { margin-left: 0; }
 .faces button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border-radius: 50%; background: var(--tone); color: #fff; font-size: 10px; font-weight: 600; }

@@ -4,12 +4,13 @@ import type { Bytes, Desk, Shelf } from '../core/roles.ts'
 import type { Saving } from '../core/saving.ts'
 import type { Session } from '../core/session.ts'
 import { Together } from '../core/together.ts'
+import { tonesOf } from '../ui/tones.ts'
 import { asking } from './asking.ts'
 import type { Area } from './app.ts'
 
 export type Joined = { live: Together; start: () => void }
 
-const SHARED = /\.(docx)$/i
+const SHARED = /\.(docx|xlsx)$/i
 const REST_MS = 120
 
 type Held = { surface: Area; session: Session; saving: Saving; file: OpenFile }
@@ -54,7 +55,8 @@ function follow(session: Session, live: Together): void {
     const placed = await session.ask<{ own: Json; others: readonly unknown[] }>('surface.places', { others: others.map(({ at }) => at) })
     if (!placed) return
     live.stand(placed.own)
-    session.near.set({ others: others.map(({ id, name }, at) => ({ id, name, place: placed.others[at] ?? null })) })
+    const tones = tonesOf(others.map(({ id }) => id))
+    session.near.set({ others: others.map(({ id, name }, at) => ({ id, name, tone: tones.get(id) ?? '', place: placed.others[at] ?? null })) })
   }
   const soon = () => void (timer ??= setTimeout(() => void look(), REST_MS))
   session.onView(soon)

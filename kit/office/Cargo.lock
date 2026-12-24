@@ -3019,6 +3019,7 @@ dependencies = [
  "gridcraft-engine",
  "gridcraft-xlsx",
  "office-bridge",
+ "serde",
  "serde_json",
  "wasm-bindgen",
  "zip",

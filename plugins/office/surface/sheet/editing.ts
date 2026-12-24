@@ -28,6 +28,8 @@ type Checked = { ok: boolean; message?: string; title?: string; style?: string }
 export class Editing {
   readonly store = new Store<Held>({ now: null, left: null, question: null, error: null })
 
+  private sheet = ''
+
   constructor(
     private session: SheetSession,
     private german: boolean,
@@ -45,6 +47,7 @@ export class Editing {
     if (this.readOnly || this.now) return
     const { view } = this.session.store.get()
     const held = text ?? view.cell.text
+    this.sheet = view.sheets[view.sheet]?.name ?? ''
     this.store.set({ now: { text: held, caret: [held.length, held.length], moved: 0, mode, place, sheet: view.sheet, cell: view.active, frame: view.cell.frame, held: text === null ? held : null, point: null }, question: null, error: null })
   }
 
@@ -120,7 +123,9 @@ export class Editing {
     this.store.set({ question: null })
   }
 
-  private moved({ sheet, active, cell }: View): void {
+  private moved({ sheet, sheets, active, cell }: View): void {
+    const known = sheets.findIndex(({ name }) => name === this.sheet)
+    if (this.now && known >= 0 && known !== this.now.sheet) this.set({ sheet: known })
     const { now } = this
     if (!now || now.sheet !== sheet || (now.cell[0] === active[0] && now.cell[1] === active[1])) return
     if (now.held === null || !now.text.startsWith(now.held)) return this.set({ cell: active, frame: cell.frame, held: null })
