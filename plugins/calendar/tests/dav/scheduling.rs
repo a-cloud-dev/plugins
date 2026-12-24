@@ -1,3 +1,6 @@
+use acloud::http::Method;
+use acloud::serde_json::json;
+
 use super::{Reply, count, event};
 use crate::common::{ANNA, BEN, MIA, World};
 
@@ -76,6 +79,11 @@ impl World {
         self.copy(who, uid).expect("the event")
     }
 
+    fn calendar_of(&mut self, who: (&str, &str)) -> String {
+        self.act(who);
+        self.own()
+    }
+
     fn answer(&mut self, who: (&str, &str), uid: &str, address: &str, status: &str) {
         let copy = self.held(who, uid);
         self.save(who, uid, &answered(&copy, address, status));
@@ -133,6 +141,40 @@ fn an_answer_reaches_the_organizer_and_nothing_loops() {
     w.answer(BEN, "plan", BENS, "DECLINED");
     let boss = w.held(ANNA, "plan");
     assert_eq!(status_of(&boss, BENS), "DECLINED");
+}
+
+#[test]
+fn a_note_reaches_the_organizer_and_no_other_guest() {
+    let mut w = World::new();
+    let anna = "principal:principals/users/anna";
+    let ben = "principal:principals/users/ben";
+    w.save(ANNA, "plan", &planned("plan", anna, &[ben, MIA_BY_NAME]));
+    w.told();
+    let calendar = w.calendar_of(BEN);
+    let say = |w: &mut World, note: &str| {
+        w.act(BEN);
+        let said =
+            json!({"calendarId": calendar, "uid": "plan", "status": "accepted", "note": note});
+        w.call(Method::Post, "/events/answer", &said);
+    };
+
+    say(&mut w, "Ten minutes late");
+
+    assert!(w.held(ANNA, "plan").contains("Ten minutes late"));
+    assert!(w.held(BEN, "plan").contains("Ten minutes late"));
+    assert_eq!(w.told(), [[ANNA.0]]);
+
+    let named = |data: &str| data.replace("SUMMARY:Event plan", "SUMMARY:Named anew");
+    let changed = named(&w.held(ANNA, "plan"));
+    w.save(ANNA, "plan", &changed);
+    let theirs = w.held(MIA, "plan");
+    assert!(theirs.contains("Named anew") && !theirs.contains("Ten minutes"));
+    assert!(w.held(BEN, "plan").contains("Ten minutes late"));
+    w.told();
+
+    say(&mut w, "");
+    assert!(!w.held(ANNA, "plan").contains("Ten minutes"));
+    assert!(w.told().is_empty());
 }
 
 #[test]

@@ -1,8 +1,4 @@
-use acloud::Result;
-
-use super::incoming::Mine;
 use super::tree::{Node, Prop, escape};
-use super::{finish, parsed};
 
 pub const NOTE: &str = "X-RESPONSE-COMMENT";
 const LONGEST: usize = 500;
@@ -49,17 +45,4 @@ pub fn write(node: &mut Node, is_theirs: impl Fn(&Prop) -> bool, note: &str) -> 
         differs.then(|| noted(prop.clone(), note))
     });
     is_new
-}
-
-pub fn with_mine(data: &str, mine: &[String], note: &str) -> Result<Option<String>> {
-    let own = Mine {
-        address: "",
-        all: mine,
-    };
-    let mut root = parsed(data)?;
-    let mut is_new = false;
-    for node in root.nodes_mut().filter(|node| node.name == "VEVENT") {
-        is_new |= write(node, |prop| own.is(prop), note);
-    }
-    Ok(is_new.then(|| finish::finish(root)))
 }

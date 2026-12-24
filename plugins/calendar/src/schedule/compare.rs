@@ -1,6 +1,7 @@
 use super::address::{People, attendees, is_left_to_the_client, key_of};
 use super::read::{events, events_mut, head};
 use crate::ical::tree::{Node, Prop};
+use crate::ical::{NOTE, note_of};
 
 const VOLATILE: [&str; 3] = ["DTSTAMP", "LAST-MODIFIED", "SEQUENCE"];
 const TIMES: [&str; 7] = [
@@ -12,7 +13,7 @@ const TIMES: [&str; 7] = [
     "RDATE",
     "RECURRENCE-ID",
 ];
-const PERSONAL: [&str; 4] = ["PARTSTAT", "RSVP", STATUS, NOT_TOLD];
+const PERSONAL: [&str; 5] = ["PARTSTAT", "RSVP", STATUS, NOT_TOLD, NOTE];
 pub const STATUS: &str = "SCHEDULE-STATUS";
 pub const NOT_TOLD: &str = "X-ACLOUD-NOT-NOTIFIED";
 
@@ -72,10 +73,10 @@ pub fn guests(root: &Node, owner: &str, people: &People) -> Vec<Guest> {
     found
 }
 
-pub fn answer_of(root: &Node, person: &str, people: &People) -> Option<String> {
+pub fn answer_of(root: &Node, person: &str, people: &People) -> Option<(String, String)> {
     let own = attendees(head(root)?).find(|prop| people.is(person, &prop.value))?;
     let answer = own.param("PARTSTAT").unwrap_or("NEEDS-ACTION");
-    Some(answer.to_ascii_uppercase())
+    Some((answer.to_ascii_uppercase(), note_of(own)))
 }
 
 fn told(prop: Prop, is_reached: bool) -> Prop {
@@ -98,7 +99,8 @@ pub fn mark_guests(root: &mut Node, is_moved: bool, guests: &[Guest], people: &P
             if is_moved {
                 next = next
                     .with_param("PARTSTAT", "NEEDS-ACTION")
-                    .with_param("RSVP", "TRUE");
+                    .with_param("RSVP", "TRUE")
+                    .without_param(NOTE);
             }
             if guest.is_skipped {
                 return Some(next);

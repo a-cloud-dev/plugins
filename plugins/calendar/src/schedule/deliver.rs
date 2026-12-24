@@ -7,6 +7,7 @@ use super::compare::{NOT_TOLD, STATUS};
 use super::prepare::{Letter, What};
 use super::read::{events_mut, head};
 use crate::ical::tree::{Item, Node, Prop, parse};
+use crate::ical::{NOTE, clean_note, noted};
 use crate::store::{self, Calendar, Condition, Fault, Held, Outcome};
 
 const FOREIGN: Fault = Fault::Denied("Somebody else organizes this event");
@@ -26,6 +27,17 @@ fn message(method: &str, data: &str) -> String {
         .filter(|line| !line.to_ascii_uppercase().starts_with("METHOD:"))
         .collect::<String>();
     kept.replacen(start, &format!("{start}METHOD:{method}\r\n"), 1)
+}
+
+fn without_notes_of_others(root: &mut Node, person: &str) -> Result<()> {
+    let people = People::named_in(&[Some(root)])?;
+    for event in events_mut(root) {
+        event.map_props(|prop| {
+            let is_told = prop.param(NOTE).is_some() && !people.is(person, &prop.value);
+            is_told.then(|| prop.clone().without_param(NOTE))
+        });
+    }
+    Ok(())
 }
 
 fn without_personal(root: &mut Node) {
@@ -68,6 +80,7 @@ fn request(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
     let mut root = read(data)?;
     let from = boss(&root).ok_or(Fault::NotFound)?;
     without_personal(&mut root);
+    without_notes_of_others(&mut root, &letter.to)?;
     let (calendar, name) = match store::held(&letter.to, &letter.uid)? {
         Some(Held { calendar, object }) => {
             let current = read(&object.data)?;
@@ -113,7 +126,12 @@ fn cancel(letter: &Letter, data: &str) -> Outcome<Option<Calendar>> {
     Ok(Some(calendar))
 }
 
-pub fn answer(root: &mut Node, is_from: impl Fn(&str) -> bool, answer: &str) -> bool {
+pub fn answer(
+    root: &mut Node,
+    is_from: impl Fn(&str) -> bool,
+    (answer, note): (&str, &str),
+) -> bool {
+    let note = clean_note(note);
     let mut is_known = false;
     for event in events_mut(root) {
         event.map_props(|prop| {
@@ -122,13 +140,13 @@ pub fn answer(root: &mut Node, is_from: impl Fn(&str) -> bool, answer: &str) -> 
             }
             is_known = true;
             let next = prop.clone().with_param("PARTSTAT", answer);
-            Some(next.without_param("RSVP"))
+            Some(noted(next.without_param("RSVP"), &note))
         });
     }
     is_known
 }
 
-fn reply(letter: &Letter, from: &str, said: &str) -> Outcome<Option<Calendar>> {
+fn reply(letter: &Letter, from: &str, said: (&str, &str)) -> Outcome<Option<Calendar>> {
     let Some(Held { calendar, object }) = store::held(&letter.to, &letter.uid)? else {
         return Ok(None);
     };
@@ -169,8 +187,14 @@ fn hand_over(letter: &Letter) -> Outcome<Option<Calendar>> {
     match &letter.what {
         What::Request { data, .. } => request(letter, data),
         What::Cancel { data } => cancel(letter, data),
-        What::Reply { from, answer } => reply(letter, from, answer),
+        What::Reply {
+            from, answer, note, ..
+        } => reply(letter, from, (answer, note)),
     }
+}
+
+fn is_quiet(letter: &Letter) -> bool {
+    matches!(letter.what, What::Reply { is_quiet: true, .. })
 }
 
 pub fn deliver(letters: &[Letter]) -> Outcome<()> {
@@ -180,8 +204,8 @@ pub fn deliver(letters: &[Letter]) -> Outcome<()> {
     let who = me()?.name;
     for letter in letters {
         match store::whole(|| hand_over(letter)) {
-            Ok(Some(calendar)) => announce(letter, &calendar, &who)?,
-            Ok(None) => {}
+            Ok(Some(calendar)) if !is_quiet(letter) => announce(letter, &calendar, &who)?,
+            Ok(_) => {}
             Err(Fault::Platform(error)) => return Err(Fault::Platform(error)),
             Err(fault) => acloud::log::warn!("an invitation was not delivered: {fault:?}"),
         }

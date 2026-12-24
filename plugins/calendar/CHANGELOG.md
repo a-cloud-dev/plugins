@@ -2,6 +2,7 @@
 
 ## 3.0.0
 
+- A note with an answer also reaches an organizer of the same a.cloud. No other guest reads it.
 - Other apps can ask for the dates of a person, plan a meeting, read it as it stands now, change parts of it and call it off.
 - An answer to an invitation from outside can carry a note, and the organizer sees it beside the guest.
 - On a phone the card of an event stands at the lower edge with its answers in sight, and a new event is written above the keyboard.

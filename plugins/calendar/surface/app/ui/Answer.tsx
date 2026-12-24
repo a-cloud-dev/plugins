@@ -25,7 +25,7 @@ export function Answer({ status, participants, onRsvp }: Props) {
   const { t, myAddresses, myMail } = useEnv()
   const said = participants.find((one) => isMe(myAddresses, one.email) && !one.roles.includes('owner'))?.note ?? ''
   const [note, setNote] = useState(said)
-  const canNote = myMail !== null && participants.some((one) => one.roles.includes('owner') && isMailAddress(one.email))
+  const canNote = participants.some((one) => one.roles.includes('owner') && (myMail !== null || !isMailAddress(one.email)))
   const isUnsent = status !== 'needs-action' && note.trim() !== said
   const send = () => isUnsent && onRsvp(status, note.trim())
   return (

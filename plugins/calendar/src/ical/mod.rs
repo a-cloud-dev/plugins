@@ -36,7 +36,7 @@ pub use feed::{Entry, merge, split};
 pub use incoming::{Age, Incoming, Mine, incoming, invited_as, said};
 pub use letter::{Letter, Method, Span, Summary};
 pub use model::{EventFields, EventPatch, EventView, RecurrenceRule, Scope};
-pub use note::{clean as clean_note, with_mine as with_my_note};
+pub use note::{NOTE, clean as clean_note, noted, of as note_of};
 pub use occasion::{at, duration, end};
 use scope::Edit;
 use time::When;

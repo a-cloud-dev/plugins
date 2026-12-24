@@ -9,9 +9,19 @@ const MOST_LETTERS: usize = 100;
 const ANSWERS: [&str; 3] = ["ACCEPTED", "DECLINED", "TENTATIVE"];
 
 pub enum What {
-    Request { data: String, is_new: bool },
-    Cancel { data: String },
-    Reply { from: String, answer: String },
+    Request {
+        data: String,
+        is_new: bool,
+    },
+    Cancel {
+        data: String,
+    },
+    Reply {
+        from: String,
+        answer: String,
+        note: String,
+        is_quiet: bool,
+    },
 }
 
 pub struct Letter {
@@ -104,13 +114,14 @@ impl Case<'_> {
             .and_then(|(root, _)| answer_of(root, self.owner, self.people));
         let after = match new {
             Some(root) => answer_of(root, self.owner, self.people),
-            None => Some("DECLINED".to_owned()),
+            None => Some(("DECLINED".to_owned(), String::new())),
         };
-        let is_answer = |answer: &String| ANSWERS.contains(&answer.as_str());
-        let answer = after.filter(|answer| is_answer(answer) && before.as_ref() != Some(answer));
-        let (Some(answer), Some(root)) = (answer, reference) else {
+        let after = after.filter(|(answer, _)| ANSWERS.contains(&answer.as_str()));
+        let after = after.filter(|after| before.as_ref() != Some(after));
+        let (Some((answer, note)), Some(root)) = (after, reference) else {
             return prepared;
         };
+        let is_same = before.is_some_and(|(earlier, _)| earlier == answer);
         if let Some(boss) = key_of(boss).and_then(|key| self.people.find(&key)) {
             prepared.letters.push(Letter {
                 to: boss.id.clone(),
@@ -119,6 +130,8 @@ impl Case<'_> {
                 what: What::Reply {
                     from: self.owner.to_owned(),
                     answer,
+                    is_quiet: is_same && note.is_empty(),
+                    note,
                 },
             });
         }
