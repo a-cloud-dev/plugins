@@ -18,6 +18,7 @@ export function RuleWeb({ argument, servers, onChange }: { argument: string; ser
       <Select label={t('prj.code.web.method')} value={call.method} options={METHODS.map((name) => ({ value: name, label: name }))} onChange={(method) => set({ method })} />
       <TextField label={t('prj.code.web.path')} placeholder="/hooks/{key}" maxLength={500} value={call.path} onChange={(path) => set({ path })} />
       {isPlain ? null : <TextField label={t('prj.code.web.body')} hint={t('prj.code.web.hint')} placeholder={'{"text": "{key}: {summary}"}'} multiline maxLength={2000} value={call.body} onChange={(body) => set({ body })} />}
+      <TextField label={t('prj.code.web.headers')} hint={t('prj.code.web.headersHint')} placeholder="X-Team: harbour" multiline maxLength={2000} value={call.headers} onChange={(headers) => set({ headers })} />
     </Stack>
   )
 }

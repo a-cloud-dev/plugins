@@ -5,7 +5,7 @@ use acloud::serde_json::Value;
 
 use super::attach::{self, AttachmentView};
 use super::comments::{self, CommentView};
-use super::extras::{self, GoalName};
+use super::extras::{self, GoalName, RuleName};
 use super::links::{self, LinkView};
 use super::rows::{self, IssueRow};
 use super::worklogs::{self, WorklogView};
@@ -71,6 +71,7 @@ pub struct Detail {
     pub reporter_name: Option<String>,
     pub goals: Vec<GoalName>,
     pub sprint_name: Option<String>,
+    pub rules: Vec<RuleName>,
 }
 
 pub fn values(issue: i64) -> Result<BTreeMap<String, Value>> {
@@ -185,6 +186,7 @@ pub fn of(loaded: &Loaded) -> Result<Detail> {
         reporter_name,
         goals: extras.goals,
         sprint_name: extras.sprint,
+        rules: extras.rules,
     })
 }
 

@@ -95,7 +95,12 @@ fn still_open(project: i64, sprint: Option<i64>) -> Result<Option<i64>> {
 }
 
 pub fn run(id: i64, input: &CopyInput) -> Result<Loaded> {
-    let from = load(id, Level::Member)?;
+    let copy = made(&load(id, Level::Member)?, input)?;
+    load(copy, Level::Viewer)
+}
+
+pub fn made(from: &Loaded, input: &CopyInput) -> Result<i64> {
+    let id = from.issue.id.get();
     let project = &from.project;
     let sprint = match input.sprint {
         true => still_open(project.id.get(), from.issue.sprint_id)?,
@@ -147,5 +152,5 @@ pub fn run(id: i64, input: &CopyInput) -> Result<Loaded> {
             one(project, wanted)?;
         }
     }
-    load(copy, Level::Viewer)
+    Ok(copy)
 }

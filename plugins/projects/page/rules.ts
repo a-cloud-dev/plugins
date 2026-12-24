@@ -1,20 +1,23 @@
 import type { Config, Person, Rule, RuleAction, RuleStep } from './types.ts'
-import { PRIORITIES, priorityOf } from './model.ts'
+import { minutesText, nameOfDay, PRIORITIES, priorityOf, resolutionName, RESOLUTIONS, WEEK } from './model.ts'
+import { firstGiven, isGiven, linkOf, makingOf, spendingOf, valueOf } from './rule-given.ts'
 
 type Text = (key: string, values?: Record<string, string | number>) => string
 type Option = { value: string; label: string }
 export type Draft = Omit<Rule, 'id' | 'home'> & { id?: number }
 
-export const EVENTS = ['created', 'moved', 'edited', 'commented', 'sprintStarted', 'sprintCompleted', 'released', 'daily', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
+export const EVENTS = ['created', 'moved', 'edited', 'commented', 'linked', 'logged', 'manual', 'sprintStarted', 'sprintCompleted', 'released', 'daily', 'hourly', 'branched', 'committed', 'pullOpened', 'pullMerged', 'pullClosed', 'buildPassed', 'buildFailed', 'deployed'] as const
 export const SCOPES = ['issue', 'parent', 'children', 'linked'] as const
-export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions'] as const
-export const ACTIONS = ['assign', 'move', 'priority', 'label', 'unlabel', 'comment', 'notify', 'due', 'flag', 'unflag', 'subtask', 'sprint', 'web'] as const
-export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint']
+export const FIELDS = ['summary', 'description', 'type', 'priority', 'assignee', 'labels', 'parent', 'sprint', 'points', 'startDate', 'dueDate', 'components', 'fixVersions', 'affectedVersions', 'resolution', 'reporter', 'team', 'flag', 'originalEstimate', 'remainingEstimate', 'fields'] as const
+export const ACTIONS = ['assign', 'move', 'comment', 'notify', 'watch', 'summary', 'describe', 'type', 'priority', 'label', 'unlabel', 'component', 'version', 'resolution', 'points', 'start', 'due', 'value', 'flag', 'unflag', 'sprint', 'log', 'link', 'create', 'subtask', 'clone', 'archive', 'web'] as const
+export const PLAIN: readonly string[] = ['flag', 'unflag', 'sprint', 'clone', 'archive']
+export const WRITTEN: readonly string[] = ['comment', 'summary', 'describe', 'subtask', 'create', 'log', 'web']
+export const BY_THE_CLOCK: readonly string[] = ['daily', 'hourly']
 
 const action = (kind: string, argument = ''): RuleAction => ({ kind, argument })
 export const step = (actions: RuleAction[], rest: Partial<RuleStep> = {}): RuleStep => ({ scope: 'issue', query: '', otherwise: false, actions, ...rest })
 
-export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], projects: [] }
+export const EMPTY: Draft = { name: '', event: 'created', toStatusId: null, field: null, query: '', enabled: true, steps: [step([action('label')])], days: [], projects: [] }
 
 const statusOf = (config: Config, category: string) => [...config.statuses].sort((a, b) => a.position - b.position).find((status) => status.category === category)
 
@@ -35,19 +38,26 @@ export function templates(config: Config): Record<string, Partial<Draft>> {
 
 export function choicesOf(kind: string, config: Config, people: Person[], t: Text): Option[] | null {
   const persons = people.map((person) => ({ value: person.id, label: person.name }))
+  const roles = (...ids: string[]) => ids.map((id) => ({ value: id, label: t(`prj.rule.to.${id}`) }))
+  const named = (all: { id: number; name: string }[]) => all.map(({ id, name }) => ({ value: String(id), label: name }))
   const known: Record<string, Option[]> = {
-    assign: [{ value: '', label: t('prj.unassigned') }, { value: 'reporter', label: t('prj.field.reporter') }, ...persons],
-    notify: [...['assignee', 'reporter', 'watchers'].map((id) => ({ value: id, label: t(`prj.rule.to.${id}`) })), ...persons],
+    assign: [{ value: '', label: t('prj.unassigned') }, ...roles('reporter', 'initiator'), ...persons],
+    notify: [...roles('assignee', 'reporter', 'initiator', 'watchers'), ...persons],
+    watch: [...roles('assignee', 'reporter', 'initiator'), ...persons],
     priority: PRIORITIES.map((entry) => ({ value: String(entry.value), label: t(entry.key) })),
-    move: config.statuses.map((status) => ({ value: String(status.id), label: status.name })),
+    move: named(config.statuses),
+    type: named(config.types),
+    component: named(config.components),
+    version: named(config.versions.filter((version) => !version.archived)),
+    resolution: RESOLUTIONS.map((value) => ({ value, label: resolutionName(value, t) })),
   }
   return known[kind] ?? null
 }
 
-export type WebCall = { to: string; method: string; path: string; body: string }
+export type WebCall = { to: string; method: string; path: string; body: string; headers: string }
 
 export function callOf(argument: string): WebCall {
-  const start = { to: '', method: 'POST', path: '/', body: '' }
+  const start = { to: '', method: 'POST', path: '/', body: '', headers: '' }
   try {
     return { ...start, ...(JSON.parse(argument) as Partial<WebCall>) }
   } catch {
@@ -55,13 +65,22 @@ export function callOf(argument: string): WebCall {
   }
 }
 
-export const firstOf = (kind: string, choices: Option[] | null): string => (kind === 'due' ? '3' : (choices?.[0]?.value ?? ''))
+export const isDays = (kind: string) => kind === 'due' || kind === 'start'
+export const firstOf = (kind: string, choices: Option[] | null, config: Config): string => (isDays(kind) ? '3' : (firstGiven(kind, config) ?? choices?.[0]?.value ?? ''))
 
 export function isReady(draft: Draft): boolean {
   const isCall = ({ to, path }: WebCall) => to !== '' && path.startsWith('/')
-  const filled = ({ kind, argument }: RuleAction) => (kind === 'web' ? isCall(callOf(argument)) : isFilled(kind, argument))
+  const filled = ({ kind, argument }: RuleAction) => (kind === 'web' ? isCall(callOf(argument)) : (isGiven(kind, argument) ?? isFilled(kind, argument)))
   const isFilled = (kind: string, argument: string) => PLAIN.includes(kind) || kind === 'assign' || argument.trim() !== ''
   return draft.name.trim() !== '' && draft.steps.every((one) => one.actions.length > 0 && one.actions.every(filled))
+}
+
+function givenText(kind: string, argument: string, config: Config, t: Text): string | null {
+  if (kind === 'link') return `${t(`prj.link.${linkOf(argument).kind}`)} ${linkOf(argument).key}`
+  if (kind === 'create') return makingOf(argument).summary
+  if (kind === 'log') return minutesText(spendingOf(argument).minutes)
+  if (kind === 'value') return config.fields.find((field) => field.id === valueOf(argument).field)?.name ?? ''
+  return null
 }
 
 function shown({ kind, argument }: RuleAction, config: Config, people: Person[], t: Text): string {
@@ -69,6 +88,8 @@ function shown({ kind, argument }: RuleAction, config: Config, people: Person[],
   if (PLAIN.includes(kind)) return label
   if (kind === 'priority') return `${label}: ${t(priorityOf(Number(argument)).key)}`
   if (kind === 'web') return `${label}: ${callOf(argument).to}${callOf(argument).path}`
+  const given = givenText(kind, argument, config, t)
+  if (given !== null) return `${label}: ${given}`
   const choices = choicesOf(kind, config, people, t)
   return `${label}: ${choices === null ? argument : (choices.find((choice) => choice.value === argument)?.label ?? t('prj.deletedUser'))}`
 }
@@ -77,6 +98,7 @@ export function eventText(rule: Draft, config: Config, t: Text): string {
   const status = config.statuses.find((entry) => entry.id === rule.toStatusId)
   if (rule.event === 'moved' && status) return `${t('prj.rule.moved')}: ${status.name}`
   if (rule.event === 'edited' && rule.field) return `${t('prj.rule.edited')}: ${t(`prj.activity.field.${rule.field}`)}`
+  if (rule.event === 'daily' && rule.days.length > 0) return WEEK.filter((day) => rule.days.includes(day)).map((day) => nameOfDay(day, t)).join(', ')
   return t(`prj.rule.${rule.event}`)
 }
 

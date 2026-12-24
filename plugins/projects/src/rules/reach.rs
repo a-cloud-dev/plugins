@@ -4,7 +4,11 @@ use acloud::prelude::*;
 
 use crate::access::{self, Level};
 use crate::fail;
-use crate::tables::{NewRuleProject, Project, Rule, RuleProject, Status};
+use crate::issue::{parse_key, relocate};
+use crate::tables::{
+    Component, CustomField, FixVersion, Issue, IssueType, NewRuleProject, Project, Rule,
+    RuleProject, Status,
+};
 
 const MOST_PROJECTS: usize = 50;
 
@@ -111,6 +115,70 @@ pub fn status_in(project: i64, status: i64) -> Result<Option<i64>> {
         .all()?;
     let same = there.iter().find(|one| one.name.to_lowercase() == name);
     Ok(same.map(|one| one.id.get()))
+}
+
+fn named_there<T: Table>(
+    (project, id): (i64, i64),
+    all: impl FnOnce() -> Result<Vec<T>>,
+    of: fn(&T) -> (i64, i64, &str),
+) -> Result<i64> {
+    let gone = || {
+        fail::invalid(
+            "What this action names does not exist in this project.",
+            "Was diese Aktion nennt, gibt es in diesem Projekt nicht.",
+        )
+    };
+    let meant = T::find(Id::from(id))?.ok_or_else(gone)?;
+    let (_, home, name) = of(&meant);
+    if home == project {
+        return Ok(id);
+    }
+    let name = name.to_lowercase();
+    let there = all()?;
+    let same = there
+        .iter()
+        .map(of)
+        .find(|one| one.2.to_lowercase() == name);
+    same.map(|(id, ..)| id).ok_or_else(gone)
+}
+
+macro_rules! there {
+    ($name:ident, $table:ident) => {
+        pub fn $name(project: i64, id: i64) -> Result<i64> {
+            let all = || {
+                $table::query()
+                    .filter($table::PROJECT_ID.eq(project))
+                    .order_by("id")
+                    .all()
+            };
+            named_there((project, id), all, |one: &$table| {
+                (one.id.get(), one.project_id, &one.name)
+            })
+        }
+    };
+}
+
+there!(kind_in, IssueType);
+there!(component_in, Component);
+there!(version_in, FixVersion);
+there!(field_in, CustomField);
+
+pub fn issue_of(key: &str) -> Result<Option<Issue>> {
+    let Some((prefix, number)) = parse_key(key) else {
+        return Ok(None);
+    };
+    let Some(project) = Project::query().filter(Project::KEY.eq(prefix)).first()? else {
+        return Ok(None);
+    };
+    let project = project.id.get();
+    let issue = Issue::query()
+        .filter(Issue::PROJECT_ID.eq(project))
+        .filter(Issue::NUMBER.eq(number))
+        .first()?;
+    match issue {
+        Some(issue) => Ok(Some(issue)),
+        None => relocate::moved(project, number),
+    }
 }
 
 pub fn name_of(project: i64) -> Result<String> {

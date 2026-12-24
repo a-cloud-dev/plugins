@@ -24,6 +24,7 @@ export const issue: Texts = {
     'field.description': ['the description', 'die Beschreibung'],
     'field.dueDate': ['the due date', 'die Fälligkeit'],
     'field.fields': ['the fields', 'die Felder'],
+    'field.flag': ['the flag', 'die Markierung'],
     'field.fixVersions': ['the versions', 'die Versionen'],
     'field.key': ['the key', 'den Schlüssel'],
     'field.labels': ['the labels', 'die Labels'],

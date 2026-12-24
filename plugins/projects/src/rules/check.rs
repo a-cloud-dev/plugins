@@ -1,18 +1,22 @@
 use acloud::Error;
 use acloud::prelude::*;
 
-use super::{Action, RuleInput, Step, reach, web};
+use super::given::{self, MOST_LETTERS};
+use super::{Action, RuleInput, Step, reach};
 use crate::access::{Level, Visible};
-use crate::issue::{comments, fields};
 use crate::project::statuses;
 use crate::search::{self, run};
 use crate::{fail, input, names};
 
-const EVENTS: [&str; 16] = [
+const EVENTS: [&str; 20] = [
     "created",
     "moved",
     "edited",
     "commented",
+    "linked",
+    "logged",
+    "manual",
+    "hourly",
     "sprintStarted",
     "sprintCompleted",
     "released",
@@ -27,7 +31,7 @@ const EVENTS: [&str; 16] = [
     "deployed",
 ];
 const SCOPES: [&str; 4] = ["issue", "parent", "children", "linked"];
-const FIELDS: [&str; 13] = [
+const FIELDS: [&str; 21] = [
     "summary",
     "description",
     "type",
@@ -41,10 +45,17 @@ const FIELDS: [&str; 13] = [
     "dueDate",
     "components",
     "fixVersions",
+    "affectedVersions",
+    "resolution",
+    "reporter",
+    "team",
+    "flag",
+    "originalEstimate",
+    "remainingEstimate",
+    "fields",
 ];
 const MOST_STEPS: usize = 10;
 const MOST_ACTIONS: usize = 10;
-const MOST_LETTERS: usize = 1000;
 
 pub fn inside(projects: &[i64]) -> Result<Visible> {
     let levels = crate::secrecy::of_projects(projects)?;
@@ -71,66 +82,6 @@ fn query(projects: &[i64], text: &str) -> Result<String> {
     Ok(text.to_owned())
 }
 
-fn person(project: i64, argument: &str) -> Result<String> {
-    fields::assignee(project, argument).map_err(|_| {
-        fail::invalid(
-            "Choose a member who may edit.",
-            "Bitte ein Mitglied wählen, das bearbeiten darf.",
-        )
-    })
-}
-
-fn words(project: i64, argument: &str) -> Result<String> {
-    if argument.is_empty() || argument.chars().count() > MOST_LETTERS {
-        return Err(fail::invalid(
-            "Write up to 1000 characters.",
-            "Bitte bis zu 1000 Zeichen schreiben.",
-        ));
-    }
-    names::learning(|| comments::mentioned(project, argument))?;
-    Ok(argument.to_owned())
-}
-
-fn label(argument: &str) -> Result<String> {
-    let found = fields::labels(&[argument.to_owned()])?;
-    let first = found.into_iter().next();
-    first.ok_or_else(|| fail::invalid("A label is one word.", "Ein Label ist ein Wort."))
-}
-
-fn days(argument: &str) -> Result<String> {
-    let days: Option<i64> = argument.parse().ok().filter(|n| (0..=3650).contains(n));
-    let wrong = || fail::invalid("Name a number of days.", "Bitte eine Anzahl Tage angeben.");
-    days.map(|n| n.to_string()).ok_or_else(wrong)
-}
-
-fn argument(project: i64, action: &Action) -> Result<String> {
-    let argument = action.argument.trim();
-    match action.kind.as_str() {
-        "assign" if ["", "reporter"].contains(&argument) => Ok(argument.to_owned()),
-        "notify" if ["assignee", "reporter", "watchers"].contains(&argument) => {
-            Ok(argument.to_owned())
-        }
-        "assign" | "notify" => person(project, argument),
-        "priority" => {
-            let wrong = || fail::invalid("The priority is 1 to 5.", "Die Priorität ist 1 bis 5.");
-            let priority = argument.parse().map_err(|_| wrong())?;
-            fields::priority(priority).map(|p| p.to_string())
-        }
-        "label" | "unlabel" => label(argument),
-        "comment" => words(project, argument),
-        "subtask" => fields::summary(argument),
-        "due" => days(argument),
-        "web" => web::checked(argument),
-        "flag" | "unflag" | "sprint" => Ok(String::new()),
-        "move" => {
-            let unknown = || fail::invalid("Choose a status.", "Bitte einen Status wählen.");
-            let status = argument.parse().map_err(|_| unknown())?;
-            statuses::one(project, status).map(|found| found.id.to_string())
-        }
-        _ => Err(fail::invalid("Unknown action.", "Unbekannte Aktion.")),
-    }
-}
-
 fn step(projects: &[i64], step: &Step, is_first: bool) -> Result<Step> {
     if !SCOPES.contains(&step.scope.as_str()) || (is_first && step.otherwise) {
         return Err(unknown_step());
@@ -147,7 +98,7 @@ fn step(projects: &[i64], step: &Step, is_first: bool) -> Result<Step> {
         .map(|action| {
             Ok(Action {
                 kind: action.kind.clone(),
-                argument: argument(projects[0], action)?,
+                argument: given::checked(projects[0], &action.kind, action.argument.trim())?,
             })
         })
         .collect();
@@ -164,6 +115,22 @@ fn unknown_step() -> Error {
         "This step is not possible.",
         "Dieser Schritt ist nicht möglich.",
     )
+}
+
+fn days(input: &RuleInput) -> Result<Vec<i32>> {
+    if input.event != "daily" {
+        return Ok(Vec::new());
+    }
+    let mut days = input.days.clone();
+    days.sort_unstable();
+    days.dedup();
+    if days.iter().all(|day| (0..7).contains(day)) {
+        return Ok(days);
+    }
+    Err(fail::invalid(
+        "Choose days of the week.",
+        "Bitte Wochentage wählen.",
+    ))
 }
 
 pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> {
@@ -209,6 +176,7 @@ pub fn rule(project: i64, input: &RuleInput, kept: &[i64]) -> Result<RuleInput> 
         to_status_id,
         field,
         query: query(&projects, &input.query)?,
+        days: days(input)?,
         steps: steps?,
         enabled: input.enabled,
         projects: others,

@@ -1,9 +1,9 @@
 use acloud::prelude::*;
 
-use super::{find_by_key, history, load};
+use super::{Loaded, find_by_key, history, load};
 use crate::access::{self, Level, Visible};
 use crate::tables::{Issue, IssueLink, NewIssueLink, Project};
-use crate::{fail, signals};
+use crate::{fail, rules, signals};
 
 pub const KINDS: [&str; 4] = ["blocks", "relates", "duplicates", "clones"];
 
@@ -55,16 +55,26 @@ pub fn list(issue: i64) -> Result<Vec<LinkView>> {
         .collect())
 }
 
+pub fn known(kind: &str) -> Result<()> {
+    if KINDS.contains(&kind) {
+        return Ok(());
+    }
+    Err(fail::invalid(
+        "Unknown link type.",
+        "Unbekannte Verknüpfungsart.",
+    ))
+}
+
 pub fn add(issue: i64, key: &str, kind: &str) -> Result<()> {
     let from = load(issue, Level::Member)?;
-    if !KINDS.contains(&kind) {
-        return Err(fail::invalid(
-            "Unknown link type.",
-            "Unbekannte Verknüpfungsart.",
-        ));
-    }
+    known(kind)?;
     let (target, _) =
         find_by_key(key)?.ok_or_else(|| fail::invalid("Unknown issue.", "Unbekannter Vorgang."))?;
+    tie(&from, &target, kind)
+}
+
+pub fn tie(from: &Loaded, target: &Issue, kind: &str) -> Result<()> {
+    let issue = from.issue.id.get();
     if target.id.get() == issue {
         return Err(fail::invalid(
             "An issue cannot link to itself.",
@@ -76,21 +86,19 @@ pub fn add(issue: i64, key: &str, kind: &str) -> Result<()> {
         .filter(IssueLink::TO_ID.eq(target.id.get()))
         .filter(IssueLink::KIND.eq(kind.to_owned()))
         .count()?;
-    if existing == 0 {
-        IssueLink::insert(NewIssueLink {
-            from_id: issue,
-            to_id: target.id.get(),
-            kind: kind.to_owned(),
-        })?;
-        history::activity(
-            issue,
-            "link",
-            None,
-            Some(format!("{kind} {}", key.to_uppercase())),
-        )?;
-        signals::issue_changed(&from.issue, &from.project.key)?;
+    if existing > 0 {
+        return Ok(());
     }
-    Ok(())
+    IssueLink::insert(NewIssueLink {
+        from_id: issue,
+        to_id: target.id.get(),
+        kind: kind.to_owned(),
+    })?;
+    let project = Project::get(Id::from(target.project_id))?;
+    let told = format!("{kind} {}-{}", project.key, target.number);
+    history::activity(issue, "link", None, Some(told))?;
+    signals::issue_changed(&from.issue, &from.project.key)?;
+    rules::queue(&from.issue, "linked")
 }
 
 pub fn remove(id: i64) -> Result<i64> {

@@ -28,6 +28,11 @@ pub mod jobs {
         super::rules::daily()
     }
 
+    #[job(every = "1h")]
+    pub fn run_hourly_rules() -> Result<()> {
+        super::rules::hourly()
+    }
+
     #[job]
     pub fn drop_export(file: String) -> Result<()> {
         acloud::blobs::release(&file)

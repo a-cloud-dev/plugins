@@ -41,7 +41,11 @@ fn mark(mut issue: Issue, key: &str, archived: bool) -> Result<Issue> {
 }
 
 pub fn set(id: i64, archived: bool) -> Result<Loaded> {
-    let Loaded { issue, project } = held_by(id, Right::Archive)?.0;
+    mark_all(held_by(id, Right::Archive)?.0, archived)
+}
+
+pub fn mark_all(loaded: Loaded, archived: bool) -> Result<Loaded> {
+    let Loaded { issue, project } = loaded;
     for child in below(&issue)? {
         mark(child, &project.key, archived)?;
     }

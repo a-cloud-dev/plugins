@@ -94,3 +94,29 @@ fn only_servers_an_administrator_entered_can_be_chosen() {
         assert_eq!(w.app.post("/WEB/rules", &wrong).status, 422, "{wrong}");
     }
 }
+
+#[test]
+fn a_request_carries_the_headers_of_the_rule() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.app.stand_ins().server("requests", SERVER, 443);
+    let address = "https://hooks.example.org/";
+    w.app.stand_ins().answer(address, 200, "{}");
+    let with = |headers: &str| {
+        let call = json!({"to": SERVER, "method": "POST", "path": "/", "headers": headers});
+        json!({"name": "Tell", "event": "created",
+            "steps": [{"actions": [{"kind": "web", "argument": call.to_string()}]}]})
+    };
+    for wrong in ["X-Team", "Host: elsewhere", "X Team: a", "X-Team: a\u{7}"] {
+        assert_eq!(w.app.post("/WEB/rules", &with(wrong)).status, 422);
+    }
+    w.send(
+        "/WEB/rules",
+        with("X-Team: harbour\ncontent-type: text/plain"),
+    );
+    w.issue("WEB", "Rope");
+    w.app.run_jobs().unwrap();
+    let sent = w.app.stand_ins().requests[0].headers.clone();
+    let names: Vec<&str> = sent.iter().map(|(name, _)| name.as_str()).collect();
+    assert_eq!(names, ["X-Team", "content-type"]);
+}

@@ -66,11 +66,12 @@ test('a rule sends a web request to a server that was entered', async () => {
   await page.change(page.find('Select', 'Server'), 'hooks.example.org')
   await page.change(page.find('TextField', 'Path'), '/chat')
   await page.change(page.find('TextField', 'Content (JSON)'), '{"text": "{key}"}')
+  await page.change(page.find('TextField', 'Headers'), 'X-Team: harbour')
   expect(save().props.disabled).toBeFalsy()
   await page.fire(page.find('Form', 'New rule'), 'submit', null)
   const sent = page.visits.at(-1)?.data as { rule: { event: string; steps: { actions: { kind: string; argument: string }[] }[] } }
   expect(sent.rule.event).toBe('pullMerged')
   const action = sent.rule.steps[0]!.actions[0]!
-  expect([action.kind, JSON.parse(action.argument)]).toEqual(['web', { to: 'hooks.example.org', method: 'POST', path: '/chat', body: '{"text": "{key}"}' }])
+  expect([action.kind, JSON.parse(action.argument)]).toEqual(['web', { to: 'hooks.example.org', method: 'POST', path: '/chat', body: '{"text": "{key}"}', headers: 'X-Team: harbour' }])
   page.close()
 })

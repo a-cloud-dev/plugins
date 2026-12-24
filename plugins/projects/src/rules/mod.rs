@@ -1,21 +1,25 @@
 mod act;
 mod check;
+mod given;
+mod make;
 mod reach;
 mod run;
 mod today;
 pub mod web;
+mod words;
 
 use acloud::http::Json;
 use acloud::prelude::*;
 
 use crate::access::{self, Level};
+use crate::issue::{archive, load};
 use crate::tables::{Issue, NewRule, Rule};
 use crate::work::jobs;
 use crate::{dates, fail, names};
 
 pub use reach::leave;
 pub use run::apply;
-pub use today::{RunNow, begin, daily, finish, fitting, restatus};
+pub use today::{RunNow, begin, daily, finish, fitting, hourly, restatus};
 
 const RULE_LIMIT: i64 = 50;
 const ISSUES_AT_ONCE: usize = 500;
@@ -27,6 +31,15 @@ pub struct RuleRun {
     pub event: String,
     #[serde(default)]
     pub fields: Vec<String>,
+    #[serde(default)]
+    pub by: String,
+    #[serde(default)]
+    pub rule: Option<i64>,
+}
+
+pub struct Turn<'a> {
+    pub rule: &'a Rule,
+    pub by: &'a str,
 }
 
 #[acloud::data]
@@ -69,6 +82,8 @@ pub struct RuleInput {
     #[serde(default)]
     pub query: String,
     pub steps: Vec<Step>,
+    #[serde(default)]
+    pub days: Vec<i32>,
     #[serde(default = "yes")]
     pub enabled: bool,
     #[serde(default)]
@@ -85,6 +100,7 @@ pub struct RuleView {
     pub field: Option<String>,
     pub query: String,
     pub steps: Vec<Step>,
+    pub days: Vec<i32>,
     pub enabled: bool,
     pub projects: Vec<i64>,
     pub home: Option<String>,
@@ -148,7 +164,8 @@ fn met(issues: &[Issue]) -> Result<()> {
             .cloned()
             .collect::<Vec<_>>()
     };
-    names::remember_all(issues.iter().flat_map(people))
+    let by = Some(access::person()).filter(|person| !person.is_empty());
+    names::remember_all(issues.iter().flat_map(people).chain(by))
 }
 
 pub fn queue_many(
@@ -180,6 +197,34 @@ fn enqueue(issue: &Issue, event: &str, fields: Vec<String>) -> Result<()> {
         issue: issue.id.get(),
         event: event.to_owned(),
         fields,
+        by: access::person(),
+        rule: None,
+    })
+}
+
+pub fn pick(issue: i64, rule: i64) -> Result<()> {
+    let loaded = load(issue, Level::Member)?;
+    archive::refuse(&loaded.issue)?;
+    let project = loaded.project.id.get();
+    let found = Rule::find(Id::from(rule))?
+        .filter(|rule| rule.enabled && rule.event == "manual")
+        .ok_or_else(fail::not_found)?;
+    let id = found.id.get();
+    let reaches = found.project_id == project
+        || reach::others(&[id])?
+            .values()
+            .flatten()
+            .any(|p| *p == project);
+    if !reaches {
+        return Err(fail::not_found());
+    }
+    met(std::slice::from_ref(&loaded.issue))?;
+    jobs::RUN_RULES.enqueue(&RuleRun {
+        issue,
+        event: "manual".to_owned(),
+        fields: Vec::new(),
+        by: access::person(),
+        rule: Some(id),
     })
 }
 
@@ -192,6 +237,7 @@ fn view(rule: Rule, projects: Vec<i64>, home: Option<String>) -> RuleView {
         field: rule.field,
         query: rule.query,
         steps: rule.steps.0,
+        days: rule.days.0,
         enabled: rule.enabled,
         projects,
         home,
@@ -271,6 +317,7 @@ pub fn add(project: i64, input: &RuleInput) -> Result<RuleView> {
         field: checked.field,
         query: checked.query,
         steps: Json(checked.steps),
+        days: Json(checked.days),
     })?;
     reach::set(made.id.get(), &checked.projects)?;
     Ok(view(made, checked.projects, None))
@@ -296,6 +343,7 @@ pub fn change(id: i64, input: &RuleInput) -> Result<RuleView> {
     rule.field = checked.field;
     rule.query = checked.query;
     rule.steps = Json(checked.steps);
+    rule.days = Json(checked.days);
     rule.enabled = checked.enabled;
     rule.created_by = access::person();
     rule.update()?;

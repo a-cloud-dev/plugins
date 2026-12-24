@@ -55,6 +55,8 @@ mod relocation;
 #[cfg(test)]
 mod rights;
 #[cfg(test)]
+mod rule_actions;
+#[cfg(test)]
 mod scenarios;
 #[cfg(test)]
 mod screens;

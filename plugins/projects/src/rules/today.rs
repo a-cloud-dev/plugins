@@ -1,11 +1,11 @@
 use acloud::prelude::*;
 
-use super::{check, met, owned, reach, run};
+use super::{Turn, check, met, owned, reach, run};
 use crate::access::{self, Level, Visible};
 use crate::search::run as found;
 use crate::tables::{Issue, Rule, Status};
 use crate::work::jobs;
-use crate::{fail, signals};
+use crate::{dates, fail, signals};
 
 const DAILY_ISSUES: usize = 200;
 
@@ -35,27 +35,37 @@ fn through(rule: &Rule) -> Result<()> {
         }
         issues => issues?
             .iter()
-            .try_for_each(|issue| run::one(rule, *issue, &projects)),
+            .try_for_each(|issue| run::one(Turn { rule, by: "" }, *issue, &projects)),
     }
 }
 
-pub fn daily() -> Result<()> {
-    run::forget_old()?;
+fn all_of(event: &str) -> Result<()> {
+    let today = dates::weekday(dates::now());
     Rule::query()
-        .filter(Rule::EVENT.eq("daily".to_owned()))
+        .filter(Rule::EVENT.eq(event.to_owned()))
         .filter(Rule::ENABLED.eq(true))
         .order_by("id")
         .all()?
         .iter()
+        .filter(|rule| rule.days.0.is_empty() || rule.days.0.contains(&today))
         .try_for_each(through)
+}
+
+pub fn daily() -> Result<()> {
+    run::forget_old()?;
+    all_of("daily")
+}
+
+pub fn hourly() -> Result<()> {
+    all_of("hourly")
 }
 
 pub fn begin(id: i64) -> Result<()> {
     let rule = owned(id)?;
-    if rule.event != "daily" || !rule.enabled {
+    if !["daily", "hourly"].contains(&rule.event.as_str()) || !rule.enabled {
         return Err(fail::invalid(
-            "Only a rule that is on and runs every day can be run now.",
-            "Jetzt ausführen lässt sich nur eine eingeschaltete Regel, die jeden Tag läuft.",
+            "Only a rule that is on and runs by the clock can be run now.",
+            "Jetzt ausführen lässt sich nur eine eingeschaltete Regel, die nach der Uhr läuft.",
         ));
     }
     let ids = reached(&rule, &reach::of(&rule)?)?;

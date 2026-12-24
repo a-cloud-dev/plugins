@@ -62,6 +62,10 @@ pub fn start_of_week(seconds: i64) -> i64 {
     (day - (day + 3).rem_euclid(7)) * DAY
 }
 
+pub fn weekday(at: i64) -> i32 {
+    ((at - start_of_week(at)) / DAY) as i32
+}
+
 pub fn parse_date(text: &str) -> Option<i64> {
     let mut parts = text.split('-');
     let (year, month, day) = (parts.next()?, parts.next()?, parts.next()?);

@@ -3,7 +3,7 @@ import { issueAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
 import { dateTime, ROLE, useText } from './model.ts'
 import { RuleEditor } from './rule-editor.tsx'
-import { describe, EMPTY, templates, type Draft } from './rules.ts'
+import { BY_THE_CLOCK, describe, EMPTY, templates, type Draft } from './rules.ts'
 import type { SettingsProps } from './settings.tsx'
 import { useSure } from './sure.tsx'
 import type { Rule, RuleLine } from './types.ts'
@@ -79,7 +79,7 @@ export function Automation({ project, projects, config, rules, runs, people, ser
                   leading={[{ kind: 'icon', icon: 'bolt', label: t('prj.settings.rules'), signal: rule.enabled ? 'amber' : 'gray' }]}
                   trailing={rule.enabled ? [] : [{ kind: 'tag', label: t('prj.rule.off') }]}
                   actions={rule.home !== null ? [{ id: 'leave', icon: 'trash', label: `${t('prj.rule.leave')}: ${rule.name}`, danger: true }] : [
-                    ...(rule.enabled && rule.event === 'daily' ? [{ id: 'run', icon: 'play' as const, label: `${t('prj.rule.runNow')}: ${rule.name}` }] : []),
+                    ...(rule.enabled && BY_THE_CLOCK.includes(rule.event) ? [{ id: 'run', icon: 'play' as const, label: `${t('prj.rule.runNow')}: ${rule.name}` }] : []),
                     { id: 'copy', icon: 'copy', label: `${t('prj.rule.copy')}: ${rule.name}` },
                     { id: 'switch', icon: rule.enabled ? 'close' : 'check', label: `${t(rule.enabled ? 'prj.rule.turnOff' : 'prj.rule.turnOn')}: ${rule.name}` },
                     { id: 'drop', icon: 'trash', label: `${t('prj.delete')}: ${rule.name}`, danger: true },

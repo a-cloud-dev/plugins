@@ -1,9 +1,9 @@
 use acloud::http::Method;
 use acloud::prelude::*;
-use acloud::serde_json::{self, Value, json};
+use acloud::serde_json::{self, Map, Value, json};
 use acloud::{fetch, jobs, servers};
 
-use super::{Action, act};
+use super::{Action, Turn};
 use crate::issue::{Loaded, unchecked};
 use crate::tables::{NewRuleLog, Rule, RuleLog};
 use crate::work::jobs as own;
@@ -13,6 +13,15 @@ const SERVERS: &str = "requests";
 const MOST_TRIES: u32 = 4;
 const LONGEST_PATH: usize = 500;
 const LONGEST_BODY: usize = 2000;
+const MOST_HEADERS: usize = 10;
+const TOLD: [&str; 6] = ["key", "summary", "status", "assignee", "reporter", "due"];
+const FIXED_HEADERS: [&str; 5] = [
+    "host",
+    "content-length",
+    "transfer-encoding",
+    "connection",
+    "te",
+];
 
 #[acloud::data]
 #[derive(Clone)]
@@ -22,6 +31,8 @@ pub struct Call {
     pub path: String,
     #[serde(default)]
     pub body: String,
+    #[serde(default)]
+    pub headers: String,
 }
 
 #[acloud::data]
@@ -53,6 +64,36 @@ pub fn known() -> Result<Vec<String>> {
     Ok(servers::list(SERVERS)?.iter().map(named).collect())
 }
 
+fn pairs(headers: &str) -> Vec<(&str, &str)> {
+    let lines = headers.lines().filter(|line| !line.trim().is_empty());
+    lines
+        .map(|line| line.split_once(':').unwrap_or((line, "")))
+        .map(|(name, value)| (name.trim(), value.trim()))
+        .collect()
+}
+
+fn sound_headers(headers: &str) -> Result<()> {
+    let pairs = pairs(headers);
+    let is_name = |c: char| c.is_ascii_alphanumeric() || "-_".contains(c);
+    let sound = |(name, value): &(&str, &str)| {
+        !name.is_empty()
+            && !value.is_empty()
+            && name.chars().all(is_name)
+            && !FIXED_HEADERS.contains(&name.to_lowercase().as_str())
+            && value.chars().all(|c| c == ' ' || c.is_ascii_graphic())
+    };
+    if pairs.len() <= MOST_HEADERS
+        && headers.chars().count() <= LONGEST_BODY
+        && pairs.iter().all(sound)
+    {
+        return Ok(());
+    }
+    Err(fail::invalid(
+        "Write each header on a line of its own, as “Name: value”, ten at most.",
+        "Bitte jede Kopfzeile in eine eigene Zeile schreiben, als „Name: Wert“, höchstens zehn.",
+    ))
+}
+
 pub fn checked(argument: &str) -> Result<String> {
     let wrong = || {
         fail::invalid(
@@ -74,6 +115,7 @@ pub fn checked(argument: &str) -> Result<String> {
             "Der Inhalt hat höchstens 2000 Zeichen.",
         ));
     }
+    sound_headers(&call.headers)?;
     let path = path.to_owned();
     serde_json::to_string(&Call { path, ..call }).map_err(acloud::Error::internal)
 }
@@ -95,31 +137,28 @@ fn in_json(value: &str) -> String {
     quoted[1..quoted.len() - 1].to_owned()
 }
 
-fn told(loaded: &Loaded, rule: &str) -> Result<String> {
-    let values = act::values(loaded)?;
-    let value = |word: &str| {
-        let found = values.iter().find(|(name, _)| *name == word);
-        found.map(|(_, value)| value.clone()).unwrap_or_default()
-    };
-    let issue = json!({
-        "key": value("{key}"), "summary": value("{summary}"), "status": value("{status}"),
-        "assignee": value("{assignee}"), "reporter": value("{reporter}"), "due": value("{due}"),
-    });
-    Ok(json!({"rule": rule, "project": loaded.project.key, "issue": issue}).to_string())
+fn told(turn: &Turn<'_>, loaded: &Loaded) -> Result<String> {
+    let mut issue = Map::new();
+    for word in TOLD {
+        let value = turn.value(loaded, word)?.unwrap_or_default();
+        issue.insert(word.to_owned(), Value::from(value));
+    }
+    let project = &loaded.project.key;
+    Ok(json!({"rule": turn.rule.name, "project": project, "issue": issue}).to_string())
 }
 
-pub fn queue(rule: &Rule, loaded: &Loaded, action: &Action) -> Result<()> {
+pub fn queue(turn: &Turn<'_>, loaded: &Loaded, action: &Action) -> Result<()> {
     let call: Call = serde_json::from_str(&action.argument).map_err(acloud::Error::internal)?;
     let body = if call.body.trim().is_empty() {
-        told(loaded, &rule.name)?
+        told(turn, loaded)?
     } else {
-        act::filled(loaded, &call.body, in_json)?
+        turn.filled(loaded, &call.body, in_json)?
     };
     own::SEND_WEB.enqueue(&Sending {
-        rule: rule.id.get(),
+        rule: turn.rule.id.get(),
         issue: loaded.issue.id.get(),
         call: Call {
-            path: act::filled(loaded, &call.path, in_address)?,
+            path: turn.filled(loaded, &call.path, in_address)?,
             body,
             ..call
         },
@@ -133,9 +172,19 @@ fn answered(call: &Call) -> Result<u16> {
         .ok_or_else(fail::not_found)?;
     let method = method(&call.method).unwrap_or(Method::Post);
     let has_body = !matches!(method, Method::Get | Method::Delete);
+    let given = pairs(&call.headers);
+    let is_typed = given
+        .iter()
+        .any(|(name, _)| name.eq_ignore_ascii_case("content-type"));
     let request = fetch::request(method, server.url(&call.path));
+    let request = given.iter().fold(request, |request, (name, value)| {
+        request.header(name, *value)
+    });
     let request = if has_body {
-        let request = request.header("content-type", "application/json");
+        let request = match is_typed {
+            true => request,
+            false => request.header("content-type", "application/json"),
+        };
         request.body(call.body.clone().into_bytes())
     } else {
         request

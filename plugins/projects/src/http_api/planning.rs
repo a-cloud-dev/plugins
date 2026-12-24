@@ -160,6 +160,11 @@ fn run_rule(id: i64) -> Result<()> {
     rules::begin(id)
 }
 
+#[post("/issue/{id}/rules/{rule}")]
+fn pick_rule(id: i64, rule: i64) -> Result<()> {
+    rules::pick(id, rule)
+}
+
 #[delete("/rules/{id}")]
 fn delete_rule(id: i64) -> Result<()> {
     rules::remove(id)

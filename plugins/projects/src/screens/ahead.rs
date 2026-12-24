@@ -310,6 +310,12 @@ pub mod pages {
         return_to(&input.back)
     }
 
+    #[post("/issues/{id}/rules/{rule}")]
+    fn pick_rule(id: i64, rule: i64, input: Json<Back>) -> Result<Answer> {
+        crate::rules::pick(id, rule)?;
+        return_to(&input.back)
+    }
+
     #[get("/{project}/fitting", read_only)]
     fn count_fitting(project: String, query: Query<Words>) -> Result<Answer> {
         acloud::pages::data(&crate::rules::fitting(resolve(&project)?, &query.q)?)

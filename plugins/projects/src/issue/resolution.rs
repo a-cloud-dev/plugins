@@ -12,7 +12,7 @@ pub fn usual(done: bool) -> Option<String> {
     done.then(|| USUAL.to_owned())
 }
 
-fn known(name: &str) -> Option<String> {
+pub fn known(name: &str) -> Option<String> {
     let found = KNOWN.iter().find(|own| own.eq_ignore_ascii_case(name));
     found.map(|own| (*own).to_owned())
 }

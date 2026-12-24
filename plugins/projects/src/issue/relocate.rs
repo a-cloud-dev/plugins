@@ -189,6 +189,17 @@ pub fn run(id: i64, input: &RelocateInput) -> Result<Loaded> {
     Ok(Loaded { issue, project: to })
 }
 
+pub fn moved(project: i64, number: i64) -> Result<Option<Issue>> {
+    let former = FormerKey::query()
+        .filter(FormerKey::PROJECT_ID.eq(project))
+        .filter(FormerKey::NUMBER.eq(number))
+        .first()?;
+    match former {
+        Some(former) => Issue::find(Id::from(former.issue_id)),
+        None => Ok(None),
+    }
+}
+
 pub fn find(project: i64, number: i64) -> Result<Option<Loaded>> {
     let former = FormerKey::query()
         .filter(FormerKey::PROJECT_ID.eq(project))

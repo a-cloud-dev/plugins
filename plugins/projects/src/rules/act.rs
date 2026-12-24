@@ -1,40 +1,14 @@
 use acloud::prelude::*;
-use acloud::serde_json::json;
 
-use super::{Action, reach, web};
+use super::given::{Filling, read};
+use super::make::{self, document};
+use super::{Action, Turn, reach, web};
 use crate::access::{self, Level};
-use crate::issue::create::{self, Draft};
 use crate::issue::movement::{self, MoveTo};
 use crate::issue::patch::{self, Patch};
-use crate::issue::{Loaded, comments, unchecked, watch};
-use crate::names::Names;
+use crate::issue::{Loaded, archive, catalogue, comments, unchecked, watch};
 use crate::project::config;
-use crate::tables::{Rule, Sprint, Status};
-use crate::{dates, fail, signals};
-
-pub fn values(loaded: &Loaded) -> Result<[(&'static str, String); 6]> {
-    let Loaded { issue, project } = loaded;
-    let names = Names::load(issue.assignee_id.iter().chain(&issue.reporter_id).cloned())?;
-    let name = |id: &Option<String>| names.of(id.as_deref()).unwrap_or_default();
-    Ok([
-        ("{key}", format!("{}-{}", project.key, issue.number)),
-        ("{status}", Status::get(Id::from(issue.status_id))?.name),
-        ("{assignee}", name(&issue.assignee_id)),
-        ("{reporter}", name(&issue.reporter_id)),
-        ("{due}", issue.due_date.clone().unwrap_or_default()),
-        ("{summary}", issue.summary.clone()),
-    ])
-}
-
-pub fn filled(loaded: &Loaded, text: &str, written: fn(&str) -> String) -> Result<String> {
-    if !text.contains('{') {
-        return Ok(text.to_owned());
-    }
-    let values = values(loaded)?;
-    Ok(values.iter().fold(text.to_owned(), |text, (word, value)| {
-        text.replace(word, &written(value))
-    }))
-}
+use crate::{dates, fail, secrecy, signals};
 
 fn labels(loaded: &Loaded, action: &Action) -> Vec<String> {
     let mut labels = loaded.issue.labels.0.clone();
@@ -45,119 +19,163 @@ fn labels(loaded: &Loaded, action: &Action) -> Vec<String> {
     labels
 }
 
-fn person(loaded: &Loaded, argument: &str) -> Option<String> {
-    match argument {
-        "" => None,
-        "reporter" => loaded.issue.reporter_id.clone(),
-        person => Some(person.to_owned()),
+fn with(mut held: Vec<i64>, more: i64) -> Vec<i64> {
+    if !held.contains(&more) {
+        held.push(more);
     }
+    held
 }
 
-fn comment(loaded: &Loaded, text: &str) -> Result<()> {
-    let text = filled(loaded, text, str::to_owned)?;
-    let body = json!({
-        "type": "doc",
-        "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}]
-    });
-    comments::write(loaded, &body, None).map(drop)
-}
-
-fn notify(rule: &str, loaded: &Loaded, to: &str) -> Result<()> {
-    let people = match to {
-        "assignee" => loaded.issue.assignee_id.iter().cloned().collect(),
-        "reporter" => loaded.issue.reporter_id.iter().cloned().collect(),
-        "watchers" => watch::of(loaded.issue.id.get())?,
-        person => vec![person.to_owned()],
-    };
-    let project = loaded.project.id.get();
-    let mut kept = Vec::new();
-    for person in people {
-        if access::may(project, &person, Level::Viewer)? {
-            kept.push(person);
-        }
-    }
-    signals::tell(rule, &loaded.issue, &loaded.project.key, &kept)
-}
-
-fn subtask(loaded: &Loaded, summary: &str) -> Result<()> {
-    let project = loaded.project.id.get();
-    let types = config::types(project)?;
-    let own = types.iter().find(|t| t.id.get() == loaded.issue.type_id);
-    let level = own.map_or(1, |kind| kind.level) + 1;
-    let below = types.iter().find(|t| t.level == level).ok_or_else(|| {
-        fail::invalid(
-            "This issue cannot hold others.",
-            "Dieser Vorgang kann keine anderen enthalten.",
-        )
-    })?;
-    let draft = Draft {
-        type_id: below.id.get(),
-        summary: filled(loaded, summary, str::to_owned)?
-            .chars()
-            .take(255)
-            .collect(),
-        parent_id: Some(loaded.issue.id.get()),
-        ..Draft::default()
-    };
-    let draft = create::begun(&loaded.project, &draft)?;
-    create::insert(&loaded.project, &draft).map(drop)
+fn day_in(argument: &str) -> Option<Option<String>> {
+    let days: i64 = argument.parse().unwrap_or_default();
+    Some(Some(dates::date_text(dates::now() + days * dates::DAY)))
 }
 
 fn active_sprint(project: i64) -> Result<i64> {
-    let found = Sprint::query()
-        .filter(Sprint::PROJECT_ID.eq(project))
-        .filter(Sprint::STATE.eq("active".to_owned()))
-        .order_by("id")
-        .first()?;
+    let open = config::open_sprints(project)?;
     let none = || fail::invalid("No sprint is active.", "Es läuft kein Sprint.");
-    found.map(|sprint| sprint.id.get()).ok_or_else(none)
+    let active = open.iter().find(|sprint| sprint.state == "active");
+    active.map(|sprint| sprint.id).ok_or_else(none)
 }
 
-fn change(loaded: &mut Loaded, action: &Action) -> Result<()> {
-    let mut wanted = Patch::default();
-    match action.kind.as_str() {
-        "assign" => wanted.assignee_id = Some(person(loaded, &action.argument)),
-        "priority" => wanted.priority = action.argument.parse().ok(),
-        "label" | "unlabel" => wanted.labels = Some(labels(loaded, action)),
-        "flag" | "unflag" => wanted.flagged = Some(action.kind == "flag"),
-        "due" => {
-            let days: i64 = action.argument.parse().unwrap_or_default();
-            wanted.due_date = Some(Some(dates::date_text(dates::now() + days * dates::DAY)));
-        }
-        _ => {}
+impl Turn<'_> {
+    fn person(&self, loaded: &Loaded, argument: &str) -> Result<Option<String>> {
+        Ok(match argument {
+            "" => None,
+            "assignee" => loaded.issue.assignee_id.clone(),
+            "reporter" => loaded.issue.reporter_id.clone(),
+            "initiator" if self.by.is_empty() => {
+                return Err(fail::invalid(
+                    "Nobody started this run.",
+                    "Diesen Lauf hat niemand ausgelöst.",
+                ));
+            }
+            "initiator" => Some(self.by.to_owned()),
+            person => Some(person.to_owned()),
+        })
     }
-    patch::apply(loaded, &wanted)
-}
 
-pub fn on(rule: &Rule, issue: i64, action: &Action) -> Result<()> {
-    let mut loaded = unchecked(issue)?;
-    match action.kind.as_str() {
-        "comment" => comment(&loaded, &action.argument),
-        "notify" => notify(&rule.name, &loaded, &action.argument),
-        "subtask" => subtask(&loaded, &action.argument),
-        "web" => web::queue(rule, &loaded, action),
-        "move" => {
+    fn comment(&self, loaded: &Loaded, text: &str) -> Result<()> {
+        let text = self.filled(loaded, text, str::to_owned)?;
+        comments::write(loaded, &document(&text), None).map(drop)
+    }
+
+    fn notify(&self, loaded: &Loaded, to: &str) -> Result<()> {
+        let people = match to {
+            "watchers" => watch::of(loaded.issue.id.get())?,
+            to => self.person(loaded, to)?.into_iter().collect(),
+        };
+        let project = loaded.project.id.get();
+        let mut kept = Vec::new();
+        for person in people {
+            if access::may(project, &person, Level::Viewer)? {
+                kept.push(person);
+            }
+        }
+        signals::tell(&self.rule.name, &loaded.issue, &loaded.project.key, &kept)
+    }
+
+    fn watch(&self, loaded: &Loaded, who: &str) -> Result<()> {
+        let Some(person) = self.person(loaded, who)? else {
+            return Ok(());
+        };
+        let sees = access::may(loaded.project.id.get(), &person, Level::Viewer)?
+            && secrecy::may_see(&loaded.issue, &person)?;
+        if sees {
+            return watch::add(loaded.issue.id.get(), &person);
+        }
+        Err(fail::invalid(
+            "This person cannot see the issue.",
+            "Diese Person kann den Vorgang nicht sehen.",
+        ))
+    }
+
+    fn sorted(&self, loaded: &Loaded, action: &Action, wanted: &mut Patch) -> Result<()> {
+        let (issue, project) = (loaded.issue.id.get(), loaded.project.id.get());
+        let meant = || action.argument.parse().unwrap_or_default();
+        match action.kind.as_str() {
+            "type" => wanted.type_id = Some(reach::kind_in(project, meant())?),
+            "component" => {
+                let more = reach::component_in(project, meant())?;
+                wanted.component_ids = Some(with(catalogue::components_of(issue)?, more));
+            }
+            "version" => {
+                let more = reach::version_in(project, meant())?;
+                wanted.version_ids = Some(with(catalogue::versions_of(issue)?, more));
+            }
+            "value" => {
+                let Filling { field, value } = read(&action.argument)?;
+                let field = reach::field_in(project, field)?.to_string();
+                let value = Some(value).filter(|value| !value.is_null());
+                wanted.values = Some([(field, value)].into());
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    fn change(&self, loaded: &mut Loaded, action: &Action) -> Result<()> {
+        let mut wanted = Patch::default();
+        let argument = &action.argument;
+        match action.kind.as_str() {
+            "assign" => wanted.assignee_id = Some(self.person(loaded, argument)?),
+            "priority" => wanted.priority = argument.parse().ok(),
+            "label" | "unlabel" => wanted.labels = Some(labels(loaded, action)),
+            "flag" | "unflag" => wanted.flagged = Some(action.kind == "flag"),
+            "due" => wanted.due_date = day_in(argument),
+            "start" => wanted.start_date = day_in(argument),
+            "points" => wanted.points = Some(argument.parse().ok()),
+            "resolution" => wanted.resolution = Some(argument.clone()),
+            "summary" => wanted.summary = Some(self.title(loaded, argument)?),
+            "describe" => {
+                let text = self.filled(loaded, argument, str::to_owned)?;
+                wanted.description = Some(Some(document(&text)));
+            }
+            _ => self.sorted(loaded, action, &mut wanted)?,
+        }
+        patch::apply(loaded, &wanted)
+    }
+
+    fn move_to(&self, loaded: &mut Loaded, action: &Action) -> Result<()> {
+        let project = loaded.project.id.get();
+        let to = if action.kind == "sprint" {
+            MoveTo {
+                sprint_id: Some(Some(active_sprint(project)?)),
+                ..MoveTo::default()
+            }
+        } else {
             let meant = action.argument.parse().unwrap_or_default();
-            let there = reach::status_in(loaded.project.id.get(), meant)?;
+            let there = reach::status_in(project, meant)?;
             let missing = || {
                 fail::invalid(
                     "This project has no status of that name.",
                     "Dieses Projekt hat keinen Status mit diesem Namen.",
                 )
             };
-            let to = MoveTo {
+            MoveTo {
                 status_id: Some(there.ok_or_else(missing)?),
                 ..MoveTo::default()
-            };
-            movement::apply(&mut loaded, &to)
+            }
+        };
+        movement::apply(loaded, &to)
+    }
+
+    pub fn act(&self, issue: i64, action: &Action) -> Result<()> {
+        let mut loaded = unchecked(issue)?;
+        let argument = &action.argument;
+        match action.kind.as_str() {
+            "comment" => self.comment(&loaded, argument),
+            "notify" => self.notify(&loaded, argument),
+            "watch" => self.watch(&loaded, argument),
+            "subtask" => self.subtask(&loaded, argument),
+            "create" => self.create(&loaded, argument),
+            "log" => self.log(&loaded, argument),
+            "link" => make::link(&loaded, argument),
+            "clone" => make::clone(&loaded),
+            "archive" => archive::mark_all(loaded, true).map(drop),
+            "web" => web::queue(self, &loaded, action),
+            "move" | "sprint" => self.move_to(&mut loaded, action),
+            _ => self.change(&mut loaded, action),
         }
-        "sprint" => {
-            let to = MoveTo {
-                sprint_id: Some(Some(active_sprint(loaded.project.id.get())?)),
-                ..MoveTo::default()
-            };
-            movement::apply(&mut loaded, &to)
-        }
-        _ => change(&mut loaded, action),
     }
 }

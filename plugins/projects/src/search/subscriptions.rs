@@ -70,13 +70,9 @@ pub fn choose(id: i64, wanted: &Subscribed) -> Result<FilterView> {
     filters::open(id)?.ok_or_else(fail::not_found)
 }
 
-fn weekday(at: i64) -> i32 {
-    ((at - dates::start_of_week(at)) / dates::DAY) as i32
-}
-
 pub fn send_all() -> Result<()> {
     let now = dates::now();
-    let (day, today) = (weekday(now), dates::date_text(now));
+    let (day, today) = (dates::weekday(now), dates::date_text(now));
     FilterSubscription::query()
         .order_by("id")
         .all()?

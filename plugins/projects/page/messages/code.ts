@@ -36,6 +36,8 @@ export const code: Texts = {
     sureBody: ['What is already on the issues stays. New reports are refused.', 'Was schon bei den Vorgängen steht, bleibt. Neue Meldungen werden abgewiesen.'],
     title: ['Development', 'Entwicklung'],
     'web.body': ['Content (JSON)', 'Inhalt (JSON)'],
+    'web.headers': ['Headers', 'Kopfzeilen'],
+    'web.headersHint': ['One on each line, as “Name: value”. Every administrator of the project can read them.', 'Je Zeile eine, als „Name: Wert“. Alle, die das Projekt verwalten, können sie lesen.'],
     'web.hint': ['Left empty, rule, project and issue are sent.', 'Leer werden Regel, Projekt und Vorgang gesendet.'],
     'web.method': ['Method', 'Methode'],
     'web.none': ['An administrator of a.cloud enters the servers in the settings of this app first.', 'Zuerst trägt jemand aus der Administration von a.cloud die Server in den Einstellungen dieser App ein.'],

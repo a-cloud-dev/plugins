@@ -1,7 +1,7 @@
 import { Callout, Crumbs, Dialog, Icon, IconButton, Menu, NameField, Row, Spacer, Stack, StatusChip, Tag, Text, TitleField, Toast, useState } from '@a-cloud/ui'
 import { Buttons } from './ask.tsx'
 import { useAct, useTurn } from './act.ts'
-import { get, patch, put, remove } from './generated.ts'
+import { get, patch, post, put, remove } from './generated.ts'
 import { branchName } from './issue-code.tsx'
 import { IssueActions, type Doing } from './issue-actions.tsx'
 import { Steps } from './issue-steps.tsx'
@@ -60,15 +60,21 @@ export function Head({ data, projects, back, closed, full }: IssueProps) {
       ...(level === 2 ? [] : [{ id: 'relocate', label: t('prj.issue.relocate'), icon: 'folder' } as const]),
       ...(level === 0 ? [] : [{ id: 'convert', label: t(level === 2 ? 'prj.issue.toIssue' : 'prj.issue.toSubtask'), icon: 'subtask' } as const]),
     ] : []),
+    ...(detail.mayEdit ? detail.rules.map(({ id, name }, at) => ({ id: `rule:${id}`, label: name, icon: 'bolt', separator: at === 0 }) as const) : []),
     ...(may(project, 'archive') && !project.archived ? [{ id: 'archive', label: t(detail.issue.archived ? 'prj.issue.restore' : 'prj.issue.archive'), icon: 'folder', separator: true } as const] : []),
     ...(may(project, 'remove') ? [{ id: 'delete', label: t('prj.delete'), icon: 'trash', danger: true } as const] : []),
   ]
+  const runRule = async (id: number) => {
+    const name = detail.rules.find((rule) => rule.id === id)?.name ?? ''
+    if (await act('post', post(`/issues/${detail.issue.id}/rules/${id}`), { back })) tell(t('prj.rule.picked', { name }))
+  }
   const choose = (id: string) => {
     if (id === 'watch') void act('put', put(`/issues/${detail.issue.id}/watch`), { watching: !detail.watching, back })
     if (id === 'vote') void act('put', put(`/issues/${detail.issue.id}/vote`), { voted: !detail.voted, back })
     if (id === 'clone' || id === 'relocate' || id === 'convert') setDoing(id)
     if (id === 'flag') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { flagged: !detail.issue.flagged }, back })
     if (id === 'archive') void act('patch', patch(`/issues/${detail.issue.id}`), { patch: { archived: !detail.issue.archived }, back })
+    if (id.startsWith('rule:')) void runRule(Number(id.slice('rule:'.length)))
     if (id === 'copy') tell(t('prj.issue.linkCopied'))
     if (id === 'branch') tell(t('prj.code.branchCopied'))
     if (id === 'delete') setAsking(true)

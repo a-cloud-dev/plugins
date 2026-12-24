@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::load;
+use super::{Loaded, load};
 use crate::access::{self, Level};
 use crate::names::Names;
 use crate::tables::{Issue, NewWorklog, Worklog};
@@ -51,6 +51,11 @@ pub fn list(issue: i64) -> Result<(Vec<WorklogView>, i64)> {
 
 pub fn add(issue: i64, input: &WorklogInput) -> Result<()> {
     let loaded = load(issue, Level::Member)?;
+    write(&loaded, input)?;
+    crate::rules::queue(&loaded.issue, "logged")
+}
+
+pub fn write(loaded: &Loaded, input: &WorklogInput) -> Result<()> {
     if !(1..=1440).contains(&input.minutes) {
         return Err(fail::invalid(
             "Log between 1 minute and 24 hours.",
@@ -62,7 +67,7 @@ pub fn add(issue: i64, input: &WorklogInput) -> Result<()> {
         None => dates::date_text(dates::now()),
     };
     Worklog::insert(NewWorklog {
-        issue_id: issue,
+        issue_id: loaded.issue.id.get(),
         user_id: access::person(),
         minutes: input.minutes,
         worked_on,

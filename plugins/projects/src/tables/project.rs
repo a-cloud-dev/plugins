@@ -73,6 +73,7 @@ pub struct Rule {
     pub field: Option<String>,
     pub query: String,
     pub steps: Json<Vec<Step>>,
+    pub days: Json<Vec<i32>>,
 }
 
 #[derive(Table)]

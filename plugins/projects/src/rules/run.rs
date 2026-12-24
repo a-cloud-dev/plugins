@@ -1,6 +1,6 @@
 use acloud::prelude::*;
 
-use super::{RuleRun, Step, act, check, reach};
+use super::{RuleRun, Step, Turn, check, reach};
 use crate::access::{self, Visible};
 use crate::dates;
 use crate::search::run;
@@ -9,7 +9,7 @@ use crate::tables::{Issue, NewRuleLog, Project, Rule, RuleLog};
 const KEPT_DAYS: i64 = 30;
 
 struct Running<'a> {
-    rule: &'a Rule,
+    turn: Turn<'a>,
     projects: Vec<i64>,
     visible: Visible,
 }
@@ -58,7 +58,7 @@ impl Running<'_> {
         }
         for target in fitting {
             for action in &step.actions {
-                act::on(self.rule, target, action)?;
+                self.turn.act(target, action)?;
             }
         }
         Ok(Some(
@@ -68,11 +68,11 @@ impl Running<'_> {
 
     fn steps(&self, issue: i64) -> Result<Vec<String>> {
         let mut done = Vec::new();
-        if !self.fits(issue, &self.rule.query)? {
+        if !self.fits(issue, &self.turn.rule.query)? {
             return Ok(done);
         }
         let mut was_met = false;
-        for step in &self.rule.steps.0 {
+        for step in &self.turn.rule.steps.0 {
             if step.otherwise && was_met {
                 continue;
             }
@@ -85,9 +85,10 @@ impl Running<'_> {
     }
 }
 
-pub fn one(rule: &Rule, issue: i64, projects: &[i64]) -> Result<()> {
+pub fn one(turn: Turn<'_>, issue: i64, projects: &[i64]) -> Result<()> {
+    let rule = turn.rule;
     let running = Running {
-        rule,
+        turn,
         projects: projects.to_vec(),
         visible: check::inside(projects)?,
     };
@@ -134,11 +135,16 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     let rules = own
         .into_iter()
         .chain(reach::from_elsewhere(issue.project_id)?)
-        .filter(|rule| rule.enabled && rule.event == wanted.event);
+        .filter(|rule| rule.enabled && rule.event == wanted.event)
+        .filter(|rule| wanted.rule.is_none_or(|id| rule.id.get() == id));
     for rule in rules {
         let projects = reach::of(&rule)?;
         if projects.contains(&issue.project_id) && hears(&rule, &issue, wanted)? {
-            one(&rule, wanted.issue, &projects)?;
+            let turn = Turn {
+                rule: &rule,
+                by: &wanted.by,
+            };
+            one(turn, wanted.issue, &projects)?;
         }
     }
     Ok(())

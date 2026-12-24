@@ -143,6 +143,7 @@ export type Detail = {
   timeSpent: number
   goals: { id: number; name: string; state: string }[]
   sprintName: string | null
+  rules: { id: number; name: string }[]
   worklogs: { id: number; userId: string; userName: string | null; minutes: number; workedOn: string; note: string }[]
   componentIds: number[]
   versionIds: number[]
@@ -234,7 +235,7 @@ export type GadgetData = { gadget: Gadget; total: number; issues: IssueRow[]; bu
 
 export type RuleAction = { kind: string; argument: string }
 export type RuleStep = { scope: string; query: string; otherwise: boolean; actions: RuleAction[] }
-export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; enabled: boolean; projects: number[]; home: string | null }
+export type Rule = { id: number; name: string; event: string; toStatusId: number | null; field: string | null; query: string; steps: RuleStep[]; days: number[]; enabled: boolean; projects: number[]; home: string | null }
 export type Question = { field: string; title: string; needed: boolean; when?: { field: string; value: string } }
 export type FormView = { id: number; name: string; intro: string; typeId: number; questions: Question[]; label: string; everyone: boolean; open: boolean; entries: number }
 export type OfferedForm = { id: number; name: string; project: string; color: string }

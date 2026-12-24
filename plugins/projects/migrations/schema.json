@@ -1,5 +1,5 @@
 {
-  "migration": 38,
+  "migration": 39,
   "floor": 5,
   "tables": [
     {
@@ -1893,6 +1893,14 @@
         },
         {
           "name": "steps",
+          "type": "json",
+          "nullable": false,
+          "unique": false,
+          "index": false,
+          "references": null
+        },
+        {
+          "name": "days",
           "type": "json",
           "nullable": false,
           "unique": false,
