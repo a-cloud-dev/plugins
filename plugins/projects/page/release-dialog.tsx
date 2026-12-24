@@ -28,7 +28,7 @@ export function ReleaseDialog({ release, people, error, onSave, onDelete, onClos
   return (
     <Dialog title={t(release ? 'prj.release.edit' : 'prj.release.new')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
-        <TextField label={t('prj.release.name')} required autoFocus maxLength={60} value={draft.name} onChange={(name) => set({ name })} />
+        <TextField label={t('prj.release.name')} required maxLength={60} value={draft.name} onChange={(name) => set({ name })} />
         <DateField label={t('prj.release.start')} value={draft.startDate} onChange={(startDate) => set({ startDate })} />
         <DateField label={t('prj.release.date')} value={draft.releaseDate} onChange={(releaseDate) => set({ releaseDate })} />
         <Select label={t('prj.release.driver')} search={drivers.length > MANY} value={draft.driverId} options={[{ value: '', label: t('prj.unassigned') }, ...drivers]} onChange={(driverId) => set({ driverId })} />

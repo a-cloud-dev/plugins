@@ -41,7 +41,7 @@ export function GadgetDialog({ gadget, place, onAct, filters, error, onSave, onC
   return (
     <Dialog title={gadget?.title ?? t('prj.dashboard.add')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
-        <TextField label={t('prj.dashboard.title')} required autoFocus maxLength={100} value={draft.title} onChange={(title) => set({ title })} />
+        <TextField label={t('prj.dashboard.title')} required maxLength={100} value={draft.title} onChange={(title) => set({ title })} />
         <Select label={t('prj.dashboard.kind')} value={draft.kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.dashboard.${id}`) }))} onChange={choose} />
         {isGrouped ? <Select label={t('prj.dashboard.groupBy')} value={draft.groupBy} options={named(draft.kind === 'matrix' ? GROUPS : PARTED)} onChange={(groupBy) => set({ groupBy })} /> : null}
         {draft.kind === 'matrix' ? <Select label={t('prj.dashboard.across')} value={draft.across} options={named(GROUPS)} onChange={(across) => set({ across })} /> : null}

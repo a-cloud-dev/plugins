@@ -28,8 +28,8 @@ export function TimeDialog({ open, choosing, day, error, onClose, onLog }: TimeD
   return (
     <Dialog title={t('prj.worklog.add')} open={open} onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
-        {choosing !== undefined ? <IssueSearch label={t('prj.time.issue')} value={choosing} without="" onChange={(issue) => set({ issue })} /> : null}
-        <TextField label={t('prj.worklog.time')} required autoFocus={choosing !== ''} value={draft.time} onChange={(time) => set({ time })} />
+        {choosing !== undefined ? <IssueSearch label={t('prj.time.issue')} value={choosing} without="" isFirst onChange={(issue) => set({ issue })} /> : null}
+        <TextField label={t('prj.worklog.time')} required autoFocus={choosing !== undefined && choosing !== ''} value={draft.time} onChange={(time) => set({ time })} />
         <DateField label={t('prj.worklog.date')} value={draft.date} onChange={(date) => set({ date })} />
         <TextField label={t('prj.worklog.note')} value={draft.note} onChange={(note) => set({ note })} />
         <Buttons label={t('prj.worklog.add')} disabled={!minutes || (choosing !== undefined && draft.issue === '')} onClose={onClose} />

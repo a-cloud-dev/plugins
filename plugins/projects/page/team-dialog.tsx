@@ -37,7 +37,7 @@ export function TeamDialog({ team, people, back, onClose }: TeamDialogProps) {
   return (
     <Dialog title={team?.name ?? t('prj.team.new')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void save()}>
-        <TextField label={t('prj.team.name')} required autoFocus maxLength={80} value={name} onChange={setName} />
+        <TextField label={t('prj.team.name')} required maxLength={80} value={name} onChange={setName} />
         <MultiSelectField label={t('prj.team.people')} values={chosen.slice(0, MOST_PEOPLE)} options={[...known].slice(0, 500).map(([value, label]) => ({ value, label }))} onChange={setChosen} />
         <TextField label={t('prj.team.pace')} hint={t('prj.team.paceHint')} value={pace} onChange={setPace} />
         {team === null ? null : <Row gap={2}><Button variant="danger" onPress={() => setRemoving(true)}>{t('prj.team.remove')}</Button></Row>}

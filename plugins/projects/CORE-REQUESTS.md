@@ -14,6 +14,9 @@ Each entry says what is missing, why, and what it could look like. Until an entr
 
 | Missing | Why | Could look like |
 | --- | --- | --- |
+| **Fault:** the focus is lost after a choice | `ui/kit/Select.tsx` opens its menu with `restoreFocus={false}`: after Escape or a choice in a compact `Select` or one in a `Property` the focus is on the body, and a person without a mouse starts at the top of the page again. | back to the button |
+| **Fault:** the focus is lost after a dialog with `autoFocus` | `useReturnFocus` remembers what has the focus when the dialog opens, and a field with `autoFocus` has it by then, so nothing gets it back. Projects dropped `autoFocus` where the field is the first one, which the dialog chooses by itself; it is left where a `Select` stands before it, as in "Link". | remember before the children are drawn |
+| `Board`: left and right without a card in hand | Up and down walk a column, left and right do nothing, so the next column takes Tab. Moving a card with space and the arrows works and is said aloud. | the card at the same height beside it |
 | `SidePanel` over the page between 768 and about 1100 px | At 768 px an open issue leaves about 90 px for the list, all titles disappear. | cover the page as on a phone until the page keeps 560 px |
 | `Timeline`: a pale bar, dragging in an empty line, a text on a link | Dates that come from the sprint look like real ones, issues without dates cannot get them on the plan, and a red line does not say what is wrong. | `soft` on a row, `onSpan(row, start, end)`, `title` and `tone` on a link |
 | `Chart`: a mark for today | The days of a sprint and what changed on them. | `marks: [{ at, label }]` |

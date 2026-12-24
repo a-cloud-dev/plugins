@@ -3,6 +3,7 @@ import { AskName } from './ask.tsx'
 import { useRefusal, useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { post, put, remove } from './generated.ts'
+import { useAimed } from './aim.ts'
 import { usePlural, useText } from './model.ts'
 import { NarrowMenus } from './narrow-menus.tsx'
 import { isWritten, readQuery, writeQuery } from './narrowing.ts'
@@ -43,6 +44,7 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   const call = useCall()
   const [typed, setTyped] = useState({ base: '', isQuery: false, text: '' })
   const [taken, setTaken] = useState(0)
+  const aimed = useAimed()
   const [opened, setOpened] = useState<Opened>(null)
   const [said, setSaid] = useState('')
   const [writing, setWriting] = useRemember(false, 'list.written')
@@ -97,7 +99,7 @@ export function QueryBar({ path, found, filters, project = '', config, onImport,
   return (
     <Stack gap={2}>
       <Row gap={2} wrap={!isNarrow}>
-        <QuerySearch key={taken} wide={isQuery} autoFocus={taken > 0} label={t('prj.query.label')} placeholder={t(isQuery ? 'prj.query.placeholder' : 'prj.nav.search')} value={text} onChange={type} onSubmit={submit} />
+        <QuerySearch key={`${taken}-${aimed}`} wide={isQuery} autoFocus={taken + aimed > 0} label={t('prj.query.label')} placeholder={t(isQuery ? 'prj.query.placeholder' : 'prj.nav.search')} value={text} onChange={type} onSubmit={submit} />
         <NarrowMenus query={found.q} project={project} config={config} onQuery={(next) => void load(next)} />
         {isNarrow ? null : <Spacer />}
         {canSave ? <Button variant="outlined" onPress={() => setOpened('save')}>{t('prj.filter.save')}</Button> : null}

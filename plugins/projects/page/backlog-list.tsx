@@ -46,7 +46,7 @@ function useMarks({ issue, config, columns, selected }: LineProps) {
   const type = typeMark(config.types.find((entry) => entry.id === issue.typeId))
   const person = assigneeMark(issue, t('prj.unassigned'))
   const signs = [...stateMarks(issue, t), ...unusualPriority(issue.priority, t)]
-  const points: Mark = { kind: 'text', text: atEnd(pointsOf(issue), columns.points), tone: 'muted' }
+  const points: Mark = { kind: 'text', text: atEnd(pointsOf(issue, t), columns.points), tone: 'muted' }
   if (isNarrow) return { leading: [type], trailing: [...signs, points, person], description: [issue.key, status?.name].filter(Boolean).join(' · ') }
   const parent = parentMark(issue)
   const epic = parent?.kind === 'tag' ? padded({ ...parent, label: epicOf(issue) }, columns.epic) : gap(columns.epic)

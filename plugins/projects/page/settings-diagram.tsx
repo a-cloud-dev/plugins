@@ -26,7 +26,7 @@ function NewStatus({ change, place, onClose }: Pick<SettingsProps, 'change'> & {
   return (
     <Dialog title={t('prj.workflow.newStatus')} open onClose={onClose}>
       <Form onSubmit={() => void add()}>
-        <TextField label={t('prj.workflow.statusName')} required autoFocus maxLength={60} value={name} onChange={setName} />
+        <TextField label={t('prj.workflow.statusName')} required maxLength={60} value={name} onChange={setName} />
         <Select label={t('prj.settings.category')} value={category} options={CATEGORIES.map((id) => ({ value: id, label: t(`prj.cat.${id}`) }))} onChange={setCategory} />
         <Buttons label={t('prj.add')} disabled={name.trim() === ''} onClose={onClose} />
       </Form>

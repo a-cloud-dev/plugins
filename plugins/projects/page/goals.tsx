@@ -58,7 +58,7 @@ export function Goals({ frame, goals, closed, detail, people }: GoalsProps) {
       </Stack>
       <Dialog title={t('prj.goal.new')} open={adding} onClose={() => setAdding(false)}>
         <Form error={error} onSubmit={() => void add()}>
-          <TextField label={t('prj.goal.name')} required autoFocus maxLength={200} hint={t('prj.goal.seen')} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
+          <TextField label={t('prj.goal.name')} required maxLength={200} hint={t('prj.goal.seen')} value={draft.name} onChange={(name) => setDraft({ ...draft, name })} />
           <DateField label={t('prj.goal.due')} value={draft.due} onChange={(due) => setDraft({ ...draft, due })} />
           {epics.length > 0 ? <Select label={t('prj.goal.epic')} search value={draft.epic} options={[{ value: '', label: t('prj.goal.noEpic') }, ...epics.map(({ key, summary }) => ({ value: key, label: `${key} ${summary}`.slice(0, 500) }))]} onChange={(epic) => setDraft({ ...draft, epic })} /> : null}
           <Buttons label={t('prj.create')} disabled={draft.name.trim() === ''} onClose={() => setAdding(false)} />

@@ -1,6 +1,6 @@
 import type { ComponentProps } from '@a-cloud/ui'
 import { issueAddress } from './address.ts'
-import { minutesText } from './model.ts'
+import { minutesText, decimal } from './model.ts'
 import type { Report } from './types.ts'
 
 type Table = ComponentProps<'Table'>
@@ -39,6 +39,6 @@ export function tableOf(kind: Kind, report: Report, project: string, t: Text): P
   const lines = linesOf(kind, report, project, t)
   return {
     columns: [{ key: 'title', title: t(`prj.report.first.${kind}`), grow: true }, ...(lines[0]?.parts ?? []).map((part, index) => ({ key: part.key, title: t(`prj.report.col.${part.key}`), hideOnNarrow: index > 0, align: 'end' as const }))],
-    rows: lines.map((line) => ({ id: line.id, cells: [line.title, ...line.parts.map((part) => part.shown ?? String(rounded(part.value)))], ...(line.to ? { to: line.to as `/${string}` } : {}) })),
+    rows: lines.map((line) => ({ id: line.id, cells: [line.title, ...line.parts.map((part) => part.shown ?? decimal(rounded(part.value), t))], ...(line.to ? { to: line.to as `/${string}` } : {}) })),
   }
 }

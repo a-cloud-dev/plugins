@@ -122,6 +122,7 @@ export const issue: Texts = {
     versions: ['Fix versions', 'Zielversionen'],
   },
   issue: {
+    close: ['Close the issue', 'Vorgang schließen'],
     archive: ['Archive', 'Archivieren'],
     restore: ['Restore', 'Wiederherstellen'],
     isArchived: ['This issue is archived and cannot be changed.', 'Dieser Vorgang ist archiviert und lässt sich nicht ändern.'],

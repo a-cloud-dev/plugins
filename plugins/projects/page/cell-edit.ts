@@ -1,12 +1,13 @@
+import { decimal } from './model.ts'
 import type { IssueRow } from './types.ts'
 
 export type CellChange = { summary: string } | { points: number | null } | { dueDate: string | null } | { labels: string[] }
 
 export const TYPED: readonly string[] = ['summary', 'points', 'due', 'labels']
 
-export function writtenIn(issue: IssueRow, column: string): string {
+export function writtenIn(issue: IssueRow, column: string, t: (key: string) => string): string {
   if (column === 'summary') return issue.summary
-  if (column === 'points') return issue.points === null ? '' : String(issue.points)
+  if (column === 'points') return issue.points === null ? '' : decimal(issue.points, t)
   if (column === 'due') return issue.dueDate ?? ''
   return issue.labels.join(' ')
 }

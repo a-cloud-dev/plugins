@@ -123,9 +123,14 @@ export function addDays(date: string, days: number): string {
   return dayOf(Date.parse(`${date}T00:00:00Z`) / 1000 + days * 86_400)
 }
 
+export function decimal(value: number, t: Translate): string {
+  return Number.isInteger(value) ? String(value) : new Intl.NumberFormat(t('prj.locale'), { useGrouping: false }).format(value)
+}
+
 export function useText(): (key: string, values?: Record<string, string | number>) => string {
   const t = useT()
-  return (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, String(value)), t(key))
+  const written = (value: string | number) => (typeof value === 'number' ? decimal(value, t) : value)
+  return (key, values = {}) => Object.entries(values).reduce((text, [name, value]) => text.replaceAll(`{${name}}`, written(value)), t(key))
 }
 
 export function useAmount(): (count: number) => string {

@@ -1,5 +1,6 @@
 import { NavAction, NavItem, NavSection, Page, useState, type ComponentProps } from '@a-cloud/ui'
 import { Key, silence } from './key.tsx'
+import { useAim } from './aim.ts'
 import { useTurn } from './act.ts'
 import { listAddress } from './address.ts'
 import { CommandMenu } from './command-menu.tsx'
@@ -29,6 +30,7 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
   silence(!frame.keys)
   const t = useText()
   const visit = useTurn()
+  const { isListed, aim } = useAim()
   const [adding, setAdding] = useState(false)
   const starred = frame.projects.filter((project) => project.starred)
   const tab = current && isTab(active) ? t(`prj.tab.${active}`) : ''
@@ -65,7 +67,7 @@ export function Shell({ frame, title, active, back, current, creating, onCreatin
       <Key keys="g r" label={t('prj.nav.plan')} onPress={() => void visit('get', get('/plan'))} />
       <Key keys="g o" label={t('prj.nav.goals')} onPress={() => void visit('get', get('/goals'))} />
       <Key keys="g t" label={t('prj.nav.time')} onPress={() => void visit('get', get('/timesheet'))} />
-      <Key keys="/" label={t('prj.nav.search')} onPress={() => void visit('get', get('/search'))} />
+      <Key keys="/" label={t('prj.nav.search')} onPress={() => { aim(); if (!isListed) void visit('get', get('/search')) }} />
       <Key keys="c" label={t('prj.issue.create')} onPress={() => onCreating({})} />
       <Key keys="g p" label={t('prj.nav.allProjects')} onPress={() => void visit('get', get('/directory'))} />
       <CreateIssue request={first ? null : creating} projects={frame.projects} current={current} back={back} onClose={() => onCreating(null)} />

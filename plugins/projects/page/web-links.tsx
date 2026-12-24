@@ -27,7 +27,7 @@ export function WebLinkForm({ place, link, back, onDone }: FormProps) {
   }
   return (
     <Form error={error} onSubmit={() => void submit()}>
-      <TextField key={`url-${count}`} label={t('prj.web.address')} placeholder="https://" autoFocus maxLength={LONGEST_ADDRESS} value={url} onChange={setUrl} />
+      <TextField key={`url-${count}`} label={t('prj.web.address')} placeholder="https://" autoFocus={count > 0} maxLength={LONGEST_ADDRESS} value={url} onChange={setUrl} />
       <TextField key={`title-${count}`} label={t('prj.web.title')} maxLength={LONGEST_TITLE} value={title} onChange={setTitle} />
       <Button type="submit" variant="filled" disabled={url.trim() === ''}>{t(link ? 'prj.save' : 'prj.add')}</Button>
     </Form>

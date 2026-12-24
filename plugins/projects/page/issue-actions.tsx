@@ -40,7 +40,7 @@ function Clone({ data, onClose }: ActionProps) {
   const [input, setInput] = useState({ summary: t('prj.issue.clone.prefix', { summary: issue.summary }).slice(0, TITLE_LENGTH), subtasks: subtasks.length > 0, links: links.length > 0, sprint: issue.sprintId !== null, files: attachments.length > 0, comments: false })
   return (
     <Form error={error} onSubmit={() => void send(post(`/issues/${issue.id}/copy`), input)}>
-      <TextField label={t('prj.field.summary')} required autoFocus maxLength={TITLE_LENGTH} value={input.summary} onChange={(summary) => setInput({ ...input, summary })} />
+      <TextField label={t('prj.field.summary')} required maxLength={TITLE_LENGTH} value={input.summary} onChange={(summary) => setInput({ ...input, summary })} />
       {subtasks.length > 0 ? <Checkbox label={t('prj.issue.clone.subtasks')} checked={input.subtasks} onChange={(on) => setInput({ ...input, subtasks: on })} /> : null}
       {links.length > 0 ? <Checkbox label={t('prj.issue.clone.links')} checked={input.links} onChange={(on) => setInput({ ...input, links: on })} /> : null}
       {attachments.length > 0 ? <Checkbox label={t('prj.issue.clone.files')} checked={input.files} onChange={(on) => setInput({ ...input, files: on })} /> : null}

@@ -134,7 +134,7 @@ export function CreateIssue({ request, projects, current, back, onClose }: Creat
       <Dialog title={t('prj.issue.create')} open={request !== null} onClose={close}>
         <Hotkey keys="mod+enter" label={t('prj.create')} onPress={() => { if (draft.summary.trim() !== '') void submit() }} />
         <Form error={error} onSubmit={() => void submit()}>
-          <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
+          <TextField key={`summary${round}`} label={t('prj.field.summary')} required autoFocus={round > 0} maxLength={255} value={draft.summary} onChange={(summary) => change({ summary })} />
           {isWriting ? <Rich key={`text${round}-${template === null ? 0 : chosen?.id}`} label={t('prj.description')} placeholder={t('prj.rich.placeholder')} value={description} projectKey={project.key} onChange={(description) => change({ description })} /> : <Row gap={2}><Button variant="text" onPress={() => setWriting(true)}>{t('prj.description.empty')}</Button></Row>}
           <Select label={t('prj.field.project')} value={project.key} options={writable.map((entry) => ({ value: entry.key, label: `${entry.name} (${entry.key})` }))} onChange={(value) => change({ project: value, type: '', assignee: null, security: null, extra: NO_EXTRA, more: NO_MORE })} />
           <Select label={t('prj.field.type')} value={String(chosen?.id ?? '')} options={types.map((type) => ({ value: String(type.id), label: type.name }))} onChange={(value) => change({ type: value, extra: NO_EXTRA })} />

@@ -23,7 +23,7 @@ export function CreateProject({ projects, open, examples = false, onClose }: Cre
   return (
     <Dialog title={t('prj.project.create')} open={open} onClose={onClose}>
       <Form error={form.error} onSubmit={submit}>
-        <TextField label={t('prj.project.name')} required autoFocus maxLength={80} value={form.data.name} error={form.errors.name} onChange={rename} />
+        <TextField label={t('prj.project.name')} required maxLength={80} value={form.data.name} error={form.errors.name} onChange={rename} />
         <TextField label={t('prj.project.key')} required maxLength={10} {...form.field('key')} hint={t('prj.project.keyHint')} />
         <Select label={t('prj.project.kind')} search value={form.data.kind} options={KINDS.map((value) => ({ value, label: t(`prj.kind.${value}`) }))} onChange={(kind) => form.setData({ kind })} />
         <Text tone="muted">{t(`prj.kindHint.${form.data.kind}`)}</Text>

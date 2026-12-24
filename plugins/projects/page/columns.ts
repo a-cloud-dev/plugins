@@ -1,5 +1,5 @@
 import type { Mark } from '@a-cloud/ui'
-import { USUAL_PRIORITY } from './model.ts'
+import { decimal, USUAL_PRIORITY } from './model.ts'
 import type { IssueRow, Status } from './types.ts'
 
 const GROUPS: readonly (readonly [number, string])[] = [
@@ -39,14 +39,16 @@ export function padded(mark: Extract<Mark, { kind: 'chip' | 'tag' }>, width: num
   return [{ ...mark, label }, { kind: 'text', text: space(width - widthOf(label)) }]
 }
 
+type Text = (key: string) => string
+
 export type Columns = { signs: number; key: number; epic: number; status: number; points: number }
 
 export const epicOf = (issue: IssueRow): string => issue.parentSummary ?? issue.parentKey ?? ''
-export const pointsOf = (issue: IssueRow): string => (issue.points === null ? '–' : String(issue.points))
+export const pointsOf = (issue: IssueRow, t: Text): string => (issue.points === null ? '–' : decimal(issue.points, t))
 
 const signsOf = (issue: IssueRow): number => (issue.flagged ? 1 : 0) + (issue.securityId === null ? 0 : 1) + (issue.priority === USUAL_PRIORITY ? 0 : 1)
 
-export function columnsFor(issues: readonly IssueRow[], statuses: readonly Status[]): Columns {
+export function columnsFor(issues: readonly IssueRow[], statuses: readonly Status[], t: Text): Columns {
   const used = new Set(issues.map((issue) => issue.statusId))
   const longest = (texts: string[]) => texts.reduce((most, text) => Math.max(most, widthOf(text)), 0)
   return {
@@ -54,7 +56,7 @@ export function columnsFor(issues: readonly IssueRow[], statuses: readonly Statu
     key: longest(issues.map((issue) => issue.key)),
     epic: Math.min(MOST.epic, longest(issues.map(epicOf))),
     status: Math.min(MOST.status, longest(statuses.filter((status) => used.has(status.id)).map((status) => status.name))),
-    points: longest(issues.map(pointsOf)),
+    points: longest(issues.map((issue) => pointsOf(issue, t))),
   }
 }
 

@@ -1,6 +1,6 @@
 import type { ComponentProps, Mark } from '@a-cloud/ui'
 import { TYPED, writtenIn } from './cell-edit.ts'
-import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark } from './model.ts'
+import { assigneeMark, dateOf, dayOf, dueSignal, stateMarks, parentMark, priorityMark, priorityOf, statusSignal, typeMark, decimal } from './model.ts'
 import type { IssueRow, Names } from './types.ts'
 
 type Text = (key: string) => string
@@ -68,13 +68,13 @@ export function cellsOf(issue: IssueRow, names: Names, columns: readonly string[
     priority: () => [priorityMark(issue.priority, ''), { kind: 'text', text: t(priorityOf(issue.priority).key) }],
     parent: () => parentMark(issue) ?? '',
     labels: () => issue.labels.slice(0, MOST_LABELS).map((label) => ({ kind: 'tag', label })),
-    points: () => (issue.points === null ? '' : String(issue.points)),
+    points: () => (issue.points === null ? '' : decimal(issue.points, t)),
     due: () => (issue.dueDate === null ? '' : { kind: 'tag', label: dateOf(issue.dueDate, t), icon: 'calendar', ...dueSignal(issue) }),
     updated: () => dateOf(dayOf(issue.updatedAt), t),
     status: () => (status ? { kind: 'chip', tinted: true, label: status.name, signal: statusSignal(status, names.statuses) } : ''),
     assignee: () => (issue.assigneeId === null ? { kind: 'text', text: t('prj.unassigned'), tone: 'muted' } : { ...assigneeMark(issue, t('prj.unassigned')), showName: true }),
   }
-  const typed = (column: string): Cell => ({ text: writtenIn(issue, column), edit: true })
+  const typed = (column: string): Cell => ({ text: writtenIn(issue, column, t), edit: true })
   return [first(issue, names, columns, t, typing), ...(typing ? [typed('summary')] : []), ...own(columns).map((column) => (typing && TYPED.includes(column) ? typed(column) : (cells[column]?.() ?? '')))]
 }
 

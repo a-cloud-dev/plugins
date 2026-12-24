@@ -1,5 +1,5 @@
 import { DateField, MultiSelectField, Select, TextField } from '@a-cloud/ui'
-import { numberOf, useText } from './model.ts'
+import { decimal, numberOf, useText } from './model.ts'
 import type { OwnField, Person } from './types.ts'
 
 export type OwnValue = string | number | string[] | null
@@ -9,7 +9,7 @@ type OwnInputProps = { field: OwnField; value: unknown; people: Person[]; disabl
 export function OwnInput({ field, value, people, disabled = false, onChange }: OwnInputProps) {
   const t = useText()
   const { name: label, kind } = field
-  const text = value === undefined || value === null ? '' : String(value)
+  const text = value === undefined || value === null ? '' : typeof value === 'number' ? decimal(value, t) : String(value)
   const plain = (next: string) => onChange(next.trim() === '' ? null : next)
   if (kind === 'date') return <DateField label={label} disabled={disabled} value={text} onChange={plain} />
   if (kind === 'multiselect') {

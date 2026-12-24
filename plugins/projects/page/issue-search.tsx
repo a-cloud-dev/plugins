@@ -4,9 +4,9 @@ import { useText } from './model.ts'
 
 export type Hit = { id: number; key: string; summary: string }
 
-type IssueSearchProps = { label: string; value: string; error?: string | undefined; without: string; onChange: (key: string, hit?: Hit) => void }
+type IssueSearchProps = { label: string; value: string; error?: string | undefined; without: string; isFirst?: boolean; onChange: (key: string, hit?: Hit) => void }
 
-export function IssueSearch({ label, value, error, without, onChange }: IssueSearchProps) {
+export function IssueSearch({ label, value, error, without, isFirst = false, onChange }: IssueSearchProps) {
   const t = useText()
   const call = useCall()
   const latest = useRef('')
@@ -28,7 +28,7 @@ export function IssueSearch({ label, value, error, without, onChange }: IssueSea
   }
   return (
     <Stack gap={1}>
-      <TextField label={label} required autoFocus={value === ''} value={text} error={error} hint={t('prj.link.hint')} onChange={(typed) => void search(typed)} />
+      <TextField label={label} required autoFocus={value === '' && !isFirst} value={text} error={error} hint={t('prj.link.hint')} onChange={(typed) => void search(typed)} />
       {hits.length > 0 ? (
         <List label={label}>
           {hits.map((hit) => <ListItem key={hit.id} title={hit.summary.slice(0, 500)} leading={[{ kind: 'text', text: hit.key, tone: 'muted' }]} onPress={() => choose(hit)} />)}

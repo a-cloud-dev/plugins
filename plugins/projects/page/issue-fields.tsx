@@ -4,7 +4,7 @@ import { Labels } from './issue-labels.tsx'
 import { GoalsRow, ParentRow, PersonRow, PersonSelect, Tracked, SecurityRow, TeamRow, TypeRow, WatcherRow } from './issue-people.tsx'
 import { OwnInput } from './own-field.tsx'
 import { patch, post } from './generated.ts'
-import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText } from './model.ts'
+import { dateTime, minutesText, numberOf, parseMinutes, PRIORITIES, priorityMark, statusSignal, useText, decimal } from './model.ts'
 import { usePicks } from './picks.ts'
 import type { IssueProps } from './issue.tsx'
 import type { OwnField } from './types.ts'
@@ -43,7 +43,7 @@ function planning({ data, change }: Rows, t: (key: string) => string): Entry[] {
       if (minutes !== undefined) change({ [id]: minutes })
     })
   return [
-    line('points', 'prj.field.points', issue.points === null ? '' : String(issue.points), (text) => change({ points: numberOf(text) })),
+    line('points', 'prj.field.points', issue.points === null ? '' : decimal(issue.points, t), (text) => change({ points: numberOf(text) })),
     date('startDate'),
     date('dueDate'),
     time('originalEstimate', 'prj.field.estimate'),

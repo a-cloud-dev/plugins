@@ -22,7 +22,7 @@ export function AskName({ title, label, start = '', save, most = 80, error = '',
   return (
     <Dialog title={title} open onClose={onClose}>
       <Form error={error} onSubmit={() => onSave(name.trim())}>
-        <TextField label={label} required autoFocus maxLength={most} value={name} onChange={setName} />
+        <TextField label={label} required maxLength={most} value={name} onChange={setName} />
         <Buttons label={save ?? t('prj.save')} disabled={name.trim() === ''} onClose={onClose} />
       </Form>
     </Dialog>

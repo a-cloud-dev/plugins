@@ -74,7 +74,7 @@ export function IssueList({ path, label, found, names, filters, selected, canEdi
     go({ offset })
   }
   const save = (issue: IssueRow, column: string, text: string) => {
-    if (text === writtenIn(issue, column)) return
+    if (text === writtenIn(issue, column, t)) return
     const change = changeOf(column, text)
     if (change === null) return setSaid(t('prj.list.untyped'))
     setSaid('')

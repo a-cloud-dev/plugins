@@ -23,7 +23,7 @@ export function NewBoard({ project, onClose }: { project: ProjectView; onClose: 
   return (
     <Dialog title={t('prj.board.create')} open onClose={onClose}>
       <Form error={error} onSubmit={() => void submit()}>
-        <TextField label={t('prj.board.name')} required autoFocus maxLength={80} value={name} onChange={setName} />
+        <TextField label={t('prj.board.name')} required maxLength={80} value={name} onChange={setName} />
         <Select label={t('prj.board.kind')} value={kind} options={['kanban', 'scrum'].map((value) => ({ value, label: t(`prj.board.kind.${value}`) }))} onChange={setKind} />
         <Buttons label={t('prj.create')} disabled={name.trim() === ''} onClose={onClose} />
       </Form>

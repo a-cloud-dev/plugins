@@ -1,5 +1,5 @@
 import { List, ListItem, Section, Table, useNarrow, type ComponentProps } from '@a-cloud/ui'
-import { shortDate, useText } from './model.ts'
+import { shortDate, useText, decimal } from './model.ts'
 import type { Load } from './team-load.ts'
 import type { PlanData, Team } from './types.ts'
 
@@ -11,12 +11,12 @@ type Cell = Line['cells'][number]
 
 type LoadProps = { plan: PlanData; loads: Load[]; weeks: string[]; onOpen: (team: Team) => void; onAdd: () => void }
 
-const plain = (points: number) => (points < LITTLE ? '–' : String(Math.round(points * 10) / 10))
 const namesOf = (team: Team) => team.people.map((person) => person.name).filter(Boolean).join(', ').slice(0, 200)
 
 export function LoadTable({ plan, loads, weeks, onOpen, onAdd }: LoadProps) {
   const t = useText()
   const isNarrow = useNarrow()
+  const plain = (points: number) => (points < LITTLE ? '–' : decimal(Math.round(points * 10) / 10, t))
   const words = (points: number, pace: number | null) => (points < LITTLE || pace === null ? plain(points) : t('prj.team.of', { points: plain(points), pace: plain(pace) }))
   const isOver = (points: number, pace: number | null) => pace !== null && points > pace + LITTLE
   const cell = (points: number, pace: number | null): Cell => (isOver(points, pace) ? { kind: 'chip', label: words(points, pace), signal: 'red' } : words(points, pace))
