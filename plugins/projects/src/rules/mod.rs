@@ -2,6 +2,7 @@ mod act;
 mod check;
 mod reach;
 mod run;
+mod today;
 
 use acloud::http::Json;
 use acloud::prelude::*;
@@ -12,7 +13,8 @@ use crate::work::jobs;
 use crate::{dates, fail, names};
 
 pub use reach::leave;
-pub use run::{apply, daily};
+pub use run::apply;
+pub use today::{RunNow, begin, daily, finish, fitting, restatus};
 
 const RULE_LIMIT: i64 = 50;
 const ISSUES_AT_ONCE: usize = 500;

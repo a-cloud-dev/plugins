@@ -1,4 +1,5 @@
 import { Button, IconButton, List, ListItem, MultiSelectField, Properties, Property, Row, Section, Select, Stack, Text, TextField, ToggleChip, useNarrow, useRemember, useState } from '@a-cloud/ui'
+import { DropStatus } from './drop-status.tsx'
 import { statusSignal, typeMark, useText } from './model.ts'
 import { CATEGORIES, Diagram } from './settings-diagram.tsx'
 import { AddName } from './settings-parts.tsx'
@@ -13,6 +14,8 @@ type Opened = { opened: number | null; onOpen: (id: number | null) => void }
 function Statuses({ config, change, opened, onOpen }: Pick<SettingsProps, 'config' | 'change'> & Opened) {
   const t = useText()
   const [category, setCategory] = useState('todo')
+  const [leaving, setLeaving] = useState<number | null>(null)
+  const left = config.statuses.find((status) => status.id === leaving)
   const chosen = config.statuses.find((status) => status.id === opened)
   const rename = (name: string, next: string) => void change({ action: 'renameStatus', id: opened, name, category: next })
   const categories = CATEGORIES.map((id) => ({ value: id, label: t(`prj.cat.${id}`) }))
@@ -29,10 +32,11 @@ function Statuses({ config, change, opened, onOpen }: Pick<SettingsProps, 'confi
               selected={status.id === opened}
               actions={[{ id: 'delete', icon: 'trash', label: `${t('prj.delete')}: ${status.name}` }]}
               onPress={() => onOpen(status.id === opened ? null : status.id)}
-              onAction={() => void change({ action: 'deleteStatus', id: status.id })}
+              onAction={() => setLeaving(status.id)}
             />
           ))}
         </List>
+        {left ? <DropStatus key={left.id} status={left} statuses={config.statuses} onDrop={(heir) => { setLeaving(null); void change({ action: 'deleteStatus', id: left.id, heir }) }} onClose={() => setLeaving(null)} /> : null}
         {chosen ? (
           <Stack gap={2}>
             <TextField label={`${t('prj.field.status')}: ${chosen.name}`} autoFocus maxLength={60} value={chosen.name} onCommit={(name) => { if (name.trim() !== '' && name !== chosen.name) rename(name, chosen.category) }} />

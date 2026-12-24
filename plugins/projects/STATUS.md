@@ -1,13 +1,11 @@
-# Status of Projects, 2026-12-23
+# Status of Projects, 2026-12-24
 
-**On the new pair:** SDK b8509db, server f8849ccf, all tests green, nothing had to change for it.
+**On the new pair:** SDK b8509db, server f8849ccf, all tests green. Rows of issues use `oneLine` and `hideOnNarrow`; axe finds one kind of fault instead of seven, and that one is in elements. The two faults of 02:45 are not here: files are read through `reader()` and `bytes()`, and a busy action is asked again in `page/act.ts` alone. The search fields are in `page/page-search.tsx`.
 
-**Now:** the second and third walk are done (`SCORECARD.md`). As the lead of a project: eight things found, all mended, among them a wrong count of open issues in the report of a completed sprint; dashboards have rings and count by label, component, version and sprint. As a new person in a project: five of six mended, "About this project" on the summary says what it is for and who is in it, and whoever is added is told.
+**Now:** the fourth and fifth walk are done (`SCORECARD.md`). On a phone the head names the open view and the time sheet shows days and sums. For administrators: a status hands its issues and rules to another one, nothing is deleted without a question, rules can be run now and copied. Found on the way and worth a look in every app: no page called `watch`, so nobody saw the work of others without loading again.
 
-On a phone, the fourth walk: the head names the open view, an issue shows its person first, the time sheet shows days and sums.
-
-**Next:** a fifth walk, as an administrator who sets up a workflow and rules. There are twenty-three templates now, eight of them new. Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
+**Next:** a sixth walk, as two people on the same board and issue at once. Of the first walk three points wait for elements (menus on cards and rows, a floating bar).
 
 **Waits for** (since 2026-12-23, all in `CORE-REQUESTS.md`): the language of a person (`me().language` is still empty on f8849ccf, so every refusal is English); members of a group for `membersOf`; `#[event]` without a comment; servers that an administrator adds; pages without sign-in, for forms; choices in the cells of a `Table`.
 
-**Questions:** none. The one about the review of 23:10 is settled: with `useNarrow()` the second line begins under the summary in a narrow window of a computer too. A summary of two lines makes its row higher (71 px instead of 53) until rows of one height exist.
+**Questions:** none.

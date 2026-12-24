@@ -1,7 +1,8 @@
-import { IconButton, List, ListItem, Properties, Property, Row, SearchField, Section, Select, Stack, Text, useCall, useState } from '@a-cloud/ui'
+import { Avatar, Icon, IconButton, List, ListItem, Properties, Property, Row, SearchField, Section, Select, Spacer, Stack, Text, useCall, useState } from '@a-cloud/ui'
 import { get, put, remove } from './generated.ts'
 import { useText } from './model.ts'
 import type { SettingsProps } from './settings.tsx'
+import { useSure } from './sure.tsx'
 import type { Candidates, Member } from './types.ts'
 
 const ROLES = ['admin', 'member', 'viewer'] as const
@@ -11,6 +12,7 @@ const NOBODY: Candidates = { people: [], groups: [] }
 export function People({ project, config, send }: SettingsProps) {
   const t = useText()
   const call = useCall()
+  const { ask, question } = useSure()
   const [words, setWords] = useState('')
   const [found, setFound] = useState(NOBODY)
   const [role, setRole] = useState('member')
@@ -29,6 +31,7 @@ export function People({ project, config, send }: SettingsProps) {
   }
   const change = (member: Member, next: string) => void send('put', put(path), { member: { id: member.id, role: next } })
   const nameOf = (member: Member) => (member.everyone ? t('prj.member.everyone') : member.name || t('prj.deletedUser'))
+  const leave = (member: Member) => ask({ title: `${t('prj.member.remove')}: ${nameOf(member)}`, body: t('prj.sure.member'), label: t('prj.member.remove'), run: () => void send('delete', remove(`${path}/${member.id}`)) })
   const mark = (name: string, isGroup: boolean) => (isGroup ? ({ kind: 'icon', icon: 'people', label: t('prj.member.group') } as const) : ({ kind: 'avatar', name } as const))
   return (
     <Section title={t('prj.settings.members')} hint={t('prj.settings.membersHint')}>
@@ -43,16 +46,17 @@ export function People({ project, config, send }: SettingsProps) {
             {found.groups.map((group) => <ListItem key={group.id} title={group.name} leading={[mark(group.name, true)]} onPress={() => void add({ groupId: group.id })} />)}
           </List>
         )}
-        <Properties label={t('prj.settings.members')}>
+        {question}
+        <Stack gap={2}>
           {config.members.map((member) => (
-            <Property key={member.id} label={member.groupId === null ? nameOf(member) : `${member.name} (${t('prj.member.group')})`}>
-              <Row gap={2}>
-                <Select compact label={`${t('prj.member.role')}: ${nameOf(member)}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
-                <IconButton icon="close" label={`${t('prj.member.remove')}: ${nameOf(member)}`} onPress={() => void send('delete', remove(`${path}/${member.id}`))} />
-              </Row>
-            </Property>
+            <Row key={member.id} gap={2}>
+              {member.groupId === null && !member.everyone ? <Avatar name={nameOf(member)} showName /> : <Row gap={2}><Icon icon="people" label={t('prj.member.group')} /><Text>{nameOf(member)}</Text></Row>}
+              <Spacer />
+              <Select compact label={`${t('prj.member.role')}: ${nameOf(member)}`} value={member.role} options={roles} onChange={(next) => change(member, next)} />
+              <IconButton icon="close" label={`${t('prj.member.remove')}: ${nameOf(member)}`} onPress={() => leave(member)} />
+            </Row>
           ))}
-        </Properties>
+        </Stack>
         {config.members.length === 0 ? <Text tone="muted">{t('prj.command.empty')}</Text> : null}
       </Stack>
     </Section>

@@ -2,6 +2,7 @@ import { List, ListItem, Section, Select, Stack, TextField, useState } from '@a-
 import { useText } from './model.ts'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
+import { useSure } from './sure.tsx'
 
 const KINDS = ['text', 'number', 'date', 'select', 'multiselect', 'user'] as const
 
@@ -9,6 +10,7 @@ export const dropAction = (label: string) => [{ id: 'drop', icon: 'trash', label
 
 export function Fields({ config, change }: SettingsProps) {
   const t = useText()
+  const { ask, question } = useSure()
   const [kind, setKind] = useState('text')
   const [options, setOptions] = useState('')
   const hasOptions = kind === 'select' || kind === 'multiselect'
@@ -23,9 +25,10 @@ export function Fields({ config, change }: SettingsProps) {
       <Stack gap={3}>
         <List label={t('prj.settings.fields')} empty={t('prj.settings.fieldsNone')}>
           {config.fields.map((field) => (
-            <ListItem key={field.id} title={field.name} description={field.options.length > 0 ? field.options.join(', ').slice(0, 400) : undefined} meta={t(`prj.fieldKind.${field.kind}`)} actions={dropAction(`${t('prj.delete')}: ${field.name}`)} onAction={() => void change({ action: 'deleteField', id: field.id })} />
+            <ListItem key={field.id} title={field.name} description={field.options.length > 0 ? field.options.join(', ').slice(0, 400) : undefined} meta={t(`prj.fieldKind.${field.kind}`)} actions={dropAction(`${t('prj.delete')}: ${field.name}`)} onAction={() => ask({ title: `${t('prj.delete')}: ${field.name}`, body: t('prj.sure.field'), run: () => void change({ action: 'deleteField', id: field.id }) })} />
           ))}
         </List>
+        {question}
         <AddName label={t('prj.settings.fieldName')} onAdd={add}>
           <Select label={t('prj.settings.fieldKind')} value={kind} options={KINDS.map((id) => ({ value: id, label: t(`prj.fieldKind.${id}`) }))} onChange={setKind} />
           {hasOptions ? <TextField label={t('prj.settings.fieldOptions')} hint={t('prj.settings.fieldOptionsHint')} value={options} onChange={setOptions} /> : null}

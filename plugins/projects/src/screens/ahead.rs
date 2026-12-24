@@ -1,7 +1,7 @@
 use acloud::pages::{Answer, Presentation, show};
 use acloud::prelude::*;
 
-use super::{Frame, Panel, beside, beside_any, frame, with_files};
+use super::{Frame, Panel, beside, beside_any, followed, frame, with_files};
 use crate::goals::{self, GoalChange, GoalDetail, GoalView};
 use crate::issue::worklogs::WorklogInput;
 use crate::planning::calendar::{self, Calendar, CalendarOpen};
@@ -160,13 +160,13 @@ fn show_calendar(project: &str, open: &CalendarOpen) -> Result<Answer> {
         calendar: calendar::of(id, open)?,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &[id]), issue)
 }
 
 fn show_summary(project: &str, open: &SummaryOpen) -> Result<Answer> {
     let id = directory::resolve(project)?;
     let labels = open.labels();
-    show(&ProjectSummary {
+    let screen = show(&ProjectSummary {
         frame: frame()?,
         project: directory::view(id)?,
         config: config::view(id)?,
@@ -174,7 +174,8 @@ fn show_summary(project: &str, open: &SummaryOpen) -> Result<Answer> {
         shortcuts: web_links::list(Place::Project(id))?,
         crew: members::crew(id)?,
         labels,
-    })
+    })?;
+    Ok(followed(screen, &[id]))
 }
 
 fn show_all(query: &GoalsOpen) -> Result<Answer> {
@@ -207,7 +208,7 @@ pub mod pages {
     use crate::planning::calendar::CalendarOpen;
     use crate::project::change;
     use crate::project::directory::resolve;
-    use crate::screens::bodies::Back;
+    use crate::screens::bodies::{Back, Words};
     use crate::screens::{IssueOpen, return_to, shown};
     use crate::search::words::{self, KnownOpen};
     use crate::{goals, once, web_links};
@@ -289,6 +290,17 @@ pub mod pages {
     fn leave_rule(id: i64, project: String, input: Json<Back>) -> Result<Answer> {
         crate::rules::leave(id, resolve(&project)?)?;
         return_to(&input.back)
+    }
+
+    #[post("/rules/{id}/run")]
+    fn run_rule(id: i64, input: Json<Back>) -> Result<Answer> {
+        crate::rules::begin(id)?;
+        return_to(&input.back)
+    }
+
+    #[get("/{project}/fitting", read_only)]
+    fn count_fitting(project: String, query: Query<Words>) -> Result<Answer> {
+        acloud::pages::data(&crate::rules::fitting(resolve(&project)?, &query.q)?)
     }
 
     #[get("/words", read_only)]

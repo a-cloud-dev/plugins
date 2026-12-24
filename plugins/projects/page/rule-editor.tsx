@@ -1,5 +1,6 @@
 import { Button, Form, IconButton, MultiSelectField, Row, SearchField, Section, Select, Stack, Switch, Text, TextField, useState } from '@a-cloud/ui'
 import { useText } from './model.ts'
+import { RuleFits } from './rule-fits.tsx'
 import { ACTIONS, choicesOf, EVENTS, FIELDS, firstOf, isReady, PLAIN, SCOPES, step as made, type Draft } from './rules.ts'
 import type { Config, Person, ProjectView, RuleAction, RuleStep } from './types.ts'
 
@@ -50,7 +51,7 @@ function StepPart({ step, isFirst, isOnly, onChange, onDrop, ...known }: Known &
   )
 }
 
-export function RuleEditor({ start, config, people, others, onSave, onClose }: Known & { start: Draft; others: ProjectView[]; onSave: (rule: Draft) => Promise<boolean>; onClose: () => void }) {
+export function RuleEditor({ projectKey, start, config, people, others, onSave, onClose }: Known & { projectKey: string; start: Draft; others: ProjectView[]; onSave: (rule: Draft) => Promise<boolean>; onClose: () => void }) {
   const t = useText()
   const [draft, setDraft] = useState(start)
   const [busy, setBusy] = useState(false)
@@ -80,6 +81,7 @@ export function RuleEditor({ start, config, people, others, onSave, onClose }: K
           ) : null}
         </Row>
         <TextField label={t('prj.rule.onlyIf')} placeholder="type = Bug AND assignee is empty" hint={t('prj.rule.onlyIfHint')} maxLength={1000} value={draft.query} onChange={(query) => set({ query })} />
+        <RuleFits projectKey={projectKey} query={draft.query} />
         {reachable.length === 0 ? null : (
           <MultiSelectField label={t('prj.rule.projects')} options={reachable} values={draft.projects.map(String)} onChange={(ids) => set({ projects: ids.map(Number) })} />
         )}

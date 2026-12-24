@@ -155,6 +155,11 @@ fn leave_rule(id: i64, project: String) -> Result<()> {
     rules::leave(id, resolve(&project)?)
 }
 
+#[post("/rules/{id}/run")]
+fn run_rule(id: i64) -> Result<()> {
+    rules::begin(id)
+}
+
 #[delete("/rules/{id}")]
 fn delete_rule(id: i64) -> Result<()> {
     rules::remove(id)

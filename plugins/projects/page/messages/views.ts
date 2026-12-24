@@ -23,6 +23,16 @@ export const views = {
     tap: ['Tap an issue to enter its hours.', 'Tippe auf einen Vorgang, um Stunden einzutragen.'],
     views: ['View', 'Ansicht'],
   },
+  sure: {
+    body: ['This cannot be undone.', 'Das lässt sich nicht rückgängig machen.'],
+    comment: ['Delete the comment of {name}', 'Kommentar von {name} löschen'],
+    component: ['It is taken off every issue that has it.', 'Sie wird von allen Vorgängen entfernt.'],
+    field: ['Its values on all issues are lost.', 'Die Werte in allen Vorgängen gehen verloren.'],
+    heir: ['Move its issues to', 'Vorgänge verschieben nach'],
+    member: ['They no longer see this project. Their issues and comments stay.', 'Das Projekt ist dann nicht mehr sichtbar. Vorgänge und Kommentare bleiben.'],
+    rule: ['Its log goes with it. To pause it, turn it off.', 'Ihr Protokoll geht mit verloren. Zum Pausieren schalte sie aus.'],
+    status: ['Its issues and the rules that use it go to another status.', 'Vorgänge und Regeln, die ihn nutzen, gehen in einen anderen Status über.'],
+  },
   summary: {
     changes: ['Recent activity', 'Letzte Änderungen'],
     completed: ['completed in the last 7 days', 'in 7 Tagen erledigt'],

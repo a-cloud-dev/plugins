@@ -13,7 +13,9 @@ use crate::project::{config, members};
 use crate::screens::bodies::*;
 use crate::screens::tools::{self, Dashboard, ProjectIssues, ProjectReleases};
 use crate::screens::tools::{ProjectReports, ProjectRoadmap, Search, YourWork};
-use crate::screens::{CreateOptions, Panel, beside, beside_any, frame, panel, with_files};
+use crate::screens::{
+    CreateOptions, Panel, beside, beside_any, followed, followed_open, frame, panel, with_files,
+};
 use crate::screens::{Directory, ProjectBacklog, ProjectBoard, ProjectBoardSetup, ProjectIssue};
 use crate::search;
 use crate::signals;
@@ -22,11 +24,10 @@ use crate::transfer::export;
 pub fn home() -> Result<Answer> {
     let work = personal::work()?;
     let names = tools::names_of(work.assigned.iter().chain(&work.recent).chain(&work.due))?;
-    show(&YourWork {
-        frame: frame()?,
-        work,
-        names,
-    })
+    let frame = frame()?;
+    let projects = frame.projects.clone();
+    let screen = show(&YourWork { frame, work, names })?;
+    Ok(followed_open(screen, &projects))
 }
 
 pub fn search_issues(query: &Asked) -> Result<Answer> {
@@ -71,7 +72,7 @@ pub fn list_issues(project: &str, query: &Asked) -> Result<Answer> {
     })?;
     let screen = with_files(screen, issue)?;
     match query.export.as_str() {
-        "" => Ok(screen),
+        "" => Ok(followed(screen, &[id])),
         _ => Ok(screen.file(
             export::name(&query.export),
             &export::file(&query.export, &wanted()?)?,
@@ -91,17 +92,18 @@ pub fn show_roadmap(project: &str, query: &Open) -> Result<Answer> {
         roadmap: crate::planning::roadmap::of(&[id])?,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &[id]), issue)
 }
 
 pub fn show_releases(project: &str) -> Result<Answer> {
     let id = resolve(project)?;
-    show(&ProjectReleases {
+    let screen = show(&ProjectReleases {
         frame: frame()?,
         project: directory::view(id)?,
         releases: releases::list(&[id])?,
         people: members::people_who_may(id, "", Level::Member)?,
-    })
+    })?;
+    Ok(followed(screen, &[id]))
 }
 
 pub fn show_reports(project: &str, query: &Range) -> Result<Answer> {
@@ -118,7 +120,7 @@ pub fn show_reports(project: &str, query: &Range) -> Result<Answer> {
         sprint: query.sprint,
         days,
     };
-    show(&ProjectReports {
+    let screen = show(&ProjectReports {
         frame: frame()?,
         project,
         report: reports::report(id, &asked)?,
@@ -126,25 +128,31 @@ pub fn show_reports(project: &str, query: &Range) -> Result<Answer> {
         kind: asked.kind,
         sprints: reports::begun(id)?,
         days,
-    })
+    })?;
+    Ok(followed(screen, &[id]))
 }
 
 pub fn show_settings(project: &str) -> Result<Answer> {
-    show(&tools::settings(resolve(project)?)?)
+    let id = resolve(project)?;
+    let screen = show(&tools::settings(id)?)?;
+    Ok(followed(screen, &[id]))
 }
 
 pub fn show_dashboard(wanted: Option<i64>, wall: bool) -> Result<Answer> {
     let dashboards = dashboard::all()?;
     let chosen = dashboard::chosen(&dashboards, wanted)?;
     let gadgets = dashboard::gadgets(chosen)?;
-    show(&Dashboard {
-        frame: frame()?,
+    let frame = frame()?;
+    let projects = frame.projects.clone();
+    let screen = show(&Dashboard {
+        frame,
         names: tools::names_of(gadgets.iter().flat_map(|g| &g.found.issues))?,
         gadgets,
         dashboards,
         chosen,
         wall,
-    })
+    })?;
+    Ok(followed_open(screen, &projects))
 }
 
 pub fn projects(query: &Listing) -> Result<Answer> {
@@ -177,7 +185,7 @@ pub fn show_board(project: &str, query: &BoardOpen) -> Result<Answer> {
         only: query.only.clone(),
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &[id]), issue)
 }
 
 pub fn board_setup(project: &str, board: i64) -> Result<Answer> {
@@ -217,7 +225,7 @@ pub fn show_issue(project: &str, key: &str, pack: bool) -> Result<Answer> {
     if pack {
         return attach::packed(screen, issue, key);
     }
-    Ok(screen)
+    Ok(followed(screen, &[id]))
 }
 
 pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {
@@ -232,7 +240,7 @@ pub fn backlog_of(project: &str, query: &BacklogOpen) -> Result<Answer> {
         people: members::people_who_may(id, "", Level::Member)?,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &[id]), issue)
 }
 
 pub fn create_options(project: &str) -> Result<Answer> {

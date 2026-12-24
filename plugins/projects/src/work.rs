@@ -4,11 +4,16 @@ use crate::{reminders, rules};
 pub mod jobs {
     use acloud::prelude::*;
 
-    use crate::rules::RuleRun;
+    use crate::rules::{RuleRun, RunNow};
 
     #[job]
     pub fn run_rules(run: RuleRun) -> Result<()> {
         super::rules::apply(&run)
+    }
+
+    #[job]
+    pub fn run_now(wanted: RunNow) -> Result<()> {
+        super::rules::finish(&wanted)
     }
 
     #[job(daily = "06:00")]

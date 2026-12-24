@@ -97,3 +97,29 @@ test('a rule holds for further projects, and one from elsewhere can only be left
   expect(page.visits.at(-1)).toMatchObject({ method: 'put', path: '/rules/5', data: { rule: { name: 'Sort', projects: [] } } })
   page.close()
 })
+
+test('nothing goes without a question, and the issues of a status go to another one', async () => {
+  const daily = { id: 5, name: 'Late', event: 'daily', toStatusId: null, field: null, query: 'due < now()', enabled: true, steps: [{ scope: 'issue', query: '', otherwise: false, actions: [{ kind: 'flag', argument: '' }] }], projects: [], home: null }
+  const page = await openPage({ view: 'ProjectSettings', data: { frame, project, config, boards: [], rules: [daily], runs: [], forms: [], shared: OWN, days_off: { weekdays: [], dates: [] }, drawing: {}, people: [] }, visit: () => ({}) })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'workflow')
+  const [first, ...others] = config.statuses
+  const before = page.visits.length
+  await page.fire(page.all('ListItem').find((item) => item.props.title === first!.name)!, 'action', 'delete')
+  expect(page.visits).toHaveLength(before)
+  const heir = page.find('Select', 'Move its issues to')
+  expect(heir.props.options.map((option) => option.label)).toEqual(others.map((status) => status.name))
+  await page.change(heir, String(others.at(-1)!.id))
+  await page.press(page.find('Button', 'Delete'))
+  expect(page.visits.at(-1)?.data).toMatchObject({ change: { action: 'deleteStatus', id: first!.id, heir: others.at(-1)!.id } })
+  await page.fire(page.find('Tabs', 'Settings'), 'change', 'rules')
+  await page.fire(page.find('ListItem', 'Late'), 'action', 'run')
+  expect(page.visits.at(-1)).toMatchObject({ method: 'post', path: '/rules/5/run' })
+  const ran = page.visits.length
+  await page.fire(page.find('ListItem', 'Late'), 'action', 'drop')
+  expect(page.visits).toHaveLength(ran)
+  await page.press(page.find('Button', 'Delete'))
+  expect(page.visits.at(-1)).toMatchObject({ method: 'delete', path: '/rules/5' })
+  await page.fire(page.find('ListItem', 'Late'), 'action', 'copy')
+  expect(page.find('TextField', 'Rule name').props.value).toBe('Late (copy)')
+  page.close()
+})

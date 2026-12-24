@@ -46,6 +46,8 @@ pub enum ConfigChange {
     },
     DeleteStatus {
         id: i64,
+        #[serde(default)]
+        heir: Option<i64>,
     },
     OwnWorkflow {
         type_id: i64,

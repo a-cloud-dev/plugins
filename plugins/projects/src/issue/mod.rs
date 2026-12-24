@@ -16,6 +16,7 @@ pub mod patch;
 pub mod picks;
 pub mod reactions;
 pub mod relocate;
+pub mod restatus;
 pub mod rows;
 pub mod votes;
 pub mod watch;

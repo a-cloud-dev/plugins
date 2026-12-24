@@ -4,6 +4,7 @@ import { packAddress } from './address.ts'
 import { post, remove } from './generated.ts'
 import type { PartProps } from './issue.tsx'
 import { dateTime, useText } from './model.ts'
+import { useSure } from './sure.tsx'
 import type { Detail } from './types.ts'
 
 type Attached = Detail['attachments'][number]
@@ -55,6 +56,7 @@ export function Files({ data, back, full, packed = false, adding, onAdding }: Pa
   const isNarrow = useNarrow()
   const { act, error } = useAct()
   const visit = useTurn()
+  const { ask, question } = useSure()
   const [chosen, setChosen] = useState<string[]>([])
   const [failed, setFailed] = useState('')
   const [picking, setPicking] = useState(false)
@@ -76,7 +78,7 @@ export function Files({ data, back, full, packed = false, adding, onAdding }: Pa
   const files = sorted(detail.attachments, order as Order)
   const pictures = files.filter((file) => tile && file.preview)
   const shown = (file: Attached) => (
-    <File key={file.id} file={file} tile={pictures.includes(file)} onRemove={detail.mayEdit ? () => void act('delete', remove(`/attachments/${file.id}`), { back }) : undefined} />
+    <File key={file.id} file={file} tile={pictures.includes(file)} onRemove={detail.mayEdit ? () => ask({ title: `${t('prj.delete')}: ${file.name}`, run: () => void act('delete', remove(`/attachments/${file.id}`), { back }) }) : undefined} />
   )
   return (
     <Stack gap={2}>
@@ -91,6 +93,7 @@ export function Files({ data, back, full, packed = false, adding, onAdding }: Pa
       </Row>
       {packed ? <Row gap={2}><Text>{t('prj.export.ready')}</Text><FileLink label={`${detail.issue.key}.zip`} file="all-files" /></Row> : null}
       {error || failed ? <Text tone="danger">{error || failed}</Text> : null}
+      {question}
       {pictures.length > 0 ? <Stack gap={3} columns={full ? 3 : 2}>{pictures.map(shown)}</Stack> : null}
       {files.filter((file) => !pictures.includes(file)).map(shown)}
       {detail.mayEdit && adding ? (

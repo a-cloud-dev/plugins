@@ -6,7 +6,6 @@ use crate::dates;
 use crate::search::run;
 use crate::tables::{Issue, NewRuleLog, Project, Rule, RuleLog};
 
-const DAILY_ISSUES: usize = 200;
 const KEPT_DAYS: i64 = 30;
 
 struct Running<'a> {
@@ -86,7 +85,7 @@ impl Running<'_> {
     }
 }
 
-fn one(rule: &Rule, issue: i64, projects: &[i64]) -> Result<()> {
+pub fn one(rule: &Rule, issue: i64, projects: &[i64]) -> Result<()> {
     let running = Running {
         rule,
         projects: projects.to_vec(),
@@ -145,35 +144,9 @@ pub fn apply(wanted: &RuleRun) -> Result<()> {
     Ok(())
 }
 
-pub fn daily() -> Result<()> {
-    let oldest = dates::now() - KEPT_DAYS * dates::DAY;
+pub fn forget_old() -> Result<()> {
     acloud::db::statement(r#"DELETE FROM "rule_log" WHERE "at" < $1"#)
-        .bind(oldest)
-        .execute()?;
-    let rules = Rule::query()
-        .filter(Rule::EVENT.eq("daily".to_owned()))
-        .filter(Rule::ENABLED.eq(true))
-        .order_by("id")
-        .all()?;
-    for rule in rules {
-        let projects = reach::of(&rule)?;
-        if projects.is_empty() {
-            continue;
-        }
-        let visible = check::inside(&projects)?;
-        let found = access::acting_as(&rule.created_by, || run::every(&rule.query, &visible));
-        let mut issues = match found {
-            Err(error) if error.kind().status() < 500 => {
-                acloud::log::warn!("rule {} has no valid condition", rule.id);
-                continue;
-            }
-            other => other?,
-        };
-        issues.sort_unstable();
-        issues.truncate(DAILY_ISSUES);
-        issues
-            .iter()
-            .try_for_each(|issue| one(&rule, *issue, &projects))?;
-    }
-    Ok(())
+        .bind(dates::now() - KEPT_DAYS * dates::DAY)
+        .execute()
+        .map(drop)
 }

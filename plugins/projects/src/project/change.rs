@@ -165,7 +165,7 @@ fn steps(project: i64, change: ConfigChange) -> Result<Option<ConfigChange>> {
             status.category = category(&kind)?;
             taken(status.update())?;
         }
-        ConfigChange::DeleteStatus { id } => statuses::delete(project, id)?,
+        ConfigChange::DeleteStatus { id, heir } => statuses::delete(project, id, heir)?,
         ConfigChange::AddTransition {
             name,
             type_id: kind,

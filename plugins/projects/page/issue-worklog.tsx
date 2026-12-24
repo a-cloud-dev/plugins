@@ -5,6 +5,7 @@ import { IssueSearch } from './issue-search.tsx'
 import { post, remove } from './generated.ts'
 import { dateOf, dayOf, minutesText, parseMinutes, ROLE, useText } from './model.ts'
 import type { PartProps } from './issue.tsx'
+import { useSure } from './sure.tsx'
 
 const EMPTY = { time: '', date: '', note: '', issue: '' }
 
@@ -40,6 +41,7 @@ export function TimeDialog({ open, choosing, day, error, onClose, onLog }: TimeD
 export function Worklog({ data, back, adding, onAdding }: PartProps) {
   const t = useText()
   const { act, error } = useAct()
+  const { ask, question } = useSure()
   const { detail, project } = data
   const log = (entry: TimeEntry) => act('post', post(`/issues/${detail.issue.id}/worklogs`), { entry, back })
   if (detail.worklogs.length === 0 && !adding) return null
@@ -58,10 +60,11 @@ export function Worklog({ data, back, adding, onAdding }: PartProps) {
             meta={`${entry.userName ?? t('prj.deletedUser')} · ${dateOf(entry.workedOn, t)}`}
             leading={entry.note === '' ? undefined : [{ kind: 'text', text: minutesText(entry.minutes) }]}
             actions={project.role >= ROLE.member ? [{ id: 'delete', icon: 'trash', label: `${t('prj.worklog.delete')}: ${entry.workedOn}` }] : undefined}
-            onAction={() => void act('delete', remove(`/worklogs/${entry.id}`), { back })}
+            onAction={() => ask({ title: `${t('prj.worklog.delete')}: ${minutesText(entry.minutes)}`, run: () => void act('delete', remove(`/worklogs/${entry.id}`), { back }) })}
           />
         ))}
       </List>
+      {question}
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <TimeDialog open={adding} error={error} onClose={() => onAdding(false)} onLog={log} />
     </Stack>

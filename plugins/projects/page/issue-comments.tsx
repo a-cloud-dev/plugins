@@ -4,6 +4,7 @@ import { post, put, remove } from './generated.ts'
 import { dateTime, may, priorityOf, ROLE, statusSignal, useText } from './model.ts'
 import type { IssueProps } from './issue.tsx'
 import { Rich } from './rich.tsx'
+import { useSure } from './sure.tsx'
 import type { Comment, Doc, PanelData, Status } from './types.ts'
 
 const EVERYONE = '0'
@@ -58,6 +59,7 @@ function Entry(props: IssueProps & { comment: Comment }) {
   const { comment, data, back } = props
   const t = useText()
   const { act, error } = useAct()
+  const { ask, question } = useSure()
   const own = comment.authorId === data.me
   const name = comment.authorName ?? t('prj.deletedUser')
   const save = (body: Doc | null) => void act('put', put(`/comments/${comment.id}`), { body, back })
@@ -70,8 +72,9 @@ function Entry(props: IssueProps & { comment: Comment }) {
           {comment.audience ? <Tag label={t(`prj.comment.only.${comment.audience}`)} icon="lock" /> : null}
           {comment.editedAt ? <Text tone="subtle" size="small">{t('prj.comment.edited')}</Text> : null}
         </Row>
-        {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => void act('delete', remove(`/comments/${comment.id}`), { back })} /> : null}
+        {own || data.project.role >= ROLE.admin ? <IconButton icon="trash" label={`${t('prj.delete')}: ${name}`} onPress={() => ask({ title: t('prj.sure.comment', { name }), run: () => void act('delete', remove(`/comments/${comment.id}`), { back }) })} /> : null}
       </Row>
+      {question}
       {error ? <Callout tone="danger">{error}</Callout> : null}
       <Rich label={own ? t('prj.comment.edit') : t('prj.comment.field')} value={comment.body} projectKey={data.project.key} onSave={own ? save : undefined} />
       <Below {...props} />

@@ -2,7 +2,7 @@ use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
 use super::plan::PlanOpen;
-use super::{Frame, Panel, beside_any, frame, with_files};
+use super::{Frame, Panel, beside_any, followed, frame, with_files};
 use crate::planning::plan::{self, Plan};
 use crate::planning::saved::{self, SavedPlanView};
 use crate::project::members::{self, Person};
@@ -25,6 +25,7 @@ pub struct TeamBody {
 }
 
 fn shown(query: &PlanOpen) -> Result<Answer> {
+    let watched = plan::chosen(query.asked())?;
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&PlanTeams {
@@ -35,7 +36,7 @@ fn shown(query: &PlanOpen) -> Result<Answer> {
         people: members::everyone("")?.people,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &watched), issue)
 }
 
 #[acloud::pages(part)]

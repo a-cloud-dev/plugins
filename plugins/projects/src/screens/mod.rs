@@ -21,6 +21,7 @@ use crate::project::config::{self, ConfigView, TypeView};
 use crate::project::directory::{self, ProjectView};
 use crate::project::members::{self, Person};
 use crate::search::filters::{self, FilterView};
+use crate::tables::Project;
 use crate::{access, issue};
 
 #[acloud::data]
@@ -153,6 +154,24 @@ fn beside_any(key: &str) -> Result<Option<Panel>> {
     }
     let (_, home) = issue::find_by_key(key)?.ok_or_else(crate::fail::not_found)?;
     panel(home.id.get(), key).map(Some)
+}
+
+const MOST_FOLLOWED: usize = 20;
+
+fn followed(screen: Answer, projects: &[i64]) -> Answer {
+    projects
+        .iter()
+        .take(MOST_FOLLOWED)
+        .fold(screen, |screen, id| screen.watch(&Project::item(*id), &[]))
+}
+
+fn followed_open(screen: Answer, frame: &[ProjectView]) -> Answer {
+    let open: Vec<i64> = frame
+        .iter()
+        .filter(|project| !project.archived)
+        .map(|project| project.id)
+        .collect();
+    followed(screen, &open)
 }
 
 fn with_files(screen: Answer, issue: Option<i64>) -> Result<Answer> {

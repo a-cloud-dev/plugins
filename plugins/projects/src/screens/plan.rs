@@ -1,7 +1,7 @@
 use acloud::pages::{Answer, show};
 use acloud::prelude::*;
 
-use super::{Frame, Panel, beside_any, frame, with_files};
+use super::{Frame, Panel, beside_any, followed, frame, with_files};
 use crate::planning::calendar::{self, Calendar};
 use crate::planning::plan::{self, Plan};
 use crate::planning::program::{self, Program};
@@ -95,6 +95,7 @@ pub struct Shifts {
 }
 
 fn shown(query: &PlanOpen) -> Result<Answer> {
+    let watched = plan::chosen(query.asked())?;
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&Plans {
@@ -104,22 +105,25 @@ fn shown(query: &PlanOpen) -> Result<Answer> {
         plans: saved::list()?,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &watched), issue)
 }
 
 fn show_releases(query: &PlanOpen) -> Result<Answer> {
     let projects = plan::chosen(query.asked())?;
-    show(&PlanReleases {
+    let watched = projects.clone();
+    let screen = show(&PlanReleases {
         frame: frame()?,
         releases: releases::list(&projects)?,
         asked: query.asked().to_owned(),
         plans: saved::list()?,
         projects,
-    })
+    })?;
+    Ok(followed(screen, &watched))
 }
 
 fn show_calendar(query: &PlanOpen) -> Result<Answer> {
     let projects = plan::chosen(query.asked())?;
+    let watched = projects.clone();
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&PlanCalendar {
@@ -131,11 +135,12 @@ fn show_calendar(query: &PlanOpen) -> Result<Answer> {
         projects,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &watched), issue)
 }
 
 fn show_program(query: &PlanOpen) -> Result<Answer> {
     let projects = plan::chosen(query.asked())?;
+    let watched = projects.clone();
     let panel = beside_any(&query.issue)?;
     let issue = Panel::issue(panel.as_ref());
     let screen = show(&PlanProgram {
@@ -147,7 +152,7 @@ fn show_program(query: &PlanOpen) -> Result<Answer> {
         projects,
         panel,
     })?;
-    with_files(screen, issue)
+    with_files(followed(screen, &watched), issue)
 }
 
 #[acloud::pages(part)]

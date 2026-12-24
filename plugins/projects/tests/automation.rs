@@ -1,4 +1,6 @@
 use crate::common::*;
+use acloud::http::Method;
+use acloud::pages::Answer;
 use acloud::serde_json::{Value, json};
 
 fn act(kind: &str, argument: &str) -> Value {
@@ -200,4 +202,41 @@ fn a_rule_knows_people_by_name_although_nobody_is_signed_in() {
     assert_eq!(runs[0]["outcome"], "done", "{runs}");
     let detail = w.read(&format!("/issue/{id}"));
     assert_eq!(detail["comments"][0]["bodyText"], "@Anna Ben takes NAM-1");
+}
+
+#[test]
+fn a_daily_rule_can_be_counted_and_run_now() {
+    let mut w = World::new();
+    w.project("NOW");
+    let (late, calm) = (w.issue("NOW", "Late"), w.issue("NOW", "Calm"));
+    patch(&mut w, late, json!({"dueDate": "2020-01-01"}));
+    let rule = |event: &str, enabled: bool| json!({"name": "Late", "event": event, "enabled": enabled, "query": "due < startOfDay()", "steps": [{"actions": [act("label", "late")]}]});
+    let daily = w.send("/NOW/rules", rule("daily", true))["id"].clone();
+    let created = w.send("/NOW/rules", rule("created", true))["id"].clone();
+    let off = w.send("/NOW/rules", rule("daily", false))["id"].clone();
+    for refused in [created, off] {
+        let path = format!("/rules/{refused}/run");
+        assert_eq!(w.app.post(&path, &json!({})).status, 422);
+    }
+    let answer = w.app.post(&format!("/rules/{daily}/run"), &json!({}));
+    w.ok(answer);
+    w.app.run_jobs().unwrap();
+    assert_eq!(labels(&mut w, late), json!(["late"]));
+    assert_eq!(labels(&mut w, calm), json!([]));
+    let count = |w: &mut World, query: &str| {
+        let path = format!("/NOW/fitting?q={query}");
+        w.app.visit(Method::Get, &path, &json!({}))
+    };
+    assert!(
+        matches!(count(&mut w, "due%20%3C%20startOfDay()"), Answer::Data(found) if found == r#"{"total":1}"#)
+    );
+    w.member("NOW", BEN, "member");
+    w.act(BEN);
+    assert!(!matches!(count(&mut w, ""), Answer::Data(_)));
+    assert_eq!(
+        w.app
+            .post(&format!("/rules/{daily}/run"), &json!({}))
+            .status,
+        403
+    );
 }

@@ -187,3 +187,49 @@ fn a_new_project_starts_with_the_settings_of_another() {
         .collect();
     assert_eq!(every, [1, 1, 1, 1, 1]);
 }
+
+#[test]
+fn a_status_goes_and_its_issues_and_rules_go_to_another() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("APP");
+    assert_eq!(add_status(&mut w, "WEB", "Waiting"), 200);
+    let to = w.named("WEB", "statuses", "Waiting");
+    let way = json!({"action": "addTransition", "name": "Wait", "typeId": null, "fromStatusId": null, "toStatusId": to});
+    assert_eq!(change(&mut w, "WEB", way), 200);
+    assert_eq!(follow(&mut w, "APP", json!("WEB")), 200);
+    for key in ["WEB", "APP"] {
+        let waiting = w.named(key, "statuses", "Waiting");
+        let step = json!({"actions": [{"kind": "move", "argument": waiting.to_string()}]});
+        w.send(
+            &format!("/{key}/rules"),
+            json!({"name": "Wait", "event": "moved", "toStatusId": waiting, "steps": [step]}),
+        );
+        let issue = w.issue(key, "Boat");
+        w.send(
+            &format!("/issue/{issue}/move"),
+            json!({"statusId": waiting}),
+        );
+    }
+    let (old, done) = (
+        w.named("WEB", "statuses", "Waiting"),
+        w.named("WEB", "statuses", "Done"),
+    );
+    let gone = |heir: Value| json!({"action": "deleteStatus", "id": old, "heir": heir});
+    assert_eq!(change(&mut w, "WEB", gone(json!(null))), 422);
+    assert_eq!(change(&mut w, "WEB", gone(json!(old))), 422);
+    assert_eq!(change(&mut w, "WEB", gone(json!(done))), 200);
+    for key in ["WEB", "APP"] {
+        assert!(!names(&mut w, key, "statuses").contains(&"Waiting".to_owned()));
+        let done = w.named(key, "statuses", "Done");
+        let detail = w.read(&format!("/{key}/issues/{key}-1"));
+        assert_eq!(detail["issue"]["statusId"], done);
+        assert_eq!(
+            w.found(&format!("project = {key} AND resolution = Done")),
+            [format!("{key}-1")]
+        );
+        let rule = w.read(&format!("/{key}/rules"))[0].clone();
+        assert_eq!(rule["toStatusId"], done);
+        assert_eq!(rule["steps"][0]["actions"][0]["argument"], done.to_string());
+    }
+}

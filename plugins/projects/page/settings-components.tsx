@@ -4,6 +4,7 @@ import { Buttons } from './ask.tsx'
 import { useText } from './model.ts'
 import { AddName } from './settings-parts.tsx'
 import type { SettingsProps } from './settings.tsx'
+import { useSure } from './sure.tsx'
 import type { Component, Person } from './types.ts'
 
 type EditProps = { component: Component; people: Person[]; onSave: (change: object) => Promise<boolean>; onClose: () => void }
@@ -32,6 +33,7 @@ function Edit({ component, people, onSave, onClose }: EditProps) {
 export function Components({ project, config, people, change }: SettingsProps) {
   const t = useText()
   const [editing, setEditing] = useState<Component | null>(null)
+  const { ask, question } = useSure()
   const nameOf = (id: string) => people.find((person) => person.id === id)?.name ?? t('prj.deletedUser')
   const actions = (name: string) => [
     { id: 'edit', icon: 'edit', label: `${t('prj.edit')}: ${name}` } as const,
@@ -50,12 +52,13 @@ export function Components({ project, config, people, change }: SettingsProps) {
               meta={component.assigns ? t('prj.component.gets') : undefined}
               trailing={component.leadId ? [{ kind: 'avatar', name: nameOf(component.leadId) }] : undefined}
               actions={actions(component.name)}
-              onAction={(action) => (action === 'edit' ? setEditing(component) : void change({ action: 'deleteComponent', id: component.id }))}
+              onAction={(action) => (action === 'edit' ? setEditing(component) : ask({ title: `${t('prj.delete')}: ${component.name}`, body: t('prj.sure.component'), run: () => void change({ action: 'deleteComponent', id: component.id }) }))}
             />
           ))}
         </List>
         <AddName label={t('prj.settings.componentName')} onAdd={(name) => change({ action: 'addComponent', name })} />
       </Stack>
+      {question}
       {editing ? <Edit key={editing.id} component={editing} people={people} onSave={change} onClose={() => setEditing(null)} /> : null}
     </Section>
   )

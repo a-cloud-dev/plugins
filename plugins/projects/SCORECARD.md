@@ -2,7 +2,7 @@
 
 State of 2026-12-23. The yardstick is Jira, the real product, as its public documentation describes it. A row counts only with a test (`tests/…`, `page/…`) or a use in the browser on a real server (**B**). Weight: 3 daily, 2 weekly, 1 seldom.
 
-**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 162,049 bytes when compressed, of 250 KB, the built plugin 4,644,973. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 216 tests of the server and 116 of the page pass.
+**Not finished.** Of 70 functions 4 are better than in Jira, 54 equal, 7 worse and 5 missing. The page has 165,809 bytes when compressed, of 250 KB, the built plugin 4,698,858. Checked with SDK b8509db and a.cloud f8849ccf: `acloud-plugin check` and `build` are green, 219 tests of the server and 117 of the page pass.
 
 **Found with the pair of the evening:** nobody may look people up while a job runs, so on the server a rule that wrote a comment, or asked for a person by name, stopped with "not allowed". The test kit let it pass until now. Projects remembers the names of the people its rules need; tried on the server (`tests/automation.rs`, B).
 
@@ -102,10 +102,10 @@ The name in *italics* is the page of Jira's public documentation (support.atlass
 
 | Function, page of the documentation | Weight | Ours | Proof, and what is missing |
 | --- | --- | --- | --- |
-| Workflow per type with conditions. *What are the different workflow rule types?* | 2 | equal | `tests/upkeep.rs`, `page/upkeep.test.ts`, `tests/workflow.rs`, `tests/workflow_types.rs`, B: as a drawing, moved and joined by mouse and keys, and as a table; `9-workflow` |
+| Workflow per type with conditions. *What are the different workflow rule types?* | 2 | equal | `tests/upkeep.rs`, `page/upkeep.test.ts`, `tests/workflow.rs`, `tests/workflow_types.rs`, B: as a drawing, moved and joined by mouse and keys, and as a table; a status that goes hands its issues and rules to another; `9-workflow`, `37-delete-a-status` |
 | Types, own fields, needed and hidden fields. *Configure field layout in the work item* | 1 | equal | `tests/domain.rs`, `tests/layout.rs`, B |
 | Default values per type | 1 | equal | `tests/layout.rs`, `page/ahead.test.ts`, B |
-| Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, `tests/reach.rs`, `page/settings.test.ts`, B: branches, otherwise, every day, twelve actions, log, rules over several projects; `16-rules`. No web requests |
+| Automation. *Add rules to your team-managed board* | 2 | worse | `tests/automation.rs`, `tests/reach.rs`, `page/settings.test.ts`, B: branches, otherwise, every day, twelve actions, log, rules over several projects, how many issues a condition fits, run now, copy; `16-rules`, `38-run-a-rule-now`. No web requests |
 | Roles and rights. *Add users and agents to space roles in your space* | 2 | equal | `tests/access.rs`, `tests/rights.rs`, B |
 | Shared settings for several projects. *Use custom space templates* | 1 | equal | `tests/shared_settings.rs`, B |
 | Templates. *What are the space templates?* | 1 | worse | `tests/templates.rs`, B, `27-templates`: twenty-three, from Scrum to hiring, incidents, contracts and the month-end closing, each with its own types, statuses, questions in the description and examples, in the language of the page; Jira has dozens |
@@ -419,6 +419,20 @@ The fourth walk, as somebody who works on a phone:
 | The page of an issue names its assignee and fields below all comments | fixed: status and person on top, the details folded under the description, as in the panel |
 | The time sheet shows neither days nor hours | fixed: each issue with its sum and its days, and a line that says how to enter hours |
 
+The fifth walk, as an administrator who sets up a workflow and rules:
+
+| Seen | State |
+| --- | --- |
+| A status in use could not be deleted, one had to move its issues first | fixed: the question names the status they go to, also in projects with the same settings, `37-delete-a-status` |
+| Deleting a status silently deleted the rules that listen for it | fixed: the rules go along to the other status |
+| Rules, own fields, components, members, comments, files and logged time went at one press | fixed: each asks first and says what is lost |
+| A daily rule could not be tried, and nothing said how many issues it hits | fixed: "Run now", and the number of issues under the condition, `38-run-a-rule-now` |
+| A rule could not be copied | fixed |
+| The roles of the members were cut off to "Mem…" | fixed: a line for each with picture, whole role and remove |
+| No open page heard of the work of others, one had to load it again | fixed: a card moved by somebody else moves on an open board after 0.34 s; a half written comment and the cursor stay |
+
+Only the first twenty open projects are followed on "Your work", the dashboard and the plan; the page takes no more. The search is not followed, so that its rows stay in place.
+
 ## What each role can do, tried on the real server
 
 Every main action was sent as a member and as a viewer, not only the pages opened.
@@ -433,6 +447,6 @@ Every main action was sent as a member and as a viewer, not only the pages opene
 
 ## Next, worst first
 
-1. A fifth walk, as an administrator who sets up a workflow and rules.
+1. A sixth walk, as two people who work on the same board and the same issue at the same time.
 2. Web requests in rules, webhooks and the development panel wait for the platform.
 3. Listen to a real screen reader; what it is handed was checked.

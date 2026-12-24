@@ -157,3 +157,41 @@ fn filters_and_gadgets_belong_to_a_person() {
     assert_eq!(props["gadgets"], json!([]));
     assert_eq!(props["frame"]["filters"][0]["name"], "All");
 }
+
+#[test]
+fn every_screen_of_a_project_hears_of_its_changes() {
+    let mut w = World::new();
+    w.project("WEB");
+    w.project("APP");
+    w.issue("WEB", "Boat");
+    let mut heard = |address: &str| match w.app.visit(Method::Get, address, &json!({})) {
+        Answer::Page(screen) => screen.watch.len(),
+        other => panic!("{address}: {other:?}"),
+    };
+    let own = [
+        "board",
+        "backlog",
+        "calendar",
+        "issues",
+        "issues/WEB-1",
+        "releases",
+        "reports",
+        "roadmap",
+        "settings",
+        "summary",
+    ];
+    for part in own {
+        assert_eq!(heard(&format!("/WEB/{part}")), 1, "{part}");
+    }
+    for over in [
+        "/",
+        "/dashboard",
+        "/plan",
+        "/plan/calendar",
+        "/plan/program",
+        "/plan/releases",
+        "/plan/teams",
+    ] {
+        assert_eq!(heard(over), 2, "{over}");
+    }
+}
